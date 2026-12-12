@@ -1,0 +1,3 @@
+Cutglass is an original source application. Application engine, interface and control code: Copyright 2026 Cutglass contributors, MIT. Build/installation tooling adapted from audio-station-gr2 and dragonfly-reverb-gr2, GPL-3.0-or-later; the combined source distribution is GPL-3.0-or-later (LICENSE).
+
+app/display.py is adapted from audio-station-gr2 (MIT). app/encoder_response.py is the complete canonical gr2-launcher API 2 (MIT), with its license embedded. LICENSES contains both license texts. Python 3, ALSA and SDL2 are dynamically used from the system; no application/runtime binaries are distributed in the source export.

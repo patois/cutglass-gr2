@@ -1,0 +1,26 @@
+{
+  "project": "cutglass-gr2",
+  "original_application": true,
+  "version": "0.1.0",
+  "launcher_patch_base": "4d2885855bf474086e5a765b5d9b68ae23a51277",
+  "adapted_from": [
+    {
+      "project": "audio-station-gr2",
+      "revision": "e250968d33a1528eac91aad9ab26809f788ec480",
+      "files": {
+        "app/display.py": "73dc928dc48602bfe7bd0b791cf64a04122342a32f9f7a77814c1f40963616aa",
+        "tools/bundle.py": "0d2ac920d8c939f8cfabadac99995a9ad423b6202e1f523f8c8258de36c1db37",
+        "tools/build.py": "ab857e712b08cf48fc9c9ca76aef8af8ab8a08951a3cdc6d5751b05495137893",
+        "tools/configure-build-apt.sh": "dfbf177f1f7c0a9ce041d854a34f7ee46553fbe4cf759ce01ce999513e7bfc27",
+        "Dockerfile": "099d845c2c77421bae101fd590bb60eb658c19beb38658cab44fe77273a881e9"
+      }
+    },
+    {
+      "project": "gr2-launcher",
+      "revision": "4d2885855bf474086e5a765b5d9b68ae23a51277",
+      "files": {
+        "gr2launcher/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5"
+      }
+    }
+  ]
+}

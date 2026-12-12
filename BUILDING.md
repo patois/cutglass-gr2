@@ -1,0 +1,64 @@
+# Build from source
+
+Cutglass is original source; there is no separate upstream application or required proprietary input. This repository, its VERSION and checked `sources.sha256` are the default source revision. Compiler dependencies are selected from the signed Debian snapshot `20261201T000000Z`; the optional Docker base is pinned by digest in Dockerfile. Package versions and the source lock are recorded in each locally built bundle. Do not distribute prebuilt images or application/runtime binaries; distribute the source export and these scripts.
+
+Use a dedicated native Debian 12 ARM64 builder. Dependency installation belongs only in that builder, never on the instrument:
+
+```sh
+sudo bash prepare-build.sh
+bash build.sh
+python3 install.py verify dist/cutglass-gr2.tar.gz
+```
+
+The build checks source hashes, compiles the original C audio engine, runs Python control/motion tests and the native motor/read-head checks, and creates a checksummed local bundle. Runtime uses the instrument's Python 3, ALSA and SDL2. No downloaded application binary is repackaged. Build outputs, caches and user data remain untracked.
+
+Optional Docker workflow runs the same native scripts:
+
+```sh
+docker build --platform linux/arm64 -t cutglass-gr2 .
+docker run --rm --platform linux/arm64 -v "$PWD/dist:/src/dist" cutglass-gr2
+```
+
+Choose a different application Git revision or a checksummed user-supplied source export:
+
+```sh
+bash build.sh --ref YOUR_REF
+bash build.sh --source /path/cutglass-gr2-source.tar.gz --sha256 YOUR_SHA256
+```
+
+For an update, review the new source, integration changes and licenses; update VERSION and `python3 tools/lock-source.py`, run the complete build and relevant checks, then commit the source. Use `--ref` to select the resulting commit/tag. To change dependency revisions explicitly, rebuild the builder with `DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ`; review the resulting package provenance and revalidate. Do not change dependencies on the instrument.
+
+## Install a locally built artifact
+
+Copy the locally built archive plus install.py and tools/bundle.py to a staging directory on the GR-2. From that directory, with Cutglass closed:
+
+```sh
+python3 install.py verify cutglass-gr2.tar.gz
+sudo python3 install.py install cutglass-gr2.tar.gz /media/internal/apps/cutglass-gr2
+```
+
+The installer verifies every member, rejects unsafe archives and unmarked existing installations, installs an immutable versioned runtime, and switches `current` atomically. It preserves `data`, `userdata` and customized launcher settings. The canonical app ID is `cutglass-gr2`. No system package installation is needed on the GR-2. Keep the staging `tools/bundle.py` in a `tools` subdirectory next to install.py.
+
+Input names default to `hw:audioinjectorpi` for analog and `plughw:UAC2Gadget` for USB. Supported custom ALSA routes can be supplied with `GR2_ANALOG_CAPTURE_DEVICE` and `GR2_USB_CAPTURE_DEVICE`; output always uses `default` to retain the launcher volume path. Cutglass uses the compatible encoder API selected by `GR2_ENCODER_RESPONSE_PATH` and includes its complete MIT fallback.
+
+## Launcher timing integration
+
+The checked patch in patches adds source-frame monotonic timestamps without changing legacy contact event tuples. Its base revision is recorded in tools/provenance.json. Apply to a clean matching launcher source checkout:
+
+```sh
+git apply --check /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
+git apply /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
+python3 -m unittest discover -s tests -v
+```
+
+Build/install the launcher using its own documented source workflow. Applying or testing this source patch does not establish physical timing or touch correctness. The app uses a separate input thread and preserves source timestamps through gesture estimation.
+
+## Source-only export
+
+After committing validated changes:
+
+```sh
+python3 tools/export-source.py
+```
+
+The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums, integration patches and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The combined distribution is GPL-3.0-or-later; individual MIT files retain their notices.

@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: MIT
+"""Batched SDL2 rendering at the panel's native 1024x600 resolution."""
+import ctypes as C
+import os
+import array
+from functools import lru_cache
+from pathlib import Path
+
+# Original 5x7 font, encoded as seven 5-bit rows per character.
+GLYPHS = {
+'A':'0E11111F111111','B':'1E11111E11111E','C':'0F10101010100F',
+'D':'1E11111111111E','E':'1F10101E10101F','F':'1F10101E101010',
+'G':'0F10101711110F','H':'1111111F111111','I':'0E04040404040E',
+'J':'0702020212120C','K':'11121418141211','L':'1010101010101F',
+'M':'111B1515111111','N':'11191513111111','O':'0E11111111110E',
+'P':'1E11111E101010','Q':'0E11111115120D','R':'1E11111E141211',
+'S':'0F10100E01011E','T':'1F040404040404','U':'1111111111110E',
+'V':'11111111110A04','W':'11111115151B11','X':'11110A040A1111',
+'Y':'11110A04040404','Z':'1F01020408101F',
+'0':'0E11131519110E','1':'040C040404040E','2':'0E11010204081F',
+'3':'1E01010601011E','4':'02060A121F0202','5':'1F10101E01011E',
+'6':'0E10101E11110E','7':'1F010204080808','8':'0E11110E11110E',
+'9':'0E11110F01010E','.':'00000000000C0C',':':'000C0C000C0C00',
+'-':'0000001F000000','+':'0004041F040400','/':'01010204081010',
+'=':'00001F001F0000','%':'19190204081313','_':'0000000000001F',
+'(':'02040808080402',')':'08040202020408','?':'0E110204040004',
+'>':'10080402040810','<':'01020408040201','[':'0E08080808080E',
+']':'0E02020202020E',' ':'00000000000000',
+}
+BG=(12,18,26); GRID=(32,49,61); TEXT=(193,211,219)
+CYAN=(61,222,211); GOLD=(255,190,88); MUTED=(109,139,155); RED=(255,88,103)
+
+
+@lru_cache(maxsize=256)
+def glyph_rectangles(char,scale):
+    glyph=GLYPHS.get(char,GLYPHS['?'])
+    return tuple((col*scale,row*scale) for row in range(7) for col in range(5)
+                 if int(glyph[row*2:row*2+2],16)&(1<<(4-col)))
+
+
+class Point(C.Structure):
+    _fields_=[('x',C.c_int),('y',C.c_int)]
+
+
+class Rect(C.Structure):
+    _fields_=[('x',C.c_int),('y',C.c_int),('w',C.c_int),('h',C.c_int)]
+
+
+@lru_cache(maxsize=512)
+def text_quads(x,y,text,scale):
+    result=[]
+    for char in text:
+        code=ord(char) if char in GLYPHS else ord('?')
+        index=code-32
+        result.append((Rect((index%16)*6,(index//16)*8,5,7),Rect(x,y,5*scale,7*scale)))
+        x+=6*scale
+    return tuple(result)
+
+
+class Display:
+    def __init__(self):
+        self.s = C.CDLL(os.environ.get('GR2_SDL_LIBRARY', 'libSDL2-2.0.so.0'))
+        p=C.c_void_p
+        signatures={
+            'SDL_Init':([C.c_uint],C.c_int),
+            'SDL_CreateWindow':([C.c_char_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_uint],p),
+            'SDL_CreateRenderer':([p,C.c_int,C.c_uint],p),
+            'SDL_SetRenderDrawColor':([p,C.c_uint8,C.c_uint8,C.c_uint8,C.c_uint8],C.c_int),
+            'SDL_RenderClear':([p],C.c_int), 'SDL_RenderPresent':([p],None),
+            'SDL_RenderFillRect':([p,C.POINTER(Rect)],C.c_int),
+            'SDL_RenderFillRects':([p,C.POINTER(Rect),C.c_int],C.c_int),
+            'SDL_RenderDrawLines':([p,C.POINTER(Point),C.c_int],C.c_int),
+            'SDL_CreateTexture':([p,C.c_uint,C.c_int,C.c_int,C.c_int],p),
+            'SDL_UpdateTexture':([p,p,p,C.c_int],C.c_int),
+            'SDL_RenderCopy':([p,p,p,C.POINTER(Rect)],C.c_int),
+            'SDL_DestroyTexture':([p],None),
+            'SDL_SetTextureBlendMode':([p,C.c_int],C.c_int),
+            'SDL_SetTextureColorMod':([p,C.c_uint8,C.c_uint8,C.c_uint8],C.c_int),
+            'SDL_RenderSetLogicalSize':([p,C.c_int,C.c_int],C.c_int),
+            'SDL_PollEvent':([p],C.c_int), 'SDL_GetError':([],C.c_char_p),
+            'SDL_DestroyRenderer':([p],None),'SDL_DestroyWindow':([p],None),'SDL_Quit':([],None),
+            'SDL_RenderReadPixels':([p,p,C.c_uint,p,C.c_int],C.c_int)}
+        for name,(args,result) in signatures.items():
+            fn=getattr(self.s,name);fn.argtypes=args;fn.restype=result
+        if self.s.SDL_Init(32):raise RuntimeError(self.s.SDL_GetError().decode())
+        self.window=self.s.SDL_CreateWindow(b'Cutglass',0,0,1024,600,1)
+        self.renderer=self.s.SDL_CreateRenderer(self.window,-1,2|4)
+        if not self.renderer:self.renderer=self.s.SDL_CreateRenderer(self.window,-1,1)
+        if not self.renderer:raise RuntimeError(self.s.SDL_GetError().decode())
+        self.s.SDL_RenderSetLogicalSize(self.renderer,1024,600)
+        self.pending=[];self.pending_color=None
+        self.waterfall_texture=None
+        self.font_texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,96,48)
+        if not self.font_texture:raise RuntimeError(self.s.SDL_GetError().decode())
+        atlas=(C.c_uint32*(96*48))()
+        for char in GLYPHS:
+            index=ord(char)-32;ox=(index%16)*6;oy=(index//16)*8
+            for x,y in glyph_rectangles(char,1):atlas[(oy+y)*96+ox+x]=0xffffffff
+        self.s.SDL_UpdateTexture(self.font_texture,None,atlas,96*4)
+        self.s.SDL_SetTextureBlendMode(self.font_texture,1)
+        self.palette=dict(background=BG,grid=GRID,text=TEXT,left=CYAN,right=GOLD,
+                          muted=MUTED,error=RED,panel=(19,30,40),active=(30,65,75),
+                          inactive=(20,31,42),menu=(19,30,40))
+
+    def color(self, color):self.s.SDL_SetRenderDrawColor(self.renderer,*color,255)
+    def flush(self):
+        if self.pending:
+            self.color(self.pending_color)
+            rects=(Rect*len(self.pending))(*self.pending)
+            self.s.SDL_RenderFillRects(self.renderer,rects,len(rects))
+            self.pending.clear()
+    def clear(self):
+        self.flush();self.color(self.palette['background']);self.s.SDL_RenderClear(self.renderer)
+    def rect(self,x,y,w,h,color):
+        if color!=self.pending_color:self.flush();self.pending_color=color
+        self.pending.append(Rect(int(x),int(y),int(w),int(h)))
+    def line(self,points,color):
+        if len(points)<2:return
+        self.flush()
+        self.color(color)
+        pts=(Point*len(points))(*(Point(int(x),int(y)) for x,y in points))
+        self.s.SDL_RenderDrawLines(self.renderer,pts,len(points))
+    def native_line(self,points,count,color):
+        if count<2:return
+        self.flush();self.color(color)
+        self.s.SDL_RenderDrawLines(self.renderer,points,count)
+    def native_rects(self,rects,count,color):
+        if count<1:return
+        self.flush();self.color(color)
+        self.s.SDL_RenderFillRects(self.renderer,rects,count)
+    def text(self,x,y,text,color=TEXT,scale=2):
+        self.flush()
+        self.s.SDL_SetTextureColorMod(self.font_texture,*color)
+        for source,target in text_quads(int(x),int(y),str(text).upper(),scale):
+            self.s.SDL_RenderCopy(self.renderer,self.font_texture,C.byref(source),C.byref(target))
+    def grid(self):
+        for x in range(32,833,80):self.line([(x,88),(x,440)],self.palette['grid'])
+        for y in range(88,441,44):self.line([(32,y),(832,y)],self.palette['grid'])
+    def events(self):
+        self.keys=[]
+        event=C.create_string_buffer(64)
+        while self.s.SDL_PollEvent(event):
+            kind=C.c_uint32.from_buffer(event).value
+            if kind==0x100:return False
+            if kind==0x300 and C.c_int32.from_buffer(event,20).value==27:return False
+            if kind==0x300:self.keys.append(C.c_int32.from_buffer(event,20).value)
+        return True
+    def screenshot(self,path):
+        self.flush()
+        # RGB888 in native 32-bit words. Write a portable RGB PPM artifact.
+        pixels=(C.c_uint32*(1024*600))()
+        if self.s.SDL_RenderReadPixels(self.renderer,None,0x16161804,pixels,4096):
+            raise RuntimeError(self.s.SDL_GetError().decode())
+        with open(path,'wb') as out:
+            out.write(b'P6\n1024 600\n255\n')
+            out.write(bytes(v for pixel in pixels for v in ((pixel>>16)&255,(pixel>>8)&255,pixel&255)))
+    def present(self):self.flush();self.s.SDL_RenderPresent(self.renderer)
+    def close(self):
+        self.s.SDL_DestroyTexture(self.font_texture)
+        if self.waterfall_texture:self.s.SDL_DestroyTexture(self.waterfall_texture)
+        self.s.SDL_DestroyRenderer(self.renderer);self.s.SDL_DestroyWindow(self.window);self.s.SDL_Quit()

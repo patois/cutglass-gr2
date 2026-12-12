@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import math
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from motion import Motion,NOMINAL_OMEGA
+class Tests(unittest.TestCase):
+    def gesture(self,speed,acceleration=0):
+        m=Motion(0,10)
+        for i in range(1,7):
+            t=i*.01;m.move((speed*t+.5*acceleration*t*t)*NOMINAL_OMEGA,10+t)
+        return m
+    def test_signed_momentum(self):
+        for speed in (-2,-1,1,2):self.assertAlmostEqual(self.gesture(speed).release(10.06),speed,places=5)
+    def test_accelerating_push(self):
+        m=self.gesture(.5,12)
+        self.assertGreater(m.acceleration,5)
+        self.assertGreater(m.release(10.06),1)
+    def test_stale_movement_cannot_fling(self):self.assertEqual(self.gesture(3).release(10.2),0)
+    def test_wrap_does_not_reverse(self):
+        m=Motion(3.1,10)
+        self.assertAlmostEqual(m.move(-3.1,10.02),math.tau-6.2)
+    def test_pixel_jitter_has_bounded_release(self):
+        m=Motion(0,10)
+        for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)
+        self.assertLess(abs(m.release(10.06)),.1)
+if __name__=='__main__':unittest.main()

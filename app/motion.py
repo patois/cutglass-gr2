@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+"""Angular motion estimation in source time; audio displacement stays unfiltered."""
+from collections import deque
+import math
+import time
+
+NOMINAL_OMEGA=math.tau/1.8
+
+class Motion:
+    def __init__(self,angle,stamp=None):
+        self.angle=angle;self.travel=0;self.samples=deque(maxlen=32)
+        self.samples.append((self.stamp(stamp),0))
+        self.velocity=0;self.acceleration=0
+    @staticmethod
+    def stamp(value):
+        return float(value) if type(value) in (float,int) and math.isfinite(value) else time.monotonic()
+    def move(self,angle,stamp=None):
+        t=self.stamp(stamp);delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle))
+        self.angle=angle;self.travel+=delta
+        if t>self.samples[-1][0]:self.samples.append((t,self.travel))
+        else:self.samples[-1]=(self.samples[-1][0],self.travel)
+        while len(self.samples)>2 and t-self.samples[0][0]>.065:self.samples.popleft()
+        self.estimate()
+        return delta
+    def estimate(self):
+        if len(self.samples)<2:return
+        end=self.samples[-1][0];span=end-self.samples[0][0]
+        if span<.006:return
+        # Local quadratic least squares estimates end velocity and acceleration.
+        # Normalize time to avoid ill-conditioning in sub-second touch windows.
+        # A small curvature prior prevents pixel noise becoming a release flick.
+        rows=[((t-end)/span,y-self.travel) for t,y in self.samples]
+        degree=3 if len(rows)>=4 else 2
+        matrix=[[sum(x**(i+j) for x,_ in rows) for j in range(degree)]+[sum(y*x**i for x,y in rows)] for i in range(degree)]
+        if degree==3:matrix[2][2]+=.01
+        for i in range(degree):
+            pivot=max(range(i,degree),key=lambda j:abs(matrix[j][i]));matrix[i],matrix[pivot]=matrix[pivot],matrix[i]
+            scale=matrix[i][i]
+            if abs(scale)<1e-10:return
+            matrix[i]=[x/scale for x in matrix[i]]
+            for j in range(degree):
+                if j!=i:
+                    scale=matrix[j][i];matrix[j]=[a-scale*b for a,b in zip(matrix[j],matrix[i])]
+        self.velocity=max(-12,min(12,matrix[1][-1]/span/NOMINAL_OMEGA))
+        self.acceleration=max(-150,min(150,2*matrix[2][-1]/span**2/NOMINAL_OMEGA)) if degree==3 else 0
+    def release(self,stamp=None):
+        now=self.stamp(stamp)
+        if len(self.samples)<3 or now-self.samples[-1][0]>.05:return 0
+        # Small extrapolation bridges sensor-to-release delay, never an old push.
+        return max(-12,min(12,self.velocity+self.acceleration*max(0,min(.01,now-self.samples[-1][0]))))

@@ -1,0 +1,1 @@
+{"id":"cutglass-gr2","name":"Cutglass","description":"Live vinyl sampler and scratch deck","command":["/bin/bash","launch.sh"],"controls":"none","volume":"alsa","boot_compatible":true,"input_events":true,"input_analog":true,"input_multitouch":true}

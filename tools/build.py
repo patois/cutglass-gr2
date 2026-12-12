@@ -1,0 +1,78 @@
+"""Build original source; optionally select a Git ref or checked source archive."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+
+ROOT=Path(__file__).resolve().parents[1]
+
+
+def build(source):
+    # Verify the selected application's source lock before compiling anything.
+    for line in (source/'sources.sha256').read_text().splitlines():
+        digest,name=line.split('  ',1)
+        if hashlib.sha256((source/name).read_bytes()).hexdigest()!=digest:
+            raise ValueError('Source checksum mismatch: '+name)
+    out=ROOT/'build/runtime'
+    if out.exists():shutil.rmtree(out)
+    out.mkdir(parents=True)
+    for path in (source/'app').iterdir():
+        if path.suffix=='.py':shutil.copy2(path,out/path.name)
+    shutil.copy2(source/'app/launch.sh',out/'launch.sh')
+    (out/'entry').mkdir()
+    shutil.copy2(source/'app/entry-launch.sh',out/'entry/launch.sh')
+    shutil.copy2(source/'app/gr2-app.json',out/'entry/gr2-app.json')
+    for path in (out/'launch.sh',out/'entry/launch.sh'):path.chmod(0o755)
+    command=['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',
+             '-ffile-prefix-map='+str(source)+'=.','-o',str(out/'libcutglass.so'),
+             str(source/'app/engine.c'),'-lm','-ldl','-pthread']
+    subprocess.run(command,check=True)
+    subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
+                   env=dict(os.environ),check=True)
+    subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/engine.c'),'-o',str(ROOT/'build/engine-test'),'-lm','-ldl','-pthread'],check=True)
+    subprocess.run([str(ROOT/'build/engine-test')],check=True)
+    shutil.copy2(source/'LICENSE',out/'LICENSE')
+    shutil.copy2(source/'NOTICES.md',out/'NOTICES.md')
+    shutil.copytree(source/'LICENSES',out/'LICENSES')
+    packages=subprocess.check_output(['dpkg-query','-W','-f=${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\n'],text=True)
+    provenance=dict(project='cutglass-gr2',source_lock=(source/'sources.sha256').read_text(),
+                    compiler=subprocess.check_output(['cc','--version'],text=True),
+                    snapshot=Path('/usr/local/share/port-build-snapshot.txt').read_text().strip(),
+                    packages=packages.splitlines())
+    (out/'build-provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
+    subprocess.run(['python3',str(source/'tools/bundle.py'),'pack',str(out),str(ROOT/'dist/cutglass-gr2.tar.gz')],check=True)
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    group=parser.add_mutually_exclusive_group()
+    group.add_argument('--ref',help='Build source from this repository Git ref')
+    group.add_argument('--source',type=Path,help='Build a source-only export')
+    parser.add_argument('--sha256',help='Required SHA256 for a supplied archive')
+    args=parser.parse_args()
+    if not args.ref and not args.source:build(ROOT)
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp=Path(tmp);archive=tmp/'source.tar'
+            if args.ref:
+                subprocess.run(['git','-C',str(ROOT),'archive','--format=tar','--output',str(archive),args.ref],check=True)
+            else:
+                if not args.sha256 or hashlib.sha256(args.source.read_bytes()).hexdigest()!=args.sha256:
+                    raise ValueError('Supply the matching source archive --sha256')
+                archive=args.source
+            tree=tmp/'source';tree.mkdir()
+            with tarfile.open(archive) as tar:
+                for member in tar.getmembers():
+                    p=Path(member.name)
+                    if p.is_absolute() or '..' in p.parts or not (member.isfile() or member.isdir()):
+                        raise ValueError('Unsafe source archive')
+                tar.extractall(tree)
+            candidates=[tree]+list(tree.iterdir())
+            source=next((p for p in candidates if (p/'sources.sha256').is_file()),None)
+            if source is None:raise ValueError('Not an Cutglass source archive')
+            build(source)

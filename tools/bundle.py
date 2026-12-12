@@ -1,0 +1,161 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Adapted from dragonfly-reverb-gr2 integration; see tools/provenance.json.
+"""Checksummed standalone app bundles; preserve user data across installation."""
+import argparse
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import shutil
+import tarfile
+import tempfile
+
+APP_ID='cutglass-gr2'
+
+
+def digest(data):return hashlib.sha256(data).hexdigest()
+
+
+def pack(source,output):
+    files={}
+    modes={}
+    for path in sorted(source.rglob('*')):
+        if path.is_symlink():raise ValueError('Bundle must contain dereferenced regular files: '+str(path))
+        if path.is_file():
+            name=path.relative_to(source).as_posix()
+            files[name]=path.read_bytes();modes[name]=path.stat().st_mode&0o755
+    manifest=dict(format=1,app=APP_ID,files={n:digest(d) for n,d in files.items()})
+    identity=digest(json.dumps(manifest,sort_keys=True).encode())
+    manifest['identity']=identity
+    files['bundle.json']=(json.dumps(manifest,indent=2,sort_keys=True)+'\n').encode()
+    output.parent.mkdir(parents=True,exist_ok=True)
+    temporary=output.with_suffix(output.suffix+'.tmp')
+    try:
+        with tarfile.open(temporary,'w:gz',compresslevel=3) as archive:
+            for name,data in files.items():
+                info=tarfile.TarInfo(name);info.size=len(data);info.mode=modes.get(name,0o644)
+                archive.addfile(info,io.BytesIO(data))
+        verify(temporary)
+        temporary.replace(output)
+    finally:temporary.unlink(missing_ok=True)
+    output.with_suffix(output.suffix+'.sha256').write_text(digest(output.read_bytes())+'  '+output.name+'\n')
+    return identity
+
+
+def inspect(archive):
+    # Sequential reads also work with streaming gzip: never seek backwards for
+    # each manifest entry, which repeatedly decompresses large sample packs.
+    seen=set();total=0;hashes={};metadata={}
+    for member in archive:
+        path=PurePosixPath(member.name)
+        if (path.is_absolute() or '..' in path.parts or str(path)!=member.name or
+            member.name in seen or not member.isfile() or member.size<0):
+            raise ValueError('Unsafe archive entry: '+member.name)
+        total+=member.size;seen.add(member.name)
+        if total>2*1024**3 or len(seen)>50000:raise ValueError('Oversized app bundle')
+        small=member.name in ('bundle.json','entry/gr2-app.json')
+        if small and member.size>16*1024**2:raise ValueError('Oversized bundle metadata')
+        sha=hashlib.sha256();parts=[]
+        with archive.extractfile(member) as stream:
+            while True:
+                block=stream.read(1024*1024)
+                if not block:break
+                sha.update(block)
+                if small:parts.append(block)
+        hashes[member.name]=sha.hexdigest()
+        if small:metadata[member.name]=json.loads(b''.join(parts))
+    manifest=metadata.get('bundle.json',{})
+    if manifest.get('format')!=1 or manifest.get('app')!=APP_ID:raise ValueError('Wrong bundle format/app')
+    if seen!=set(manifest['files'])|{'bundle.json'}:raise ValueError('Manifest does not cover archive')
+    required={'entry/launch.sh','entry/gr2-app.json','launch.sh','cutglass.py',
+              'audio.py','motion.py','controls.py','display.py','encoder_response.py',
+              'libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'}
+    if not required<=seen:raise ValueError('Incomplete application bundle')
+    entry=metadata.get('entry/gr2-app.json',{})
+    if entry.get('id')!=APP_ID or entry.get('boot_compatible') is not True:raise ValueError('Wrong launcher entry')
+    expected=manifest['identity'];base=dict(manifest);base.pop('identity')
+    if digest(json.dumps(base,sort_keys=True).encode())!=expected:raise ValueError('Bundle identity mismatch')
+    for name,value in manifest['files'].items():
+        if hashes[name]!=value:raise ValueError('Corrupt bundle member: '+name)
+    return manifest
+
+
+def verify(path):
+    with tarfile.open(path,'r:*') as archive:return inspect(archive)
+
+
+def install(bundle,prefix):
+    manifest=verify(bundle)
+    if prefix.is_symlink():raise ValueError('Symlink installation root')
+    prefix=prefix.resolve()
+    if prefix.exists() and not (prefix/'.cutglass-gr2-install').is_file():
+        raise ValueError('Refusing unmarked existing installation directory')
+    prefix.mkdir(parents=True,exist_ok=True)
+    old_defaults={}
+    previous=prefix/'current/entry/gr2-app.json'
+    if previous.is_file():
+        old_defaults=json.loads(previous.read_text())
+        if not isinstance(old_defaults,dict):raise ValueError('Previous launcher defaults must be an object')
+    existing=None
+    installed_entry=prefix/'gr2-app.json'
+    if installed_entry.exists():
+        existing=json.loads(installed_entry.read_text())
+        if not isinstance(existing,dict):raise ValueError('Installed launcher manifest must be an object')
+    for name in ('releases','userdata'):
+        if (prefix/name).is_symlink():raise ValueError('Symlink installation directory')
+    (prefix/'releases').mkdir(exist_ok=True)
+    release=prefix/'releases'/manifest['identity']
+    if release.is_symlink():raise ValueError('Symlink runtime directory')
+    if release.exists():
+        for name,value in manifest['files'].items():
+            path=release/name
+            if not path.is_file() or path.is_symlink() or digest(path.read_bytes())!=value:
+                raise ValueError('Installed cached runtime is damaged: '+str(path))
+    if not release.exists():
+        with tempfile.TemporaryDirectory(prefix='.install-',dir=prefix/'releases') as name:
+            stage=Path(name)
+            with tarfile.open(bundle,'r:*') as archive:
+                inspect(archive)
+                for member in archive.getmembers():
+                    path=stage/member.name;path.parent.mkdir(parents=True,exist_ok=True)
+                    path.write_bytes(archive.extractfile(member).read());path.chmod(member.mode&0o755)
+            stage.chmod(0o755)
+            stage.rename(release)
+    for path in ('userdata','userdata/home','userdata/logs'):(prefix/path).mkdir(exist_ok=True)
+    # Prepare every entry file before replacing installed files or current.
+    # Unique temporary files also avoid following a stale .new symlink.
+    prepared=[]
+    try:
+        for name in ('launch.sh','gr2-app.json'):
+            data=(release/'entry'/name).read_bytes()
+            if name=='gr2-app.json' and existing is not None:
+                template=json.loads(data)
+                missing=object()
+                for key,value in template.items():
+                    if existing.get(key,missing)==old_defaults.get(key,missing):existing[key]=value
+                data=(json.dumps(existing,indent=2)+'\n').encode()
+            with tempfile.NamedTemporaryFile(prefix='.entry-',dir=prefix,delete=False) as stream:
+                temporary=Path(stream.name)
+                prepared.append((temporary,prefix/name))
+                stream.write(data)
+            temporary.chmod(0o755 if name.endswith('.sh') else 0o644)
+        for temporary,destination in prepared:os.replace(temporary,destination)
+        (prefix/'.cutglass-gr2-install').touch()
+        temporary=prefix/'.current-new';temporary.unlink(missing_ok=True)
+        temporary.symlink_to('releases/'+manifest['identity']);os.replace(temporary,prefix/'current')
+    finally:
+        for temporary,_ in prepared:temporary.unlink(missing_ok=True)
+    return release
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=['pack','verify','install'])
+    parser.add_argument('path',type=Path);parser.add_argument('destination',nargs='?',type=Path)
+    args=parser.parse_args()
+    if args.action=='pack':print(pack(args.path,args.destination))
+    elif args.action=='verify':
+        result=verify(args.path)
+        print(json.dumps(dict(app=result['app'],identity=result['identity'],files=len(result['files'])),indent=2))
+    else:print(install(args.path,args.destination))
