@@ -30,7 +30,7 @@ Item numbers are stable references; table position gives execution order.
 | 10 | P1 | Continuous playlists, repeat/order and transition cues | Per-deck files, continuous joins, OFF/SINGLE/ALL, deterministic shuffle and countdowns are implemented. Verify audible forward/reverse joins, rapid policy/cue changes while scratching, stopped new/restored loads, failure rollback, held adoption and per-deck warnings under sustained dual-deck load. |
 | 11 | P2 | Release/build/install review | The pinned native Debian 12 ARM64 source workflow exists. After fixes, repeat the required clean build and integration checks, verify data-preserving update/reopen and independent source-only export with licenses/checksums. Keep physical evidence scoped to the tested revision. |
 | 12 | P2 | Measured cartridge/needle response | Optional PHONO velocity/RIAA processing exists; cartridge-specific accuracy is unverified. Research and measure a reference before refining pickup behavior or making physical-accuracy claims; preserve DIGITAL comparison and clean playback. |
-| 14 | P2 | Theme-integrated deck labels and vinyl colors | Requested: remove the separate label picker and make theme selection choose unique, deck-specific artwork. Match each label to its deck’s theme color and coordinate the vinyl colors across every theme. Preserve alignment, rotation/audio linkage and persistence; verify both decks and theme changes. See the latest theme/label direction below. |
+| 14 | P2 | Theme-integrated deck labels and vinyl colors | Requested: remove the separate label picker and make theme selection choose unique artwork for each theme/deck combination. Labels should fit the overall theme aesthetically, without matching the deck’s assigned color; coordinate the vinyl colors with the overall palette too. Preserve alignment, rotation/audio linkage and persistence; verify both decks and theme changes. See the latest theme/label direction below. |
 | 13 | P3 | Coordinated themes and low-light readability | CLUB/CLASSIC/EMBER plus six additional palettes are implemented and visually inspected. Further palette work should address specific contrast/readability findings across deck, waveform, menu and playhead states. |
 | 15 | P3 | Surface crackle, stylus character and wear | Surface noise/wear are future implementation work. Add independently controllable, default-off options only after clean scratch acceptance; research character behavior separately and never use effects to conceal playback defects. |
 
@@ -164,12 +164,13 @@ Five original record-label choices are implemented in DISPLAY → RECORD LABEL: 
 
 The owner requests replacing the standalone record-label picker with theme
 integration. Selecting a theme must choose coordinated, unique label artwork
-for each deck. Each label must visibly resemble its own deck’s theme color:
-the current blue Deck 1/yellow Deck 2 combination is the reference example,
-not a fixed color pair to impose on every palette. Apply the same relationship
-to every available theme and make each theme/deck label distinctive rather
-than using one generic label with a different tint. Coordinate the vinyl
-colors aesthetically with the theme and label as well.
+for each deck. Latest owner revision: labels must fit the overall color theme
+aesthetically, rather than matching each deck’s assigned color. This supersedes
+the earlier blue-Deck-1/yellow-Deck-2 color-matching direction. Apply the overall
+palette relationship to every available theme and make each theme/deck label
+distinctive rather than using one generic label with a different tint.
+Coordinate the vinyl colors aesthetically with the overall theme and label
+artwork as well. Priority remains P2.
 
 This supersedes the older request for five independently selectable labels;
 the current picker and explicit label-target flow remain the installed
