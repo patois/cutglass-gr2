@@ -168,6 +168,29 @@ class Tests(unittest.TestCase):
     def test_center_full_crossfade_curve(self):
         for position,expected in ((0,(1,0)),(.25,(1,.5)),(.5,(1,1)),(.75,(.5,1)),(1,(0,1))):
             self.assertEqual(crossfade_gains(position),expected)
+    def test_sharp_contour_and_cut_lag_editing(self):
+        self.c.change_view(2);self.c.setting('sound_page')
+        for phase in ('down','up'):self.c.touch([phase,1,100,370],10)
+        self.assertEqual(self.c.fader_curve,'SHARP');self.assertEqual(self.a.calls[-1],(23,True))
+        self.c.turn('OP',1,10.1);self.assertEqual(self.c.fader_curve,'BLEND')
+        self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False);self.assertEqual(self.c.fader_curve,'SHARP')
+        self.c.touch(['down',1,600,370],10.2);self.assertEqual(self.c.focus,'cut_lag')
+        self.c.touch(['up',1,600,370],10.2)
+        self.c.turn('OP',-1,11);self.assertAlmostEqual(self.c.values['cut_lag'],1.1)
+        self.c.shift=True;self.c.turn('OP',-1,12);self.assertAlmostEqual(self.c.values['cut_lag'],1.15)
+        self.assertEqual(self.c.values['mix'],1);self.assertEqual(self.c.values['pitch'],0)
+        for mm,gains in ((0,(1,0)),(1,(1,0)),(1.5,(1,.5)),(2,(1,1)),(50,(1,1)),(98.5,(.5,1)),(99,(0,1)),(100,(0,1))):
+            actual=crossfade_gains(mm/100,'SHARP',1)
+            for a,b in zip(actual,gains):self.assertAlmostEqual(a,b)
+    def test_fader_preferences_validation_and_legacy_default(self):
+        self.c.restore(dict(fader_curve='SHARP',mix_schema=1,values=dict(cut_lag=2.5,mix=.5)))
+        self.assertEqual(self.c.fader_curve,'SHARP');self.assertEqual(self.c.values['cut_lag'],2.5)
+        self.assertIn((23,True),self.a.calls);self.assertIn((24,2.5),self.a.calls)
+        self.assertEqual(crossfade_gains(.5,self.c.fader_curve,2.5),(1,1))
+        self.c.restore(dict(fader_curve='bad',values=dict(cut_lag=float('nan'))))
+        self.assertEqual(self.c.fader_curve,'BLEND');self.assertEqual(self.c.values['cut_lag'],1)
+        self.c.set('cut_lag',100);self.assertEqual(self.c.values['cut_lag'],5)
+        self.c.restore({});self.assertEqual(self.c.fader_curve,'BLEND');self.assertEqual(self.c.values['cut_lag'],1)
     def test_touch_fader_rearms_physical_pickup(self):
         x0,x1=self.c.geometry.fader_track
         self.c.pickup=False

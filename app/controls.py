@@ -21,14 +21,16 @@ if path:
 
 TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain','monitor','mass','slip','level','cut','scope_gain','scope_time']
-RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
-KEYS=dict(pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
-DEFAULTS=dict(pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
+RANGES=dict(cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
+DEFAULTS=dict(cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
 
-def crossfade_gains(value):
+def crossfade_gains(value,curve='BLEND',lag_mm=1):
     value=max(0,min(1,float(value)))
-    return min(1,2*(1-value)),min(1,2*value)
+    if curve!='SHARP':return min(1,2*(1-value)),min(1,2*value)
+    lag=max(0,min(5,float(lag_mm)))/100
+    return max(0,min(1,(1-value-lag)/.01)),max(0,min(1,(value-lag)/.01))
 
 class Controls:
     def __init__(self,audio,action,geometry=None):
@@ -38,7 +40,7 @@ class Controls:
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
-        self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
+        self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
     def restore(self,preferences):
@@ -46,6 +48,8 @@ class Controls:
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
         self.audio.set(20,self.cartridge=='PHONO')
+        self.fader_curve='SHARP' if preferences.get('fader_curve')=='SHARP' else 'BLEND';self.audio.set(23,self.fader_curve=='SHARP')
+        self.set('cut_lag',DEFAULTS['cut_lag'])
         tracking=preferences.get('tracking',True);self.tracking=tracking if type(tracking) is bool else True;self.audio.set(21,self.tracking)
         self.settings_page=1 if preferences.get('settings_page')==1 else 0
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
@@ -88,6 +92,8 @@ class Controls:
         if key=='sound_page':
             self.settings_page=1-self.settings_page;self.focus='cartridge' if self.settings_page else 'pitch'
             self.action('geometry');return
+        elif key=='fader_curve':
+            self.fader_curve='SHARP' if self.fader_curve=='BLEND' else 'BLEND';self.audio.set(23,self.fader_curve=='SHARP')
         elif key=='tracking':
             if any(c[0]=='disk' for c in self.contacts.values()):
                 self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts}
@@ -141,7 +147,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.change_view(0 if self.view==2 else 2)
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -151,6 +157,10 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
+        if key=='fader_curve':
+            desired='SHARP' if delta>0 else 'BLEND'
+            if self.fader_curve!=desired:self.setting(key)
+            return
         if key=='tracking':
             if self.tracking!=(delta>0):self.setting(key)
             return
@@ -254,9 +264,9 @@ class Controls:
                          ((548,280,140,48),('done',None))]
             elif self.view==2:
                 rows=SOUND_ROWS if self.settings_page else SETTINGS_ROWS
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve')]
                 for key,rect in rows:
-                    if key not in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking') and inside(rect,x,y):
+                    if key not in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]

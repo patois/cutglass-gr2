@@ -19,6 +19,7 @@
 #include "trajectory.h"
 #include "phono.h"
 #include "touch_tracker.h"
+#include "crossfader.h"
 #define RATE 48000
 #define BLOCK 128
 #define HIST 65536
@@ -59,11 +60,12 @@ typedef struct {
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
  double gain,motor_velocity,rotation,platter_rotation,release_velocity;
  double mix,mix_current,live_read,live_rate,live_gain,live_level;int live_ready,live_wait;float live_filtered[2]; int hpos;
+ CrossfaderGains fader_gains;int fader_curve,fader_transition;double fader_lag;
 } Engine;
 typedef struct {
- double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation,live_lag_seconds,live_rate,mix,reduction_db,phono_wet,touch_sigma;
+ double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation,live_lag_seconds,live_rate,mix,reduction_db,phono_wet,touch_sigma,fader_live,fader_vinyl,fader_lag;
  uint64_t captured,played,xruns,clipped,limited,trajectory_replans,trajectory_resumes,tracked_nodes,tracking_replans,tracking_failures,terminal_brakes;
- int recording,playing,held,boundary,cue_valid,clipping,limiting,tracking_enabled,tracking_active;
+ int recording,playing,held,boundary,cue_valid,clipping,limiting,tracking_enabled,tracking_active,fader_curve;
  int output_buffer_frames,output_period_frames,capture_buffer_frames,capture_period_frames,output_delay_frames,capture_delay_frames,output_avail_frames,capture_avail_frames,output_delay_valid,capture_delay_valid,output_latency_us;
  char error[256];
 } Status;
@@ -243,13 +245,21 @@ void deck_render(Engine *e,int16_t *out,int frames){
   }
   e->live_level+=clamp(e->monitor-e->live_level,-1.0/128,1.0/128);
   e->mix_current+=clamp(e->mix-e->mix_current,-1.0/128,1.0/128);
+  CrossfaderGains wanted_fader=crossfader_gains(e->mix_current,e->fader_curve,e->fader_lag);
+  if(e->fader_curve || e->fader_transition){
+   // Sharp contours need a gain ramp independent of their narrow position
+   // interval. Limit each branch to a full-scale change over 1 ms; a mode
+   // change also uses this ramp instead of stepping to a different gain.
+   e->fader_gains.live+=clamp(wanted_fader.live-e->fader_gains.live,-1./48,1./48);
+   e->fader_gains.vinyl+=clamp(wanted_fader.vinyl-e->fader_gains.vinyl,-1./48,1./48);
+   if(e->fader_gains.live==wanted_fader.live && e->fader_gains.vinyl==wanted_fader.vinyl)e->fader_transition=0;
+  }else e->fader_gains=wanted_fader;
   double mixed[2];int write=e->guard.cursor;
   for(int ch=0;ch<2;ch++){
    double vinyl=e->head_ready && e->written>2?filtered[ch]*e->gain:0;
    vinyl+=(physical[ch]-vinyl)*e->phono_wet;
    double live=e->live_filtered[ch]*e->live_gain*e->live_level;
-   double vinyl_fader=fmin(1,2*e->mix_current),live_fader=fmin(1,2*(1-e->mix_current));
-   mixed[ch]=vinyl*vinyl_fader+live*live_fader;
+   mixed[ch]=vinyl*e->fader_gains.vinyl+live*e->fader_gains.live;
    e->delayed_vinyl[write][ch]=(float)vinyl;
   }
   uint64_t index=(uint64_t)e->position;double fraction=e->position-index;float raw[2]={0,0};
@@ -361,7 +371,7 @@ void *deck_open(const char *input,int capacity){
  if(!e->ring || !e->groove){free(e->groove);free(e->ring);free(e);return NULL;}
  e->diagnostics=calloc(DIAGNOSTIC_FRAMES,sizeof(DiagnosticFrame));
  if(!e->diagnostics){free(e->groove);free(e->ring);free(e);return NULL;}
- pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->playing=e->tracking=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
+ pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->playing=e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
  snprintf(e->input,sizeof(e->input),"%s",input);
  e->a.lib=dlopen("libasound.so.2",RTLD_NOW);if(!e->a.lib)goto bad;
  #define LOAD(field,symbol) *(void**)(&e->a.field)=dlsym(e->a.lib,symbol);if(!e->a.field)goto bad
@@ -404,6 +414,8 @@ void deck_set(Engine *e,int key,double value){
  case 20:e->cartridge=value!=0;break;
  case 21:e->tracking=value!=0;e->tracker.count=0;break;
  case 22:e->tracker.count=0;break;
+ case 23:if(e->fader_curve!=(value!=0))e->fader_transition=1;e->fader_curve=value!=0;break;
+ case 24:e->fader_lag=clamp(value,0,5);break;
  case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
  case 15:clear_drag_queue(e);e->live_blocked=0;if(e->cue_set && e->cue>=(double)oldest(e)){e->position=e->target=fmax((double)oldest(e),e->cue);e->remaining=0;e->gain=0;}break;
  }
@@ -557,7 +569,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
+ *s=(Status){.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);

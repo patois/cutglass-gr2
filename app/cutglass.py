@@ -74,9 +74,9 @@ def draw(d,c,s,angle):
         d.rect(0,112,1024,337,(20,26,29))
         names=dict(latency='AUDIO BUFFER',theme='COLOR SCHEME',travel='TOUCH TRAVEL',beats='AUTOMATIC BEAT COUNTERS',source='RECORDING INPUT',mix='LIVE / VINYL MIX',scope_time='SCOPE WINDOW',scope_gain='SCOPE AMPLITUDE',input_gain='INPUT GAIN',monitor='LIVE MONITOR',mass='RECORD MASS',slip='SLIPMAT FRICTION')
         x,y,w,h=SOUND_PAGE_BUTTON;d.rect(x,y,w,h,(40,57,55));d.text(x+12,y+10,'GENERAL >' if c.settings_page else 'SOUND >',TEAL,1)
-        names['cartridge']='VINYL PICKUP MODEL';names['tracking']='TOUCH TRACKING'
+        names['cartridge']='VINYL PICKUP MODEL';names['tracking']='TOUCH TRACKING';names['fader_curve']='CROSSFADER CONTOUR';names['cut_lag']='SHARP CUT LAG'
         for key,(x,y,w,h) in (SOUND_ROWS if c.settings_page else SETTINGS_ROWS):
-            value=('STABILIZED' if c.tracking else 'DIRECT') if key=='tracking' else c.cartridge if key=='cartridge' else (f'{c.output_latency_us/1000:g} MS'+(' / REOPEN TO APPLY' if c.output_latency_us!=c.applied_latency_us else '')) if key=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if key=='travel' else c.theme if key=='theme' else ('ON' if c.beats else 'OFF') if key=='beats' else c.source.upper() if key=='source' else f'{v[key]*100:.0f}% VINYL' if key=='mix' else f'{v[key]/48:.1f} MS' if key=='scope_time' else f'{v[key]:.2f} X' if key=='scope_gain' else f'{v[key]*1000:.0f} G' if key=='mass' else f'{v[key]:.3f}'
+            value=c.fader_curve if key=='fader_curve' else f'{v[key]:.2f} MM' if key=='cut_lag' else ('STABILIZED' if c.tracking else 'DIRECT') if key=='tracking' else c.cartridge if key=='cartridge' else (f'{c.output_latency_us/1000:g} MS'+(' / REOPEN TO APPLY' if c.output_latency_us!=c.applied_latency_us else '')) if key=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if key=='travel' else c.theme if key=='theme' else ('ON' if c.beats else 'OFF') if key=='beats' else c.source.upper() if key=='source' else f'{v[key]*100:.0f}% VINYL' if key=='mix' else f'{v[key]/48:.1f} MS' if key=='scope_time' else f'{v[key]:.2f} X' if key=='scope_gain' else f'{v[key]*1000:.0f} G' if key=='mass' else f'{v[key]:.3f}'
             d.rect(x,y,w,h,(37,49,50) if c.focus==key else (26,34,37))
             if h<40:
                 d.text(x+14,y+8,names[key]+' / '+value,WHITE,1);continue
@@ -84,11 +84,8 @@ def draw(d,c,s,angle):
             d.text(x+14,y+30,value,WHITE,2)
         if c.settings_page:
             d.text(38,212,'PHONO: VELOCITY PICKUP / DIGITAL: CLEAN PLAYBACK',DIM,1)
-            for i,line in enumerate(('STABILIZED SMOOTHS TOUCH MOVEMENT WITHIN THE SENSOR GRID.',
-                                     'DIRECT FOLLOWS EACH MEASURED POSITION.',
-                                     'LIVE INPUT AND SAVED AUDIO KEEP THEIR ORIGINAL SOUND.',
-                                     'TOUCH THE VALUE OR TURN / PRESS OPERATOR TO COMPARE.')):
-                d.text(38,330+i*26,line,DIM,1)
+            d.text(38,322,'STABILIZED: SENSOR-GRID TRACKING / DIRECT: MEASURED POSITION',DIM,1)
+            d.text(38,424,'SHARP: END CUTS / DRAG CUT LAG OR TURN OP / SHIFT FOR FINE',DIM,1)
     d.rect(0,449,1024,31,INK)
     mode='HAND ON VINYL' if s.held else 'MOTOR ON' if s.playing else 'MOTOR OFF'
     d.text(16,458,mode,TEAL,2);d.text(270,458,f'-{s.lag_seconds:.2f} S',WHITE,2);d.text(466,458,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
@@ -133,12 +130,12 @@ def draw(d,c,s,angle):
     d.profile['scope_draw_ms']=(time.perf_counter()-scope_start)*1000
     message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
     # The 100 mm readout sits along the lower edge above the physical fader.
-    x0,x1=c.geometry.fader_track;mix=v['mix'];live_gain,vinyl_gain=crossfade_gains(mix)
+    x0,x1=c.geometry.fader_track;mix=v['mix'];live_gain,vinyl_gain=crossfade_gains(mix,c.fader_curve,v['cut_lag'])
     d.rect(0,561,1024,39,INK)
     live_color=t['live']
     d.text(x0,565,f'A / LIVE {live_gain*100:.0f}%',live_color,1)
     label=f'VINYL {vinyl_gain*100:.0f}% / B';d.text(x1-len(label)*6,565,label,VINYL,1)
-    label=f'XFADE {mix*100:.0f}%';d.text((x0+x1)/2-len(label)*3,565,label,WHITE,1)
+    label=f'XFADE {mix*100:.0f}%'+(' / SHARP' if c.fader_curve=='SHARP' else '');d.text((x0+x1)/2-len(label)*3,565,label,WHITE,1)
     d.rect(x0,582,x1-x0,3,(49,57,58))
     d.rect(x0,582,(x1-x0)/2,2,tuple(int(x*.4) for x in live_color));d.rect((x0+x1)/2,582,(x1-x0)/2,2,tuple(int(x*.4) for x in VINYL))
     for i in range(11):
@@ -154,8 +151,8 @@ def draw(d,c,s,angle):
     side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else 'PICKUP' if c.pickup else 'A LIVE / B VINYL'
     d.text(752,565,side,(245,70,53) if s.clipping else DIM,1)
     for i,line in enumerate(textwrap.wrap(message,width=42)[:2]):d.text(752,577+i*11,line,VINYL if s.error else DIM,1)
-    focus_value=('STABILIZED' if c.tracking else 'DIRECT') if c.focus=='tracking' else c.cartridge if c.focus=='cartridge' else f'{c.output_latency_us/1000:g} MS' if c.focus=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if c.focus=='travel' else c.theme if c.focus=='theme' else (str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else f'{v["mix"]*100:.0f}% VINYL' if c.focus=='mix' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f} X' if c.focus=='scope_gain' else ''
-    d.text(750,459,('OP / '+c.focus.upper()+' '+focus_value)[:42],DIM,1)
+    focus_value=c.fader_curve if c.focus=='fader_curve' else f'{v[c.focus]:.2f} MM' if c.focus=='cut_lag' else ('STABILIZED' if c.tracking else 'DIRECT') if c.focus=='tracking' else c.cartridge if c.focus=='cartridge' else f'{c.output_latency_us/1000:g} MS' if c.focus=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if c.focus=='travel' else c.theme if c.focus=='theme' else (str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else f'{v["mix"]*100:.0f}% VINYL' if c.focus=='mix' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f} X' if c.focus=='scope_gain' else ''
+    d.text(750,459,('OP / '+c.focus.upper().replace('_',' ')+' '+focus_value)[:42],DIM,1)
     if c.calibrating:
         g=c.geometry
         d.rect(12,112,706,331,(20,29,32));d.text(32,126,'CHECK THE LIT DISPLAY WITH A RULER',WHITE,2)
@@ -196,7 +193,7 @@ def main():
         except (OSError,ValueError) as err:c.notice=str(err).upper()[:80]
     def save_preferences():
         c.preferences_dirty=False
-        value=dict(tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,output_latency_us=c.output_latency_us,theme=c.theme,mix_schema=1,source=c.source,beats=c.beats,fader_mode=c.fader_mode,values=dict(c.values),geometry=dict(c.geometry.__dict__),view=c.view)
+        value=dict(fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,output_latency_us=c.output_latency_us,theme=c.theme,mix_schema=1,source=c.source,beats=c.beats,fader_mode=c.fader_mode,values=dict(c.values),geometry=dict(c.geometry.__dict__),view=c.view)
         try:
             temporary=root/'geometry.tmp';temporary.write_text(json.dumps(value));temporary.replace(root/'geometry.json')
         except OSError as err:c.preferences_dirty=True;c.notice=str(err).upper()[:80]
@@ -244,7 +241,7 @@ def main():
                     intervals=sorted(item[0] for item in frames)
                     rendering.update(fps=len(frames)/sum(intervals),p95_frame_ms=intervals[int((len(intervals)-1)*.95)]*1000,max_frame_ms=max(intervals)*1000,mean_draw_ms=sum(item[1] for item in frames)/len(frames)*1000,mean_present_ms=sum(item[2] for item in frames)/len(frames)*1000)
                 io=dict(output=dict(buffer_frames=s.output_buffer_frames,period_frames=s.output_period_frames,delay_frames=s.output_delay_frames,avail_frames=s.output_avail_frames,delay_valid=bool(s.output_delay_valid),geometry_valid=s.output_buffer_frames>0 and s.output_period_frames>0,requested_buffer_us=s.output_latency_us),capture=dict(buffer_frames=s.capture_buffer_frames,period_frames=s.capture_period_frames,delay_frames=s.capture_delay_frames,avail_frames=s.capture_avail_frames,delay_valid=bool(s.capture_delay_valid),geometry_valid=s.capture_buffer_frames>0 and s.capture_period_frames>0))
-                state=dict(touch_tracking=dict(enabled=bool(s.tracking_enabled),active=bool(s.tracking_active),sigma_frames=s.touch_sigma,quantum=c.touch_quantum,nodes=s.tracked_nodes,replans=s.tracking_replans,failures=s.tracking_failures),trajectory=dict(terminal_brakes=s.terminal_brakes,replans=s.trajectory_replans,resumes=s.trajectory_resumes),phono_wet=s.phono_wet,cartridge=c.cartridge,settings_page=c.settings_page,hand_release=c.last_release,output_latency_us=c.output_latency_us,audio_io=io,touch_precision=c.precise_touch,theme=c.theme,reduction_db=s.reduction_db,limited=s.limited,limiting=bool(s.limiting),clipped=s.clipped,clipping=bool(s.clipping),live_lag_seconds=s.live_lag_seconds,live_rate=s.live_rate,mix_actual=s.mix,rendering=rendering,beats_enabled=c.beats,beat_values=c.beat_values,fader_mode=c.fader_mode,position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),diagnostic_path=last_diagnostic[0],source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation,overview_scale=c.geometry.overview_scale),contacts=len(c.contacts),values=c.values)
+                state=dict(crossfader=dict(curve='SHARP' if s.fader_curve else 'BLEND',cut_lag_mm=s.fader_lag,live_gain=s.fader_live,vinyl_gain=s.fader_vinyl),touch_tracking=dict(enabled=bool(s.tracking_enabled),active=bool(s.tracking_active),sigma_frames=s.touch_sigma,quantum=c.touch_quantum,nodes=s.tracked_nodes,replans=s.tracking_replans,failures=s.tracking_failures),trajectory=dict(terminal_brakes=s.terminal_brakes,replans=s.trajectory_replans,resumes=s.trajectory_resumes),phono_wet=s.phono_wet,cartridge=c.cartridge,settings_page=c.settings_page,hand_release=c.last_release,output_latency_us=c.output_latency_us,audio_io=io,touch_precision=c.precise_touch,theme=c.theme,reduction_db=s.reduction_db,limited=s.limited,limiting=bool(s.limiting),clipped=s.clipped,clipping=bool(s.clipping),live_lag_seconds=s.live_lag_seconds,live_rate=s.live_rate,mix_actual=s.mix,rendering=rendering,beats_enabled=c.beats,beat_values=c.beat_values,fader_mode=c.fader_mode,position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),diagnostic_path=last_diagnostic[0],source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation,overview_scale=c.geometry.overview_scale),contacts=len(c.contacts),values=c.values)
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
             if previous_present is not None:frames.append((present_done-previous_present,draw_finished-frame_start,present_done-present_start))
