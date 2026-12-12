@@ -69,7 +69,7 @@ def inspect(archive):
     if manifest.get('format')!=1 or manifest.get('app')!=APP_ID:raise ValueError('Wrong bundle format/app')
     if seen!=set(manifest['files'])|{'bundle.json'}:raise ValueError('Manifest does not cover archive')
     required={'entry/launch.sh','entry/gr2-app.json','launch.sh','cutglass.py',
-              'audio.py','artwork.py','memory.py','motion.py','controls.py','display.py','encoder_response.py',
+              'audio.py','geometry.py','artwork.py','memory.py','motion.py','controls.py','display.py','encoder_response.py',
               'libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'}
     if not required<=seen:raise ValueError('Incomplete application bundle')
     entry=metadata.get('entry/gr2-app.json',{})

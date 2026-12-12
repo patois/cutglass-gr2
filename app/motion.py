@@ -10,7 +10,7 @@ class Motion:
     def __init__(self,angle,stamp=None):
         self.angle=angle;self.travel=0;self.samples=deque(maxlen=32)
         self.samples.append((self.stamp(stamp),0))
-        self.velocity=0;self.acceleration=0;self.interval=.008;self.suspended=False
+        self.velocity=0;self.acceleration=0;self.path_velocity=0;self.interval=.008;self.suspended=False
     @staticmethod
     def stamp(value):
         return float(value) if type(value) in (float,int) and math.isfinite(value) else time.monotonic()
@@ -18,42 +18,49 @@ class Motion:
         t=self.stamp(stamp)
         if self.suspended:
             self.angle=angle;self.samples.clear();self.samples.append((t,self.travel));self.suspended=False
-            self.velocity=self.acceleration=0
+            self.velocity=self.acceleration=self.path_velocity=0
             return 0
         elapsed=t-self.samples[-1][0]
-        if elapsed>0:self.interval=max(.002,min(.02,elapsed))
+        if elapsed>0:self.interval=max(.002,min(.05,elapsed))
         delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle))
         self.angle=angle;self.travel+=delta
         if t>self.samples[-1][0]:self.samples.append((t,self.travel))
         else:
-            self.samples.clear();self.samples.append((t,self.travel));self.velocity=self.acceleration=0
+            self.samples.clear();self.samples.append((t,self.travel));self.velocity=self.acceleration=self.path_velocity=0
         while len(self.samples)>2 and t-self.samples[0][0]>.065:self.samples.popleft()
         self.estimate()
         return delta
     def suspend(self,angle,stamp=None):
         self.angle=angle;self.samples.clear();self.samples.append((self.stamp(stamp),self.travel))
-        self.velocity=self.acceleration=0;self.suspended=True
-    def estimate(self):
-        if len(self.samples)<2:return
-        end=self.samples[-1][0];span=end-self.samples[0][0]
-        if span<.006:return
+        self.velocity=self.acceleration=self.path_velocity=0;self.suspended=True
+    @staticmethod
+    def fit(samples,minimum_curve_samples=4,curvature_prior=.01):
+        if len(samples)<2:return 0,0
+        end=samples[-1][0];span=end-samples[0][0]
+        if span<.006:return 0,0
         # Local quadratic least squares estimates end velocity and acceleration.
         # Normalize time to avoid ill-conditioning in sub-second touch windows.
         # A small curvature prior prevents pixel noise becoming a release flick.
-        rows=[((t-end)/span,y-self.travel) for t,y in self.samples]
-        degree=3 if len(rows)>=4 else 2
+        rows=[((t-end)/span,y-samples[-1][1]) for t,y in samples]
+        degree=3 if len(rows)>=minimum_curve_samples else 2
         matrix=[[sum(x**(i+j) for x,_ in rows) for j in range(degree)]+[sum(y*x**i for x,y in rows)] for i in range(degree)]
-        if degree==3:matrix[2][2]+=.01
+        if degree==3:matrix[2][2]+=curvature_prior
         for i in range(degree):
             pivot=max(range(i,degree),key=lambda j:abs(matrix[j][i]));matrix[i],matrix[pivot]=matrix[pivot],matrix[i]
             scale=matrix[i][i]
-            if abs(scale)<1e-10:return
+            if abs(scale)<1e-10:return 0,0
             matrix[i]=[x/scale for x in matrix[i]]
             for j in range(degree):
                 if j!=i:
                     scale=matrix[j][i];matrix[j]=[a-scale*b for a,b in zip(matrix[j],matrix[i])]
-        self.velocity=max(-12,min(12,matrix[1][-1]/span/NOMINAL_OMEGA))
-        self.acceleration=max(-150,min(150,2*matrix[2][-1]/span**2/NOMINAL_OMEGA)) if degree==3 else 0
+        return matrix[1][-1]/span/NOMINAL_OMEGA,2*matrix[2][-1]/span**2/NOMINAL_OMEGA if degree==3 else 0
+    def estimate(self):
+        velocity,acceleration=self.fit(list(self.samples))
+        self.velocity=max(-12,min(12,velocity));self.acceleration=max(-150,min(150,acceleration))
+        horizon=max(.035,min(.08,self.interval*2.5))
+        recent=[s for s in self.samples if s[0]>=self.samples[-1][0]-horizon]
+        if len(recent)<2:recent=list(self.samples)[-2:]
+        velocity,_=self.fit(recent,3,.001);self.path_velocity=max(-64,min(64,velocity))
     def release(self,stamp=None):
         now=self.stamp(stamp)
         if self.suspended or len(self.samples)<3 or now-self.samples[-1][0]>.05:return 0

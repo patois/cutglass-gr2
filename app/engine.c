@@ -29,6 +29,7 @@ typedef struct {
  float *ring,last_filtered[2]; int16_t history[HIST*2]; uint64_t written,played,xruns;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
+ double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int curved_drag;
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
  double gain,motor_velocity,rotation,release_velocity; int hpos;
 } Engine;
@@ -52,8 +53,14 @@ void deck_render(Engine *e,int16_t *out,int frames){
   double motor_step=(e->playing?e->torque:e->brake)/RATE;
   e->motor_velocity+=clamp(desired-e->motor_velocity,-motor_step,motor_step);
   if(e->held){
-   if(e->remaining>0){e->velocity=(e->target-e->position)/e->remaining;e->remaining--;}
-   else e->velocity=0;
+   if(e->remaining>0){
+    if(e->curved_drag){
+     double u=(++e->drag_elapsed)/e->drag_length,u2=u*u,u3=u2*u;
+     double point=(2*u3-3*u2+1)*e->drag_start+(u3-2*u2+u)*e->drag_length*e->drag_v0+(-2*u3+3*u2)*e->drag_end+(u3-u2)*e->drag_length*e->drag_v1;
+     e->velocity=point-e->position;
+    }else e->velocity=(e->target-e->position)/e->remaining;
+    e->remaining--;
+   }else e->velocity=0;
   }else{
    double coupling=(e->playing?e->torque:e->brake)/RATE;
    e->velocity+=clamp(e->motor_velocity-e->velocity,-coupling,coupling);
@@ -155,8 +162,8 @@ void deck_set(Engine *e,int key,double value){
  case 7:e->input_gain=clamp(value,0,4);break;
  case 8:e->monitor=clamp(value,0,1);break;
  case 9:e->cut=clamp(value,0,1);break;
- case 10:e->held=value!=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
- case 11:e->target+=value;e->remaining=384;break;
+ case 10:e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
+ case 11:e->target+=value;e->remaining=384;e->curved_drag=0;break;
  case 12:e->position=(double)oldest(e)+clamp(value,0,1)*(live_position(e)-(double)oldest(e));e->target=e->position;e->remaining=0;break;
  case 13:e->release_velocity=clamp(value,-12,12);
   if(e->held && e->remaining>0)e->pending_release=1;
@@ -167,10 +174,15 @@ void deck_set(Engine *e,int key,double value){
  }
  pthread_mutex_unlock(&e->lock);
 }
-void deck_drag(Engine *e,double displacement,double seconds){
- if(!isfinite(displacement) || !isfinite(seconds))return;
+void deck_drag(Engine *e,double displacement,double seconds,double end_velocity){
+ if(!isfinite(displacement) || !isfinite(seconds) || !isfinite(end_velocity))return;
  pthread_mutex_lock(&e->lock);
- if(e->held && !e->pending_release){e->target+=displacement;e->remaining=clamp(round(seconds*RATE),96,960);}
+ if(e->held && !e->pending_release){
+  e->target=clamp(e->target+displacement,(double)oldest(e),e->written>1?(double)e->written-2:0);
+  e->drag_start=e->position;e->drag_end=e->target;e->drag_v0=e->velocity;
+  e->drag_v1=clamp(end_velocity,-64,64);e->drag_length=clamp(round(seconds*RATE),96,2400);
+  e->drag_elapsed=0;e->remaining=e->drag_length;e->curved_drag=1;
+ }
  pthread_mutex_unlock(&e->lock);
 }
 void deck_status(Engine *e,Status *s,int16_t *history){

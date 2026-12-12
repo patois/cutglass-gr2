@@ -6,6 +6,7 @@ import os
 import socket
 from encoder_response import Acceleration
 from motion import Motion
+from geometry import Geometry,inside,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -17,28 +18,43 @@ if path:
 
 TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain','monitor','torque','brake','level','cut','scope_gain','scope_time']
-RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,4096))
+RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,4096),width_mm=(100,220),height_mm=(50,150))
 KEYS=dict(pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9)
 DEFAULTS=dict(pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=0,cut=1,scope_gain=1,scope_time=2048)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
 
 class Controls:
-    def __init__(self,audio,action):
+    def __init__(self,audio,action,geometry=None):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
+        self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
+    def change_view(self,index=None):
+        if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        self.contacts={k:('blocked',) for k in self.contacts}
+        self.view=(1-self.view) if index is None else index
+        self.action('geometry')
+    def geometry_change(self,key,value):
+        if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        self.contacts={k:('blocked',) for k in self.contacts}
+        setattr(self.geometry,key,value);self.geometry.__post_init__();self.action('geometry')
+    def close_calibration(self):
+        self.calibrating=False;self.focus='pitch';self.acceleration.history.clear();self.action('geometry')
     def set(self,key,value,fader=False):
         if key=='rpm':value=45 if value>40 else 100/3
         else:
             lo,hi=RANGES[key];value=max(lo,min(hi,float(value)))
+        if key in ('width_mm','height_mm'):
+            self.geometry_change(key,value);self.focus=key;return
         self.values[key]=value
         if key in KEYS:self.audio.set(KEYS[key],value)
         self.focus=key
         if key=='pitch' and not fader:self.pickup=True;self.applied=None
     def activate(self,name):
         s=self.audio.status()
-        if name=='START':self.audio.set(0,not s.playing)
+        if name=='VIEW':self.change_view()
+        elif name=='START':self.audio.set(0,not s.playing)
         elif name in ('CUE','RECORD'):
             self.audio.set(1,1);self.notice='CUE SET / CAPTURE CONTINUES'
         elif name=='33 RPM':self.set('rpm',100/3)
@@ -65,7 +81,10 @@ class Controls:
             return
         fine=self.pressed.pop(name,None)
         if fine is None:return
-        if name in ('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
+        if self.calibrating and name in ('PRESET','SETTINGS','OP_PUSH'):
+            self.close_calibration();return
+        if name=='WIN':self.activate('VIEW');return
+        if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
         else:
             action=dict(PLAY='START',REC='RECORD',PRESET='RECALL',SETTINGS='SAVE',OP_PUSH='QUARTZ').get(name)
@@ -75,54 +94,74 @@ class Controls:
         if name=='OP':delta=-delta
         if key=='rpm':self.set('rpm',45 if delta>0 else 100/3);return
         lo,hi=RANGES[key]
-        step=.005 if key=='pitch' else .02
+        step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
-        self.set(key,self.values[key]+delta*step*(hi-lo)*gain*(.5 if self.shift else 1))
+        current=getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
+        self.set(key,current+delta*step*(hi-lo)*gain*(.5 if self.shift else 1))
     def touch(self,event,timestamp=None):
         phase,ident,x,y=event
+        angle,radius,deadzone,limit=self.geometry.contact(x,y,self.view)
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
             if old and old[0]=='disk':
-                if phase=='up' and owner==ident and math.hypot(x-320,y-325)>35:
-                    angle=math.atan2(y-325,x-320)
+                if phase=='up' and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
                         delta=old[1].move(angle,timestamp)
-                        self.audio.drag(delta/(2*math.pi)*48000*1.8,old[1].interval)
+                        self.audio.drag(delta/(2*math.pi)*48000*1.8,old[1].interval,old[1].path_velocity)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
-                    if phase=='up':self.audio.set(13,old[1].release(timestamp) if math.hypot(x-320,y-325)>35 else 0)
+                    if phase=='up':self.audio.set(13,old[1].release(timestamp) if radius>deadzone else 0)
                     else:self.audio.set(10,0)
                 elif owner==ident:
                     successor=next(k for k,v in self.contacts.items() if v[0]=='disk')
                     self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp))
             elif old and old[0]=='button' and phase=='up':
-                if 746<=x<1010 and int((y-105)//43)==old[2]:self.activate(old[1])
+                if 746<=x<1010 and int((y-SIDE_TOP)//SIDE_STEP)==old[2] and (y-SIDE_TOP)%SIDE_STEP<SIDE_HEIGHT:self.activate(old[1])
+            elif old and old[0]=='ui' and phase=='up' and inside(old[2],x,y):
+                kind,value=old[1]
+                if kind=='view':self.change_view(value)
+                elif kind in ('size','focus'):self.geometry_change(kind,value)
+                elif kind=='calibrate':self.calibrating=True;self.focus='width_mm'
+                elif kind=='done':self.close_calibration()
+                elif kind in ('width_mm','height_mm'):self.set(kind,getattr(self.geometry,kind)+value)
+                elif kind=='target':self.focus=value
             return
         if phase=='down':
             if self.help:self.help=False;return
-            if y<74 and x<730:
-                key=TOP[min(4,int(x//146))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
-            if 746<=x<1010 and 105<=y<449:
-                idx=int((y-105)//43);self.contacts[ident]=('button',ACTIONS[idx],idx);return
-            if y<470 and (x-320)**2+(y-325)**2<365**2:
-                angle=math.atan2(y-325,x-320)
+            if y<74 and 0<=x<1024:
+                key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
+            regions=[(rect,('view',i)) for i,rect in enumerate(TABS)]
+            if self.calibrating:
+                regions=[((96,210,210,48),('target','width_mm')),((96,280,210,48),('target','height_mm')),
+                         ((326,210,80,48),('width_mm',-.1)),((420,210,80,48),('width_mm',.1)),
+                         ((326,280,80,48),('height_mm',-.1)),((420,280,80,48),('height_mm',.1)),
+                         ((548,280,140,48),('done',None))]
+            elif self.view==1:
+                regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
+                regions += [(rect,('focus',value)) for rect,value in zip(FOCUS_BUTTONS,FOCUS_FRACTIONS)]
+                regions.append((CALIBRATE_BUTTON,('calibrate',None)))
+            for rect,action in regions:
+                if inside(rect,x,y):self.contacts[ident]=('ui',action,rect);return
+            if self.calibrating:return
+            if 746<=x<1010 and SIDE_TOP<=y<SIDE_TOP+8*SIDE_STEP and (y-SIDE_TOP)%SIDE_STEP<SIDE_HEIGHT:
+                idx=int((y-SIDE_TOP)//SIDE_STEP);self.contacts[ident]=('button',ACTIONS[idx],idx);return
+            if 112+(38 if self.view else 0)<=y<449 and x<730 and radius<limit:
                 if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
                 motion=Motion(angle,timestamp)
-                if math.hypot(x-320,y-325)<=35:motion.suspend(angle,timestamp)
+                if radius<=deadzone:motion.suspend(angle,timestamp)
                 self.contacts[ident]=('disk',motion);self.pickup=True;return
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
             if c[0]=='disk':
-                angle=math.atan2(y-325,x-320)
-                if math.hypot(x-320,y-325)<=35:
+                if radius<=deadzone:
                     c[1].suspend(angle,timestamp);return
                 delta=c[1].move(angle,timestamp)
                 # Oldest surviving platter contact drives; other contacts keep
                 # independent anchors and keep the record held on handoff.
                 owner=next(k for k,v in self.contacts.items() if v[0]=='disk')
-                if owner==ident and math.hypot(x-320,y-325)>35:self.audio.drag(delta/(2*math.pi)*48000*1.8,c[1].interval)
+                if owner==ident and radius>deadzone:self.audio.drag(delta/(2*math.pi)*48000*1.8,c[1].interval,c[1].path_velocity)
                 self.contacts[ident]=('disk',c[1])
             elif c[0]=='param':
                 key=c[1]

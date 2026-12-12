@@ -54,3 +54,35 @@ class DeckArtwork:
     def draw(self,display,angle):
         display.blit(self.deck,0,0,730,480)
         display.blit(self.label,212,217,216,216,math.degrees(angle))
+
+class PhysicalArtwork:
+    def __init__(self,display,geometry):
+        from geometry import Geometry
+        self.geometry=g=Geometry(geometry.width_mm,geometry.height_mm,geometry.size,geometry.focus)
+        self.key=g.cache_key
+        width,height=730,480;pixels=(C.c_uint32*(width*height))()
+        for y in range(height):
+            for x in range(width):
+                dx,dy=g.point(x,y);r=math.hypot(dx,dy);color=rgba(*INK)
+                if r<166:
+                    shine=abs((dx+dy)/(max(1,r)*math.sqrt(2)))**24
+                    if r>g.radius:
+                        value=40+shine*25+4*math.cos(r*math.pi*3)
+                        color=rgba(value,value+4,value+5)
+                    elif r<min(50,g.radius*.5):
+                        grain=((x*13+y*19)%7)-3;color=rgba(222+grain,137+grain,89+grain)
+                    else:
+                        groove=4 if r%.35<.07 else 0
+                        value=17+shine*19+groove+1.5*math.sin(r*.8)
+                        color=rgba(value,value+3,value+4)
+                pixels[y*width+x]=color
+        self.texture=display.texture(width,height,pixels)
+    def draw(self,display,angle):
+        display.blit(self.texture,0,0,730,480)
+        g=self.geometry
+        for i in range(60):
+            a=angle+i*math.tau/60
+            display.line([g.project(g.radius*.976*math.cos(a),g.radius*.976*math.sin(a)),
+                          g.project(g.radius*.991*math.cos(a),g.radius*.991*math.sin(a))],(108,118,116) if i%5==0 else (59,66,65))
+        a=angle-math.pi/2
+        display.line([g.project(g.radius*.38*math.cos(a),g.radius*.38*math.sin(a)),g.project(g.radius*.95*math.cos(a),g.radius*.95*math.sin(a))],(70,80,76))

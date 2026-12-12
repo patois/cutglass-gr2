@@ -8,7 +8,7 @@ from controls import Controls
 class Audio:
     def __init__(self):self.calls=[]
     def set(self,k,v):self.calls.append((k,v))
-    def drag(self,frames,seconds):self.calls.append((11,frames));self.interval=seconds
+    def drag(self,frames,seconds,velocity):self.calls.append((11,frames));self.interval=seconds
     def status(self):return SimpleNamespace(playing=False,recording=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)

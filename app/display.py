@@ -108,8 +108,10 @@ class Display:
         if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):raise RuntimeError(self.s.SDL_GetError().decode())
         self.s.SDL_SetTextureBlendMode(texture,1)
         return texture
+    def drop_texture(self,texture):
+        self.s.SDL_DestroyTexture(texture);self.textures.remove(texture)
     def blit(self,texture,x,y,width,height,angle=0):
-        self.flush();target=Rect(x,y,width,height)
+        self.flush();target=Rect(int(x),int(y),int(width),int(height))
         if self.s.SDL_RenderCopyEx(self.renderer,texture,None,C.byref(target),angle,None,0):
             raise RuntimeError(self.s.SDL_GetError().decode())
     def color(self, color):self.s.SDL_SetRenderDrawColor(self.renderer,*color,255)
