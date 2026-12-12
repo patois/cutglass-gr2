@@ -20,17 +20,21 @@ def lettering(pixels,width,height,x,y,text,color,scale=1):
 
 class DeckArtwork:
     def __init__(self,display):
-        width,height=730,480
+        width,height=1024,480
         pixels=(C.c_uint32*(width*height))()
         for y in range(height):
             for x in range(width):
-                dx,dy=x-320,y-325;r=math.hypot(dx,dy)
-                color=rgba(*INK)
-                if r<=365:
+                dx,dy=x-512,y-390;r=math.hypot(dx,dy)
+                grain=((x*7+y*3)%9)-4
+                metal=166+grain+10*math.sin(y*.003)
+                color=rgba(metal,metal+3,metal+1)
+                if r<=505:
                     shine=abs((dx+dy)/(max(1,r)*math.sqrt(2)))**24
-                    if r>=343:
+                    if r>=481:
                         value=55+shine*65+10*math.cos(r*math.pi)
                         color=rgba(value,value+4,value+5)
+                    elif r>459:
+                        value=19+(5 if r%4<1 else 0);color=rgba(value,value+1,value)
                     else:
                         groove=4 if r%3.8<.8 else 0
                         value=17+shine*19+groove+1.5*math.sin(r*.18)
@@ -52,23 +56,27 @@ class DeckArtwork:
         lettering(pixels,size,size,78,41,'DIRECT DRIVE',(100,59,38))
         self.label=display.texture(size,size,pixels)
     def draw(self,display,angle):
-        display.blit(self.deck,0,0,730,480)
-        display.blit(self.label,212,217,216,216,math.degrees(angle))
+        display.blit(self.deck,0,0,1024,480)
+        display.blit(self.label,404,282,216,216,math.degrees(angle))
 
 class PhysicalArtwork:
     def __init__(self,display,geometry):
         from geometry import Geometry
         self.geometry=g=Geometry(geometry.width_mm,geometry.height_mm,geometry.size,geometry.focus,geometry.orientation)
         self.key=g.cache_key
-        width,height=730,480;pixels=(C.c_uint32*(width*height))()
+        width,height=1024,480;pixels=(C.c_uint32*(width*height))()
         for y in range(height):
             for x in range(width):
-                dx,dy=g.point(x,y);r=math.hypot(dx,dy);color=rgba(*INK)
+                dx,dy=g.point(x,y);r=math.hypot(dx,dy)
+                grain=((x*7+y*3)%9)-4;metal=166+grain+10*math.sin(y*.003)
+                color=rgba(metal,metal+3,metal+1)
                 if r<166:
                     shine=abs((dx+dy)/(max(1,r)*math.sqrt(2)))**24
-                    if r>g.radius:
-                        value=40+shine*25+4*math.cos(r*math.pi*3)
+                    if r>159:
+                        value=42+shine*50+4*math.cos(r*math.pi*3)
                         color=rgba(value,value+4,value+5)
+                    elif r>g.radius:
+                        value=19+(5 if r%.9<.2 else 0);color=rgba(value,value+1,value)
                     elif r<min(50,g.radius*.5):
                         grain=((x*13+y*19)%7)-3;color=rgba(222+grain,137+grain,89+grain)
                     else:
@@ -77,12 +85,15 @@ class PhysicalArtwork:
                         color=rgba(value,value+3,value+4)
                 pixels[y*width+x]=color
         self.texture=display.texture(width,height,pixels)
-    def draw(self,display,angle):
-        display.blit(self.texture,0,0,730,480)
+    def draw(self,display,angle,platter_angle):
+        display.blit(self.texture,0,0,1024,480)
         g=self.geometry
-        for i in range(60):
-            a=angle+i*math.tau/60
-            display.line([g.project(g.radius*.976*math.cos(a),g.radius*.976*math.sin(a)),
-                          g.project(g.radius*.991*math.cos(a),g.radius*.991*math.sin(a))],(108,118,116) if i%5==0 else (59,66,65))
+        # Four staggered strobe rows belong to the platter, not the vinyl.
+        for row in range(4):
+            radius=160.2+row*1.35
+            for i in range(220):
+                a=platter_angle+i*math.tau/220+(row%2)*math.pi/220
+                x,y=g.project(radius*math.cos(a),radius*math.sin(a))
+                if 0<x<1024 and 149<y<449:display.rect(x-1,y-1,3,2,(209,214,211) if row==1 else (133,142,137))
         a=angle-math.pi/2
-        display.line([g.project(g.radius*.38*math.cos(a),g.radius*.38*math.sin(a)),g.project(g.radius*.95*math.cos(a),g.radius*.95*math.sin(a))],(70,80,76))
+        display.line([g.project(g.radius*.38*math.cos(a),g.radius*.38*math.sin(a)),g.project(g.radius*.95*math.cos(a),g.radius*.95*math.sin(a))],(137,137,123))

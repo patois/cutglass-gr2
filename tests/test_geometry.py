@@ -30,7 +30,7 @@ class Tests(unittest.TestCase):
     def test_riaa_dimensions_and_visible_contact(self):
         for size,diameter in ((7,174.6),(10,250.8),(12,301.6)):
             g=Geometry(size=size,orientation='HORIZONTAL');self.assertEqual(g.diameter,diameter)
-            _,radius=g.polar(320,325);self.assertAlmostEqual(radius,g.radius*.9)
+            _,radius=g.polar(512,325);self.assertAlmostEqual(radius,g.radius*.9)
     def test_real_touch_uses_mm_not_miniature_radius(self):
         for focus,radius in (('INNER',50),('OUTER',140)):
             a=Audio();c=Controls(a,lambda _:None,Geometry(focus=focus,orientation='HORIZONTAL'));c.view=1
@@ -48,11 +48,27 @@ class Tests(unittest.TestCase):
         c.touch(['move',1,500,350],10.01);c.touch(['up',1,500,350],10.02)
         self.assertEqual(a.calls,calls);self.assertIn(2,c.contacts)
     def test_vertical_layout_matches_mm_geometry(self):
-        g=Geometry(orientation='VERTICAL');angle,radius=g.polar(500,300)
+        g=Geometry(orientation='VERTICAL');angle,radius=g.polar(780,300)
         self.assertAlmostEqual(angle,0);self.assertAlmostEqual(radius,g.radius*.9)
         a=g.project(radius,0);b=g.project(radius,10)
         aa,_=g.polar(*a);ab,_=g.polar(*b)
         self.assertAlmostEqual(ab-aa,math.atan(10/radius))
+    def test_contact_angle_and_radial_motion(self):
+        g=Geometry()
+        for angle in (0,math.pi/2,math.pi,-math.pi/2):
+            a=g.project(80*math.cos(angle),80*math.sin(angle))
+            b=g.project(90*math.cos(angle),90*math.sin(angle))
+            self.assertAlmostEqual(g.polar(*b)[0]-g.polar(*a)[0],0)
+        for orientation,x,y,sign in (('VERTICAL',780,300,1),('LEFT',244,300,-1)):
+            g=Geometry(orientation=orientation)
+            self.assertGreater((g.polar(x,y+10)[0]-g.polar(x,y)[0])*sign,0)
+    def test_old_menu_area_is_scratchable(self):
+        a=Audio();c=Controls(a,lambda _:None);c.view=1
+        c.geometry=Geometry(focus='INNER')
+        c.touch(['down',1,900,300],10)
+        self.assertEqual(c.contacts[1][0],'disk')
+        c.touch(['move',1,900,320],10.012)
+        self.assertGreater(a.calls[-1][1],0)
     def test_invalid_calibration_is_rejected(self):
         for width in (0,float('nan'),1000):
             with self.assertRaises(ValueError):Geometry(width_mm=width)

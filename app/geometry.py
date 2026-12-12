@@ -7,11 +7,15 @@ WIDTH,HEIGHT=1024,600
 TOP_CENTERS=tuple((i+.5)*WIDTH/5 for i in range(5))
 RECORD_DIAMETERS={7:174.6,10:250.8,12:301.6}
 FOCUS_FRACTIONS={'INNER':.35,'MIDDLE':.6,'OUTER':.9}
-TABS=((12,81,350,29),(368,81,350,29))
+OVERVIEW_CENTER=(512,390)
+OVERVIEW_RADIUS=459
+ORIENTATIONS=('VERTICAL','HORIZONTAL','LEFT','TOP')
+ORIENTATION_LABELS={'VERTICAL':"3 O'CLOCK",'HORIZONTAL':"6 O'CLOCK",'LEFT':"9 O'CLOCK",'TOP':"12 O'CLOCK"}
+TABS=((12,81,350,29),(368,81,350,29),(724,81,288,29))
 SIZE_BUTTONS=((12,115,68,31),(86,115,68,31),(160,115,68,31))
 FOCUS_BUTTONS=((248,115,88,31),(342,115,88,31),(436,115,88,31))
-ORIENTATION_BUTTON=(540,115,72,31)
-CALIBRATE_BUTTON=(624,115,94,31)
+ORIENTATION_BUTTON=(540,115,152,31)
+CALIBRATE_BUTTON=(704,115,94,31)
 SIDE_TOP,SIDE_STEP,SIDE_HEIGHT=112,41,35
 
 def inside(rect,x,y):
@@ -27,7 +31,7 @@ class Geometry:
     orientation:str='VERTICAL'
     def __post_init__(self):
         if not (math.isfinite(self.width_mm) and 100<=self.width_mm<=220 and math.isfinite(self.height_mm) and 50<=self.height_mm<=150):raise ValueError('Invalid panel dimensions')
-        if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ('VERTICAL','HORIZONTAL'):raise ValueError('Invalid record geometry')
+        if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
     @property
     def diameter(self):return RECORD_DIAMETERS[self.size]
     @property
@@ -38,8 +42,11 @@ class Geometry:
     def py(self):return HEIGHT/self.height_mm
     @property
     def center(self):
-        if self.orientation=='VERTICAL':return 500/self.px-self.radius*FOCUS_FRACTIONS[self.focus],300/self.py
-        return 320/self.px,325/self.py-self.radius*FOCUS_FRACTIONS[self.focus]
+        distance=self.radius*FOCUS_FRACTIONS[self.focus]
+        if self.orientation=='VERTICAL':return 780/self.px-distance,300/self.py
+        if self.orientation=='LEFT':return 244/self.px+distance,300/self.py
+        if self.orientation=='TOP':return 512/self.px,250/self.py+distance
+        return 512/self.px,325/self.py-distance
     @property
     def cache_key(self):return self.width_mm,self.height_mm,self.size,self.focus,self.orientation
     def point(self,x,y):
@@ -53,7 +60,9 @@ class Geometry:
         return math.atan2(b,a),math.hypot(a,b)
     def contact(self,x,y,view):
         if view==0:
-            dx,dy=x-320,y-325
-            return math.atan2(dy,dx),math.hypot(dx,dy),35,365
+            dx,dy=x-OVERVIEW_CENTER[0],y-OVERVIEW_CENTER[1]
+            return math.atan2(dy,dx),math.hypot(dx,dy),45,OVERVIEW_RADIUS
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
+
+SETTINGS_ROWS=(('beats',(24,128,470,60)),('source',(24,202,470,60)),('fader_mode',(24,276,470,60)),('scope_time',(24,350,230,60)),('scope_gain',(264,350,230,60)),('input_gain',(530,128,470,60)),('monitor',(530,202,470,60)),('mass',(530,276,470,60)),('slip',(530,350,470,60)))

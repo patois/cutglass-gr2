@@ -11,12 +11,16 @@
 #include <errno.h>
 #include "resampler.h"
 #include "mechanics.h"
+#include "beat_features.h"
 #define RATE 48000
 #define BLOCK 128
-#define HIST 4096
+#define HIST 65536
 #define LIVE_DELAY 1024
 #define MAX_FRAMES (RATE*84*60)
 #define DIAGNOSTIC_FRAMES (RATE*4)
+#define DRAG_QUEUE 64
+#define DRAG_LEAD (RATE*12/1000)
+typedef struct {double target,frames,velocity;} DragPoint;
 typedef struct {double position;float velocity,gain,raw_left,raw_right;int16_t left,right;uint32_t reserved;} DiagnosticFrame;
 
 typedef struct {
@@ -29,16 +33,17 @@ typedef struct {
 typedef struct {
  pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;
  DiagnosticFrame *diagnostics,rendered[BLOCK];uint64_t diagnostics_written;
- Alsa a; Mechanics mechanics; char input[128],error[256];
- float *ring,last_filtered[2]; int16_t history[HIST*2]; uint64_t written,played,xruns;
+ Alsa a; Mechanics mechanics;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
+ float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
  double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int curved_drag;
+ DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
- double gain,motor_velocity,rotation,release_velocity; int hpos;
+ double gain,motor_velocity,rotation,platter_rotation,release_velocity; int hpos;
 } Engine;
 typedef struct {
- double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds;
+ double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation;
  uint64_t captured,played,xruns;
  int recording,playing,held,boundary,cue_valid;
  char error[256];
@@ -46,6 +51,14 @@ typedef struct {
 static uint64_t oldest(const Engine *e){return e->written>(uint64_t)e->capacity?e->written-e->capacity:0;}
 static double clamp(double x,double lo,double hi){return fmax(lo,fmin(hi,x));}
 static double live_position(const Engine *e){return e->written>LIVE_DELAY?(double)e->written-LIVE_DELAY:(double)oldest(e);}
+
+static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;}
+static void begin_drag(Engine *e,double target,double frames,double velocity){
+ e->drag_start=e->position;e->drag_end=target;e->drag_v0=e->velocity;
+ e->drag_v1=velocity;e->drag_length=frames;e->drag_elapsed=0;
+ e->remaining=frames;e->curved_drag=1;
+}
+static double smoothstep(double x){x=clamp(x,0,1);return x*x*(3-2*x);}
 
 /* This is a mechanical behavior model. Motor buildup and record/platter slip
  * are bounded in speed per second; a hand controls record displacement directly.
@@ -55,6 +68,21 @@ void deck_render(Engine *e,int16_t *out,int frames){
  for(int i=0;i<frames;i++){
   double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch):0;
   if(e->held){
+   if(e->streamed && e->remaining<=0){
+    if(e->drag_wait>0)e->drag_wait--;
+    else if(e->drag_count){
+     DragPoint point=e->drag_queue[e->drag_first];
+     e->drag_first=(e->drag_first+1)%DRAG_QUEUE;e->drag_count--;
+     // A terminal segment stops at its measured endpoint. Future points
+     // already in the queue permit a continuous nonzero endpoint tangent.
+     double tangent=e->drag_count?point.velocity:e->pending_release?e->release_velocity:0;
+     if(e->drag_count){
+      double following=e->drag_queue[e->drag_first].target-point.target;
+      if(following*(point.target-e->position)<=0)tangent=0;
+     }
+     begin_drag(e,point.target,point.frames,tangent);
+    }
+   }
    if(e->remaining>0){
     if(e->curved_drag){
      double u=(++e->drag_elapsed)/e->drag_length,u2=u*u,u3=u2*u;
@@ -73,12 +101,19 @@ void deck_render(Engine *e,int16_t *out,int frames){
   if(e->position>hi){e->position=hi;e->gain=0;e->boundary=2;}
   if(e->target<lo || e->target>hi)e->target=clamp(e->target,lo,hi);
   double next=e->position+e->velocity;
-  int valid=e->head_ready && e->written>2 && next>=lo && next<=hi;
+  if(next>hi)e->live_blocked=1;
+  if(e->live_blocked){
+   if(e->velocity<0 || (!e->held && e->velocity<=1.00001 && hi-e->position>=LIVE_DELAY))e->live_blocked=0;
+   else if(!e->held)next=e->position;
+  }
+  int valid=e->head_ready && e->written>2 && next>=lo && next<=hi && !e->live_blocked;
   if(!valid && e->head_ready)e->boundary=next<lo?1:2;
   if(e->head_ready && e->position<=lo && e->velocity<=0)e->boundary=1;
   if(e->head_ready && e->position>=hi && e->velocity>=0)e->boundary=2;
   int filter_range=fabs(e->velocity)<=FILTER_MAX_SPEED;
-  double amplitude=valid && filter_range && fabs(e->velocity)>.00001?e->level*e->cut:0;
+  double edge=smoothstep((hi-e->position-128)/512)*smoothstep((e->position-lo-128)/512);
+  double speed_gain=smoothstep(fabs(e->velocity)/.02);
+  double amplitude=valid && filter_range?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
   float filtered[2]={0,0};
   if(e->head_ready && e->written>2 && e->gain>0){
@@ -91,15 +126,15 @@ void deck_render(Engine *e,int16_t *out,int frames){
    if(e->monitor){int h=(e->hpos+HIST-512+i)%HIST;s+=e->history[h*2+ch]/32768.0*e->monitor;}
    out[i*2+ch]=(int16_t)lrint(clamp(s*32768,-32768,32767));
   }
-  if(i<BLOCK && e->diagnostics){
+  if(i<BLOCK){
    uint64_t index=(uint64_t)e->position;double fraction=e->position-index;float raw[2]={0,0};
    if(e->head_ready && e->written>2)for(int ch=0;ch<2;ch++){
     float a=e->ring[(index%(uint64_t)e->capacity)*2+ch],b=e->ring[((index+1)%(uint64_t)e->capacity)*2+ch];raw[ch]=(float)(a+(b-a)*fraction);
    }
    e->rendered[i]=(DiagnosticFrame){.position=e->position,.velocity=(float)e->velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1],.left=out[i*2],.right=out[i*2+1],.reserved=0};
   }
-  e->position=clamp(next,lo,hi);e->rotation+=e->velocity/(RATE*1.8);
-  if(e->held && e->pending_release && e->remaining<=0){e->held=0;e->pending_release=0;e->velocity=e->release_velocity;}
+  e->position=clamp(next,lo,hi);e->rotation+=e->velocity/(RATE*1.8);e->platter_rotation+=e->motor_velocity/(RATE*1.8);
+  if(e->held && e->pending_release && e->remaining<=0 && !e->drag_count && !e->drag_wait){e->held=0;e->pending_release=0;e->velocity=e->release_velocity;}
  }
 }
 void deck_append(Engine *e,const int16_t *data,int frames){
@@ -109,6 +144,7 @@ void deck_append(Engine *e,const int16_t *data,int frames){
    e->ring[(e->written%(uint64_t)e->capacity)*2+ch]=s;
    e->history[e->hpos*2+ch]=(int16_t)lrint(clamp(s*32768,-32768,32767));
   }
+  beat_sample(&e->live_beats,e->history[e->hpos*2]/32768.0,e->history[e->hpos*2+1]/32768.0);
   e->hpos=(e->hpos+1)%HIST;e->written++;
  }
 }
@@ -129,8 +165,13 @@ static void *capture(void *v){
  done:pthread_mutex_lock(&e->lock);e->recording=0;pthread_mutex_unlock(&e->lock);e->a.close(p);return NULL;
 }
 static void output_diagnostics(Engine *e,int offset,int count){
- if(!e->diagnostics)return;
- for(int i=0;i<count;i++)e->diagnostics[(e->diagnostics_written++)%DIAGNOSTIC_FRAMES]=e->rendered[offset+i];
+ for(int i=0;i<count;i++){
+  DiagnosticFrame frame=e->rendered[offset+i];
+  e->playback_history[e->playback_hpos*2]=frame.left;e->playback_history[e->playback_hpos*2+1]=frame.right;
+  beat_sample(&e->vinyl_beats,frame.left/32768.0,frame.right/32768.0);
+  e->playback_hpos=(e->playback_hpos+1)%HIST;
+  if(e->diagnostics)e->diagnostics[(e->diagnostics_written++)%DIAGNOSTIC_FRAMES]=frame;
+ }
 }
 static void *output(void *v){
  Engine *e=v;void *p=NULL;int n=e->a.open(&p,"default",0,1);
@@ -177,18 +218,21 @@ void deck_set(Engine *e,int key,double value){
  case 7:e->input_gain=clamp(value,0,4);break;
  case 8:e->monitor=clamp(value,0,1);break;
  case 9:e->cut=clamp(value,0,1);break;
- case 10:e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
- case 11:e->target+=value;e->remaining=384;e->curved_drag=0;break;
- case 12:e->position=(double)oldest(e)+clamp(value,0,1)*(live_position(e)-(double)oldest(e));e->target=e->position;e->remaining=0;break;
+ case 10:clear_drag_queue(e);e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
+ case 11:clear_drag_queue(e);e->target+=value;e->remaining=384;e->curved_drag=0;break;
+ case 12:clear_drag_queue(e);e->live_blocked=0;e->position=(double)oldest(e)+clamp(value,0,1)*(live_position(e)-(double)oldest(e));e->target=e->position;e->remaining=0;break;
  case 13:e->release_velocity=clamp(value,-12,12);
-  if(e->held && e->remaining>0)e->pending_release=1;
+  if(e->held && (e->remaining>0 || e->drag_count || e->drag_wait)){
+   e->pending_release=1;
+   if(e->streamed && !e->drag_count && e->remaining>0)begin_drag(e,e->drag_end,e->remaining,e->release_velocity);
+  }
   else{e->held=0;e->velocity=e->release_velocity;e->remaining=0;e->target=e->position;}
   break;
- case 14:e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
+ case 14:clear_drag_queue(e);e->live_blocked=0;e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
  case 16:e->mechanics.record_mass=clamp(value,.035,.25);break;
  case 17:e->mechanics.friction=clamp(value,.01,.35);break;
  case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
- case 15:if(e->cue_set && e->cue>=(double)oldest(e)){e->position=e->target=fmax((double)oldest(e),e->cue);e->remaining=0;e->gain=0;}break;
+ case 15:clear_drag_queue(e);e->live_blocked=0;if(e->cue_set && e->cue>=(double)oldest(e)){e->position=e->target=fmax((double)oldest(e),e->cue);e->remaining=0;e->gain=0;}break;
  }
  pthread_mutex_unlock(&e->lock);
 }
@@ -203,16 +247,39 @@ void deck_drag(Engine *e,double displacement,double seconds,double end_velocity)
  }
  pthread_mutex_unlock(&e->lock);
 }
+/* A bounded source-interval queue absorbs ordinary contact delivery jitter.
+ * An uncontinued stroke lands with zero speed instead of cutting a nonzero
+ * Hermite tangent to zero on the next audio sample. No render allocation. */
+void deck_stream_drag(Engine *e,double displacement,double seconds,double end_velocity){
+ if(!isfinite(displacement) || !isfinite(seconds) || !isfinite(end_velocity))return;
+ pthread_mutex_lock(&e->lock);
+ if(e->held && !e->pending_release){
+  if(!e->streamed){clear_drag_queue(e);e->streamed=1;e->drag_wait=DRAG_LEAD;}
+  else if(!e->drag_count && e->remaining<=0 && !e->drag_wait)e->drag_wait=DRAG_LEAD;
+  e->target=clamp(e->target+displacement,(double)oldest(e),e->written>1?(double)e->written-2:0);
+  DragPoint point={e->target,clamp(round(seconds*RATE),96,2400),clamp(end_velocity,-64,64)};
+  if(e->drag_count==DRAG_QUEUE){
+   DragPoint *last=&e->drag_queue[(e->drag_first+e->drag_count-1)%DRAG_QUEUE];
+   last->target=point.target;last->frames+=point.frames;last->velocity=point.velocity;
+  }else{e->drag_queue[(e->drag_first+e->drag_count)%DRAG_QUEUE]=point;e->drag_count++;}
+ }
+ pthread_mutex_unlock(&e->lock);
+}
+void deck_playback_history(Engine *e,int16_t *history){
+ pthread_mutex_lock(&e->lock);
+ for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->playback_history[((e->playback_hpos+i)%HIST)*2+ch];
+ pthread_mutex_unlock(&e->lock);
+}
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
+ *s=(Status){.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);
 }
 void deck_source(Engine *e,const char *input){
  __atomic_store_n(&e->capture_stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);
- pthread_mutex_lock(&e->lock);snprintf(e->input,128,"%s",input);e->error[0]=0;pthread_mutex_unlock(&e->lock);
+ pthread_mutex_lock(&e->lock);snprintf(e->input,128,"%s",input);memset(&e->live_beats,0,sizeof(e->live_beats));e->error[0]=0;pthread_mutex_unlock(&e->lock);
  __atomic_store_n(&e->capture_stop,0,__ATOMIC_RELAXED);e->ct=pthread_create(&e->capture,NULL,capture,e)==0;
 }
 /* Export a bounded recent window in short chunks so capture continues. Check
@@ -245,4 +312,38 @@ int deck_diagnostics(Engine *e,DiagnosticFrame *data,int maximum){
   pthread_mutex_unlock(&e->lock);offset+=n;
  }
  return count;
+}
+
+int deck_beat_features(Engine *e,int vinyl,float *out,int maximum){
+ if(maximum<1 || maximum>BEAT_HISTORY)return -1;
+ pthread_mutex_lock(&e->lock);BeatFeatures *b=vinyl?&e->vinyl_beats:&e->live_beats;
+ int count=(int)fmin(b->ticks,(uint64_t)maximum);
+ for(int i=0;i<count;i++)out[i]=b->onset[(b->ticks-count+i)%BEAT_HISTORY];
+ pthread_mutex_unlock(&e->lock);return count;
+}
+
+/* Peak-preserving time zoom for both stereo scopes, sampled under one lock. */
+void deck_scopes(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl){
+ if(frames<2 || frames>HIST || columns<1 || columns>1024)return;
+ pthread_mutex_lock(&e->lock);
+ for(int stream=0;stream<2;stream++){
+  const int16_t *history=stream?e->playback_history:e->history;
+  int head=stream?e->playback_hpos:e->hpos;int16_t *out=stream?vinyl:live;
+  for(int x=0;x<columns;x++)for(int ch=0;ch<2;ch++){
+   int first=x*frames/columns,last=(x+1)*frames/columns;
+   int low=32767,high=-32768;
+   if(frames<columns){
+    double position=x*(frames-1.0)/fmax(1,columns-1);int index=(int)position;
+    int a=history[((head+HIST-frames+index)%HIST)*2+ch];
+    int b=history[((head+HIST-frames+(index+1<frames?index+1:index))%HIST)*2+ch];
+    low=high=(int)lrint(a+(b-a)*(position-index));
+   }else for(int i=first;i<last;i++){
+    int value=history[((head+HIST-frames+i)%HIST)*2+ch];
+    if(value<low)low=value;
+    if(value>high)high=value;
+   }
+   out[x*4+ch*2]=(int16_t)low;out[x*4+ch*2+1]=(int16_t)high;
+  }
+ }
+ pthread_mutex_unlock(&e->lock);
 }
