@@ -4,7 +4,7 @@
 static Engine *fixture(void){
  Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=RATE*8;
  e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);
- pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
+ pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->mix=e->mix_current=1;
  e->written=e->capacity;e->head_ready=1;e->position=e->target=RATE*4;
  e->level=e->cut=e->input_gain=1;e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
  return e;

@@ -34,6 +34,14 @@ class Tests(unittest.TestCase):
     def test_reordered_source_frame_cannot_create_release_spin(self):
         m=self.gesture(2);m.move(.8,10.05)
         self.assertEqual(m.release(10.065),0)
+    def test_long_hold_does_not_slow_the_next_stroke(self):
+        m=self.gesture(2);old=m.angle
+        m.move(old+.02,11)
+        self.assertGreater(m.interval,.004);self.assertLess(m.interval,.025)
+        self.assertLess(len(m.samples),3)
+        self.assertEqual(m.release(11.001),0)
+        for i in range(1,5):m.move(old+.02+i*.012*.5*NOMINAL_OMEGA,11+i*.012)
+        self.assertAlmostEqual(m.release(11.048),.5,delta=.1)
     def test_pixel_jitter_has_bounded_release(self):
         m=Motion(0,10)
         for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)

@@ -5,7 +5,7 @@ from pathlib import Path
 from memory import history_policy
 
 class Status(C.Structure):
-    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation')]+[(k,C.c_uint64) for k in ('captured','played','xruns')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid')]+[('error',C.c_char*256)]
+    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping')]+[('error',C.c_char*256)]
 
 class WaveInfo(C.Structure):
     _fields_=[(key,C.c_double) for key in ('oldest','written','live_head','vinyl_head')]
@@ -17,8 +17,9 @@ class Audio:
     def __init__(self,source='analog'):
         self.source=source;self.policy=history_policy()
         self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
-        for name,args,result in [('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
+        for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
+        if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
         self.handle=self.lib.deck_open(self.device(source),self.policy['frames'])
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')

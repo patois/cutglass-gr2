@@ -4,12 +4,22 @@ Owner request, 2026-12-12: add optional vinyl surface crackle, needle/cartridge 
 
 These are future creative effects, separate from fixing unintended playback crackles. Keep them disabled by default and independently controllable. First establish clean scratching and reliable capture/playback. Do not mask defects with simulated surface noise. Cartridge, stylus and wear behavior need their own reference research and validation before claiming physical accuracy.
 
-# Later visual themes
+# Visual themes
 
-Owner request, 2026-12-12: provide more visually pleasing color schemes. Explore coordinated, selectable palettes for the deck, waveform channels, highlights and low-light use while retaining readable labels, useful contrast and clear playhead feedback. Treat these as a later visual design pass.
+Owner request, 2026-12-12: provide more visually pleasing color schemes. CLUB/CLASSIC/EMBER selection is now implemented in source; physical review is in progress. Explore coordinated, selectable palettes for the deck, waveform channels, highlights and low-light use while retaining readable labels, useful contrast and clear playhead feedback. Treat these as a later visual design pass.
 
 # Later two-deck mode
 
 Owner request, 2026-12-12: consider two vinyl decks, each recording a different source (analog input and USB input), with simultaneous playback and a mixer/crossfader.
 
 A physical probe has already observed simultaneous analog and USB capture with both hardware pointers advancing. This supports concurrent capture feasibility; it does not yet verify source independence with two known different test signals, two simultaneous scratch/DSP paths, sustained performance, or routing acceptance. Before implementation, measure those conditions on the physical instrument, budget two ring buffers from total installed RAM, and preserve shared Master/Phones volume. Two software decks can be mixed to a stereo output; do not imply two independent stereo physical output pairs without separate evidence. Prioritize clean single-deck scratching and responsive rendering first.
+
+# Later scratch-distance normalization across view scales
+
+Owner request, 2026-12-12: improve scratch-distance mapping by relating the size of the on-screen vinyl to a real vinyl record.
+
+The calibrated 1:1 view already works in physical millimetres. Extend and verify a deliberate scale-normalized mapping for miniature/scaled views as well: account for the displayed record's physical size, the selected real 7/10/12-inch record diameter, and the finger's radius from the spindle. Distinguish a cropped life-size view from a genuinely scaled view. Define and compare equal-distance gestures across views against a real record, including the resulting audio travel, pitch and release momentum. Do not equate pixel-angle consistency in the current overview with correct real-vinyl finger distance.
+
+# Autonomous implementation status
+
+The owner subsequently authorized implementing the goal and the roadmap autonomously, followed by continued authenticity improvements. The withdrawn POD nudge and withdrawn monitor-position swap are excluded: POD edits the focused value, live monitor remains left and vinyl monitor right. Current work first preserves clean single-deck signal/control behavior, DJ-style mixing and near-60-fps responsiveness. Scale-normalized scratch travel, optional surface/cartridge/wear behavior and two independent capture decks remain implementation work with their own physical/evidence gates. Do not mark the roadmap complete based on a UI toggle or a narrow software test.

@@ -4,7 +4,7 @@ import sys
 import unittest
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from controls import Controls
+from controls import Controls,crossfade_gains
 class Audio:
     def __init__(self):self.calls=[]
     def set(self,k,v):self.calls.append((k,v))
@@ -42,10 +42,10 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(self.c.values['pitch'],.0004)
     def test_slow_fader_accumulates(self):
         def adc(x):self.c.message(dict(type='analog',values={'2':x}))
-        adc(32767);adc(32768)
-        for v in range(32769,33400):adc(v)
-        self.assertGreater(self.c.values['pitch'],.0003)
-        self.c.set('pitch',-.08);self.assertTrue(self.c.pickup)
+        adc(65535);adc(65535)
+        for value in range(65534,65000,-1):adc(value)
+        self.assertLess(self.c.values['mix'],.995)
+        self.c.set('mix',.25);self.assertTrue(self.c.pickup)
     def test_touch_ramp_uses_source_time(self):
         self.c.touch(['down',1,700,390],10)
         self.c.touch(['move',1,700,400],10.016)
@@ -68,13 +68,33 @@ class Tests(unittest.TestCase):
         self.c.button('SETTINGS',True);self.c.button('SETTINGS',False);self.assertEqual(self.c.view,2)
         self.c.touch(['down',1,100,150]);self.c.touch(['up',1,100,150]);self.assertFalse(self.c.beats)
         self.c.turn('OP',-1,10);self.assertTrue(self.c.beats)
-    def test_fader_cut_mode_pickup_and_deadband(self):
-        self.c.setting('fader_mode');self.assertEqual(self.c.fader_mode,'CUT')
+    def test_fader_crossfade_pickup_and_endpoints(self):
         def adc(x):self.c.message(dict(type='analog',values={'2':x}))
         adc(30000);adc(32000);self.assertTrue(self.c.pickup)
-        adc(65535);self.assertFalse(self.c.pickup);adc(500);self.assertEqual(self.c.values['cut'],0)
-        adc(3000);self.assertEqual(self.c.values['cut'],1)
+        adc(65535);self.assertFalse(self.c.pickup);self.assertEqual(self.c.values['mix'],1)
+        adc(0);self.assertEqual(self.c.values['mix'],0)
+        adc(32768);self.assertAlmostEqual(self.c.values['mix'],.5,places=4)
+        self.assertEqual(self.c.values['pitch'],0)
         self.c.touch(['down',1,700,390]);self.assertFalse(self.c.pickup)
+    def test_legacy_fader_settings_migrate_to_audible_crossfade(self):
+        self.c.restore(dict(fader_mode='CUT',values=dict(cut=0,monitor=0,pitch=.02)))
+        self.assertEqual(self.c.values['cut'],1);self.assertEqual(self.c.values['monitor'],1)
+        self.assertEqual(self.c.values['mix'],1);self.assertEqual(self.c.values['pitch'],.02)
+        self.assertEqual(self.c.fader_mode,'MIX')
+    def test_saved_mixer_values_remain_intact(self):
+        self.c.restore(dict(mix_schema=1,values=dict(mix=.25,monitor=.4,cut=.6)))
+        self.assertEqual(self.c.values['mix'],.25);self.assertEqual(self.c.values['monitor'],.4)
+        self.assertEqual(self.c.values['cut'],.6)
+    def test_center_full_crossfade_curve(self):
+        for position,expected in ((0,(1,0)),(.25,(1,.5)),(.5,(1,1)),(.75,(.5,1)),(1,(0,1))):
+            self.assertEqual(crossfade_gains(position),expected)
+    def test_touch_fader_rearms_physical_pickup(self):
+        x0,x1=self.c.geometry.fader_track
+        self.c.pickup=False
+        self.c.touch(['down',1,(x0+x1)/2,583]);self.assertEqual(self.c.values['mix'],.5)
+        self.assertTrue(self.c.pickup)
+        self.c.touch(['move',1,x1,583]);self.assertEqual(self.c.values['mix'],1)
+        self.c.touch(['up',1,x1,583]);self.assertNotIn(1,self.c.contacts)
     def test_input_loss_cancels(self):
         self.c.touch(['down',1,350,240]);self.c.reset_input();self.assertEqual(self.a.calls[-1],(10,0));self.assertFalse(self.c.contacts)
 if __name__=='__main__':unittest.main()

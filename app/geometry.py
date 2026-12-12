@@ -41,6 +41,8 @@ class Geometry:
     @property
     def py(self):return HEIGHT/self.height_mm
     @property
+    def fader_track(self):return 32,min(720,32+100*self.px)
+    @property
     def center(self):
         distance=self.radius*FOCUS_FRACTIONS[self.focus]
         if self.orientation=='VERTICAL':return 780/self.px-distance,300/self.py
@@ -65,4 +67,4 @@ class Geometry:
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
-SETTINGS_ROWS=(('beats',(24,128,470,60)),('source',(24,202,470,60)),('fader_mode',(24,276,470,60)),('scope_time',(24,350,230,60)),('scope_gain',(264,350,230,60)),('input_gain',(530,128,470,60)),('monitor',(530,202,470,60)),('mass',(530,276,470,60)),('slip',(530,350,470,60)))
+SETTINGS_ROWS=(('theme',(24,420,470,24)),('beats',(24,128,470,60)),('source',(24,202,470,60)),('mix',(24,276,470,60)),('scope_time',(24,350,230,60)),('scope_gain',(264,350,230,60)),('input_gain',(530,128,470,60)),('monitor',(530,202,470,60)),('mass',(530,276,470,60)),('slip',(530,350,470,60)))

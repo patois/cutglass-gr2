@@ -5,7 +5,7 @@ int main(int argc,char **argv){
  int traced=argc>1; (void)argv;
  assert(filters_prepare());const double pi=3.14159265358979323846;
  const int capacity=65536;Engine *e=calloc(1,sizeof(*e));assert(e);
- e->capacity=capacity;e->ring=calloc(capacity*2,sizeof(float));assert(e->ring);pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
+ e->capacity=capacity;e->ring=calloc(capacity*2,sizeof(float));assert(e->ring);pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->mix=e->mix_current=1;
  e->written=capacity;e->head_ready=e->held=1;e->gain=e->level=e->cut=1;
  e->position=e->target=capacity/2;e->velocity=2400*2*pi*4/RATE;e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
  for(int i=0;i<capacity;i++)e->ring[2*i]=e->ring[2*i+1]=(float)(.5*sin(2*pi*1000*i/RATE));

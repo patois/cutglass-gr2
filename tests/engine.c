@@ -3,7 +3,7 @@
 #include <assert.h>
 static Engine *fixture(int capacity){
  Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=capacity;e->ring=calloc((size_t)capacity*2,sizeof(float));assert(e->ring);
- pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->cut=1;e->input_gain=1;return e;
+ pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->mix=e->mix_current=1;e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->cut=1;e->input_gain=1;return e;
 }
 static void append(Engine *e,int frames){
  int16_t block[BLOCK*2];
@@ -40,7 +40,7 @@ int main(void){
  assert(fabs(e->position-initial)<1e-7);assert(fabs(e->velocity+.5)<.01);
  deck_set(e,13,0);
  before=e->written;initial=e->position;deck_set(e,1,1);assert(e->written==before);assert(e->cue==initial);
- deck_set(e,14,1);assert(e->position==(double)e->written-LIVE_DELAY);deck_set(e,15,1);assert(e->position==initial);
+ deck_set(e,14,1);assert(e->position==live_position(e));deck_set(e,15,1);assert(e->position==initial);
  // Beyond the filter range, fade audio while preserving hand displacement.
  deck_set(e,10,1);initial=e->position;e->gain=.8;e->last_filtered[0]=e->last_filtered[1]=.2f;
  deck_drag(e,9600,.002,100);deck_render(e,block,96);

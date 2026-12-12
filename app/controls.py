@@ -8,6 +8,7 @@ import time
 from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
+from palette import THEMES
 from geometry import Geometry,inside,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,SETTINGS_ROWS
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
@@ -20,10 +21,14 @@ if path:
 
 TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain','monitor','mass','slip','level','cut','scope_gain','scope_time']
-RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
-KEYS=dict(pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17)
-DEFAULTS=dict(pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=0,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
+RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+KEYS=dict(pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
+DEFAULTS=dict(pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
+
+def crossfade_gains(value):
+    value=max(0,min(1,float(value)))
+    return min(1,2*(1-value)),min(1,2*value)
 
 class Controls:
     def __init__(self,audio,action,geometry=None):
@@ -32,8 +37,17 @@ class Controls:
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
-        self.beats=True;self.fader_mode='PITCH';self.preferences_dirty=False;self.scope_pinch=None
+        self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
+    def restore(self,preferences):
+        self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
+        self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
+        modern=preferences.get('mix_schema')==1
+        values=preferences.get('values',{})
+        for key,value in values.items() if isinstance(values,dict) else ():
+            if not modern and (key in ('monitor','mix') or (key=='cut' and preferences.get('fader_mode')=='CUT')):continue
+            if key in DEFAULTS and type(value) in (float,int) and math.isfinite(value):self.set(key,value)
+        self.focus='pitch'
     def change_view(self,index=None):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
@@ -60,14 +74,12 @@ class Controls:
         self.values[key]=value
         if key in KEYS:self.audio.set(KEYS[key],value)
         self.focus=key
-        if key==('pitch' if self.fader_mode=='PITCH' else 'cut') and not fader:self.pickup=True;self.applied=None
+        if key=='mix' and not fader:self.pickup=True;self.applied=None
         self.action('geometry')
     def setting(self,key):
-        if key=='beats':self.beats=not self.beats
+        if key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
+        elif key=='beats':self.beats=not self.beats
         elif key=='source':self.activate('INPUT');return
-        elif key=='fader_mode':
-            self.fader_mode='CUT' if self.fader_mode=='PITCH' else 'PITCH'
-            self.pickup=True;self.applied=None
         elif key=='scope_time':
             choices=(128,512,2048,8192,32768,65536);current=self.values[key]
             self.set(key,next((x for x in choices if x>current),choices[0]));return
@@ -110,7 +122,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.change_view(0 if self.view==2 else 2)
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','fader_mode','scope_time'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -120,9 +132,11 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
-        if key in ('beats','source','fader_mode'):
-            desired=(delta>0) if key=='beats' else ('usb' if delta>0 else 'analog') if key=='source' else ('CUT' if delta>0 else 'PITCH')
-            current=self.beats if key=='beats' else self.source if key=='source' else self.fader_mode
+        if key=='theme':
+            self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
+        if key in ('beats','source'):
+            desired=(delta>0) if key=='beats' else ('usb' if delta>0 else 'analog')
+            current=self.beats if key=='beats' else self.source
             if desired!=current:self.setting(key)
             return
         if key=='size':
@@ -175,7 +189,10 @@ class Controls:
             if self.help:self.help=False;return
             if y<74 and 0<=x<1024:
                 key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
-            if 508<=y<574 and 16<=x<1008:
+            x0,x1=self.geometry.fader_track
+            if 562<=y<600 and x0-12<=x<=x1+12:
+                self.contacts[ident]=('mix_fader',);self.set('mix',(x-x0)/(x1-x0));return
+            if 508<=y<561 and 16<=x<1008:
                 self.contacts[ident]=('scope',x,y,self.values['scope_time'],self.values['scope_gain'],x,y)
                 scopes=[k for k,v in self.contacts.items() if v[0]=='scope']
                 if len(scopes)==2:
@@ -189,9 +206,9 @@ class Controls:
                          ((326,280,80,48),('height_mm',-.1)),((420,280,80,48),('height_mm',.1)),
                          ((548,280,140,48),('done',None))]
             elif self.view==2:
-                regions += [(rect,('setting',key)) for key,rect in SETTINGS_ROWS if key in ('beats','source','fader_mode','scope_time')]
+                regions += [(rect,('setting',key)) for key,rect in SETTINGS_ROWS if key in ('beats','source','scope_time','theme')]
                 for key,rect in SETTINGS_ROWS:
-                    if key not in ('beats','source','fader_mode','scope_time') and inside(rect,x,y):
+                    if key not in ('beats','source','scope_time','theme') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
@@ -209,7 +226,9 @@ class Controls:
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
-            if c[0]=='scope':
+            if c[0]=='mix_fader':
+                x0,x1=self.geometry.fader_track;self.set('mix',(x-x0)/(x1-x0))
+            elif c[0]=='scope':
                 self.contacts[ident]=(*c[:5],x,y)
                 if self.scope_pinch and ident in self.scope_pinch[0]:
                     ids,distance,window=self.scope_pinch;a,b=[self.contacts[k] for k in ids]
@@ -247,13 +266,11 @@ class Controls:
             v=max(0,min(65535,int(msg['values']['2'])))
             if v<256:v=0
             elif v>65279:v=65535
-            key='pitch' if self.fader_mode=='PITCH' else 'cut'
-            if key=='pitch' and abs(v-32767.5)<384:v=32767.5
-            target=(self.values['pitch']+.08)/.16*65535 if key=='pitch' else self.values['cut']*65535
+            target=self.values['mix']*65535
             if self.previous is not None:
                 if abs(v-target)<768 or (self.previous-target)*(v-target)<=0:self.pickup=False
                 if not self.pickup and (self.applied is None or abs(v-self.applied)>=96):
-                    self.set(key,v/65535*.16-.08 if key=='pitch' else float(v>1311),True);self.applied=v
+                    self.set('mix',v/65535,True);self.applied=v
             self.previous=v
 
 class Feed:

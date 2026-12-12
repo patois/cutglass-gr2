@@ -16,7 +16,7 @@ void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,d
    }else if(r>(physical?record_radius:459)){
     value=19+(fmod(r,physical?.9:4)<(physical?.2:1)?5:0);color=artwork_rgba(value,value+1,value,255);
    }else if(physical && r<fmin(50,record_radius*.5)){
-    grain=(x*13+y*19)%7-3;color=artwork_rgba(222+grain,137+grain,89+grain,255);
+    grain=(x*13+y*19)%7-3;color=artwork_rgba(232+grain,224+grain,202+grain,255);
    }else{
     double groove=fmod(r,physical?.35:3.8)<(physical?.07:.8)?4:0;
     value=17+shine*19+groove+1.5*sin(r*(physical?.8:.18));color=artwork_rgba(value,value+3,value+4,255);
@@ -29,7 +29,7 @@ void deck_label(uint32_t *pixels,int size){
  for(int y=0;y<size;y++)for(int x=0;x<size;x++){
   double r=hypot(x-size*.5,y-size*.5);uint32_t color=0;
   if(r>7 && r<=104){int shade=((r>99 && r<101)||(r>35 && r<36))?-25:0,grain=(x*13+y*19)%7-3;
-   color=artwork_rgba(222+shade+grain,137+shade+grain,89+shade+grain,(int)fmin(255,(104-r)*255));}
+   color=artwork_rgba(232+shade+grain,224+shade+grain,202+shade+grain,(int)fmin(255,(104-r)*255));}
   pixels[y*size+x]=color;
  }
 }

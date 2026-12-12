@@ -10,7 +10,7 @@ class Motion:
     def __init__(self,angle,stamp=None):
         self.angle=angle;self.travel=0;self.samples=deque(maxlen=32)
         self.samples.append((self.stamp(stamp),0))
-        self.velocity=0;self.acceleration=0;self.path_velocity=0;self.interval=.008;self.suspended=False
+        self.velocity=0;self.acceleration=0;self.path_velocity=0;self.interval=.008;self.cadence=.012;self.suspended=False
     @staticmethod
     def stamp(value):
         return float(value) if type(value) in (float,int) and math.isfinite(value) else time.monotonic()
@@ -21,6 +21,12 @@ class Motion:
             self.velocity=self.acceleration=self.path_velocity=0
             return 0
         elapsed=t-self.samples[-1][0]
+        if elapsed>.05:
+            # The feed reports coordinate changes, not repeated stationary
+            # samples. A held gap is not the duration of the next movement.
+            self.samples.clear();self.samples.append((t-self.cadence,self.travel))
+            elapsed=self.cadence
+        elif 0<elapsed<=.025:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
         if elapsed>0:self.interval=max(.002,min(.05,elapsed))
         delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle))
         self.angle=angle;self.travel+=delta
