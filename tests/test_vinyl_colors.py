@@ -24,6 +24,27 @@ class Tests(unittest.TestCase):
                 self.assertEqual((c.values,c.geometry.__dict__,c.source),original[i])
                 self.assertFalse(c.audio.calls)
         self.assertFalse({'label','label_target','vinyl_color'}&set(sum(SETTINGS_KEYS,())))
+    def test_black_override_is_app_wide_and_survives_theme_and_scope_changes(self):
+        a,b=[Controls(Audio(),lambda _:None) for _ in range(2)];r=SessionControls((a,b))
+        a.theme='PAPER';b.theme='NOIR';a.visuals_linked=False
+        labels=(a.label,b.label);values=[dict(c.values) for c in (a,b)]
+        for c in (a,b):c.audio.calls.clear()
+        a.setting('black_vinyl');r.sync_shared(0)
+        self.assertEqual((a.vinyl_color,b.vinyl_color),('BLACK','BLACK'))
+        self.assertEqual((a.label,b.label),labels)
+        a.setting('theme');r.sync_shared(0)
+        self.assertEqual((a.vinyl_color,b.vinyl_color),('BLACK','BLACK'))
+        self.assertEqual([c.values for c in (a,b)],values)
+        self.assertFalse(a.audio.calls or b.audio.calls)
+        b.setting('black_vinyl');r.sync_shared(1)
+        self.assertFalse(a.black_vinyl or b.black_vinyl)
+        from labels import vinyl_color
+        self.assertEqual((a.vinyl_color,b.vinyl_color),(vinyl_color(a.theme,0),vinyl_color(b.theme,1)))
+        for saved in (True,False,None,'true',1):
+            a.restore(dict(theme='PAPER',black_vinyl=saved))
+            self.assertIs(a.black_vinyl,saved is True)
+        a.restore(dict(black_vinyl=True));a.restore({});self.assertFalse(a.black_vinyl)
+
     def test_material_tint_is_passed_as_vertex_color(self):
         d=Display.__new__(Display);d.renderer=None;d.flush=lambda:None;runs=[]
         def geometry(renderer,texture,vertices,count,indices,length):

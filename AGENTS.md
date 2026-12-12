@@ -75,3 +75,5 @@ jump-to-live action. Vinyl material follows the saved theme, with distinct per-d
 actual cached Settings previews.
 
 Theme integration supersedes the older standalone label/material instructions above. Theme selection owns unique per-deck label artwork and coordinated vinyl material; remove label and label-target pickers. VISUAL SCOPE links theme selection while preserving distinct deck artwork. Keep cached Settings previews representative of both actual records and preserve spindle geometry, rotation/audio linkage and nonvisual state.
+
+Deck chassis surfaces match the unselected Palette card background (panel). Preserve existing theme-specific vinyl colors. ALWAYS BLACK VINYL is an app-wide saved override affecting both vinyl surfaces, independent of VISUAL SCOPE; keep themed label artwork and chassis colors intact. Settings previews must honor the override.

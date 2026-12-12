@@ -9,7 +9,10 @@ physical instrument updates. Do not resume that agenda automatically.
 Read AGENTS.md, the prioritized ROADMAP.md index and the latest VALIDATION.md
 sections. Theme integration now replaces the standalone label/material pickers:
 nine palettes each select two original, distinct deck labels and coordinated
-vinyl materials. Individual and linked visual scope remain available. No
+vinyl materials. The chassis matches the unselected Palette card background; original
+vinyl colors remain. DISPLAY → ALWAYS BLACK VINYL adds a saved app-wide
+override for both vinyl surfaces while retaining labels and chassis colors.
+Individual and linked visual scope remain available. No
 physical instrument update or acceptance is part of this appearance work.
 
 ## State at stop

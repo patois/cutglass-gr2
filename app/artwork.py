@@ -51,14 +51,16 @@ class PhysicalArtwork:
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='CLUB/1',record_lines=1,vinyl_color='BLACK'):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='CLUB/1',record_lines=1,vinyl_color='BLACK',deck_color=None):
         project=g.overview_project if overview else g.project
         if base:
             x,y=project(BASE[0],BASE[1]);right,lower=project(BASE[0]+BASE[2],BASE[1]+BASE[3])
             display.rect(x+3,y+4,right-x,lower-y,(3,6,8))
-            display.blit(display.metal_texture,x,y,right-x,lower-y)
+            if deck_color is None:display.blit(display.metal_texture,x,y,right-x,lower-y)
+            else:display.rect(x,y,right-x,lower-y,deck_color)
             display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
-        else:display.blit(display.metal_texture,0,0,1024,600)
+        elif deck_color is None:display.blit(display.metal_texture,0,0,1024,600)
+        else:display.rect(0,0,1024,600,deck_color)
         x,y=project(-180,-180);right,lower=project(180,180)
         if not display.textured_quad(self.texture,record_quad(project,180)):
             display.blit(self.texture,x,y,right-x,lower-y)

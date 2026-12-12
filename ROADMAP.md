@@ -204,6 +204,10 @@ Five original record-label choices are implemented in DISPLAY → RECORD LABEL: 
 
 ## Latest theme/label direction — P2, item 14 (2026-12-12)
 
+Follow-up implemented: chassis surfaces use the unselected Palette card
+background, preserving existing vinyl colors. DISPLAY → ALWAYS BLACK VINYL
+adds a saved app-wide override for both records; labels remain themed.
+
 The owner requests replacing the standalone record-label picker with theme
 integration. Selecting a theme must choose coordinated, unique label artwork
 for each deck. Latest owner revision: labels must fit the overall color theme

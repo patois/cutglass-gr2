@@ -7,7 +7,7 @@ import textwrap
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from file_browser import draw_browser
 from controls import TOP,crossfade_gains
-from palette import deck_palette,tint
+from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
@@ -47,7 +47,7 @@ def draw(d,c,s,angle):
                 if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
                 status=states[index]
                 with d.opacity(1):
-                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color)
+                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'])
                 with d.opacity(1):
                     contacts=tuple(controllers[index].contacts.values())
                     pressure=getattr(status,'nudge_pressure',0)
@@ -76,7 +76,7 @@ def draw(d,c,s,angle):
             d.alpha_rect((left+right)/2,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
     else:
         camera=Geometry(**c.geometry.__dict__)
-        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color)
+        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'])
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)

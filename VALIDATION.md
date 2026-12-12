@@ -929,3 +929,29 @@ These are source/build and software UI checks. They do not establish physical
 display/touch/control behavior, audio fidelity, latency, timing or scratch
 realism. No physical instrument update or acceptance was performed; previously
 postponed audio work remains postponed.
+
+## Dark themed chassis and black-vinyl override (2026-12-12)
+
+The deck chassis now uses its own theme's `panel` color: the darker background
+of an unselected Palette card. Focus does not change this surface color. The
+existing theme-specific vinyl materials and label artwork are retained.
+DISPLAY → ALWAYS BLACK VINYL is a saved, app-wide override, OFF by default.
+It applies to both records independently of VISUAL SCOPE, retains themed
+labels/chassis, and affects the Settings record previews as well as performance.
+Turning it off restores each deck's existing theme material.
+
+196 Python checks passed, including global override synchronization, independent
+themes, restore/default handling and unchanged nonvisual parameters. Software
+UI checks covered all nine themes with both records, override on/off and actual
+Settings previews. Rendered pixels on both chassis surfaces matched the theme's
+`panel` RGB exactly in the combined view. Label identity, source, parameters
+and geometry were retained while toggling the override. These rendering and
+workflow checks are non-authoritative for instrument behavior; no physical
+instrument update/testing or audio-fidelity acceptance is claimed.
+
+The complete pinned native Debian 12 ARM64 build, required integration tests and
+packaging passed for this revision. Final package SHA-256:
+999eac69062f81da0d5b539323d103dd3c9a5ad3a6c61c308dbd513122252eba.
+The saved ON override reopened on both decks with their themed labels retained;
+turning it OFF restored the original theme materials. No instrument update was
+performed.

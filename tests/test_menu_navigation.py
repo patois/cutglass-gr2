@@ -56,7 +56,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_enter_edit_and_done_or_parent_never_changes_transport(self):
         self.c.turn('OP',-3,10);self.push() # DISPLAY
-        self.c.turn('OP',-5,11);self.assertEqual(self.c.focus,'record_lines')
+        self.c.turn('OP',-6,11);self.assertEqual(self.c.focus,'record_lines')
         self.push();self.assertEqual(self.c.settings_level,'EDIT')
         self.c.turn('OP',-2,12);self.assertEqual(self.c.values['record_lines'],3)
         self.push(True);self.assertEqual(self.c.settings_level,'ITEMS')
