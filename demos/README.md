@@ -79,3 +79,12 @@ widths of 320, 360, 736 and 1180 pixels. All combined scenes and representative
 close-up materials were visually inspected; the control close-up was revised to include
 the complete switch pair, pitch scale and power/transport detailing together.
 The original three-study gallery still renders separately.
+
+## Selected combination
+
+The owner selected the original Silver Reference chassis and the more realistic
+Silver Heritage vinyl on 2026-12-13. The original gallery's Silver Reference
+now combines those surfaces. Its strobe light has a fixed, cached rim reflection,
+normal-dependent dot highlights and a faint chassis spill aligned to the lamp.
+Strobe detail and a light on/off toggle make the change inspectable. This remains
+an illustration; the application's actual integration is the SILVER palette.

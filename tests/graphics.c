@@ -35,6 +35,9 @@ int main(void){
  deck_label(pixels,216);assert(pixels[0]==0);assert(pixels[108*216+108]==0);assert(pixels[108*216+140]>>24);
  deck_artwork(pixels,360,360,2,1,1,180,180,150.8);
  assert(pixels[0]==0);assert(pixels[180*360+180]>>24);
+ uint32_t lit=pixels[285*360+57],unlit=pixels[74*360+302];
+ assert(((lit>>16)&255)>((lit>>8)&255)+40);
+ assert(abs((int)((unlit>>16)&255)-(int)((unlit>>8)&255))<12);
  deck_metal(pixels,360,360);assert(pixels[0]>>24);assert(pixels[180*360+180]>>24);
  int16_t peaks[8]={-32768,32767,0,0,-100,100,0,0};int32_t points[8];
  deck_scope_points(peaks,2,0,16,539,30,507,570,points);
@@ -46,13 +49,31 @@ int main(void){
  deck_scope_points_vertical(peaks,2,0,152,834,60,784,884,points);
  for(int i=0;i<4;i++){assert(points[i*2]==horizontal[i*2+1]);assert(points[i*2+1]==horizontal[i*2]);}
  DeckVertex markers[5280];assert(deck_strobe_vertex_size()==20);
+ DeckVertex chassis[216];assert(deck_chassis_vertices(chassis,216,512,300,1,1)==216);
+ for(int i=0;i<216;i++){
+  assert(chassis[i].u>=-1e-6 && chassis[i].u<=1.000001 && chassis[i].v>=-1e-6 && chassis[i].v<=1.000001);
+  assert(chassis[i].x>=322-1e-4 && chassis[i].x<=775+1e-4 && chassis[i].y>=130-1e-4 && chassis[i].y<=490+1e-4);
+ }
+ assert(deck_chassis_vertices(chassis,215,0,0,1,1)==0);
+ assert(deck_chassis_vertices(chassis,216,0,0,NAN,1)==0);
  int n=deck_strobe_vertices(markers,5280,512,300,1,1,0,0,600);assert(n==5280);
  double x=0,y=0;for(int i=0;i<6;i++){x+=markers[i].x/6.;y+=markers[i].y/6.;}
- assert(fabs(x-672.2)<1e-4 && fabs(y-300)<1e-4);
+ assert(fabs(x-676)<1e-4 && fabs(y-300)<1e-4);
  n=deck_strobe_vertices(markers,5280,512,300,1,1,1.5707963267948966,0,600);assert(n==5280);
  x=y=0;for(int i=0;i<6;i++){x+=markers[i].x/6.;y+=markers[i].y/6.;}
- assert(fabs(x-512)<1e-4 && fabs(y-460.2)<1e-4);
+ assert(fabs(x-512)<1e-4 && fabs(y-464)<1e-4);
  assert(deck_strobe_vertices(markers,5,0,0,1,1,0,0,600)==0);
  assert(deck_strobe_vertices(markers,5280,0,0,NAN,1,0,0,600)==0);
+ /* Dot normals follow the lamp in scene space, not their rotating index. */
+ for(int pass=0;pass<2;pass++){
+  n=deck_strobe_vertices(markers,5280,512,300,1,1,pass*.73,0,600);
+  int red=0,neutral=0;
+  for(int i=0;i<n;i+=6){
+   double dx=markers[i].x-512,dy=markers[i].y-300;
+   if(dx< -100 && dy>75 && markers[i].r>markers[i].g+25)red++;
+   if(dx>100 && dy< -75 && abs((int)markers[i].r-markers[i].g)<12)neutral++;
+  }
+  assert(red>4 && neutral>4);
+ }
  free(pixels);puts("PASS: native artwork, independent record/platter radii, stereo scope geometry and gain clipping");
 }

@@ -4,10 +4,65 @@ import ctypes as C
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from display import text_vertices,text_quads,Vertex,Display
+from display import text_vertices,text_quads,Vertex,Display,FloatRect,Rect,clipped_texture_polygon
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 class Tests(unittest.TestCase):
+    def test_software_chassis_copies_share_uvs_and_omit_hidden_center(self):
+        d=Display.__new__(Display);d.renderer=None;d.renderer_info={'name':'software'}
+        d.texture_sizes={1:(453,360)};d.clip_region=None;d.flush=lambda:None;runs=[]
+        vertices=(Vertex*216)()
+        for i,(x,y,u,v) in enumerate(((677,300,355/453,170/360),(775,300,1,170/360),(775,352,1,222/360))):
+            vertices[i]=Vertex(x,y,255,255,255,255,u,v)
+        def copy(renderer,texture,source,target):
+            s=C.cast(source,C.POINTER(Rect)).contents;t=C.cast(target,C.POINTER(FloatRect)).contents
+            runs.append((s.x,s.y,s.w,s.h))
+            self.assertAlmostEqual(t.x,322+s.x,places=3);self.assertAlmostEqual(t.y,130+s.y,places=3)
+            return 0
+        d.s=SimpleNamespace(SDL_RenderCopyF=copy)
+        self.assertTrue(d.textured_chassis(1,vertices,216));self.assertEqual(len(runs),4)
+        def count(x,y):return sum(sx<=x<sx+w and sy<=y<sy+h for sx,sy,w,h in runs)
+        for x,y in ((0,0),(452,359),(50,180),(400,180),(190,20),(190,340)):
+            self.assertGreater(count(x,y),0)
+        self.assertEqual(count(190,170),0)
+        self.assertGreater(count(80,20),1) # No rounding seam between copies.
+
+    def test_rotated_label_clipping_retains_affine_uvs(self):
+        points=((-10,50),(50,-10),(110,50),(50,110));before=tuple(points)
+        polygon=clipped_texture_polygon(points,(0,0,100,100))
+        self.assertEqual(len(polygon),8);self.assertEqual(points,before)
+        for x,y,u,v in polygon:
+            self.assertTrue(0<=x<=100 and 0<=y<=100)
+            self.assertAlmostEqual(u,(x-y+60)/120)
+            self.assertAlmostEqual(v,(x+y-40)/120)
+        huge=((-100,-100),(200,-100),(200,200),(-100,200))
+        self.assertEqual(len(clipped_texture_polygon(huge,(0,0,100,100))),4)
+
+    def test_extreme_zoom_crops_source_before_scaling_without_camera_drift(self):
+        d=Display.__new__(Display);d.renderer=None;d.flush=lambda:None;d.texture_sizes={1:(2048,2048)};runs=[]
+        def copy(renderer,texture,source,target):
+            s=C.cast(source,C.POINTER(Rect)).contents;t=C.cast(target,C.POINTER(FloatRect)).contents
+            runs.append(((s.x,s.y,s.w,s.h),(t.x,t.y,t.w,t.h)));return 0
+        d.s=SimpleNamespace(SDL_RenderCopyF=copy)
+        x,y,w,h=-10000.25,-10000.5,20000.5,20001.
+        self.assertTrue(d.textured_quad(1,((x,y),(x+w,y),(x+w,y+h),(x,y+h))))
+        source,target=runs[0]
+        self.assertLess(source[2],120);self.assertLess(source[3],70)
+        self.assertLess(target[2],1045);self.assertLess(target[3],621)
+        self.assertAlmostEqual(target[0],x+source[0]/2048*w,places=3)
+        self.assertAlmostEqual(target[1],y+source[1]/2048*h,places=3)
+
+    def test_clipped_world_surface_keeps_fractional_camera_coordinates(self):
+        d=Display.__new__(Display);d.renderer=None;d.flush=lambda:None;runs=[];mods=[]
+        def copy(renderer,texture,source,target):
+            r=C.cast(target,C.POINTER(FloatRect)).contents
+            runs.append((r.x,r.y,r.w,r.h));return 0
+        d.s=SimpleNamespace(SDL_RenderCopyF=copy,SDL_SetTextureColorMod=lambda _,*rgb:mods.append(rgb))
+        points=((-100.125,-200.5),(1200.375,-200.5),(1200.375,840.75),(-100.125,840.75))
+        self.assertTrue(d.textured_quad(None,points,(20,30,40)))
+        self.assertEqual(runs,[(-100.125,-200.5,1300.5,1041.25)])
+        self.assertEqual(mods,[(20,30,40),(255,255,255)])
+
     def test_text_mesh_matches_existing_glyph_extents(self):
         self.assertEqual(C.sizeof(Vertex),20)
         for scale in (1,2):

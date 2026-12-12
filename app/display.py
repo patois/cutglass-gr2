@@ -4,6 +4,7 @@ import ctypes as C
 from contextlib import contextmanager
 import os
 import sys
+import math
 from functools import lru_cache
 from deck_labels import deck_spans
 
@@ -46,6 +47,27 @@ class Point(C.Structure):
 
 class Rect(C.Structure):
     _fields_=[('x',C.c_int),('y',C.c_int),('w',C.c_int),('h',C.c_int)]
+
+class FloatRect(C.Structure):
+    _fields_=[('x',C.c_float),('y',C.c_float),('w',C.c_float),('h',C.c_float)]
+
+def clipped_texture_polygon(points,bounds):
+    """Clip an affine textured quad without changing its world-to-UV mapping."""
+    polygon=[(*p,*uv) for p,uv in zip(points,((0.,0.),(1.,0.),(1.,1.),(0.,1.)))]
+    x,y,w,h=bounds
+    for axis,edge,minimum in ((0,x,True),(0,x+w,False),(1,y,True),(1,y+h,False)):
+        output=[]
+        if not polygon:break
+        prior=polygon[-1];prior_in=prior[axis]>=edge if minimum else prior[axis]<=edge
+        for current in polygon:
+            current_in=current[axis]>=edge if minimum else current[axis]<=edge
+            if current_in!=prior_in:
+                t=(edge-prior[axis])/(current[axis]-prior[axis])
+                output.append(tuple(a+(b-a)*t for a,b in zip(prior,current)))
+            if current_in:output.append(current)
+            prior,prior_in=current,current_in
+        polygon=output
+    return polygon
 
 
 @lru_cache(maxsize=512)
@@ -102,6 +124,7 @@ class Display:
             'SDL_CreateTexture':([p,C.c_uint,C.c_int,C.c_int,C.c_int],p),
             'SDL_UpdateTexture':([p,p,p,C.c_int],C.c_int),
             'SDL_RenderCopy':([p,p,p,C.POINTER(Rect)],C.c_int),
+            'SDL_RenderCopyF':([p,p,p,C.POINTER(FloatRect)],C.c_int),
             'SDL_RenderCopyEx':([p,p,p,C.POINTER(Rect),C.c_double,p,C.c_int],C.c_int),
             'SDL_DestroyTexture':([p],None),
             'SDL_SetTextureBlendMode':([p,C.c_int],C.c_int),
@@ -131,7 +154,7 @@ class Display:
         except AttributeError:self.geometry_text=None
         self.s.SDL_RenderSetLogicalSize(self.renderer,1024,600)
         self.pending=[];self.pending_color=None
-        self.textures=[]
+        self.textures=[];self.texture_sizes={};self.clip_region=None
         self.font_texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,96,48)
         if not self.font_texture:raise RuntimeError(self.s.SDL_GetError().decode())
         atlas=(C.c_uint32*(96*48))()
@@ -148,6 +171,7 @@ class Display:
         texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,width,height)
         if not texture:raise RuntimeError(self.s.SDL_GetError().decode())
         self.textures.append(texture)
+        self.texture_sizes[texture]=(width,height)
         if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):raise RuntimeError(self.s.SDL_GetError().decode())
         self.s.SDL_SetTextureBlendMode(texture,1)
         if linear:
@@ -156,10 +180,64 @@ class Display:
             except AttributeError:pass
         return texture
     def textured_quad(self,texture,points,color=(255,255,255)):
+        bounds=getattr(self,'clip_region',None) or (0,0,1024,600)
+        # Axis-aligned world artwork uses the floating-point copy path. This
+        # preserves its camera coordinates even when corners leave the view.
+        if (points[0][1]==points[1][1] and points[1][0]==points[2][0]
+                and points[2][1]==points[3][1] and points[3][0]==points[0][0]
+                and hasattr(self,'s')):
+            x,y=points[0];w,h=points[2][0]-x,points[2][1]-y;source=None
+            size=getattr(self,'texture_sizes',{}).get(texture)
+            if size and w>0 and h>0:
+                bx,by,bw,bh=bounds;left=max(x,bx);top=max(y,by);right=min(x+w,bx+bw);bottom=min(y+h,by+bh)
+                if right<=left or bottom<=top:return True
+                if left!=x or top!=y or right!=x+w or bottom!=y+h:
+                    tw,th=size;sx=max(0,math.floor((left-x)/w*tw));sy=max(0,math.floor((top-y)/h*th))
+                    ex=min(tw,math.ceil((right-x)/w*tw));ey=min(th,math.ceil((bottom-y)/h*th))
+                    source=Rect(sx,sy,ex-sx,ey-sy)
+                    x,y=x+sx/tw*w,y+sy/th*h;w,h=(ex-sx)/tw*w,(ey-sy)/th*h
+            self.flush();target=FloatRect(x,y,w,h)
+            if color!=(255,255,255):self.s.SDL_SetTextureColorMod(texture,*color)
+            try:return self.s.SDL_RenderCopyF(self.renderer,texture,C.byref(source) if source is not None else None,C.byref(target))==0
+            finally:
+                if color!=(255,255,255):self.s.SDL_SetTextureColorMod(texture,255,255,255)
         if not self.geometry_text:return False
-        self.flush();uv=((0,0),(1,0),(1,1),(0,1));order=(0,1,2,0,2,3)
-        vertices=(Vertex*6)(*(Vertex(*points[i],*color,255,*uv[i]) for i in order))
-        return self.geometry_text(self.renderer,texture,vertices,6,None,0)==0
+        bx,by,bw,bh=bounds
+        if all(bx<=x<=bx+bw and by<=y<=by+bh for x,y in points):
+            polygon=[(*p,*uv) for p,uv in zip(points,((0,0),(1,0),(1,1),(0,1)))]
+        else:polygon=clipped_texture_polygon(points,bounds)
+        if len(polygon)<3:return True
+        self.flush();order=[i for k in range(1,len(polygon)-1) for i in (0,k,k+1)]
+        vertices=(Vertex*len(order))(*(Vertex(*polygon[i][:2],*color,255,*polygon[i][2:]) for i in order))
+        return self.geometry_text(self.renderer,texture,vertices,len(vertices),None,0)==0
+    def textured_vertices(self,texture,buffer,count):
+        if not self.geometry_text or count<=0:return False
+        self.flush()
+        return self.geometry_text(self.renderer,texture,C.cast(buffer,C.POINTER(Vertex)),count,None,0)==0
+    def textured_chassis(self,texture,buffer,count):
+        # Software rasterizers handle axis-aligned copies much more cheaply
+        # than a curved mesh. Both paths omit a region hidden by the platter.
+        size=getattr(self,'texture_sizes',{}).get(texture)
+        if self.renderer_info['name']!='software' or not size or count!=216:
+            return self.textured_vertices(texture,buffer,count)
+        v=C.cast(buffer,C.POINTER(Vertex));width=(v[1].x-v[0].x)/(v[1].u-v[0].u);height=(v[2].y-v[1].y)/(v[2].v-v[1].v)
+        if width<=0 or height<=0:return False
+        left=v[0].x-v[0].u*width;top=v[0].y-v[0].v*height
+        tw,th=size;hx0=round(tw*80/453);hx1=round(tw*300/453);hy0=round(th*60/360);hy1=round(th*280/360)
+        # A screen-pixel overlap prevents fractional copy rounding from
+        # exposing a seam between adjacent pieces of the same opaque metal.
+        padx=math.ceil(tw/width)+1;pady=math.ceil(th/height)+1
+        bx,by,bw,bh=self.clip_region or (0,0,1024,600)
+        x0=math.floor((bx-left)/width*tw);x1=math.ceil((bx+bw-left)/width*tw)
+        y0=math.floor((by-top)/height*th);y1=math.ceil((by+bh-top)/height*th)
+        self.flush()
+        for sx,sy,ex,ey in ((0,0,hx0+padx,th),(hx1-padx,0,tw,th),(hx0-padx,0,hx1+padx,hy0+pady),(hx0-padx,hy1-pady,hx1+padx,th)):
+            sx=max(0,sx,x0);sy=max(0,sy,y0);ex=min(tw,ex,x1);ey=min(th,ey,y1)
+            if ex<=sx or ey<=sy:continue
+            source=Rect(sx,sy,ex-sx,ey-sy)
+            target=FloatRect(left+sx/tw*width,top+sy/th*height,(ex-sx)/tw*width,(ey-sy)/th*height)
+            if self.s.SDL_RenderCopyF(self.renderer,texture,C.byref(source),C.byref(target)):return False
+        return True
     def colored_vertices(self,buffer,count):
         if count<=0:return
         self.flush()
@@ -182,9 +260,11 @@ class Display:
         self.flush();previous=Rect();enabled=self.s.SDL_RenderIsClipEnabled(self.renderer)
         self.s.SDL_RenderGetClipRect(self.renderer,C.byref(previous))
         region=Rect(*(int(v) for v in rect));self.s.SDL_RenderSetClipRect(self.renderer,C.byref(region))
+        previous_region=getattr(self,'clip_region',None);self.clip_region=(region.x,region.y,region.w,region.h)
         try:yield
         finally:
             self.flush();self.s.SDL_RenderSetClipRect(self.renderer,C.byref(previous) if enabled else None)
+            self.clip_region=previous_region
 
     @contextmanager
     def opacity(self,amount):
@@ -208,7 +288,7 @@ class Display:
             if self.s.SDL_RenderCopy(self.renderer,self.opacity_texture,None,None):raise RuntimeError(self.s.SDL_GetError().decode())
 
     def drop_texture(self,texture):
-        self.s.SDL_DestroyTexture(texture);self.textures.remove(texture)
+        self.s.SDL_DestroyTexture(texture);self.textures.remove(texture);self.texture_sizes.pop(texture,None)
     def blit(self,texture,x,y,width,height,angle=0,color=None):
         self.flush();target=Rect(int(x),int(y),int(width),int(height))
         if color is not None:self.s.SDL_SetTextureColorMod(texture,*color)

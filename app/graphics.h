@@ -3,38 +3,141 @@
 #define CUTGLASS_GRAPHICS_H
 static uint32_t artwork_rgba(double r,double g,double b,int a){return ((uint32_t)a<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;}
 static double artwork_shine(double dx,double dy,double radius){double a=fabs((dx+dy)/(fmax(1,radius)*1.4142135623730951));double a2=a*a,a4=a2*a2,a8=a4*a4;return a8*a8*a8;}
+/* Heritage pressing: fine grooves, quiet track bands and broad fixed sheen.
+ * This is baked into the existing record and tint textures at startup. */
+static double artwork_record_value(double dx,double dy,double r,double radius){
+ double a=atan2(dy,dx),fan=pow(fabs(cos(a+.64)),10);
+ double groove=fmod(r,.36)/.36<.35?-2.7:1.0;
+ double value=9+fan*12+artwork_shine(dx,dy,r)*5+groove;
+ double runout=fmin(50,radius*.5)+4;
+ if(r<runout)value=8+fan*4+groove*.35;
+ else{
+  const double joins[5]={.411,.557,.716,.855,.962};
+  for(int i=0;i<5;i++)if(fabs(r/radius-joins[i])<.002)value-=4;
+ }
+ if(r>radius-1.0)value-=3;
+ return fmax(3,value);
+}
+/* Fixed lamp at the original chassis' angled strobe aperture. Evaluated only
+ * while preparing artwork and angular lookup tables, never by audio workers. */
+static void artwork_strobe_light(double x,double y,double *diffuse,double *specular){
+ double r=hypot(x,y),lx=-156-x,ly=134-y,lz=4,d=hypot(hypot(lx,ly),lz);
+ double ux=lx/d,uy=ly/d,uz=lz/d,nx=x/fmax(1,r)*.72,ny=y/fmax(1,r)*.72,nz=.694;
+ double beam=pow(fmax(0,(lx*-156+ly*134)/(d*hypot(156,134))),12);
+ double falloff=2900/(d*d+700)*beam,half=hypot(hypot(ux,uy),uz+1);
+ *diffuse=falloff*fmax(0,nx*ux+ny*uy+nz*uz);
+ *specular=falloff*pow(fmax(0,(nx*ux+ny*uy+nz*(uz+1))/half),36);
+}
+static uint32_t artwork_red_reflection(uint32_t color,double amount){
+ double a=fmin(1,fmax(0,amount));
+ double r=(color>>16)&255,g=(color>>8)&255,b=color&255;
+ return artwork_rgba(r+(255-r)*a,g+(255-g)*a*.078,b+(255-b)*a*.012,255);
+}
 /* SDL-compatible colored vertices. UI-thread owned, with no render-time allocation. */
 typedef struct {float x,y;uint8_t r,g,b,a;float u,v;} DeckVertex;
 _Static_assert(sizeof(DeckVertex)==20,"Graphics vertex ABI");
 unsigned deck_strobe_vertex_size(void){return sizeof(DeckVertex);}
+/* A cached chassis ring avoids sampling metal underneath the opaque platter.
+ * Its inscribed hole is slightly smaller than the platter: no camera cracks. */
+int deck_chassis_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy){
+ if(!vertices || maximum<216 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || sx<=0 || sy<=0)return 0;
+ static double world[216][4];static int ready;
+ const double tau=6.2831853071795864769;
+ if(!ready){
+  double angles[36];for(int i=0;i<32;i++)angles[i]=i*tau/32;
+  const double corners[4][2]={{-190,-170},{263,-170},{263,190},{-190,190}};
+  for(int i=0;i<4;i++){double a=atan2(corners[i][1],corners[i][0]);angles[32+i]=a<0?a+tau:a;}
+  for(int i=1;i<36;i++){double a=angles[i];int j=i;while(j>0 && angles[j-1]>a){angles[j]=angles[j-1];j--;}angles[j]=a;}
+  for(int i=0;i<36;i++){
+   double points[4][2];
+   for(int end=0;end<2;end++){
+    double a=angles[(i+end)%36],x=cos(a),y=sin(a);
+    double edge=fmin(fabs(x)<1e-12?1e20:(x>0?263:-190)/x,fabs(y)<1e-12?1e20:(y>0?190:-170)/y);
+    int inner=end?3:0,outer=end?2:1;
+    points[inner][0]=165*x;points[inner][1]=165*y;
+    points[outer][0]=edge*x;points[outer][1]=edge*y;
+   }
+   const int order[6]={0,1,2,0,2,3};
+   for(int j=0;j<6;j++){double x=points[order[j]][0],y=points[order[j]][1];double *v=world[i*6+j];v[0]=x;v[1]=y;v[2]=(x+190)/453;v[3]=(y+170)/360;}
+  }
+  ready=1;
+ }
+ for(int i=0;i<216;i++)vertices[i]=(DeckVertex){(float)(cx+world[i][0]*sx),(float)(cy+world[i][1]*sy),255,255,255,255,(float)world[i][2],(float)world[i][3]};
+ return 216;
+}
 int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
  if(!vertices || maximum<6 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
- static double directions[4][220][2];static int ready;
+ static double directions[4][220][2];static unsigned phases[4][220];
+ static uint8_t light[4][2048][3];static int ready;
  const double tau=6.2831853071795864769;
- if(!ready){for(int row=0;row<4;row++)for(int i=0;i<220;i++){double a=(i+(row%2)*.5)*tau/220;directions[row][i][0]=cos(a);directions[row][i][1]=sin(a);}ready=1;}
+ if(!ready){
+  for(int row=0;row<4;row++){
+   for(int i=0;i<220;i++){double a=(i+(row%2)*.5)*tau/220;directions[row][i][0]=cos(a);directions[row][i][1]=sin(a);phases[row][i]=(unsigned)lrint(a*2048/tau);}
+   for(int i=0;i<2048;i++){
+    double a=i*tau/2048,radius=164-row*2.7,diffuse,specular;
+    artwork_strobe_light(radius*cos(a),radius*sin(a),&diffuse,&specular);
+    double base=(row==1?192:138)+25*cos(a+2.25),energy=diffuse*.65+specular*1.1;
+    light[row][i][0]=(uint8_t)fmin(255,base+energy*220);
+    light[row][i][1]=(uint8_t)fmin(255,base+4+energy*22);
+    light[row][i][2]=(uint8_t)fmin(255,base+energy*5);
+   }
+  }
+  ready=1;
+ }
+ unsigned phase=(unsigned)lrint((fmod(angle,tau)+tau)*2048/tau);
  double co=cos(angle),si=sin(angle);int count=0;
  for(int row=0;row<4;row++)for(int i=0;i<220;i++){
   double ca=directions[row][i][0]*co-directions[row][i][1]*si;
-  double sa=directions[row][i][0]*si+directions[row][i][1]*co,radius=160.2+row*1.35;
+  double sa=directions[row][i][0]*si+directions[row][i][1]*co,radius=164-row*2.7;
   double x=cx+radius*ca*sx,y=cy+radius*sa*sy;
   if(x< -4 || x>1028 || y<top-4 || y>bottom+4)continue;
-  double tx=-sa*sx*.225,ty=ca*sy*.225,rx=ca*sx*.14,ry=sa*sy*.14;
+  double tx=-sa*sx*.9,ty=ca*sy*.9,rx=ca*sx*.55,ry=sa*sy*.55;
   double width=2*hypot(tx,ty),height=2*hypot(rx,ry),alpha=1;
   // Preserve subpixel marker area with a one-pixel footprint rather than
   // keeping constant-sized dots as the real-world camera zooms out.
   if(width<1){tx/=width;ty/=width;alpha*=width;}
   if(height<1){rx/=height;ry/=height;alpha*=height;}
   double corners[4][2]={{x+tx+rx,y+ty+ry},{x-tx+rx,y-ty+ry},{x-tx-rx,y-ty-ry},{x+tx-rx,y+ty-ry}};
-  const int order[6]={0,1,2,0,2,3};int red=row==1?209:133,green=row==1?214:142,blue=row==1?211:137;
+  const int order[6]={0,1,2,0,2,3};const uint8_t *rgb=light[row][(phase+phases[row][i])&2047];
   if(count+6>maximum)return count;
-  for(int j=0;j<6;j++){int k=order[j];vertices[count++]=(DeckVertex){(float)corners[k][0],(float)corners[k][1],red,green,blue,(uint8_t)lrint(alpha*255),0,0};}
+  for(int j=0;j<6;j++){int k=order[j];vertices[count++]=(DeckVertex){(float)corners[k][0],(float)corners[k][1],rgb[0],rgb[1],rgb[2],(uint8_t)lrint(alpha*255),0,0};}
  }
  return count;
 }
 void deck_metal(uint32_t *pixels,int width,int height){
  for(int y=0;y<height;y++)for(int x=0;x<width;x++){
-  double metal=166+(x*7+y*3)%9-4+10*sin(y*.003);
-  pixels[y*width+x]=artwork_rgba(metal,metal+3,metal+1,255);
+  double wx=(x+.5)*453/width,wy=(y+.5)*360/height;
+  double grain=((x*7+y*3)%9-4)*.26+sin(y*1.7)*.8;
+  double metal=200-28*wy/360+12*cos((wx/453+wy/360)*2.1)+grain;
+  uint32_t color=artwork_rgba(metal,metal+4,metal+1,255);
+  double beam=exp(-pow((wx-43)/26,2)-pow((wy-297)/13,2))*.065;
+  color=artwork_red_reflection(color,beam);
+  if(wx<1.1 || wy<1.1)color=artwork_rgba(231,237,228,255);
+  if(wx>451 || wy>358)color=artwork_rgba(89,101,88,255);
+  if(wy>355 && wy<358)color=artwork_rgba(167,180,163,255);
+  for(int pad=0;pad<2;pad++){
+   double top=100+pad*55;
+   if(wx>=374 && wx<=436 && wy>=top-1 && wy<=top+46){
+    double v=216-55*(wy-top)/45;
+    if(wx<375 || wx>435 || wy<top || wy>top+45)v=71;
+    else if(wy<top+2)v=238;
+    else if(wy>top+43)v=140;
+    color=artwork_rgba(v,v+5,v-2,255);
+   }
+  }
+  if(wx>408 && wx<414 && wy>250 && wy<306)color=artwork_rgba(13,25,17,255);
+  if(wx>398 && wx<404 && wy>250 && wy<306 && fmod(wy-251,13)<.6)color=artwork_rgba(91,106,88,255);
+  double ux=(wx-26)*.759-(wy-311)*.651,uy=(wx-26)*.651+(wy-311)*.759;
+  if(fabs(ux)<11 && fabs(uy)<7){
+   double v=42-uy*2;color=artwork_rgba(v,v+12,v+3,255);
+   if(ux>7 && fabs(uy)<4)color=artwork_rgba(235,58,22,255);
+  }
+  const double screws[4][2]={{9,9},{444,9},{9,351},{444,351}};
+  for(int i=0;i<4;i++){
+   double dx=wx-screws[i][0],dy=wy-screws[i][1],r=hypot(dx,dy);
+   if(r<3.4){double v=151-11*(dx+dy);color=artwork_rgba(v,v+5,v,255);if(fabs(dx+dy)<.45 && r<2.1)color=artwork_rgba(74,87,72,255);}
+  }
+  pixels[y*width+x]=color;
  }
 }
 void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,double py,double cx,double cy,double record_radius){
@@ -46,16 +149,18 @@ void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,d
   if(physical==2 && r>=166){pixels[y*width+x]=0;continue;}
   if(r<(physical?166:505)){
    double shine=artwork_shine(dx,dy,r),value;
-   if(r>(physical?159:481)){
-    value=physical?42+shine*50+4*cos(r*3.14159265358979323846*3):55+shine*65+10*cos(r*3.14159265358979323846);
+   if(r>(physical?153:481)){
+    double directional=(cos(atan2(dy,dx)+2.25)+1)*.5;
+    value=physical?52+directional*63+shine*30+4*cos(r*3.14159265358979323846*3):55+shine*65+10*cos(r*3.14159265358979323846);
     color=artwork_rgba(value,value+4,value+5,255);
+    if(physical){double diffuse,specular;artwork_strobe_light(dx,dy,&diffuse,&specular);color=artwork_red_reflection(color,fmin(1,diffuse*.5+specular*(r>163.5?.65:.21))*.86);}
    }else if(r>(physical?record_radius:459)){
     value=19+(fmod(r,physical?.9:4)<(physical?.2:1)?5:0);color=artwork_rgba(value,value+1,value,255);
    }else if(physical && r<3.6){
     color=artwork_rgba(178,184,184,255);
    }else{
-    double groove=fmod(r,physical?.35:3.8)<(physical?.07:.8)?4:0;
-    value=17+shine*19+groove+1.5*sin(r*(physical?.8:.18));color=artwork_rgba(value,value+3,value+4,255);
+    double groove=fmod(r,3.8)<.8?4:0;
+    value=physical?artwork_record_value(dx,dy,r,record_radius):17+shine*19+groove+1.5*sin(r*.18);color=artwork_rgba(value,value+3,value+1,255);
    }
   }
   pixels[y*width+x]=color;
@@ -67,9 +172,7 @@ void deck_vinyl(uint32_t *pixels,int size,double radius){
  for(int y=0;y<size;y++)for(int x=0;x<size;x++){
   double dx=(x+.5)*360./size-180,dy=(y+.5)*360./size-180,r=hypot(dx,dy);
   if(r>=radius || r<3.6){pixels[y*size+x]=0;continue;}
-  double groove=fmod(r,.35)<.07?-9:0;
-  double value=172+artwork_shine(dx,dy,r)*65+groove+2*sin(r*.8);
-  if(r>radius-1.2)value-=18;
+  double value=145+artwork_record_value(dx,dy,r,radius)*3.1;
   int alpha=(int)fmin(255,(radius-r)*size/360.*255);
   pixels[y*size+x]=artwork_rgba(value,value,value,alpha);
  }

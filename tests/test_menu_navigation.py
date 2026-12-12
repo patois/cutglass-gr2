@@ -39,7 +39,7 @@ class SettingsTests(unittest.TestCase):
         other=Controls(Audio(),lambda _:None);router=SessionControls((self.c,other))
         self.c.settings_category(3);other.theme='PAPER'
         class Drawing:
-            record_labels={'CLUB/1':object(),'PAPER/2':object()}
+            record_labels={'SILVER/1':object(),'PAPER/2':object()}
             def __init__(self):self.previews=[]
             def text(self,*args):pass
             def rect(self,*args):pass

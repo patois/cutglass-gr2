@@ -31,7 +31,7 @@ class Tests(unittest.TestCase):
                 self.assertNotEqual(pixels[108*216+170],0)
                 digest=hashlib.sha256(bytes(pixels)).hexdigest()
                 self.assertNotIn(digest,hashes);hashes.add(digest)
-        self.assertEqual(len(hashes),18)
+        self.assertEqual(len(hashes),2*len(PRESSINGS))
 
     def test_lettering_uses_visible_ink_bounds(self):
         for text,scale in (('CUTGLASS',2),('DIRECT DRIVE',1),('MIDNIGHT CUTS',1),('WHITE / 004',1),('CONTINUOUS',1)):

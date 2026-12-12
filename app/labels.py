@@ -6,6 +6,7 @@ import math
 # Paper, print, ornament, two pressing materials, and two catalogue titles.
 # Colors are art-directed for the whole palette, independently of UI deck colors.
 PRESSINGS={
+ 'SILVER':((226,203,148),(75,67,44),(172,91,56),('BLACK','BLACK'),('DEEP GROOVE','SLOW CURRENT')),
  'CLUB':((235,220,192),(43,27,64),(211,81,75),('VIOLET','BLACK'),('PRISM','AFTERIMAGE')),
  'CLASSIC':((216,186,141),(53,38,27),(125,73,43),('BLACK','IVORY'),('ARCHIVE','LONG PLAYER')),
  'EMBER':((246,211,154),(78,35,29),(176,65,41),('RUBY','AMBER'),('SOLSTICE','CINDER')),
@@ -22,12 +23,13 @@ def label_key(theme,index=0):return f'{theme}/{index+1}'
 def vinyl_color(theme,index=0):return PRESSINGS[theme][3][index]
 
 def label_pixels(theme,index,size=216):
-    """Nine distinct graphic languages, with different A/B compositions.
+    """Distinct graphic languages, with different A/B compositions.
 
     Use the original 216-unit spindle, hole and printed radius so the existing
     rotation and calibrated world geometry remain unchanged.
     """
     paper,ink,ornament,_,_=PRESSINGS[theme]
+    if theme=='SILVER' and index==1:paper=(174,191,180);ink=(37,63,60);ornament=(63,99,89)
     pixels=(C.c_uint32*(size*size))()
     for y in range(size):
         yy=(y+.5)*216/size-108
@@ -37,7 +39,9 @@ def label_pixels(theme,index,size=216):
             # Ornament stays clear of the main typography and spindle.
             a=math.atan2(yy,xx);edge=r>85;top=yy< -74;foot=yy>66
             mark=False
-            if theme=='CLUB':
+            if theme=='SILVER':
+                mark=94<r<96 or 98<r<99 or -48<yy< -4
+            elif theme=='CLUB':
                 mark=(edge and int((a+math.pi)*(8 if index==0 else 13)/math.tau)%2==0) if index==0 else ((top or foot) and abs((xx+yy*.7)%24-12)<4)
             elif theme=='CLASSIC':
                 mark=(92<r<95 or 99<r<101) if index==0 else (edge and (abs(xx)<3 or abs(yy)<3 or 96<r<98))

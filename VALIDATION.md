@@ -955,3 +955,65 @@ packaging passed for this revision. Final package SHA-256:
 The saved ON override reopened on both decks with their themed labels retained;
 turning it OFF restored the original theme materials. No instrument update was
 performed.
+
+## Silver Reference chassis / Heritage vinyl (2026-12-13)
+
+SILVER implements the owner's chosen original Silver Reference chassis with
+the later Silver Heritage record finish. Brushed aluminium, cached sculpted
+FWD/REV caps, an angled strobe aperture and read-only pitch feedback use the
+existing world geometry. The records have fine grooves, quiet track bands,
+broad fixed sheen, warm rust/sage paper sleeves and an original continuous-
+stroke lowercase wordmark. All artwork remains original procedural source.
+
+SILVER is the default for new/invalid preferences. Valid saved palettes are
+preserved; select SILVER explicitly to change an existing deck. The other nine
+palettes remain available. Existing linked/individual visual scope, distinct
+deck sleeves, black-vinyl override, record sizes, spindle, input routing,
+transport, scratch mapping and held-pad feedback are retained.
+
+The red light field uses lamp distance, beam direction and bevel normals while
+preparing the static rim texture. Rotating dots read a prepared angular color
+table; the illumination remains fixed in world space. No light simulation or
+texture generation is added to the audio path or per-frame material preparation.
+The same three record/tint texture pairs and shared chassis texture are reused;
+the two extra label textures plus lighting/mesh tables add less than 0.5 MiB
+of persistent artwork/buffer storage.
+
+The GPU chassis mesh omits metal hidden by the opaque platter. Software SDL
+renderers instead use four cropped, overlapping copies; this avoids the higher
+cost of software triangle rasterization and prevents fractional-copy seams.
+World artwork uses fractional destination copies with source cropping before
+large scaling. Rotated labels are clipped with interpolated UVs. These fixes
+retain the original camera mapping and keep surfaces/labels visible when all
+of their original corners leave the viewport, including the 400% zoom check.
+
+Validation:
+
+- 202 Python checks passed, including cached silver draws, unchanged projected
+  spindle/camera state, sleeve transparency, cropped fractional coordinates,
+  rotated-label UV conservation, software copy coverage, preferences, menus,
+  independent touches and existing control behavior.
+- Native graphics checks passed with warnings as errors: chassis bounds/UVs,
+  rim geometry, red-facing versus neutral metal, fixed illumination at different
+  platter angles and the existing scope/record-size assertions.
+- Actual software-rendered application scenes were inspected in combined,
+  single, zoomed-out and panned views, plus close-ups at 140% and 400%. The
+  browser study also passed framing/angle interaction and narrow layout checks.
+- The complete pinned native Debian 12 ARM64 build passed, including all 202
+  Python checks, native tests, decoder/file/session integration, packaging and
+  installer verification. The package's recorded source lock and renderer
+  sources were compared with the current checkout and matched. Package identity:
+  `0d89fd3401a64e0b52e8dcebe638726a9f818a0dfec15cee65e5a45c187988a4`.
+  Archive SHA-256:
+  `2dd3af16c0ee02fe4577bfd17b03571578017da78fc45d77c97ff3199be09f4a`.
+
+Performance evidence is limited to desktop fixtures, not the instrument.
+An interleaved 32,000-call native dot-drawing probe measured approximately
+22.6 us before and 18.8 us after the lookup/dot-size changes. A later software
+application sample with black vinyl measured median frame costs of 9.77 ms
+(combined), 10.99 ms (single), 7.54 ms (zoomed out) and 8.38 ms (panned/zoomed).
+Background load and renderer differences limit comparisons. These observations
+do not establish negligible overhead, a frame-rate budget, audio deadlines or
+other timing behavior on the physical GR-2. Instrument performance, display,
+touch and appearance acceptance remain open. No physical update or testing
+was performed; the previously postponed audio work remains postponed.

@@ -65,7 +65,7 @@ class Controls:
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
-        self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='CLUB';self.black_vinyl=False;self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
+        self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
@@ -106,7 +106,7 @@ class Controls:
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.black_vinyl=preferences.get('black_vinyl') is True
-        self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
+        self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'SILVER'
         self.repeat=preferences.get('repeat') if preferences.get('repeat') in REPEATS else 'OFF'
         self.order=preferences.get('order') if preferences.get('order') in ORDERS else 'FORWARD'
         seed=preferences.get('shuffle_seed')

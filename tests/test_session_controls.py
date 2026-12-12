@@ -108,6 +108,6 @@ class Tests(unittest.TestCase):
         for old in ('WHITE','unknown',None):
             c.restore(dict(theme='PAPER',label=old,vinyl_color='JADE',label_target=2))
             self.assertEqual(c.label,'PAPER/1');self.assertEqual(c.vinyl_color,'BLACK')
-        c.restore(dict(theme='unknown'));self.assertEqual(c.label,'CLUB/1')
+        c.restore(dict(theme='unknown'));self.assertEqual(c.label,'SILVER/1')
 
 if __name__=='__main__':unittest.main()

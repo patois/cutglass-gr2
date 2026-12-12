@@ -99,6 +99,15 @@ class Audio:
         pixels=(C.c_uint32*(size*size))()
         self.lib.deck_artwork(pixels,size,size,2,size/360,size/360,180,180,radius)
         return pixels
+    def chassis_vertices(self,geometry,overview=True):
+        if not hasattr(self,'chassis_buffer'):
+            self.chassis_buffer=C.create_string_buffer(216*20)
+            self.chassis_native=self.lib.deck_chassis_vertices
+            self.chassis_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*4;self.chassis_native.restype=C.c_int
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.chassis_native(self.chassis_buffer,216,cx,cy,geometry.px*zoom,geometry.py*zoom)
+        return self.chassis_buffer,count
     def vinyl_artwork(self,radius,size=2048):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_vinyl(pixels,size,radius);return pixels
     def metal_artwork(self):

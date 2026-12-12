@@ -1,5 +1,28 @@
 # Cutglass handoff — 2026-12-12
 
+## Appearance build update — 2026-12-13
+
+The owner chose the original Silver Reference chassis, requested believable
+red illumination of the platter's strobe rim, then selected the Silver Heritage
+record finish for its more realistic vinyl. This is implemented as SILVER in
+DISPLAY → PALETTE, the default for new/invalid preferences. Valid saved themes
+are preserved; choose SILVER explicitly to change an existing saved deck.
+Linked visual scope still retains distinct deck sleeves. The other nine
+palettes remain available with their existing vinyl colors and chassis policy.
+
+The record textures now contain fine grooves, quiet track bands and broad
+stationary sheen. Silver sleeves have warm paper, rust/teal print bands and an
+original continuous-stroke lowercase wordmark. Red rim lighting is baked;
+rotating dot colors use a prepared angular table. The chassis reuses the
+existing metal texture and excludes the opaque platter area from its draw mesh.
+The existing zoom/pan, size, spindle and touch mapping are retained. The axis-
+aligned world surface uses SDL's fractional copy path to preserve rendering
+when its corners leave the viewport. Existing held-pad feedback remains live.
+
+See the latest VALIDATION.md entry for the final source build and checks.
+No physical instrument update or acceptance is part of this appearance build.
+The earlier pause on remaining physical audio/fidelity work remains in effect.
+
 ## Read first: current owner direction
 
 The owner selected theme integration as the next priority. The earlier pause

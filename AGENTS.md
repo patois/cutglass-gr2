@@ -77,3 +77,15 @@ actual cached Settings previews.
 Theme integration supersedes the older standalone label/material instructions above. Theme selection owns unique per-deck label artwork and coordinated vinyl material; remove label and label-target pickers. VISUAL SCOPE links theme selection while preserving distinct deck artwork. Keep cached Settings previews representative of both actual records and preserve spindle geometry, rotation/audio linkage and nonvisual state.
 
 Deck chassis surfaces match the unselected Palette card background (panel). Preserve existing theme-specific vinyl colors. ALWAYS BLACK VINYL is an app-wide saved override affecting both vinyl surfaces, independent of VISUAL SCOPE; keep themed label artwork and chassis colors intact. Settings previews must honor the override.
+
+Latest appearance selection, 2026-12-13: SILVER uses the original Silver
+Reference brushed-metal chassis, with the more realistic Silver Heritage
+pressing material and paper sleeves. Its light chassis is an intentional
+exception to the palette-card background rule; other themes retain that rule.
+SILVER is the default for new/invalid preferences; retain valid saved themes.
+Keep the fixed red strobe illumination attached to the lamp and rim in world
+space while dots and records rotate. Prepare materials and lighting lookup
+tables before playback; do not add per-frame texture generation or audio work.
+The chassis mesh omits the opaque platter area to limit overdraw. Keep the
+camera, record sizes, spindle, inverse touch transforms and existing mappings.
+The small pitch indicator is read-only feedback, not a new touch target.
