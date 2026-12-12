@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: MIT
+"""Ordered, repeatable records with continuous native sample coordinates.
+
+Repeated audio is supplied at cache boundaries, never by polling and seeking
+the playback head. The positive origin leaves backward scratch room while
+keeping normal positions small enough for precise fractional interpolation.
+"""
+from array import array
+import hashlib
+from playlist import Playlist,DecodeError,DecodeCancelled,MAX_READ,RATE,identity
+
+REPEATS=('OFF','SINGLE','ALL')
+ORDERS=('FORWARD','REVERSE','RANDOM')
+MAX_TIMELINE=1<<48
+MEMO_FRAMES=RATE*2
+
+class FileTimeline:
+    def __init__(self,tracks,repeat='OFF',order='FORWARD',seed=0,single=0,*,capacity=RATE*16):
+        if repeat not in REPEATS or order not in ORDERS or type(seed) is not int or not 0<=seed<2**32:raise DecodeError('Invalid playlist policy')
+        self.canonical=tuple(tracks)
+        indices=list(range(len(self.canonical)))
+        if order=='REVERSE':indices.reverse()
+        elif order=='RANDOM':indices.sort(key=lambda i:hashlib.sha256(f'{seed}:{i}'.encode('ascii')).digest())
+        self.indices=tuple(indices);self.tracks=tuple(self.canonical[i] for i in indices)
+        if not self.tracks:raise DecodeError('The playlist is empty')
+        if type(single) is not int or not 0<=single<len(self.tracks):raise DecodeError('Invalid repeated track')
+        self.repeat=repeat;self.order=order;self.seed=seed;self.single=single
+        self.unit=Playlist((self.tracks[single],) if repeat=='SINGLE' else self.tracks)
+        self.paths=tuple(str(t.path) for t in self.canonical);self.names=tuple(t.name for t in self.tracks)
+        self.logical_frames=self.unit.frames;self.origin=0
+        if repeat=='OFF':self.frames=self.unit.frames
+        else:
+            cycles=MAX_TIMELINE//self.unit.frames
+            if cycles<4:raise DecodeError('This record is too long to repeat')
+            self.frames=cycles*self.unit.frames
+            margin=max(RATE*3600,int(capacity)*2)
+            self.origin=((margin+self.unit.frames-1)//self.unit.frames)*self.unit.frames
+            if self.origin+self.unit.frames*2>=self.frames:raise DecodeError('Insufficient repeated timeline room')
+        self.starts=tuple(self.initial_position(i) for i in range(len(self.tracks)))
+    def instance(self,position):
+        cycle=0 if self.repeat=='OFF' else int(max(0,position))//self.unit.frames*self.unit.frames
+        phase=max(0,position-cycle);local=self.unit.track_at(phase)
+        index=self.single if self.repeat=='SINGLE' else local
+        first=cycle+self.unit.starts[local]
+        end=first+self.unit.tracks[local].frames
+        return index,first,end,end<self.frames
+    def track_at(self,position):return self.instance(position)[0]
+    def logical_position(self,position):return max(0,position) if self.repeat=='OFF' else max(0,position)%self.unit.frames
+    def initial_position(self,index=0,offset=0):
+        first=0 if self.repeat=='SINGLE' else self.unit.starts[index]
+        return min(max(0,self.frames-2),max(0,self.origin+first+offset))
+    def seek_position(self,index,near):
+        if self.repeat=='SINGLE' and index!=self.single:return None
+        first=0 if self.repeat=='SINGLE' else self.unit.starts[index]
+        cycle=0 if self.repeat=='OFF' else int(max(0,near))//self.unit.frames*self.unit.frames
+        return max(0,min(self.frames-2,cycle+first))
+    def remap(self,previous,position):
+        index,start,_,_=previous.instance(position);identity_index=previous.indices[index]
+        target=self.indices.index(identity_index)
+        offset=max(0,min(self.tracks[target].frames-1,position-start))
+        return target,self.initial_position(target,offset)
+    def _memo(self,decoder):
+        cancelled=getattr(decoder,'cancelled',None)
+        if cancelled is not None and cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+        for track in self.unit.tracks:
+            if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+        memo=getattr(decoder,'_cutglass_repeat_unit',None)
+        if memo is None or memo[0] is not self:
+            memo=(self,self.unit.read(decoder,0,self.unit.frames));decoder._cutglass_repeat_unit=memo
+        return memo[1]
+    def read(self,decoder,start,count):
+        if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>self.frames:raise DecodeError('Invalid repeated file window')
+        if not count:return array('f')
+        if self.repeat=='OFF':return self.unit.read(decoder,start,count)
+        phase=start%self.unit.frames
+        if self.unit.frames<=MEMO_FRAMES:
+            unit=self._memo(decoder);output=array('f')
+            first=min(count,self.unit.frames-phase);output.extend(unit[phase*2:(phase+first)*2]);count-=first
+            cycles,tail=divmod(count,self.unit.frames)
+            if cycles:output.extend(unit*cycles)
+            if tail:output.extend(unit[:tail*2])
+            return output
+        output=array('f')
+        while count:
+            take=min(count,self.unit.frames-phase);output.extend(self.unit.read(decoder,phase,take))
+            count-=take;phase=0
+        return output

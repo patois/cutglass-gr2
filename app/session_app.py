@@ -54,6 +54,8 @@ class PerformanceSession:
                 self.controllers.append(c);c.apply_record_model();c.restore(prefs)
                 c.view=2 if prefs.get('view')==2 else 0
                 file=FileDeck(NativeFileSource(a));self.files.append(file);c.file_deck=file
+                repeat_identity=prefs.get('repeat_identity',0)
+                file.configure(c.repeat,c.order,c.shuffle_seed,repeat_identity if type(repeat_identity) is int and repeat_identity>=0 else 0)
                 paths=paths_from(prefs);folder=prefs.get('browser_path')
                 browser=FileBrowser(folder if isinstance(folder,str) else Path(paths[0]).parent if paths else None)
                 self.browsers.append(browser);c.browser=browser;browser.set_selection(paths)
@@ -73,7 +75,7 @@ class PerformanceSession:
             for i,prefs in enumerate(saved):
                 paths=paths_from(prefs);pending=prefs.get('vinyl_source')=='FILE' and bool(paths)
                 self.audio.decks[i].set(25,pending)
-                if paths:self.files[i].load(paths,activate=pending)
+                if paths:self.files[i].load(paths,activate=pending,restore=True)
             self.poll_files()
         except BaseException:self.close();raise
     def copy_calibration(self,index):
@@ -100,6 +102,9 @@ class PerformanceSession:
                     if c.source_to_live and same_capture:a.set(27,1)
                     c.notice='INPUT / '+('DECK '+str(2-index) if source=='other' else source.upper())+(' / TO LIVE WHEN READY' if c.source_to_live else '')
                 c.preferences_dirty=True
+            elif name=='playlist_policy':
+                self.files[index].configure(c.repeat,c.order,c.shuffle_seed)
+                c.notice='PLAYLIST / '+c.repeat+' / '+c.order;c.preferences_dirty=True
             elif name=='file_load':
                 self.files[index].load(self.browsers[index].snapshot()['selected']);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
             elif name in ('file_mode','file_on','file_off','live'):
@@ -119,13 +124,13 @@ class PerformanceSession:
     def poll_files(self):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             c.file_info=file.snapshot();info=c.file_info
-            marker=(info['paths'],info['mode'],info['selected'],info['phase'])
+            marker=(info['paths'],info['mode'],info['selected'],info['phase'],info['repeat'],info['order'],info['seed'],info['repeat_identity'])
             prior=self.file_markers[i]
             if marker!=prior:
                 if prior is not None and prior[1]!=info['mode']:c.cancel_record_contacts()
                 if info['names'] and not self.selection_restored[i]:
                     selected=self.selected_restore[i]
-                    if type(selected) is int:file.select(selected)
+                    if type(selected) is int:file.select(selected-info['selected'])
                     self.selection_restored[i]=True
                 self.file_markers[i]=marker;c.preferences_dirty=True
     def preference_value(self):
@@ -134,6 +139,7 @@ class PerformanceSession:
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
                 fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
+                repeat=info['repeat'],order=info['order'],shuffle_seed=info['seed'],repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,label=c.label,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
                 fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
@@ -163,7 +169,7 @@ class DeckBeatCounters:
     def close(self):self.stop.set();self.worker.join()
 
 def file_state(info):
-    value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next')}
+    value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next','repeat','order','seed','repeat_identity','requested_repeat','requested_order','logical_position')}
     value['tracks']=len(info['names']);return value
 
 def deck_state(c,s):

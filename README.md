@@ -84,6 +84,12 @@ FILES → TRACK END WARNING enables a compact remaining-track countdown on that 
 
 The FILES selected-track card focuses Operator track selection; push cues that selection when FILE is active. Selection does not move the playhead until confirmed. Operator push on a numeric Settings field leaves transport and pitch unchanged.
 
+FILES → REPEAT selects OFF, SINGLE or ALL. OFF plays the finite ordered record; SINGLE loops the currently playing track, and ALL loops the complete record. In SINGLE, Operator can still select another track silently; push prepares and cues its repeated unit. The countdown says LOOP for a repeated single track. Repeated joins are part of the continuous sample timeline, so scratching can cross them in either direction without a transport seek at the join.
+
+TRACK ORDER selects FORWARD, REVERSE or RANDOM. REVERSE changes file order, not sample direction. RANDOM creates a saved permutation that stays fixed across cycles, backward scratches and reopening; choosing RANDOM again makes a new permutation. Original import order is retained separately, so reopening does not reverse or shuffle an already reordered list again. Each deck has its own policy.
+
+Policy changes prepare a cache window in the background and wait for record release. They preserve the playing track and its offset where possible, remap silent selection by track identity, and clear the file cue when changing the record timeline. Settings shows WAIT until a changed policy is adopted, or ERROR if preparation fails; the previous record remains available on failure. Saved state retains the adopted record policy while a change is still pending. Repeating records use a bounded, long virtual timeline with backward scratch room; this does not allocate audio in proportion to its duration or increase the existing cache/history budgets.
+
 Settings → DISPLAY → RECORD LABEL selects SEPIA, DUB, ACID, WHITE or NIGHT. SEPIA is the default warm paper design. Labels are saved per deck; VISUAL SCOPE → BOTH DECKS copies and links the choice along with the other visual options. Label textures are prepared before audio starts and reused during playback. They change appearance only.
 
 Optional BPM estimates appear compactly on both deck lanes. The toggle is in MONITORS. Estimates use each deck's played signal and can be absent or show half/double-tempo ambiguity during silence, insufficient evidence or scratching; they do not sync the motors.

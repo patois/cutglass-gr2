@@ -4,6 +4,7 @@ import json
 import math
 import os
 import socket
+import secrets
 import time
 from collections import deque
 from encoder_response import Acceleration
@@ -11,6 +12,7 @@ from motion import Motion
 from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from labels import LABELS
+from file_timeline import REPEATS,ORDERS
 from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
@@ -62,7 +64,7 @@ class Controls:
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
-        self.end_warning=True;self.precise_touch=False;self.label='SEPIA';self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
+        self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.label='SEPIA';self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.browser_return=0
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
@@ -90,6 +92,10 @@ class Controls:
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.label=preferences.get('label') if preferences.get('label') in LABELS else 'SEPIA'
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
+        self.repeat=preferences.get('repeat') if preferences.get('repeat') in REPEATS else 'OFF'
+        self.order=preferences.get('order') if preferences.get('order') in ORDERS else 'FORWARD'
+        seed=preferences.get('shuffle_seed')
+        if type(seed) is int and 0<=seed<2**32:self.shuffle_seed=seed
         self.end_warning=preferences.get('end_warning',True) is True
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
         self.source_to_live=preferences.get('source_to_live',False) is True
@@ -201,6 +207,8 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
     def setting(self,key):
+        if key in ('repeat','order'):
+            self.playlist_choice(key,1);return
         if key=='track':self.focus='track';return
         if key=='playlist':self.open_browser();return
         if key=='reset_camera':self.reset_camera();return
@@ -237,6 +245,11 @@ class Controls:
             choices=(128,512,2048,8192,32768,65536);current=self.values[key]
             self.set(key,next((x for x in choices if x>current),choices[0]));return
         self.focus=key;self.action('geometry')
+    def playlist_choice(self,key,delta):
+        choices=REPEATS if key=='repeat' else ORDERS
+        setattr(self,key,choices[(choices.index(getattr(self,key))+int(delta))%len(choices)])
+        if key=='order' and self.order=='RANDOM':self.shuffle_seed=secrets.randbits(32)
+        self.focus=key;self.action('playlist_policy');self.preferences_dirty=True
     def activate(self,name):
         s=self.audio.status()
         if name=='VIEW':
@@ -300,7 +313,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.toggle_settings()
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
             self.setting(self.focus);return
         if name=='OP_PUSH' and self.view==2:return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
@@ -320,6 +333,9 @@ class Controls:
             keys=('width_mm','height_mm',None,None,None);key=keys[int(name[3:])-1]
             if key is None:return
         else:key=top[int(name[3:])-1] if name.startswith('TOP') else right[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
+        if key in ('repeat','order'):
+            if self.view==2:self.playlist_choice(key,int(delta))
+            return
         if key=='track':
             if self.file_deck:self.file_deck.select(delta)
             return
@@ -464,9 +480,9 @@ class Controls:
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else getattr(self.geometry,key) if key in ('width_mm','height_mm','pan_x','pan_y') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:

@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+from array import array
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from playlist import Track,identity,DecodeError,DecodeCancelled,RATE
+from file_timeline import FileTimeline,MAX_TIMELINE
+
+class Decoder:
+    def __init__(self):self.calls=0;self.cancelled=threading.Event()
+    def read(self,track,start,count):
+        self.calls+=1
+        return array('f',(float(int(track.path.stem)*100+i) for i in range(start*2,(start+count)*2)))
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name);self.tracks=[]
+        for i,frames in enumerate((3,2,4)):
+            path=self.root/f'{i+1}.wav';path.write_bytes(b'fixture')
+            self.tracks.append(Track(path,48000,frames,2,frames,identity(path)))
+    def tearDown(self):self.temp.cleanup()
+    def test_orders_retain_canonical_paths_and_shuffle_is_fixed(self):
+        forward=FileTimeline(self.tracks);reverse=FileTimeline(self.tracks,order='REVERSE')
+        self.assertEqual(reverse.indices,(2,1,0));self.assertEqual(forward.paths,reverse.paths)
+        a=FileTimeline(self.tracks,order='RANDOM',seed=991);b=FileTimeline(self.tracks,order='RANDOM',seed=991)
+        self.assertEqual(a.indices,b.indices);self.assertEqual(sorted(a.indices),[0,1,2])
+        self.assertEqual(list(reverse.read(Decoder(),0,5)),[300,301,302,303,304,305,306,307,200,201])
+    def test_all_repeat_has_no_inserted_samples_in_either_direction(self):
+        p=FileTimeline(self.tracks,repeat='ALL');d=Decoder()
+        unit=[100,101,102,103,104,105,200,201,202,203,300,301,302,303,304,305,306,307]
+        for offset in (-19,-3,0,2,7,9,21):
+            start=p.origin+offset
+            expected=[unit[(start*2+i)%len(unit)] for i in range(80)]
+            self.assertEqual(list(p.read(d,start,40)),expected)
+        self.assertGreaterEqual(p.origin,RATE*3600);self.assertLess(p.origin,RATE*3600+p.unit.frames)
+        self.assertLessEqual(p.frames,MAX_TIMELINE);self.assertEqual(p.origin%9,0)
+        self.assertEqual(d.calls,3)  # one bounded memo, not one decode per loop
+        self.assertEqual(p.instance(p.origin+3),(1,p.origin+3,p.origin+5,True))
+        self.assertEqual(p.instance(p.origin-1),(2,p.origin-4,p.origin,True))
+    def test_single_track_changes_require_explicit_replacement(self):
+        p=FileTimeline(self.tracks,repeat='SINGLE',single=1);d=Decoder()
+        self.assertEqual(list(p.read(d,p.origin-1,5)),[202,203,200,201,202,203,200,201,202,203])
+        self.assertEqual(p.track_at(p.origin+13),1);self.assertIsNone(p.seek_position(0,p.origin))
+        self.assertEqual(p.seek_position(1,p.origin+3),p.origin+2)
+        previous=FileTimeline(self.tracks);target,new=FileTimeline(self.tracks,order='REVERSE').remap(previous,3.5)
+        self.assertEqual((target,new),(1,4.5))
+    def test_memo_still_detects_mutation_and_cancellation(self):
+        p=FileTimeline(self.tracks,repeat='ALL');d=Decoder();p.read(d,p.origin,10)
+        d.cancelled.set()
+        with self.assertRaises(DecodeCancelled):p.read(d,p.origin,10)
+        d.cancelled.clear();self.tracks[0].path.write_bytes(b'changed source')
+        with self.assertRaises(DecodeError):p.read(d,p.origin,10)
+    def test_bounds_and_one_frame_record(self):
+        p=FileTimeline(self.tracks,repeat='ALL');d=Decoder()
+        for start,count in ((-1,1),(0,-1),(0,RATE*8+1),(p.frames,1),(True,1)):
+            with self.assertRaises(DecodeError):p.read(d,start,count)
+        self.assertEqual(list(p.read(d,p.frames,0)),[])
+        track=self.tracks[0];one=Track(track.path,48000,1,2,1,track.fingerprint)
+        self.assertEqual(FileTimeline((one,)).initial_position(),0)
+    def test_settings_choices_are_discrete_and_remain_settings_only(self):
+        from controls import Controls
+        from test_controls import Audio
+        actions=[];c=Controls(Audio(),actions.append);c.change_view(2);c.focus='repeat'
+        c.turn('OP',-2,10);self.assertEqual(c.repeat,'ALL');self.assertEqual(actions[-1],'playlist_policy')
+        c.focus='order';c.turn('OP',-2,11);self.assertEqual(c.order,'RANDOM');seed=c.shuffle_seed
+        c.restore(dict(repeat='SINGLE',order='RANDOM',shuffle_seed=seed))
+        self.assertEqual((c.repeat,c.order,c.shuffle_seed),('SINGLE','RANDOM',seed))
+        c.change_view(0);c.focus='repeat';actions.clear();c.turn('OP',-1,12)
+        self.assertEqual(c.repeat,'SINGLE');self.assertEqual(actions,[])
+
+if __name__=='__main__':unittest.main()

@@ -13,4 +13,4 @@ def track_warning(info,enabled,lead,*,playing=False,held=False,velocity=0,now=0)
     finished=not has_next and position>=limit
     forward=velocity>0 or (finished and velocity==0)
     warning=playing and not held and forward and not info.get('loading') and remaining<=lead
-    return dict(tag='NEXT' if has_next else 'END',text=text,remaining=remaining,warning=bool(warning),pulse=bool(warning and now%1<.5))
+    return dict(tag='LOOP' if info.get('repeat')=='SINGLE' else 'NEXT' if has_next else 'END',text=text,remaining=remaining,warning=bool(warning),pulse=bool(warning and now%1<.5))

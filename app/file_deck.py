@@ -4,11 +4,32 @@ from array import array
 import ctypes as C
 import os
 import threading
+from dataclasses import dataclass
 from memory import file_cache_policy
-from playlist import Decoder,Playlist,DecodeError,DecodeCancelled,RATE
+from playlist import Decoder,DecodeError,DecodeCancelled,RATE,identity
+from file_timeline import FileTimeline,REPEATS,ORDERS
 
 CAPTURE_LAG=123
 CHUNK=RATE*4
+
+@dataclass(frozen=True)
+class RecordRequest:
+    sequence:int
+    paths:tuple
+    repeat:str
+    order:str
+    seed:int
+    identity:int=0
+    previous:object=None
+    origin:float=0
+    cue:bool=False
+    restore:bool=False
+
+@dataclass
+class Prepared:
+    handle:object
+    first:int
+    end:int
 
 class FileStatus(C.Structure):
     _fields_=[(key,C.c_uint64) for key in ('epoch','total','first','end')]+[(key,C.c_double) for key in ('position','last_position')]+[(key,C.c_int) for key in ('mode','loading','capacity')]
@@ -67,6 +88,7 @@ class FileDeck:
         self.lock=threading.Lock();self.operation=threading.Lock()
         self.stop=threading.Event();self.load_event=threading.Event();self.cache_event=threading.Event()
         self.sequence=0;self.request=None;self.playlist=None;self.selected=0;self.seek_request=None;self.desired=False
+        self.policy=('OFF','FORWARD',0,0)
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None
         self.loader=threading.Thread(target=self._load_loop,daemon=True);self.worker=threading.Thread(target=self._cache_loop,daemon=True)
         self.loader.start();self.worker.start()
@@ -76,19 +98,40 @@ class FileDeck:
             # Adoption publishes native source and playlist metadata while
             # holding this lock; keep the boundary snapshot in that epoch.
             s=self.source.status()
-        current=playlist.track_at(s.position) if playlist else 0
-        track_start=playlist.starts[current] if playlist else 0
-        track_end=playlist.starts[current+1] if playlist and current+1<len(playlist.tracks) else playlist.frames if playlist else 0
-        return dict(phase=phase,error=error,desired=desired,progress=progress,requested_paths=request[1] if request else (),paths=playlist.paths if playlist else (),
+            policy=self.policy
+        current,track_start,track_end,has_next=playlist.instance(s.position) if playlist else (0,0,0,False)
+        return dict(phase=phase,error=error,desired=desired,progress=progress,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
                     names=playlist.names if playlist else (),selected=selected,
-                    current=current,track_start=track_start,track_end=track_end,has_next=bool(playlist and current+1<len(playlist.tracks)),frames=playlist.frames if playlist else 0,
+                    current=current,track_start=track_start,track_end=track_end,has_next=has_next,frames=playlist.logical_frames if playlist else 0,
+                    repeat=playlist.repeat if playlist else policy[0],order=playlist.order if playlist else policy[1],seed=playlist.seed if playlist else policy[2],
+                    requested_repeat=policy[0],requested_order=policy[1],requested_seed=policy[2],repeat_identity=playlist.indices[playlist.single] if playlist and playlist.repeat=='SINGLE' else policy[3],
+                    logical_position=playlist.logical_position(s.position) if playlist else 0,
                     position=s.position,last_position=s.last_position,mode=bool(s.mode),loading=bool(s.loading),first=s.first,end=s.end,capacity=s.capacity)
-    def load(self,paths,activate=True):
+    def load(self,paths,activate=True,*,restore=False):
         paths=tuple(str(path) for path in paths)
         if not paths:raise DecodeError('Choose at least one audio file')
         with self.lock:
-            self.sequence+=1;self.request=(self.sequence,paths);self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.desired=bool(activate)
+            if not restore:self.policy=(*self.policy[:3],0)
+            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*self.policy,restore=restore);self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.desired=bool(activate)
             decoder=self.loading_decoder
+        if decoder:decoder.cancel()
+        self.load_event.set()
+    def configure(self,repeat=None,order=None,seed=None,single_identity=None,*,cue=False):
+        with self.lock:
+            old=self.policy
+            policy=(old[0] if repeat is None else repeat,old[1] if order is None else order,old[2] if seed is None else seed,old[3] if single_identity is None else single_identity)
+            if policy[0] not in REPEATS or policy[1] not in ORDERS or type(policy[2]) is not int or not 0<=policy[2]<2**32 or type(policy[3]) is not int or policy[3]<0:raise DecodeError('Invalid playlist policy')
+            playlist=self.playlist;origin=0
+            if playlist is not None:
+                current,origin,_,_=playlist.instance(self.source.status().position)
+                if single_identity is None:policy=(*policy[:3],playlist.indices[current])
+            paths=self.request.paths if self.request else playlist.paths if playlist else ()
+            self.policy=policy
+            if not paths:return
+            previous=playlist if playlist and paths==playlist.paths else None
+            restore=self.request.restore if self.request else False
+            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*policy,previous,origin,cue,restore)
+            self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.seek_request=None;decoder=self.loading_decoder
         if decoder:decoder.cancel()
         self.load_event.set()
     def select(self,delta):
@@ -98,7 +141,13 @@ class FileDeck:
         if not self.source.status().mode:return False
         with self.lock:
             if not self.playlist:return False
-            self.seek_request=(self.playlist,self.playlist.starts[self.selected]);self.error=''
+            playlist=self.playlist;selected=self.selected;pending=self.phase=='LOADING'
+            if pending and self.request is not None and self.request.paths!=playlist.paths:return False
+            target=playlist.seek_position(selected,self.source.status().position)
+            restage=target is None or pending
+            if not restage:self.seek_request=(playlist,target);self.error=''
+        if restage:
+            self.configure(single_identity=playlist.indices[selected],cue=True);return True
         self.cache_event.set();return True
     def set_mode(self,enabled):
         with self.operation:
@@ -130,7 +179,7 @@ class FileDeck:
         try:
             raw,groove=self._window(playlist,decoder,first,count)
             self.source.publish(first,raw,groove,stage=stage,current=current)
-            return stage
+            return Prepared(stage,first,first+count)
         except BaseException:self.source.discard(stage);raise
     def _load_loop(self):
         _background_priority();handled=-1
@@ -140,25 +189,43 @@ class FileDeck:
             with self.lock:
                 request=self.request
                 if request is None:continue
-                sequence,paths=request
+                sequence,paths=request.sequence,request.paths
                 if sequence==handled:continue
                 handled=sequence;decoder=self.decoder_factory();self.loading_decoder=decoder
             stage=None
             try:
                 tracks=[]
-                for path in paths:
+                cached=request.previous.canonical if request.previous is not None else ()
+                for index,path in enumerate(paths):
                     if not self._current(sequence):raise DecodeCancelled('File loading cancelled')
-                    tracks.append(decoder.probe(path))
+                    if cached:
+                        if identity(cached[index].path)!=cached[index].fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+                        tracks.append(cached[index])
+                    else:tracks.append(decoder.probe(path))
                     with self.lock:
                         if self.sequence==sequence:self.progress=(len(tracks),len(paths))
-                playlist=Playlist(tracks);stage=self._stage(playlist,decoder,0,lambda:self._current(sequence))
+                playlist=FileTimeline(tracks,request.repeat,request.order,request.seed,capacity=self.source.capacity)
+                chosen=playlist.indices.index(request.identity) if request.identity in playlist.indices else 0
+                if request.previous is None and not request.cue and not request.restore:chosen=0
+                if request.repeat=='SINGLE' and chosen:
+                    playlist=FileTimeline(tracks,request.repeat,request.order,request.seed,chosen,capacity=self.source.capacity)
                 while self._current(sequence):
+                    with self.lock:target=self._adoption_target(playlist,request)
+                    if stage is None or not self._prepared_at(stage,target,playlist.frames):
+                        if stage:self.source.discard(stage.handle);stage=None
+                        stage=self._stage(playlist,decoder,target,lambda:self._current(sequence));continue
                     with self.operation:
                         with self.lock:
                             if self.stop.is_set() or self.sequence!=sequence:break
-                            epoch=self.source.adopt(stage,self.desired,0,True)
+                            target=self._adoption_target(playlist,request)
+                            if not self._prepared_at(stage,target,playlist.frames):continue
+                            epoch=self.source.adopt(stage.handle,self.desired,target,True)
                             if epoch:
-                                stage=None;self.playlist=playlist;self.selected=0;self.phase='READY';self.error='';self.seek_request=None
+                                selected=playlist.single if playlist.repeat=='SINGLE' else 0
+                                if request.cue:selected=chosen
+                                elif request.previous is not None:selected=playlist.indices.index(request.previous.indices[self.selected])
+                                stage=None;self.playlist=playlist;self.selected=selected;self.phase='READY';self.error='';self.seek_request=None
+                                if playlist.repeat=='SINGLE':self.policy=(*self.policy[:3],playlist.indices[playlist.single])
                                 self.cache_event.set();break
                     self.stop.wait(.02)
             except DecodeCancelled:pass
@@ -166,10 +233,21 @@ class FileDeck:
                 if self._current(sequence):
                     with self.lock:self.phase='ERROR';self.error=str(err)
             finally:
-                if stage:self.source.discard(stage)
+                if stage:self.source.discard(stage.handle)
                 decoder.cancel()
                 with self.lock:
                     if self.loading_decoder is decoder:self.loading_decoder=None
+    @staticmethod
+    def _prepared_at(stage,position,total):
+        return (stage.first==0 or position>=stage.first+256) and (stage.end==total or position+256<stage.end)
+    def _adoption_target(self,playlist,request):
+        if request.cue:
+            chosen=playlist.indices.index(request.identity) if request.identity in playlist.indices else 0
+            return playlist.initial_position(chosen)
+        if request.previous is None:return playlist.initial_position(playlist.single if playlist.repeat=='SINGLE' else 0)
+        position=self.source.status().position
+        if playlist.repeat=='SINGLE':return playlist.initial_position(playlist.single,(position-request.origin)%playlist.unit.frames)
+        return playlist.remap(request.previous,position)[1]
     def _cache_loop(self):
         _background_priority();decoder=self.decoder_factory()
         with self.lock:self.cache_decoder=decoder
@@ -238,11 +316,11 @@ class FileDeck:
                 with self.operation:
                     with self.lock:latest=self.seek_request is request;active=self.desired
                     if not latest:break
-                    if self.source.adopt(stage,active,target,False):
+                    if self.source.adopt(stage.handle,active,target,False):
                         stage=None
                         with self.lock:
                             if self.seek_request is request:self.seek_request=None
                         break
                 self.stop.wait(.02)
         finally:
-            if stage:self.source.discard(stage)
+            if stage:self.source.discard(stage.handle)

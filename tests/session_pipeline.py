@@ -4,6 +4,7 @@ import ctypes as C
 from pathlib import Path
 import sys
 import tempfile
+import time
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from session import DualAudio
@@ -165,6 +166,28 @@ def application(library,decoder):
             assert not session.controllers[0].end_warning and session.controllers[0].values['warning_lead']==30
             wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].file_info['mode']
+            other=root/'second.wav';tone(other,RATE,RATE*2,frequency=1207)
+            file=session.files[0];file.load([path,other]);wait(lambda:file.snapshot()['phase']=='READY')
+            controller=session.controllers[0];controller.repeat='SINGLE';controller.order='RANDOM';controller.shuffle_seed=991
+            session.action(0,'playlist_policy');wait(lambda:file.snapshot()['phase']=='READY' and file.playlist.repeat=='SINGLE')
+            target=file.playlist.indices.index(1);file.select(target-file.snapshot()['selected']);assert file.seek_selected()
+            wait(lambda:file.snapshot()['phase']=='READY' and file.snapshot()['repeat_identity']==1)
+            wait(lambda:file.playlist.indices[file.snapshot()['current']]==1)
+            controller.audio.set(10,1);controller.repeat='ALL';session.action(0,'playlist_policy');time.sleep(.15)
+            session.poll_files();session.save_preferences();pending=json.loads((root/'geometry.json').read_text())
+            assert pending['decks'][0]['repeat']=='SINGLE' and pending['decks'][0]['repeat_identity']==1
+            controller.audio.set(10,0);wait(lambda:file.snapshot()['phase']=='READY' and file.playlist.repeat=='ALL')
+            controller.repeat='SINGLE';session.action(0,'playlist_policy');wait(lambda:file.snapshot()['phase']=='READY' and file.playlist.repeat=='SINGLE')
+            selected=1-target;file.select(selected-file.snapshot()['selected'])
+            session.poll_files();session.save_preferences();policy_saved=json.loads((root/'geometry.json').read_text())
+            assert policy_saved['decks'][0]['playlist_paths']==[str(path),str(other)]
+        finally:session.close()
+        session=make(policy_saved)
+        try:
+            wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files();file=session.files[0];info=file.snapshot()
+            assert (info['repeat'],info['order'],info['seed'])==('SINGLE','RANDOM',991)
+            assert file.playlist.indices[info['current']]==1 and info['selected']==selected
+            assert info['paths']==(str(path),str(other))
         finally:session.close()
     print('PASS: two-deck application migration, calibrated per-deck state, source encoder, feedback notice, persistent selection/playlists and software drawing in every monitor layout')
 

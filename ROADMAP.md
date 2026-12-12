@@ -44,6 +44,10 @@ Implemented: FILES Settings, independent warning toggle and 1–120-source-secon
 
 Add Repeat Off / Single Track / All and track order Forward / Reverse / Random. Reverse changes file order, not sample playback direction. Random establishes a shuffled virtual record that remains consistent when scratching backward across joins. Implement looping at the source/render timeline, not by polling track ends and seeking from the UI; retain seamless interpolation and background capture. Build these on the two-deck core so source routing, mixer behavior and Settings scope remain coherent.
 
+Implemented: immutable ordered/repeated file timelines, OFF/SINGLE/ALL and FORWARD/REVERSE/RANDOM choices, saved deterministic shuffle, per-deck policy, staged adoption after release, and logical track readouts over continuous native positions. Short repeated units use a bounded decoder memo to avoid a decoder process per tiny cycle; playback never performs per-cycle transport seeks. Native/decoder fixtures compare loop-join raw/groove samples and traverse both directions. Physical natural-wrap observations and their limits are recorded in VALIDATION.md. Complete scratch/listening and sustained-load acceptance remain separate work.
+
+Extend replacement/failure coverage to new FILE loads requested while LIVE. Ensure source-mode intent cannot activate an older cached record during preparation, and keep source choice and saved policy consistent if replacement fails.
+
 # Later scratch-distance normalization across view scales
 
 Owner request, 2026-12-12: improve scratch-distance mapping by relating the size of the on-screen vinyl to a real vinyl record.

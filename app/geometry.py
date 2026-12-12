@@ -137,7 +137,7 @@ SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','sour
                ('theme','calibration','transport_bar','fader_bar','visuals_linked','label'),
                ('monitors','scope_opacity','scope_time','scope_gain','beats'),
                ('zoom','pan_x','pan_y','size','reset_camera','actual_size'),
-               ('playlist','track','end_warning','warning_lead'))
+               ('playlist','track','end_warning','warning_lead','repeat','order'))
 SETTINGS_CALIBRATE=(20,530,180,42)
 def settings_rows(page):
     return tuple((key,(224+(i%2)*396,90+(i//2)*150,376,128)) for i,key in enumerate(SETTINGS_KEYS[page]))

@@ -77,6 +77,48 @@ def main(library,decoder_dir):
             assert source.status().total==RATE*6 and source.status().position==0
             lib.pipeline_tick(handle,64);advanced=source.status().position;time.sleep(.4)
             assert source.status().position==advanced  # no duplicate queued adoption/reset
+            # The renderer crosses repeated joins in continuous coordinates;
+            # no UI tick or transport seek is needed at a cycle boundary.
+            deck.configure(repeat='ALL')
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.repeat=='ALL')
+            repeating=deck.playlist;join=repeating.origin+repeating.unit.frames
+            assert source.seek(join-128)
+            wait(lambda:not source.status().loading)
+            lib.pipeline_tick(handle,4)
+            assert source.status().position>join and deck.snapshot()['current']==0
+            assert deck.snapshot()['frames']==RATE*6 and deck.snapshot()['paths']==tuple(str(p) for p in paths[3:])
+            truth=repeating.unit.read(decoder,0,repeating.unit.frames)
+            program=array('f',truth[-RATE*4:]);program.extend(truth[:(RATE*2+CAPTURE_LAG)*2]);encoded=source.encode(program)
+            for delta in (-1000,-1,0,1,1000):
+                values=(C.c_float*4)();wait(lambda:lib.pipeline_cached(handle,join+delta,values))
+                for ch in range(2):
+                    assert abs(values[ch]-truth[((repeating.unit.frames+delta)%repeating.unit.frames)*2+ch])<1e-7
+                    assert abs(values[ch+2]-encoded[(RATE*2+delta)*2+ch])<1e-6
+            assert source.seek(join+128);lib.deck_set(handle,13,-2);lib.pipeline_tick(handle,4)
+            assert source.status().position<join
+            lib.deck_set(handle,13,1);assert source.seek(join+1000)
+            deck.configure(repeat='SINGLE')
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.repeat=='SINGLE')
+            old=deck.playlist;position=source.status().position;deck.select(2)
+            assert deck.playlist is old and source.status().position==position
+            lib.deck_set(handle,10,1);assert deck.seek_selected();time.sleep(.25)
+            assert deck.playlist is old and source.status().position==position
+            lib.deck_set(handle,10,0)
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist is not old and deck.snapshot()['current']==2)
+            repeated_track=deck.playlist.tracks[2].path
+            deck.configure(order='REVERSE')
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.order=='REVERSE')
+            assert deck.snapshot()['current']==0 and deck.playlist.tracks[0].path==repeated_track
+            assert deck.snapshot()['selected']==0
+            deck.configure(order='RANDOM',seed=991)
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.order=='RANDOM')
+            order=deck.playlist.indices
+            deck.configure(repeat='OFF')
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.repeat=='OFF')
+            assert deck.playlist.indices==order and deck.playlist.tracks[deck.snapshot()['current']].path==repeated_track
+            deck.configure(repeat='SINGLE',order='REVERSE');wait(lambda:deck.snapshot()['phase']=='READY')
+            deck.load(paths[:2]);wait(lambda:deck.snapshot()['phase']=='READY' and deck.snapshot()['paths']==tuple(str(p) for p in paths[:2]))
+            assert deck.snapshot()['current']==0 and deck.playlist.tracks[0].path==paths[1]
             decoder.cancel()
         print('PASS: asynchronous staged file adoption, held load/capture, raw/groove track joins, failed-load preservation, selected-track seek, source resume and latest replacement')
     finally:deck.close();lib.pipeline_close(handle)
