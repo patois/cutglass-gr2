@@ -28,7 +28,7 @@
 #define DRAG_LEAD (RATE*12/1000)
 #define DRAG_BACKLOG_FRAMES (RATE/10)
 #define DRAG_MIN_TIMELINE_DELAY (RATE*28/1000)
-typedef struct {double target,frames,velocity;} DragPoint;
+typedef struct {double target,frames,velocity,source_frames;} DragPoint;
 typedef struct {double position;float velocity,gain,raw_left,raw_right;int16_t left,right;uint32_t reserved;} DiagnosticFrame;
 
 typedef struct {
@@ -50,7 +50,8 @@ typedef struct {
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
- double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int curved_drag;TrajectoryShape drag_shape;
+ double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int curved_drag;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction;
+ double node_older_delta,node_older_frames,node_velocity;int node_older_valid,drag_waiting_tangent;TrajectoryShape drag_shape;
  DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
  double gain,motor_velocity,rotation,platter_rotation,release_velocity;
@@ -58,7 +59,7 @@ typedef struct {
 } Engine;
 typedef struct {
  double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation,live_lag_seconds,live_rate,mix,reduction_db,phono_wet;
- uint64_t captured,played,xruns,clipped,limited;
+ uint64_t captured,played,xruns,clipped,limited,trajectory_replans,trajectory_resumes;
  int recording,playing,held,boundary,cue_valid,clipping,limiting;
  int output_buffer_frames,output_period_frames,capture_buffer_frames,capture_period_frames,output_delay_frames,capture_delay_frames,output_avail_frames,capture_avail_frames,output_delay_valid,capture_delay_valid,output_latency_us;
  char error[256];
@@ -68,14 +69,45 @@ static double clamp(double x,double lo,double hi){return fmax(lo,fmin(hi,x));}
 static double capture_position(const Engine *e){return e->written>LIVE_DELAY?(double)e->written-LIVE_DELAY:(double)oldest(e);}
 static double live_position(const Engine *e){return e->live_ready?clamp(e->live_read,(double)oldest(e),e->written>1?(double)e->written-2:0):capture_position(e);}
 
-static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;}
+static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;}
 static void begin_drag(Engine *e,double target,double frames,double velocity){
  e->drag_start=e->position;e->drag_end=target;e->drag_v0=e->velocity;
  e->drag_v1=velocity;e->drag_length=frames;e->drag_elapsed=0;
  e->remaining=frames;e->curved_drag=1;
- e->drag_shape=e->pending_release && !e->drag_count?trajectory_shape(target-e->position,frames,e->drag_v0,velocity):(TrajectoryShape){0};
+ e->drag_shape=(e->streamed || (e->pending_release && !e->drag_count))?trajectory_shape(target-e->position,frames,e->drag_v0,velocity):(TrajectoryShape){0};
 }
 static double smoothstep(double x){x=clamp(x,0,1);return x*x*(3-2*x);}
+
+/* Differentiate the local nonuniform cubic at this measured node using
+ * one already queued future point. This adds no input delay. A backward-only
+ * derivative fit carries phase error into even perfectly smooth reversals. */
+static double sampled_tangent(double prior_delta,double h0,double h1,double h2,
+ double b,double c,double estimate,int central){
+ double a=0,ab=0,bc=0;
+ if(central){
+  a=prior_delta/h0;ab=(b-a)/(h0+h1);bc=(c-b)/(h1+h2);
+  estimate=a+ab*(h0+2*h1)+(bc-ab)/(h0+h1+h2)*(h0+h1)*h1;
+ }
+ /* A measured turn may peak BETWEEN samples. Preserve the central tangent
+  * when the outer secants change sign and adjacent curvature agrees.
+  * The 4:1 curvature guard is an engineering policy, not a sensor guarantee.
+  * Abrupt corners and plateaus retain the direction-preserving policy.
+  * Consistent curvature may retain a same-direction tangent bounded by
+  * the incoming secant; a following interval can contain the actual peak.
+  * Same-direction endpoint constraints use the rational guard if needed. */
+ if(central && ab*bc>0 && fmax(fabs(ab),fabs(bc))<=4*fmin(fabs(ab),fabs(bc)) &&
+    (a*c<0 || (estimate*b>0 && fabs(estimate)<=3*fabs(b)))){
+  double limit=3*fmax(fabs(a),fmax(fabs(b),fabs(c)));
+  return clamp(estimate,-limit,limit);
+ }
+ if(b*c>0){
+  double limit=3*fmin(fabs(b),fabs(c));
+  if(estimate*b>0 && fabs(estimate)<=limit)return estimate;
+  double w1=2*h2+h1,w2=h2+2*h1;
+  return (w1+w2)/(w1/b+w2/c);
+ }
+ return 0;
+}
 
 /* This is a mechanical behavior model. Motor buildup and record/platter slip
  * are bounded in speed per second; a hand controls record displacement directly.
@@ -93,25 +125,21 @@ void deck_render(Engine *e,int16_t *out,int frames){
      e->drag_first=(e->drag_first+1)%DRAG_QUEUE;e->drag_count--;
      // A terminal segment stops at its measured endpoint. Future points
      // already in the queue permit a continuous nonzero endpoint tangent.
+     e->node_older_delta=e->prior_delta;e->node_older_frames=e->prior_frames;
+     e->node_older_valid=e->prior_valid && fabs(e->position-e->prior_target)<1e-6;
+     e->node_velocity=point.velocity;e->drag_waiting_tangent=!e->drag_count && !e->pending_release;
      double tangent=e->pending_release?e->release_velocity:0;
      if(e->drag_count){
       DragPoint following=e->drag_queue[e->drag_first];
-      double slope=(point.target-e->position)/point.frames;
-      double next_slope=(following.target-point.target)/following.frames;
+      double slope=(point.target-e->position)/point.source_frames;
+      double next_slope=(following.target-point.target)/following.source_frames;
       tangent=0;
-      if(slope*next_slope>0){
-       // Local monotone Hermite constraints: a shared node tangent must have
-       // the secants' sign and magnitude <= 3 times either neighboring slope.
-       // Fall back to the time-weighted harmonic mean when a derivative fit
-       // contradicts the measured position path or exceeds that bound.
-       double limit=3*fmin(fabs(slope),fabs(next_slope));
-       if(point.velocity*slope>0 && fabs(point.velocity)<=limit)tangent=point.velocity;
-       else{
-        double w1=2*following.frames+point.frames,w2=following.frames+2*point.frames;
-        tangent=(w1+w2)/(w1/slope+w2/next_slope);
-       }
-      }
+      int central=e->prior_valid && fabs(e->position-e->prior_target)<1e-6;
+      tangent=sampled_tangent(e->prior_delta,e->prior_frames,point.source_frames,following.source_frames,
+                              slope,next_slope,point.velocity,central);
      }
+     // Retain the completed interval for the next local four-point fit.
+     e->prior_delta=point.target-e->position;e->prior_frames=point.source_frames;e->prior_target=point.target;e->prior_valid=1;
      begin_drag(e,point.target,point.frames,tangent);
     }
    }
@@ -218,6 +246,7 @@ void deck_render(Engine *e,int16_t *out,int frames){
   e->position+=advanced;e->rotation+=advanced/(RATE*1.8);e->platter_rotation+=e->motor_velocity/(RATE*1.8);
   if(e->held && e->pending_release && e->remaining<=0 && !e->drag_count && !e->drag_wait){e->held=0;e->pending_release=0;e->velocity=e->release_velocity;}
  }
+ e->render_clock+=(uint64_t)frames;
 }
 void deck_append(Engine *e,const int16_t *data,int frames){
  for(int i=0;i<frames;i++){
@@ -367,21 +396,50 @@ void deck_stream_drag(Engine *e,double displacement,double seconds,double end_ve
  if(!isfinite(displacement) || !isfinite(seconds) || !isfinite(end_velocity))return;
  pthread_mutex_lock(&e->lock);
  if(e->held && !e->pending_release){
-  int fresh=!e->streamed || (!e->drag_count && e->remaining<=0 && !e->drag_wait);
+  double source_frames=clamp(seconds*RATE,96,2400);
+  int empty=!e->drag_count && e->remaining<=0 && !e->drag_wait;
+  int fresh=!e->streamed || (empty && e->drag_deadline+source_frames<=(double)e->render_clock);
   if(!e->streamed){clear_drag_queue(e);e->streamed=1;}
   e->target=clamp(e->target+displacement,(double)oldest(e),e->written>1?(double)e->written-2:0);
-  DragPoint point={e->target,clamp(round(seconds*RATE),96,2400),clamp(end_velocity,-64,64)};
-  // A short first sensor interval must not make every later stroke segment
-  // run out of lookahead and stop, despite steady subsequent motion.
-  if(fresh)e->drag_wait=(int)fmax(DRAG_LEAD,DRAG_MIN_TIMELINE_DELAY-point.frames);
+  if(fresh)e->drag_source_fraction=0;
+  // Round cumulative source time, not each report independently. Otherwise
+  // a steady fractional-sample cadence accumulates clock error indefinitely.
+  double scheduled=source_frames+e->drag_source_fraction,scheduled_frames=floor(scheduled+.5);
+  e->drag_source_fraction=scheduled-scheduled_frames;
+  DragPoint point={e->target,scheduled_frames,clamp(end_velocity,-64,64),source_frames};
+  // Reserve only at stroke startup. A change-only feed can omit unchanged
+  // coordinates near a turn. Reapplying that reserve after every underrun
+  // accumulates artificial delay. Retain the source endpoint's deadline and
+  // join its remaining interval from the current held position instead.
+  if(fresh){
+   e->prior_valid=0;e->drag_wait=(int)fmax(DRAG_LEAD,DRAG_MIN_TIMELINE_DELAY-point.frames);
+   e->drag_deadline=e->render_clock+e->drag_wait+point.frames;
+  }else{
+   e->drag_deadline+=scheduled_frames;
+   if(empty){point.frames=clamp(e->drag_deadline-e->render_clock,96,2400);e->trajectory_resumes++;}
+  }
   double pending=point.frames;
   for(int i=0;i<e->drag_count;i++)pending+=e->drag_queue[(e->drag_first+i)%DRAG_QUEUE].frames;
   if(pending>DRAG_BACKLOG_FRAMES || e->drag_count==DRAG_QUEUE){
    // Catch up to the latest geometric anchor when delayed input exceeds the
    // scheduling window. Never queue seconds of stale hand movement.
-   point.frames=fmin(pending,DRAG_BACKLOG_FRAMES);
+   e->prior_valid=e->node_older_valid=0;e->drag_source_fraction=0;
+   point.frames=fmin(pending,DRAG_BACKLOG_FRAMES);point.source_frames=point.frames;
+   e->drag_deadline=e->render_clock+e->remaining+e->drag_wait+point.frames;
    e->drag_first=0;e->drag_count=1;e->drag_queue[0]=point;
   }else{e->drag_queue[(e->drag_first+e->drag_count)%DRAG_QUEUE]=point;e->drag_count++;}
+  // A continuation can arrive after this span began but before its endpoint.
+  // Rejoin the same endpoint at the SAME deadline from the current position
+  // and velocity. Otherwise a provisional terminal zero tangent audibly
+  // brakes a continuing gesture, even though its next report is now known.
+  if(e->drag_waiting_tangent && e->remaining>0 && e->curved_drag && e->drag_count){
+   DragPoint following=e->drag_queue[e->drag_first];
+   double tangent=sampled_tangent(e->node_older_delta,e->node_older_frames,e->prior_frames,following.source_frames,
+                                 e->prior_delta/e->prior_frames,(following.target-e->prior_target)/following.source_frames,
+                                 e->node_velocity,e->node_older_valid);
+   e->drag_waiting_tangent=0;e->trajectory_replans++;
+   begin_drag(e,e->prior_target,e->remaining,tangent);
+  }
  }
  pthread_mutex_unlock(&e->lock);
 }
@@ -392,7 +450,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
+ *s=(Status){.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);

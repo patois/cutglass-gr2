@@ -1,0 +1,11 @@
+# Cutglass development
+
+Use the physical GR-2 for requested instrument testing. Record what was actually tested and distinguish physical measurements, protocol-driven application checks, synthetic fixtures and unverified assumptions.
+
+Software-only rendering or simulated workflow checks are non-authoritative for instrument behavior. They must not establish audio fidelity, latency, timing, motor or scratching realism, physical controls, touch behavior or hardware compatibility. A request to view a software preview does not authorize physical testing. Validate those claims separately on the physical instrument when authorized.
+
+Keep private operational infrastructure details, credentials and personal audio captures out of source, tests, documentation, generated deliverables and reports. Keep operational helpers outside this repository. Synthetic test tones and generated gesture fixtures may be included when they contain no personal recordings.
+
+Preserve independent contact tracking, launcher input ownership and shared Master/Phones control. Keep the current performance decisions: live monitor left, vinyl monitor right; centre-unity live/vinyl crossfade; Operator edits the focused value and does not apply tempo nudge. Do not mask unintended playback defects with optional surface noise or wear effects.
+
+Use the pinned native Debian 12 ARM64 source build and required validation before packaging. Commit completed current-task source changes after appropriate validation; exclude generated binaries, caches, downloads and personal data. Export source from the committed revision with the existing license and build files.

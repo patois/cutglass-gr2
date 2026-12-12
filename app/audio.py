@@ -5,7 +5,7 @@ from pathlib import Path
 from memory import history_policy
 
 class Status(C.Structure):
-    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db','phono_wet')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting','output_buffer_frames','output_period_frames','capture_buffer_frames','capture_period_frames','output_delay_frames','capture_delay_frames','output_avail_frames','capture_avail_frames','output_delay_valid','capture_delay_valid','output_latency_us')]+[('error',C.c_char*256)]
+    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db','phono_wet')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited','trajectory_replans','trajectory_resumes')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting','output_buffer_frames','output_period_frames','capture_buffer_frames','capture_period_frames','output_delay_frames','capture_delay_frames','output_avail_frames','capture_avail_frames','output_delay_valid','capture_delay_valid','output_latency_us')]+[('error',C.c_char*256)]
 
 class WaveInfo(C.Structure):
     _fields_=[(key,C.c_double) for key in ('oldest','written','live_head','vinyl_head')]

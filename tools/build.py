@@ -34,11 +34,14 @@ def build(source):
     subprocess.run(command,check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    for name in ('engine','phono','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','mixer','peak_guard','trajectory_limits','waveforms','graphics','mechanics'):
+    for name in ('engine','phono','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','mixer','peak_guard','trajectory_limits','waveforms','graphics','mechanics'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)
     subprocess.run(['python3',str(source/'tests/motion_quality.py'),str(ROOT/'build/scratch_quality-test')],check=True)
+    controller_test=ROOT/'build/controller-audio-test'
+    subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/controller_audio.c'),'-o',str(controller_test),'-lm','-ldl','-pthread'],check=True)
+    subprocess.run(['python3',str(source/'tests/controller_audio.py'),str(controller_test)],check=True)
     beat_test=ROOT/'build/beat-pipeline-test'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/beat_pipeline.c'),'-o',str(beat_test),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/beat_pipeline.py'),str(beat_test)],check=True)
