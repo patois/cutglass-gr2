@@ -1,0 +1,159 @@
+<!-- SPDX-License-Identifier: MIT -->
+<style>
+#cg-art-directions {color:#d9dedb;font:14px/1.5 system-ui,sans-serif;--cg-accent:#a8e0cd}
+#cg-art-directions .cg-stage {background:#111514;padding:20px;border-radius:10px}
+#cg-art-directions .cg-header {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#cg-art-directions .cg-name {font-size:21px;font-weight:600;letter-spacing:-.5px}
+#cg-art-directions .cg-sub {color:#a7b3af;font-size:13px}
+#cg-art-directions .cg-options {display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+#cg-art-directions button,#cg-art-directions select {font:inherit;color:#e1e9e5;background:#252e2b;border:1px solid #53615b;border-radius:5px;padding:7px 12px;min-height:36px}
+#cg-art-directions button[aria-pressed=true] {background:#b3d9ca;color:#101b16;border-color:#b3d9ca}
+#cg-art-directions canvas {display:block;width:100%;height:auto;aspect-ratio:1024/600;background:#101313;border-radius:3px}
+#cg-art-directions .cg-foot {display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;color:#b1bfba;font-size:12px}
+#cg-art-directions .cg-angle {display:flex;align-items:center;gap:8px}
+#cg-art-directions input {accent-color:#acd4c3;width:110px}
+@media(max-width:540px){#cg-art-directions .cg-stage{padding:10px}#cg-art-directions .cg-name{font-size:18px}}
+</style>
+<div id="cg-art-directions">
+ <div class="viz-carousel" aria-label="Cutglass visual directions">
+  <section data-variant="Silver Reference" aria-label="Silver Reference deck design"><div class="cg-stage" data-design="silver"></div></section>
+  <section data-variant="Afterhours" aria-label="Afterhours deck design" hidden><div class="cg-stage" data-design="night"></div></section>
+  <section data-variant="Precision Studio" aria-label="Precision Studio deck design" hidden><div class="cg-stage" data-design="studio"></div></section>
+ </div>
+</div>
+<script>
+(()=>{
+ const root=document.getElementById('cg-art-directions');
+ const designs={
+ silver:{name:'Silver Reference',sub:'Brushed aluminium · machined rim · warm paper labels',panel:['#d4d7d4','#a8adaa','#c4c9c6'],ink:'#28302f',dim:'#4d5955',accent:'#db542f',label:'#d5b879',label2:'#9cafaa',edge:'#e6e9e3',dark:false},
+ night:{name:'Afterhours',sub:'Black anodised metal · red strobe · underground sleeves',panel:['#353936','#1d2220','#292e2b'],ink:'#d9ddd5',dim:'#a4aea7',accent:'#f46a43',label:'#cb542f',label2:'#a0b6a4',edge:'#9a9e97',dark:true},
+ studio:{name:'Precision Studio',sub:'Graphite instrument · restrained cyan · technical pressings',panel:['#4b5657','#2d3638','#3a4547'],ink:'#e0ebe5',dim:'#b1c6c0',accent:'#9cd8c8',label:'#bfd7cc',label2:'#d2bf98',edge:'#c5d3cf',dark:true}
+ };
+ function rect(c,x,y,w,h,fill,r=0){c.fillStyle=fill;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()}
+ function line(c,x,y,xx,yy,color,w=1){c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+ function text(c,s,x,y,size,color,weight=400,align='left',font='Arial'){c.font=`${weight} ${size}px ${font}`;c.textAlign=align;c.fillStyle=color;c.fillText(s,x,y)}
+ function circle(c,x,y,r,color){c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=color;c.fill()}
+ function gradient(c,x,y,xx,yy,stops){const g=c.createLinearGradient(x,y,xx,yy);stops.forEach(([p,col])=>g.addColorStop(p,col));return g}
+ function screw(c,x,y,t){circle(c,x+1,y+1,3.8,'#0007');circle(c,x,y,3.4,t.dark?'#69706b':'#9da59f');line(c,x-2,y+1,x+2,y-1,t.dark?'#202621':'#555e58',1.2)}
+ function led(c,x,y,color,r=2){c.save();c.shadowColor=color;c.shadowBlur=8;circle(c,x,y,r,color);c.restore()}
+ function metal(c,x,y,w,h,t){
+  c.save();c.shadowColor='#0009';c.shadowBlur=15;c.shadowOffsetY=6;
+  rect(c,x,y,w,h,gradient(c,x,y,x+w*.35,y+h,[[0,t.panel[0]],[.44,t.panel[1]],[1,t.panel[2]]]),5);c.restore();
+  c.save();c.beginPath();c.roundRect(x,y,w,h,5);c.clip();
+  for(let j=1;j<h;j+=.8){let a=(Math.sin(j*95.17)*.5+.5)*.045;line(c,x,y+j,x+w,y+j,`rgba(255,255,255,${a})`,.4)}
+  line(c,x+5,y+1,x+w-5,y+1,t.dark?'#a7b2aa55':'#f9fcf7aa');
+  line(c,x+2,y+h-2,x+w-2,y+h-2,'#0006',2);c.restore();
+ }
+ function record(c,t,design,index,angle){
+  c.save();c.translate(190,170);
+  c.save();c.shadowColor='#000a';c.shadowBlur=6;c.shadowOffsetY=4;circle(c,0,0,166,'#131714');c.restore();
+  circle(c,0,0,165,gradient(c,-165,-165,165,165,[[0,'#e1e5df'],[.2,'#747e77'],[.38,'#d4dad1'],[.6,'#313b34'],[.81,'#d7ddd4'],[1,'#69716b']]));
+  circle(c,0,0,162,'#242a25');
+  for(let row=0;row<4;row++){
+   let r=164-row*2.7;
+   for(let j=0;j<160;j++){let a=j*Math.PI*2/160+angle*.13+(row%2)*.018;
+    let l=Math.cos(a+2.25)*.5+.5;let v=Math.round(75+l*153);
+    c.save();c.translate(Math.cos(a)*r,Math.sin(a)*r);c.rotate(a);rect(c,-.75,-1.05,1.5,2.1,`rgb(${v},${v+3},${v})`,.6);c.restore();
+   }
+  }
+  c.save();c.beginPath();c.arc(0,0,165,0,Math.PI*2);c.arc(0,0,153,0,Math.PI*2,true);c.clip();
+  const strobe=c.createRadialGradient(-124,103,0,-124,103,57);strobe.addColorStop(0,design==='studio'?'#9cd8c8a0':'#ff623fbc');strobe.addColorStop(1,'#ff432000');circle(c,-124,103,57,strobe);c.restore();
+  circle(c,0,0,153,'#070b09');circle(c,0,0,151,gradient(c,-150,-150,150,150,[[0,'#151c19'],[.3,'#060a08'],[.55,'#252b27'],[.66,'#101612'],[1,'#060908']]));
+  for(let r=56;r<149;r+=.9){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle=r%5<1?'#73817630':'#8d9b8913';c.lineWidth=.35;c.stroke()}
+  c.save();c.rotate(-.8);const shine=c.createConicGradient(0,0,0);['#ffffff00','#e0e9ce13','#ffffff00','#ffffff00','#b6c1a614','#ffffff00','#ffffff00'].forEach((col,i)=>shine.addColorStop(i/6,col));circle(c,0,0,149,shine);c.restore();
+  // Only the pressing rotates. Directional lighting stays in scene space.
+  c.save();c.rotate(angle);circle(c,0,0,53,'#030705');circle(c,0,0,50,index?t.label2:t.label);
+  c.save();c.beginPath();c.arc(0,0,49,0,Math.PI*2);c.clip();
+  if(design==='silver'){
+   rect(c,-50,-23,100,22,'#243b3388');
+   text(c,index?'SLOW CURRENT':'DEEP GROOVE',0,-25,7,'#253b32',700,'center');
+   text(c,'cutglass',0,-7,15,'#f1e4c4',700,'center','Georgia');
+   text(c,index?'SIDE B / 002':'SIDE A / 001',0,25,5.5,'#253b32',600,'center');
+   text(c,'STEREO  •  33⅓ RPM',0,34,4,'#253b32',400,'center');
+   for(let r of [45,46]){c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.strokeStyle='#273c3240';c.lineWidth=.5;c.stroke()}
+  }else if(design==='night'){
+   c.save();c.rotate(-.5);for(let x=-70;x<70;x+=10)rect(c,x,-60,3,120,'#14231e30');c.restore();
+   text(c,index?'NIGHT SHIFT':'AFTER HOURS',0,-20,7,'#13291f',700,'center');
+   text(c,index?'B':'A',0,10,35,'#17271e',700,'center');
+   rect(c,-30,20,60,11,'#17271e');text(c,'CUTGLASS  /  001',0,27,5,'#e0cba9',600,'center');
+  }else{
+   c.strokeStyle='#314f4560';c.lineWidth=.6;for(let i=-40;i<=40;i+=10){line(c,i,-45,i,45,'#314f4540',.4);line(c,-45,i,45,i,'#314f4540',.4)}
+   rect(c,-50,-22,100,20,'#203c33');text(c,'CUTGLASS',0,-7,10,'#dce8df',600,'center');
+   text(c,index?'PHASE / B':'PHASE / A',0,-30,8,'#203c33',700,'center');text(c,'REFERENCE PRESSING',0,31,5,'#203c33',400,'center');
+  }
+  c.restore();line(c,3,-61,3,-139,'#f1e5c57a',.9);c.restore();
+  circle(c,0,0,4.2,'#151b16');circle(c,-.5,-.5,2.5,gradient(c,-3,-3,3,3,[[0,'#fff'],[.5,'#8e9890'],[1,'#313e35']]));c.restore();
+ }
+ function deck(c,t,design,index,x,y,scale,angle,selected){
+  c.save();c.translate(x,y);c.scale(scale,scale);
+  // BASE, record center/radius, and custom push-pad locations follow the app.
+  metal(c,0,0,453,360,t);record(c,t,design,index,angle);
+  [ [9,9],[444,9],[9,351],[444,351] ].forEach(p=>screw(c,...p,t));
+  text(c,'Cutglass',370,33,18,t.ink,700);text(c,'DIRECT DRIVE',371,46,5.6,t.dim,500);text(c,design==='studio'?'REFERENCE / CG–02':'TURNTABLE SYSTEM',371,55,5,t.dim);
+  if(design==='studio'){
+   line(c,375,72,434,72,t.dim);text(c,'SOURCE',375,81,5.5,t.dim);text(c,index?'ANALOG':'FILE',375,93,10,t.ink,600);
+  }
+  const bx=375;
+  for(let i=0;i<2;i++){
+   let by=100+i*55;rect(c,bx-1,by-1,62,47,'#0008',3);
+   rect(c,bx,by,60,45,gradient(c,bx,by,bx,by+45,[[0,t.dark?'#657069':'#e0e4dd'],[.12,t.dark?'#39443d':'#c8d0c7'],[1,t.dark?'#202a23':'#9da99f']]),2);
+   line(c,bx+4,by+2,bx+56,by+2,'#f5fff037');
+   text(c,i?'REV':'FWD',bx+30,by+25,9,t.ink,600,'center');
+   text(c,'HOLD',bx+30,by+36,4.5,t.dim,400,'center');
+  }
+  text(c,'PITCH',386,222,6,t.dim,500);text(c,'+0.00%',412,237,11,t.ink,600,'center','monospace');
+  rect(c,408,250,6,56,'#080e0a',2);line(c,409,252,409,305,'#b3c2b433');
+  for(let i=0;i<5;i++){let yy=251+i*13;line(c,398,yy,404,yy,t.dim,.6);text(c,['+8','+4','0','−4','−8'][i],394,yy+2,4.5,t.dim,400,'right')}
+  led(c,421,278,'#91d59b',1.6);rect(c,402,272,18,11,gradient(c,402,272,402,283,[[0,'#f0f3e7'],[.45,'#a8b5a7'],[1,'#4e5e50']]),1);line(c,404,277,418,277,'#344739',.8);
+  // Compact reference detailing occupies free chassis space, outside vinyl.
+  rect(c,14,306,25,12,'#111a15',2);led(c,22,312,t.accent,2);text(c,'STROBE',14,300,4.5,t.dim);
+  rect(c,14,327,43,23,gradient(c,14,327,14,350,[[0,t.dark?'#92998e':'#f0f2e8'],[.18,t.dark?'#56604f':'#c1c9b9'],[1,t.dark?'#303b2b':'#a2ad99']]),2);line(c,18,329,53,329,'#fff5');text(c,'START / STOP',35,341,4.9,t.ink,600,'center');
+  text(c,'33',76,341,6,t.ink,600);text(c,'45',100,341,6,t.dim);led(c,70,339,'#8fd296',1.5);
+  text(c,'QUARTZ',375,328,5.5,t.dim,500);text(c,'33⅓',375,345,12,t.ink,600);text(c,'rpm',410,345,5,t.dim);
+  c.restore();
+  const yy=y-20;
+  rect(c,x,yy,66,17,selected?'#c3dace':'#2e3b34',3);text(c,'DECK '+(index+1),x+8,yy+12,10,selected?'#182b20':'#d6e4da',600);
+  text(c,index?'LIVE / ANALOG':'FILE / DEEP GROOVE',x+76,yy+12,10,'#acbfb3');
+ }
+ function wave(c,x,y,w,h,color,design,index){
+  rect(c,x,y,w,h,'#101a16',3);text(c,'D'+(index+1),x+9,y+15,10,color,600);text(c,index?'ANALOG':'FILE  03 / 12',x+33,y+15,9,'#a3b8ab',400,'left','monospace');
+  for(let i=0;i<w-20;i+=2){let z=i+index*77;let amp=(Math.sin(z*.023)**2*.52+Math.sin(z*.113)**4*.3+.08)*(h-23)*.46;line(c,x+i+10,y+h*.63-amp,x+i+10,y+h*.63+amp,color+'99',1.2)}
+  line(c,x+w*.52,y+20,x+w*.52,y+h-3,'#edf5e6',1);text(c,'▼',x+w*.52,y+19,7,'#edf5e6',400,'center');
+ }
+ function render(canvas,t,design,view,angle){
+  const c=canvas.getContext('2d');c.clearRect(0,0,1024,600);rect(c,0,0,1024,600,'#151d19');
+  // Five columns retain the physical encoder centers.
+  ['PITCH  +0.00%','SPEED  33.33','STARTUP  0.30s','BRAKE  0.25s','LEVEL  100%'].forEach((s,i)=>{text(c,s,(i+.5)*204.8,22,12,'#d7e5da',500,'center','monospace');line(c,i*204.8+14,32,(i+1)*204.8-14,32,i===0?t.accent:'#3c4b40',2)});
+  if(view==='combined'){
+   deck(c,t,design,0,26,91,1,angle,true);deck(c,t,design,1,545,91,1,angle+.6,false);
+  }else if(view==='detail'){
+   c.save();c.beginPath();c.rect(0,38,1024,440);c.clip();deck(c,t,design,0,-94,-120,2.1,angle,true);c.restore();
+   rect(c,760,54,242,48,'#111c16e8',3);text(c,'MATERIAL DETAIL',774,73,11,'#c6ddcc',600);text(c,'Stationary light / rotating pressing',774,91,10,'#a5b9ac');
+  }else{
+   deck(c,t,design,0,205,76,1.09,angle,true);
+   if(design==='studio'){
+    text(c,'01',766,126,56,t.label,400,'left','monospace');text(c,'DEEP GROOVE',766,158,17,'#e1eadd',500);
+    line(c,766,178,980,178,'#506455');text(c,'FILE  /  TRACK 03',766,202,12,'#c3d5c7',500,'left','monospace');
+    text(c,'01:42.8',766,244,28,'#e2eddf',400,'left','monospace');text(c,'MOTOR ON',766,278,12,t.accent,500);text(c,'12 IN  /  OVERVIEW',766,307,11,'#a1b5a7');
+   }else{
+    text(c,'DECK 1',765,126,13,'#c1d5c7',600);text(c,'DEEP',763,165,30,'#e4ebdf',600);text(c,'GROOVE',763,200,30,'#e4ebdf',600);
+    line(c,765,222,978,222,'#3e5042');text(c,'FILE  /  03 OF 12',765,246,11,'#b6cab9',400,'left','monospace');text(c,'01:42.8',765,284,25,t.label,400,'left','monospace');
+    text(c,'MOTOR ON  /  33⅓ RPM',765,312,11,'#aabfaf',500);
+   }
+   text(c,'D1',45,92,12,t.accent,600);text(c,'12 IN',45,112,10,'#99af9f');text(c,'OVERVIEW',45,130,10,'#99af9f');
+  }
+  rect(c,0,474,1024,126,'#0b130e');wave(c,12,484,494,66,design==='night'?'#f08a60':'#90c6b3',design,0);wave(c,518,484,494,66,'#d1b685',design,1);
+  text(c,'D1  FILE  /  MOTOR ON',16,570,11,'#bed2c2',500,'left','monospace');text(c,'D2  ANALOG  /  MOTOR ON',1008,570,11,'#cdbb98',500,'right','monospace');
+  line(c,346,567,678,567,'#63796a',3);line(c,512,561,512,573,'#dfeddd',2);rect(c,505,562,14,10,'#d1ddc8',2);text(c,'D1   ←   CROSSFADE   →   D2',512,590,10,'#91a794',400,'center','monospace');
+ }
+ for(const stage of root.querySelectorAll('[data-design]')){
+  const design=stage.dataset.design,t=designs[design];
+  stage.innerHTML=`<div class="cg-header"><div><div class="cg-name">${t.name}</div><div class="cg-sub">${t.sub}</div></div><div class="cg-options" role="group" aria-label="Preview framing"><button type="button" data-view="single" aria-pressed="false">Single deck</button><button type="button" data-view="combined" aria-pressed="true">Both decks</button><button type="button" data-view="detail" aria-pressed="false">Material detail</button></div></div><canvas width="1024" height="600" role="img" aria-label="${t.name}: 1024 by 600 Cutglass appearance study with machined platter, original vinyl labels and two monitor lanes"></canvas><div class="cg-foot"><span>1024 × 600 · Appearance study</span><label class="cg-angle">Record angle <input type="range" min="0" max="360" value="15" aria-label="Record angle in degrees"><output>15°</output></label></div>`;
+  const canvas=stage.querySelector('canvas'),slider=stage.querySelector('input');let view='combined';
+  const state={};const draw=()=>render(canvas,t,design,view,+slider.value*Math.PI/180);
+  stage.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{view=button.dataset.view;stage.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));draw()}));
+  slider.addEventListener('input',()=>{stage.querySelector('output').value=slider.value+'°';draw()});draw();
+  if(globalThis.Tweak){const tweak=new Tweak({container:stage,onChange:()=>{t.accent=state.accent;draw()}});state.accent=t.accent;tweak.addColorPicker(state,'accent',{label:'Strobe light'})}
+ }
+})();
+</script>
