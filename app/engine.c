@@ -21,6 +21,7 @@
 #include "phono_phase.h"
 #include "touch_tracker.h"
 #include "crossfader.h"
+#include "file_cache.h"
 #define RATE 48000
 #define BLOCK 128
 #define HIST 65536
@@ -55,6 +56,8 @@ typedef struct {
  PeakGuard guard;DiagnosticFrame delayed[PEAK_SLOTS];float delayed_vinyl[PEAK_SLOTS][2];
  DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
  unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
+ FileCache files;uint64_t file_epoch;int file_mode;
+ double source_position[2],source_cue[2];int source_ready[2],source_cue_set[2];
  Alsa a; Mechanics mechanics;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
  float wave_snapshot[2][(HIST+2)*2];
  float *groove;PhonoFilter encoder,decoder;int cartridge;double phono_wet,phono_gain;
@@ -83,6 +86,23 @@ static uint64_t oldest(const Engine *e){return e->written>(uint64_t)e->capacity?
 static double clamp(double x,double lo,double hi){return fmax(lo,fmin(hi,x));}
 static double capture_position(const Engine *e){return e->written>LIVE_DELAY?(double)e->written-LIVE_DELAY:(double)oldest(e);}
 static double live_position(const Engine *e){return e->live_ready?clamp(e->live_read,(double)oldest(e),e->written>1?(double)e->written-2:0):capture_position(e);}
+static uint64_t record_first(const Engine *e){return e->file_mode?0:oldest(e);}
+static uint64_t record_end(const Engine *e){return e->file_mode?e->files.total:e->written;}
+static double record_last(const Engine *e){uint64_t end=record_end(e);return end>1?(double)end-2:(double)record_first(e);}
+static uint64_t record_cached_first(const Engine *e){return e->file_mode?e->files.first:oldest(e);}
+static uint64_t record_cached_end(const Engine *e){return e->file_mode?e->files.end:e->written;}
+static int record_capacity(const Engine *e){return e->file_mode?e->files.capacity:e->capacity;}
+static float *record_raw(const Engine *e){return e->file_mode?e->files.raw:e->ring;}
+static float *record_groove(const Engine *e){return e->file_mode?e->files.groove:e->groove;}
+static uint64_t record_groove_end(const Engine *e){return e->file_mode?e->files.end:e->groove_written;}
+static int record_available(const Engine *e,double position,double velocity){
+ if(!e->file_mode)return e->written>2;
+ int support=filter_support(velocity);double center=floor(position);
+ uint64_t first=(uint64_t)fmax(0,center-support);
+ uint64_t end=(uint64_t)fmin((double)e->files.total,center+support+2);
+ return end>first && file_cache_contains(&e->files,first,end-first);
+}
+
 
 static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;}
 static void begin_drag(Engine *e,double target,double frames,double velocity){
@@ -155,7 +175,7 @@ void deck_render(Engine *e,int16_t *out,int frames){
   * and use the remaining guard lookahead: every branch still totals 64. */
  e->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;
  if(!e->live_ready && e->written>=LIVE_DELAY){e->live_read=capture_position(e);e->live_rate=1;e->live_ready=1;}
- if(!e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
+ if(!e->file_mode && !e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
  for(int i=0;i<frames;i++){
   AlignedFrame aligned=e->alignment[e->align_cursor];
   double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch):0;
@@ -207,19 +227,21 @@ void deck_render(Engine *e,int16_t *out,int frames){
   mechanics_step(&e->mechanics,e->playing,desired,e->held,e->velocity,1/e->torque,1/e->brake,1.0/RATE);
   e->motor_velocity=e->mechanics.platter_omega/MK2_OMEGA;
   if(!e->held)e->velocity=e->mechanics.record_omega/MK2_OMEGA;
-  double lo=(double)oldest(e),hi=e->written>1?(double)e->written-2:lo;
+  double lo=(double)record_first(e),hi=record_last(e);
   e->boundary=0;
   if(e->position<lo){e->position=lo;e->gain=0;e->boundary=1;}
   if(e->position>hi){e->position=hi;e->gain=0;e->boundary=2;}
   if(e->target<lo || e->target>hi)e->target=clamp(e->target,lo,hi);
   double next=e->position+e->velocity;
-  if(next>hi)e->live_blocked=1;
+  if(!e->file_mode && next>hi)e->live_blocked=1;
+  if(e->file_mode)e->live_blocked=0;
   if(e->live_blocked){
    if(e->velocity<0 || (!e->held && e->velocity<=1.00001 && hi-e->position>=LIVE_DELAY))e->live_blocked=0;
    else if(!e->held)next=e->position;
   }
-  int valid=e->head_ready && e->written>2 && next>=lo && next<=hi && !e->live_blocked;
-  if(!valid && e->head_ready)e->boundary=next<lo?1:2;
+  int available=record_available(e,e->position,e->velocity);
+  int valid=e->head_ready && record_end(e)>2 && next>=lo && next<=hi && !e->live_blocked && available;
+  if(!valid && e->head_ready)e->boundary=e->file_mode && !available?3:next<lo?1:2;
   if(e->head_ready && e->position<=lo && e->velocity<=0)e->boundary=1;
   if(e->head_ready && e->position>=hi && e->velocity>=0)e->boundary=2;
   int filter_range=fabs(e->velocity)<=FILTER_MAX_SPEED;
@@ -230,33 +252,33 @@ void deck_render(Engine *e,int16_t *out,int frames){
   double amplitude=valid && filter_range?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
   float filtered[2]={0,0};
-  if(e->head_ready && e->written>2 && e->gain>0 && (!e->cartridge || e->phono_wet<1)){
-   if(filter_range){filter_stereo(e->ring,e->capacity,oldest(e),e->written-1,e->position,e->velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
+  if(e->head_ready && record_end(e)>2 && e->gain>0 && (!e->cartridge || e->phono_wet<1)){
+   if(filter_range && available){filter_stereo(record_raw(e),record_capacity(e),record_cached_first(e),record_cached_end(e)-1,e->position,e->velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
    else{filtered[0]=e->last_filtered[0];filtered[1]=e->last_filtered[1];}
   }
   // The groove ring is capture-time pre-emphasized. A velocity pickup
   // changes polarity with direction and becomes silent at rest. The replay
   // equalizer runs in output time, including its decay while the disc stops.
   double physical[2]={0,0};
-  int phono_active=e->groove && (e->cartridge || e->phono_wet>0 || aligned.wet>0);
+  int phono_active=record_groove(e) && (e->cartridge || e->phono_wet>0 || aligned.wet>0);
   if(phono_active){
    float encoded[2]={0,0};
-   double groove_hi=e->groove_written?(double)e->groove_written-1:0;
-   int groove_valid=valid && e->groove_written>oldest(e) && e->position>=lo && e->position<=groove_hi;
+   uint64_t groove_end=record_groove_end(e);double groove_hi=groove_end?(double)groove_end-1:0;
+   int groove_valid=valid && groove_end>record_cached_first(e) && e->position>=lo && e->position<=groove_hi;
    if(groove_valid && filter_range && e->velocity!=0)
-    filter_stereo(e->groove,e->capacity,oldest(e),e->groove_written-1,e->position,e->velocity,encoded);
+    filter_stereo(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,e->position,e->velocity,encoded);
    double groove_edge=smoothstep((groove_hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
    double wanted=groove_valid && filter_range?e->level*e->cut*groove_edge:0;
    e->phono_gain+=clamp(wanted-e->phono_gain,-1.0/64,1.0/64);
    for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*e->velocity,0))*aligned.phono_gain;
   }
-  e->phono_wet+=clamp((e->cartridge && e->groove?1:0)-e->phono_wet,-1.0/2400,1.0/2400);
+  e->phono_wet+=clamp((e->cartridge && record_groove(e)?1:0)-e->phono_wet,-1.0/2400,1.0/2400);
   if(!phono_active){memset(&e->decoder,0,sizeof(e->decoder));memset(&e->phase_decoder,0,sizeof(e->phase_decoder));e->phono_gain=0;}
   // The live monitor has an independent, continuous read clock. Re-reading
   // the newest input block on every render would repeat/skip source samples.
   if(e->live_ready){
    int support=filter_support(e->live_rate);
-   if(e->live_read<lo+support){e->live_read=fmax(capture_position(e),lo+support);e->live_gain=0;e->live_wait=0;}
+   if(e->live_read<(double)oldest(e)+support){e->live_read=fmax(capture_position(e),(double)oldest(e)+support);e->live_gain=0;e->live_wait=0;}
    if(e->live_wait && (double)e->written-e->live_read>=LIVE_DELAY)e->live_wait=0;
    double error=((double)e->written-e->live_read-LIVE_DELAY)/(RATE*2.0);
    double requested=1+clamp(error,-.002,.002);
@@ -287,13 +309,14 @@ void deck_render(Engine *e,int16_t *out,int frames){
    e->delayed_vinyl[write][ch]=(float)vinyl;
   }
   uint64_t index=(uint64_t)e->position;double fraction=e->position-index;float raw[2]={0,0};
-  if(e->head_ready && e->written>2)for(int ch=0;ch<2;ch++){
-   float a=e->ring[(index%(uint64_t)e->capacity)*2+ch],b=e->ring[((index+1)%(uint64_t)e->capacity)*2+ch];raw[ch]=(float)(a+(b-a)*fraction);
+  if(e->head_ready && record_end(e)>2 && available)for(int ch=0;ch<2;ch++){
+   float *source=record_raw(e);uint64_t capacity=(uint64_t)record_capacity(e);
+   float a=source[(index%capacity)*2+ch],b=source[((index+1)%capacity)*2+ch];raw[ch]=(float)(a+(b-a)*fraction);
   }
   AlignedFrame *fresh=&e->alignment[e->align_cursor];
   *fresh=(AlignedFrame){.tag={.position=e->position,.velocity=(float)e->velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1]},.phono_gain=e->phono_gain,.wet=e->phono_wet,.fader=e->fader_gains};
   for(int ch=0;ch<2;ch++){
-   fresh->digital[ch]=e->head_ready && e->written>2?filtered[ch]*e->gain:0;
+   fresh->digital[ch]=e->head_ready && record_end(e)>2?filtered[ch]*e->gain:0;
    fresh->live[ch]=e->live_filtered[ch]*e->live_gain*e->live_level;
   }
   e->align_cursor=(e->align_cursor+1)%PHONO_PHASE_DELAY;
@@ -423,7 +446,65 @@ void *deck_open(const char *input,int capacity){
  return e;
  bad:if(e->a.lib)dlclose(e->a.lib);free(e->diagnostics);free(e->groove);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);return NULL;
 }
-void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->diagnostics);free(e->groove);free(e->ring);free(e);}
+void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->diagnostics);free(e->groove);free(e->ring);file_cache_free(&e->files);free(e);}
+
+static void source_mode_locked(Engine *e,int mode){
+ if(mode==e->file_mode)return;
+ int old=e->file_mode;e->source_position[old]=e->position;e->source_cue[old]=e->cue;
+ e->source_ready[old]=e->head_ready;e->source_cue_set[old]=e->cue_set;
+ e->file_mode=mode;clear_drag_queue(e);e->held=e->pending_release=0;e->remaining=0;e->curved_drag=0;e->live_blocked=0;
+ e->position=e->target=clamp(e->source_position[mode],(double)record_first(e),record_last(e));
+ e->cue=e->source_cue[mode];e->cue_set=e->source_cue_set[mode];e->head_ready=mode?1:e->source_ready[mode];
+ e->gain=e->phono_gain=0;memset(&e->vinyl_beats,0,sizeof(e->vinyl_beats));
+}
+uint64_t deck_file_prepare(Engine *e,int capacity,uint64_t total){
+ if(capacity<8192 || !total || total>(UINT64_C(1)<<52))return 0;
+ FileCache next;if(!file_cache_init(&next,capacity))return 0;
+ pthread_mutex_lock(&e->lock);source_mode_locked(e,0);
+ uint64_t epoch=++e->file_epoch;file_cache_reset(&next,epoch,total,0);
+ FileCache previous=e->files;e->files=next;e->source_position[1]=0;e->source_cue_set[1]=0;
+ pthread_mutex_unlock(&e->lock);file_cache_free(&previous);return epoch;
+}
+uint64_t deck_file_window(Engine *e,uint64_t anchor){
+ pthread_mutex_lock(&e->lock);uint64_t epoch=0;
+ if(e->files.capacity && anchor<=e->files.total){epoch=++e->file_epoch;file_cache_reset(&e->files,epoch,e->files.total,anchor);}
+ pthread_mutex_unlock(&e->lock);return epoch;
+}
+int deck_file_publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const float *raw,const float *groove){
+ if(frames>2048)return 0;
+ pthread_mutex_lock(&e->lock);int ok=file_cache_store(&e->files,epoch,start,frames,raw,groove);pthread_mutex_unlock(&e->lock);return ok;
+}
+int deck_file_mode(Engine *e,int enabled){
+ pthread_mutex_lock(&e->lock);int mode=enabled!=0,ok=!mode || (e->files.capacity && e->files.end>e->files.first);
+ if(ok)source_mode_locked(e,mode);
+ pthread_mutex_unlock(&e->lock);return ok;
+}
+int deck_file_seek(Engine *e,double position){
+ if(!isfinite(position))return 0;
+ pthread_mutex_lock(&e->lock);int ok=e->file_mode;
+ if(ok){clear_drag_queue(e);e->held=e->pending_release=0;e->remaining=0;e->curved_drag=0;e->live_blocked=0;e->position=e->target=clamp(position,0,record_last(e));e->gain=e->phono_gain=0;}
+ pthread_mutex_unlock(&e->lock);return ok;
+}
+typedef struct {uint64_t epoch,total,first,end;double position;int mode,loading,capacity;} FileStatus;
+unsigned deck_file_status_size(void){return sizeof(FileStatus);}
+void deck_file_status(Engine *e,FileStatus *status){
+ pthread_mutex_lock(&e->lock);
+ *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->file_mode,e->file_mode && !record_available(e,e->position,e->velocity),e->files.capacity};
+ pthread_mutex_unlock(&e->lock);
+}
+int deck_file_encode(const float *raw,int frames,float *groove){
+ if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10)return 0;
+ for(int i=0;i<frames*2;i++)if(!isfinite(raw[i]))return 0;
+ PhonoFilter encoder={0};PhonoAdvance phase={0};
+ for(int i=0;i<frames;i++){
+  float velocity[2],encoded[2];for(int ch=0;ch<2;ch++)velocity[ch]=(float)phono_step(&encoder,ch,raw[i*2+ch],1);
+  phono_advance(&phase,velocity,encoded);
+  if(!isfinite(encoded[0]) || !isfinite(encoded[1]))return 0;
+  if(i>=PHONO_CAPTURE_LAG){groove[(i-PHONO_CAPTURE_LAG)*2]=encoded[0];groove[(i-PHONO_CAPTURE_LAG)*2+1]=encoded[1];}
+ }
+ return frames-PHONO_CAPTURE_LAG;
+}
+
 void deck_set(Engine *e,int key,double value){
  if(!isfinite(value))return;
  pthread_mutex_lock(&e->lock);
@@ -440,7 +521,7 @@ void deck_set(Engine *e,int key,double value){
  case 9:e->cut=clamp(value,0,1);break;
  case 10:clear_drag_queue(e);e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
  case 11:clear_drag_queue(e);e->target+=value;e->remaining=384;e->curved_drag=0;break;
- case 12:clear_drag_queue(e);e->live_blocked=0;e->position=(double)oldest(e)+clamp(value,0,1)*(live_position(e)-(double)oldest(e));e->target=e->position;e->remaining=0;break;
+ case 12:clear_drag_queue(e);e->live_blocked=0;e->position=(double)record_first(e)+clamp(value,0,1)*((e->file_mode?record_last(e):live_position(e))-(double)record_first(e));e->target=e->position;e->remaining=0;break;
  case 13:e->release_velocity=clamp(value,-12,12);
   if(e->held && (e->remaining>0 || e->drag_count || e->drag_wait)){
    e->pending_release=1;
@@ -448,7 +529,7 @@ void deck_set(Engine *e,int key,double value){
   }
   else{e->held=0;e->velocity=e->release_velocity;e->remaining=0;e->target=e->position;}
   break;
- case 14:clear_drag_queue(e);e->live_blocked=0;e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
+ case 14:source_mode_locked(e,0);clear_drag_queue(e);e->live_blocked=0;e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
  case 16:e->mechanics.record_mass=clamp(value,.035,.25);break;
  case 17:e->mechanics.friction=clamp(value,.01,.35);break;
  case 19:e->mix=clamp(value,0,1);break;
@@ -458,7 +539,7 @@ void deck_set(Engine *e,int key,double value){
  case 23:if(e->fader_curve!=(value!=0))e->fader_transition=1;e->fader_curve=value!=0;break;
  case 24:e->fader_lag=clamp(value,0,5);break;
  case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
- case 15:clear_drag_queue(e);e->live_blocked=0;if(e->cue_set && e->cue>=(double)oldest(e)){e->position=e->target=fmax((double)oldest(e),e->cue);e->remaining=0;e->gain=0;}break;
+ case 15:clear_drag_queue(e);e->live_blocked=0;if(e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)){e->position=e->target=e->cue;e->remaining=0;e->gain=0;}break;
  }
  pthread_mutex_unlock(&e->lock);
 }
@@ -466,7 +547,7 @@ void deck_drag(Engine *e,double displacement,double seconds,double end_velocity)
  if(!isfinite(displacement) || !isfinite(seconds) || !isfinite(end_velocity))return;
  pthread_mutex_lock(&e->lock);
  if(e->held && !e->pending_release){
-  e->target=clamp(e->target+displacement,(double)oldest(e),e->written>1?(double)e->written-2:0);
+  e->target=clamp(e->target+displacement,(double)record_first(e),record_last(e));
   begin_drag(e,e->target,clamp(round(seconds*RATE),96,2400),clamp(end_velocity,-64,64));
  }
  pthread_mutex_unlock(&e->lock);
@@ -478,7 +559,7 @@ void deck_drag(Engine *e,double displacement,double seconds,double end_velocity)
  * the current head/velocity; it never rewrites already delivered audio. */
 static void tracked_target(Engine *e,uint64_t sequence,double target){
  if(!sequence)return;
- target=clamp(target,(double)oldest(e),e->written>1?(double)e->written-2:0);
+ target=clamp(target,(double)record_first(e),record_last(e));
  for(int i=0;i<e->drag_count;i++){
   DragPoint *point=&e->drag_queue[(e->drag_first+i)%DRAG_QUEUE];
   if(point->sequence==sequence){if(fabs(point->target-target)<1e-9)return;point->target=target;if(i==0)e->tracking_replan_needed=1;return;}
@@ -541,7 +622,7 @@ void deck_stream_motion(Engine *e,double displacement,double seconds,double end_
   int fresh=!e->streamed || (empty && e->drag_deadline+source_frames<=(double)e->render_clock);
   if(!e->streamed){clear_drag_queue(e);e->streamed=1;}
   double requested=e->target+displacement;
-  e->target=clamp(requested,(double)oldest(e),e->written>1?(double)e->written-2:0);
+  e->target=clamp(requested,(double)record_first(e),record_last(e));
   if(fresh)e->drag_source_fraction=0;
   // Round cumulative source time, not each report independently. Otherwise
   // a steady fractional-sample cadence accumulates clock error indefinitely.
@@ -557,7 +638,7 @@ void deck_stream_motion(Engine *e,double displacement,double seconds,double end_
    if(count){
     e->tracked_nodes++;
     for(int k=count-1;k>0;k--)if(point.sequence-(uint64_t)k>=e->tracking_first_sequence)tracked_target(e,point.sequence-k,targets[k]);
-    point.target=clamp(targets[0],(double)oldest(e),e->written>1?(double)e->written-2:0);
+    point.target=clamp(targets[0],(double)record_first(e),record_last(e));
    }else e->tracking_failures++;
   }else e->tracker.count=0;
   e->tracking_last_target=point.target;
@@ -610,7 +691,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.flat_holds=e->flat_holds,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
+ *s=(Status){.flat_holds=e->flat_holds,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);
@@ -703,14 +784,16 @@ int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl
   if(!stream && !live)continue;
   double start=heads[stream]-frames*.5;int64_t base=(int64_t)floor(start);
   fractions[stream]=start-base;
-  int64_t first=base<(int64_t)oldest(e)?(int64_t)oldest(e):base;
-  int64_t last=base+frames+2;if(last>(int64_t)e->written)last=(int64_t)e->written;
+  uint64_t retained_first=stream?record_cached_first(e):oldest(e),retained_end=stream?record_cached_end(e):e->written;
+  int capacity=stream?record_capacity(e):e->capacity;float *source=stream?record_raw(e):e->ring;
+  int64_t first=base<(int64_t)retained_first?(int64_t)retained_first:base;
+  int64_t last=base+frames+2;if(last>(int64_t)retained_end)last=(int64_t)retained_end;
   if(last>first){
-   size_t index=(uint64_t)first%(uint64_t)e->capacity;
-   size_t count=(size_t)(last-first),part=count<(size_t)e->capacity-index?count:(size_t)e->capacity-index;
+   size_t index=(uint64_t)first%(uint64_t)capacity;
+   size_t count=(size_t)(last-first),part=count<(size_t)capacity-index?count:(size_t)capacity-index;
    float *destination=e->wave_snapshot[stream]+(first-base)*2;
-   memcpy(destination,e->ring+index*2,part*2*sizeof(float));
-   if(count>part)memcpy(destination+part*2,e->ring,(count-part)*2*sizeof(float));
+   memcpy(destination,source+index*2,part*2*sizeof(float));
+   if(count>part)memcpy(destination+part*2,source,(count-part)*2*sizeof(float));
   }
  }
  pthread_mutex_unlock(&e->lock);

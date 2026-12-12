@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: MIT */
+#include "../app/engine.c"
+#include <assert.h>
+static Engine *fixture(void){
+ Engine *e=calloc(1,sizeof(*e));assert(e);pthread_mutex_init(&e->lock,NULL);
+ e->capacity=65536;e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);
+ mechanics_init(&e->mechanics);e->mechanics.record_omega=e->mechanics.platter_omega=MK2_OMEGA;
+ e->mix=e->mix_current=1;e->monitor=e->live_level=e->input_gain=e->cut=e->level=1;
+ e->rpm=100./3;e->playing=1;e->torque=1/.7;e->brake=1/.3;
+ return e;
+}
+static void destroy(Engine *e){file_cache_free(&e->files);free(e->groove);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);}
+static void capture_samples(Engine *e,int count){
+ int16_t block[BLOCK*2];
+ while(count){int n=count>BLOCK?BLOCK:count;
+  for(int i=0;i<n;i++)for(int ch=0;ch<2;ch++)block[i*2+ch]=(int16_t)(9000*sin((e->written+i)*(.043+ch*.017)));
+  deck_append(e,block,n);count-=n;
+ }
+}
+static void publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const float *raw,const float *encoded){
+ for(int done=0;done<frames;){int n=frames-done;if(n>512)n=512;
+  assert(deck_file_publish(e,epoch,start+done,n,raw+done*2,encoded+done*2));done+=n;
+ }
+}
+int main(void){
+ assert(filters_prepare());const int frames=120000;
+ float *raw=calloc(frames*2,sizeof(float)),*encoded=calloc(frames*2,sizeof(float)),*piece=calloc(frames*2,sizeof(float));assert(raw && encoded && piece);
+ for(int i=0;i<frames;i++)for(int ch=0;ch<2;ch++)raw[i*2+ch]=(float)(.2*sin(i*(i<20000?.13:.047)+ch*.9));
+ assert(deck_file_encode(raw,frames,encoded)==frames-PHONO_CAPTURE_LAG);
+ assert(deck_file_encode(raw+32000*2,frames-32000,piece)==frames-32000-PHONO_CAPTURE_LAG);
+ for(int i=80000;i<frames-PHONO_CAPTURE_LAG;i++)for(int ch=0;ch<2;ch++)assert(fabs(encoded[i*2+ch]-piece[(i-32000)*2+ch])<1e-6);
+ // The selected-file path and the established live-history path must render
+ // the same program, including a track join and reverse hand movement.
+ for(int phono=0;phono<2;phono++)for(int sign=-1;sign<=1;sign+=2){
+  Engine *e=fixture(),*reference=fixture();capture_samples(e,30000);
+  uint64_t epoch=deck_file_prepare(e,65536,400000);assert(epoch);publish(e,epoch,0,50000,raw,encoded);
+  assert(deck_file_mode(e,1));assert(deck_file_seek(e,sign>0?19000:21000));
+  memcpy(reference->ring,raw,50000*2*sizeof(float));reference->written=50000;reference->head_ready=1;reference->position=reference->target=e->position;
+  reference->groove=calloc((size_t)reference->capacity*2,sizeof(float));assert(reference->groove);memcpy(reference->groove,encoded,50000*2*sizeof(float));reference->groove_written=50000;
+  e->cartridge=reference->cartridge=phono;e->phono_wet=reference->phono_wet=phono;
+  deck_set(e,10,1);deck_set(reference,10,1);deck_drag(e,sign*3600,.05,sign*2);deck_drag(reference,sign*3600,.05,sign*2);
+  int16_t a[BLOCK*2],b[BLOCK*2];
+  for(int block=0;block<24;block++){
+   capture_samples(e,BLOCK);deck_render(e,a,BLOCK);deck_render(reference,b,BLOCK);
+   for(int i=0;i<BLOCK*2;i++)assert(abs(a[i]-b[i])<=1);
+   assert(fabs(e->position-reference->position)<1e-8);
+  }
+  double held=e->position;uint64_t before=e->written;
+  for(int block=0;block<80;block++){capture_samples(e,BLOCK);deck_render(e,a,BLOCK);}
+  assert(e->position==held && e->written==before+80*BLOCK);
+  int16_t scope[128*4],expected[128*4];WaveInfo info,other;
+  assert(deck_waveforms(e,2048,128,NULL,scope,&info));assert(deck_waveforms(reference,2048,128,NULL,expected,&other));
+  assert(!memcmp(scope,expected,sizeof(scope)));
+  destroy(e);destroy(reference);
+ }
+ // A cache miss silences the branch without snapping the needle to a loaded
+ // window or borrowing the unrelated live-capture position.
+ Engine *e=fixture();capture_samples(e,30000);e->head_ready=1;e->position=e->target=25000;deck_set(e,1,1);
+ uint64_t epoch=deck_file_prepare(e,65536,400000);publish(e,epoch,0,30000,raw,encoded);assert(deck_file_mode(e,1));
+ assert(deck_file_seek(e,300000));int16_t output[BLOCK*2];deck_render(e,output,BLOCK);
+ assert(e->position>300000 && e->position<300200 && e->boundary==3);
+ FileStatus status;deck_file_status(e,&status);assert(status.mode && status.loading);
+ double head=e->position;uint64_t replacement=deck_file_window(e,290000);assert(replacement>epoch);
+ assert(!deck_file_publish(e,epoch,290000,128,raw,encoded));publish(e,replacement,290000,30000,raw,encoded);
+ assert(e->position==head);deck_file_status(e,&status);assert(!status.loading);
+ deck_set(e,1,1);double file_cue=e->cue;assert(deck_file_mode(e,0));assert(e->position==25000 && e->cue==25000 && e->cue_set);
+ assert(deck_file_mode(e,1));assert(e->position==head && e->cue==file_cue);
+ deck_set(e,14,1);assert(!e->file_mode && e->position==live_position(e));
+ destroy(e);
+ // Even with a missing file window and an overwritten capture history, the
+ // independent live mixer branch must produce the established monitor signal.
+ e=fixture();Engine *reference=fixture();capture_samples(e,90000);capture_samples(reference,90000);
+ epoch=deck_file_prepare(e,65536,400000);publish(e,epoch,0,30000,raw,encoded);assert(deck_file_mode(e,1));assert(deck_file_seek(e,300000));
+ e->mix=e->mix_current=reference->mix=reference->mix_current=0;
+ for(int block=0;block<100;block++){
+  capture_samples(e,BLOCK);capture_samples(reference,BLOCK);int16_t a[BLOCK*2],b[BLOCK*2];
+  deck_render(e,a,BLOCK);deck_render(reference,b,BLOCK);assert(!memcmp(a,b,sizeof(a)));
+ }
+ destroy(e);destroy(reference);free(raw);free(encoded);free(piece);
+ puts("PASS: file/live source separation, signed DIGITAL/PHONO program equivalence, cross-track movement, held capture, source waveforms, cache-miss clock, epochs, bookmarks and jump live");
+}
