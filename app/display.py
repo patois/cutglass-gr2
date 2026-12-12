@@ -2,6 +2,7 @@
 """Batched SDL2 rendering at the panel's native 1024x600 resolution."""
 import ctypes as C
 import os
+import sys
 from functools import lru_cache
 
 # Original 5x7 font, encoded as seven 5-bit rows per character.
@@ -210,9 +211,13 @@ class Display:
         pixels=(C.c_uint32*(1024*600))()
         if self.s.SDL_RenderReadPixels(self.renderer,None,0x16161804,pixels,4096):
             raise RuntimeError(self.s.SDL_GetError().decode())
-        with open(path,'wb') as out:
-            out.write(b'P6\n1024 600\n255\n')
-            out.write(bytes(v for pixel in pixels for v in ((pixel>>16)&255,(pixel>>8)&255,pixel&255)))
+        packed=C.string_at(pixels,C.sizeof(pixels));rgb=bytearray(1024*600*3)
+        offsets=(2,1,0) if sys.byteorder=='little' else (1,2,3)
+        for channel,offset in enumerate(offsets):rgb[channel::3]=packed[offset::4]
+        temporary=path.with_suffix('.tmp')
+        with open(temporary,'wb') as out:
+            out.write(b'P6\n1024 600\n255\n');out.write(rgb)
+        temporary.replace(path)
     def present(self):self.flush();self.s.SDL_RenderPresent(self.renderer)
     def close(self):
         self.s.SDL_DestroyTexture(self.font_texture)

@@ -41,7 +41,7 @@ def draw(d,c,s,angle):
         d.line([(cx+125*math.cos(a),cy+125*math.sin(a)),(cx+450*math.cos(a),cy+450*math.sin(a))],(137,137,123))
         circle(d,cx,cy,6,WHITE)
         d.rect(8,376,6,18,(225,38,27) if s.playing else (76,30,27))
-    else:
+    elif c.view==1:
         if not hasattr(d,'physical_artwork') or d.physical_artwork.key!=c.geometry.cache_key:
             if hasattr(d,'physical_artwork'):d.drop_texture(d.physical_artwork.texture)
             d.physical_artwork=PhysicalArtwork(d,c.geometry)
@@ -195,6 +195,9 @@ def main():
     c=Controls(a,action,g);c.source=a.source;c.apply_record_model();c.view=preferences.get('view',0) if preferences.get('view',0) in (0,1,2) else 0
     c.restore(preferences)
     c.focus='pitch';c.beat_values=((None,0),(None,0));beats=BeatCounters(a,lambda:c.beats)
+    # Prepare the two current cameras before accepting performance gestures,
+    # keeping their first tab switch out of the steady rendering path.
+    d.artwork=DeckArtwork(d);d.physical_artwork=PhysicalArtwork(d,g)
     feed=Feed(c) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
     def input_loop():
         import select
