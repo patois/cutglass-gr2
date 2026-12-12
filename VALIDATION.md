@@ -525,5 +525,6 @@ repeat suppression. All 160 Python checks and the complete native ARM64 source
 build pass. The updated source-built runtime was installed and reopened on the
 physical GR-2. Protocol-driven Shift+WIN/Shift+FIL checks preserve the combined
 view, cameras, sources and motor states, with zero sampled underruns. Those
-injected events bypass switches; the newly assigned physical chord itself
-still awaits owner confirmation.
+injected events bypass switches. The owner then confirmed on the physical
+instrument that Shift+WIN and Shift+FIL focus the respective decks while
+keeping both visible, closing the new chord acceptance check.
