@@ -7,17 +7,23 @@ import time
 NOMINAL_OMEGA=math.tau/1.8
 
 class Motion:
-    def __init__(self,angle,stamp=None):
+    def __init__(self,angle,stamp=None,half_width=0):
         self.angle=angle;self.travel=0;self.samples=deque(maxlen=32)
+        # Bounds share the mapped angular units of the travel samples.
+        self.halves=deque([self.bound(half_width)],maxlen=32)
         self.samples.append((self.stamp(stamp),0));self.last_motion=self.samples[-1][0];self.last_step=0
         self.velocity=0;self.acceleration=0;self.path_velocity=0;self.interval=.008;self.cadence=.012;self.suspended=False
     @staticmethod
     def stamp(value):
         return float(value) if type(value) in (float,int) and math.isfinite(value) else time.monotonic()
-    def move(self,angle,stamp=None,delta_override=None):
-        t=self.stamp(stamp)
+    @staticmethod
+    def bound(value):
+        return float(value) if type(value) in (float,int) and math.isfinite(value) and value>=0 else 0
+    def move(self,angle,stamp=None,delta_override=None,half_width=0):
+        t=self.stamp(stamp);half=self.bound(half_width)
         if self.suspended:
             self.angle=angle;self.samples.clear();self.samples.append((t,self.travel));self.suspended=False
+            self.halves.clear();self.halves.append(half)
             self.velocity=self.acceleration=self.path_velocity=0;self.last_step=0;self.last_motion=t
             return 0
         elapsed=t-self.samples[-1][0]
@@ -25,20 +31,23 @@ class Motion:
             # The feed reports coordinate changes, not repeated stationary
             # samples. A held gap is not the duration of the next movement.
             self.samples.clear();self.samples.append((t-self.cadence,self.travel))
+            previous_half=self.halves[-1];self.halves.clear();self.halves.append(previous_half)
             elapsed=self.cadence
         elif 0<elapsed<=.025:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
         if elapsed>0:self.interval=max(.002,min(.05,elapsed))
         delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle)) if delta_override is None else delta_override
         self.angle=angle;self.travel+=delta;self.last_step=delta
         if abs(delta)>1e-10:self.last_motion=t
-        if t>self.samples[-1][0]:self.samples.append((t,self.travel))
+        if t>self.samples[-1][0]:self.samples.append((t,self.travel));self.halves.append(half)
         else:
             self.samples.clear();self.samples.append((t,self.travel));self.velocity=self.acceleration=self.path_velocity=0
-        while len(self.samples)>2 and t-self.samples[0][0]>.065:self.samples.popleft()
+            self.halves.clear();self.halves.append(half)
+        while len(self.samples)>2 and t-self.samples[0][0]>.065:self.samples.popleft();self.halves.popleft()
         self.estimate()
         return delta
-    def suspend(self,angle,stamp=None):
+    def suspend(self,angle,stamp=None,half_width=0):
         self.angle=angle;self.samples.clear();self.samples.append((self.stamp(stamp),self.travel))
+        self.halves.clear();self.halves.append(self.bound(half_width))
         self.velocity=self.acceleration=self.path_velocity=0;self.suspended=True;self.last_step=0;self.last_motion=self.samples[-1][0]
     @staticmethod
     def fit(samples,minimum_curve_samples=4,curvature_prior=.01):
@@ -68,6 +77,21 @@ class Motion:
         recent=[s for s in self.samples if s[0]>=self.samples[-1][0]-horizon]
         if len(recent)<2:recent=list(self.samples)[-2:]
         velocity,_=self.fit(recent,3,.001);self.path_velocity=max(-64,min(64,velocity))
+    def release_run(self):
+        # A reversal must move beyond both endpoint cells before replacing
+        # the previous direction. The bounds describe encoded coordinates,
+        # not calibrated fingertip noise. Without metadata this reduces to
+        # signed measured movement. No playback position is filtered here.
+        points=list(self.samples);bounds=list(self.halves);start=extreme=direction=0
+        for i in range(1,len(points)):
+            delta=points[i][1]-points[extreme][1]
+            if not direction:
+                if abs(delta)>bounds[i]+bounds[extreme]+1e-10:
+                    direction=1 if delta>0 else -1;extreme=i
+            elif delta*direction>=0:extreme=i
+            elif -delta*direction>bounds[i]+bounds[extreme]+1e-10:
+                start=extreme;direction=-direction;extreme=i
+        return points[start:],direction
     def release(self,stamp=None):
         now=self.stamp(stamp)
         gap=now-self.last_motion
@@ -79,5 +103,12 @@ class Motion:
         # Explicit radial/stationary reports already set last_step to zero.
         freshness=max(0,min(1,(2*self.cadence-gap)/self.cadence))
         freshness=freshness*freshness*(3-2*freshness)
-        predicted=self.velocity+self.acceleration*max(0,min(.01,now-self.samples[-1][0]))
+        recent,direction=self.release_run()
+        if not direction:return 0
+        velocity,acceleration=self.fit(recent)
+        velocity=max(-12,min(12,velocity));acceleration=max(-150,min(150,acceleration))
+        predicted=velocity+acceleration*max(0,min(.01,now-self.samples[-1][0]))
+        # Acceleration may slow the last confirmed stroke to rest, but must
+        # not invent an unobserved reversal between the final report and lift.
+        if predicted*direction<0:return 0
         return freshness*max(-12,min(12,predicted))

@@ -63,4 +63,33 @@ class Tests(unittest.TestCase):
         m=Motion(0,10)
         for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)
         self.assertLess(abs(m.release(10.06)),.1)
+    def test_release_uses_fresh_reversal_instead_of_previous_stroke(self):
+        for sign in (-1,1):
+            for count in (1,2,3):
+                m=self.gesture(sign);angle=m.angle
+                for i in range(1,count+1):m.move(angle-sign*.01*i*NOMINAL_OMEGA,10.06+i*.01)
+                self.assertAlmostEqual(m.release(10.06+count*.01),-sign,places=6)
+    def test_encoded_cell_wobble_does_not_confirm_a_reversal(self):
+        half=.002;m=Motion(0,10,half)
+        for i in range(1,7):m.move(i*.01*NOMINAL_OMEGA,10+i*.01,half_width=half)
+        m.move(m.angle-.001,10.07,half_width=half)
+        points,direction=m.release_run();self.assertEqual(direction,1);self.assertEqual(len(points),len(m.samples))
+        self.assertGreater(m.release(10.07),0)
+        m=Motion(0,10,half)
+        for i in range(1,7):m.move((1 if i%2 else -1)*half/2,10+i*.01,half_width=half)
+        self.assertEqual(m.release(10.06),0)
+    def test_acceleration_cannot_predict_an_unreported_reverse_flick(self):
+        for sign in (-1,1):
+            m=self.gesture(sign,-sign*16)
+            self.assertEqual(m.release(10.07),0)
+    def test_release_bounds_stay_aligned_across_resets_and_long_history(self):
+        m=Motion(0,10,.001)
+        for i in range(1,100):
+            m.move(i*.01,10+i*.01,half_width=.001)
+            self.assertEqual(len(m.samples),len(m.halves))
+        m.move(m.angle+.1,12,half_width=.002);self.assertEqual(len(m.samples),len(m.halves))
+        m.move(m.angle+.01,11.9,half_width=.003);self.assertEqual(len(m.samples),1);self.assertEqual(list(m.halves),[.003])
+        m.suspend(m.angle,13,.004);self.assertEqual(list(m.halves),[.004])
+        m.move(m.angle+.1,13.01,half_width=.005);self.assertEqual(list(m.halves),[.005])
+        self.assertEqual(m.release(13.01),0)
 if __name__=='__main__':unittest.main()

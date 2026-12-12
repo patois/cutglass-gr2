@@ -95,3 +95,12 @@ Touch stabilization uses only the native C engine and Python standard library. T
 
 
 `tests/flat_spans.c` checks collapsed tracked intervals, fixed-position PCM, preserved opposing turns/release and variable-cadence monotone reports. Its normal build enforces every gate. For a numerical comparison with an older engine, compile it with `-DFLAT_REPORT_ONLY`, `-I app`, and `-DCUTGLASS_ENGINE_SOURCE='"/path/to/older-engine.c"'`; use headers corresponding to that selected source. Report-only output is diagnostic comparison, not a passing quality result. The ordinary source build never enables this switch.
+
+The release integration suite can also be run separately in the build environment:
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror tests/release_controller.c -o build/release-controller-test -lm -ldl -pthread
+python3 tests/release_controller.py build/release-controller-test
+```
+
+It runs synthetic gestures through the production Controls/Geometry/Motion classes and a native queued renderer, including signed mechanics handoff. It opens no audio or input devices. Its PCM reference uses native position/gain and is distinct from independently checking gesture trajectory or physical motor response.

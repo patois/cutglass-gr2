@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: MIT
+"""Synthetic release gestures through Controls/Geometry/Motion/native audio.
+
+Checks direction and nominal source-rate units; encoded cells are modeled
+uncertainty, not measured fingertip precision or physical release acceptance.
+"""
+from pathlib import Path
+import json
+import math
+import struct
+import subprocess
+import sys
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from controls import Controls
+from geometry import Geometry
+
+RATE=48000
+FRAME=struct.Struct('<dffffhhI')
+class Audio:
+    def __init__(self):self.arrival=0;self.commands=[]
+    def set(self,key,value):self.commands.append(f'{self.arrival} S {key} {float(value):.17g}')
+    def drag(self,delta,seconds,velocity,sigma=0,half=0):
+        self.commands.append(f'{self.arrival} D {delta:.17g} {seconds:.17g} {velocity:.17g} {sigma:.17g} {half:.17g}')
+    def status(self):return SimpleNamespace(playing=True,recording=True,cue_valid=True)
+
+def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0):
+    g=Geometry(size=size,focus='INNER',orientation=orientation);audio=Audio();c=Controls(audio,lambda _:None,g);c.view=1;c.apply_record_model()
+    origin=dict(VERTICAL=0,HORIZONTAL=math.pi/2,LEFT=math.pi,TOP=-math.pi/2)[orientation]
+    angle=origin;stamp=10;halves=[]
+    def contact(phase):
+        x,y=g.project(40*math.cos(angle),40*math.sin(angle))
+        if quantized:x=round(x/1023*799)/799*1023;y=round(y/599*479)/479*599
+        assert 0<=x<=1023 and 0<=y<=599,(x,y,orientation,size)
+        half=g.touch_noise(x,y,1,[1023/799,599/479])[1] if quantized else 0;halves.append(half)
+        audio.arrival=round((stamp-10)*RATE)
+        c.touch([phase,1,round(x),round(y)],stamp,[x,y],[1023/799,599/479] if quantized else None)
+    contact('down');assert c.contacts[1][0]=='disk'
+    for i in range(6):
+        angle+=sign*speed*period*math.tau/1.8;stamp+=period;contact('move')
+    for i in range(reverse_reports):
+        angle-=sign*speed*period*math.tau/1.8;stamp+=period
+        if final_on_up and i==reverse_reports-1:contact('up')
+        else:contact('move')
+    if not final_on_up:stamp+=hold if hold else .002;contact('up')
+    assert not c.contacts
+    result=subprocess.run([executable],input=('\n'.join(audio.commands)+'\n').encode(),capture_output=True,check=True)
+    report=json.loads(result.stderr);expected=0 if hold else -sign*speed
+    # Two endpoint-cell bounds provide a finite synthetic secant-error budget.
+    # The existing curvature prior and quantized sampling add a small margin.
+    bound=2*max(halves)/(RATE*period)+.025 if quantized else .00001
+    assert abs(report['speed']-expected)<bound,(report,expected,bound)
+    assert report['handoff_speed']==report['speed']
+    assert len(result.stdout)%FRAME.size==0
+    error=0;count=0
+    for position,velocity,gain,raw_l,raw_r,left,right,reserved in FRAME.iter_unpack(result.stdout):
+        assert left==right and math.isfinite(position) and math.isfinite(velocity)
+        if position:
+            reference=.4*math.sin(math.tau*1000*position/RATE)*gain
+            error+=(left/32768-reference)**2;count+=1
+    rms=math.sqrt(error/count);assert rms<.00006,(report,rms)
+    report.update(sign=sign,speed_truth=speed,period=period,reverse_reports=reverse_reports,quantized=quantized,final_on_up=final_on_up,orientation=orientation,size=size,hold=hold,pcm_rms=rms,error_bound=bound)
+    return report
+
+if __name__=='__main__':
+    total=0;worst=0
+    for quantized in (False,True):
+        for final_on_up in (False,True):
+            for sign in (-1,1):
+                for index,speed in enumerate((.5,1,2)):
+                    for n,period in enumerate((.008,.01,.016)):
+                        report=gesture(sys.argv[1],sign,speed,period,1+index,quantized,final_on_up,('VERTICAL','HORIZONTAL','LEFT','TOP')[(index+n)%4],7 if n%2 else 12)
+                        worst=max(worst,report['pcm_rms']);total+=1;print(json.dumps(report),flush=True)
+    for sign in (-1,1):
+        for quantized in (False,True):
+            report=gesture(sys.argv[1],sign=sign,quantized=quantized,hold=.04)
+            total+=1;worst=max(worst,report['pcm_rms']);print(json.dumps(report),flush=True)
+    print(f'PASS: {total} full-controller releases, exact native momentum handoff, worst PCM RMS {worst:.9f}',flush=True)

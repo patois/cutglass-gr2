@@ -206,6 +206,7 @@ class Controls:
         sx,sy=precise if valid else (x,y)
         if valid:self.precise_touch=True
         noise=self.geometry.touch_noise(sx,sy,self.view,quantum) if valid else (0,0)
+        half_width=noise[1]*math.tau/(48000*1.8)
         if noise[0]>0:self.touch_quantum=tuple(quantum)
         angle,radius,deadzone,limit=self.geometry.contact(sx,sy,self.view)
         if phase in ('up','cancel'):
@@ -219,7 +220,7 @@ class Controls:
                 if phase=='up' and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
-                        delta=old[1].move(angle,timestamp,self.geometry.scratch_delta(old[1].angle,angle,self.view))
+                        delta=old[1].move(angle,timestamp,self.geometry.scratch_delta(old[1].angle,angle,self.view),half_width)
                         self.drag(old[1],delta,noise)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
                     if phase=='up':
@@ -229,7 +230,7 @@ class Controls:
                     else:self.audio.set(10,0)
                 elif owner==ident:
                     successor=next(k for k,v in self.contacts.items() if v[0]=='disk')
-                    self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp));self.audio.set(22,1)
+                    self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp,self.contacts[successor][1].halves[-1]));self.audio.set(22,1)
             elif old and old[0]=='button' and phase=='up':
                 if 746<=x<1010 and int((y-SIDE_TOP)//SIDE_STEP)==old[2] and (y-SIDE_TOP)%SIDE_STEP<SIDE_HEIGHT:self.activate(old[1])
             elif old and old[0]=='ui' and phase=='up' and inside(old[2],x,y):
@@ -278,8 +279,8 @@ class Controls:
             if self.calibrating or self.view==2:return
             if 112+(38 if self.view else 0)<=y<449 and 0<=x<1024 and radius<limit:
                 if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
-                motion=Motion(angle,timestamp)
-                if radius<=deadzone:motion.suspend(angle,timestamp)
+                motion=Motion(angle,timestamp,half_width)
+                if radius<=deadzone:motion.suspend(angle,timestamp,half_width)
                 self.contacts[ident]=('disk',motion);return
             return
         if phase=='move' and ident in self.contacts:
@@ -296,8 +297,8 @@ class Controls:
                     self.set('scope_gain',c[4]*2**max(-6,min(6,(c[2]-y)/60)))
             elif c[0]=='disk':
                 if radius<=deadzone:
-                    c[1].suspend(angle,timestamp);return
-                delta=c[1].move(angle,timestamp,self.geometry.scratch_delta(c[1].angle,angle,self.view))
+                    c[1].suspend(angle,timestamp,half_width);return
+                delta=c[1].move(angle,timestamp,self.geometry.scratch_delta(c[1].angle,angle,self.view),half_width)
                 # Oldest surviving platter contact drives; other contacts keep
                 # independent anchors and keep the record held on handoff.
                 owner=next(k for k,v in self.contacts.items() if v[0]=='disk')
