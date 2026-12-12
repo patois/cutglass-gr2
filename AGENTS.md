@@ -27,3 +27,9 @@ The shared native session and borrowed Python audio interfaces use the selected-
 Visual scope is selectable: INDIVIDUAL preserves separate deck cameras and display options; BOTH DECKS copies the selected view and links edits. Keep sound, sources, record size and scratch mapping independent. Physical panel calibration and mixer state remain shared. Spatial Overview shows the neighboring deck faded when it enters the camera. Touch routing uses the exact projected record geometry and independent contact ownership; scratching an inactive record does not change encoder focus. WIN or its separate badge selects it. Camera/focus changes reanchor captured scene contacts without generating source travel. Never turn a ghost-record contact into a Settings/browser gesture just because that deck retains a hidden modal page.
 
 SOURCE TO LIVE is per deck and defaults OFF. On a changed capture route, ON requests a native jump only after fresh-source reconstruction support exists and the record is released. FILE retains its position while its LIVE bookmark updates. Invalid routes leave pending state unchanged; a new valid route owns/cancels the previous request, and disabling the preference cancels a delayed jump. Bottom readouts always identify the selected deck’s active source when their bars are visible.
+
+## Reverse-engineering tools
+
+Whenever reverse engineering is required, use IDA MCP directly. Never invoke
+the REA skill or use REA as an intermediary for IDA. Use IDA MCP for binary
+inspection, disassembly, decompilation, cross-references and driver analysis.
