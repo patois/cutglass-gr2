@@ -36,6 +36,8 @@ Free camera pan/zoom is implemented in both views using RIGHT3/RIGHT4/RIGHT6, wi
 
 Latest UI direction: the virtual fader and monitors are read-only overlays; their contacts pass to the vinyl beneath them. Monitor opacity belongs in Settings and on a right encoder. Settings occupies the complete screen with readable grouped cards; the owner rejected the virtual-encoder prototype. Right-encoder adjustments should show semi-transparent, touch-through popups with the actual parameter label and current value. Input gain remains on RIGHT1 after the owner withdrew the proposed Settings-only restriction. Performance top and bottom bars do not belong on Settings. Keep Master/Phones shared. The owner asked whether performance LVL is necessary; retain per-deck premix trim for headroom, and keep TOP5 trim; RIGHT6 now provides zoom.
 
-# Vinyl label tone
+# Five selectable vinyl labels
 
-Owner request, 2026-12-12: make the record label more sepia-toned, with warmer paper and ink while retaining readable artwork. Preserve the label's physical record alignment and rotation. Review the perceived rotation speed against the actual selected RPM, pitch and source travel before altering animation timing; the visual record and audio must stay linked.
+Owner revision, 2026-12-12: provide five distinct record-label designs selectable in Settings, including a warm sepia paper/ink design. Save the selected label across launches and show it consistently in both vinyl views. Keep lettering readable and preserve the label's physical alignment, record-size relationship and rotation timing. The previous request for a sepia-only label is superseded by this five-label selection.
+
+Review any perceived rotation-speed issue against selected RPM, pitch and source travel before altering animation timing; the visual record and audio must stay linked. The measured normal-speed telemetry check is recorded in VALIDATION.md.
