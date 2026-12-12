@@ -103,6 +103,7 @@ static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capa
  result[0]=(float)left;result[1]=(float)right;
 }
 static inline int filter_support(double velocity){
+ if(fabs(velocity)<=1)return filter_banks[1].taps/2+1;
  double band=log(fmax(1,fabs(velocity)))/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
  int upper=(int)floor(band)+1;if(upper>=FILTER_BANDS)upper=FILTER_BANDS-1;
  return filter_banks[upper].taps/2+1;
@@ -113,6 +114,14 @@ static void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t
  /* Reject out-of-range/invalid jumps without emitting aliased audio. The
   * transport still integrates the exact displacement, independent of filtering. */
  if(!isfinite(speed) || speed>FILTER_MAX_SPEED){result[0]=result[1]=0;return;}
+ /* At unity and below the speed blend is exactly zero. The first bank is
+  * the complete reconstruction; evaluating its zero-weight neighbor adds
+  * work without changing the signal. Retain the conservative support used
+  * by capture-frontier and cache-availability checks. */
+ if(speed<=1){
+  filter_bank_stereo(&filter_banks[0],ring,capacity,first,last,position,result);
+  return;
+ }
  double band=log(fmax(1,speed))/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
  int low=(int)floor(band);if(low>=FILTER_BANDS-1)low=FILTER_BANDS-2;
  double blend=band-low;

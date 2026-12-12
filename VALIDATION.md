@@ -662,3 +662,69 @@ on both that host and the physical processor; host timing is not instrument
 performance evidence. This change adds a diagnostic source and documentation,
 without altering application rendering, sound, physical mappings or the
 installer. No full release rebuild or new runtime installation is claimed.
+
+## Unity/below reconstruction headroom (2026-12-12)
+
+Source inspection found that the speed-bank blend is exactly zero for absolute
+speeds at or below 1. The renderer nevertheless evaluated both neighboring
+banks. It now evaluates the first bank alone in that range and uses the same
+conservative second-bank support for capture-frontier/cache checks. The kernel,
+phase grid, coefficients, amplitude, source travel, signed mechanics, latency,
+maximum supported speed and above-unity path remain unchanged.
+
+An instrument compute profile of the prior source counted 114,688 interior
+bank evaluations and zero clamped-edge evaluations in its finite paired-rate
+fixture. Thus those measured costs were not caused by an unexpected history
+boundary. This instrumented run changes timing overhead and is used only for
+path counts. Direct IDA MCP inspection of the source-built timing executable
+confirmed the expected SIMD convolution loop. A coefficient-interpolation
+prototype failed the existing 1e-7 equivalence check and was rejected; the
+installed change retains the original phase-sum arithmetic.
+
+Two alternating baseline/candidate compute comparisons ran on the physical
+processor with normal scheduling on CPU 0 while the app remained running.
+Each microprobe reconstructed 4,096 positions from a synthetic stereo history.
+At +1x the baseline used 2,071.5/1,930.1 thread-CPU ns per sample; the candidate
+used 929.1/963.4 ns. The printed output checksums matched for the finite
++1/+3.83/+63.83 fixtures. Above-unity costs varied without a systematic
+improvement; those paths were not optimized by this change.
+
+The production shared-session benchmark then ran all seven paired-rate cases
+in each pickup mode on the physical processor, with the same normal scheduling
+and CPU-0 placement as the earlier sweep. Selected elapsed means follow; these
+are finite observations with concurrent application activity, not a fully
+controlled regression score or an audio-delivery guarantee.
+
+| Rates | DIGITAL mean (ms/block) | PHONO mean (ms/block) | Midpoint mean (ms/block) |
+| --- | --- | --- | --- |
+| +1 / +1 | 1.0186 | 1.2229 | 1.4391 |
+| +1 / +3.83 | 2.3825 | 2.6496 | 3.6762 |
+
+All 160 measured +1/+1 blocks stayed below 2.667 ms in each mode; sampled
+maxima were 1.3669/1.4642/1.7597 ms. The +1/+3.83 cases still exceeded budget
+in 10/70/160 blocks respectively. Faster paired cases remain over budget.
+This increases low-speed headroom without closing the shared-renderer deadline
+or clean-scratch acceptance gates.
+
+The pinned native Debian 12 ARM64 source build passes all 193 Python checks,
+the required native DSP/graphics/mechanics/session suites, 40 held-controller
+and 76 release scenarios, and the actual decoder/file/replacement/two-deck
+integration checks. The existing spectral suite also passes on the physical
+processor: 732 signed passband cases, 312 alias cases and contiguous/wrapped/
+clamped convolution equivalence, with unchanged acceptance bounds (worst gain
+0.1325 dB, passband residual -89.11 dBr and alias result -89.71 dB). Those are
+synthetic compute measurements, not new reference-turntable listening results.
+
+The verified source-built bundle was installed on the physical instrument and
+reopened through the launcher. File sizes/timestamps under data and userdata,
+and the saved-preferences SHA-256, were unchanged across installation before
+reopening. Both restored playlists reached READY with Play off, zero contacts
+and zero reported stream underruns; subsequent status still showed those states
+and advancing analog capture. The installed native library SHA-256 matches the
+tested build: e57cc913fe0dbd9a4658ebc842c794cccd583ce0796bd4d142032e3b76e4d423.
+The build provenance source lock matches the current source lock. Reopening
+recreates temporary RAM histories and resets FILE starts under the existing
+stopped-restore policy; this does not restore prior playback positions. No
+panel mapping, shared-volume, USB driver or system audio setting was changed.
+Physical touch feel, external audio, higher-speed deadline correction, moving-rim
+display performance and the remaining endurance/capacity gates remain open.

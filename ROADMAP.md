@@ -18,7 +18,7 @@ Item numbers are stable references; table position gives execution order.
 
 | Item | Priority | Work | Current status and next completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Output deadlines and unintended crackles | Timing diagnostics, FIFO scheduling and native file validation are implemented. Reproduce remaining underruns under dual-deck rendering, source changes and cache loading; verify clean delivered and external audio. Resolve or explicitly bound the over-budget extreme DIGITAL/PHONO transition without weakening reconstruction silently. |
+| 1 | P0 | Output deadlines and unintended crackles | Timing diagnostics, FIFO scheduling, native file validation and removal of zero-weight reconstruction work at unity/below are implemented. Reproduce remaining underruns under dual-deck rendering, source changes and cache loading; verify clean delivered and external audio. Resolve or explicitly bound over-budget paired rates and DIGITAL/PHONO transitions without weakening reconstruction silently. |
 | 2 | P0 | USB endurance, interruption and source independence | The retained original driver passed a finite comparison; application mitigations alone previously failed. Extend physical endurance across mixed and shared analog/USB inputs, independent FILE playlists and both safe cross-deck directions. Check received frames, hardware progress, fresh known-source samples, isolation and underruns; exercise host interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Full cyclic history and memory pressure | Total-RAM budgets and finite wrap fixtures are implemented. Run through actual history capacity/wrap and simultaneous decoder/cache replacement pressure; verify retained audio and bounded allocations. The 2-GiB tier remains unverified and needs its own evidence, not an extrapolation from the 8-GiB instrument. |
 | 4 | P1 | Worst-case display and startup responsiveness | Steady samples approach 60 fps, but zoomed-out and combined workloads remain slower. Profile current single/combined views, held rim/record gestures, transitions, artwork and two file workers with audio counters alongside frame times. Optimize measured hotspots; the old opacity-composite idea is only a hypothesis. |
@@ -67,6 +67,15 @@ travel. Investigate the moving-rim display cost under item 4 with audio counters
 alongside it. See the latest VALIDATION.md section and BUILDING.md for scope,
 measurements and reproduction. Items 2–3 still need their separate endurance,
 interruption and full-capacity evidence.
+
+A follow-up removes the zero-weight neighboring filter bank at unity speed and
+below, preserving the original reconstruction kernel and conservative history
+support. The complete native source build and physical compute checks pass;
+the source-built update is installed with saved data preserved and both FILE
+playlists reopened stopped. Physical shared-renderer unity means improved to
+approximately 1.02/1.22/1.44 ms for DIGITAL/PHONO/midpoint, respectively. Faster
+paired rates still exceed deadlines, so this is additional headroom rather than
+completion of item 1. The moving-rim display problem remains open as well.
 
 ## Detailed status and request history
 
