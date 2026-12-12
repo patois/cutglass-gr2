@@ -9,6 +9,7 @@
 typedef struct {
  double platter_omega,record_omega,integral,drive_torque,slip_torque;
  double record_mass,record_radius,friction;
+ double nudge_pressure,nudge_load;int nudge_held;
  int was_playing,braking;
 } Mechanics;
 static void mechanics_init(Mechanics *m){
@@ -31,7 +32,17 @@ static void mechanics_step(Mechanics *m,int playing,double set_speed,int hand,do
   torque=-mechanics_bound(wp*ip/.02,-limit,limit);
   if(fabs(wp)<.003){wp=0;m->braking=0;torque=0;}
  }
- double bearing=.0003*tanh(wp/.01)+.00005*wp;
+ /* Custom rim-pressure macro: audio-clock attack/release, dissipative load.
+  * Its force envelope is an application policy, not manufacturer calibration. */
+ m->nudge_load=0;
+ if(m->nudge_held || m->nudge_pressure>0){
+  double target=m->nudge_held?1:0;
+  m->nudge_pressure+=(target-m->nudge_pressure)*(-expm1(-dt/(m->nudge_held?.4:.06)));
+  if(!m->nudge_held && m->nudge_pressure<1e-8)m->nudge_pressure=0;
+  double reference=MK2_OMEGA*fmax(.1,fabs(set_speed));
+  m->nudge_load=m->nudge_pressure*1.5*peak*tanh(wp/(reference*.8));
+ }
+ double bearing=.0003*tanh(wp/.01)+.00005*wp+m->nudge_load;
  double friction_limit=m->friction*m->record_mass*9.80665*(2.0/3)*m->record_radius;
  double slip=wp-wr;
  double transfer=friction_limit*tanh(slip/.02);

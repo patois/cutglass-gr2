@@ -81,3 +81,5 @@ Owner revision, 2026-12-12: provide five distinct record-label designs selectabl
 Implemented and installed with per-deck persistence and visual-scope linking. A follow-up correction aligns label/record rendering to the spindle, removes the fixed pale backing and centers visible lettering. Software and physical display/Settings validation are recorded in VALIDATION.md; these appearance changes make no new scratch-fidelity claim.
 
 Review any perceived rotation-speed issue against selected RPM, pitch and source travel before altering animation timing; the visual record and audio must stay linked. The measured normal-speed telemetry check is recorded in VALIDATION.md.
+
+Progress: progressive corner braking is implemented as an audio-clock external platter load with independent contact ownership and cancellation. The native suites and a finite physical application-event/display run pass; manual feel and listening tuning remain open. The next extension adds both a direct metal-rim gesture and forward/reverse hold pads, as requested by the owner. These apply hand influence to the platter while retaining the forward motor servo and separate record/slip mechanics.

@@ -38,3 +38,17 @@ def badge_rect(g,controls=None):
 
 def ui_reserved(c,x,y):
     return y<OVERVIEW_TOP or inside(physical_control_rect(CAMERA_RESET_BUTTON,c.monitor_layout),x,y)
+
+# Custom rim-braking pads occupy chassis corners, outside the rotating record.
+CORNERS=((-190.,-170.,40.,40.),(223.,-170.,40.,40.),(-190.,150.,40.,40.),(223.,150.,40.,40.))
+
+def corner_rects(g,c):
+    if not visible(g):return ()
+    limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
+    result=[]
+    for pad,(x,y,w,h) in enumerate(CORNERS):
+        left,top=g.overview_project(x,y);right,bottom=g.overview_project(x+w,y+h)
+        left,top=max(0,left),max(OVERVIEW_TOP,top)
+        right,bottom=min(1024,right),min(limit,bottom)
+        if right-left>=24 and bottom-top>=24:result.append((pad,(left,top,right-left,bottom-top)))
+    return tuple(result)

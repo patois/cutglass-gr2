@@ -107,3 +107,5 @@ The source-clock trajectory queue, sensor-aware STABILIZED tracking and DIRECT a
 ## Build and installation
 
 Use the source-first native Debian 12 ARM64 workflow in [BUILDING.md](BUILDING.md). It documents pinned inputs/checksums, builder-only dependency installation, optional Docker, selecting another revision/archive, validation, packaging, verified installation preserving user data, and source-only export. Users build runtime artifacts themselves; generated binaries, caches, downloaded upstream sources and personal recordings are excluded from source commits/exports. Existing application ID and data paths remain unchanged.
+
+The chassis corners have **SLOW** touch pads (shown as `−` when small). Hold to build platter braking, then release for motor recovery. A second finger can scratch independently; multiple pads on one deck do not multiply force. Sliding off cancels the pad until the finger is lifted. Pads disappear when too small to touch; pan/zoom to bring a corner into view. This is a custom performance macro; Operator keeps its existing track/value role.

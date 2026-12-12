@@ -177,7 +177,7 @@ def file_state(info):
 
 def deck_state(c,s):
     return dict(deck=c.deck_index+1,source=c.source,label=c.label,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
-        position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,
+        position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
         contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,

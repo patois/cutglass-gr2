@@ -2,7 +2,7 @@
 """Selected-deck event routing with contact and press-time deck ownership."""
 from collections import deque
 import time
-from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved
+from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,corner_rects
 from geometry import inside
 
 class SessionControls:
@@ -14,7 +14,7 @@ class SessionControls:
     def __init__(self,controllers,selected=0):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
-        self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
+        self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
         self.sync_shared(selected)
     @property
@@ -49,12 +49,30 @@ class SessionControls:
         old=self.current
         # Keep held vinyl contacts owned by their original deck. An invisible
         # button/setting capture must not commit after changing decks.
-        old.contacts={ident:contact if contact[0]=='disk' else ('blocked',) for ident,contact in old.contacts.items()}
+        old.contacts={ident:contact if contact[0] in ('disk','nudge') else ('blocked',) for ident,contact in old.contacts.items()}
         self.selected=index
         for controller in self.controllers:controller.acceleration.history.clear()
         self.current.notice='DECK '+str(index+1);self.current.preferences_dirty=True
         self.refresh_scene_contacts()
+    def update_nudge(self,owner):
+        c=self.controllers[owner]
+        c.audio.set(28,int(any(contact[0]=='nudge' for contact in c.contacts.values())))
+    def release_nudge(self,ident):
+        owner,_,_=self.nudge_contacts.pop(ident)
+        self.controllers[owner].contacts.pop(ident,None);self.update_nudge(owner)
+    def refresh_nudges(self):
+        if not self.nudge_contacts:return
+        c=self.current;scene=geometries(self.controllers,self.selected)
+        changed=set()
+        for ident,(owner,pad,point) in self.nudge_contacts.items():
+            target=self.controllers[owner]
+            if target.contacts.get(ident,('blocked',))[0]!='nudge':continue
+            rect=dict(corner_rects(scene[owner],c)).get(pad)
+            if c.view!=0 or c.help or c.calibrating or not rect or not inside(rect,*point):
+                target.contacts[ident]=('blocked',);changed.add(owner)
+        for owner in changed:self.update_nudge(owner)
     def refresh_scene_contacts(self):
+        self.refresh_nudges()
         if self.current.view!=0 or self.current.help or self.current.calibrating:return
         scene=geometries(self.controllers,self.selected);changed=set()
         for ident,prior in tuple(self.scene_contacts.items()):
@@ -67,7 +85,7 @@ class SessionControls:
         for owner in changed:self.controllers[owner].audio.set(22,1)
     def reset_input(self):
         for c in self.controllers:c.reset_input()
-        self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
+        self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
         kind=msg.get('type')
         if kind in ('panel','touch_contact'):
@@ -75,6 +93,12 @@ class SessionControls:
         index=self.selected
         if kind=='touch_contact':
             phase,ident,x,y=msg['event']
+            if ident in self.nudge_contacts:
+                if phase in ('up','cancel','down'):self.release_nudge(ident)
+                elif phase=='move':
+                    owner,pad,_=self.nudge_contacts[ident]
+                    self.nudge_contacts[ident]=(owner,pad,(x,y));self.refresh_nudges()
+                if phase!='down':return
             if ident in self.badge_contacts:
                 owner,rect=self.badge_contacts[ident]
                 if phase in ('up','cancel','down'):
@@ -98,6 +122,12 @@ class SessionControls:
                         if badge and inside(badge,x,y):
                             self.badge_contacts[ident]=(target,badge);self.controllers[target].contacts[ident]=('scene_badge',)
                             return
+                    for target in (index,1-index):
+                        for pad,rect in corner_rects(scene[target],c):
+                            if inside(rect,x,y):
+                                self.nudge_contacts[ident]=(target,pad,(x,y))
+                                self.controllers[target].contacts[ident]=('nudge',pad)
+                                self.update_nudge(target);return
                     for target in (index,1-index):
                         if record_hit(scene[target],x,y):index=target;self.scene_contacts[ident]=scene[target];break
                 self.contact_owners[ident]=index

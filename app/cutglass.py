@@ -10,7 +10,7 @@ from controls import TOP,crossfade_gains
 from palette import PALETTES
 from settings_ui import draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
-from deck_scene import geometries,visible,badge_rect
+from deck_scene import geometries,visible,badge_rect,corner_rects
 from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect
 
 VINYL=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
@@ -45,6 +45,15 @@ def draw(d,c,s,angle):
             status=states[index]
             with d.opacity(1 if index==selected else .38):
                 d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label)
+            with d.opacity(1 if index==selected else .38):
+                pressure=getattr(status,'nudge_pressure',0)
+                for pad,(x,y,w,h) in corner_rects(scene[index],c):
+                    held=any(contact[0]=='nudge' and contact[1]==pad for contact in controllers[index].contacts.values())
+                    d.alpha_rect(x,y,w,h,TEAL if held else INK,155 if held else 140)
+                    d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],TEAL if held else DIM)
+                    word='SLOW' if w>=32 else '-';scale=2 if w>=64 and h>=42 else 1
+                    d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,WHITE if held else DIM,scale)
+                    if pressure>0:d.rect(x+2,y+h-5,max(0,w-4)*pressure,3,TEAL)
             badge=badge_rect(scene[index],c)
             if badge:
                 x,y,w,h=badge;d.alpha_rect(x,y,w,h,INK,220 if index==selected else 150)

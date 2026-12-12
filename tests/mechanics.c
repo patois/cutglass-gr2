@@ -38,5 +38,29 @@ int main(void){
   assert(.5*ip*m.platter_omega*m.platter_omega+.5*ir*m.record_omega*m.record_omega<=energy+1e-10);
   assert(fabs((ip*m.platter_omega+ir*m.record_omega)-(momentum-bearing/RATE))<1e-10);
  }
- puts("PASS: torque bound, buildup, hand slip, signed release, braking and unpowered back-drive");
+ // The custom corner macro is a dissipative platter load, not a head seek.
+ mechanics_init(&m);run(&m,3,1,0,0);m.nudge_held=1;
+ run(&m,.25,1,0,0);double short_hold=m.record_omega/MK2_OMEGA;
+ assert(short_hold>.95 && short_hold<.995 && m.nudge_pressure>0);
+ run(&m,1.25,1,0,0);double longer_hold=m.record_omega/MK2_OMEGA;
+ assert(longer_hold<short_hold-.1 && longer_hold>.7);
+ run(&m,8,1,0,0);assert(m.record_omega/MK2_OMEGA>.60 && m.record_omega/MK2_OMEGA<.68);
+ double prior=m.record_omega;m.nudge_held=0;
+ mechanics_step(&m,1,1,0,prior/MK2_OMEGA,.7,.3,1.0/RATE);
+ assert(fabs(m.record_omega-prior)<.001);run(&m,3,1,0,0);
+ assert(fabs(m.record_omega/MK2_OMEGA-1)<.001 && m.nudge_pressure==0);
+ // Reversed/coasting platter motion loses energy to pressure in either direction.
+ for(int sign=-1;sign<=1;sign+=2){
+  mechanics_init(&m);m.nudge_held=1;m.nudge_pressure=1;
+  m.platter_omega=m.record_omega=sign*MK2_OMEGA;
+  for(int n=0;n<20000;n++){
+   double ip=MK2_PLATTER_INERTIA,ir=record_inertia(&m);
+   double energy=.5*ip*m.platter_omega*m.platter_omega+.5*ir*m.record_omega*m.record_omega;
+   mechanics_step(&m,0,1,0,m.record_omega/MK2_OMEGA,.7,.3,1.0/RATE);
+   assert(m.nudge_load*m.platter_omega>=-1e-10);
+   assert(.5*ip*m.platter_omega*m.platter_omega+.5*ir*m.record_omega*m.record_omega<=energy+1e-10);
+   assert(sign*m.platter_omega>=-1e-8 && sign*m.record_omega>=-1e-8);
+  }
+ }
+ puts("PASS: torque bound, buildup, hand slip, signed release, braking, unpowered back-drive and progressive dissipative corner load");
 }

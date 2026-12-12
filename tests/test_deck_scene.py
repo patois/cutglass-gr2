@@ -5,7 +5,7 @@ import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from geometry import Geometry
-from deck_scene import projection,geometries,DECK_SPACING,badge_rect,record_hit,visible
+from deck_scene import projection,geometries,DECK_SPACING,badge_rect,record_hit,visible,corner_rects
 from controls import Controls
 from session_controls import SessionControls
 from test_controls import Audio
@@ -57,6 +57,70 @@ class Tests(unittest.TestCase):
         self.assertFalse(any(key==10 for key,value in self.a[1].calls))
         self.touch('cancel',9,point,10.01);self.assertEqual(self.r.selected,0)
         self.touch('down',9,point,10.02);self.touch('up',9,point,10.03);self.assertEqual(self.r.selected,1)
+    def setup_pads(self):
+        self.setup_scene();self.c[0].geometry.overview_zoom=.1
+        return geometries(self.c,0)
+    def pad(self,scene,deck,pad=0):
+        x,y,w,h=dict(corner_rects(scene[deck],self.c[0]))[pad]
+        return x+w/2,y+h/2
+    def test_corners_are_outside_record_and_follow_the_projected_chassis(self):
+        scene=self.setup_pads()
+        for deck in (0,1):
+            self.assertEqual(len(corner_rects(scene[deck],self.c[0])),4)
+            for pad,rect in corner_rects(scene[deck],self.c[0]):
+                x,y,w,h=rect;point=x+w/2,y+h/2
+                self.assertFalse(record_hit(scene[deck],*point))
+                self.assertGreaterEqual(w,24);self.assertGreaterEqual(h,24)
+                self.touch('down',30+pad,point,10)
+                self.assertEqual(self.r.nudge_contacts[30+pad][0],deck)
+                self.assertIn((28,1),self.a[deck].calls)
+                self.assertFalse(any(key==10 for key,value in self.a[deck].calls))
+                self.touch('up',30+pad,point,10.02)
+                self.assertEqual(self.a[deck].calls[-1],(28,0))
+    def test_five_mixed_contacts_keep_brakes_and_records_independent(self):
+        scene=self.setup_pads()
+        points=[self.pad(scene,0,0),self.pad(scene,0,2),self.pad(scene,1,0),
+                scene[0].overview_project(100,0),scene[1].overview_project(100,0)]
+        for ident,point in enumerate(points):self.touch('down',ident,point,10)
+        self.assertEqual(len(self.r.contacts),5)
+        self.touch('up',0,points[0],10.01);self.assertEqual(self.a[0].calls[-1],(28,1))
+        self.touch('up',3,points[3],10.02);self.assertEqual(self.a[0].calls[-1],(13,0))
+        self.assertIn(4,self.c[1].contacts)
+        self.touch('cancel',1,points[1],10.03);self.assertEqual(self.a[0].calls[-1],(28,0))
+        self.assertIn(2,self.c[1].contacts)
+        self.r.reset_input();self.assertFalse(self.r.contacts);self.assertFalse(self.r.nudge_contacts)
+        self.assertIn((28,0),self.a[1].calls);self.assertIn((10,0),self.a[1].calls)
+    def test_slide_out_cancels_without_restarting_or_becoming_a_scratch(self):
+        scene=self.setup_pads();point=self.pad(scene,0)
+        self.touch('down',11,point,10)
+        self.touch('move',11,scene[0].overview_project(100,0),10.01)
+        self.assertEqual(self.a[0].calls[-1],(28,0))
+        self.touch('move',11,point,10.02)
+        self.assertEqual(self.c[0].contacts[11],('blocked',))
+        self.assertFalse(any(key==10 for key,value in self.a[0].calls))
+        self.touch('cancel',11,point,10.03);self.assertFalse(self.r.contacts)
+    def test_camera_and_modal_changes_cancel_braking_and_reused_id_releases_owner(self):
+        scene=self.setup_pads();point=self.pad(scene,0)
+        self.touch('down',11,point,10)
+        replacement=self.pad(scene,1)
+        self.touch('down',11,replacement,10.01)
+        self.assertEqual(self.a[0].calls[-1],(28,0));self.assertEqual(self.r.nudge_contacts[11][0],1)
+        self.c[0].geometry.pan_y+=200;self.r.refresh_scene_contacts()
+        self.assertEqual(self.a[1].calls[-1],(28,0))
+        self.touch('cancel',11,replacement,10.02)
+        scene=self.setup_pads();point=self.pad(scene,1)
+        self.touch('down',11,point,10)
+        self.r.message(dict(type='panel',event=['button','MAC',True],timestamp=10.01))
+        self.assertEqual(self.a[1].calls[-1],(28,0))
+        self.assertEqual(self.c[1].contacts[11],('blocked',))
+        self.touch('up',11,point,10.02);self.assertFalse(self.r.contacts)
+    def test_selection_does_not_transfer_a_corner_to_the_other_deck(self):
+        scene=self.setup_pads();point=self.pad(scene,0)
+        self.touch('down',11,point,10);self.r.select(1)
+        self.assertEqual(self.r.nudge_contacts[11][0],0)
+        self.assertFalse(any(key==28 and value for key,value in self.a[1].calls))
+        self.touch('up',11,point,10.02)
+        self.assertEqual(self.a[0].calls[-1],(28,0));self.assertFalse(self.r.contacts)
     def test_bottom_source_identifies_file_and_each_capture_route(self):
         from cutglass import active_source
         self.setup_scene()

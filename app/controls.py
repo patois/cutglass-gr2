@@ -111,6 +111,7 @@ class Controls:
     def change_view(self,index=None):
         self.help=False
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0)
         self.contacts={k:('blocked',) for k in self.contacts}
         self.view=index if index in (2,3) else 0
         if self.view in (0,1):
@@ -119,6 +120,7 @@ class Controls:
         self.action('geometry')
     def cancel_record_contacts(self):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0)
         self.contacts={k:('blocked',) for k in self.contacts}
     def open_browser(self):
         if not self.browser:return
@@ -169,6 +171,7 @@ class Controls:
             if key in ('focus','orientation'):self.geometry.zoom=1.;self.geometry.overview_zoom=self.geometry.overview_fit;self.geometry.pan_x=self.geometry.pan_y=0.
             self.reanchor_camera_contacts();self.action('geometry');return
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0)
         self.contacts={k:('blocked',) for k in self.contacts}
         setattr(self.geometry,key,value);self.geometry.__post_init__()
         if key=='size':
@@ -198,11 +201,13 @@ class Controls:
         self.action('geometry')
     def set_monitor_layout(self,layout):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0)
         self.monitor_layout=layout
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
     def set_status_bar(self,key,visible):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0)
         setattr(self,key,visible)
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
@@ -268,7 +273,7 @@ class Controls:
         elif name=='HELP':self.help=not self.help
         elif name=='SAVE':self.action('save')
     def reset_input(self):
-        self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(10,0)
+        self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
