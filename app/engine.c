@@ -570,9 +570,13 @@ void deck_file_status(Engine *e,FileStatus *status){
  *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->file_mode,(e->vinyl_pending || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity};
  pthread_mutex_unlock(&e->lock);
 }
+int deck_file_samples_finite(const float *raw,int samples){
+ if(samples<0 || samples>RATE*20 || (!raw && samples))return 0;
+ for(int i=0;i<samples;i++)if(!isfinite(raw[i]))return 0;
+ return 1;
+}
 int deck_file_encode(const float *raw,int frames,float *groove){
- if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10)return 0;
- for(int i=0;i<frames*2;i++)if(!isfinite(raw[i]))return 0;
+ if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || !deck_file_samples_finite(raw,frames*2))return 0;
  PhonoFilter encoder={0};PhonoAdvance phase={0};
  for(int i=0;i<frames;i++){
   float velocity[2],encoded[2];for(int ch=0;ch<2;ch++)velocity[ch]=(float)phono_step(&encoder,ch,raw[i*2+ch],1);

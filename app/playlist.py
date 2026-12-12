@@ -37,10 +37,11 @@ class Track:
     def name(self):return self.path.name
 
 class Decoder:
-    def __init__(self,directory=None):
+    def __init__(self,directory=None,*,sample_validator=None):
         root=Path(directory) if directory is not None else Path(__file__).with_name('decoder')
         self.ffmpeg=root/'ffmpeg';self.ffprobe=root/'ffprobe'
         self.cancelled=threading.Event();self.lock=threading.Lock();self.processes=set()
+        self.sample_validator=sample_validator
     def cancel(self):
         self.cancelled.set()
         with self.lock:
@@ -131,7 +132,8 @@ class Decoder:
             if p.wait() or len(raw)!=expected:raise DecodeError('Decoded audio length differs from the playlist')
             result=array('f');result.frombytes(raw)
             if sys.byteorder!='little':result.byteswap()
-            if any(not math.isfinite(value) for value in result):raise DecodeError('Audio contains non-finite samples')
+            valid=self.sample_validator(result) if self.sample_validator is not None else all(math.isfinite(value) for value in result)
+            if not valid:raise DecodeError('Audio contains non-finite samples')
             return result
         finally:self._finish(p)
 

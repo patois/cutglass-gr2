@@ -43,6 +43,18 @@ def main(directory,lame):
                 worst=max(worst,compare(part,whole[start*2:(start+count)*2]))
             fixtures.append((track,whole))
         source=root/'tone-48000.wav'
+        # A performance caller may supply a native scan. Validation must still
+        # reject bad samples and finish the decoder process on this path.
+        scans=[]
+        validator=lambda samples:scans.append(len(samples)) or False
+        rejecting=Decoder(directory,sample_validator=validator)
+        try:
+            track=rejecting.probe(source)
+            try:rejecting.read(track,0,137)
+            except DecodeError as error:assert 'non-finite' in str(error)
+            else:raise AssertionError('Sample validator rejection was ignored')
+            assert scans==[274] and not rejecting.processes
+        finally:rejecting.cancel()
         for suffix,codec in (('.aiff','pcm_s16be'),('.flac','flac')):
             path=root/('converted'+suffix)
             run([str(decoder.ffmpeg),'-v','error','-i',str(source),'-c:a',codec,str(path)])

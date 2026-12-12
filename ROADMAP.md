@@ -32,6 +32,8 @@ Investigate output-thread deadline misses and startup contention on the physical
 
 Output timing now separates render wall/CPU time, render lock waits and successful-write gaps, with the most recent underrun context in status JSON. The shared session requests modest FIFO audio-worker priorities with priority-inheritance locks and reports actual scheduling/fallback errors. Deck monitors skip the unused live-waveform calculation. Continue physical workload and listening validation; these changes do not establish unconditional underrun-free operation or reference-turntable fidelity.
 
+Production file loading now validates decoded samples in native code while releasing Python execution. A physical startup observation reached roughly 57–60 fps during cache filling without the earlier 100+ ms regular-frame stalls; see VALIDATION.md for the finite measurements and remaining initial artwork-preparation cost. Preserve invalid-sample rejection and the standalone decoder fallback.
+
 # Per-deck playlist options and transition cues
 
 Owner requests, 2026-12-12: add an enable/disable toggle and configurable warning lead time for a playhead-following track countdown and flashing cue on the corresponding deck monitor lane. Track joins, holds, reverse scratching, seeks and the final record end must be handled correctly; each deck keeps its own state. Keep the indication compact and visual only.

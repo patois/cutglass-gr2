@@ -30,7 +30,7 @@ def main(library,decoder_dir):
     counts=[0]
     class CountingDecoder(Decoder):
         def read(self,*args):counts[0]+=1;return super().read(*args)
-    factory=lambda:CountingDecoder(decoder_dir);deck=FileDeck(source,factory)
+    factory=lambda:CountingDecoder(decoder_dir,sample_validator=source.samples_finite);deck=FileDeck(source,factory)
     try:
         with tempfile.TemporaryDirectory(prefix='cutglass-pipeline-') as td:
             paths=[]

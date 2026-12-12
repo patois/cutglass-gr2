@@ -22,7 +22,7 @@ class NativeFileSource:
             ('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
             ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
-            ('deck_file_mode',[p,i],i),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i))
+            ('deck_file_mode',[p,i],i),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_file_status_size()!=C.sizeof(FileStatus):raise RuntimeError('File source ABI mismatch')
@@ -38,6 +38,9 @@ class NativeFileSource:
     def mode(self,enabled):return bool(self.lib.deck_file_mode(self.handle,int(enabled)))
     def seek(self,frame):return bool(self.lib.deck_file_seek(self.handle,frame))
     def window(self,anchor):return self.lib.deck_file_window(self.handle,anchor)
+    def samples_finite(self,program):
+        samples=(C.c_float*len(program)).from_buffer(program)
+        return bool(self.lib.deck_file_samples_finite(samples,len(program)))
     def encode(self,program):
         n=len(program)//2;raw=(C.c_float*len(program)).from_buffer(program)
         out=(C.c_float*((n-CAPTURE_LAG)*2))()
@@ -56,8 +59,12 @@ def _background_priority():
     except (AttributeError,OSError):pass
 
 class FileDeck:
-    def __init__(self,source,decoder_factory=Decoder):
-        self.source=source;self.decoder_factory=decoder_factory;self.lock=threading.Lock();self.operation=threading.Lock()
+    def __init__(self,source,decoder_factory=None):
+        self.source=source
+        # CDLL releases Python execution during the full-buffer scan. Keeping
+        # that scan native avoids competing with UI/input on every sample.
+        self.decoder_factory=decoder_factory if decoder_factory is not None else lambda:Decoder(sample_validator=source.samples_finite)
+        self.lock=threading.Lock();self.operation=threading.Lock()
         self.stop=threading.Event();self.load_event=threading.Event();self.cache_event=threading.Event()
         self.sequence=0;self.request=None;self.playlist=None;self.selected=0;self.seek_request=None;self.desired=False
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None

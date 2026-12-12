@@ -23,6 +23,14 @@ static void publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const flo
  }
 }
 int main(void){
+ float finite[]={0,-0.0f,1,-1,1e30f,1e-30f};
+ assert(deck_file_samples_finite(NULL,0) && deck_file_samples_finite(finite,6));
+ assert(!deck_file_samples_finite(NULL,1) && !deck_file_samples_finite(finite,-1) && !deck_file_samples_finite(finite,RATE*20+1));
+ for(int i=0;i<6;i++){
+  float prior=finite[i];finite[i]=NAN;assert(!deck_file_samples_finite(finite,6));
+  finite[i]=INFINITY;assert(!deck_file_samples_finite(finite,6));
+  finite[i]=-INFINITY;assert(!deck_file_samples_finite(finite,6));finite[i]=prior;
+ }
  assert(filters_prepare());const int frames=120000;
  float *raw=calloc(frames*2,sizeof(float)),*encoded=calloc(frames*2,sizeof(float)),*piece=calloc(frames*2,sizeof(float));assert(raw && encoded && piece);
  for(int i=0;i<frames;i++)for(int ch=0;ch<2;ch++)raw[i*2+ch]=(float)(.2*sin(i*(i<20000?.13:.047)+ch*.9));
