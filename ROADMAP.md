@@ -1,5 +1,9 @@
 # Cutglass roadmap and priorities — 2026-12-12
 
+**Current owner direction:** remaining audio checks are postponed. Read
+[HANDOFF.md](HANDOFF.md) before continuing. The owner wants to choose another
+priority first; do not automatically resume the P0 audio agenda from this table.
+
 Priorities apply to the **remaining work**, including acceptance of implemented
 features. They are not completion claims. Work from the top of the table down;
 within a priority, the order reflects dependencies and performance risk.
