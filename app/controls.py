@@ -131,6 +131,12 @@ class Controls:
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
         if down:
             if name=='REC':self.activate('CUE');return
+            if name=='WIN':
+                if name not in self.pressed:
+                    self.pressed[name]=self.shift
+                    if self.calibrating:self.close_calibration()
+                    self.activate('VIEW')
+                return
             if name in self.pressed and self.pressed[name] is None:
                 self.pressed={key:value for key,value in self.pressed.items() if value is not None}
             self.pressed[name]=self.shift
@@ -142,7 +148,7 @@ class Controls:
         if self.calibrating and name in ('PRESET','SETTINGS','OP_PUSH'):
             self.close_calibration();return
         if name=='PLAY' and fine:self.activate('LIVE');return
-        if name=='WIN':self.activate('VIEW');return
+        if name=='WIN':return
         if name=='SETTINGS':
             if fine:self.activate('SAVE')
             else:self.change_view(0 if self.view==2 else 2)
@@ -275,7 +281,7 @@ class Controls:
                 regions.append((ORIENTATION_BUTTON,('orientation',ORIENTATIONS[(ORIENTATIONS.index(self.geometry.orientation)+1)%len(ORIENTATIONS)])))
                 regions.append((CALIBRATE_BUTTON,('calibrate',None)))
             for rect,action in regions:
-                if inside(rect,x,y):self.contacts[ident]=('ui',action,rect);return
+                if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
             if 112+(38 if self.view else 0)<=y<449 and 0<=x<1024 and radius<limit:
                 if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
@@ -285,7 +291,8 @@ class Controls:
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
-            if c[0]=='mix_fader':
+            if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
+            elif c[0]=='mix_fader':
                 x0,x1=self.geometry.fader_track;self.set('mix',(x-x0)/(x1-x0))
             elif c[0]=='scope':
                 self.contacts[ident]=(*c[:5],x,y)

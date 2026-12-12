@@ -170,6 +170,13 @@ def draw(d,c,s,angle):
         d.text(80,400,'VERTICAL: 20 MM',VINYL,1)
         d.text(96,358,'TOUCH WIDTH/HEIGHT / OP EDITS 0.1 MM',DIM,1)
         d.text(96,380,'OP PUSH OR PRESET: DONE',DIM,1)
+    # A held touch gets immediate feedback; actions still commit on release
+    # inside their hit region, so sliding away or cancelling remains safe.
+    for contact in tuple(c.contacts.values()):
+        if contact[0]=='ui' and contact[3]:
+            x,y,w,h=contact[2]
+            d.line([(x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)],TEAL)
+            d.rect(x,y,w,2,TEAL)
     if c.help:
         d.rect(80,94,866,345,(20,29,32))
         for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  MASS/SLIPMAT','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: LIVE INPUT <-> VINYL CROSSFADE','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE   MENU: SETTINGS / SHIFT:SAVE','WIN: VIEW TABS / SHIFT: FINE / TOUCH CLOSE']):

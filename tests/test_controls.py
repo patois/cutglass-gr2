@@ -13,6 +13,29 @@ class Audio:
     def status(self):return SimpleNamespace(playing=False,recording=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
+    def test_win_changes_view_on_press_once_per_gesture(self):
+        self.c.button('WIN',True);self.assertEqual(self.c.view,1)
+        self.c.button('WIN',True);self.assertEqual(self.c.view,1)
+        self.c.button('WIN',False);self.assertEqual(self.c.view,1)
+        self.c.button('WIN',True);self.assertEqual(self.c.view,2)
+        self.c.reset_input();self.c.button('WIN',True);self.assertEqual(self.c.view,0)
+        self.c.button('WIN',False);self.assertEqual(self.c.view,0)
+    def test_win_closes_calibration_when_switching_view(self):
+        self.c.view=1;self.c.calibrating=True
+        self.c.button('WIN',True);self.assertFalse(self.c.calibrating);self.assertEqual(self.c.view,2)
+        self.c.button('WIN',False);self.assertEqual(self.c.view,2)
+    def test_touch_button_press_feedback_and_drag_away_cancellation(self):
+        self.c.touch(['down',1,540,95],10);self.assertEqual(self.c.view,0)
+        self.assertTrue(self.c.contacts[1][3])
+        self.c.touch(['move',1,540,200],10.01);self.assertFalse(self.c.contacts[1][3])
+        self.c.touch(['up',1,540,200],10.02);self.assertEqual(self.c.view,0)
+        self.c.touch(['down',1,540,95],10.03);self.c.touch(['move',1,540,200],10.04)
+        self.c.touch(['move',1,540,95],10.05);self.assertTrue(self.c.contacts[1][3])
+        self.c.touch(['up',1,540,95],10.06);self.assertEqual(self.c.view,1)
+        self.c.change_view(0)
+        self.c.touch(['down',1,540,95],11);self.c.touch(['down',2,800,95],11)
+        self.c.touch(['cancel',1,540,95],11.01);self.assertTrue(self.c.contacts[2][3])
+        self.c.touch(['cancel',2,800,95],11.02);self.assertEqual(self.c.view,0);self.assertFalse(self.c.contacts)
     def test_tracking_metadata_requires_valid_grid_and_precise_position(self):
         self.c.view=1;g=self.c.geometry;point=g.project(g.radius*.9,0)
         self.c.touch(['down',1,*map(round,point)],10,point,[1023/799,599/479])
