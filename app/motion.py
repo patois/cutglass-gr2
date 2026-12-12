@@ -14,7 +14,7 @@ class Motion:
     @staticmethod
     def stamp(value):
         return float(value) if type(value) in (float,int) and math.isfinite(value) else time.monotonic()
-    def move(self,angle,stamp=None):
+    def move(self,angle,stamp=None,delta_override=None):
         t=self.stamp(stamp)
         if self.suspended:
             self.angle=angle;self.samples.clear();self.samples.append((t,self.travel));self.suspended=False
@@ -28,7 +28,7 @@ class Motion:
             elapsed=self.cadence
         elif 0<elapsed<=.025:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
         if elapsed>0:self.interval=max(.002,min(.05,elapsed))
-        delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle))
+        delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle)) if delta_override is None else delta_override
         self.angle=angle;self.travel+=delta
         if t>self.samples[-1][0]:self.samples.append((t,self.travel))
         else:

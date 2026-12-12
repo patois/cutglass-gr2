@@ -4,7 +4,7 @@ import math
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from geometry import Geometry,TOP_CENTERS,RECORD_DIAMETERS
+from geometry import Geometry,TOP_CENTERS,RECORD_DIAMETERS,OVERVIEW_RADIUS,OVERVIEW_CENTER
 from controls import Controls,TOP
 class Audio:
     def __init__(self):self.calls=[]
@@ -69,6 +69,54 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.contacts[1][0],'disk')
         c.touch(['move',1,900,320],10.012)
         self.assertGreater(a.calls[-1][1],0)
+    def test_scaled_overview_matches_physical_arc_at_record_radius(self):
+        # Independent polyline-length reference in millimetres. Same physical
+        # travel at the represented real radius must produce the same angle.
+        for size in (7,10,12):
+            g=Geometry(size=size,width_mm=160,height_mm=80)
+            for fraction in (.35,.6,.9):
+                for start in (0,.4,math.pi/2,3.05,-2):
+                    for delta in (-.22,.22):
+                        radius=OVERVIEW_RADIUS*fraction;distance=0
+                        for step in range(1000):
+                            a=start+delta*step/1000;b=start+delta*(step+1)/1000
+                            distance+=math.hypot(radius*(math.cos(b)-math.cos(a))/g.px,radius*(math.sin(b)-math.sin(a))/g.py)
+                        expected=math.copysign(distance/(fraction*g.radius),delta)
+                        actual=g.scratch_delta(start,math.atan2(math.sin(start+delta),math.cos(start+delta)),0)
+                        self.assertAlmostEqual(actual,expected,places=8)
+                        self.assertAlmostEqual(g.scratch_delta(0,actual,1),expected,places=8)
+    def test_scaled_travel_adds_across_reports_and_preserves_radial_hold(self):
+        g=Geometry(width_mm=220,height_mm=50)
+        for start in (-3,-1,0,1,3):
+            delta=1.2
+            whole=g.scratch_delta(start,start+delta,0)
+            pieces=sum(g.scratch_delta(start+i*delta/100,start+(i+1)*delta/100,0) for i in range(100))
+            self.assertAlmostEqual(whole,pieces,delta=1e-9)
+        for radius in (80,150,300):
+            angle=g.contact(512+radius*.6,390-radius*.8,0)[0]
+            self.assertAlmostEqual(g.scratch_delta(math.atan2(-.8,.6),angle,0),0)
+        g.overview_scale=False
+        self.assertAlmostEqual(g.scratch_delta(3.1,-3.1,0),math.tau-6.2)
+    def test_scaled_controls_release_uses_same_physical_units(self):
+        g=Geometry(width_mm=153.6,height_mm=90);a=Audio();c=Controls(a,lambda _:None,g)
+        radius=OVERVIEW_RADIUS*.6;start=-1.;rate=1.5
+        def point(angle):return 512+radius*math.cos(angle),390+radius*math.sin(angle)
+        c.touch(['down',1,*point(start)],10)
+        for i in range(1,7):c.touch(['move',1,*point(start+rate*.012*i)],10+.012*i)
+        scale=OVERVIEW_RADIUS/g.px/g.radius
+        self.assertAlmostEqual(sum(value for key,value in a.calls if key==11),rate*.072*scale*48000*1.8/math.tau)
+        c.touch(['up',1,*point(start+rate*.072)],10.072)
+        self.assertEqual(a.calls[-1][0],13)
+        self.assertAlmostEqual(a.calls[-1][1],rate*scale/(math.tau/1.8),places=6)
+    def test_travel_mode_setting_and_operator_preserve_contact_safety(self):
+        a=Audio();c=Controls(a,lambda _:None)
+        c.touch(['down',1,700,300],10)
+        c.setting('travel');self.assertFalse(c.geometry.overview_scale)
+        self.assertEqual(c.contacts[1][0],'blocked');self.assertIn((10,0),a.calls)
+        c.turn('OP',-1,10.1);self.assertTrue(c.geometry.overview_scale)
+        c.turn('OP',1,10.2);self.assertFalse(c.geometry.overview_scale)
+        c.change_view(2);c.touch(['down',2,300,430],10.3);c.touch(['up',2,300,430],10.31)
+        self.assertTrue(c.geometry.overview_scale)
     def test_invalid_calibration_is_rejected(self):
         for width in (0,float('nan'),1000):
             with self.assertRaises(ValueError):Geometry(width_mm=width)

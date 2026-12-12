@@ -77,7 +77,8 @@ class Controls:
         if key=='mix' and not fader:self.pickup=True;self.applied=None
         self.action('geometry')
     def setting(self,key):
-        if key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
+        if key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
+        elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
         elif key=='beats':self.beats=not self.beats
         elif key=='source':self.activate('INPUT');return
         elif key=='scope_time':
@@ -122,7 +123,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.change_view(0 if self.view==2 else 2)
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -132,6 +133,10 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
+        if key=='travel':
+            desired=delta>0
+            if self.geometry.overview_scale!=desired:self.geometry_change('overview_scale',desired)
+            return
         if key=='theme':
             self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
         if key in ('beats','source'):
@@ -165,7 +170,7 @@ class Controls:
                 if phase=='up' and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
-                        delta=old[1].move(angle,timestamp)
+                        delta=old[1].move(angle,timestamp,self.geometry.scratch_delta(old[1].angle,angle,self.view))
                         self.audio.drag(delta/(2*math.pi)*48000*1.8,old[1].interval,old[1].path_velocity)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
                     if phase=='up':self.audio.set(13,old[1].release(timestamp) if radius>deadzone else 0)
@@ -206,9 +211,9 @@ class Controls:
                          ((326,280,80,48),('height_mm',-.1)),((420,280,80,48),('height_mm',.1)),
                          ((548,280,140,48),('done',None))]
             elif self.view==2:
-                regions += [(rect,('setting',key)) for key,rect in SETTINGS_ROWS if key in ('beats','source','scope_time','theme')]
+                regions += [(rect,('setting',key)) for key,rect in SETTINGS_ROWS if key in ('beats','source','scope_time','theme','travel')]
                 for key,rect in SETTINGS_ROWS:
-                    if key not in ('beats','source','scope_time','theme') and inside(rect,x,y):
+                    if key not in ('beats','source','scope_time','theme','travel') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
@@ -239,7 +244,7 @@ class Controls:
             elif c[0]=='disk':
                 if radius<=deadzone:
                     c[1].suspend(angle,timestamp);return
-                delta=c[1].move(angle,timestamp)
+                delta=c[1].move(angle,timestamp,self.geometry.scratch_delta(c[1].angle,angle,self.view))
                 # Oldest surviving platter contact drives; other contacts keep
                 # independent anchors and keep the record held on handoff.
                 owner=next(k for k,v in self.contacts.items() if v[0]=='disk')

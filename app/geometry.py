@@ -29,8 +29,10 @@ class Geometry:
     size:int=12
     focus:str='OUTER'
     orientation:str='VERTICAL'
+    overview_scale:bool=True
     def __post_init__(self):
         if not (math.isfinite(self.width_mm) and 100<=self.width_mm<=220 and math.isfinite(self.height_mm) and 50<=self.height_mm<=150):raise ValueError('Invalid panel dimensions')
+        if type(self.overview_scale) is not bool:raise ValueError('Invalid overview travel mode')
         if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
     @property
     def diameter(self):return RECORD_DIAMETERS[self.size]
@@ -60,6 +62,23 @@ class Geometry:
     def polar(self,x,y):
         a,b=self.point(x,y)
         return math.atan2(b,a),math.hypot(a,b)
+    def scratch_delta(self,previous,angle,view):
+        delta=math.atan2(math.sin(angle-previous),math.cos(angle-previous))
+        if view!=0 or not self.overview_scale:return delta
+        # A fraction f of the displayed radius represents f of the real
+        # record radius. Its physical tangent arc is f*Rdisplay*metric*dtheta;
+        # dividing by f*Rrecord cancels f. Angle itself retains the contact's
+        # radius dependence. Integrate the anisotropic display metric rather
+        # than treating horizontal and vertical millimetres as equal pixels.
+        nodes=(0,-.5384693101056831,.5384693101056831,-.906179845938664,.906179845938664)
+        weights=(.5688888888888889,.4786286704993665,.4786286704993665,.2369268850561891,.2369268850561891)
+        pieces=max(1,math.ceil(abs(delta)/(math.pi/8)));half=delta/(2*pieces);arc=0
+        for i in range(pieces):
+            center=previous+(2*i+1)*half
+            for node,weight in zip(nodes,weights):
+                theta=center+half*node
+                arc+=half*weight*math.hypot(math.sin(theta)/self.px,math.cos(theta)/self.py)
+        return arc*OVERVIEW_RADIUS/self.radius
     def contact(self,x,y,view):
         if view==0:
             dx,dy=x-OVERVIEW_CENTER[0],y-OVERVIEW_CENTER[1]
@@ -67,4 +86,4 @@ class Geometry:
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
-SETTINGS_ROWS=(('theme',(24,420,470,24)),('beats',(24,128,470,60)),('source',(24,202,470,60)),('mix',(24,276,470,60)),('scope_time',(24,350,230,60)),('scope_gain',(264,350,230,60)),('input_gain',(530,128,470,60)),('monitor',(530,202,470,60)),('mass',(530,276,470,60)),('slip',(530,350,470,60)))
+SETTINGS_ROWS=(('theme',(24,420,230,24)),('travel',(264,420,230,24)),('beats',(24,128,470,60)),('source',(24,202,470,60)),('mix',(24,276,470,60)),('scope_time',(24,350,230,60)),('scope_gain',(264,350,230,60)),('input_gain',(530,128,470,60)),('monitor',(530,202,470,60)),('mass',(530,276,470,60)),('slip',(530,350,470,60)))
