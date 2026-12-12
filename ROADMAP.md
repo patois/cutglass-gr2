@@ -38,6 +38,10 @@ The owner subsequently authorized implementing the goal and the roadmap autonomo
 
 # Scratch input fidelity
 
+## Progressive corner nudging
+
+Owner request, 2026-12-12: add touch nudge zones at the corners of the vinyl player. Holding a corner progressively slows the selected deck: a longer hold applies more braking, with a bounded slowdown and smooth motor recovery on release. Keep this separate from record scratching and Operator control; Operator must not become a tempo-nudge control. Make the zones visually discoverable and track each contact independently, including cancellation and deck changes. Tune the progression and recovery on the physical instrument rather than claiming a particular turntable response from a software check.
+
 Source-clock continuity and sparse-report recovery are implemented. Optional sensor-aware STABILIZED tracking now reduces modeled quantization error in the checked complete-path scenarios; DIRECT remains available. The mode uses encoded grid metadata and calibrated geometry without a larger startup reserve. Fine movement near the spindle, high-frequency material, unmeasured touch centroid noise, end-to-end delay, reference recordings and physical listening/gesture acceptance remain open. Do not equate finite software improvements or installed integration checks with completion of authentic scratching.
 
 # Accepted continuous file playlist and camera work
