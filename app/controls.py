@@ -32,6 +32,25 @@ def crossfade_gains(value,curve='BLEND',lag_mm=1):
     lag=max(0,min(5,float(lag_mm)))/100
     return max(0,min(1,(1-value-lag)/.01)),max(0,min(1,(value-lag)/.01))
 
+def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
+    """Retain fine travel but land exactly on crossed neutral detents.
+
+    Use each actual detent so a grouped relative event matches separate events.
+    Starting at a landmark must permit the next detent to leave it normally.
+    """
+    direction=1 if delta>0 else -1;remaining=abs(delta)
+    anchors=sorted(set(landmarks),reverse=direction<0)
+    while remaining>0:
+        portion=min(1,remaining)
+        requested=value*math.exp(direction*travel*portion) if logarithmic else value+direction*travel*portion
+        tolerance=max(1e-12,abs(requested-value)*1e-9)
+        for anchor in anchors:
+            crossed=(value<anchor and requested>=anchor-tolerance) if direction>0 else (value>anchor and requested<=anchor+tolerance)
+            if crossed:
+                requested=float(anchor);break
+        value=requested;remaining-=portion
+    return value
+
 class Controls:
     def __init__(self,audio,action,geometry=None):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
@@ -195,6 +214,7 @@ class Controls:
             action=dict(PLAY='START',REC='RECORD',PRESET='RECALL',SETTINGS='SAVE',OP_PUSH='QUARTZ').get(name)
             if action:self.activate(action)
     def turn(self,name,delta,timestamp):
+        if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
         if key in ('transport_bar','fader_bar'):
@@ -232,13 +252,19 @@ class Controls:
             self.geometry_change('size',choices[index]);return
         if key=='rpm':self.set('rpm',45 if delta>0 else 100/3);return
         lo,hi=RANGES[key]
+        anchors=[lo,hi]+([0] if lo<0<hi else [])+([1] if lo<1<hi else [])
+        if key=='mix':anchors.append(.5)
+        if key=='scope_time':anchors.extend((512,2048,8192,32768))
         if key in ('scope_gain','scope_time'):
             gain=self.acceleration.gain(name,delta,self.shift,timestamp)
-            self.set(key,self.values[key]*math.exp(delta*.02*math.log(hi/lo)*gain*(.5 if self.shift else 1)));return
+            travel=.02*math.log(hi/lo)*gain*(.5 if self.shift else 1)
+            value=fine_adjust(self.values[key],delta,travel,anchors,True) if self.shift else self.values[key]*math.exp(delta*travel)
+            self.set(key,value);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
         current=getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
-        self.set(key,current+delta*step*(hi-lo)*gain*(.5 if self.shift else 1))
+        travel=step*(hi-lo)*gain*(.5 if self.shift else 1)
+        self.set(key,fine_adjust(current,delta,travel,anchors) if self.shift else current+delta*travel)
     def drag(self,motion,delta,noise):
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)

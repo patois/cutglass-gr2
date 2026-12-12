@@ -203,6 +203,26 @@ class Tests(unittest.TestCase):
         self.c.button('SHIFT',True);self.c.button('PLAY',True);self.c.button('PRESET',True)
         self.c.button('SHIFT',False);self.c.button('PLAY',False);self.c.button('PRESET',False)
         self.assertFalse(self.a.calls)
+    def test_fine_encoder_lands_on_zero_from_touch_offsets_and_leaves_it(self):
+        for initial in (.00003,.0003,.0007,-.00003,-.0003,-.0007):
+            self.c.set('pitch',initial);self.c.shift=True
+            direction=-1 if initial>0 else 1
+            for index in range(3):
+                self.c.turn('TOP1',direction,10+index*.001)
+                if self.c.values['pitch']==0:break
+            self.assertEqual(self.c.values['pitch'],0.0)
+            self.c.turn('TOP1',direction,10.01)
+            self.assertAlmostEqual(self.c.values['pitch'],direction*.0004)
+        self.c.set('pitch',.0007);self.c.turn('TOP1',-3,11)
+        grouped=self.c.values['pitch'];self.c.set('pitch',.0007)
+        for i in range(3):self.c.turn('TOP1',-1,12+i*.01)
+        self.assertEqual(self.c.values['pitch'],grouped)
+    def test_fine_unity_center_and_logarithmic_controls_are_reachable(self):
+        self.c.shift=True
+        for key,encoder,value,direction,target in (('input_gain','RIGHT1',.99,1,1),('mix','OP',.499,-1,.5),('scope_gain','RIGHT7',.99,1,1),('scope_time','RIGHT8',2040,1,2048),('level','TOP5',.0003,-1,0)):
+            self.c.set(key,value);self.c.turn(encoder,direction,10)
+            self.assertEqual(self.c.values[key],target)
+        before=self.c.values['pitch'];self.c.turn('TOP1',0,11);self.assertEqual(self.c.values['pitch'],before)
     def test_operator_and_fine(self):
         self.c.turn('OP',-1,1);self.assertGreater(self.c.values['pitch'],0)
         self.c.set('pitch',0);self.c.shift=True;self.c.turn('TOP1',1,2)

@@ -114,3 +114,6 @@ The 32-pixel parameter strip places **PCH, SPD, STP, BRK, LVL** and their values
 
 
 View navigation uses the physical top buttons: **WIN** toggles **OVERVIEW / VINYL 1:1**, and **MAC** opens/closes **SETTINGS**, returning to the previous performance view. **Shift+MAC** toggles Help. Both view actions fire once on press; held repeats and release do not retrigger. The bottom Settings button remains available, with Shift retaining Save. Removing the screen navigation row frees a further 32 pixels without rescaling record geometry.
+
+
+Shift-fine encoder movement lands exactly on crossed zero, unity, center-mix and valid endpoint detents, including after touch edits leave an offset between normal steps. The next detent moves away normally. Scope gain and standard scope-window values have corresponding logarithmic detents. Ordinary fine increments and coarse acceleration are retained; grouped relative events match separate fine detents.

@@ -266,3 +266,8 @@ The runtime was installed and reopened on the physical GR-2. Physical display ca
 ## Reproducible queue-policy rejection
 
 The production default and explicit 24 ms / 20 ms candidates were compiled and measured across 40 controller/audio cases each, with each candidate's declared reference phase and the existing 64-frame transport. The default has no failed existing gates. The 24 ms candidate fails two stabilized-position improvement checks. The 20 ms candidate additionally fails one smooth-gesture position check, a quantized modulation check, and both stabilized-position/PCM improvement checks in the 7 Hz cases. Quality thresholds are now shared by the normal controller suite and comparison tool, rather than duplicated or relaxed. A subsequent full pinned native Debian 12 ARM64 build passes 77 Python checks, all native DSP/graphics suites and the existing complete-controller/release/beat checks. Production timing constants and the running instrument are unchanged; no shorter-delay candidate was installed. See SCRATCH_ENGINEERING.md for the finite physical timing observation and numeric comparisons, and BUILDING.md for reproduction.
+
+
+## Fine-mode neutral detents
+
+The 79 Python checks pass after adding fine-mode landing on crossed neutral values. New controller cases start pitch at positive and negative touch offsets, require exact zero, verify the next step leaves zero, and compare grouped versus separate relative events. Further cases require exact input unity, center mix, scope unity, a standard scope window and a zero endpoint; zero-valued turn events remain inert. The canonical acceleration gain and fine travel are retained. Physical feel/step acceptance for this change remains pending installation and separate owner operation.
