@@ -1,8 +1,63 @@
-# Fresh-context handoff — 2026-12-12
+# Cutglass roadmap and priorities — 2026-12-12
+
+Priorities apply to the **remaining work**, including acceptance of implemented
+features. They are not completion claims. Work from the top of the table down;
+within a priority, the order reflects dependencies and performance risk.
+
+- **P0 — Reliability blockers:** clean output, continuous capture and bounded memory must hold before fidelity results can be trusted.
+- **P1 — Core performance and fidelity:** responsive two-deck operation, safe physical controls and convincing scratching are the main product goal.
+- **P2 — Release readiness and sound research:** finish reproducibility checks and optional measured pickup refinements after the core is dependable.
+- **P3 — Optional polish:** additional appearance and character effects follow clean, reliable audio.
+
+Existing build, license, source-export and data-preservation requirements apply
+to every change, regardless of the priority of the release review below.
+
+## Prioritized work index
+
+| Order | Priority | Item | Current status and next completion evidence |
+| --- | --- | --- | --- |
+| 1 | P0 | Output deadlines and unintended crackles | Timing diagnostics, FIFO scheduling and native file validation are implemented. Reproduce remaining underruns under dual-deck rendering, source changes and cache loading; verify clean delivered and external audio. Resolve or explicitly bound the over-budget extreme DIGITAL/PHONO transition without weakening reconstruction silently. |
+| 2 | P0 | USB endurance, interruption and source independence | The retained original driver passed a finite comparison; application mitigations alone previously failed. Extend physical endurance across mixed and shared analog/USB inputs, independent FILE playlists and both safe cross-deck directions. Check received frames, hardware progress, fresh known-source samples, isolation and underruns; exercise host interruption/recovery without silently changing system configuration. |
+| 3 | P0 | Full cyclic history and memory pressure | Total-RAM budgets and finite wrap fixtures are implemented. Run through actual history capacity/wrap and simultaneous decoder/cache replacement pressure; verify retained audio and bounded allocations. The 2-GiB tier remains unverified and needs its own evidence, not an extrapolation from the 8-GiB instrument. |
+| 4 | P1 | Worst-case display and startup responsiveness | Steady samples approach 60 fps, but zoomed-out and combined workloads remain slower. Profile current single/combined views, held rim/record gestures, transitions, artwork and two file workers with audio counters alongside frame times. Optimize measured hotspots; the old opacity-composite idea is only a hypothesis. |
+| 5 | P1 | Physical controls, menus and contact safety | View buttons/LEDs, combined-view focus chords, touch alignment and independent five-finger release have owner confirmation. Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, fader pickup/slow travel/endpoints, press-time ownership and input-loss cancellation. Keep protocol-injected checks separate; preserve launcher recovery and shared Master/Phones. |
+| 6 | P1 | Scratch distance, camera and record-size consistency | REAL MM and legacy DISPLAY mappings, calibrated zoom and inverse touch transforms are implemented. Compare equal physical gestures across zoom, radius and 7/10/12-inch records on the instrument; include combined-view clipping, camera reanchoring and signed release travel. Check the actual per-deck mapping before comparison. |
+| 7 | P1 | Clean scratch input, release and end-to-end response | DIRECT/STABILIZED tracking and source-clock trajectories are implemented. After P0 gates, compare slow reversals, near-spindle motion, fast chirps, high-frequency material and stop-before-lift/fresh signed releases with known material and a reference turntable. Measure complete finger-to-sound delay separately from PCM buffer capacity. |
+| 8 | P1 | Platter mechanics, rim and FWD/REV feel | Separate platter/record mechanics and direct rim/hold controls are implemented. Validate manual simultaneous record/rim gestures, signed pushes, slip transfer, startup/brake and recovery against reference behavior. Corner SLOW pads are retired; do not restore them as unfinished work. |
+| 9 | P1 | Crossfader performance | Center-unity BLEND and optional SHARP/cut lag are implemented. Physically check pickup, center/headroom, both endpoints, cut-in and rapid articulation with two playing decks, including touch/external target changes. Nominal millimetres are not measured cut-in calibration. |
+| 10 | P1 | Continuous playlists, repeat/order and transition cues | Per-deck files, continuous joins, OFF/SINGLE/ALL, deterministic shuffle and countdowns are implemented. Verify audible forward/reverse joins, rapid policy/cue changes while scratching, stopped new/restored loads, failure rollback, held adoption and per-deck warnings under sustained dual-deck load. |
+| 11 | P2 | Release/build/install review | The pinned native Debian 12 ARM64 source workflow exists. After fixes, repeat the required clean build and integration checks, verify data-preserving update/reopen and independent source-only export with licenses/checksums. Keep physical evidence scoped to the tested revision. |
+| 12 | P2 | Measured cartridge/needle response | Optional PHONO velocity/RIAA processing exists; cartridge-specific accuracy is unverified. Research and measure a reference before refining pickup behavior or making physical-accuracy claims; preserve DIGITAL comparison and clean playback. |
+| 13 | P3 | Coordinated themes and low-light readability | CLUB/CLASSIC/EMBER plus six additional palettes are implemented and visually inspected. Further palette work should address specific contrast/readability findings across deck, waveform, menu and playhead states. |
+| 14 | P3 | Record labels, vinyl colors and artwork | Five labels, explicit deck targets/previews, per-deck vinyl colors and markers are implemented. Preserve persistence, spindle alignment and rotation/audio linkage; further artwork is optional polish after performance work. |
+| 15 | P3 | Surface crackle, stylus character and wear | Surface noise/wear are future implementation work. Add independently controllable, default-off options only after clean scratch acceptance; research character behavior separately and never use effects to conceal playback defects. |
+
+Two-deck routing, selected-deck/source controls, visual scope and SOURCE TO LIVE
+are implemented foundations, not new feature projects. Their remaining audio
+independence and safety work belongs to items 2 and 5; their render and gesture
+acceptance belongs to items 4–8. File/camera work is covered by items 6 and 10.
+This avoids treating the repeated historical descriptions below as extra tasks.
+
+The recommended next investigation is **item 1**, recording audio deadlines and
+frame times together under the current two-deck workload. Item 2 then extends
+the finite USB result, and item 3 completes the capacity gate. Do not mark the
+core complete from an isolated pass, average frame rate or UI toggle. This
+priority review adds no new physical-test or listening results.
+
+## Detailed status and request history
+
+The handoff below preserves earlier requests and finite observations. Its
+historical “next” wording, mappings and pause point do not override the index
+above, the current [README.md](README.md), [AGENTS.md](AGENTS.md), or the later
+owner confirmations in [VALIDATION.md](VALIDATION.md). In particular, WIN/FIL
+now select Deck 1/Deck 2, MIX selects both, labels use explicit deck targets,
+and the corner SLOW pads have been removed.
+
+# Historical handoff — 2026-12-12
 
 The owner requested a handoff after resolving recurring USB recording freezes. The complete authentic-turntable goal remains active: implemented mechanics, finite numerical tests and near-60-fps samples do not establish reference-Technics scratch fidelity. Read this section first, then README.md, MODEL.md and the latest VALIDATION.md sections. Preserve AGENTS.md, including direct IDA MCP use for any reverse engineering; never use REA.
 
-## USB capture: diagnosis and current implementation
+## USB capture: diagnosis and current implementation [P0, item 2]
 
 The symptom was not an exhausted RAM history. On the physical 8-GiB instrument each deck has approximately 42 minutes of cyclic history; one captured freeze occurred after about 83 seconds of incoming USB samples. The native received-frame counter and ALSA hardware pointer stopped together while playback continued. The PCM still reported RUNNING with no available input and no reported xrun. Silent incoming samples are distinct from this failure: silence still advances the counters.
 
@@ -16,7 +71,7 @@ Input health tracks actual received-frame progress and exposes WAITING FOR AUDIO
 
 The final installed runtime bundle SHA-256 is b6df3d3184607bd332ad3da6d102436ac158ba4c4f971565120fc3d5bcfd8972. The pinned native Debian 12 ARM64 build passes 159 Python checks plus the required native mechanical, trajectory, controller, release, decoder, file and two-deck session suites. The source lock covers application/tests/build inputs. Physical results and their finite scope belong in VALIDATION.md; a ten-minute observation is not an unlimited reliability guarantee.
 
-## Driver comparison follow-up
+## Driver comparison follow-up [P0, item 2]
 
 A reversible comparison loaded the original module already supplied with this exact kernel, leaving installed module files unchanged during the experiment. Its USB OUT synchronization interrupt remained enabled, unlike the failing override. A first source cycle delivered frames but had silent material because the USB reconnect stopped host playback; the owner confirmed and resumed playback. That first run failed its nonzero-audio assertion and must not be reported as a complete audio pass.
 
@@ -24,13 +79,13 @@ A subsequent two-cycle source run passed in 219.61 seconds with 10,576,320 addit
 
 The original module supplied with the exact installed kernel is now retained for future loads. The prior override was checksum-verified and saved at /var/lib/cutglass-usb-driver-backup/dwc2.ko with a manifest, removed from the module override directory, and the dependency index regenerated. The already-running original module and USB stream were preserved, without another reconnect. The temporary rollback service is stopped, and the isolated trace instance is removed. No kernel image, gadget descriptors, boot parameters or USB sync/interval configuration was changed. The app installer does not alter system drivers or distribute kernel binaries. See VALIDATION.md for rollback details and evidence limits. Longer endurance, host interruption/recovery and full buffer-capacity tests remain open; the observed finite comparison is the basis for this instrument’s remedy, not a universal USB reliability claim.
 
-## Newly implemented platter control
+## Newly implemented platter control [P1, item 8]
 
 The owner selected both direct platter contact and FWD/REV hold controls. The metal rim is separately draggable at world radii 159–166 mm. It drives platter motion through a bounded audio-clock trajectory queue; the record still interacts through the slipmat and may be held independently by another finger. Camera changes reanchor and cancel old projected travel, release passes signed momentum after queued travel, and input loss/overflow cancels safely. Source timestamps, contact ownership and quantization bounds are retained. The native tests establish finite angle conservation and signed release handling; protocol-driven physical application checks bypass the touch sensor and cannot prove fingertip feel.
 
 FWD/REV hold pads apply progressively built signed hand torque while the forward motor servo remains active. They do not edit pitch, move the playhead directly or claim factory reverse buttons. Multiple same-direction contacts do not multiply force; opposite pads request zero signed pressure. The existing corner SLOW pads remain passive braking. Operator must never become a nudge control. Details and intentional, unmeasured force constants are in MODEL.md.
 
-## Current performance and source contract
+## Performance and source contract at handoff [P0/P1, items 2–10]
 
 - Overview is the sole performance view. WIN selects Deck 1/2; Shift+WIN resets its camera. MAC toggles full-screen grouped Settings; Shift+MAC opens Help. Preserve the slim encoder-aligned PCH/SPD/STP/BRK/LVL strip and shared Master/Phones.
 - RIGHT1/2 are input gain/source; RIGHT3/4 pan; RIGHT5 common opacity including bottom readouts; RIGHT6 actual-size zoom; RIGHT7/8 waveform gain/time. Popups show parameter/value without encoder names. Mass/slipmat remain Settings-only. Settings must not return to the rejected virtual-encoder design.
@@ -42,35 +97,37 @@ FWD/REV hold pads apply progressively built signed hand torque while the forward
 - History/cache budgeting uses total installed RAM, not free memory. Two-deck histories are approximately 10.5/21/42 minutes each on 2/4/8-GiB tiers at 48 kHz with raw+groove planes. Aggregate file caches are 128/256/512 MiB split between decks. Actual full-capacity endurance and 2-GiB memory pressure remain unverified.
 - Zoom 100% means calibrated actual record size. Inverse world transforms govern record/rim targeting and camera changes. Faded neighboring decks are independently touchable without changing encoder focus. Visual linking does not link sound, files, source or scratch settings. Five centered label styles are implemented, including default SEPIA.
 
-## Pause point for the fresh context
+## Historical renderer pause point [P1, item 4]
 
 The owner explicitly stopped further work after the USB handoff. No renderer implementation changed after commit 1f3ed9f. The next investigation was the roughly 42-fps zoomed-out two-deck/gesture workload. Source inspection found that the faded neighboring deck currently uses separate full-screen opacity composites for artwork, controls and a held-rim highlight. Consolidating these is only a profiling hypothesis; visual compositing semantics must be checked before changing it.
 
 A physical baseline measured approximately 59.93 fps and 8.93-ms mean draw time at the owner's current camera. The benchmark was interrupted at the owner's request while waiting for a camera adjustment, before obtaining its zoomed-out comparison. Its finally block reported restored geometry, selection and motor states, zero contacts, and unchanged zero underruns; subsequent status confirmed no held contacts. Do not treat this interrupted run as a performance comparison or a new scratch acceptance pass. No further test or code change is authorized until the owner resumes. The app remains running for the owner, with the original USB driver retained as described above.
 
-## Next acceptance work, in priority order
+## Next acceptance work [use prioritized index above]
 
-1. Continue physical USB endurance and interruption/recovery tests across actual source changes, concurrent analog/USB, both same-source decks, both independent playlists and each safe cross-deck direction. Observe real counters, fresh samples and underruns; do not infer success from RUNNING alone. Do not silently add an audible test tone or change persistent USB/system configuration.
-2. Compare clean scratch playback and release against a reference turntable and known material. Assess slow reversals, fast chirps, high-frequency material, touch quantization/latency, radius/record-size effects and signed pushes. Optional PHONO and STABILIZED paths are implemented, but published average motor specifications and synthetic fixtures do not identify an original motor controller or prove acoustic equivalence.
-3. Revalidate physical touch alignment, independent five-contact behavior, input-loss cancellation, real encoder directions/fine adjustment/zero landing, live source switching, fader center/endpoints and menu workflows after mapping changes. Protocol-injected application tests are a separate evidence class. Never ask the owner to test the reserved launcher recovery chord.
-4. Check worst-case dual rendering/file decoding/cache pressure and longer display responsiveness. Steady samples approach 60 fps; transition/capture stalls remain possible. Extreme 64x PHONO transitions have exceeded the 2.667-ms block budget; do not claim unconditional realtime operation. Preserve source-built native Debian 12 ARM64 distribution, checksums, license and data-preserving installation.
-5. Continue coordinated DJ-style palettes and artwork polish after clean, reliable audio. Optional surface crackle, needle/cartridge and wear effects remain future work, disabled by default and separate from defect repair.
+The index separates the former bundled acceptance list into explicit tasks:
+P0 output/capture/capacity (items 1–3), then P1 responsiveness, controls,
+physical scratch geometry, reference fidelity, platter feel, fader and playlist
+acceptance (items 4–10). Release review follows at P2; additional visual and
+surface-character work is P3. Reference listening depends on clean, stable
+audio, and new effects must not mask defects. Never ask the owner to test the
+reserved launcher recovery chord.
 
 The owner's saved record-travel mode retained the legacy display-angle option during this USB work; new-user REAL MM defaults and the metal-rim world transform are separate. Check the actual per-deck setting before comparing physical distance. Do not silently change unrelated sound settings to make a test pass.
 
-# Later sound character options
+# Later sound character options [P2 pickup research / P3 effects, items 12 and 15]
 
 Owner request, 2026-12-12: add optional vinyl surface crackle, needle/cartridge character and record wear in a later phase.
 
 The optional PHONO velocity/equalization model is implemented; measured cartridge-specific behavior, surface noise and wear remain open. These character options are separate from fixing unintended playback crackles. Keep them disabled by default and independently controllable. First establish clean scratching and reliable capture/playback. Do not mask defects with simulated surface noise. Cartridge, stylus and wear behavior need their own reference research and validation before claiming physical accuracy.
 
-# Visual themes
+# Visual themes [P3, items 13–14]
 
 Owner request, 2026-12-12: provide more visually pleasing color schemes. CLUB/CLASSIC/EMBER selection is implemented and installed; physical rendering has been inspected. Explore coordinated, selectable palettes for the deck, waveform channels, highlights and low-light use while retaining readable labels, useful contrast and clear playhead feedback. Treat these as a later visual design pass.
 
 Five original record-label choices are implemented in DISPLAY → RECORD LABEL: SEPIA (default), DUB, ACID, WHITE and NIGHT. The choice is persistent per deck and follows the existing individual/both-decks visual scope. All label textures and the initial displayed scene are prepared before audio starts. These are appearance options, independent of motor and sound behavior.
 
-# Two-deck core: next implementation priority
+# Two-deck core: implemented; acceptance remains [P0/P1, items 1–10]
 
 Owner expansion, 2026-12-12: implement two independent vinyl decks now, with higher priority than the remaining playlist features. Each deck needs its own playhead, motor, scratch state, cue, file playlist and source choice. Controls act on the selected deck; shared Master/Phones and the global fader remain global. The fader mixes Deck 1/Deck 2 with the established center-unity contour, replacing live/vinyl mixing. Default monitors show Deck 1 and Deck 2. Show the selected deck number at the very left of the compact top strip without moving the five encoder-aligned labels.
 
@@ -86,7 +143,7 @@ A physical probe observed simultaneous analog and USB capture with both hardware
 
 Follow-up physical validation completed 19 protocol-driven source/audio checks: per-deck USB/FILE/analog switching, shared USB and shared analog capture with both motors running, simultaneous independent playlists, both one-way cross-deck routes, and reciprocal-route rejection. See VALIDATION.md for measurement scope and limits. Sustained reliability, simultaneous distinct-source isolation, physical control/gesture acceptance and scratch listening remain open; the finite routing run added no output underruns but does not resolve earlier ones.
 
-# Current source and spatial performance controls
+# Source and spatial performance controls [P0/P1, items 1–7]
 
 Implemented: SOURCE TO LIVE per-deck preference, selectable individual/linked visual scope, a spatial overview revealing a faded neighboring deck, record-specific touch without changing encoder focus, explicit focus badges, persistent active-source readouts, and FILE in the RIGHT2/FX source list. Software/native checks and initial physical UI inspection are recorded in VALIDATION.md; full physical gesture/listening acceptance remains open. Link future label/color options through the visual-scope policy. Keep source-follow preferences, record size and sound settings independent.
 
@@ -96,7 +153,7 @@ Output timing now separates render wall/CPU time, render lock waits and successf
 
 Production file loading now validates decoded samples in native code while releasing Python execution. A physical startup observation reached roughly 57–60 fps during cache filling without the earlier 100+ ms regular-frame stalls; see VALIDATION.md for the finite measurements and remaining initial artwork-preparation cost. Preserve invalid-sample rejection and the standalone decoder fallback.
 
-# Per-deck playlist options and transition cues
+# Per-deck playlist options and transition cues [P1, item 10]
 
 Owner requests, 2026-12-12: add an enable/disable toggle and configurable warning lead time for a playhead-following track countdown and flashing cue on the corresponding deck monitor lane. Track joins, holds, reverse scratching, seeks and the final record end must be handled correctly; each deck keeps its own state. Keep the indication compact and visual only.
 
@@ -108,25 +165,25 @@ Implemented: immutable ordered/repeated file timelines, OFF/SINGLE/ALL and FORWA
 
 Resolved the older-record activation race during new FILE preparation while LIVE. Mode retries wait for preparation, failed requests restore the prior mode intent only if no newer explicit choice intervened, and superseding requests retain the proper fallback. Gated native fixtures and a physical browser/failure/LIVE-override workflow cover these paths; broader source/disconnection and endurance acceptance remain open.
 
-# Later scratch-distance normalization across view scales
+# Scratch-distance normalization across view scales [P1, item 6]
 
 Owner request, 2026-12-12: improve scratch-distance mapping by relating the size of the on-screen vinyl to a real vinyl record.
 
 The calibrated 1:1 view works in physical millimetres. A REAL MM overview mapping is now implemented alongside the selectable original DISPLAY mapping. Deterministic checks cover the physical arc, contact radius, 7/10/12-inch sizes, anisotropic calibration, signed wrap and consistent release units. Complete physical gesture comparison remains open. The mapping must account for the displayed record's physical size, the selected real 7/10/12-inch record diameter, and the finger's radius from the spindle. Distinguish a cropped life-size view from a genuinely scaled view. Define and compare equal-distance gestures across views against a real record, including the resulting audio travel, pitch and release momentum. Do not equate pixel-angle consistency in the current overview with correct real-vinyl finger distance.
 
-# Autonomous implementation status
+# Autonomous implementation status [priorities in index above]
 
 The owner subsequently authorized implementing the goal and the roadmap autonomously, followed by continued authenticity improvements. The withdrawn POD nudge and withdrawn monitor-position swap are excluded: POD edits the focused value, the initial monitor-position swap remained withdrawn; the subsequent explicit two-deck design now places Deck 1 left and Deck 2 right. Current work preserves clean signal/control behavior while integrating independent decks, DJ-style mixing and near-60-fps responsiveness. BLEND mixing now has an optional SHARP contour with adjustable cut lag; physical cut-in/rapid-articulation acceptance remains open. Scale-normalized scratch travel is implemented with physical acceptance still open. An optional linear velocity/RIAA pickup model is implemented for DIGITAL/PHONO comparison; cartridge-specific reference accuracy remains open. Surface noise and wear remain implementation work; the integrated two-deck system still needs its complete physical acceptance gates. Do not mark the roadmap complete based on a UI toggle or a narrow software test.
 
-# Scratch input fidelity
+# Scratch input fidelity [P1, item 7]
 
-## Progressive corner nudging
+## Progressive corner nudging [retired; current platter work is P1, item 8]
 
 Owner request, 2026-12-12: add touch nudge zones at the corners of the vinyl player. Holding a corner progressively slows the selected deck: a longer hold applies more braking, with a bounded slowdown and smooth motor recovery on release. Keep this separate from record scratching and Operator control; Operator must not become a tempo-nudge control. Make the zones visually discoverable and track each contact independently, including cancellation and deck changes. Tune the progression and recovery on the physical instrument rather than claiming a particular turntable response from a software check.
 
 Source-clock continuity and sparse-report recovery are implemented. Optional sensor-aware STABILIZED tracking now reduces modeled quantization error in the checked complete-path scenarios; DIRECT remains available. The mode uses encoded grid metadata and calibrated geometry without a larger startup reserve. Fine movement near the spindle, high-frequency material, unmeasured touch centroid noise, end-to-end delay, reference recordings and physical listening/gesture acceptance remain open. Do not equate finite software improvements or installed integration checks with completion of authentic scratching.
 
-# Accepted continuous file playlist and camera work
+# Accepted continuous file playlist and camera work [P1, items 6 and 10]
 
 The owner selected a LIVE / FILE source switch with a playlist of 1–N WAV, FLAC, AIFF and MP3 files acting as one continuous virtual record. Scratching must cross file boundaries in either direction. Keep live capture and monitoring independent. Use a bounded RAM cache, preserving the total-memory history policy; never block the audio renderer on disk I/O. In file performance mode Operator should have a stable track-selection role rather than following touched parameters: turn selects a track and push seeks to its start. The source-built audio decoder and bounded raw/groove cache primitives are implemented, with synthetic decoding and cache checks. The native engine source context is implemented and has synthetic signed DIGITAL/PHONO comparison checks. The cache worker, application bindings/browser and stable Operator track selection are implemented. Physical integration checks are in progress; listening and gesture acceptance remain open.
 
@@ -134,7 +191,7 @@ Free camera pan/zoom is implemented using RIGHT3/RIGHT4/RIGHT6, with a CAMERA Se
 
 Latest UI direction: the virtual fader and monitors are read-only overlays; their contacts pass to the vinyl beneath them. Monitor opacity belongs in Settings and on a right encoder. Settings occupies the complete screen with readable grouped cards; the owner rejected the virtual-encoder prototype. Right-encoder adjustments should show semi-transparent, touch-through popups with the actual parameter label and current value. Input gain remains on RIGHT1 after the owner withdrew the proposed Settings-only restriction. Performance top and bottom bars do not belong on Settings. Keep Master/Phones shared. The owner asked whether performance LVL is necessary; retain per-deck premix trim for headroom, and keep TOP5 trim; RIGHT6 now provides zoom.
 
-# Five selectable vinyl labels
+# Five selectable vinyl labels [P3, item 14]
 
 Owner revision, 2026-12-12: provide five distinct record-label designs selectable in Settings, including a warm sepia paper/ink design. Save the selected label across launches and show it throughout the vinyl Overview. Keep lettering readable and preserve the label's physical alignment, record-size relationship and rotation timing. The previous request for a sepia-only label is superseded by this five-label selection.
 
