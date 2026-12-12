@@ -77,20 +77,33 @@ def draw(d,c,s,angle):
     d.text(750,449,'FADER / '+c.fader_mode+(' / PICKUP' if c.pickup else ''),DIM,1)
     d.rect(0,480,1024,120,(13,22,25))
     d.line([(512,486),(512,573)],(68,79,80))
-    count=int(v['scope_time']);live_scope,vinyl_scope=c.audio.scopes(count)
-    for left,right,title,history in ((16,496,'LIVE INPUT / '+c.source.upper(),live_scope),(528,1008,'VINYL OUTPUT',vinyl_scope)):
-        for x in range(left,right,48):d.line([(x,508),(x,571)],(29,43,46))
-        d.line([(left,539),(right,539)],(47,64,65))
+    count=int(v['scope_time']);live_scope,vinyl_scope,wave=c.audio.scopes(count)
+    for left,right,title,history in ((16,496,'LIVE INPUT / '+c.source.upper(),live_scope),(528,1008,'VINYL / FOLLOW',vinyl_scope)):
+        center=(left+right)/2;head=wave.live_head if left==16 else wave.vinyl_head
+        d.alpha_rect(left,507,center-left,51,TEAL,16)
+        for x in range(left,right,48):d.line([(x,507),(x,558)],(29,43,46))
+        d.line([(left,533),(right,533)],(47,64,65))
+        future=max(left,min(right,center+(wave.written-head)/count*(right-left)))
         for ch,color in ((0,TEAL),(1,COPPER)):
             width=right-left
-            points=[(left+i,max(507,min(570,539-history[i*4+ch*2+peak]/32768*30*v['scope_gain']))) for i in range(width) for peak in (0,1)]
+            points=[(left+i,max(507,min(558,533-history[i*4+ch*2+peak]/32768*24*v['scope_gain']))) for i in range(width) for peak in (0,1)]
             d.line(points,color)
+        if future<right:d.alpha_rect(future,507,right-future,51,INK,150)
+        d.alpha_rect(center-4,507,8,51,TEAL,55)
+        d.line([(center,507),(center,574)],TEAL)
+        d.line([(center-4,506),(center,510),(center+4,506)],TEAL)
+        # A horizontal time ruler shares the fixed, zero-offset playhead.
+        d.rect(left,566,right-left,2,(47,64,65));d.rect(center-3,563,6,9,TEAL)
+        half_ms=count/96
+        d.text(left,572,f'-{half_ms:.1f} MS',DIM,1)
+        value=f'+{half_ms:.1f} MS';d.text(right-len(value)*6,572,value,DIM,1)
+        d.text(center+7,562,'0',TEAL,1)
         d.text(left,487,title,DIM,1)
         if c.beats:
             bpm=c.beat_values[0 if left==16 else 1][0]
             d.text(right-90,487,f'{bpm:.1f} BPM' if bpm else '-- BPM',TEAL if bpm else DIM,1)
     d.text(16,498,'RAM '+str(int(s.seconds)//60)+':'+str(int(s.seconds)%60).zfill(2)+' / '+str(int(s.capacity_seconds)//60)+' MIN',DIM,1)
-    d.text(528,498,f'{count/48:.1f} MS / {v["scope_gain"]:.2f} X / DRAG OR PINCH',DIM,1)
+    d.text(528,498,f'{count/48:.1f} MS / {v["scope_gain"]:.2f} X / HEAD -{max(0,(wave.written-wave.vinyl_head)/48000):.2f} S',DIM,1)
     message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
     d.text(16,582,message[:80],COPPER if s.error else DIM,1)
     focus_value=(str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else c.fader_mode if c.focus=='fader_mode' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f} X' if c.focus=='scope_gain' else ''

@@ -7,6 +7,9 @@ from memory import history_policy
 class Status(C.Structure):
     _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation')]+[(k,C.c_uint64) for k in ('captured','played','xruns')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid')]+[('error',C.c_char*256)]
 
+class WaveInfo(C.Structure):
+    _fields_=[(key,C.c_double) for key in ('oldest','written','live_head','vinyl_head')]
+
 class DiagnosticFrame(C.Structure):
     _fields_=[('position',C.c_double)]+[(k,C.c_float) for k in ('velocity','gain','raw_left','raw_right')]+[('left',C.c_int16),('right',C.c_int16),('reserved',C.c_uint32)]
 
@@ -14,7 +17,7 @@ class Audio:
     def __init__(self,source='analog'):
         self.source=source;self.policy=history_policy()
         self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
-        for name,args,result in [('deck_scopes',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p],None),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
+        for name,args,result in [('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
         self.handle=self.lib.deck_open(self.device(source),self.policy['frames'])
@@ -58,5 +61,6 @@ class Audio:
 
     def scopes(self,frames,columns=480):
         live=(C.c_int16*(columns*4))();vinyl=(C.c_int16*(columns*4))()
-        self.lib.deck_scopes(self.handle,int(frames),columns,live,vinyl)
-        return live,vinyl
+        info=WaveInfo()
+        if not self.lib.deck_waveforms(self.handle,int(frames),columns,live,vinyl,C.byref(info)):raise ValueError('Invalid waveform window')
+        return live,vinyl,info

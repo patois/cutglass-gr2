@@ -63,6 +63,7 @@ class Display:
             'SDL_Init':([C.c_uint],C.c_int),
             'SDL_CreateWindow':([C.c_char_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_uint],p),
             'SDL_CreateRenderer':([p,C.c_int,C.c_uint],p),
+            'SDL_SetRenderDrawBlendMode':([p,C.c_int],C.c_int),
             'SDL_SetRenderDrawColor':([p,C.c_uint8,C.c_uint8,C.c_uint8,C.c_uint8],C.c_int),
             'SDL_RenderClear':([p],C.c_int), 'SDL_RenderPresent':([p],None),
             'SDL_RenderFillRect':([p,C.POINTER(Rect)],C.c_int),
@@ -126,6 +127,12 @@ class Display:
     def rect(self,x,y,w,h,color):
         if color!=self.pending_color:self.flush();self.pending_color=color
         self.pending.append(Rect(int(x),int(y),int(w),int(h)))
+    def alpha_rect(self,x,y,w,h,color,alpha):
+        self.flush();self.s.SDL_SetRenderDrawBlendMode(self.renderer,1)
+        self.s.SDL_SetRenderDrawColor(self.renderer,*color,int(alpha))
+        rect=Rect(int(x),int(y),int(w),int(h))
+        self.s.SDL_RenderFillRect(self.renderer,C.byref(rect))
+        self.s.SDL_SetRenderDrawBlendMode(self.renderer,0)
     def line(self,points,color):
         if len(points)<2:return
         self.flush()

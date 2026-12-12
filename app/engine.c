@@ -34,6 +34,7 @@ typedef struct {
  pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;
  DiagnosticFrame *diagnostics,rendered[BLOCK];uint64_t diagnostics_written;
  Alsa a; Mechanics mechanics;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
+ float wave_snapshot[2][(HIST+2)*2];
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
@@ -346,4 +347,49 @@ void deck_scopes(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl){
   }
  }
  pthread_mutex_unlock(&e->lock);
+}
+
+/* The display follows source coordinates, not the outgoing scratch waveform.
+ * Snapshot retained source under a short lock; reduce peaks outside that lock.
+ * Called only by the UI thread, which owns the preallocated snapshot buffers. */
+typedef struct {double oldest,written,live_head,vinyl_head;} WaveInfo;
+int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl,WaveInfo *info){
+ if(frames<2 || frames>HIST || columns<1 || columns>1024)return 0;
+ for(int stream=0;stream<2;stream++)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
+ double heads[2],fractions[2];
+ pthread_mutex_lock(&e->lock);
+ *info=(WaveInfo){oldest(e),e->written,e->written?e->written-1:0,e->position};
+ heads[0]=info->live_head;heads[1]=info->vinyl_head;
+ for(int stream=0;stream<2;stream++){
+  double start=heads[stream]-frames*.5;int64_t base=(int64_t)floor(start);
+  fractions[stream]=start-base;
+  int64_t first=base<(int64_t)oldest(e)?(int64_t)oldest(e):base;
+  int64_t last=base+frames+2;if(last>(int64_t)e->written)last=(int64_t)e->written;
+  if(last>first){
+   size_t index=(uint64_t)first%(uint64_t)e->capacity;
+   size_t count=(size_t)(last-first),part=count<(size_t)e->capacity-index?count:(size_t)e->capacity-index;
+   float *destination=e->wave_snapshot[stream]+(first-base)*2;
+   memcpy(destination,e->ring+index*2,part*2*sizeof(float));
+   if(count>part)memcpy(destination+part*2,e->ring,(count-part)*2*sizeof(float));
+  }
+ }
+ pthread_mutex_unlock(&e->lock);
+ for(int stream=0;stream<2;stream++){
+  int16_t *out=stream?vinyl:live;const float *samples=e->wave_snapshot[stream];
+  for(int x=0;x<columns;x++)for(int ch=0;ch<2;ch++){
+   double position=fractions[stream]+x*frames/(double)columns;
+   double low=1,high=-1;
+   if(frames<columns){
+    int a=(int)position;double fraction=position-a;
+    low=high=samples[a*2+ch]+fraction*(samples[(a+1)*2+ch]-samples[a*2+ch]);
+   }else{
+    int first=(int)floor(position),last=(int)ceil(fractions[stream]+(x+1)*frames/(double)columns);
+    if(last>frames+1)last=frames+1;
+    for(int i=first;i<last;i++){double value=samples[i*2+ch];low=fmin(low,value);high=fmax(high,value);}
+   }
+   out[x*4+ch*2]=(int16_t)lrint(clamp(low*32768,-32768,32767));
+   out[x*4+ch*2+1]=(int16_t)lrint(clamp(high*32768,-32768,32767));
+  }
+ }
+ return 1;
 }
