@@ -16,6 +16,7 @@
 #include "tempo.h"
 #include "graphics.h"
 #include "peak_guard.h"
+#include "trajectory.h"
 #define RATE 48000
 #define BLOCK 128
 #define HIST 65536
@@ -47,7 +48,7 @@ typedef struct {
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
- double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int curved_drag;
+ double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int curved_drag;TrajectoryShape drag_shape;
  DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
  double gain,motor_velocity,rotation,platter_rotation,release_velocity;
@@ -70,6 +71,7 @@ static void begin_drag(Engine *e,double target,double frames,double velocity){
  e->drag_start=e->position;e->drag_end=target;e->drag_v0=e->velocity;
  e->drag_v1=velocity;e->drag_length=frames;e->drag_elapsed=0;
  e->remaining=frames;e->curved_drag=1;
+ e->drag_shape=e->pending_release && !e->drag_count?trajectory_shape(target-e->position,frames,e->drag_v0,velocity):(TrajectoryShape){0};
 }
 static double smoothstep(double x){x=clamp(x,0,1);return x*x*(3-2*x);}
 
@@ -113,8 +115,8 @@ void deck_render(Engine *e,int16_t *out,int frames){
    }
    if(e->remaining>0){
     if(e->curved_drag){
-     double u=(++e->drag_elapsed)/e->drag_length,u2=u*u,u3=u2*u;
-     double point=(2*u3-3*u2+1)*e->drag_start+(u3-2*u2+u)*e->drag_length*e->drag_v0+(-2*u3+3*u2)*e->drag_end+(u3-u2)*e->drag_length*e->drag_v1;
+     double u=(++e->drag_elapsed)/e->drag_length;
+     double point=trajectory_position(e->drag_start,e->drag_end,e->drag_length,e->drag_v0,e->drag_v1,u,e->drag_shape);
      e->velocity=point-e->position;
     }else e->velocity=(e->target-e->position)/e->remaining;
     e->remaining--;
@@ -331,9 +333,7 @@ void deck_drag(Engine *e,double displacement,double seconds,double end_velocity)
  pthread_mutex_lock(&e->lock);
  if(e->held && !e->pending_release){
   e->target=clamp(e->target+displacement,(double)oldest(e),e->written>1?(double)e->written-2:0);
-  e->drag_start=e->position;e->drag_end=e->target;e->drag_v0=e->velocity;
-  e->drag_v1=clamp(end_velocity,-64,64);e->drag_length=clamp(round(seconds*RATE),96,2400);
-  e->drag_elapsed=0;e->remaining=e->drag_length;e->curved_drag=1;
+  begin_drag(e,e->target,clamp(round(seconds*RATE),96,2400),clamp(end_velocity,-64,64));
  }
  pthread_mutex_unlock(&e->lock);
 }

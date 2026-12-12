@@ -89,3 +89,5 @@ Reconstruction now uses a wider-band 64-tap base kernel with ARM64 SIMD accelera
 The diagnostic status now records the actual ALSA buffer/period sizes and sampled delay/available frames for capture and output. Each timing sample has an explicit validity flag. A buffer's capacity is not its current delay; failed or unavailable queries are marked unknown rather than reported as measured zero delay.
 
 Lifting after a stopped/radial hand movement no longer reuses an older moving derivative. Fresh push-and-release gestures retain signed momentum; missing movement reports progressively reduce its confidence over one to two recent report intervals. This is a cadence-based inference within the touchscreen’s limits, with the same continuous capture and mechanical pickup after release.
+
+Fresh same-direction releases now use a bounded interpolation fallback when the ordinary cubic would invent a backward excursion. Measured endpoints and estimated release momentum are retained, with the existing segment duration and scheduling delay. Deliberate opposing directions remain supported.

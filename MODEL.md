@@ -67,3 +67,13 @@ The 6 ms request produced a 288-frame output buffer with 72-frame periods on the
 The contact feed reports coordinate changes rather than repeated stationary scans. Fitting older movement through a pause formerly allowed a stopped hand to release at the previous speed; explicit stationary/radial reports could even make the polynomial derivative reverse. The release estimator now rejects a stationary final angular report and treats missing movement reports as decreasing evidence of continued motion. The signed velocity/acceleration prediction is retained for a fresh lift, weighted by a smoothstep freshness factor: full weight through one recent report interval, falling to zero at two intervals. Reordered release times, spindle suspension and insufficient new history cannot create a fling.
 
 This cadence-based stop inference is an engineering policy, not pressure sensing or proof of exact fingertip velocity within a sensor scan. Fresh sub-frame motion and coordinate quantization remain uncertain. It changes release momentum only; measured scratch displacement, the interpolation queue and the torque/slip model remain separate. Diagnostic status records the last release decision, its source timestamp, motion age and report cadence for investigation.
+
+## Bounded fresh-release segments
+
+A polynomial cubic can reverse even when its endpoints and endpoint velocities all indicate forward motion. A fresh-release regression exposed this with a small endpoint movement and relatively large inferred terminal speed. For those same-direction final-release cases only, the engine tests the polynomial derivative's interior minimum and selects a monotone rational segment if needed. Ongoing scratch segments retain their existing interpolation.
+
+Let `D = q1−q0`, `T` be the segment length in output frames, `a = v0*T/D`, `b = v1*T/D`, and `u` run from zero to one. The fallback uses
+
+`q(u) = q0 + D * [a*u*(1−u)^2 + 2*b*u^2*(1−u) + u^3] / [(1−u)^3 + 3*a*u*(1−u)^2 + 3*b*u^2*(1−u) + u^3]`.
+
+For nonnegative a/b, its ordered control points and nonnegative Bernstein weights keep normalized displacement within zero and one and make it monotone. Endpoint weights of one keep the denominator positive, including when a or b is zero. Its endpoint derivatives per output frame remain v0/v1. The engine retains the existing polynomial for already valid curves and for genuinely opposing tangent directions. Polynomial evaluation also uses local displacement to reduce cancellation of large absolute ring-head values. This construction removes a reproduced interpolation artifact while leaving gesture-estimation uncertainty explicit; it is not reference-turntable identification or a universal acceleration bound.
