@@ -728,3 +728,54 @@ stopped-restore policy; this does not restore prior playback positions. No
 panel mapping, shared-volume, USB driver or system audio setting was changed.
 Physical touch feel, external audio, higher-speed deadline correction, moving-rim
 display performance and the remaining endurance/capacity gates remain open.
+
+## Shared source traversal for adjacent filter banks (2026-12-12)
+
+The ARM64 retained-interior path now traverses the stereo source once for both
+neighboring speed banks. Each bank retains its original phase accumulators,
+four-lane grouping, double reduction and scalar tail. A lower bank starting
+partway through a source vector rotates its accumulated lanes back before
+reduction. The larger bank's outer taps still contribute. Kernel coefficients,
+tap counts, phase grids, source support, source travel and parameter mappings
+are unchanged; history boundaries and physical ring seams retain the separate
+bank path. No new filter tables or render-time allocation are introduced.
+
+The new required native `resampler_pair` suite matches the original path with
+zero observed numerical difference in 3,780 signed DC/noise/impulse cases
+across every adjacent bank, retained edges and ring seams. It also checks 21
+small-kernel pairs with different phase grids, partial vectors and scalar-tail
+overlap. The source-built suite passes on the physical processor; the same
+suite passes host AddressSanitizer/UndefinedBehaviorSanitizer. These are compute
+checks, not a sensor/audio measurement. Earlier prototypes that changed the
+accumulation order are not part of this source change.
+
+A finite physical microprobe, normal-scheduled on CPU 0 with the application
+still running, measured +3.83x reconstruction at 6,848.6 thread-CPU ns/sample
+versus 8,025.6 for the prior path. At +63.83x it measured 83,741.4 versus
+95,221.3 ns/sample. The printed finite-fixture checksums match. The physical
+shared-session probe then measured the following elapsed means in milliseconds
+per 128-frame block (2.667 ms duration):
+
+| Rates | DIGITAL | PHONO | Pickup midpoint |
+| --- | --- | --- | --- |
+| +1 / +1 | 1.0164 | 1.2537 | 1.4370 |
+| +1 / +3.83 | 2.1525 | 2.4349 | 3.1839 |
+| +3.83 / −3.83 | 3.0161 | 3.6324 | 4.7082 |
+| +63.83 / −63.83 | 24.4391 | 24.6611 | 46.9759 |
+
+The +1/+3.83 DIGITAL case's 160 measured blocks all fit, with a sampled
+2.5070 ms maximum. The corresponding PHONO case still exceeded budget in
+21/160 blocks; its sampled maximum was 2.9853 ms. Both fast decks and the
+midpoint cases remain over budget. These retained-interior compute probes
+exclude device I/O, touch, file-worker contention and the slower boundary
+fallbacks. They do not prove clean delivered audio or resolve scratch fidelity.
+
+The complete pinned native Debian 12 ARM64 build passes 193 Python checks,
+the new exact-equivalence suite, the existing spectral/DSP/graphics/mechanics/
+session suites, all 40 held-controller and 76 release scenarios, and the actual
+decoder/file/replacement/two-deck integration checks. Existing spectral and
+trajectory bounds remain unchanged. The verified build is staged rather than
+installed while the current physical session's history/memory observation
+continues. At the last observation both receive counters were still advancing
+and reported underruns remained zero; full capacity had not yet been reached.
+This is not a full-wrap, retained-audio, USB-endurance or 2-GiB acceptance pass.

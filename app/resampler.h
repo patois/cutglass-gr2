@@ -108,6 +108,70 @@ static inline int filter_support(double velocity){
  int upper=(int)floor(band)+1;if(upper>=FILTER_BANDS)upper=FILTER_BANDS-1;
  return filter_banks[upper].taps/2+1;
 }
+#if defined(__aarch64__)
+static inline double filter_sum4(float32x4_t v){
+ return (double)vgetq_lane_f32(v,0)+vgetq_lane_f32(v,1)+vgetq_lane_f32(v,2)+vgetq_lane_f32(v,3);
+}
+static inline float32x4_t filter_rotate(float32x4_t v,int shift){
+ switch(shift){case 1:return vextq_f32(v,v,1);case 2:return vextq_f32(v,v,2);case 3:return vextq_f32(v,v,3);default:return v;}
+}
+/* One source traversal, with each bank's original four-lane sums. A bank
+ * starting partway through a source vector rotates its lanes back before
+ * reduction; its original scalar tail remains outside those sums. */
+static int filter_banks_pair(const FilterBank *lo,const FilterBank *hi,const float *ring,
+ int capacity,uint64_t first,uint64_t last,double position,float low[2],float high[2]){
+ int64_t center=(int64_t)floor(position),start=center-(hi->taps/2-1);
+ if(start<(int64_t)first || start+hi->taps-1>(int64_t)last)return 0;
+ int offset=(int)((uint64_t)start%(uint64_t)capacity);
+ if(hi->taps>capacity-offset)return 0;
+ int edge=(hi->taps-lo->taps)/2,nlo=lo->taps/4*4,nhi=hi->taps/4*4;
+ double phase0=(position-floor(position))*lo->phases,phase1=(position-floor(position))*hi->phases;
+ int p=(int)phase0,q=(int)phase1;double f=phase0-p,g=phase1-q;
+ const float *a=lo->coeff+p*lo->taps,*b=a+lo->taps;
+ const float *c=hi->coeff+q*hi->taps,*d=c+hi->taps,*samples=ring+(size_t)offset*2;
+ float32x4_t al=vdupq_n_f32(0),ar=al,bl=al,br=al,cl=al,cr=al,dl=al,dr=al;
+ for(int i=0;i<nhi;i+=4){
+  float32x4x2_t audio=vld2q_f32(samples+i*2);
+  float32x4_t cv=vld1q_f32(c+i),dv=vld1q_f32(d+i);
+  cl=vfmaq_f32(cl,audio.val[0],cv);cr=vfmaq_f32(cr,audio.val[1],cv);
+  dl=vfmaq_f32(dl,audio.val[0],dv);dr=vfmaq_f32(dr,audio.val[1],dv);
+  int index=i-edge;
+  if(index<nlo && index+4>0){
+   float32x4_t av,bv;
+   if(index>=0 && index+4<=nlo){av=vld1q_f32(a+index);bv=vld1q_f32(b+index);}
+   else{
+    float aa[4]={0,0,0,0},bb[4]={0,0,0,0};
+    for(int lane=0;lane<4;lane++)if(index+lane>=0 && index+lane<nlo){aa[lane]=a[index+lane];bb[lane]=b[index+lane];}
+    av=vld1q_f32(aa);bv=vld1q_f32(bb);
+   }
+   al=vfmaq_f32(al,audio.val[0],av);ar=vfmaq_f32(ar,audio.val[1],av);
+   bl=vfmaq_f32(bl,audio.val[0],bv);br=vfmaq_f32(br,audio.val[1],bv);
+  }
+ }
+ /* A lower-bank vector can extend into the high bank's scalar tail. */
+ if(nlo && edge+nlo>nhi){
+  float aa[4]={0,0,0,0},bb[4]={0,0,0,0},ll[4]={0,0,0,0},rr[4]={0,0,0,0};
+  for(int lane=0;lane<hi->taps-nhi;lane++){
+   int index=nhi+lane-edge;
+   if(index>=0 && index<nlo){aa[lane]=a[index];bb[lane]=b[index];ll[lane]=samples[(nhi+lane)*2];rr[lane]=samples[(nhi+lane)*2+1];}
+  }
+  float32x4_t av=vld1q_f32(aa),bv=vld1q_f32(bb),l=vld1q_f32(ll),r=vld1q_f32(rr);
+  al=vfmaq_f32(al,l,av);ar=vfmaq_f32(ar,r,av);bl=vfmaq_f32(bl,l,bv);br=vfmaq_f32(br,r,bv);
+ }
+ double la=filter_sum4(filter_rotate(al,edge%4)),ra=filter_sum4(filter_rotate(ar,edge%4));
+ double lb=filter_sum4(filter_rotate(bl,edge%4)),rb=filter_sum4(filter_rotate(br,edge%4));
+ double lc=filter_sum4(cl),rc=filter_sum4(cr),ld=filter_sum4(dl),rd=filter_sum4(dr);
+ double l[2]={la+f*(lb-la),ra+f*(rb-ra)},h[2]={lc+g*(ld-lc),rc+g*(rd-rc)};
+ for(int i=nlo;i<lo->taps;i++){
+  double w=a[i]+f*(b[i]-a[i]);l[0]+=samples[(edge+i)*2]*w;l[1]+=samples[(edge+i)*2+1]*w;
+ }
+ for(int i=nhi;i<hi->taps;i++){
+  double w=c[i]+g*(d[i]-c[i]);h[0]+=samples[i*2]*w;h[1]+=samples[i*2+1]*w;
+ }
+ low[0]=(float)l[0];low[1]=(float)l[1];high[0]=(float)h[0];high[1]=(float)h[1];return 1;
+}
+#endif
+
 static void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t last,
  double position,double velocity,float result[2]){
  double speed=fabs(velocity);
@@ -126,8 +190,13 @@ static void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t
  int low=(int)floor(band);if(low>=FILTER_BANDS-1)low=FILTER_BANDS-2;
  double blend=band-low;
  float a[2],b[2];
+ #if defined(__aarch64__)
+ if(!filter_banks_pair(&filter_banks[low],&filter_banks[low+1],ring,capacity,first,last,position,a,b))
+ #endif
+ {
  filter_bank_stereo(&filter_banks[low],ring,capacity,first,last,position,a);
  filter_bank_stereo(&filter_banks[low+1],ring,capacity,first,last,position,b);
+ }
  result[0]=(float)(a[0]+blend*(b[0]-a[0]));result[1]=(float)(a[1]+blend*(b[1]-a[1]));
 }
 #endif

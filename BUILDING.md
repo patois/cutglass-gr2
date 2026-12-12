@@ -102,6 +102,14 @@ and changes no saved settings. Its timings cannot establish delivered audio
 quality, physical gesture response or a deadline guarantee. Use application
 `audio_timing` and frame counters together for the corresponding live workload.
 
+The required native suite includes `tests/resampler_pair.c`. It compares the
+ARM64 shared-traversal reconstruction against the original separate-bank path
+with exact float equality across signed rates, independent stereo DC/noise/
+impulse inputs, retained boundaries and ring seams. Small custom kernels cover
+partial vector overlap and scalar tails. Kernel coefficients, tap counts and
+phase grids are unchanged; ring seams and unavailable support use the existing
+separate-bank path. This optimization allocates no additional filter tables.
+
 ## Audio scheduling and timing diagnostics
 
 On Linux, the shared session requests FIFO priority 10 for playback and 9 for its two capture workers. The UI, decoder and other workers retain their existing scheduling. Audio/session mutexes request priority inheritance to reduce inversion when a lower-priority thread owns a lock needed by an audio worker. Scheduling permission failure leaves playback available under the existing policy; `audio_io` in the status JSON reports each worker's actual policy, priority and scheduling error. The application does not change system scheduling limits or install capabilities. Set `GR2_AUDIO_REALTIME=0` when launching for a normal-policy comparison. Linux scheduling semantics and permissions are described in [sched(7)](https://man7.org/linux/man-pages/man7/sched.7.html).

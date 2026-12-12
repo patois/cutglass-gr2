@@ -77,6 +77,16 @@ approximately 1.02/1.22/1.44 ms for DIGITAL/PHONO/midpoint, respectively. Faster
 paired rates still exceed deadlines, so this is additional headroom rather than
 completion of item 1. The moving-rim display problem remains open as well.
 
+The next source build shares the source traversal between adjacent ARM64 filter
+banks while retaining their separate phase sums and scalar tails. It passes
+exact numerical comparisons and the full native build. Physical compute probes
+show lower above-unity costs, but paired fast decks and pickup transitions can
+still miss deadlines. This build is not installed yet: a read-only observation
+of the current session is progressing toward its full history capacity, and an
+application restart would discard that evidence. Verify completion of that
+observation before installing the staged change. Neither a live observation nor
+the new build closes the P0 acceptance gates.
+
 ## Detailed status and request history
 
 The handoff below preserves earlier requests and finite observations. Its
