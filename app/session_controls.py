@@ -219,7 +219,8 @@ class SessionControls:
             if name in ('WIN','FIL','MIX'):
                 if down and name not in self.view_buttons:
                     self.view_buttons.add(name)
-                    if name=='WIN' and self.current.shift:self.current.reset_camera()
+                    if name in ('WIN','FIL') and self.current.shift and self.scene_view==2:self.select(('WIN','FIL').index(name))
+                    elif name=='WIN' and self.current.shift:self.current.reset_camera()
                     else:self.choose_view(('WIN','FIL','MIX').index(name))
                 elif not down:self.view_buttons.discard(name)
                 self.sync_shared(self.selected);return

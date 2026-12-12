@@ -50,7 +50,8 @@ See [ROADMAP.md](ROADMAP.md) for the application roadmap.
 | MOD / FX / EQ / MAC | Quartz / Recording input / Jump live / Settings |
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
-| Shift + WIN / MAC | Reset selected camera / Help |
+| Shift + WIN / FIL in combined view | Focus Deck 1 / Deck 2 while keeping both visible |
+| Shift + WIN outside combined view / MAC | Reset selected camera / Help |
 | Shift + Play / Preset | Jump selected deck live / Open files |
 | Shift + Operator push | Selected deck LIVE/FILE |
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
@@ -64,7 +65,7 @@ Shift + Menu saves stereo 48 kHz 16-bit WAV to `data/capture-deck1.wav` or `data
 
 ## Camera, monitors and Settings
 
-Overview is the sole performance view. RIGHT6 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3/RIGHT4 pan in record millimetres. Shift + WIN, the on-screen RESET and Settings → CAMERA → RESET VIEW restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
+Overview is the sole performance view. RIGHT6 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3/RIGHT4 pan in record millimetres. Outside the combined view, Shift + WIN restores framing; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
@@ -121,8 +122,8 @@ The tested instrument’s recurring USB receive freeze persisted with applicatio
 ### Overview views and panel indicators
 
 WIN selects Deck 1, FIL selects Deck 2, and MIX opens a centered view of both
-turntables. Deck 1 stays on the left. Touch either deck badge in the combined
-view to focus its encoders and transport while keeping both decks visible.
+turntables. Deck 1 stays on the left. Touch either deck badge, or use Shift+WIN / Shift+FIL in the combined
+view, to focus Deck 1 / Deck 2 encoders and transport while keeping both visible.
 Deck-colored badges, monitor headers and the top-left 1 / 2 / 1+2 indicator
 share their colors; a filled badge and platter outline mark encoder focus.
 Both records retain full opacity. The corner SLOW pads have been removed;

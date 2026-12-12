@@ -508,3 +508,22 @@ shared GR-2 hardware reference. Physical lamp identity, actual panel-driven
 view/transport changes and five-finger alignment/independence still await
 owner observation; they are not claimed from the protocol tests. The recovery
 chord and shared Master/Phones paths retain launcher ownership.
+
+### Owner confirmation and combined-view Shift selection
+
+The owner subsequently confirmed the requested physical view buttons and LEDs,
+Settings/Play indicators, touch alignment and five-finger independent release.
+This closes those earlier acceptance gaps for the three-view implementation.
+The shared hardware reference records the confirmed indicator subset without
+extending that confirmation to every recovered LED output bit.
+
+Shift+WIN and Shift+FIL now focus Deck 1 and Deck 2 in the combined view.
+They retain the combined camera and MIX view indicator. Outside that view,
+Shift+WIN retains its camera reset behavior. Added software coverage checks
+held-record ownership, unchanged saved cameras, modifier-first release and
+repeat suppression. All 160 Python checks and the complete native ARM64 source
+build pass. The updated source-built runtime was installed and reopened on the
+physical GR-2. Protocol-driven Shift+WIN/Shift+FIL checks preserve the combined
+view, cameras, sources and motor states, with zero sampled underruns. Those
+injected events bypass switches; the newly assigned physical chord itself
+still awaits owner confirmation.

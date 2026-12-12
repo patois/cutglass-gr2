@@ -24,6 +24,26 @@ class Tests(unittest.TestCase):
         self.press('SETTINGS');self.assertTrue(self.r.led_state()['SETTINGS'])
         self.press('WIN');self.assertEqual((self.r.selected,self.r.scene_view,self.r.current.view),(0,0,0))
         self.assertFalse(self.r.led_state()['SETTINGS'])
+    def test_shift_deck_focus_preserves_combined_view_camera_and_held_contacts(self):
+        self.press('MIX');self.c[0].geometry.pan_x=20;self.c[1].geometry.pan_x=-30
+        scene=geometries(self.c,0);points=[g.overview_project(100,0) for g in scene]
+        for i,point in enumerate(points):
+            self.r.message(dict(type='touch_contact',event=['down',40+i,*point],timestamp=10))
+        self.r.message(dict(type='panel',event=['button','SHIFT',True]))
+        for name,selected in (('FIL',1),('WIN',0)):
+            self.r.message(dict(type='panel',event=['button',name,True]))
+            self.assertEqual((self.r.selected,self.r.scene_view),(selected,2))
+            self.assertEqual([self.r.led_state()[key] for key in ('WIN','FIL','MIX')],[False,False,True])
+            self.assertEqual(self.r.contact_owners,{40:0,41:1})
+            self.assertEqual([c.geometry.pan_x for c in self.c],[20,-30])
+            # Releasing Shift before the deck button must not select a single view.
+            self.r.message(dict(type='panel',event=['button','SHIFT',False]))
+            self.r.message(dict(type='panel',event=['button',name,True]))
+            self.r.message(dict(type='panel',event=['button',name,False]))
+            self.assertEqual((self.r.selected,self.r.scene_view),(selected,2))
+            self.r.message(dict(type='panel',event=['button','SHIFT',True]))
+        self.r.reset_input();self.assertFalse(self.r.contacts)
+
     def test_combined_chassis_fit_order_and_inverse_touch_for_all_layouts(self):
         self.press('MIX')
         for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF'):
