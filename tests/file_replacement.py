@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: MIT
+"""Gated decoder requests against the real native file engine, without device I/O."""
+import ctypes as C
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import time
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from file_deck import FileDeck,NativeFileSource
+from playlist import Decoder,DecodeCancelled,RATE
+from file_pipeline import wait
+from playlist_decode import tone
+
+def main(library,decoder_dir):
+    lib=C.CDLL(str(Path(library).resolve()));p=C.c_void_p
+    lib.pipeline_open.argtypes=[];lib.pipeline_open.restype=p
+    lib.pipeline_close.argtypes=[p];lib.pipeline_close.restype=None
+    lib.deck_set.argtypes=[p,C.c_int,C.c_double];lib.deck_set.restype=None
+    handle=lib.pipeline_open();assert handle
+    source=NativeFileSource(SimpleNamespace(lib=lib,handle=handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*5)
+    entered=threading.Event();released=threading.Event();gate=[None]
+    class GatedDecoder(Decoder):
+        def probe(self,path):
+            if Path(path)==gate[0]:
+                entered.set()
+                while not released.wait(.01):
+                    if self.cancelled.is_set():raise DecodeCancelled('Cancelled gated request')
+            return super().probe(path)
+    deck=FileDeck(source,lambda:GatedDecoder(decoder_dir,sample_validator=source.samples_finite))
+    def blocked(path):
+        entered.clear();released.clear();gate[0]=path;deck.load([path]);assert entered.wait(5)
+    def stays_live():
+        for _ in range(20):
+            assert not source.status().mode,'Older record activated before replacement was ready'
+            time.sleep(.01)
+    try:
+        with tempfile.TemporaryDirectory(prefix='cutglass-replacement-') as td:
+            paths=[Path(td)/name for name in ('one.wav','two.wav','three.wav')]
+            for i,path in enumerate(paths):tone(path,RATE,RATE,frequency=613+i*307)
+            deck.load([paths[0]]);wait(lambda:deck.snapshot()['phase']=='READY');assert source.status().mode
+            deck.set_mode(False);old=deck.playlist;blocked(paths[1]);stays_live();assert deck.playlist is old
+            released.set();wait(lambda:deck.snapshot()['phase']=='READY');assert source.status().mode
+            assert deck.snapshot()['paths']==(str(paths[1]),)
+            deck.set_mode(False);old=deck.playlist;blocked(Path(td)/'missing.wav');stays_live()
+            released.set();wait(lambda:deck.snapshot()['phase']=='ERROR')
+            assert not source.status().mode and not deck.snapshot()['desired'] and deck.playlist is old
+            blocked(paths[2]);deck.set_mode(False);released.set();wait(lambda:deck.snapshot()['phase']=='READY')
+            assert not source.status().mode and deck.snapshot()['paths']==(str(paths[2]),)
+            # A fresh explicit FILE choice owns the mode even if preparation
+            # later fails; it is not rolled back by an older request.
+            blocked(Path(td)/'missing.wav');deck.set_mode(True);assert source.status().mode
+            released.set();wait(lambda:deck.snapshot()['phase']=='ERROR')
+            assert source.status().mode and deck.snapshot()['desired']
+            deck.set_mode(False);blocked(paths[0]);deck.load([paths[1]],activate=False)
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.snapshot()['paths']==(str(paths[1]),))
+            assert not source.status().mode
+            blocked(paths[0]);deck.load([Path(td)/'missing.wav'])
+            wait(lambda:deck.snapshot()['phase']=='ERROR')
+            assert not source.status().mode and not deck.snapshot()['desired']
+            # A prior deferred LIVE choice is also retained through failure.
+            deck.set_mode(True);lib.deck_set(handle,10,1);deck.set_mode(False)
+            assert source.status().mode
+            blocked(Path(td)/'missing.wav');released.set();wait(lambda:deck.snapshot()['phase']=='ERROR')
+            assert not deck.snapshot()['desired'] and source.status().mode
+            lib.deck_set(handle,10,0);wait(lambda:not source.status().mode)
+        print('PASS: LIVE replacement isolation, failure rollback, latest explicit mode intent and superseded gated requests')
+    finally:released.set();deck.close();lib.pipeline_close(handle)
+
+if __name__=='__main__':main(sys.argv[1],sys.argv[2])

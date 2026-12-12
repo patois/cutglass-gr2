@@ -24,6 +24,8 @@ class RecordRequest:
     origin:float=0
     cue:bool=False
     restore:bool=False
+    mode_revision:int=0
+    prior_desired:bool=False
 
 @dataclass
 class Prepared:
@@ -88,7 +90,7 @@ class FileDeck:
         self.lock=threading.Lock();self.operation=threading.Lock()
         self.stop=threading.Event();self.load_event=threading.Event();self.cache_event=threading.Event()
         self.sequence=0;self.request=None;self.playlist=None;self.selected=0;self.seek_request=None;self.desired=False
-        self.policy=('OFF','FORWARD',0,0)
+        self.policy=('OFF','FORWARD',0,0);self.mode_revision=0
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None
         self.loader=threading.Thread(target=self._load_loop,daemon=True);self.worker=threading.Thread(target=self._cache_loop,daemon=True)
         self.loader.start();self.worker.start()
@@ -111,8 +113,9 @@ class FileDeck:
         paths=tuple(str(path) for path in paths)
         if not paths:raise DecodeError('Choose at least one audio file')
         with self.lock:
+            prior_desired=self._fallback_mode()
             if not restore:self.policy=(*self.policy[:3],0)
-            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*self.policy,restore=restore);self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.desired=bool(activate)
+            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*self.policy,restore=restore,mode_revision=self.mode_revision,prior_desired=prior_desired);self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.desired=bool(activate)
             decoder=self.loading_decoder
         if decoder:decoder.cancel()
         self.load_event.set()
@@ -130,7 +133,8 @@ class FileDeck:
             if not paths:return
             previous=playlist if playlist and paths==playlist.paths else None
             restore=self.request.restore if self.request else False
-            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*policy,previous,origin,cue,restore)
+            prior_desired=self._fallback_mode()
+            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*policy,previous,origin,cue,restore,self.mode_revision,prior_desired)
             self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.seek_request=None;decoder=self.loading_decoder
         if decoder:decoder.cancel()
         self.load_event.set()
@@ -153,7 +157,7 @@ class FileDeck:
         with self.operation:
             with self.lock:
                 if enabled and self.playlist is None:raise DecodeError('Load a playlist first')
-                self.desired=bool(enabled);self.source.mode(self.desired)
+                self.mode_revision+=1;self.desired=bool(enabled);self.source.mode(self.desired)
         self.cache_event.set()
     def close(self):
         self.stop.set();self.load_event.set();self.cache_event.set()
@@ -163,6 +167,11 @@ class FileDeck:
         self.loader.join();self.worker.join()
     def _current(self,sequence):
         with self.lock:return not self.stop.is_set() and self.sequence==sequence
+    def _fallback_mode(self):
+        # Called under the metadata lock. Superseding a preparation inherits
+        # its original mode unless a newer explicit mode choice intervened.
+        if self.phase=='LOADING' and self.request is not None and self.request.mode_revision==self.mode_revision:return self.request.prior_desired
+        return self.desired
     def _window(self,playlist,decoder,start,count):
         first=max(0,start-RATE);end=min(playlist.frames,start+count+CAPTURE_LAG)
         program=playlist.read(decoder,first,end-first)
@@ -230,8 +239,12 @@ class FileDeck:
                     self.stop.wait(.02)
             except DecodeCancelled:pass
             except (OSError,ValueError,RuntimeError) as err:
-                if self._current(sequence):
-                    with self.lock:self.phase='ERROR';self.error=str(err)
+                with self.operation:
+                    with self.lock:
+                        if not self.stop.is_set() and self.sequence==sequence:
+                            self.phase='ERROR';self.error=str(err)
+                            if self.mode_revision==request.mode_revision:
+                                self.desired=request.prior_desired;self.source.mode(self.desired)
             finally:
                 if stage:self.source.discard(stage.handle)
                 decoder.cancel()
@@ -260,11 +273,11 @@ class FileDeck:
                     if seek and seek[0] is playlist:
                         self._seek(playlist,decoder,seek,current);continue
                     s=self.source.status()
-                    with self.lock:desired=self.desired
-                    if desired!=bool(s.mode):
+                    with self.lock:desired=self.desired;preparing=self.phase=='LOADING'
+                    if not preparing and desired!=bool(s.mode):
                         with self.operation:
                             with self.lock:
-                                if self.playlist is playlist and not self.stop.is_set():self.source.mode(self.desired)
+                                if self.playlist is playlist and self.phase!='LOADING' and not self.stop.is_set():self.source.mode(self.desired)
                         s=self.source.status()
                     head=max(0,min(playlist.frames-1,int(s.position)))
                     if head<s.first or head>=s.end:

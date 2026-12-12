@@ -57,6 +57,7 @@ def build(source):
     pipeline=ROOT/'build/file-pipeline.so'
     subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',str(source/'tests/file_pipeline.c'),'-o',str(pipeline),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/file_pipeline.py'),str(pipeline),str(out/'decoder')],check=True)
+    subprocess.run(['python3',str(source/'tests/file_replacement.py'),str(pipeline),str(out/'decoder')],check=True)
     session_pipeline=ROOT/'build/session-pipeline.so'
     subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',str(source/'tests/session_pipeline.c'),'-o',str(session_pipeline),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/session_pipeline.py'),str(session_pipeline),str(out/'decoder')],check=True)

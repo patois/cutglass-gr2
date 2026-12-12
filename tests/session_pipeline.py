@@ -106,6 +106,12 @@ def application(library,decoder):
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=11))
             assert c.source=='usb' and 'BOTH DECKS' in c.notice and c.encoder_popup[1]=='route_error'
             session.controllers[0].end_warning=False;session.controllers[0].set('warning_lead',30)
+            session.files[0].load([root/'missing.wav']);wait(lambda:session.files[0].snapshot()['phase']=='ERROR');session.poll_files()
+            assert session.controllers[0].encoder_popup[1]=='file_error'
+            from settings_ui import value as setting_value
+            assert 'ERROR' in setting_value(session.controllers[0],'playlist')
+            session.files[0].load([path]);wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
+            assert session.controllers[0].encoder_popup is None
             session.poll_files();session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
             assert saved['session_schema']==2 and saved['selected_deck']==1 and saved['session_mix']==0
             assert saved['decks'][0]['source_to_live'] is False and saved['decks'][0]['visuals_linked'] is False

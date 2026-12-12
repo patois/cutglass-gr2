@@ -124,9 +124,12 @@ class PerformanceSession:
     def poll_files(self):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             c.file_info=file.snapshot();info=c.file_info
-            marker=(info['paths'],info['mode'],info['selected'],info['phase'],info['repeat'],info['order'],info['seed'],info['repeat_identity'])
+            marker=(info['paths'],info['mode'],info['selected'],info['phase'],info['repeat'],info['order'],info['seed'],info['repeat_identity'],info['error'])
             prior=self.file_markers[i]
             if marker!=prior:
+                if info['error'] and (prior is None or prior[-1]!=info['error']):
+                    c.notice=info['error'].upper()[:80];c.encoder_popup=(None,'file_error',time.monotonic()+3)
+                elif not info['error'] and c.encoder_popup and c.encoder_popup[1]=='file_error':c.encoder_popup=None
                 if prior is not None and prior[1]!=info['mode']:c.cancel_record_contacts()
                 if info['names'] and not self.selection_restored[i]:
                     selected=self.selected_restore[i]

@@ -46,7 +46,7 @@ Add Repeat Off / Single Track / All and track order Forward / Reverse / Random. 
 
 Implemented: immutable ordered/repeated file timelines, OFF/SINGLE/ALL and FORWARD/REVERSE/RANDOM choices, saved deterministic shuffle, per-deck policy, staged adoption after release, and logical track readouts over continuous native positions. Short repeated units use a bounded decoder memo to avoid a decoder process per tiny cycle; playback never performs per-cycle transport seeks. Native/decoder fixtures compare loop-join raw/groove samples and traverse both directions. Physical natural-wrap observations and their limits are recorded in VALIDATION.md. Complete scratch/listening and sustained-load acceptance remain separate work.
 
-Extend replacement/failure coverage to new FILE loads requested while LIVE. Ensure source-mode intent cannot activate an older cached record during preparation, and keep source choice and saved policy consistent if replacement fails.
+Resolved the older-record activation race during new FILE preparation while LIVE. Mode retries wait for preparation, failed requests restore the prior mode intent only if no newer explicit choice intervened, and superseding requests retain the proper fallback. Gated native fixtures and a physical browser/failure/LIVE-override workflow cover these paths; broader source/disconnection and endurance acceptance remain open.
 
 # Later scratch-distance normalization across view scales
 
