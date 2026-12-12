@@ -92,3 +92,6 @@ Touch stabilization uses only the native C engine and Python standard library. T
 
 
 `tests/continuation.c` reproduces a constant signed stroke whose next report arrives after the interpolation span has begun. Normal builds require its measured velocity/PCM accuracy, exact final endpoint, zero-speed finish, and bounded continuation estimates. It also checks backward nonuniform cubic derivatives. For historical measurements, compile the same harness with `-DCONTINUATION_REPORT_ONLY` and `-DCUTGLASS_ENGINE_SOURCE='"/absolute/path/to/older/engine.c"'`, retaining `-Iapp`; this reports the old behavior without applying new-feature assertions. The ordinary source build always uses strict validation.
+
+
+`tests/flat_spans.c` checks collapsed tracked intervals, fixed-position PCM, preserved opposing turns/release and variable-cadence monotone reports. Its normal build enforces every gate. For a numerical comparison with an older engine, compile it with `-DFLAT_REPORT_ONLY`, `-I app`, and `-DCUTGLASS_ENGINE_SOURCE='"/path/to/older-engine.c"'`; use headers corresponding to that selected source. Report-only output is diagnostic comparison, not a passing quality result. The ordinary source build never enables this switch.
