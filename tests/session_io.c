@@ -1,0 +1,81 @@
+/* SPDX-License-Identifier: MIT
+ * Deterministic fake PCM protocol coverage, not an instrument timing test.
+ */
+#include "../app/engine.c"
+#include <assert.h>
+typedef struct {int index,calls;} FakePCM;
+static pthread_mutex_t fake_lock=PTHREAD_MUTEX_INITIALIZER;
+static int opens[3],closes[3],active[3],fault[3],unplugged;
+static uint64_t accepted;
+static int fake_open(void **p,const char *name,int capture_stream,int nonblock){
+ assert(nonblock==1);int index=!strcmp(name,"default")?0:!strcmp(name,"analog")?1:2;
+ assert(capture_stream==(index!=0));FakePCM *f=calloc(1,sizeof(*f));assert(f);f->index=index;*p=f;
+ pthread_mutex_lock(&fake_lock);opens[index]++;assert(++active[index]==1);pthread_mutex_unlock(&fake_lock);return 0;
+}
+static int fake_params(void *p,int format,int access,unsigned channels,unsigned rate,int resample,unsigned latency){
+ FakePCM *f=p;assert(format==2 && access==3 && channels==2 && rate==RATE && resample==1);
+ assert(latency==(f->index?40000:6000));return 0;
+}
+static int fake_close(void *p){FakePCM *f=p;pthread_mutex_lock(&fake_lock);closes[f->index]++;assert(--active[f->index]==0);pthread_mutex_unlock(&fake_lock);free(f);return 0;}
+static int fake_start(void *p){assert(((FakePCM*)p)->index);return 0;}
+static int fake_sizes(void *p,unsigned long *buffer,unsigned long *period){*buffer=((FakePCM*)p)->index?1920:288;*period=((FakePCM*)p)->index?240:72;return 0;}
+static int fake_timing(void *p,long *avail,long *delay){*avail=((FakePCM*)p)->index?48:78;*delay=((FakePCM*)p)->index?48:210;return 0;}
+static long fake_read(void *p,void *data,unsigned long frames){
+ FakePCM *f=p;usleep(200);assert(frames==BLOCK);
+ pthread_mutex_lock(&fake_lock);int fail=!fault[f->index];fault[f->index]=1;pthread_mutex_unlock(&fake_lock);
+ if(fail)return -EPIPE;
+ if(++f->calls%7==0)return -EAGAIN;
+ int count=f->calls%2?BLOCK:37;int16_t *samples=data;
+ for(int i=0;i<count*2;i++)samples[i]=f->index==1?4000:-7000;
+ return count;
+}
+static long fake_write(void *p,const void *data,unsigned long frames){
+ FakePCM *f=p;(void)data;assert(frames>0 && frames<=BLOCK);usleep(200);
+ pthread_mutex_lock(&fake_lock);int fail=!fault[0];fault[0]=1;
+ int unplug=!fail && !unplugged;unplugged|=unplug;pthread_mutex_unlock(&fake_lock);
+ if(fail)return -EPIPE;
+ if(unplug)return -EIO;
+ if(++f->calls%7==0)return -EAGAIN;
+ long count=frames>17?17:(long)frames;
+ pthread_mutex_lock(&fake_lock);accepted+=(uint64_t)count;pthread_mutex_unlock(&fake_lock);return count;
+}
+static int fake_recover(void *pcm,int error,int silent){(void)pcm;assert(silent==1);return error==-EPIPE?0:-ENODEV;}
+static int wait_for(SessionIO *s,int kind){
+ for(int i=0;i<5000;i++){
+  SessionStatus v;session_status(s,&v);int ready=0;
+  if(kind==0)ready=v.played>4096 && v.stream[1].frames>4096 && v.stream[2].frames>4096;
+  if(kind==1)ready=!v.stream[1].active && v.stream[2].active;
+  if(kind==2)ready=v.stream[1].active && !v.stream[2].active;
+  if(ready)return 1;
+  usleep(1000);
+ }
+ return 0;
+}
+int main(void){
+ assert(!session_allocate(65536,NULL,"usb"));
+ SessionIO *s=session_allocate(65536,"analog","usb");assert(s);SessionStatus before;session_status(s,&before);assert(!before.started && !before.played);
+ s->a=(Alsa){.open=fake_open,.params=fake_params,.read=fake_read,.write=fake_write,.recover=fake_recover,.start=fake_start,.close=fake_close,.get_params=fake_sizes,.avail_delay=fake_timing};
+ assert(session_start(s));assert(session_start(s));assert(wait_for(s,0));
+ SessionStatus v;session_status(s,&v);
+ assert(v.started && v.stream[0].xruns==1 && v.stream[1].xruns==1 && v.stream[2].xruns==1);
+ assert(v.stream[0].recoveries==2 && v.stream[0].error==0 && v.stream[0].active);
+ assert(v.stream[0].valid && v.stream[0].buffer==288 && v.stream[0].delay==210);
+ assert(v.stream[1].valid && v.stream[1].buffer==1920 && v.stream[1].delay==48);
+ assert(session_route(s,0,DECK_INPUT_USB,0));assert(wait_for(s,1));
+ pthread_mutex_lock(&s->core->lock);
+ for(int d=0;d<2;d++){
+  Engine *e=s->core->deck[d];pthread_mutex_lock(&e->lock);assert(e->written>0);pthread_mutex_unlock(&e->lock);
+ }
+ pthread_mutex_unlock(&s->core->lock);
+ assert(session_route(s,0,DECK_INPUT_OTHER,0));assert(!session_route(s,1,DECK_INPUT_OTHER,0));
+ assert(session_route(s,1,DECK_INPUT_ANALOG,0));assert(wait_for(s,2));
+ __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);
+ for(int i=0;i<3;i++){pthread_join(s->threads[i],NULL);s->live[i]=0;}
+ session_status(s,&v);assert(v.played==accepted && v.stream[0].frames==accepted);
+ assert(v.rendered>=v.played && v.rendered-v.played<=BLOCK);
+ assert(s->core->deck[0]->played==accepted && s->core->deck[1]->played==accepted);
+ for(int i=0;i<3;i++)assert(opens[i]==closes[i] && !active[i] && !v.stream[i].active);
+ assert(opens[0]==2 && opens[1]==2 && opens[2]==1);
+ session_close(s);
+ puts("PASS: one PCM playback owner, subscription-driven capture readers, idempotent start, partial/EAGAIN write accounting, per-stream recovery telemetry, reopen, route changes and joined shutdown");
+}

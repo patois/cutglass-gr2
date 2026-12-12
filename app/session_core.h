@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: MIT
+ * Two independent deck renderers, pre-fader recording taps, and one shared
+ * stereo mixer/guard. Device I/O is owned by the session adapter, not decks.
+ * Lock order is session -> deck; callers must not hold a deck lock on entry.
+ */
+#ifndef CUTGLASS_SESSION_CORE_H
+#define CUTGLASS_SESSION_CORE_H
+#include "deck_routing.h"
+typedef struct {
+ pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;
+ PeakGuard guard;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
+ double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
+ uint64_t rendered,played,clipped,limited;int clip_hold,limit_hold;
+} DeckSession;
+void *session_core_open(int capacity){
+ DeckSession *s=calloc(1,sizeof(*s));if(!s)return NULL;
+ pthread_mutex_init(&s->lock,NULL);s->deck[0]=deck_core_open(capacity,1,0);s->deck[1]=deck_core_open(capacity,0,0);
+ if(!s->deck[0] || !s->deck[1]){deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);return NULL;}
+ s->routing=(DeckRouting){{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,0}};s->lag=1;
+ s->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;return s;
+}
+void session_core_close(DeckSession *s){if(!s)return;deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);}
+/* Borrowed handle; its owning session must outlive all deck/file controllers. */
+void *session_core_deck(DeckSession *s,int deck){return deck==0?s->deck[0]:deck==1?s->deck[1]:NULL;}
+/* Restore both routes as one transaction, including inactive FILE captures.
+ * Validation failure leaves routing and both source contexts untouched. */
+int session_core_restore(DeckSession *s,const DeckRouting *routes){
+ if(!routes || !deck_routing_valid(routes))return 0;
+ pthread_mutex_lock(&s->lock);
+ for(int i=0;i<2;i++)pthread_mutex_lock(&s->deck[i]->lock);
+ int ok=1;
+ for(int i=0;i<2;i++){
+  Engine *e=s->deck[i];
+  if((e->held && routes->file[i]!=e->file_mode) || (routes->file[i] && (!e->files.capacity || e->files.end<=e->files.first)))ok=0;
+ }
+ if(ok){
+  s->routing=*routes;
+  for(int i=0;i<2;i++){source_mode_locked(s->deck[i],routes->file[i]);s->deck[i]->vinyl_pending=0;}
+ }
+ for(int i=1;i>=0;i--)pthread_mutex_unlock(&s->deck[i]->lock);
+ pthread_mutex_unlock(&s->lock);return ok;
+}
+int session_core_route(DeckSession *s,int deck,int capture,int file){
+ if(deck<0 || deck>1)return 0;
+ pthread_mutex_lock(&s->lock);DeckRouting next=s->routing;
+ Engine *e=deck==0?s->deck[0]:s->deck[1];
+ int ok=deck_routing_set(&next,deck,capture,file);
+ if(ok){
+  pthread_mutex_lock(&e->lock);
+  ok=!(e->held && file!=e->file_mode) && (!file || (e->files.capacity && e->files.end>e->files.first));
+  if(ok){s->routing=next;source_mode_locked(e,file);e->vinyl_pending=0;}
+  pthread_mutex_unlock(&e->lock);
+ }
+ pthread_mutex_unlock(&s->lock);return ok;
+}
+int session_core_routes(DeckSession *s,DeckRouting *routes){
+ if(!routes)return 0;
+ pthread_mutex_lock(&s->lock);*routes=s->routing;
+ for(int i=0;i<2;i++){pthread_mutex_lock(&s->deck[i]->lock);routes->file[i]=s->deck[i]->file_mode;pthread_mutex_unlock(&s->deck[i]->lock);}
+ pthread_mutex_unlock(&s->lock);return 1;
+}
+int session_core_capture(DeckSession *s,int deck,int capture){
+ if(deck<0 || deck>1)return 0;
+ pthread_mutex_lock(&s->lock);DeckRouting next=s->routing;
+ int ok=deck_routing_set(&next,deck,capture,next.file[deck]);
+ if(ok){
+  if(s->routing.capture[deck]!=capture){
+   Engine *e=deck==0?s->deck[0]:s->deck[1];pthread_mutex_lock(&e->lock);
+   memset(&e->live_beats,0,sizeof(e->live_beats));pthread_mutex_unlock(&e->lock);
+  }
+  s->routing=next;
+ }
+ pthread_mutex_unlock(&s->lock);return ok;
+}
+void session_core_mix(DeckSession *s,double position,int sharp,double lag){
+ if(!isfinite(position) || !isfinite(lag))return;
+ pthread_mutex_lock(&s->lock);s->mix=clamp(position,0,1);s->lag=clamp(lag,0,5);
+ if(s->sharp!=(sharp!=0))s->transition=1;
+ s->sharp=sharp!=0;pthread_mutex_unlock(&s->lock);
+}
+int session_core_append(DeckSession *s,int input,const int16_t *samples,int frames){
+ if(!samples || frames<1 || frames>BLOCK || (input!=DECK_INPUT_ANALOG && input!=DECK_INPUT_USB))return 0;
+ pthread_mutex_lock(&s->lock);unsigned mask=deck_routing_subscribers(&s->routing,input);
+ for(int deck=0;deck<2;deck++)if(mask&(1U<<deck)){
+  Engine *e=s->deck[deck];pthread_mutex_lock(&e->lock);deck_append(e,samples,frames);e->recording=1;pthread_mutex_unlock(&e->lock);
+ }
+ pthread_mutex_unlock(&s->lock);return 1;
+}
+int session_core_render(DeckSession *s,int16_t *out,int frames){
+ if(!out || frames<1 || frames>BLOCK)return 0;
+ pthread_mutex_lock(&s->lock);int order[2];
+ if(!deck_routing_order(&s->routing,order)){pthread_mutex_unlock(&s->lock);return 0;}
+ for(int k=0;k<2;k++){
+  int deck=order[k];Engine *e=s->deck[deck];pthread_mutex_lock(&e->lock);
+  if(s->routing.capture[deck]==DECK_INPUT_OTHER){deck_append_float(e,s->stem[1-deck],frames);e->recording=1;}
+  deck_render_stem(e,s->stem[deck],frames);s->routing.file[deck]=e->file_mode;pthread_mutex_unlock(&e->lock);
+ }
+ for(int i=0;i<frames;i++){
+  s->mix_current+=clamp(s->mix-s->mix_current,-1./128,1./128);
+  CrossfaderGains wanted=crossfader_gains(s->mix_current,s->sharp,s->lag);
+  if(s->sharp || s->transition){
+   s->gains.live+=clamp(wanted.live-s->gains.live,-1./48,1./48);
+   s->gains.vinyl+=clamp(wanted.vinyl-s->gains.vinyl,-1./48,1./48);
+   if(s->gains.live==wanted.live && s->gains.vinyl==wanted.vinyl)s->transition=0;
+  }else s->gains=wanted;
+  int write=s->guard.cursor;
+  for(int deck=0;deck<2;deck++){
+   s->tags[deck][write]=s->deck[deck]->rendered[i];
+   for(int ch=0;ch<2;ch++)s->delayed[deck][write][ch]=s->stem[deck][i*2+ch];
+  }
+  double mixed[2],protected[2];for(int ch=0;ch<2;ch++)mixed[ch]=s->stem[0][i*2+ch]*s->gains.live+s->stem[1][i*2+ch]*s->gains.vinyl;
+  int delivered=peak_guard(&s->guard,mixed,protected),clipping=0;
+  for(int ch=0;ch<2;ch++){
+   if(protected[ch]>32767./32768 || protected[ch]< -1)clipping=1;
+   out[i*2+ch]=(int16_t)lrint(clamp(protected[ch]*32768,-32768,32767));
+  }
+  if(s->guard.gain<.99999){s->limited++;s->limit_hold=RATE/2;}else if(s->limit_hold)s->limit_hold--;
+  if(clipping){s->clipped++;s->clip_hold=RATE/2;}else if(s->clip_hold)s->clip_hold--;
+  for(int deck=0;deck<2;deck++){
+   Engine *e=s->deck[deck];e->rendered[i]=s->tags[deck][delivered];e->rendered[i].left=out[i*2];e->rendered[i].right=out[i*2+1];
+   for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=s->delayed[deck][delivered][ch];
+  }
+ }
+ s->rendered+=(uint64_t)frames;pthread_mutex_unlock(&s->lock);return frames;
+}
+int session_core_commit(DeckSession *s,int offset,int frames){
+ if(offset<0 || frames<0 || offset+frames>BLOCK)return 0;
+ pthread_mutex_lock(&s->lock);
+ for(int deck=0;deck<2;deck++){
+  Engine *e=s->deck[deck];pthread_mutex_lock(&e->lock);output_diagnostics(e,offset,frames);e->played+=(uint64_t)frames;pthread_mutex_unlock(&e->lock);
+ }
+ s->played+=(uint64_t)frames;pthread_mutex_unlock(&s->lock);return frames;
+}
+#endif

@@ -37,7 +37,7 @@ def build(source):
                     '--output',str(out/'decoder')],check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','file_cache','file_engine','deck_routing'):
+    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','file_cache','file_engine','deck_routing','render_stem','session_core','session_io'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)
@@ -57,6 +57,9 @@ def build(source):
     pipeline=ROOT/'build/file-pipeline.so'
     subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',str(source/'tests/file_pipeline.c'),'-o',str(pipeline),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/file_pipeline.py'),str(pipeline),str(out/'decoder')],check=True)
+    session_pipeline=ROOT/'build/session-pipeline.so'
+    subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',str(source/'tests/session_pipeline.c'),'-o',str(session_pipeline),'-lm','-ldl','-pthread'],check=True)
+    subprocess.run(['python3',str(source/'tests/session_pipeline.py'),str(session_pipeline),str(out/'decoder')],check=True)
     shutil.copy2(source/'LICENSE',out/'LICENSE')
     shutil.copy2(source/'NOTICES.md',out/'NOTICES.md')
     shutil.copytree(source/'LICENSES',out/'LICENSES')

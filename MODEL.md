@@ -2,6 +2,16 @@
 
 The default target is the **Technics SL-1200MK2**, not a later high-torque model. This implementation averages the mechanics and speed servo; it does not recreate proprietary IC internals or claim measured identity with a reference deck.
 
+## Shared two-deck implementation boundary
+
+The native session core now owns two independent renderers and a single stereo mixer. Each renderer supplies a floating-point deck signal after its record/cartridge processing and trim, before the global crossfader and sample-peak guard. Cross-deck recording consumes this signal in topological order; it never consumes the combined output. Reciprocal capture routes are rejected atomically, even while either deck plays files, because background recording dependencies remain active. Restoring both routes is one native transaction and cannot temporarily install a feedback cycle.
+
+The shared output retains four frames of branch alignment plus 60 frames of guard lookahead. Deck signals are mixed before a single guard and final integer conversion. This preserves the original 64-frame fixed DSP transport budget; it does not measure total input/output or gesture latency. Capture fanout retains independent histories and input gains. History and file caches split the existing combined total-memory allowance between decks.
+
+The I/O adapter owns one playback PCM and one reader for each subscribed physical input, including subscriptions retained during FILE playback. Workers open, recover and close their own nonblocking PCM handles; route changes do not perform device I/O on the UI thread. Per-stream counters distinguish frames, xruns and recovery attempts. Allocation is separate from audio start so the application can restore settings and prepare display assets first.
+
+These modules and their Python bindings are implemented and covered by synthetic tests. The performance application still uses its existing single-deck entry point while selected-deck display/control integration is completed. This is not an installed two-deck feature or physical validation. Shared-session audio fidelity, simultaneous source independence, sustained performance and physical control/touch behavior remain to be verified on the instrument.
+
 ## Published constraints
 
 The [Technics service manual](https://www.deepsonic.ch/deep/docs_manuals/technics_sl-1200mk2_sl-1210mk2_service_manual_b.pdf) describes quartz direct drive, a brushless DC motor, a 332 mm / 2 kg platter, 33⅓ and 45 RPM, 1.5 kg·cm starting torque, approximately 0.7 seconds buildup to 33⅓ RPM, and electronic braking. The block diagram identifies AN6680 control and AN6675 drive functions. Those facts guide the model; the control gains below are not extracted IC component values. The [operating instructions](https://steampoweredradio.com/pdf/technics/manuals/Technics%20SL-1200MK2%20Turntable%20Operating%20Instructions.pdf) provide the user-facing pitch and speed specifications.

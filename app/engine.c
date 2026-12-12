@@ -170,7 +170,7 @@ static double provisional_tangent(Engine *e,DragPoint point){
 /* This is a mechanical behavior model. Motor buildup and record/platter slip
  * are bounded in speed per second; a hand controls record displacement directly.
  * Continuous capture has its own absolute head and never follows the play head. */
-void deck_render(Engine *e,int16_t *out,int frames){
+static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
  /* The phase fit contains four whole samples. Align dry/live/controls/tags
   * and use the remaining guard lookahead: every branch still totals 64. */
  e->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;
@@ -287,7 +287,7 @@ void deck_render(Engine *e,int16_t *out,int frames){
    if(!valid_live)e->live_wait=1;
    double wanted=valid_live?smoothstep(((double)e->written-1-e->live_read-support)/128):0;
    e->live_gain+=clamp(wanted-e->live_gain,-1.0/128,1.0/128);
-   if((e->mix_current<1 || e->mix<1) && e->live_gain>0 && !e->live_wait)
+   if(!stem && (e->mix_current<1 || e->mix<1) && e->live_gain>0 && !e->live_wait)
     filter_stereo(e->ring,e->capacity,oldest(e),e->written-1,e->live_read,e->live_rate,e->live_filtered);
    if(valid_live)e->live_read+=e->live_rate;
   }
@@ -302,9 +302,9 @@ void deck_render(Engine *e,int16_t *out,int frames){
    e->fader_gains.vinyl+=clamp(wanted_fader.vinyl-e->fader_gains.vinyl,-1./48,1./48);
    if(e->fader_gains.live==wanted_fader.live && e->fader_gains.vinyl==wanted_fader.vinyl)e->fader_transition=0;
   }else e->fader_gains=wanted_fader;
-  double mixed[2];int write=e->guard.cursor;
+  double mixed[2],vinyl_sample[2];int write=e->guard.cursor;
   for(int ch=0;ch<2;ch++){
-   double vinyl=aligned.digital[ch]+(physical[ch]-aligned.digital[ch])*aligned.wet;
+   double vinyl=aligned.digital[ch]+(physical[ch]-aligned.digital[ch])*aligned.wet;vinyl_sample[ch]=vinyl;
    mixed[ch]=vinyl*aligned.fader.vinyl+aligned.live[ch]*aligned.fader.live;
    e->delayed_vinyl[write][ch]=(float)vinyl;
   }
@@ -320,6 +320,10 @@ void deck_render(Engine *e,int16_t *out,int frames){
    fresh->live[ch]=e->live_filtered[ch]*e->live_gain*e->live_level;
   }
   e->align_cursor=(e->align_cursor+1)%PHONO_PHASE_DELAY;
+  if(stem){
+   for(int ch=0;ch<2;ch++)stem[i*2+ch]=(float)vinyl_sample[ch];
+   if(i<BLOCK){e->rendered[i]=aligned.tag;for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=stem[i*2+ch];}
+  }else{
   e->delayed[write]=aligned.tag;
   double protected[2];int delivered=peak_guard(&e->guard,mixed,protected),clipped_frame=0;
   for(int ch=0;ch<2;ch++){
@@ -333,17 +337,22 @@ void deck_render(Engine *e,int16_t *out,int frames){
    e->rendered[i]=e->delayed[delivered];
    e->rendered[i].left=out[i*2];e->rendered[i].right=out[i*2+1];
   }
+  }
   double advanced=clamp(next,lo,hi)-e->position;
   e->position+=advanced;e->rotation+=advanced/(RATE*1.8);e->platter_rotation+=e->motor_velocity/(RATE*1.8);
   if(e->held && e->pending_release && e->remaining<=0 && !e->drag_count && !e->drag_wait){e->held=0;e->pending_release=0;e->velocity=e->release_velocity;}
  }
  e->render_clock+=(uint64_t)frames;
 }
-void deck_append(Engine *e,const int16_t *data,int frames){
+void deck_render(Engine *e,int16_t *out,int frames){deck_render_internal(e,out,NULL,frames);}
+void deck_render_stem(Engine *e,float *out,int frames){deck_render_internal(e,NULL,out,frames);}
+static void deck_append_internal(Engine *e,const int16_t *data,const float *floating,int frames){
  for(int i=0;i<frames;i++){
   float preemphasized[2]={0,0};
   for(int ch=0;ch<2;ch++){
-   float s=(float)clamp(data[2*i+ch]/32768.0*e->input_gain,-1,1);
+   double input=data?data[2*i+ch]/32768.0:floating[2*i+ch];
+   if(!isfinite(input))input=0;
+   float s=(float)clamp(input*e->input_gain,-1,1);
    size_t slot=(e->written%(uint64_t)e->capacity)*2+ch;
    e->ring[slot]=s;
    if(e->groove)preemphasized[ch]=(float)phono_step(&e->encoder,ch,s,1);
@@ -362,6 +371,8 @@ void deck_append(Engine *e,const int16_t *data,int frames){
   e->hpos=(e->hpos+1)%HIST;e->written++;
  }
 }
+void deck_append(Engine *e,const int16_t *data,int frames){deck_append_internal(e,data,NULL,frames);}
+void deck_append_float(Engine *e,const float *data,int frames){deck_append_internal(e,NULL,data,frames);}
 static void fail(Engine *e,int n){pthread_mutex_lock(&e->lock);snprintf(e->error,sizeof(e->error),"%s",e->a.error(n));pthread_mutex_unlock(&e->lock);}
 /* ALSA stream state is sampled only by its owning audio thread. These
  * figures describe the PCM handles, not complete finger-to-sound latency. */
@@ -426,7 +437,7 @@ static void *output(void *v){
  }
  done:pcm_clear(e,0);e->a.close(p);return NULL;
 }
-void *deck_open_flags(const char *input,int capacity,int file_pending){
+void *deck_core_open(int capacity,int playing,int file_pending){
  if(capacity<LIVE_DELAY*2 || capacity>MAX_FRAMES || !filters_prepare())return NULL;
  Engine *e=calloc(1,sizeof(*e));if(!e)return NULL;
  e->vinyl_pending=file_pending!=0;
@@ -436,7 +447,11 @@ void *deck_open_flags(const char *input,int capacity,int file_pending){
  if(!e->ring || !e->groove){free(e->groove);free(e->ring);free(e);return NULL;}
  e->diagnostics=calloc(DIAGNOSTIC_FRAMES,sizeof(DiagnosticFrame));
  if(!e->diagnostics){free(e->groove);free(e->ring);free(e);return NULL;}
- pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->playing=e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
+ pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->playing=playing!=0;e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
+ return e;
+}
+void *deck_open_flags(const char *input,int capacity,int file_pending){
+ Engine *e=deck_core_open(capacity,1,file_pending);if(!e)return NULL;
  snprintf(e->input,sizeof(e->input),"%s",input);
  e->a.lib=dlopen("libasound.so.2",RTLD_NOW);if(!e->a.lib)goto bad;
  #define LOAD(field,symbol) *(void**)(&e->a.field)=dlsym(e->a.lib,symbol);if(!e->a.field)goto bad
@@ -448,7 +463,7 @@ void *deck_open_flags(const char *input,int capacity,int file_pending){
  bad:if(e->a.lib)dlclose(e->a.lib);free(e->diagnostics);free(e->groove);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);return NULL;
 }
 void *deck_open(const char *input,int capacity){return deck_open_flags(input,capacity,0);}
-void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->diagnostics);free(e->groove);free(e->ring);file_cache_free(&e->files);free(e);}
+void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);if(e->a.lib)dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->diagnostics);free(e->groove);free(e->ring);file_cache_free(&e->files);free(e);}
 
 static void source_mode_locked(Engine *e,int mode){
  if(mode==e->file_mode)return;
@@ -850,3 +865,6 @@ double deck_tempo(Engine *e,int vinyl,double *confidence){
  float features[800];int count=deck_beat_features(e,vinyl,features,800);
  return tempo_estimate(features,count,confidence);
 }
+
+#include "session_core.h"
+#include "session_io.h"

@@ -14,15 +14,16 @@ class DiagnosticFrame(C.Structure):
     _fields_=[('position',C.c_double)]+[(k,C.c_float) for k in ('velocity','gain','raw_left','raw_right')]+[('left',C.c_int16),('right',C.c_int16),('reserved',C.c_uint32)]
 
 class Audio:
-    def __init__(self,source='analog',output_latency_us=None,file_pending=False):
+    def __init__(self,source='analog',output_latency_us=None,file_pending=False,*,_session=None,_deck=0):
         if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
-        self.source=source;self.policy=history_policy()
-        self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
+        self.source=source;self.owner=_session;self.deck_index=_deck
+        self.policy=dict(_session.deck_policy) if _session else history_policy()
+        self.lib=_session.lib if _session else C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
         for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_metal',[C.c_void_p,C.c_int,C.c_int],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open_flags',[C.c_char_p,C.c_int,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
-        self.handle=self.lib.deck_open_flags(self.device(source),self.policy['frames'],int(file_pending))
+        self.handle=self.lib.session_deck(_session.handle,_deck) if _session else self.lib.deck_open_flags(self.device(source),self.policy['frames'],int(file_pending))
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
         self.history=(C.c_int16*131072)();self.playback_history=(C.c_int16*131072)()
         self.output_latency_us=self.status().output_latency_us
@@ -30,14 +31,21 @@ class Audio:
     def device(source):
         return os.environ.get('GR2_USB_CAPTURE_DEVICE' if source=='usb' else 'GR2_ANALOG_CAPTURE_DEVICE','plughw:UAC2Gadget' if source=='usb' else 'hw:audioinjectorpi').encode()
     def drag(self,frames,seconds,velocity,sigma=0,half=0):self.lib.deck_stream_motion(self.handle,frames,seconds,velocity,sigma,half)
-    def set(self,key,value):self.lib.deck_set(self.handle,key,value)
+    def set(self,key,value):
+        if self.owner and key in (19,23,24):self.owner.set_mix_key(key,value)
+        else:self.lib.deck_set(self.handle,key,value)
     def status(self,history=False):
         state=Status();self.lib.deck_status(self.handle,C.byref(state),self.history if history else None)
         if history:self.lib.deck_playback_history(self.handle,self.playback_history)
+        if self.owner:self.owner.decorate_status(state,self.deck_index)
         return state
     def close(self):
-        if self.handle:self.lib.deck_close(self.handle);self.handle=None
-    def switch(self,source):self.lib.deck_source(self.handle,self.device(source));self.source=source
+        if self.handle:
+            if not self.owner:self.lib.deck_close(self.handle)
+            self.handle=None
+    def switch(self,source):
+        if self.owner:self.owner.capture(self.deck_index,source)
+        else:self.lib.deck_source(self.handle,self.device(source));self.source=source
     def save(self,path):
         import wave
         data=(C.c_int16*(48000*30*2))()

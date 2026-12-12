@@ -16,7 +16,7 @@ class FileStatus(C.Structure):
 class NativeFileSource:
     def __init__(self,audio,cache_frames=None):
         self.audio=audio;self.lib=audio.lib;self.handle=audio.handle
-        self.capacity=cache_frames if cache_frames is not None else file_cache_policy(audio.policy['total_bytes'])['frames']
+        self.capacity=cache_frames if cache_frames is not None else audio.policy.get('file_frames',file_cache_policy(audio.policy['total_bytes'])['frames'])
         p=C.c_void_p;u=C.c_uint64;i=C.c_int;d=C.c_double
         signatures=(('deck_file_status_size',[],C.c_uint),('deck_file_status',[p,C.POINTER(FileStatus)],None),
             ('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
