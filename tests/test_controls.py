@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 from pathlib import Path
 import sys
+import math
 import unittest
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
@@ -8,10 +9,34 @@ from controls import Controls,crossfade_gains
 class Audio:
     def __init__(self):self.calls=[]
     def set(self,k,v):self.calls.append((k,v))
-    def drag(self,frames,seconds,velocity):self.calls.append((11,frames));self.interval=seconds
+    def drag(self,frames,seconds,velocity,sigma=0,half=0):self.calls.append((11,frames));self.interval=seconds;self.noise=(sigma,half)
     def status(self):return SimpleNamespace(playing=False,recording=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
+    def test_tracking_metadata_requires_valid_grid_and_precise_position(self):
+        self.c.view=1;g=self.c.geometry;point=g.project(g.radius*.9,0)
+        self.c.touch(['down',1,*map(round,point)],10,point,[1023/799,599/479])
+        moved=g.project(g.radius*.9*math.cos(.02),g.radius*.9*math.sin(.02))
+        self.c.touch(['move',1,*map(round,moved)],10.012,moved,[1023/799,599/479])
+        self.assertGreater(self.a.noise[0],0);self.assertGreater(self.a.noise[1],self.a.noise[0])
+        self.assertEqual(self.c.touch_quantum,(1023/799,599/479))
+        for grid in (None,[0,1],[1],['1',1],[float('nan'),1],[True,1]):
+            self.c.touch(['move',1,*map(round,moved)],10.024,moved,grid)
+            self.assertEqual(self.a.noise,(0,0))
+        self.c.touch(['move',1,*map(round,moved)],10.036,None,[1023/799,599/479])
+        self.assertEqual(self.a.noise,(0,0))
+    def test_tracking_choice_and_contact_handoff(self):
+        self.c.change_view(2);self.c.setting('sound_page')
+        for phase in ('down','up'):self.c.touch([phase,1,100,260],10)
+        self.assertFalse(self.c.tracking);self.assertEqual(self.a.calls[-1],(21,False))
+        self.c.turn('OP',-1,10.1);self.assertTrue(self.c.tracking)
+        self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False);self.assertFalse(self.c.tracking)
+        self.c.restore(dict(tracking=True));self.assertTrue(self.c.tracking)
+        self.c.restore(dict(tracking='invalid'));self.assertTrue(self.c.tracking)
+        self.c.change_view(0);self.c.touch(['down',1,700,300],11);self.c.touch(['down',2,710,310],11)
+        self.c.touch(['up',1,700,300],11.1)
+        self.assertEqual(self.a.calls[-1],(22,1));self.assertEqual(self.c.contacts[2][0],'disk')
+        self.c.setting('tracking');self.assertEqual(self.c.contacts[2][0],'blocked');self.assertIn((10,0),self.a.calls)
     def test_sound_settings_page_and_cartridge_controls(self):
         self.c.change_view(2);self.a.calls.clear()
         for phase in ('down','up'):self.c.touch([phase,1,950,95],10)

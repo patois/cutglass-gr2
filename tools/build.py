@@ -34,7 +34,7 @@ def build(source):
     subprocess.run(command,check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    for name in ('engine','phono','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','mixer','peak_guard','trajectory_limits','waveforms','graphics','mechanics'):
+    for name in ('engine','touch_tracker','phono','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','mixer','peak_guard','trajectory_limits','waveforms','graphics','mechanics'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)

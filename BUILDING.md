@@ -43,13 +43,15 @@ Input names default to `hw:audioinjectorpi` for analog and `plughw:UAC2Gadget` f
 
 ## Launcher timing integration
 
-The checked patches in patches add source-frame monotonic timestamps and unrounded source coordinate fractions without changing legacy contact event tuples. Their base revisions are recorded in tools/provenance.json. Apply to a clean matching launcher source checkout:
+The checked patches in patches add source-frame monotonic timestamps, unrounded source coordinate fractions and encoded grid widths without changing legacy contact event tuples. Their base revisions are recorded in tools/provenance.json. Apply to a clean matching launcher source checkout:
 
 ```sh
 git apply --check /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
 git apply /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
 git apply --check /path/to/cutglass-gr2/patches/0002-touch-source-fractions.patch
 git apply /path/to/cutglass-gr2/patches/0002-touch-source-fractions.patch
+git apply --check /path/to/cutglass-gr2/patches/0003-launcher-touch-grid.patch
+git apply /path/to/cutglass-gr2/patches/0003-launcher-touch-grid.patch
 python3 -m unittest discover -s tests -v
 ```
 
@@ -65,7 +67,7 @@ python3 tools/export-source.py
 
 The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums, integration patches and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The combined distribution is GPL-3.0-or-later; individual MIT files retain their notices.
 
-For the performance touch feed, apply the checked launcher patches in order: `0001-touch-source-timestamps.patch`, then `0002-touch-source-fractions.patch`. The latter retains source coordinate fractions alongside legacy integer UI positions. Build and install the launcher separately. The application build never modifies another project or installed launcher automatically.
+For the performance touch feed, apply the checked launcher patches in order: `0001-touch-source-timestamps.patch`, then `0002-touch-source-fractions.patch`, then `0003-launcher-touch-grid.patch`. The latter retains source coordinate fractions alongside legacy integer UI positions. Build and install the launcher separately. The application build never modifies another project or installed launcher automatically.
 
 A compute-only rendering benchmark is available for the target CPU:
 
@@ -82,3 +84,6 @@ Reproduce the optional phono equalizer design with `python3 tools/design-phono.p
 The build runs `tests/controller_audio.py` against the compiled `tests/controller_audio.c` replay harness. Its output reports head error (source frames), delivered PCM error (normalized full scale), signed-rate error and declared grid-noise scale. It uses the actual Python controller and native queue with a fixed documented timeline, independently of any input/audio devices. `tests/sampled_trajectory.c` checks nonuniform node derivatives, sharp turns, stationary spans, monotone noisy trajectories and history resets. These complement the earlier direct-drag and release checks; they do not replace physical listening/gesture acceptance.
 
 The controller/audio suite additionally runs eight change-only quantized cases, omitting duplicate coordinates. The native sampled-trajectory suite checks a starved 30 ms continuation, late tangent replanning without an immediate position/velocity jump, unchanged endpoint deadlines, and 2000 fractional-cadence reports without cumulative schedule drift. Use these alongside fixed-report fixtures; repeated coordinates are not guaranteed movement events in the launcher feed.
+
+
+Touch stabilization uses only the native C engine and Python standard library. The source build additionally runs `tests/touch_tracker.c`: polynomial scale, encoded-cell bounds, numerical stability, monotone signed motion, quiescent hold, zero movement and DIRECT-path PCM identity. The controller/audio suite compares sixteen stabilized quantized scenarios with their unchanged direct counterparts; it also retains all twenty-four previous scenarios. Grid metadata is optional. Apply all three launcher integration patches to enable it; an older feed retains direct behavior.

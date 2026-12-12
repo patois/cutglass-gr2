@@ -117,6 +117,24 @@ class Tests(unittest.TestCase):
         c.turn('OP',1,10.2);self.assertFalse(c.geometry.overview_scale)
         c.change_view(2);c.touch(['down',2,300,430],10.3);c.touch(['up',2,300,430],10.31)
         self.assertTrue(c.geometry.overview_scale)
+    def test_encoded_cell_uncertainty_tracks_radius_and_calibration(self):
+        quantum=(1023/799,599/479);g=Geometry();scale=48000*1.8/math.tau
+        for radius in (30,60,120):
+            x,y=g.project(radius,0);sigma,half=g.touch_noise(x,y,1,quantum)
+            expected=scale*(quantum[1]/g.py)/(math.sqrt(12)*radius)
+            self.assertAlmostEqual(sigma,expected);self.assertGreaterEqual(half,sigma*math.sqrt(3))
+        for view in (0,1):
+            for angle in (-3,-1,0,1,3):
+                point=(512+200*math.cos(angle),390+200*math.sin(angle)) if view==0 else g.project(100*math.cos(angle),100*math.sin(angle))
+                sigma,half=g.touch_noise(*point,view,quantum);self.assertGreater(sigma,0)
+                base=g.contact(*point,view)[0]
+                for i in range(11):
+                    for j in range(11):
+                        corner=g.contact(point[0]+(i/10-.5)*quantum[0],point[1]+(j/10-.5)*quantum[1],view)[0]
+                        delta=abs(g.scratch_delta(base,corner,view))*scale
+                        self.assertLessEqual(delta,half+1e-8)
+        self.assertEqual(g.touch_noise(*g.project(0,0),1,quantum),(0,0))
+        for grid in (None,[0,1],[1],['1',1],[float('inf'),1]):self.assertEqual(g.touch_noise(780,300,1,grid),(0,0))
     def test_invalid_calibration_is_rejected(self):
         for width in (0,float('nan'),1000):
             with self.assertRaises(ValueError):Geometry(width_mm=width)

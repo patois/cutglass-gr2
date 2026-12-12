@@ -26,12 +26,12 @@ class Audio:
     def __init__(self):self.commands=[];self.arrival=0;self.held=False
     def set(self,key,value):
         if key==10:self.held=bool(value)
-    def drag(self,delta,seconds,velocity):self.commands.append((self.arrival,delta,seconds,velocity))
+    def drag(self,delta,seconds,velocity,sigma=0,half=0):self.commands.append((self.arrival,delta,seconds,velocity,sigma,half))
     def status(self):return SimpleNamespace(playing=True,recording=True)
 
-def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orientation='VERTICAL',focus='OUTER',size=12,jitter=False,sign=1,cycle=(384,480,576),validate=True,change_only=False):
+def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orientation='VERTICAL',focus='OUTER',size=12,jitter=False,sign=1,cycle=(384,480,576),validate=True,change_only=False,stabilized=False,tracking=True):
     g=Geometry(size=size,focus=focus,orientation=orientation)
-    audio=Audio();c=Controls(audio,lambda _:None,g);c.view=1
+    audio=Audio();c=Controls(audio,lambda _:None,g);c.view=1;c.tracking=tracking
     r=g.radius*FOCUS_FRACTIONS[focus];origin=dict(VERTICAL=0,HORIZONTAL=math.pi/2,LEFT=math.pi,TOP=-math.pi/2)[orientation]
     def truth(t):return sign*amplitude*math.sin(math.tau*frequency*t/RATE)
     def point(t):
@@ -44,7 +44,7 @@ def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orie
         x,y=point(t);integer=(round(x),round(y))
         if phase=='move' and change_only and integer==last:return
         last=integer
-        c.message(dict(type='touch_contact',event=[phase,1,round(x),round(y)],precise=[x,y],timestamp=10+t/RATE))
+        c.message(dict(type='touch_contact',event=[phase,1,round(x),round(y)],precise=[x,y],quantum=[1023/799,599/479] if stabilized else None,timestamp=10+t/RATE))
     contact('down',0);assert audio.held
     elapsed=0
     for i in range(200):
@@ -52,8 +52,8 @@ def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orie
         audio.arrival=elapsed+((192 if i%2 else -192) if jitter and i else 0)
         contact('move',elapsed)
     assert 20<len(audio.commands)<=200
-    command=''.join(f'{a} {d:.15f} {s:.15f} {v:.15f}\n' for a,d,s,v in audio.commands)
-    result=subprocess.run([executable,str(tone)],input=command.encode(),capture_output=True,check=True)
+    command=''.join(' '.join(map(str,row))+'\n' for row in audio.commands)
+    result=subprocess.run([executable,str(tone),'1' if tracking else '0'],input=command.encode(),capture_output=True,check=True)
     assert len(result.stdout)%FRAME.size==0
     positions=[];audio_error=0;rate_error=0;direction=0
     for t,(position,velocity,gain,raw_l,raw_r,left,right,reserved) in enumerate(FRAME.iter_unpack(result.stdout)):
@@ -68,7 +68,7 @@ def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orie
         if velocity*exact_rate<0 and abs(exact_rate)>.05:direction+=1
     n=len(positions);bias=sum(positions)/n
     trajectory=json.loads(result.stderr)
-    report=dict(trajectory=trajectory,change_only=change_only,events=len(audio.commands),max_interval_ms=max(v[2] for v in audio.commands)*1000,quantized=quantized,frequency=frequency,amplitude=amplitude,tone=tone,orientation=orientation,focus=focus,size=size,jitter=jitter,sign=sign,
+    report=dict(stabilized=stabilized,tracking=tracking,trajectory=trajectory,change_only=change_only,events=len(audio.commands),max_interval_ms=max(v[2] for v in audio.commands)*1000,quantized=quantized,frequency=frequency,amplitude=amplitude,tone=tone,orientation=orientation,focus=focus,size=size,jitter=jitter,sign=sign,
                 position_rms=math.sqrt(sum(v*v for v in positions)/n),modulation_rms=math.sqrt(sum((v-bias)**2 for v in positions)/n),bias=bias,
                 rate_rms=math.sqrt(rate_error/n),pcm_rms=math.sqrt(audio_error/n),opposite_rate_fraction=direction/n)
     # These are finite software quality gates, not perceptual acceptance bounds.
@@ -90,6 +90,17 @@ def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orie
 if __name__=='__main__':
     import json
     cases=[{},dict(sign=-1),dict(jitter=True),dict(frequency=2,tone=4000),dict(frequency=7,amplitude=1400,tone=250),dict(orientation='TOP',focus='INNER',size=7),dict(orientation='LEFT',cycle=(192,576,480)),dict(orientation='HORIZONTAL',frequency=3,size=10)]
+    baseline={}
     for quantized in (False,True):
-        for case in cases:print(json.dumps(gesture(sys.argv[1],quantized=quantized,**case)),flush=True)
-    for case in cases:print(json.dumps(gesture(sys.argv[1],quantized=True,change_only=True,**case)),flush=True)
+        for index,case in enumerate(cases):
+            report=gesture(sys.argv[1],quantized=quantized,**case);baseline[(quantized,False,index)]=report;print(json.dumps(report),flush=True)
+    for index,case in enumerate(cases):
+        report=gesture(sys.argv[1],quantized=True,change_only=True,**case);baseline[(True,True,index)]=report;print(json.dumps(report),flush=True)
+
+    for sparse in (False,True):
+        for index,case in enumerate(cases):
+            report=gesture(sys.argv[1],quantized=True,stabilized=True,change_only=sparse,**case);direct=baseline[(True,sparse,index)]
+            assert report['position_rms']<direct['position_rms']*.95,(report,direct)
+            assert report['pcm_rms']<direct['pcm_rms']*.995,(report,direct)
+            assert report['trajectory']['tracked']>0 and report['trajectory']['failures']==0,report
+            print(json.dumps(report),flush=True)

@@ -38,7 +38,7 @@ class Controls:
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
-        self.settings_page=0;self.cartridge='DIGITAL'
+        self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
     def restore(self,preferences):
@@ -46,6 +46,7 @@ class Controls:
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
         self.audio.set(20,self.cartridge=='PHONO')
+        tracking=preferences.get('tracking',True);self.tracking=tracking if type(tracking) is bool else True;self.audio.set(21,self.tracking)
         self.settings_page=1 if preferences.get('settings_page')==1 else 0
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
@@ -87,6 +88,10 @@ class Controls:
         if key=='sound_page':
             self.settings_page=1-self.settings_page;self.focus='cartridge' if self.settings_page else 'pitch'
             self.action('geometry');return
+        elif key=='tracking':
+            if any(c[0]=='disk' for c in self.contacts.values()):
+                self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts}
+            self.tracking=not self.tracking;self.audio.set(21,self.tracking)
         elif key=='cartridge':
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
@@ -136,7 +141,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.change_view(0 if self.view==2 else 2)
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel','latency','cartridge'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -146,6 +151,9 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
+        if key=='tracking':
+            if self.tracking!=(delta>0):self.setting(key)
+            return
         if key=='cartridge':
             desired='PHONO' if delta>0 else 'DIGITAL'
             if self.cartridge!=desired:self.setting(key)
@@ -177,12 +185,18 @@ class Controls:
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
         current=getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
         self.set(key,current+delta*step*(hi-lo)*gain*(.5 if self.shift else 1))
-    def touch(self,event,timestamp=None,precise=None):
+    def drag(self,motion,delta,noise):
+        arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
+        if noise[0]>0:arguments.extend(noise)
+        self.audio.drag(*arguments)
+    def touch(self,event,timestamp=None,precise=None,quantum=None):
         phase,ident,x,y=event
         valid=isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise)
         valid=valid and 0<=precise[0]<=1023 and 0<=precise[1]<=599
         sx,sy=precise if valid else (x,y)
         if valid:self.precise_touch=True
+        noise=self.geometry.touch_noise(sx,sy,self.view,quantum) if valid else (0,0)
+        if noise[0]>0:self.touch_quantum=tuple(quantum)
         angle,radius,deadzone,limit=self.geometry.contact(sx,sy,self.view)
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
@@ -196,7 +210,7 @@ class Controls:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
                         delta=old[1].move(angle,timestamp,self.geometry.scratch_delta(old[1].angle,angle,self.view))
-                        self.audio.drag(delta/(2*math.pi)*48000*1.8,old[1].interval,old[1].path_velocity)
+                        self.drag(old[1],delta,noise)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
                     if phase=='up':
                         released=Motion.stamp(timestamp);speed=old[1].release(released) if radius>deadzone else 0
@@ -205,7 +219,7 @@ class Controls:
                     else:self.audio.set(10,0)
                 elif owner==ident:
                     successor=next(k for k,v in self.contacts.items() if v[0]=='disk')
-                    self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp))
+                    self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp));self.audio.set(22,1)
             elif old and old[0]=='button' and phase=='up':
                 if 746<=x<1010 and int((y-SIDE_TOP)//SIDE_STEP)==old[2] and (y-SIDE_TOP)%SIDE_STEP<SIDE_HEIGHT:self.activate(old[1])
             elif old and old[0]=='ui' and phase=='up' and inside(old[2],x,y):
@@ -240,9 +254,9 @@ class Controls:
                          ((548,280,140,48),('done',None))]
             elif self.view==2:
                 rows=SOUND_ROWS if self.settings_page else SETTINGS_ROWS
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('beats','source','scope_time','theme','travel','latency','cartridge')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking')]
                 for key,rect in rows:
-                    if key not in ('beats','source','scope_time','theme','travel','latency','cartridge') and inside(rect,x,y):
+                    if key not in ('beats','source','scope_time','theme','travel','latency','cartridge','tracking') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
@@ -277,7 +291,7 @@ class Controls:
                 # Oldest surviving platter contact drives; other contacts keep
                 # independent anchors and keep the record held on handoff.
                 owner=next(k for k,v in self.contacts.items() if v[0]=='disk')
-                if owner==ident and radius>deadzone:self.audio.drag(delta/(2*math.pi)*48000*1.8,c[1].interval,c[1].path_velocity)
+                if owner==ident and radius>deadzone:self.drag(c[1],delta,noise)
                 self.contacts[ident]=('disk',c[1])
             elif c[0]=='setting_param':
                 key=c[1];lo,hi=RANGES[key];self.set(key,c[3]+(x-c[2])/420*(hi-lo))
@@ -288,14 +302,14 @@ class Controls:
                     lo,hi=RANGES[key];self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
     def message(self,msg):
         kind=msg.get('type')
-        if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise')))
+        if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         if kind=='panel':
             event=msg['event']
             if event[0]=='button':self.button(event[1],event[2])
             elif event[0]=='turn':self.turn(event[1],event[2],msg.get('timestamp'))
         elif kind=='touch_contact':
             if 'timestamp' not in msg:self.notice='TOUCH TIMING FALLBACK / UPDATE LAUNCHER'
-            self.touch(msg['event'],msg.get('timestamp'),msg.get('precise'))
+            self.touch(msg['event'],msg.get('timestamp'),msg.get('precise'),msg.get('quantum'))
         elif kind=='analog' and '2' in msg.get('values',{}):
             v=max(0,min(65535,int(msg['values']['2'])))
             if v<256:v=0

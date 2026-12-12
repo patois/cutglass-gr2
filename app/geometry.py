@@ -79,6 +79,30 @@ class Geometry:
                 theta=center+half*node
                 arc+=half*weight*math.hypot(math.sin(theta)/self.px,math.cos(theta)/self.py)
         return arc*OVERVIEW_RADIUS/self.radius
+    def touch_noise(self,x,y,view,quantum):
+        """Source-frame variance scale and bound from an encoded touch cell.
+
+        Uniform independent axis rounding is a model, not sensor accuracy.
+        Corner angles bound the mapped convex cell when it excludes spindle.
+        """
+        if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):return 0,0
+        angle,radius,_,_=self.contact(x,y,view)
+        qx,qy=quantum
+        if view==0:
+            dx,dy=x-OVERVIEW_CENTER[0],y-OVERVIEW_CENTER[1]
+            factor=OVERVIEW_RADIUS/self.radius*math.hypot(math.sin(angle)/self.px,math.cos(angle)/self.py) if self.overview_scale else 1
+        else:
+            dx,dy=self.point(x,y);qx/=self.px;qy/=self.py;factor=1
+        if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
+        sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
+        bound=0
+        for ox in (-quantum[0]/2,quantum[0]/2):
+            for oy in (-quantum[1]/2,quantum[1]/2):
+                corner=self.contact(x+ox,y+oy,view)[0]
+                bound=max(bound,abs(self.scratch_delta(angle,corner,view)))
+        scale=48000*1.8/math.tau
+        return sigma*scale,bound*scale
+
     def contact(self,x,y,view):
         if view==0:
             dx,dy=x-OVERVIEW_CENTER[0],y-OVERVIEW_CENTER[1]
@@ -89,4 +113,4 @@ class Geometry:
 SETTINGS_ROWS=(('latency',(530,420,470,24)),('theme',(24,420,230,24)),('travel',(264,420,230,24)),('beats',(24,128,470,60)),('source',(24,202,470,60)),('mix',(24,276,470,60)),('scope_time',(24,350,230,60)),('scope_gain',(264,350,230,60)),('input_gain',(530,128,470,60)),('monitor',(530,202,470,60)),('mass',(530,276,470,60)),('slip',(530,350,470,60)))
 
 SOUND_PAGE_BUTTON=(870,81,138,29)
-SOUND_ROWS=(('cartridge',(24,128,976,80)),)
+SOUND_ROWS=(('cartridge',(24,128,976,72)),('tracking',(24,238,976,72)))

@@ -1,0 +1,90 @@
+diff --git a/APP_FORMAT.txt b/APP_FORMAT.txt
+index 2e768f1..b5bc558 100644
+--- a/APP_FORMAT.txt
++++ b/APP_FORMAT.txt
+@@ -149,3 +149,11 @@ clamping and rotation; they do not increase sensor resolution or predict motion.
+ Use them for continuous performance gestures while keeping event coordinates for
+ legacy hit regions. Release/cancel messages retain that contact’s last precise
+ position. Treat absence as an older feed and fall back to event coordinates.
++
++A touch_contact message may include quantum: [dx, dy], the positive display-
++coordinate width of one encoded source-axis count, after rotation. This is
++computed from the actual axis ranges, not the panel's physical dimensions.
++It describes coordinate quantization, not touch accuracy or jitter. Combined
++with precise coordinates and a calibrated geometry, a consumer can estimate
++its measurement-cell bounds. Absence/null means that grid metadata is unknown;
++do not assume a sensor resolution or reinterpret the legacy event positions.
+diff --git a/gr2launcher/supervisor.py b/gr2launcher/supervisor.py
+index 6001ad6..f47fdf8 100644
+--- a/gr2launcher/supervisor.py
++++ b/gr2launcher/supervisor.py
+@@ -215,7 +215,7 @@ def run(config,root):
+                             elif name=='PRESET':selection='stock'
+                 pointer_events=touch.poll()
+                 if tools and hasattr(touch,'poll_contacts'):
+-                    for event,stamp,precise in touch.poll_precise_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp,precise=precise))
++                    for event,stamp,precise in touch.poll_precise_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp,precise=precise,quantum=getattr(touch,'contact_quantum',None)))
+                 for kind,x,y in pointer_events:
+                     channel.send(dict(type='touch',event=(kind,x,y)))
+                 if adc and now-last_adc>=.005:
+@@ -276,7 +276,7 @@ def run(config,root):
+                     bridge.pointer(event)
+                     if channel and not getattr(app,'input_multitouch',False):channel.send(dict(type='touch',event=event))
+                 if channel and getattr(app,'input_multitouch',False):
+-                    for event,stamp,precise in touch.poll_precise_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp,precise=precise))
++                    for event,stamp,precise in touch.poll_precise_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp,precise=precise,quantum=getattr(touch,'contact_quantum',None)))
+                 if adc and now-last_adc>=.002:
+                     sample=adc.read();last_adc=now
+                     if volume:volume.sample(sample)
+diff --git a/gr2launcher/touch.py b/gr2launcher/touch.py
+index 2ce5398..df79787 100644
+--- a/gr2launcher/touch.py
++++ b/gr2launcher/touch.py
+@@ -30,6 +30,16 @@ class Contacts:
+         return transform(*[(contact[key]-low)/(high-low)
+                            for key,(low,high) in zip(('x','y'),self.ranges)],self.rotation)
+ 
++    @property
++    def quantum(self):
++        """One source count in display coordinates, with rotation applied.
++
++        This describes the encoded grid, not the sensor's physical accuracy.
++        """
++        spans=[high-low for low,high in self.ranges]
++        if self.rotation in (90,270):spans.reverse()
++        return 1023/spans[0],599/spans[1]
++
+     def precise_point(self,contact):
+         return transform_precise(*[(contact[key]-low)/(high-low)
+                                    for key,(low,high) in zip(('x','y'),self.ranges)],self.rotation)
+@@ -205,6 +215,10 @@ class Touch:
+         self.contact_events = []; self.contact_precise = []
+         return events
+ 
++    @property
++    def contact_quantum(self):
++        return self.multi_mapper.quantum if self.multi_mapper is not None else None
++
+     def poll_precise_contacts(self):
+         """Source-timed frames plus unrounded display coordinates, per contact."""
+         events, self.contact_precise = self.contact_precise, []
+diff --git a/tests/test_touch_timestamps.py b/tests/test_touch_timestamps.py
+index 6865ecd..ff18ae9 100644
+--- a/tests/test_touch_timestamps.py
++++ b/tests/test_touch_timestamps.py
+@@ -49,3 +49,15 @@ class PreciseTests(unittest.TestCase):
+             self.assertEqual(transform(123/799,234/479,rotation),tuple(round(v) for v in precise))
+             bounded=transform_precise(-1,2,rotation)
+             self.assertTrue(0<=bounded[0]<=1023 and 0<=bounded[1]<=599)
++
++class QuantumTests(unittest.TestCase):
++    def test_grid_size_follows_ranges_and_rotation(self):
++        for rotation in (0,90,180,270):
++            c=Contacts(True,[(10,809),(-20,459)],rotation)
++            spans=(479,799) if rotation in (90,270) else (799,479)
++            self.assertEqual(c.quantum,(1023/spans[0],599/spans[1]))
++        self.assertEqual(Contacts(False,[(0,1023),(0,599)],0).quantum,(1,1))
++    def test_no_device_has_no_grid_metadata(self):
++        touch=Touch(device='off');self.assertIsNone(touch.contact_quantum)
++        touch.multi_mapper=MultiContacts(True,[(0,799),(0,479)],90)
++        self.assertEqual(touch.contact_quantum,(1023/479,599/799))
