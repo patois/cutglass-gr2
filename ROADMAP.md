@@ -14,7 +14,9 @@ to every change, regardless of the priority of the release review below.
 
 ## Prioritized work index
 
-| Order | Priority | Item | Current status and next completion evidence |
+Item numbers are stable references; table position gives execution order.
+
+| Item | Priority | Work | Current status and next completion evidence |
 | --- | --- | --- | --- |
 | 1 | P0 | Output deadlines and unintended crackles | Timing diagnostics, FIFO scheduling and native file validation are implemented. Reproduce remaining underruns under dual-deck rendering, source changes and cache loading; verify clean delivered and external audio. Resolve or explicitly bound the over-budget extreme DIGITAL/PHONO transition without weakening reconstruction silently. |
 | 2 | P0 | USB endurance, interruption and source independence | The retained original driver passed a finite comparison; application mitigations alone previously failed. Extend physical endurance across mixed and shared analog/USB inputs, independent FILE playlists and both safe cross-deck directions. Check received frames, hardware progress, fresh known-source samples, isolation and underruns; exercise host interruption/recovery without silently changing system configuration. |
@@ -28,8 +30,8 @@ to every change, regardless of the priority of the release review below.
 | 10 | P1 | Continuous playlists, repeat/order and transition cues | Per-deck files, continuous joins, OFF/SINGLE/ALL, deterministic shuffle and countdowns are implemented. Verify audible forward/reverse joins, rapid policy/cue changes while scratching, stopped new/restored loads, failure rollback, held adoption and per-deck warnings under sustained dual-deck load. |
 | 11 | P2 | Release/build/install review | The pinned native Debian 12 ARM64 source workflow exists. After fixes, repeat the required clean build and integration checks, verify data-preserving update/reopen and independent source-only export with licenses/checksums. Keep physical evidence scoped to the tested revision. |
 | 12 | P2 | Measured cartridge/needle response | Optional PHONO velocity/RIAA processing exists; cartridge-specific accuracy is unverified. Research and measure a reference before refining pickup behavior or making physical-accuracy claims; preserve DIGITAL comparison and clean playback. |
+| 14 | P2 | Theme-integrated deck labels and vinyl colors | Requested: remove the separate label picker and make theme selection choose unique, deck-specific artwork. Match each label to its deck’s theme color and coordinate the vinyl colors across every theme. Preserve alignment, rotation/audio linkage and persistence; verify both decks and theme changes. See the latest theme/label direction below. |
 | 13 | P3 | Coordinated themes and low-light readability | CLUB/CLASSIC/EMBER plus six additional palettes are implemented and visually inspected. Further palette work should address specific contrast/readability findings across deck, waveform, menu and playhead states. |
-| 14 | P3 | Record labels, vinyl colors and artwork | Five labels, explicit deck targets/previews, per-deck vinyl colors and markers are implemented. Preserve persistence, spindle alignment and rotation/audio linkage; further artwork is optional polish after performance work. |
 | 15 | P3 | Surface crackle, stylus character and wear | Surface noise/wear are future implementation work. Add independently controllable, default-off options only after clean scratch acceptance; research character behavior separately and never use effects to conceal playback defects. |
 
 Two-deck routing, selected-deck/source controls, visual scope and SOURCE TO LIVE
@@ -149,6 +151,28 @@ Owner request, 2026-12-12: provide more visually pleasing color schemes. CLUB/CL
 
 Five original record-label choices are implemented in DISPLAY → RECORD LABEL: SEPIA (default), DUB, ACID, WHITE and NIGHT. The choice is persistent per deck and follows the existing individual/both-decks visual scope. All label textures and the initial displayed scene are prepared before audio starts. These are appearance options, independent of motor and sound behavior.
 
+## Latest theme/label direction — P2, item 14 (2026-12-12)
+
+The owner requests replacing the standalone record-label picker with theme
+integration. Selecting a theme must choose coordinated, unique label artwork
+for each deck. Each label must visibly resemble its own deck’s theme color:
+the current blue Deck 1/yellow Deck 2 combination is the reference example,
+not a fixed color pair to impose on every palette. Apply the same relationship
+to every available theme and make each theme/deck label distinctive rather
+than using one generic label with a different tint. Coordinate the vinyl
+colors aesthetically with the theme and label as well.
+
+This supersedes the older request for five independently selectable labels;
+the current picker and explicit label-target flow remain the installed
+implementation until replaced. Remove that separate label-selection flow
+when integrating the theme choices. Keep label previews representative of the
+actual rendered records, preserve per-deck identity, saved theme state, spindle
+alignment and rotation/audio linkage, and check both records across all themes
+in performance and Settings. Theme changes must not change sound, source,
+playlist, scratch mapping or record size. This is P2, after the P0/P1 reliability
+and performance gates and ahead of P3 palette polish and surface effects.
+Implementation and visual acceptance remain open.
+
 # Two-deck core: implemented; acceptance remains [P0/P1, items 1–10]
 
 Owner expansion, 2026-12-12: implement two independent vinyl decks now, with higher priority than the remaining playlist features. Each deck needs its own playhead, motor, scratch state, cue, file playlist and source choice. Controls act on the selected deck; shared Master/Phones and the global fader remain global. The fader mixes Deck 1/Deck 2 with the established center-unity contour, replacing live/vinyl mixing. Default monitors show Deck 1 and Deck 2. Show the selected deck number at the very left of the compact top strip without moving the five encoder-aligned labels.
@@ -213,7 +237,7 @@ Free camera pan/zoom is implemented using RIGHT3/RIGHT4/RIGHT6, with a CAMERA Se
 
 Latest UI direction: the virtual fader and monitors are read-only overlays; their contacts pass to the vinyl beneath them. Monitor opacity belongs in Settings and on a right encoder. Settings occupies the complete screen with readable grouped cards; the owner rejected the virtual-encoder prototype. Right-encoder adjustments should show semi-transparent, touch-through popups with the actual parameter label and current value. Input gain remains on RIGHT1 after the owner withdrew the proposed Settings-only restriction. Performance top and bottom bars do not belong on Settings. Keep Master/Phones shared. The owner asked whether performance LVL is necessary; retain per-deck premix trim for headroom, and keep TOP5 trim; RIGHT6 now provides zoom.
 
-# Five selectable vinyl labels [P3, item 14]
+# Five selectable vinyl labels [historical implementation; replacement is P2, item 14]
 
 Owner revision, 2026-12-12: provide five distinct record-label designs selectable in Settings, including a warm sepia paper/ink design. Save the selected label across launches and show it throughout the vinyl Overview. Keep lettering readable and preserve the label's physical alignment, record-size relationship and rotation timing. The previous request for a sepia-only label is superseded by this five-label selection.
 
