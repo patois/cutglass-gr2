@@ -112,15 +112,16 @@ class Geometry:
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
-SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY')
-SETTINGS_TABS=tuple((24+i*248,38,232,32) for i in range(4))
-SETTINGS_KEYS=(('source','input_gain','latency'),
-               ('cartridge','tracking','mass','slip','travel'),
-               ('monitor','level','fader_curve','cut_lag','cut'),
-               ('beats','theme','scope_time','scope_gain','calibration','monitors','transport_bar','fader_bar'))
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS')
+SETTINGS_TABS=tuple((20,110+i*70,180,56) for i in range(5))
+SETTINGS_KEYS=(('source','input_gain','monitor','latency'),
+               ('cartridge','tracking','mass','slip','travel','level'),
+               ('monitor','level','cut','fader_curve','cut_lag'),
+               ('theme','calibration','transport_bar','fader_bar'),
+               ('monitors','scope_opacity','scope_time','scope_gain','beats'))
+SETTINGS_CALIBRATE=(20,530,180,42)
 def settings_rows(page):
-    compact=len(SETTINGS_KEYS[page])>6
-    return tuple((key,(24+(i%2)*506,(82 if compact else 90)+(i//2)*(104 if compact else 132),470,94 if compact else 112)) for i,key in enumerate(SETTINGS_KEYS[page]))
+    return tuple((key,(224+(i%2)*396,90+(i//2)*150,376,128)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
 MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF')
 def monitor_rects(layout,fader_bar=True,transport_bar=True):

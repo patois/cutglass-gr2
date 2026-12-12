@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: MIT
+"""Readable grouped settings and transient, input-transparent encoder feedback."""
+import time
+from controls import RANGES
+from geometry import SETTINGS_PAGES,SETTINGS_TABS,SETTINGS_CALIBRATE,settings_rows,ORIENTATION_LABELS
+from palette import THEMES
+
+NAMES=dict(source='RECORD INPUT',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='FADER CONTOUR',cut_lag='CUT LAG',scope_opacity='OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='OVERVIEW TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW ANGLE')
+HINTS=dict(source='Chooses the continuously recorded input. The live monitor and RAM history use this source.',latency='Output buffer request. Reopen the app to apply a changed value.',pitch='Vinyl speed offset. Shift-fine movement lands exactly on zero.',level='Vinyl gain before mixing and peak protection. Master and Phones remain the shared listening volume controls.',scope_opacity='Opacity of both monitor overlays. Their touches pass through to the record; they do not capture gestures.',scope_gain='Waveform amplitude display only. Adjust here or with the right encoder shown.',scope_time='Time span shown by both monitors. Zoom changes the display only.',tracking='STABILIZED uses the reported coordinate grid; DIRECT retains the unsmoothed position path.',cartridge='DIGITAL uses clean resampling. PHONO adds the linear velocity and record/replay equalization model.',fader_curve='BLEND keeps both sources at full fader gain in the center. SHARP opens the sources near the ends.',cut_lag='Nominal dead space at each end of the 100 mm SHARP fader contour.',width_mm='Physical width of the lit display. Use the calibration ruler before changing.',height_mm='Physical height of the lit display. Use the calibration ruler before changing.')
+
+def value(c,key):
+    if key=='latency':return f'{c.output_latency_us/1000:g}MS'
+    if key=='travel':return 'REAL MM' if c.geometry.overview_scale else 'ANGLE'
+    if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
+    if key=='monitors':return c.monitor_layout
+    if key=='orientation':return ORIENTATION_LABELS[c.geometry.orientation]
+    if key=='size':return str(c.geometry.size)+' IN'
+    if key=='focus':return c.geometry.focus
+    if key in ('width_mm','height_mm'):return f'{getattr(c.geometry,key):.2f}MM'
+    if key in ('beats','transport_bar','fader_bar'):return 'ON' if getattr(c,key) else 'OFF'
+    if key in ('source','theme','cartridge','fader_curve'):return str(getattr(c,key)).upper()
+    v=c.values[key]
+    if key=='pitch':return f'{v*100:+.2f}%'
+    if key=='rpm':return '33.33' if v<40 else '45.00'
+    if key in ('torque','brake'):return f'{v:.2f}S'
+    if key in ('monitor','level','cut','scope_opacity'):return f'{v*100:.0f}%'
+    if key=='scope_time':return f'{v/48:.1f}MS'
+    if key in ('scope_gain','input_gain'):return f'{v:.2f}X'
+    if key=='mass':return f'{v*1000:.1f}G'
+    if key=='cut_lag':return f'{v:.2f}MM'
+    return f'{v:.3f}'
+
+def draw_settings(d,c,t):
+    d.text(20,20,'SETTINGS',t['text'],2)
+    title=SETTINGS_PAGES[c.settings_page];d.text(224,20,title,t['accent'],2)
+    for page,(x,y,w,h) in enumerate(SETTINGS_TABS):
+        d.rect(x,y,w,h,t['active'] if page==c.settings_page else t['panel'])
+        d.text(x+14,y+20,SETTINGS_PAGES[page],t['accent'] if page==c.settings_page else t['dim'],2)
+    for key,(x,y,w,h) in settings_rows(c.settings_page):
+        selected=key==c.focus
+        d.rect(x,y,w,h,t['raised'] if selected else t['panel'])
+        d.rect(x,y,3,h,t['accent'] if selected else t['raised'])
+        name='DISPLAY CALIBRATION' if key=='calibration' else NAMES[key]
+        label='OPEN RULER' if key=='calibration' else value(c,key)
+        d.text(x+18,y+16,name,t['accent'] if selected else t['dim'],2)
+        d.text(x+18,y+52,label,t['text'],3 if len(label)<=18 else 2)
+        hint='TAP TO OPEN' if key=='calibration' else 'DRAG TO ADJUST / OP EDITS / SHIFT FOR FINE' if key in RANGES else 'TAP TO CHANGE'
+        d.text(x+18,y+108,hint,t['dim'],1)
+    x,y,w,h=SETTINGS_CALIBRATE;d.rect(x,y,w,h,t['panel']);d.text(x+12,y+16,'CALIBRATE DISPLAY',t['dim'],1)
+    if c.focus in NAMES:
+        d.text(224,555,'OP / '+NAMES[c.focus]+' / '+value(c,c.focus),t['dim'],1)
+
+def draw_encoder_popup(d,c,t):
+    popup=c.encoder_popup
+    if not popup or time.monotonic()>=popup[2]:return
+    hardware,key,_=popup
+    left,right=c.content_bounds;w=420;h=114;x=(left+right-w)/2;y=190
+    d.alpha_rect(x,y,w,h,t['ink'],210)
+    d.alpha_rect(x,y,3,h,t['accent'],220)
+    d.text(x+20,y+18,NAMES.get(key,key.upper()),t['dim'],2)
+    label=value(c,key)
+    d.text(x+20,y+55,label,t['text'],3)

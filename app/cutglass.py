@@ -15,6 +15,7 @@ from controls import Controls,Feed,TOP,ACTIONS,DEFAULTS,crossfade_gains
 from display import Display
 from tempo import BeatCounters
 from palette import PALETTES
+from settings_ui import draw_settings,draw_encoder_popup
 from artwork import DeckArtwork,PhysicalArtwork
 from geometry import Geometry,TOP_CENTERS,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,OVERVIEW_CENTER,OVERVIEW_RADIUS,ORIENTATION_LABELS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_PAGES,settings_rows,monitor_rects,performance_bottom,physical_control_rect
 
@@ -30,6 +31,9 @@ def draw(d,c,s,angle):
     content_left,content_right=c.content_bounds
     legend_left=content_right-274
     v=c.values;d.palette['background']=INK;d.clear();draw_start=time.perf_counter()
+    if c.view==2:
+        d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
+        draw_settings(d,c,t);draw_overlays(d,c,t);return
     if c.view==0:
         if not hasattr(d,'artwork'):d.artwork=DeckArtwork(d)
         d.artwork.draw(d,angle)
@@ -63,22 +67,6 @@ def draw(d,c,s,angle):
         d.text(content_left+16,427,str(c.geometry.size)+' IN / '+str(c.geometry.diameter)+' MM / '+c.geometry.orientation+' / 1:1',DIM,1)
     if c.view==0:
         d.text(content_left+16,427,str(c.geometry.size)+' IN / '+('REAL-DISTANCE TOUCH' if c.geometry.overview_scale else 'DISPLAY-ANGLE TOUCH'),DIM,1)
-    if c.view==2:
-        d.rect(0,32,1024,529 if c.fader_bar else 568,(20,26,29))
-        for i,(rect,name) in enumerate(zip(SETTINGS_TABS,SETTINGS_PAGES)):
-            x,y,w,h=rect;active=c.settings_page==i
-            d.rect(x,y,w,h,(40,57,55) if active else (24,30,33))
-            d.text(x+14,y+9,name,TEAL if active else DIM,2)
-        names=dict(latency='AUDIO BUFFER',theme='COLOR SCHEME',travel='OVERVIEW TOUCH TRAVEL',beats='BEAT COUNTERS',source='RECORDING INPUT',scope_time='SCOPE WINDOW',scope_gain='SCOPE AMPLITUDE',input_gain='INPUT GAIN',monitor='LIVE MONITOR LEVEL',mass='RECORD MASS',slip='SLIPMAT FRICTION',cartridge='VINYL PICKUP',tracking='TOUCH TRACKING',fader_curve='CROSSFADER CONTOUR',cut_lag='SHARP CUT LAG',level='VINYL LEVEL',cut='VINYL CUT',calibration='DISPLAY CALIBRATION',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR')
-        hints=dict(source='TAP TO SWITCH ANALOG / USB',latency='TAP TO CYCLE / APPLIES ON NEXT LAUNCH',theme='TAP TO CYCLE PALETTE',travel='TAP TO CHANGE OVERVIEW DISTANCE MAPPING',beats='TAP TO ENABLE / DISABLE',scope_time='TAP TO CYCLE WINDOW LENGTH',cartridge='TAP TO SWITCH DIGITAL / PHONO',tracking='TAP TO SWITCH STABILIZED / DIRECT',fader_curve='TAP TO SWITCH BLEND / SHARP',calibration='CHECK PHYSICAL DISTANCES WITH A RULER',monitors='TAP TO CYCLE POSITION / OFF',transport_bar='TAP TO SHOW / HIDE MOTOR, LAG AND SPEED',fader_bar='TAP TO SHOW / HIDE FADER AND MESSAGES')
-        for key,(x,y,w,h) in settings_rows(c.settings_page):
-            value=('ON' if getattr(c,key) else 'OFF') if key in ('transport_bar','fader_bar') else c.monitor_layout if key=='monitors' else f'{v[key]*100:.0f}%' if key in ('level','cut','monitor') else 'OPEN RULER' if key=='calibration' else c.fader_curve if key=='fader_curve' else f'{v[key]:.2f} MM' if key=='cut_lag' else ('STABILIZED' if c.tracking else 'DIRECT') if key=='tracking' else c.cartridge if key=='cartridge' else (f'{c.output_latency_us/1000:g} MS'+(' / REOPEN TO APPLY' if c.output_latency_us!=c.applied_latency_us else '')) if key=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if key=='travel' else c.theme if key=='theme' else ('ON' if c.beats else 'OFF') if key=='beats' else c.source.upper() if key=='source' else f'{v[key]*100:.0f}% VINYL' if key=='mix' else f'{v[key]/48:.1f} MS' if key=='scope_time' else f'{v[key]:.2f} X' if key=='scope_gain' else f'{v[key]*1000:.0f} G' if key=='mass' else f'{v[key]:.3f}'
-            d.rect(x,y,w,h,(37,49,50) if c.focus==key else (26,34,37))
-            d.rect(x,y,3,h,TEAL if c.focus==key else (40,49,51))
-            d.text(x+18,y+14,names[key],TEAL if c.focus==key else DIM,1)
-            d.text(x+18,y+39,value,WHITE,2)
-            d.text(x+18,y+h-18,hints.get(key,'DRAG TO ADJUST / OP EDITS / SHIFT FOR FINE'),DIM,1)
-        d.text(24,544,'TOUCH A CONTROL TO FOCUS / OP EDITS THE FOCUSED VALUE',DIM,1)
     if c.view!=2:
         status_y=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
         if c.transport_bar:
@@ -88,54 +76,55 @@ def draw(d,c,s,angle):
             d.text(legend_left,status_y,f'FADER L{(1-v["mix"])*100:.0f}/V{v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else ''),DIM,1)
         rects=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)
         d.profile['waveform_ms']=0;d.profile['scope_draw_ms']=0
-        if rects:
+        if rects and v['scope_opacity']>0:
             scope_start=time.perf_counter();count=int(v['scope_time'])
             vertical=c.monitor_layout.startswith('VERTICAL')
             columns=rects[0][3]-96 if vertical else rects[0][2]-16
             live_scope,vinyl_scope,wave=c.audio.scopes(count,columns)
             d.profile['waveform_ms']=(time.perf_counter()-scope_start)*1000
             scope_start=time.perf_counter()
-            for i,((x,y,w,h),peaks,color,second) in enumerate(zip(rects,(live_scope,vinyl_scope),(t['live'],VINYL),(t['live_second'],t['vinyl_second']))):
-                if vertical:
-                    left,right=x+4,x+w-4;center=(left+right)//2;top=y+64;bottom=y+h-32;head=(top+bottom)//2
+            with d.opacity(v['scope_opacity']):
+                for i,((x,y,w,h),peaks,color,second) in enumerate(zip(rects,(live_scope,vinyl_scope),(t['live'],VINYL),(t['live_second'],t['vinyl_second']))):
+                    if vertical:
+                        left,right=x+4,x+w-4;center=(left+right)//2;top=y+64;bottom=y+h-32;head=(top+bottom)//2
+                        d.rect(x,y,w,h,tuple(int(a*.065)+6 for a in color));d.rect(x,y,w,2,color)
+                        for yy in range(top,bottom,48):d.line([(left,yy),(right,yy)],(24,40,48))
+                        d.line([(center,top),(center,bottom)],(46,57,62))
+                        if i:d.alpha_rect(left,top,right-left,head-top,TEAL,16)
+                        for ch,ink in ((0,color),(1,second)):
+                            d.scope(c.audio,peaks,ch,top,center,(right-left)*.48*v['scope_gain'],left,right,ink,vertical=True)
+                        d.text(left,y+37,'LIVE' if i==0 else 'VINYL',color,1)
+                        d.text(left,y+49,c.source.upper() if i==0 else c.cartridge,DIM,1)
+                        if i:
+                            future=max(top,min(bottom,head+(wave.written-wave.vinyl_head)/count*(bottom-top)))
+                            if future<bottom:d.alpha_rect(left,future,right-left,bottom-future,INK,150)
+                            d.alpha_rect(left,head-3,right-left,6,TEAL,55);d.line([(left,head),(right,head)],TEAL)
+                            d.text(left+2,head+5,'0',TEAL,1)
+                        d.text(left,bottom+3,f'{count/48:.1f}MS',DIM,1)
+                        d.text(left,bottom+13,f'{v["scope_gain"]:.2f}X',DIM,1)
+                        if c.beats:
+                            bpm=c.beat_values[i][0];d.text(left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else DIM,1)
+                        continue
+                    left,right=x+8,x+w-8;center=(left+right)/2;top=y+24;bottom=y+h-18;baseline=(top+bottom)//2
                     d.rect(x,y,w,h,tuple(int(a*.065)+6 for a in color));d.rect(x,y,w,2,color)
-                    for yy in range(top,bottom,48):d.line([(left,yy),(right,yy)],(24,40,48))
-                    d.line([(center,top),(center,bottom)],(46,57,62))
-                    if i:d.alpha_rect(left,top,right-left,head-top,TEAL,16)
+                    for xx in range(left,right,48):d.line([(xx,top),(xx,bottom)],(24,40,48))
+                    d.line([(left,baseline),(right,baseline)],(46,57,62))
+                    if i:d.alpha_rect(left,top,center-left,bottom-top,TEAL,16)
                     for ch,ink in ((0,color),(1,second)):
-                        d.scope(c.audio,peaks,ch,top,center,(right-left)*.48*v['scope_gain'],left,right,ink,vertical=True)
-                    d.text(left,y+37,'LIVE' if i==0 else 'VINYL',color,1)
-                    d.text(left,y+49,c.source.upper() if i==0 else c.cartridge,DIM,1)
+                        d.scope(c.audio,peaks,ch,left,baseline,(bottom-top)*.48*v['scope_gain'],top,bottom,ink)
+                    d.text(left,y+5,('LIVE / '+c.source.upper()) if i==0 else 'VINYL / '+c.cartridge,color,1)
+                    d.text(left,y+16,f'{count/48:.1f} MS / {v["scope_gain"]:.2f} X',DIM,1)
                     if i:
-                        future=max(top,min(bottom,head+(wave.written-wave.vinyl_head)/count*(bottom-top)))
-                        if future<bottom:d.alpha_rect(left,future,right-left,bottom-future,INK,150)
-                        d.alpha_rect(left,head-3,right-left,6,TEAL,55);d.line([(left,head),(right,head)],TEAL)
-                        d.text(left+2,head+5,'0',TEAL,1)
-                    d.text(left,bottom+3,f'{count/48:.1f}MS',DIM,1)
-                    d.text(left,bottom+13,f'{v["scope_gain"]:.2f}X',DIM,1)
+                        future=max(left,min(right,center+(wave.written-wave.vinyl_head)/count*(right-left)))
+                        if future<right:d.alpha_rect(future,top,right-future,bottom-top,INK,150)
+                        d.alpha_rect(center-3,top,6,bottom-top,TEAL,55);d.line([(center,top),(center,bottom+10)],TEAL)
+                        d.rect(left,bottom+6,right-left,2,(70,67,55));d.rect(center-3,bottom+3,6,9,TEAL)
+                        d.text(left,y+h-8,f'-{count/96:.1f} MS',DIM,1)
+                        label=f'+{count/96:.1f} MS';d.text(right-len(label)*6,y+h-8,label,DIM,1)
+                    else:d.text(left,y+h-8,'LIVE INPUT',DIM,1)
                     if c.beats:
-                        bpm=c.beat_values[i][0];d.text(left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else DIM,1)
-                    continue
-                left,right=x+8,x+w-8;center=(left+right)/2;top=y+24;bottom=y+h-18;baseline=(top+bottom)//2
-                d.rect(x,y,w,h,tuple(int(a*.065)+6 for a in color));d.rect(x,y,w,2,color)
-                for xx in range(left,right,48):d.line([(xx,top),(xx,bottom)],(24,40,48))
-                d.line([(left,baseline),(right,baseline)],(46,57,62))
-                if i:d.alpha_rect(left,top,center-left,bottom-top,TEAL,16)
-                for ch,ink in ((0,color),(1,second)):
-                    d.scope(c.audio,peaks,ch,left,baseline,(bottom-top)*.48*v['scope_gain'],top,bottom,ink)
-                d.text(left,y+5,('LIVE / '+c.source.upper()) if i==0 else 'VINYL / '+c.cartridge,color,1)
-                d.text(left,y+16,f'{count/48:.1f} MS / {v["scope_gain"]:.2f} X',DIM,1)
-                if i:
-                    future=max(left,min(right,center+(wave.written-wave.vinyl_head)/count*(right-left)))
-                    if future<right:d.alpha_rect(future,top,right-future,bottom-top,INK,150)
-                    d.alpha_rect(center-3,top,6,bottom-top,TEAL,55);d.line([(center,top),(center,bottom+10)],TEAL)
-                    d.rect(left,bottom+6,right-left,2,(70,67,55));d.rect(center-3,bottom+3,6,9,TEAL)
-                    d.text(left,y+h-8,f'-{count/96:.1f} MS',DIM,1)
-                    label=f'+{count/96:.1f} MS';d.text(right-len(label)*6,y+h-8,label,DIM,1)
-                else:d.text(left,y+h-8,'LIVE INPUT',DIM,1)
-                if c.beats:
-                    bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM'
-                    d.text(right-len(label)*6,y+5,label,color if bpm else DIM,1)
+                        bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM'
+                        d.text(right-len(label)*6,y+5,label,color if bpm else DIM,1)
             d.profile['scope_draw_ms']=(time.perf_counter()-scope_start)*1000
     labels=['PCH','SPD','STP','BRK','LVL']
     values=[f'{v["pitch"]*100:+.2f}%', '33.33' if v['rpm']<40 else '45.00',f'{v["torque"]:.2f}S',f'{v["brake"]:.2f}S',f'{v["level"]*100:.0f}%']
@@ -169,8 +158,12 @@ def draw(d,c,s,angle):
         side_left=max(x1+16,legend_left);side_chars=max(1,int((content_right-side_left-8)//6))
         d.text(side_left,565,side[:side_chars],(245,70,53) if s.clipping else DIM,1)
         for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,577+i*11,line,VINYL if s.error else DIM,1)
-    focus_value=c.fader_curve if c.focus=='fader_curve' else f'{v[c.focus]:.2f} MM' if c.focus=='cut_lag' else ('STABILIZED' if c.tracking else 'DIRECT') if c.focus=='tracking' else c.cartridge if c.focus=='cartridge' else f'{c.output_latency_us/1000:g} MS' if c.focus=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if c.focus=='travel' else c.theme if c.focus=='theme' else (str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else f'{v["mix"]*100:.0f}% VINYL' if c.focus=='mix' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f}X' if c.focus=='scope_gain' else ''
+    focus_value=f'{v[c.focus]*100:.0f}%' if c.focus=='scope_opacity' else c.fader_curve if c.focus=='fader_curve' else f'{v[c.focus]:.2f} MM' if c.focus=='cut_lag' else ('STABILIZED' if c.tracking else 'DIRECT') if c.focus=='tracking' else c.cartridge if c.focus=='cartridge' else f'{c.output_latency_us/1000:g} MS' if c.focus=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if c.focus=='travel' else c.theme if c.focus=='theme' else (str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else f'{v["mix"]*100:.0f}% VINYL' if c.focus=='mix' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f}X' if c.focus=='scope_gain' else ''
     if c.view!=2 and c.transport_bar:d.text(legend_left,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)+10,('OP / '+c.focus.upper().replace('_',' ')+' '+focus_value)[:42],DIM,1)
+    draw_overlays(d,c,t)
+
+def draw_overlays(d,c,t):
+    VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
     if c.calibrating:
         g=c.geometry
         d.rect(12,112,706,331,(20,29,32));d.text(32,126,'CHECK THE LIT DISPLAY WITH A RULER',WHITE,2)
@@ -197,8 +190,9 @@ def draw(d,c,s,angle):
             d.rect(x,y,w,2,TEAL)
     if c.help:
         d.rect(80,94,866,345,(20,29,32))
-        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  MASS/SLIPMAT','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: LIVE INPUT <-> VINYL CROSSFADE','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE   MENU: SETTINGS / SHIFT:SAVE','WIN: OVERVIEW/VINYL / MAC: SETTINGS','SHIFT+MAC: HELP / SHIFT: FINE / TOUCH CLOSE']):
+        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  MASS/SLIPMAT','          OPACITY/CUT  SCOPE GAIN/TIME','FADER: LIVE INPUT <-> VINYL CROSSFADE','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE   MENU: SETTINGS / SHIFT:SAVE','WIN: OVERVIEW/VINYL / MAC: SETTINGS','SHIFT+MAC: HELP / SHIFT: FINE / TOUCH CLOSE']):
             d.text(104,116+i*33,line,WHITE if i else VINYL,2)
+    draw_encoder_popup(d,c,t)
 
 def main():
     root=Path(os.environ.get('GR2_APP_ROOT',Path.home()/'.local/share/cutglass-gr2'))/'data';root.mkdir(parents=True,exist_ok=True)

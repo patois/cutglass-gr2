@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Batched SDL2 rendering at the panel's native 1024x600 resolution."""
 import ctypes as C
+from contextlib import contextmanager
 import os
 import sys
 from functools import lru_cache
@@ -100,6 +101,9 @@ class Display:
             'SDL_RenderCopyEx':([p,p,p,C.POINTER(Rect),C.c_double,p,C.c_int],C.c_int),
             'SDL_DestroyTexture':([p],None),
             'SDL_SetTextureBlendMode':([p,C.c_int],C.c_int),
+            'SDL_SetTextureAlphaMod':([p,C.c_uint8],C.c_int),
+            'SDL_SetRenderTarget':([p,p],C.c_int),
+            'SDL_GetRenderTarget':([p],p),
             'SDL_SetTextureColorMod':([p,C.c_uint8,C.c_uint8,C.c_uint8],C.c_int),
             'SDL_RenderSetLogicalSize':([p,C.c_int,C.c_int],C.c_int),
             'SDL_PollEvent':([p],C.c_int), 'SDL_GetError':([],C.c_char_p),
@@ -143,6 +147,27 @@ class Display:
         if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):raise RuntimeError(self.s.SDL_GetError().decode())
         self.s.SDL_SetTextureBlendMode(texture,1)
         return texture
+    @contextmanager
+    def opacity(self,amount):
+        """Composite a complete monitor layer once, including its background."""
+        self.flush()
+        if amount>=1:
+            yield;return
+        if not hasattr(self,'opacity_texture'):
+            texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,2,1024,600)
+            if not texture:raise RuntimeError(self.s.SDL_GetError().decode())
+            self.opacity_texture=texture;self.textures.append(texture)
+            self.s.SDL_SetTextureBlendMode(texture,1)
+        previous=self.s.SDL_GetRenderTarget(self.renderer)
+        if self.s.SDL_SetRenderTarget(self.renderer,self.opacity_texture):raise RuntimeError(self.s.SDL_GetError().decode())
+        self.s.SDL_SetRenderDrawColor(self.renderer,0,0,0,0);self.s.SDL_RenderClear(self.renderer)
+        try:yield
+        finally:
+            self.flush()
+            self.s.SDL_SetRenderTarget(self.renderer,previous)
+            self.s.SDL_SetTextureAlphaMod(self.opacity_texture,round(max(0,min(1,amount))*255))
+            if self.s.SDL_RenderCopy(self.renderer,self.opacity_texture,None,None):raise RuntimeError(self.s.SDL_GetError().decode())
+
     def drop_texture(self,texture):
         self.s.SDL_DestroyTexture(texture);self.textures.remove(texture)
     def blit(self,texture,x,y,width,height,angle=0):
