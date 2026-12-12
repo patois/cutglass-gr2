@@ -10,7 +10,8 @@ from controls import TOP,crossfade_gains
 from palette import PALETTES
 from settings_ui import draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
-from deck_scene import geometries,visible,badge_rect,corner_rects
+from capture_health import waiting_source
+from deck_scene import geometries,visible,badge_rect,pad_rects
 from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect
 
 VINYL=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
@@ -46,14 +47,19 @@ def draw(d,c,s,angle):
             with d.opacity(1 if index==selected else .38):
                 d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label)
             with d.opacity(1 if index==selected else .38):
+                contacts=tuple(controllers[index].contacts.values())
                 pressure=getattr(status,'nudge_pressure',0)
-                for pad,(x,y,w,h) in corner_rects(scene[index],c):
-                    held=any(contact[0]=='nudge' and contact[1]==pad for contact in controllers[index].contacts.values())
+                for pad,(x,y,w,h) in pad_rects(scene[index],c):
+                    held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
                     d.alpha_rect(x,y,w,h,TEAL if held else INK,155 if held else 140)
                     d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],TEAL if held else DIM)
-                    word='SLOW' if w>=32 else '-';scale=2 if w>=64 and h>=42 else 1
+                    word=('SLOW' if pad<4 else 'FWD' if pad==4 else 'REV') if w>=32 else ('-' if pad<4 else '>' if pad==4 else '<');scale=2 if w>=64 and h>=42 else 1
                     d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,WHITE if held else DIM,scale)
-                    if pressure>0:d.rect(x+2,y+h-5,max(0,w-4)*pressure,3,TEAL)
+                    amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
+                    if amount>0:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,TEAL)
+            if any(contact[0]=='rim' for contact in contacts):
+                with d.opacity(1 if index==selected else .38):
+                    d.line([scene[index].overview_project(165*math.cos(a*math.tau/96),165*math.sin(a*math.tau/96)) for a in range(97)],TEAL)
             badge=badge_rect(scene[index],c)
             if badge:
                 x,y,w,h=badge;d.alpha_rect(x,y,w,h,INK,220 if index==selected else 150)
@@ -77,6 +83,10 @@ def draw(d,c,s,angle):
         d.text(left,9,label,TEAL if c.focus==TOP[i] else DIM,2)
         d.text(left+48,9,value,WHITE,2)
         d.rect(i*1024/5+12,29,1024/5-24,2,TEAL if c.focus==TOP[i] else (40,49,51))
+    waiting=waiting_source(c)
+    if waiting:
+        w=238;x=(content_left+content_right-w)/2;y=bottom-29
+        d.alpha_rect(x,y,w,23,INK,220);d.text(x+10,y+8,waiting+' / WAITING FOR AUDIO',VINYL,1)
     draw_overlays(d,c,t)
 
 def draw_readouts(d,c,s,t):
@@ -87,7 +97,7 @@ def draw_readouts(d,c,s,t):
         status_y=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
         if c.transport_bar:
             d.rect(content_left,status_y,content_right-content_left,31,INK)
-            mode='HAND ON VINYL' if s.held else 'MOTOR ON' if s.playing else 'MOTOR OFF'
+            mode='HAND ON VINYL' if s.held else 'HAND ON PLATTER' if getattr(s,'platter_held',False) else 'MOTOR ON' if s.playing else 'MOTOR OFF'
             clock=(f'FILE {c.file_info.get("logical_position",c.file_info["position"])/48000:.1f}S' if c.file_info['mode'] else f'-{s.lag_seconds:.2f} S')
             d.text(content_left+16,status_y+9,mode,TEAL,2);d.text(content_left+270,status_y+9,clock,WHITE,2);d.text(content_left+466,status_y+9,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
             d.text(content_left+192,status_y+11,'D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c),TEAL,1)
@@ -160,8 +170,8 @@ def draw_overlays(d,c,t):
             d.line([(x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)],TEAL)
             d.rect(x,y,w,2,TEAL)
     if c.help:
-        d.rect(80,94,866,345,(20,29,32))
-        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/SOURCE  PAN X/PAN Y','          OPACITY/ZOOM  SCOPE GAIN/TIME','FADER: DECK 1 <-> DECK 2 CROSSFADE','OP: VALUE / FILE TRACK; PUSH: QUARTZ/CUE','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE / SHIFT: FILES; MENU:SETTINGS','WIN: DECK / SHIFT+WIN: RESET / MAC:SETTINGS','SHIFT+MAC: HELP / SHIFT: FINE / TOUCH CLOSE']):
+        d.rect(80,94,866,420,(20,29,32))
+        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/SOURCE  PAN X/PAN Y','          OPACITY/ZOOM  SCOPE GAIN/TIME','FADER: DECK 1 <-> DECK 2 CROSSFADE','OP: VALUE / FILE TRACK; PUSH: QUARTZ/CUE','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE / SHIFT: FILES; MENU:SETTINGS','WIN: DECK / SHIFT+WIN: RESET / MAC:SETTINGS','METAL RIM: DRAG / CORNERS: SLOW', 'FWD/REV: HOLD PUSH / SHIFT: FINE','SHIFT+MAC: HELP / TOUCH CLOSE']):
             d.text(104,116+i*33,line,WHITE if i else VINYL,2)
     if c.view==0 and c.file_info['phase']=='LOADING':
         left,right=c.content_bounds;done,total=c.file_info.get('progress',(0,0))

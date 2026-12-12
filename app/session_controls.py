@@ -2,7 +2,9 @@
 """Selected-deck event routing with contact and press-time deck ownership."""
 from collections import deque
 import time
-from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,corner_rects
+import math
+from motion import Motion
+from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width
 from geometry import inside
 
 class SessionControls:
@@ -14,7 +16,7 @@ class SessionControls:
     def __init__(self,controllers,selected=0):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
-        self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
+        self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
         self.sync_shared(selected)
     @property
@@ -49,14 +51,16 @@ class SessionControls:
         old=self.current
         # Keep held vinyl contacts owned by their original deck. An invisible
         # button/setting capture must not commit after changing decks.
-        old.contacts={ident:contact if contact[0] in ('disk','nudge') else ('blocked',) for ident,contact in old.contacts.items()}
+        old.contacts={ident:contact if contact[0] in ('disk','nudge','rim') else ('blocked',) for ident,contact in old.contacts.items()}
         self.selected=index
         for controller in self.controllers:controller.acceleration.history.clear()
         self.current.notice='DECK '+str(index+1);self.current.preferences_dirty=True
         self.refresh_scene_contacts()
     def update_nudge(self,owner):
         c=self.controllers[owner]
-        c.audio.set(28,int(any(contact[0]=='nudge' for contact in c.contacts.values())))
+        pads=[contact[1] for contact in c.contacts.values() if contact[0]=='nudge']
+        c.audio.set(29,max(-1,min(1,int(4 in pads)-int(5 in pads))))
+        c.audio.set(28,int(any(pad<4 for pad in pads)))
     def release_nudge(self,ident):
         owner,_,_=self.nudge_contacts.pop(ident)
         self.controllers[owner].contacts.pop(ident,None);self.update_nudge(owner)
@@ -67,12 +71,48 @@ class SessionControls:
         for ident,(owner,pad,point) in self.nudge_contacts.items():
             target=self.controllers[owner]
             if target.contacts.get(ident,('blocked',))[0]!='nudge':continue
-            rect=dict(corner_rects(scene[owner],c)).get(pad)
+            rect=dict(pad_rects(scene[owner],c)).get(pad)
             if c.view!=0 or c.help or c.calibrating or not rect or not inside(rect,*point):
                 target.contacts[ident]=('blocked',);changed.add(owner)
         for owner in changed:self.update_nudge(owner)
+    def refresh_rims(self):
+        if not self.rim_contacts:return
+        c=self.current;scene=geometries(self.controllers,self.selected);reset=set()
+        for ident,(owner,motion,point,prior) in tuple(self.rim_contacts.items()):
+            target=self.controllers[owner]
+            if target.contacts.get(ident,('blocked',))[0]!='rim':continue
+            if c.view!=0 or c.help or c.calibrating:
+                target.contacts[ident]=('blocked',);target.audio.set(30,0);continue
+            geometry=scene[owner]
+            if geometry.cache_key!=prior.cache_key:
+                motion.suspend(rim_polar(geometry,*point)[0]);reset.add(owner)
+            self.rim_contacts[ident]=(owner,motion,point,geometry)
+        for owner in reset:self.controllers[owner].audio.set(30,1)
+    def rim_touch(self,phase,ident,point,timestamp,quantum=None):
+        owner,motion,prior,geometry=self.rim_contacts[ident];c=self.controllers[owner]
+        active=c.contacts.get(ident,('blocked',))[0]=='rim'
+        leader=next((key for key,contact in c.contacts.items() if contact[0]=='rim'),None)
+        angle,radius=rim_polar(geometry,*point);half=rim_half_width(geometry,*point,quantum)
+        if active and phase in ('move','up'):
+            if radius<4:motion.suspend(angle,timestamp,half)
+            elif leader==ident:
+                change=math.atan2(math.sin(angle-motion.angle),math.cos(angle-motion.angle))
+                if phase=='move' or abs(change)>1e-8:
+                    delta=motion.move(angle,timestamp,half_width=half)
+                    c.audio.platter_drag(delta,motion.interval,motion.path_velocity)
+            else:motion.angle=angle
+        self.rim_contacts[ident]=(owner,motion,point,geometry)
+        if phase in ('up','cancel'):
+            self.rim_contacts.pop(ident);c.contacts.pop(ident,None)
+            others=[key for key,contact in c.contacts.items() if contact[0]=='rim']
+            if active and not others:
+                if phase=='up':c.audio.set(31,motion.release(timestamp) if radius>=4 else 0)
+                else:c.audio.set(30,0)
+            elif active and leader==ident:
+                successor=others[0];o,m,p,g=self.rim_contacts[successor]
+                self.rim_contacts[successor]=(o,Motion(m.angle,timestamp,m.halves[-1]),p,g);c.audio.set(30,1)
     def refresh_scene_contacts(self):
-        self.refresh_nudges()
+        self.refresh_nudges();self.refresh_rims()
         if self.current.view!=0 or self.current.help or self.current.calibrating:return
         scene=geometries(self.controllers,self.selected);changed=set()
         for ident,prior in tuple(self.scene_contacts.items()):
@@ -85,7 +125,7 @@ class SessionControls:
         for owner in changed:self.controllers[owner].audio.set(22,1)
     def reset_input(self):
         for c in self.controllers:c.reset_input()
-        self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
+        self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
         kind=msg.get('type')
         if kind in ('panel','touch_contact'):
@@ -93,6 +133,11 @@ class SessionControls:
         index=self.selected
         if kind=='touch_contact':
             phase,ident,x,y=msg['event']
+            if ident in self.rim_contacts:
+                point=msg.get('precise')
+                if not (isinstance(point,(tuple,list)) and len(point)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in point) and 0<=point[0]<1024 and 0<=point[1]<600):point=(x,y)
+                self.rim_touch('cancel' if phase=='down' else phase,ident,tuple(point),msg.get('timestamp'),msg.get('quantum'))
+                if phase!='down':return
             if ident in self.nudge_contacts:
                 if phase in ('up','cancel','down'):self.release_nudge(ident)
                 elif phase=='move':
@@ -123,11 +168,20 @@ class SessionControls:
                             self.badge_contacts[ident]=(target,badge);self.controllers[target].contacts[ident]=('scene_badge',)
                             return
                     for target in (index,1-index):
-                        for pad,rect in corner_rects(scene[target],c):
+                        for pad,rect in pad_rects(scene[target],c):
                             if inside(rect,x,y):
                                 self.nudge_contacts[ident]=(target,pad,(x,y))
                                 self.controllers[target].contacts[ident]=('nudge',pad)
                                 self.update_nudge(target);return
+                    for target in (index,1-index):
+                        if rim_hit(scene[target],x,y):
+                            first=not any(contact[0]=='rim' for contact in self.controllers[target].contacts.values())
+                            precise=msg.get('precise');point=(x,y)
+                            if isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise) and 0<=precise[0]<1024 and 0<=precise[1]<600:point=tuple(precise)
+                            self.rim_contacts[ident]=(target,Motion(rim_polar(scene[target],*point)[0],msg.get('timestamp'),rim_half_width(scene[target],*point,msg.get('quantum'))),point,scene[target])
+                            self.controllers[target].contacts[ident]=('rim',)
+                            if first:self.controllers[target].audio.set(30,1)
+                            return
                     for target in (index,1-index):
                         if record_hit(scene[target],x,y):index=target;self.scene_contacts[ident]=scene[target];break
                 self.contact_owners[ident]=index

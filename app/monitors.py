@@ -3,6 +3,7 @@
 import time
 from geometry import monitor_rects
 from track_warning import track_warning
+from capture_health import waiting_source
 
 def draw_monitors(d,c,t):
     rects=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)
@@ -16,6 +17,7 @@ def draw_monitors(d,c,t):
     for i,((x,y,w,h),(peaks,wave),deck,color,second) in enumerate(zip(rects,windows,decks,(t['live'],t['vinyl']),(t['live_second'],t['vinyl_second']))):
         selected=i==getattr(c,'deck_index',0)
         source='FILE' if deck.file_info['mode'] else ('D'+str(2-i) if deck.source=='other' else deck.source.upper())
+        if waiting_source(deck):source+=' WAIT'
         end=deck.file_info['end'] if deck.file_info['mode'] else wave.written
         state=states[i] if i<len(states) else None
         cue=track_warning(deck.file_info,deck.end_warning,deck.values['warning_lead'],

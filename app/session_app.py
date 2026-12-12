@@ -15,6 +15,8 @@ from file_deck import FileDeck,NativeFileSource
 from geometry import Geometry
 from session import DualAudio,SOURCES
 from session_controls import SessionControls
+from capture_health import CaptureHealth
+from processing_layout import ProcessingLayout
 
 def paths_from(value):
     paths=value.get('playlist_paths',[])
@@ -177,7 +179,7 @@ def file_state(info):
 
 def deck_state(c,s):
     return dict(deck=c.deck_index+1,source=c.source,label=c.label,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
-        position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,
+        position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
         contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,
@@ -193,6 +195,7 @@ def main():
     session=PerformanceSession(preferences,root);d=None;beats=None;worker=None;diagnostic_worker=None
     capture=[False];diagnostic=[False];diagnostic_path=[''];frames=deque(maxlen=240);previous_present=None
     try:
+        placement=ProcessingLayout()
         d=Display();d.audio=session.audio.decks[0]
         # Cache each record size before starting I/O; deck changes reuse textures.
         d.artwork_cache={}
@@ -208,6 +211,7 @@ def main():
         index=session.router.selected;d.audio=session.audio.decks[index]
         draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
         d.present()
+        placement.start_workers()
         beats=DeckBeatCounters(session);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
         def input_loop():
@@ -221,6 +225,7 @@ def main():
         if worker:worker.start()
         signal.signal(signal.SIGTERM,lambda *_:setattr(session,'running',False))
         signal.signal(signal.SIGUSR1,lambda *_:capture.__setitem__(0,True))
+        processing_layout=placement.finish()
         signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,True))
         def save_diagnostics(index):
             try:
@@ -229,7 +234,7 @@ def main():
                 meta.update(selected_deck=index+1,geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values),input_events=list(session.router.input_trace))
                 (directory/'metadata.json').write_text(json.dumps(meta));diagnostic_path[0]=str(directory)
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
-        report=0
+        report=0;capture_health=CaptureHealth()
         while session.running and d.events():
             frame_start=time.perf_counter();now=time.monotonic();session.poll_files()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
@@ -248,7 +253,9 @@ def main():
                         mean_draw_ms=sum(item[1] for item in frames)/len(frames)*1000,mean_present_ms=sum(item[2] for item in frames)/len(frames)*1000)
                 shared=session.audio.status();state=deck_state(c,s)
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
-                state.update(selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
+                health=capture_health.update(streams,now)
+                for controller in session.controllers:controller.capture_health=health
+                state.update(processing_layout=processing_layout,input_health=health,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
                     session_schema=2,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),

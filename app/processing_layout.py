@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: MIT
+"""Keep display and audio workers away from the first available CPU on Linux."""
+import os
+from pathlib import Path
+import threading
+import time
+
+WORKERS={'cutglass-out':'output','cutglass-ain':'analog','cutglass-uin':'usb'}
+
+class ProcessingLayout:
+    def __init__(self,task_root=Path('/proc/self/task')):
+        self.task_root=task_root;self.main=threading.get_native_id();self.allowed=set();self.before={};self.display=None
+        self.info=dict(enabled=False,available_cpus=[],display_cpu=None,worker_cpus={},error='')
+        if os.environ.get('GR2_CPU_SEPARATION')=='0' or not hasattr(os,'sched_getaffinity'):return
+        try:
+            self.allowed=set(os.sched_getaffinity(0));cpus=sorted(self.allowed);self.info['available_cpus']=cpus
+            if len(cpus)<4:return
+            self.display=cpus[2];self.output=cpus[3];self.capture=cpus[1]
+            for tid in self.tasks():
+                try:self.before[tid]=set(os.sched_getaffinity(tid))
+                except ProcessLookupError:continue
+            os.sched_setaffinity(self.main,{self.display})
+        except (OSError,ValueError) as error:self.fallback(str(error))
+    def tasks(self):
+        names={}
+        for path in self.task_root.iterdir():
+            try:names[int(path.name)]=(path/'comm').read_text().strip()
+            except (OSError,ValueError):continue
+        return names
+    def fallback(self,error):
+        self.info.update(enabled=False,display_cpu=None,worker_cpus={},error=error)
+        if not self.allowed:self.display=None;return
+        try:names=self.tasks()
+        except OSError:names={self.main:''}
+        for tid,name in names.items():
+            try:
+                current=set(os.sched_getaffinity(tid))
+                if tid==self.main or name in WORKERS or current=={self.display}:
+                    os.sched_setaffinity(tid,self.before.get(tid,self.allowed))
+            except OSError:pass
+        self.display=None
+    def start_workers(self):
+        if self.display is None:return
+        try:
+            # Keep startup-created audio/input threads on the full allowed set.
+            # Display resources are already prepared; no drawing occurs here.
+            for tid in self.tasks():
+                try:
+                    if tid not in self.before and set(os.sched_getaffinity(tid))=={self.display}:os.sched_setaffinity(tid,self.allowed)
+                except ProcessLookupError:continue
+            os.sched_setaffinity(self.main,self.allowed)
+        except (OSError,ValueError) as error:self.fallback(str(error))
+    def finish(self):
+        if self.display is None:return self.info
+        try:
+            deadline=time.monotonic()+.25
+            while True:
+                names=self.tasks();workers={name:tid for tid,name in names.items() if name in WORKERS}
+                if len(workers)==len(WORKERS):break
+                if time.monotonic()>=deadline:
+                    self.fallback('Audio worker names unavailable');return self.info
+                time.sleep(.002)
+            for name,tid in workers.items():
+                target=self.output if WORKERS[name]=='output' else self.capture
+                os.sched_setaffinity(tid,{target})
+                if set(os.sched_getaffinity(tid))!={target}:raise OSError('Audio CPU placement not applied')
+            # Threads born while the display was pinned inherit its narrow mask.
+            # Restore background and input workers to the original allowed CPUs.
+            for tid,name in names.items():
+                if tid!=self.main and tid not in self.before and name not in WORKERS:
+                    try:
+                        if set(os.sched_getaffinity(tid))=={self.display}:os.sched_setaffinity(tid,self.allowed)
+                    except ProcessLookupError:continue
+            os.sched_setaffinity(self.main,{self.display})
+            self.info.update(enabled=True,display_cpu=self.display,
+                worker_cpus={WORKERS[name]:self.output if WORKERS[name]=='output' else self.capture for name in workers})
+        except (OSError,ValueError) as error:self.fallback(str(error))
+        return self.info

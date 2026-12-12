@@ -10,6 +10,7 @@ typedef struct {
  double platter_omega,record_omega,integral,drive_torque,slip_torque;
  double record_mass,record_radius,friction;
  double nudge_pressure,nudge_load;int nudge_held;
+ double push_request,push_pressure,push_torque,platter_hand_speed;int platter_held;
  int was_playing,braking;
 } Mechanics;
 static void mechanics_init(Mechanics *m){
@@ -19,7 +20,7 @@ static double mechanics_bound(double v,double lo,double hi){return fmax(lo,fmin(
 static double record_inertia(const Mechanics *m){return .5*m->record_mass*(m->record_radius*m->record_radius+.00363*.00363);}
 static void mechanics_step(Mechanics *m,int playing,double set_speed,int hand,double hand_speed,double startup,double brake,double dt){
  const double ip=MK2_PLATTER_INERTIA,ir=record_inertia(m);
- double wp=m->platter_omega,wr=hand_speed*MK2_OMEGA;
+ double wp=m->platter_held?m->platter_hand_speed*MK2_OMEGA:m->platter_omega,wr=hand_speed*MK2_OMEGA;
  if(playing!=m->was_playing){m->integral=0;m->braking=!playing;m->was_playing=playing;}
  double peak=MK2_TORQUE*.7/fmax(.1,startup),torque=0;
  if(playing){
@@ -42,12 +43,24 @@ static void mechanics_step(Mechanics *m,int playing,double set_speed,int hand,do
   double reference=MK2_OMEGA*fmax(.1,fabs(set_speed));
   m->nudge_load=m->nudge_pressure*1.5*peak*tanh(wp/(reference*.8));
  }
- double bearing=.0003*tanh(wp/.01)+.00005*wp+m->nudge_load;
+ m->push_torque=0;
+ if(m->push_request || m->push_pressure){
+  m->push_pressure+=(m->push_request-m->push_pressure)*(-expm1(-dt/(m->push_request?.25:.06)));
+  if(!m->push_request && fabs(m->push_pressure)<1e-8)m->push_pressure=0;
+  double reference=MK2_OMEGA*fmax(.1,fabs(set_speed));
+  m->push_torque=peak*(1.6*m->push_pressure-.35*fabs(m->push_pressure)*wp/reference);
+ }
+ double bearing=.0003*tanh(wp/.01)+.00005*wp+m->nudge_load-m->push_torque;
  double friction_limit=m->friction*m->record_mass*9.80665*(2.0/3)*m->record_radius;
  double slip=wp-wr;
  double transfer=friction_limit*tanh(slip/.02);
  double locked_acceleration=(torque-bearing)/(ip+ir);
- if(!hand && fabs(slip)<.02 && fabs(locked_acceleration*ir)<=friction_limit*1.25){
+ if(m->platter_held){
+  if(!hand){
+   wr+=transfer/ir*dt;
+   if(slip*(wp-wr)<0)wr=wp;
+  }
+ }else if(!hand && fabs(slip)<.02 && fabs(locked_acceleration*ir)<=friction_limit*1.25){
   double shared=(wp*ip+wr*ir)/(ip+ir)+locked_acceleration*dt;
   wp=wr=shared;transfer=locked_acceleration*ir;
  }else{

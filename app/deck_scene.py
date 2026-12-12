@@ -52,3 +52,38 @@ def corner_rects(g,c):
         right,bottom=min(1024,right),min(limit,bottom)
         if right-left>=24 and bottom-top>=24:result.append((pad,(left,top,right-left,bottom-top)))
     return tuple(result)
+
+# Additional custom push controls; chassis space outside the platter.
+PUSH_PADS=((185.,-70.,60.,45.),(185.,-15.,60.,45.))
+
+def pad_rects(g,c):
+    result=list(corner_rects(g,c))
+    if not visible(g):return tuple(result)
+    limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
+    for pad,(x,y,w,h) in enumerate(PUSH_PADS,4):
+        left,top=g.overview_project(x,y);right,bottom=g.overview_project(x+w,y+h)
+        left,top=max(0,left),max(OVERVIEW_TOP,top)
+        right,bottom=min(1024,right),min(limit,bottom)
+        if right-left>=24 and bottom-top>=24:result.append((pad,(left,top,right-left,bottom-top)))
+    return tuple(result)
+
+def rim_polar(g,x,y):
+    import math
+    cx,cy=g.overview_project(0,0)
+    dx=(x-cx)/(g.px*g.overview_zoom);dy=(y-cy)/(g.py*g.overview_zoom)
+    return math.atan2(dy,dx),math.hypot(dx,dy)
+
+def rim_hit(g,x,y):
+    return 0<=x<1024 and OVERVIEW_TOP<=y<600 and 159<=rim_polar(g,x,y)[1]<=166
+
+def rim_half_width(g,x,y,quantum):
+    import math
+    if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):return 0
+    angle,radius=rim_polar(g,x,y)
+    if radius<4:return 0
+    bound=0
+    for sx in (-1,1):
+        for sy in (-1,1):
+            corner=rim_polar(g,x+sx*quantum[0]/2,y+sy*quantum[1]/2)[0]
+            bound=max(bound,abs(math.atan2(math.sin(corner-angle),math.cos(corner-angle))))
+    return bound

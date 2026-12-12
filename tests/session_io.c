@@ -45,7 +45,7 @@ static int wait_for(SessionIO *s,int kind){
   SessionStatus v;session_status(s,&v);int ready=0;
   if(kind==0)ready=v.played>4096 && v.stream[1].frames>4096 && v.stream[2].frames>4096;
   if(kind==1)ready=!v.stream[1].active && v.stream[2].active;
-  if(kind==2)ready=v.stream[1].active && !v.stream[2].active;
+  if(kind==2)ready=v.stream[1].active && v.stream[2].active;
   if(ready)return 1;
   usleep(1000);
  }
@@ -73,6 +73,22 @@ int main(void){
  pthread_mutex_unlock(&s->core->lock);
  assert(session_route(s,0,DECK_INPUT_OTHER,0));assert(!session_route(s,1,DECK_INPUT_OTHER,0));
  assert(session_route(s,1,DECK_INPUT_ANALOG,0));assert(wait_for(s,2));
+ // Removing the final USB subscriber drains that same PCM until shutdown.
+ // Route changes must not restart it or record USB into analog histories.
+ assert(session_route(s,0,DECK_INPUT_ANALOG,0));
+ session_status(s,&v);uint64_t prior_usb=v.stream[2].frames;
+ for(int cycle=0;cycle<6;cycle++){
+  assert(session_route(s,0,DECK_INPUT_USB,0));assert(session_route(s,1,DECK_INPUT_USB,0));
+  usleep(10000);
+  assert(session_route(s,0,DECK_INPUT_ANALOG,0));assert(session_route(s,1,DECK_INPUT_ANALOG,0));
+  usleep(10000);
+  for(int d=0;d<2;d++){
+   Engine *e=s->core->deck[d];pthread_mutex_lock(&e->lock);
+   assert(e->written && e->ring[((e->written-1)%e->capacity)*2]>0);pthread_mutex_unlock(&e->lock);
+  }
+  pthread_mutex_lock(&fake_lock);assert(opens[2]==1 && closes[2]==0 && active[2]==1);pthread_mutex_unlock(&fake_lock);
+ }
+ session_status(s,&v);assert(v.stream[2].frames>prior_usb);
  __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);
  for(int i=0;i<3;i++){pthread_join(s->threads[i],NULL);s->live[i]=0;}
  session_status(s,&v);assert(v.played==accepted && v.stream[0].frames==accepted);
@@ -84,7 +100,7 @@ int main(void){
  assert(v.rendered>=v.played && v.rendered-v.played<=BLOCK);
  assert(s->core->deck[0]->played==accepted && s->core->deck[1]->played==accepted);
  for(int i=0;i<3;i++)assert(opens[i]==closes[i] && !active[i] && !v.stream[i].active);
- assert(opens[0]==2 && opens[1]==2 && opens[2]==1);
+ assert(opens[0]==2 && opens[1]>=2 && opens[2]==1);
  session_close(s);
- puts("PASS: one PCM playback owner, subscription-driven capture readers, idempotent start, partial/EAGAIN write accounting, per-stream recovery telemetry, reopen, route changes and joined shutdown");
+ puts("PASS: one PCM playback owner, warm USB capture across route changes, idempotent start, partial/EAGAIN write accounting, per-stream recovery telemetry, reopen, route changes and joined shutdown");
 }

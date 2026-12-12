@@ -31,6 +31,7 @@ static int session_stopping(SessionIO *s){return __atomic_load_n(&s->stop,__ATOM
 static void session_worker_schedule(SessionIO *s,int index){
  int error=0,policy=0;struct sched_param param={0};
  #ifdef __linux__
+ pthread_setname_np(pthread_self(),index==0?"cutglass-out":index==1?"cutglass-ain":"cutglass-uin");
  const char *enabled=getenv("GR2_AUDIO_REALTIME");
  if(!enabled || strcmp(enabled,"0")){
   param.sched_priority=index?9:10;error=pthread_setschedparam(pthread_self(),SCHED_FIFO,&param);
@@ -92,7 +93,10 @@ static void *session_capture_worker(void *arg){
  session_worker_schedule(s,index);
  void *pcm=NULL;int16_t data[BLOCK*2];unsigned timing=0;
  while(!session_stopping(s)){
-  if(!session_subscribers(s,input)){
+  /* Keep a used USB capture handle warm across route changes. Stopping
+   * its PCM can disturb the host/gadget streaming handshake. Unsubscribed
+   * input is drained, but session_core_append writes no deck history. */
+  if(!session_subscribers(s,input) && !(input==DECK_INPUT_USB && pcm)){
    if(pcm){s->a.close(pcm);pcm=NULL;session_stream_clear(s,index);}
    usleep(5000);continue;
   }
