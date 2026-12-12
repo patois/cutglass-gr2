@@ -896,3 +896,36 @@ host and native Debian 12 ARM64 builder. Host runs exercise both pickup options;
 physical runs cover all modes, affinity enforcement, invalid arguments and
 active-fixture checks. No new runtime package or full release rebuild is
 claimed for these diagnostic-only changes.
+
+## Theme-integrated pressings (2026-12-12)
+
+Theme selection now derives original label artwork and vinyl material from the
+saved palette and deck index. Nine themes provide 18 distinct procedural label
+compositions, with independent catalogue titles and A/B deck identity. Artwork
+colors are coordinated with the whole theme, independently of UI deck colors.
+The standalone label, label-target and vinyl-material pickers are removed.
+Legacy selections cannot override a restored theme. Both actual pressings are
+previewed from the performance texture cache in DISPLAY Settings; all label
+textures are prepared before session_start. The existing world-sized quad,
+spindle, printed radius and record-angle path are retained.
+
+Validation:
+
+- 195 Python tests passed, including every theme/deck restore, legacy appearance
+  migration, unique artwork hashes, transparent spindle/border, unchanged
+  projected centers, selected-deck identity, palette text/focus contrast,
+  cached previews and preservation of nonvisual controller state.
+- The complete pinned Debian 12 ARM64 source build passed, including native,
+  decoder, file/session integration and packaging checks. The final package
+  SHA-256 is fa6b5a6d7228cc2abf7517556b5648e3b45806ec0add7809b30c4bad393c6a97.
+- Software rendering/workflow inspection covered both records in the combined
+  performance view and actual-record Settings previews across all nine themes.
+  Linked theme changes retained distinct deck labels. Parameter values,
+  source choice and geometry were compared immediately before/after each
+  theme edit and remained unchanged. Ornament placement was adjusted to keep
+  label titles clear. Classic and Ember detail text contrast was increased.
+
+These are source/build and software UI checks. They do not establish physical
+display/touch/control behavior, audio fidelity, latency, timing or scratch
+realism. No physical instrument update or acceptance was performed; previously
+postponed audio work remains postponed.

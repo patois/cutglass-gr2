@@ -1,19 +1,16 @@
 # Cutglass handoff — 2026-12-12
 
-## Read first: owner pause
+## Read first: current owner direction
 
-The owner explicitly requested: “postpone the remaining audio checks. stop now
-i want to start on another prio first”, then requested this handoff to clear
-context. The thread goal is paused. Do not start further audio tests, soak runs,
-compute investigations or instrument updates automatically. Wait for the owner
-to select the next priority. No new priority has been selected yet.
+The owner selected theme integration as the next priority. The earlier pause
+still applies to remaining audio tests, soak runs, compute investigations and
+physical instrument updates. Do not resume that agenda automatically.
 
 Read AGENTS.md, the prioritized ROADMAP.md index and the latest VALIDATION.md
-sections. Historical “next” instructions in the roadmap do not override this
-pause. Keep physical evidence distinct from synthetic/protocol checks, preserve
-user data and shared controls, and keep operational details out of deliverables.
-If visual preview testing is requested, open its live view before testing so the
-owner can watch. No visual preview testing was started in this continuation.
+sections. Theme integration now replaces the standalone label/material pickers:
+nine palettes each select two original, distinct deck labels and coordinated
+vinyl materials. Individual and linked visual scope remain available. No
+physical instrument update or acceptance is part of this appearance work.
 
 ## State at stop
 
@@ -79,17 +76,13 @@ cache-replacement pressure and the 2-GiB memory tier remain open and postponed.
 P1 display/controls/scratch/fader/playlist acceptance is also incomplete. Use the
 roadmap index for scope, without resuming tests until the owner chooses work.
 
-Theme-integrated labels are P2, item 14, requested but not implemented. Remove
-the standalone label picker and explicit label-target flow. Theme selection
-should choose unique artwork for every theme/deck combination, aesthetically
-suited to the overall palette. The latest revision explicitly supersedes matching
-labels to the respective deck colors. Coordinate vinyl colors aesthetically too.
-Preserve persistence, per-deck identity, spindle alignment and rotation/audio
-linkage; theme changes must leave sound, sources, playlists, scratch mapping and
-record size intact. Check both records across every theme and representative
-performance/Settings states. Existing label/vinyl pickers remain installed until
-this integration is implemented.
+Theme-integrated labels (P2, item 14) are implemented. The separate label,
+label-target and vinyl-material pickers are removed. Each saved theme derives
+unique artwork and coordinated material for its deck; legacy appearance
+selections cannot override that theme. Settings previews both actual records
+from the same cache used by the performance renderer. Artwork remains original
+procedural source with no downloaded image dependencies. See the latest
+VALIDATION.md section for checks and limits.
 
-No application code was changed after the diagnostic commit. This handoff and
-the roadmap pause notice are documentation only; no new runtime build or
-instrument acceptance is claimed.
+The physical instrument remains on its previously installed revision. Remaining
+P0/P1 acceptance and physical appearance acceptance stay open.

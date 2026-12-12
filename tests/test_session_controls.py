@@ -69,13 +69,13 @@ class Tests(unittest.TestCase):
     def test_visual_scope_copies_camera_and_appearance_without_sound_or_grip_motion(self):
         self.router.select(1);self.touch('down',9);self.router.select(0)
         first,other=self.c;first.geometry.pan_x=40;first.geometry.overview_zoom=.8
-        first.theme='EMBER';first.label='NIGHT';first.values['scope_gain']=2;first.monitor_layout='VERTICAL RIGHT'
+        first.theme='EMBER';first.values['scope_gain']=2;first.monitor_layout='VERTICAL RIGHT'
         other.geometry.size=7;other.geometry.overview_scale=False;other.values['pitch']=-.03
         first.source_to_live=True;self.audio[1].calls.clear()
         first.visuals_linked=True
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=10))
         self.assertTrue(other.visuals_linked);self.assertEqual(other.theme,'EMBER')
-        self.assertEqual(other.label,'SEPIA')
+        self.assertEqual(other.label,'EMBER/2')
         self.assertEqual(other.geometry.pan_x,first.geometry.pan_x)
         self.assertEqual(other.geometry.overview_zoom,.8);self.assertEqual(other.values['scope_gain'],2)
         self.assertEqual(other.monitor_layout,'VERTICAL RIGHT');self.assertIn(9,other.contacts)
@@ -87,36 +87,27 @@ class Tests(unittest.TestCase):
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=11))
         self.assertFalse(other.visuals_linked);self.assertEqual(other.geometry.pan_x,old_pan)
         self.assertNotEqual(first.geometry.pan_x,old_pan)
-    def test_record_label_stays_individual_when_visual_linking_is_enabled(self):
-        first,other=self.c;first.label='DUB';other.label='WHITE';first.visuals_linked=True
-        self.router.sync_shared(0);first.setting('label');self.router.sync_shared(0)
-        self.assertEqual((first.label,other.label),('ACID','WHITE'))
-        self.router.select(1);other.label_target=1;other.setting('label');self.router.sync_shared(1)
-        self.assertEqual((first.label,other.label),('ACID','NIGHT'))
-        other.label_target=2
-        from settings_ui import value
-        self.assertEqual(value(other,'label'),'MIXED')
-        other.setting('label');self.router.sync_shared(1)
-        self.assertEqual((first.label,other.label),('WHITE','WHITE'))
+    def test_theme_linking_keeps_distinct_deck_pressings(self):
+        first,other=self.c;first.theme='EMBER';other.theme='PAPER'
+        first.visuals_linked=True;self.router.sync_shared(0)
+        self.assertEqual((first.label,other.label),('EMBER/1','EMBER/2'))
+        first.setting('theme');self.router.sync_shared(0)
+        self.assertEqual((first.label,other.label),('ARCTIC/1','ARCTIC/2'))
 
     def test_individual_visual_preferences_survive_deck_selection(self):
-        first,other=self.c;first.theme='EMBER';other.theme='CLASSIC';first.label='DUB';other.label='WHITE'
+        first,other=self.c;first.theme='EMBER';other.theme='CLASSIC'
         first.values['scope_gain']=2;other.values['scope_gain']=.5
         first.monitor_layout='VERTICAL LEFT';other.monitor_layout='OFF'
         self.switch();self.switch()
         self.assertEqual((first.theme,other.theme),('EMBER','CLASSIC'))
-        self.assertEqual((first.label,other.label),('DUB','WHITE'))
+        self.assertEqual((first.label,other.label),('EMBER/1','CLASSIC/2'))
         self.assertEqual((first.values['scope_gain'],other.values['scope_gain']),(2,.5))
         self.assertEqual((first.monitor_layout,other.monitor_layout),('VERTICAL LEFT','OFF'))
-    def test_record_label_choices_are_discrete_and_restore_safely(self):
-        from labels import LABELS
-        c=self.c[0];c.change_view(2);c.focus='label';c.label=LABELS[0]
-        for expected in (*LABELS[1:],LABELS[0]):
-            c.setting('label');self.assertEqual(c.label,expected)
-        c.turn('OP',-3,10);self.assertEqual(c.label,LABELS[3])
-        c.restore({'label':'WHITE'});self.assertEqual(c.label,'WHITE')
-        c.restore({'label':'unknown'});self.assertEqual(c.label,'SEPIA')
-        c.restore({'label':None});self.assertEqual(c.label,'SEPIA')
-        self.assertFalse(any(key in (11,13) for key,value in self.audio[0].calls))
+    def test_legacy_label_and_material_preferences_cannot_override_theme(self):
+        c=self.c[0]
+        for old in ('WHITE','unknown',None):
+            c.restore(dict(theme='PAPER',label=old,vinyl_color='JADE',label_target=2))
+            self.assertEqual(c.label,'PAPER/1');self.assertEqual(c.vinyl_color,'BLACK')
+        c.restore(dict(theme='unknown'));self.assertEqual(c.label,'CLUB/1')
 
 if __name__=='__main__':unittest.main()

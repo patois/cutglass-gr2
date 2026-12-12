@@ -19,6 +19,20 @@ class Tests(unittest.TestCase):
                     for axis in (0,1):
                         self.assertAlmostEqual(sum(p[axis] for p in quad)/4,spindle[axis],places=9)
                         self.assertAlmostEqual((quad[0][axis]+quad[2][axis])/2,spindle[axis],places=9)
+    def test_all_theme_pressings_are_unique_with_transparent_spindle_and_border(self):
+        import hashlib
+        from labels import PRESSINGS,label_pixels
+        hashes=set()
+        for theme in PRESSINGS:
+            for index in (0,1):
+                pixels=label_pixels(theme,index)
+                self.assertEqual(pixels[108*216+108],0)
+                self.assertEqual(pixels[0],0)
+                self.assertNotEqual(pixels[108*216+170],0)
+                digest=hashlib.sha256(bytes(pixels)).hexdigest()
+                self.assertNotIn(digest,hashes);hashes.add(digest)
+        self.assertEqual(len(hashes),18)
+
     def test_lettering_uses_visible_ink_bounds(self):
         for text,scale in (('CUTGLASS',2),('DIRECT DRIVE',1),('MIDNIGHT CUTS',1),('WHITE / 004',1),('CONTINUOUS',1)):
             pixels=(C.c_uint32*(216*40))()

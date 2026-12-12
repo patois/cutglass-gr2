@@ -10,14 +10,20 @@ from vinyl_colors import VINYLS,VINYL_COLORS
 from test_controls import Audio
 
 class Tests(unittest.TestCase):
-    def test_material_choices_are_saved_and_individual(self):
+    def test_theme_changes_coordinate_materials_without_changing_sound(self):
+        from palette import THEMES
+        from labels import PRESSINGS
+        from geometry import SETTINGS_KEYS
         a,b=[Controls(Audio(),lambda _:None) for _ in range(2)];r=SessionControls((a,b))
-        a.visuals_linked=True
-        for name in VINYLS[1:]+VINYLS[:1]:
-            a.setting('vinyl_color');r.sync_shared(0)
-            self.assertEqual(a.vinyl_color,name);self.assertEqual(b.vinyl_color,'BLACK')
-        a.restore(dict(vinyl_color='RUBY'));self.assertEqual(a.vinyl_color,'RUBY')
-        a.restore(dict(vinyl_color='invalid'));self.assertEqual(a.vinyl_color,'BLACK')
+        original=[(dict(c.values),dict(c.geometry.__dict__),c.source) for c in (a,b)]
+        for c in (a,b):c.audio.calls.clear()
+        for theme in THEMES:
+            a.theme=theme;a.visuals_linked=True;r.sync_shared(0)
+            self.assertEqual((a.vinyl_color,b.vinyl_color),PRESSINGS[theme][3])
+            for i,c in enumerate((a,b)):
+                self.assertEqual((c.values,c.geometry.__dict__,c.source),original[i])
+                self.assertFalse(c.audio.calls)
+        self.assertFalse({'label','label_target','vinyl_color'}&set(sum(SETTINGS_KEYS,())))
     def test_material_tint_is_passed_as_vertex_color(self):
         d=Display.__new__(Display);d.renderer=None;d.flush=lambda:None;runs=[]
         def geometry(renderer,texture,vertices,count,indices,length):

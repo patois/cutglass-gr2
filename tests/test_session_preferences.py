@@ -25,6 +25,22 @@ class Tests(unittest.TestCase):
             _,decks,selected,mix=normalize_preferences(value)
             self.assertEqual(len(decks),2);self.assertIn(selected,(0,1));self.assertEqual(mix,0)
             self.assertEqual([d['source'] for d in decks],['analog','usb'])
+    def test_theme_roundtrip_derives_deck_art_and_material_without_legacy_pickers(self):
+        from controls import Controls
+        from session_controls import SessionControls
+        from labels import PRESSINGS
+        from test_controls import Audio
+        for theme in PRESSINGS:
+            saved=dict(session_schema=2,decks=[dict(theme=theme,source='analog',label='NIGHT',vinyl_color='JADE'),
+                                             dict(theme=theme,source='usb',label_target=2)])
+            _,decks,_,_=normalize_preferences(saved)
+            controllers=[Controls(Audio(),lambda _:None) for _ in range(2)]
+            for c,prefs in zip(controllers,decks):c.restore(prefs)
+            router=SessionControls(controllers)
+            self.assertEqual([c.theme for c in controllers],[theme,theme])
+            self.assertEqual([c.label for c in controllers],[theme+'/1',theme+'/2'])
+            self.assertEqual(tuple(c.vinyl_color for c in controllers),PRESSINGS[theme][3])
+
     def test_invalid_feedback_is_retained_for_native_atomic_rejection(self):
         _,decks,_,_=normalize_preferences(dict(session_schema=2,decks=[dict(source='other'),dict(source='other')]))
         self.assertEqual([d['source'] for d in decks],['other','other'])

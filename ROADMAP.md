@@ -1,8 +1,8 @@
 # Cutglass roadmap and priorities — 2026-12-12
 
 **Current owner direction:** remaining audio checks are postponed. Read
-[HANDOFF.md](HANDOFF.md) before continuing. The owner wants to choose another
-priority first; do not automatically resume the P0 audio agenda from this table.
+[HANDOFF.md](HANDOFF.md) before continuing. The owner selected theme integration as the next priority; do not automatically
+resume the P0 audio agenda from this table.
 
 Priorities apply to the **remaining work**, including acceptance of implemented
 features. They are not completion claims. Work from the top of the table down;
@@ -34,7 +34,7 @@ Item numbers are stable references; table position gives execution order.
 | 10 | P1 | Continuous playlists, repeat/order and transition cues | Per-deck files, continuous joins, OFF/SINGLE/ALL, deterministic shuffle and countdowns are implemented. Verify audible forward/reverse joins, rapid policy/cue changes while scratching, stopped new/restored loads, failure rollback, held adoption and per-deck warnings under sustained dual-deck load. |
 | 11 | P2 | Release/build/install review | The pinned native Debian 12 ARM64 source workflow exists. After fixes, repeat the required clean build and integration checks, verify data-preserving update/reopen and independent source-only export with licenses/checksums. Keep physical evidence scoped to the tested revision. |
 | 12 | P2 | Measured cartridge/needle response | Optional PHONO velocity/RIAA processing exists; cartridge-specific accuracy is unverified. Research and measure a reference before refining pickup behavior or making physical-accuracy claims; preserve DIGITAL comparison and clean playback. |
-| 14 | P2 | Theme-integrated deck labels and vinyl colors | Requested: remove the separate label picker and make theme selection choose unique artwork for each theme/deck combination. Labels should fit the overall theme aesthetically, without matching the deck’s assigned color; coordinate the vinyl colors with the overall palette too. Preserve alignment, rotation/audio linkage and persistence; verify both decks and theme changes. See the latest theme/label direction below. |
+| 14 | P2 | Theme-integrated deck labels and vinyl colors | Implemented: nine themes select 18 original deck-specific label designs and coordinated vinyl materials; separate label/target/material pickers are removed. Settings previews actual cached pressings. Source/build and software UI checks cover both decks, theme persistence, geometry and nonvisual-state preservation. Physical appearance acceptance remains open. See VALIDATION.md. |
 | 13 | P3 | Coordinated themes and low-light readability | CLUB/CLASSIC/EMBER plus six additional palettes are implemented and visually inspected. Further palette work should address specific contrast/readability findings across deck, waveform, menu and playhead states. |
 | 15 | P3 | Surface crackle, stylus character and wear | Surface noise/wear are future implementation work. Add independently controllable, default-off options only after clean scratch acceptance; research character behavior separately and never use effects to conceal playback defects. |
 
@@ -215,15 +215,17 @@ Coordinate the vinyl colors aesthetically with the overall theme and label
 artwork as well. Priority remains P2.
 
 This supersedes the older request for five independently selectable labels;
-the current picker and explicit label-target flow remain the installed
-implementation until replaced. Remove that separate label-selection flow
-when integrating the theme choices. Keep label previews representative of the
+the separate label-selection and target flow is removed in the theme-integrated
+source. The physical instrument still has the preceding implementation until
+a separately authorized update. Keep label previews representative of the
 actual rendered records, preserve per-deck identity, saved theme state, spindle
 alignment and rotation/audio linkage, and check both records across all themes
 in performance and Settings. Theme changes must not change sound, source,
 playlist, scratch mapping or record size. This is P2, after the P0/P1 reliability
 and performance gates and ahead of P3 palette polish and surface effects.
-Implementation and visual acceptance remain open.
+Implementation and software visual checks are complete; physical appearance
+acceptance remains open. The theme-derived artwork/material migration replaces
+older picker instructions; the saved theme is authoritative.
 
 # Two-deck core: implemented; acceptance remains [P0/P1, items 1–10]
 

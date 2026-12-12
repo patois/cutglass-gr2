@@ -2,8 +2,8 @@
 """Original DJ-oriented palettes, shared by performance and Settings views."""
 PALETTES={
  'CLUB':dict(ink=(8,10,15),panel=(14,18,26),raised=(24,29,40),active=(35,47,32),text=(234,236,230),dim=(127,140,151),live=(49,219,235),live_second=(130,177,255),vinyl=(255,83,166),vinyl_second=(178,133,255),accent=(183,238,63)),
- 'CLASSIC':dict(ink=(11,15,18),panel=(20,25,27),raised=(24,30,33),active=(40,57,55),text=(228,222,204),dim=(110,122,126),live=(93,211,183),live_second=(107,177,220),vinyl=(222,137,89),vinyl_second=(204,185,139),accent=(93,211,183)),
- 'EMBER':dict(ink=(15,10,8),panel=(24,18,16),raised=(39,29,23),active=(59,44,26),text=(245,231,207),dim=(150,126,106),live=(239,185,77),live_second=(225,219,144),vinyl=(255,111,75),vinyl_second=(233,155,111),accent=(247,205,107)),
+ 'CLASSIC':dict(ink=(11,15,18),panel=(20,25,27),raised=(24,30,33),active=(40,57,55),text=(228,222,204),dim=(125,137,141),live=(93,211,183),live_second=(107,177,220),vinyl=(222,137,89),vinyl_second=(204,185,139),accent=(93,211,183)),
+ 'EMBER':dict(ink=(15,10,8),panel=(24,18,16),raised=(39,29,23),active=(59,44,26),text=(245,231,207),dim=(157,133,113),live=(239,185,77),live_second=(225,219,144),vinyl=(255,111,75),vinyl_second=(233,155,111),accent=(247,205,107)),
  'ARCTIC':dict(ink=(8, 20, 29),panel=(15, 29, 39),raised=(25, 41, 53),text=(230, 242, 248),dim=(148, 170, 184),live=(99, 218, 245),live_second=(137, 176, 232),vinyl=(255, 183, 94),vinyl_second=(230, 140, 109),active=(24, 56, 68),accent=(99, 218, 245)),
  'PLUM':dict(ink=(18, 13, 26),panel=(28, 21, 38),raised=(43, 31, 53),text=(240, 232, 245),dim=(167, 151, 179),live=(163, 233, 193),live_second=(118, 192, 185),vinyl=(242, 159, 230),vinyl_second=(192, 158, 236),active=(44, 53, 56),accent=(163, 233, 193)),
  'SIGNAL':dict(ink=(12, 15, 16),panel=(21, 27, 27),raised=(32, 40, 38),text=(239, 242, 232),dim=(151, 164, 159),live=(199, 232, 103),live_second=(118, 190, 157),vinyl=(255, 140, 111),vinyl_second=(232, 176, 131),active=(46, 54, 32),accent=(199, 232, 103)),

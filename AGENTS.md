@@ -59,7 +59,7 @@ File-load confirmation defaults to Yes and freezes the ordered draft paths;
 No, input loss and deck changes cancel safely. ASK BEFORE LOAD is app-wide.
 Input-source popup lights derive from the same choices as the source selector.
 
-Record Label targets DECK 1, DECK 2 or DECK 1+2 explicitly, outside visual linking; preview the actual cached artwork for its target(s) in Settings. Fade a neighboring deck smoothly as it leaves the
+Fade a neighboring deck smoothly as it leaves the
 viewport; avoid permanent inactive-deck dimming and abrupt chassis culling.
 
 In the combined view keep MIX lit and light WIN/FIL for focused Deck 1/Deck 2;
@@ -71,5 +71,7 @@ New or restored file playlists must adopt at their start with Play off; only
 successful adoption changes transport. Failed loading preserves the previous
 record and motor state. Policy restaging and track/start seeks preserve transport.
 Shift+Play resets FILE to the start without replacing its cue; LIVE retains its
-jump-to-live action. Vinyl color is saved per deck with a Settings preview and
-must remain independent of visual linking and explicit record-label targets.
+jump-to-live action. Vinyl material follows the saved theme, with distinct per-deck artwork and
+actual cached Settings previews.
+
+Theme integration supersedes the older standalone label/material instructions above. Theme selection owns unique per-deck label artwork and coordinated vinyl material; remove label and label-target pickers. VISUAL SCOPE links theme selection while preserving distinct deck artwork. Keep cached Settings previews representative of both actual records and preserve spindle geometry, rotation/audio linkage and nonvisual state.

@@ -95,7 +95,7 @@ Policy changes prepare a cache window in the background and wait for record rele
 
 Loading a replacement while LIVE stays on LIVE until the new record is ready. A failed preparation restores the prior mode choice, while a newer LIVE/FILE choice made during loading takes precedence. Failure produces a brief, touch-through FILE NOT READY popup and an ERROR marker on the Playlist card. Starting a successful replacement clears the stale error feedback.
 
-Settings → DISPLAY → RECORD LABEL selects SEPIA, DUB, ACID, WHITE or NIGHT. SEPIA is the default warm paper design. Labels are saved per deck. LABEL TARGET selects DECK 1, DECK 2 or DECK 1+2 explicitly; VISUAL SCOPE never copies or links labels. Label textures are prepared before audio starts and reused during playback. They change appearance only.
+Settings → DISPLAY → PALETTE selects the interface palette, original deck-specific label artwork and coordinated vinyl materials together. Each of the nine themes has two distinct pressings. VISUAL SCOPE → BOTH DECKS links theme selection while retaining distinct Deck 1/Deck 2 artwork; INDIVIDUAL keeps separate themes. Settings previews both actual records. Older standalone label/material preferences are replaced by the saved theme. Textures are prepared before audio starts and reused during playback. Theme changes affect appearance only.
 
 Optional BPM estimates appear compactly on both deck lanes. The toggle is in MONITORS. Estimates use each deck's played signal and can be absent or show half/double-tempo ambiguity during silence, insufficient evidence or scratching; they do not sync the motors.
 
@@ -178,7 +178,7 @@ Yes/No also works. The chosen ordered file list is frozen until answered;
 No/cancel leaves the active playlist intact. SETTINGS > FILES > ASK BEFORE LOAD
 is an app-wide toggle, enabled by default. It affects both Load and Preset.
 
-Record Label uses an explicit LABEL TARGET: DECK 1, DECK 2 or DECK 1+2, independent of VISUAL SCOPE. Its Settings card shows the actual cached artwork for the target; a combined target previews both labels and reports MIXED if they differ. Choosing a style applies it to both only when DECK 1+2 is selected. Neighboring decks
+The palette card previews both decks with their current theme-derived label and vinyl material. Neighboring decks
 remain fully opaque away from display edges, then fade progressively across
 the final visible portion of their chassis instead of being abruptly culled.
 

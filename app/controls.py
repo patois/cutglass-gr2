@@ -11,8 +11,7 @@ from encoder_response import Acceleration
 from motion import Motion
 from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
-from labels import LABELS
-from vinyl_colors import VINYLS
+from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
 from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
@@ -66,9 +65,9 @@ class Controls:
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
-        self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.label='SEPIA';self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
+        self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
-        self.vinyl_color="BLACK";self.invert_pan=False;self.label_target=0;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
+        self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.source_cursor=None;self.source_pending=None;self.source_preview_error=''
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
@@ -106,9 +105,6 @@ class Controls:
         for key in ('transport_bar','fader_bar'):
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
-        self.label=preferences.get('label') if preferences.get('label') in LABELS else 'SEPIA'
-        self.vinyl_color=preferences.get('vinyl_color') if preferences.get('vinyl_color') in VINYLS else 'BLACK'
-        target=preferences.get('label_target',0);self.label_target=target if type(target) is int and target in (0,1,2) else 0
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.repeat=preferences.get('repeat') if preferences.get('repeat') in REPEATS else 'OFF'
         self.order=preferences.get('order') if preferences.get('order') in ORDERS else 'FORWARD'
@@ -258,13 +254,10 @@ class Controls:
         self.settings_page=page;self.focus=SETTINGS_KEYS[page][0];self.acceleration=Acceleration()
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
-    def label_controls(self):
-        decks=getattr(self,'label_decks',(self,))
-        return tuple(decks) if self.label_target==2 else (decks[min(self.label_target,len(decks)-1)],)
-    def change_labels(self,delta):
-        targets=self.label_controls();label=LABELS[(LABELS.index(targets[0].label)+int(delta))%len(LABELS)]
-        for target in targets:target.label=label;target.preferences_dirty=True
-        self.focus='label';self.action('geometry')
+    @property
+    def label(self):return label_key(self.theme,getattr(self,'deck_index',0))
+    @property
+    def vinyl_color(self):return vinyl_color(self.theme,getattr(self,'deck_index',0))
     def settings_push(self,parent=False):
         if parent:
             if self.settings_level=='EDIT':self.settings_level='ITEMS'
@@ -325,9 +318,6 @@ class Controls:
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
-        elif key=='vinyl_color':self.vinyl_color=VINYLS[(VINYLS.index(self.vinyl_color)+1)%len(VINYLS)]
-        elif key=='label':self.change_labels(1);return
-        elif key=='label_target':self.label_target=(self.label_target+1)%3
         elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
         elif key=='source_to_live':
             self.source_to_live=not self.source_to_live
@@ -495,11 +485,6 @@ class Controls:
             desired=delta>0
             if self.geometry.overview_scale!=desired:self.geometry_change('overview_scale',desired)
             return
-        if key=='vinyl_color':
-            self.vinyl_color=VINYLS[(VINYLS.index(self.vinyl_color)+int(delta))%len(VINYLS)];self.action('geometry');return
-        if key=='label':self.change_labels(delta);return
-        if key=='label_target':
-            self.label_target=(self.label_target+int(delta))%3;self.action('geometry');return
         if key=='theme':
             self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
         if key=='source':
@@ -615,9 +600,9 @@ class Controls:
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','label','label_target','vinyl_color','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','label','label_target','vinyl_color','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:

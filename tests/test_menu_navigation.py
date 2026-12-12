@@ -33,20 +33,19 @@ class SettingsTests(unittest.TestCase):
             self.push(True);self.assertEqual(self.c.settings_level,'CATEGORIES')
             self.c.turn('OP',-1,11)
         self.push(True);self.assertEqual(self.c.view,0);self.assertNotIn('file_mode',self.actions)
-    def test_record_label_preview_uses_selected_cached_artwork(self):
+    def test_palette_preview_uses_both_actual_cached_deck_labels(self):
         from settings_ui import draw_settings
         from palette import deck_palette
-        self.c.settings_category(3);self.c.label='NIGHT'
+        other=Controls(Audio(),lambda _:None);router=SessionControls((self.c,other))
+        self.c.settings_category(3);other.theme='PAPER'
         class Drawing:
-            record_labels={'NIGHT':object()}
-            previews=[]
+            record_labels={'CLUB/1':object(),'PAPER/2':object()}
+            def __init__(self):self.previews=[]
             def text(self,*args):pass
             def rect(self,*args):pass
             def blit(self,*args):self.previews.append(args)
         d=Drawing();draw_settings(d,self.c,deck_palette(self.c.theme))
-        self.assertEqual(len(d.previews),1)
-        self.assertIs(d.previews[0][0],d.record_labels['NIGHT'])
-        self.assertEqual(d.previews[0][-2:],(72,72))
+        self.assertEqual([call[0] for call in d.previews],list(d.record_labels.values()))
 
     def test_physical_fader_does_not_steal_menu_navigation(self):
         focus=self.c.focus
@@ -57,7 +56,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_enter_edit_and_done_or_parent_never_changes_transport(self):
         self.c.turn('OP',-3,10);self.push() # DISPLAY
-        self.c.turn('OP',-6,11);self.assertEqual(self.c.focus,'record_lines')
+        self.c.turn('OP',-5,11);self.assertEqual(self.c.focus,'record_lines')
         self.push();self.assertEqual(self.c.settings_level,'EDIT')
         self.c.turn('OP',-2,12);self.assertEqual(self.c.values['record_lines'],3)
         self.push(True);self.assertEqual(self.c.settings_level,'ITEMS')
@@ -113,14 +112,14 @@ class ColorTests(unittest.TestCase):
                 self.assertEqual((palette['live'],palette['vinyl']),(PALETTES[theme]['live'],PALETTES[theme]['vinyl']))
                 self.assertNotEqual(palette['active'],palette['ink'])
 
-    def test_new_theme_text_and_focus_contrast(self):
+    def test_all_theme_text_and_focus_contrast(self):
         from palette import PALETTES,deck_palette
         def luminance(rgb):
             c=[v/255 for v in rgb];c=[v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4 for v in c]
             return sum(v*w for v,w in zip(c,(.2126,.7152,.0722)))
         def contrast(a,b):
             low,high=sorted((luminance(a),luminance(b)));return (high+.05)/(low+.05)
-        for name in ('ARCTIC','PLUM','SIGNAL','DESERT','PAPER','NOIR'):
+        for name in PALETTES:
             palette=PALETTES[name]
             for ink in ('text','dim'):
                 for background in ('ink','panel','raised'):

@@ -4,7 +4,7 @@ import ctypes as C
 import math
 from display import glyph_rectangles
 from deck_scene import BASE
-from labels import LABELS,LABEL_INKS
+from labels import PRESSINGS,label_key,label_pixels
 from vinyl_colors import VINYL_COLORS
 
 INK=(11,15,18)
@@ -43,16 +43,15 @@ class PhysicalArtwork:
             display.vinyl_preview_tint=display.texture(128,128,display.audio.vinyl_artwork(150.8,128),linear=True)
         if not hasattr(display,'record_labels'):
             display.record_labels={};size=216
-            subtitles=('DIRECT DRIVE','SOUND SYSTEM','AFTER HOURS','TEST PRESS','MIDNIGHT CUTS')
-            catalog=('CG / 001','DUB / 002','ACID / 003','WHITE / 004','NIGHT / 005')
-            for index,name in enumerate(LABELS):
-                pixels=display.audio.label(size,index);ink=LABEL_INKS[index]
-                centered_lettering(pixels,size,size,41,subtitles[index],ink)
-                centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
-                centered_lettering(pixels,size,size,143,catalog[index],ink)
-                centered_lettering(pixels,size,size,160,'CONTINUOUS',ink)
-                display.record_labels[name]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SEPIA',record_lines=1,vinyl_color='BLACK'):
+            for theme,(paper,ink,ornament,materials,titles) in PRESSINGS.items():
+                for index,title in enumerate(titles):
+                    pixels=label_pixels(theme,index,size)
+                    centered_lettering(pixels,size,size,43,title,ink)
+                    centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
+                    centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
+                    centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
+                    display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='CLUB/1',record_lines=1,vinyl_color='BLACK'):
         project=g.overview_project if overview else g.project
         if base:
             x,y=project(BASE[0],BASE[1]);right,lower=project(BASE[0]+BASE[2],BASE[1]+BASE[3])
@@ -70,7 +69,7 @@ class PhysicalArtwork:
         # Rotate all world-sized platter markers in one native/GPU batch.
         vertices,count=display.audio.strobe_vertices(g,platter_angle,bottom,overview)
         display.colored_vertices(vertices,count)
-        texture=display.record_labels.get(label,display.record_labels['SEPIA'])
+        texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
         # The 216-pixel texture has a 104-pixel printed radius and padding.
         r=min(50,g.radius*.5)*108/104
         corners=record_quad(project,r,angle)

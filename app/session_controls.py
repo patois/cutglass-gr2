@@ -8,7 +8,7 @@ from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('invert_pan','label_target','ask_load','fader_curve','output_latency_us','visuals_linked')
+    SHARED=('invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag')
     VISUAL=('theme','monitor_layout','transport_bar','fader_bar','beats')
     VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
@@ -16,7 +16,8 @@ class SessionControls:
     def __init__(self,controllers,selected=0):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
-        for c in self.controllers:c.label_decks=self.controllers
+        for index,c in enumerate(self.controllers):
+            c.deck_index=index;c.theme_decks=self.controllers
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
         self.scene_view=selected;self.view_buttons=set()
