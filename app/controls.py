@@ -21,7 +21,7 @@ if path:
     except (OSError,ImportError,AttributeError):pass
 
 TOP=['pitch','rpm','torque','brake','level']
-RIGHT=['input_gain','monitor','pan_x','pan_y','scope_opacity','zoom','scope_gain','scope_time']
+RIGHT=['input_gain','source','pan_x','pan_y','scope_opacity','zoom','scope_gain','scope_time']
 RANGES=dict(zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
@@ -334,10 +334,10 @@ class Controls:
             return
         if key=='theme':
             self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
-        if key in ('beats','source'):
-            desired=(delta>0) if key=='beats' else ('usb' if delta>0 else 'analog')
-            current=self.beats if key=='beats' else self.source
-            if desired!=current:self.setting(key)
+        if key=='source':
+            self.action('input_next' if delta>0 else 'input_prev');return
+        if key=='beats':
+            if self.beats!=(delta>0):self.setting(key)
             return
         if key in ('size','focus','orientation'):
             choices=(7,10,12) if key=='size' else tuple(FOCUS_FRACTIONS) if key=='focus' else ORIENTATIONS

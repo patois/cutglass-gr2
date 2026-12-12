@@ -68,4 +68,69 @@ def main(library,decoder):
         for deck in files:deck.close()
         audio.close()
     assert audio.handle is None and all(deck.handle is None for deck in audio.decks)
-if __name__=='__main__':main(sys.argv[1],sys.argv[2])
+def application(library,decoder):
+    import json
+    import os
+    import ctypes.util
+    from session_app import PerformanceSession
+    from display import Display
+    from cutglass import draw
+    from geometry import Geometry,TOP_CENTERS
+    policy=dual_deck_policy(2*1024**3)
+    policy.update(history_frames_per_deck=65536,history_seconds_per_deck=65536/RATE,total_history_bytes=65536*32,
+                  file_frames_per_deck=RATE*5,total_file_bytes=RATE*5*32,file_bytes_per_deck=RATE*5*16)
+    with tempfile.TemporaryDirectory(prefix='cutglass-session-app-') as td:
+        root=Path(td);path=root/'music.wav';tone(path,RATE,RATE*2,frequency=835)
+        sentinel=root/'capture.wav';sentinel.write_bytes(b'preserved user capture')
+        prefs=dict(source='usb',mix_schema=1,values=dict(pitch=.02,input_gain=1.5,mix=1),
+                   geometry=dict(width_mm=153.6,height_mm=90,overview_scale=False),playlist_paths=[str(path)],vinyl_source='FILE')
+        def make(value):
+            with patch('session.dual_deck_policy',return_value=policy):audio=DualAudio(library=Path(library).resolve())
+            with patch('session_app.FileDeck',lambda source:FileDeck(source,lambda:Decoder(decoder))):return PerformanceSession(value,root,audio=audio)
+        session=make(prefs);d=None
+        try:
+            wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
+            assert session.controllers[0].values['pitch']==.02 and session.controllers[0].values['input_gain']==1.5
+            assert not session.controllers[1].audio.status().playing and session.audio.mix==0
+            assert [c.source for c in session.controllers]==['usb','analog']
+            assert all(c.geometry.width_mm==153.6 and not c.geometry.overview_scale for c in session.controllers)
+            def button(name,down):session.router.message(dict(type='panel',event=['button',name,down],timestamp=10))
+            button('WIN',True);button('WIN',False);assert session.router.selected==1
+            c=session.router.current
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=10))
+            assert c.source=='usb' and c.encoder_popup[1]=='source'
+            session.action(0,'input_next');assert session.controllers[0].source=='other'
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=11))
+            assert c.source=='usb' and 'BOTH DECKS' in c.notice and c.encoder_popup[1]=='route_error'
+            session.poll_files();session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
+            assert saved['session_schema']==2 and saved['selected_deck']==1 and saved['session_mix']==0
+            assert saved['decks'][0]['playlist_paths']==[str(path)] and sentinel.read_bytes()==b'preserved user capture'
+            os.environ.update(SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',GR2_SDL_LIBRARY=ctypes.util.find_library('SDL2-2.0'))
+            d=Display();d.audio=session.audio.decks[1]
+            texts=[];original=d.text
+            def text(x,y,value,*args):texts.append((x,y,value));return original(x,y,value,*args)
+            d.text=text
+            for controller in session.controllers:controller.monitor_decks=session.controllers
+            for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF'):
+                c.monitor_layout=layout;texts.clear();draw(d,c,c.audio.status(),0);d.present()
+                assert (8,9,'2') in texts
+                for i,label in enumerate(('PCH','SPD','STP','BRK','LVL')):
+                    assert any(word==label and abs(x-TOP_CENTERS[i])<100 for x,y,word in texts)
+                if layout!='OFF':assert any('DECK 1' in word for x,y,word in texts) and any('DECK 2' in word for x,y,word in texts)
+            c.change_view(2);texts.clear();draw(d,c,c.audio.status(),0)
+            assert any(word=='DECK 2' for x,y,word in texts)
+            assert not any(word in ('LIVE LEVEL','LIVE/VINYL MIX') for x,y,word in texts)
+        finally:
+            if d:d.close()
+            session.close()
+        session=make(saved)
+        try:
+            assert session.router.selected==1 and [c.source for c in session.controllers]==['other','usb']
+            assert session.controllers[0].values['pitch']==.02
+            wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
+            assert session.controllers[0].file_info['mode']
+        finally:session.close()
+    print('PASS: two-deck application migration, calibrated per-deck state, source encoder, feedback notice, persistent selection/playlists and software drawing in every monitor layout')
+
+if __name__=='__main__':
+    main(sys.argv[1],sys.argv[2]);application(sys.argv[1],sys.argv[2])

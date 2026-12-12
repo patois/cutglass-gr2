@@ -6,9 +6,10 @@ from geometry import SETTINGS_PAGES,SETTINGS_TABS,SETTINGS_CALIBRATE,settings_ro
 from palette import THEMES
 
 NAMES=dict(reset_camera='RESET VIEW',actual_size='ACTUAL SIZE',record_source='VINYL SOURCE',playlist='PLAYLIST',track='SELECTED TRACK',mix='LIVE/VINYL MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='RECORD INPUT',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='FADER CONTOUR',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='OVERVIEW TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
-HINTS=dict(zoom='100% is the selected record at real size. Pan uses record millimetres; RESET restores the Overview framing.',record_source='LIVE uses continuous RAM capture. FILE uses a continuous playlist; live capture and monitoring keep running.',playlist='Choose one or more files in playback order. Operator selects a track in FILE performance mode; push seeks to its start.',source='Chooses the continuously recorded input. The live monitor and RAM history use this source.',latency='Output buffer request. Reopen the app to apply a changed value.',pitch='Vinyl speed offset. Shift-fine movement lands exactly on zero.',level='Vinyl gain before mixing and peak protection. Master and Phones remain the shared listening volume controls.',scope_opacity='Opacity of monitors and both lower status strips. Their touches pass through to the record; they do not capture gestures.',scope_gain='Waveform amplitude display only. Adjust here or with the right encoder shown.',scope_time='Time span shown by both monitors. Zoom changes the display only.',tracking='STABILIZED uses the reported coordinate grid; DIRECT retains the unsmoothed position path.',cartridge='DIGITAL uses clean resampling. PHONO adds the linear velocity and record/replay equalization model.',fader_curve='BLEND keeps both sources at full fader gain in the center. SHARP opens the sources near the ends.',cut_lag='Nominal dead space at each end of the 100 mm SHARP fader contour.',width_mm='Physical width of the lit display. Use the calibration ruler before changing.',height_mm='Physical height of the lit display. Use the calibration ruler before changing.')
+HINTS=dict(zoom='100% is the selected record at real size. Pan uses record millimetres; RESET restores the Overview framing.',record_source='LIVE uses this deck’s continuous RAM capture. FILE uses its playlist; background capture continues.',playlist='Choose one or more files in playback order. Operator selects a track in FILE performance mode; push seeks to its start.',source='Records analog, USB or the other deck before its crossfader. Reciprocal deck inputs are blocked.',latency='Output buffer request. Reopen the app to apply a changed value.',pitch='Vinyl speed offset. Shift-fine movement lands exactly on zero.',level='Vinyl gain before mixing and peak protection. Master and Phones remain the shared listening volume controls.',scope_opacity='Opacity of monitors and both lower status strips. Their touches pass through to the record; they do not capture gestures.',scope_gain='Waveform amplitude display only. Adjust here or with the right encoder shown.',scope_time='Time span shown by both monitors. Zoom changes the display only.',tracking='STABILIZED uses the reported coordinate grid; DIRECT retains the unsmoothed position path.',cartridge='DIGITAL uses clean resampling. PHONO adds the linear velocity and record/replay equalization model.',fader_curve='BLEND keeps both sources at full fader gain in the center. SHARP opens the sources near the ends.',cut_lag='Nominal dead space at each end of the 100 mm SHARP fader contour.',width_mm='Physical width of the lit display. Use the calibration ruler before changing.',height_mm='Physical height of the lit display. Use the calibration ruler before changing.')
 
 def value(c,key):
+    if key=='route_error':return c.route_error
     if key=='reset_camera':return 'OVERVIEW'
     if key=='actual_size':return '100%'
     if key=='record_source':return 'FILE' if c.file_info['mode'] else 'FILE LOADING' if c.file_info['loading'] or c.file_info['desired'] else 'LIVE'
@@ -19,7 +20,8 @@ def value(c,key):
     if key=='track':
         info=c.file_info;names=info['names'];i=info['selected']
         return (f'{i+1}/{len(names)} '+names[i].upper())[:54] if names else 'NO PLAYLIST'
-    if key=='mix':return f'{c.values[key]*100:.0f}% VINYL'
+    if key=='mix':return f'{c.values[key]*100:.0f}% DECK 2'
+    if key=='source' and c.source=='other':return 'DECK '+str(2-getattr(c,'deck_index',0))
     if key=='zoom':return f'{c.zoom_value*100:.0f}%'
     if key in ('pan_x','pan_y'):return f'{getattr(c.geometry,key):+.1f}MM'
     if key=='latency':return f'{c.output_latency_us/1000:g}MS'
@@ -45,6 +47,7 @@ def value(c,key):
 
 def draw_settings(d,c,t):
     d.text(20,20,'SETTINGS',t['text'],2)
+    if hasattr(c,'deck_index'):d.text(800,20,'DECK '+str(c.deck_index+1),t['accent'],2)
     title=SETTINGS_PAGES[c.settings_page];d.text(224,20,title,t['accent'],2)
     for page,(x,y,w,h) in enumerate(SETTINGS_TABS):
         d.rect(x,y,w,h,t['active'] if page==c.settings_page else t['panel'])
@@ -70,6 +73,6 @@ def draw_encoder_popup(d,c,t):
     left,right=c.content_bounds;w=420;h=114;x=(left+right-w)/2;y=190
     d.alpha_rect(x,y,w,h,t['ink'],210)
     d.alpha_rect(x,y,3,h,t['accent'],220)
-    d.text(x+20,y+18,NAMES.get(key,key.upper()),t['dim'],2)
+    d.text(x+20,y+18,'INPUT ROUTE BLOCKED' if key=='route_error' else NAMES.get(key,key.upper()),t['dim'],2)
     label=value(c,key)
     d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))

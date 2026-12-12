@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: MIT
+"""Read-only deck source waveforms, centered on each vinyl playhead."""
+import time
+from geometry import monitor_rects
+
+def draw_monitors(d,c,t):
+    rects=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)
+    if not rects:return
+    decks=getattr(c,'monitor_decks',(c,c));count=int(c.values['scope_time']);gain=c.values['scope_gain']
+    vertical=c.monitor_layout.startswith('VERTICAL');columns=rects[0][3]-96 if vertical else rects[0][2]-16
+    started=time.perf_counter();windows=[deck.audio.scopes(count,columns)[1:] for deck in decks]
+    d.profile['waveform_ms']=(time.perf_counter()-started)*1000;started=time.perf_counter()
+    ink,dim,accent=t['ink'],t['dim'],t['accent']
+    for i,((x,y,w,h),(peaks,wave),deck,color,second) in enumerate(zip(rects,windows,decks,(t['live'],t['vinyl']),(t['live_second'],t['vinyl_second']))):
+        selected=i==getattr(c,'deck_index',0)
+        source='FILE' if deck.file_info['mode'] else ('D'+str(2-i) if deck.source=='other' else deck.source.upper())
+        end=deck.file_info['end'] if deck.file_info['mode'] else wave.written
+        d.rect(x,y,w,h,tuple(int(a*.065)+6 for a in color));d.rect(x,y,w,3 if selected else 1,accent if selected else color)
+        if vertical:
+            left,right=x+4,x+w-4;center=(left+right)//2;top=y+64;bottom=y+h-32;head=(top+bottom)//2
+            for yy in range(top,bottom,48):d.line([(left,yy),(right,yy)],(24,40,48))
+            d.line([(center,top),(center,bottom)],(46,57,62));d.alpha_rect(left,top,right-left,head-top,color,16)
+            for ch,shade in ((0,color),(1,second)):d.scope(deck.audio,peaks,ch,top,center,(right-left)*.48*gain,left,right,shade,vertical=True)
+            d.text(left,y+37,'DECK '+str(i+1),color,1);d.text(left,y+49,source,dim,1)
+            future=max(top,min(bottom,head+(end-wave.vinyl_head)/count*(bottom-top)))
+            if future<bottom:d.alpha_rect(left,future,right-left,bottom-future,ink,150)
+            d.alpha_rect(left,head-3,right-left,6,color,55);d.line([(left,head),(right,head)],color);d.text(left+2,head+5,'0',color,1)
+            d.text(left,bottom+3,f'{count/48:.1f}MS',dim,1);d.text(left,bottom+13,f'{gain:.2f}X',dim,1)
+            if c.beats:
+                bpm=c.beat_values[i][0];d.text(left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else dim,1)
+        else:
+            left,right=x+8,x+w-8;head=(left+right)/2;top=y+24;bottom=y+h-18;baseline=(top+bottom)//2
+            for xx in range(left,right,48):d.line([(xx,top),(xx,bottom)],(24,40,48))
+            d.line([(left,baseline),(right,baseline)],(46,57,62));d.alpha_rect(left,top,head-left,bottom-top,color,16)
+            for ch,shade in ((0,color),(1,second)):d.scope(deck.audio,peaks,ch,left,baseline,(bottom-top)*.48*gain,top,bottom,shade)
+            d.text(left,y+5,'DECK '+str(i+1)+' / '+source,color,1);d.text(left,y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
+            future=max(left,min(right,head+(end-wave.vinyl_head)/count*(right-left)))
+            if future<right:d.alpha_rect(future,top,right-future,bottom-top,ink,150)
+            d.alpha_rect(head-3,top,6,bottom-top,color,55);d.line([(head,top),(head,bottom+10)],color)
+            d.rect(left,bottom+6,right-left,2,(70,67,55));d.rect(head-3,bottom+3,6,9,color)
+            d.text(left,y+h-8,f'-{count/96:.1f} MS',dim,1)
+            label=f'+{count/96:.1f} MS';d.text(right-len(label)*6,y+h-8,label,dim,1)
+            if c.beats:
+                bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM';d.text(right-len(label)*6,y+5,label,color if bpm else dim,1)
+    d.profile['scope_draw_ms']=(time.perf_counter()-started)*1000

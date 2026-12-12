@@ -1,0 +1,243 @@
+# SPDX-License-Identifier: MIT
+"""Persistent two-deck performance session and display/event lifecycle."""
+from collections import deque
+from copy import deepcopy
+import json
+import math
+import os
+from pathlib import Path
+import signal
+import threading
+import time
+from controls import Controls,Feed
+from file_browser import FileBrowser
+from file_deck import FileDeck,NativeFileSource
+from geometry import Geometry
+from session import DualAudio,SOURCES
+from session_controls import SessionControls
+
+def paths_from(value):
+    paths=value.get('playlist_paths',[])
+    return paths if isinstance(paths,list) and all(isinstance(p,str) for p in paths) else []
+
+def normalize_preferences(value):
+    value=deepcopy(value) if isinstance(value,dict) else {}
+    modern=value.get('session_schema')==2
+    decks=value.get('decks')
+    if not modern or not isinstance(decks,list) or len(decks)!=2 or not all(isinstance(d,dict) for d in decks):
+        modern=False;first=deepcopy(value);first.pop('decks',None)
+        second=dict(source='analog' if first.get('source')=='usb' else 'usb',geometry=deepcopy(first.get('geometry',{})))
+        decks=[first,second]
+    for i,deck in enumerate(decks):
+        if deck.get('source') not in SOURCES:deck['source']=SOURCES[i]
+        if not isinstance(deck.get('values'),dict):deck['values']={}
+        deck['values'].pop('mix',None)
+        deck['mix_schema']=1
+    selected=value.get('selected_deck',0) if modern else 0
+    selected=selected if type(selected) is int and selected in (0,1) else 0
+    mix=value.get('session_mix',0) if modern else 0
+    mix=mix if type(mix) in (float,int) and math.isfinite(mix) else 0
+    return value,decks,selected,max(0,min(1,mix))
+
+class PerformanceSession:
+    def __init__(self,preferences,root,*,audio=None):
+        self.preferences,saved,selected,mix=normalize_preferences(preferences)
+        self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
+        self.controllers=[];self.files=[];self.browsers=[];self.router=None
+        self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False]
+        self.selected_restore=[d.get('selected_track',0) for d in saved]
+        try:
+            for i,(a,prefs) in enumerate(zip(self.audio.decks,saved)):
+                try:g=Geometry(**prefs.get('geometry',{}))
+                except (ValueError,TypeError):g=Geometry()
+                c=Controls(a,lambda name,index=i:self.action(index,name),g);c.deck_index=i
+                self.controllers.append(c);c.apply_record_model();c.restore(prefs)
+                c.view=2 if prefs.get('view')==2 else 0
+                file=FileDeck(NativeFileSource(a));self.files.append(file);c.file_deck=file
+                paths=paths_from(prefs);folder=prefs.get('browser_path')
+                browser=FileBrowser(folder if isinstance(folder,str) else Path(paths[0]).parent if paths else None)
+                self.browsers.append(browser);c.browser=browser;browser.set_selection(paths)
+                c.focus='pitch';c.beat_values=((None,0),(None,0))
+            # The physical display calibration belongs to the panel, not a deck.
+            self.copy_calibration(0)
+            self.router=SessionControls(self.controllers,selected)
+            try:self.audio.restore_routes(tuple(p.get('source') for p in saved),(False,False))
+            except ValueError:
+                self.audio.restore_routes(('analog','usb'),(False,False))
+                for c in self.controllers:c.notice='UNSAFE SAVED INPUT ROUTES / ANALOG AND USB RESTORED'
+            for c,a in zip(self.controllers,self.audio.decks):c.source=a.source
+            # Restore shared settings once, after independent deck parameters.
+            first=self.controllers[0]
+            self.audio.set_mix_key(23,first.fader_curve=='SHARP');self.audio.set_mix_key(24,first.values['cut_lag'])
+            first.set('mix',mix);self.router.sync_shared(0)
+            for i,prefs in enumerate(saved):
+                paths=paths_from(prefs);pending=prefs.get('vinyl_source')=='FILE' and bool(paths)
+                self.audio.decks[i].set(25,pending)
+                if paths:self.files[i].load(paths,activate=pending)
+            self.poll_files()
+        except BaseException:self.close();raise
+    def copy_calibration(self,index):
+        c=self.controllers[index]
+        for other in self.controllers:
+            if other is c:continue
+            if (other.geometry.width_mm,other.geometry.height_mm)!=(c.geometry.width_mm,c.geometry.height_mm):
+                other.geometry.width_mm=c.geometry.width_mm;other.geometry.height_mm=c.geometry.height_mm
+                other.reanchor_camera_contacts()
+    def action(self,index,name):
+        c=self.controllers[index];a=self.audio.decks[index]
+        try:
+            if name in ('input','input_next','input_prev'):
+                direction=-1 if name=='input_prev' else 1
+                source=SOURCES[(SOURCES.index(a.source)+direction)%len(SOURCES)]
+                a.switch(source);c.source=a.source;c.notice='RECORD INPUT / '+('DECK '+str(2-index) if source=='other' else source.upper())
+                c.preferences_dirty=True
+            elif name=='file_load':
+                self.files[index].load(self.browsers[index].snapshot()['selected']);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
+            elif name in ('file_mode','file_on','file_off','live'):
+                file=self.files[index];enabled=not file.snapshot()['desired'] if name=='file_mode' else name=='file_on'
+                if enabled and file.playlist is None:c.open_browser();return
+                file.set_mode(enabled);c.preferences_dirty=True;c.notice='VINYL SOURCE / '+('FILE' if enabled else 'LIVE')
+            elif name=='geometry':
+                c.preferences_dirty=True
+                if self.router:self.copy_calibration(index)
+            elif name=='save':
+                a.save(self.root/f'capture-deck{index+1}.wav');c.notice='RECENT DECK AUDIO SAVED / CAPTURE CONTINUES'
+        except (OSError,ValueError) as error:
+            c.notice=str(error).upper()[:80]
+            if name in ('input','input_next','input_prev'):
+                c.route_error='FEEDBACK LOOP' if 'record each other' in str(error) else c.notice
+                c.encoder_popup=(None,'route_error',time.monotonic()+2)
+    def poll_files(self):
+        for i,(c,file) in enumerate(zip(self.controllers,self.files)):
+            c.file_info=file.snapshot();info=c.file_info
+            marker=(info['paths'],info['mode'],info['selected'],info['phase'])
+            prior=self.file_markers[i]
+            if marker!=prior:
+                if prior is not None and prior[1]!=info['mode']:c.cancel_record_contacts()
+                if info['names'] and not self.selection_restored[i]:
+                    selected=self.selected_restore[i]
+                    if type(selected) is int:file.select(selected)
+                    self.selection_restored[i]=True
+                self.file_markers[i]=marker;c.preferences_dirty=True
+    def preference_value(self):
+        values=[]
+        for c,browser in zip(self.controllers,self.browsers):
+            info=c.file_info
+            values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
+                fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,
+                output_latency_us=c.output_latency_us,theme=c.theme,mix_schema=1,source=c.source,beats=c.beats,
+                fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
+                view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
+                playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
+        result=dict(values[0]);result.update(session_schema=2,decks=values,selected_deck=self.router.selected,session_mix=self.audio.mix)
+        return result
+    def save_preferences(self):
+        try:
+            temp=self.root/'geometry.tmp';temp.write_text(json.dumps(self.preference_value()));temp.replace(self.root/'geometry.json')
+            for c in self.controllers:c.preferences_dirty=False
+        except OSError as error:self.router.current.notice=str(error).upper()[:80]
+    def close(self):
+        self.running=False
+        if self.router:self.router.reset_input()
+        for file in self.files:file.close()
+        for browser in self.browsers:browser.close()
+        self.audio.close()
+
+class DeckBeatCounters:
+    def __init__(self,session):
+        self.session=session;self.values=((None,0),(None,0));self.stop=threading.Event()
+        self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
+    def run(self):
+        while not self.stop.is_set():
+            self.values=tuple(a.tempo(True) for a in self.session.audio.decks) if self.session.router.current.beats else ((None,0),(None,0))
+            self.stop.wait(.5)
+    def close(self):self.stop.set();self.worker.join()
+
+def file_state(info):
+    value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','frames','first','end','capacity')}
+    value['tracks']=len(info['names']);return value
+
+def deck_state(c,s):
+    return dict(deck=c.deck_index+1,source=c.source,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+        position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,
+        captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
+        capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
+        contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,
+        geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
+
+def main():
+    from artwork import PhysicalArtwork
+    from display import Display
+    from cutglass import draw
+    root=Path(os.environ.get('GR2_APP_ROOT',Path.home()/'.local/share/cutglass-gr2'))/'data';root.mkdir(parents=True,exist_ok=True)
+    try:preferences=json.loads((root/'geometry.json').read_text())
+    except (OSError,ValueError):preferences={}
+    session=PerformanceSession(preferences,root);d=None;beats=None;worker=None;diagnostic_worker=None
+    capture=[False];diagnostic=[False];diagnostic_path=[''];frames=deque(maxlen=240);previous_present=None
+    try:
+        d=Display();d.audio=session.audio.decks[0]
+        # Cache each record size before starting I/O; deck changes reuse textures.
+        d.artwork_cache={}
+        for size in (7,10,12):
+            g=Geometry(**session.controllers[0].geometry.__dict__);g.size=size
+            d.artwork_cache[size]=PhysicalArtwork(d,g)
+        d.physical_artwork=d.artwork_cache[session.router.current.geometry.size]
+        beats=DeckBeatCounters(session);session.audio.start()
+        feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
+        def input_loop():
+            import select
+            try:
+                while session.running:
+                    if select.select([feed.socket],[],[],.02)[0]:feed.poll()
+            except (OSError,RuntimeError) as error:
+                session.router.current.notice=str(error);session.router.reset_input();session.running=False
+        worker=threading.Thread(target=input_loop,daemon=True) if feed else None
+        if worker:worker.start()
+        signal.signal(signal.SIGTERM,lambda *_:setattr(session,'running',False))
+        signal.signal(signal.SIGUSR1,lambda *_:capture.__setitem__(0,True))
+        signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,True))
+        def save_diagnostics(index):
+            try:
+                directory=Path('/tmp/cutglass-diagnostics')/str(time.monotonic_ns());c=session.controllers[index]
+                meta=session.audio.decks[index].diagnostics(directory)
+                meta.update(selected_deck=index+1,geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values),input_events=list(session.router.input_trace))
+                (directory/'metadata.json').write_text(json.dumps(meta));diagnostic_path[0]=str(directory)
+            except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
+        report=0
+        while session.running and d.events():
+            frame_start=time.perf_counter();now=time.monotonic();session.poll_files()
+            index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
+            states=tuple(deck.status() for deck in session.audio.decks);s=states[index]
+            for controller in session.controllers:controller.beat_values=beats.values;controller.monitor_decks=session.controllers
+            draw(d,c,s,(s.rotation*math.tau)%math.tau);draw_finished=time.perf_counter()
+            if capture[0]:d.screenshot(root/'screen.ppm');capture[0]=False
+            if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
+                diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,args=(index,),daemon=True);diagnostic_worker.start()
+            if now-report>1:
+                if any(c.preferences_dirty for c in session.controllers):session.save_preferences()
+                rendering=dict(d.renderer_info,stages=dict(d.profile))
+                if frames:
+                    intervals=sorted(item[0] for item in frames)
+                    rendering.update(fps=len(frames)/sum(intervals),p95_frame_ms=intervals[int((len(intervals)-1)*.95)]*1000,max_frame_ms=max(intervals)*1000,
+                        mean_draw_ms=sum(item[1] for item in frames)/len(frames)*1000,mean_present_ms=sum(item[2] for item in frames)/len(frames)*1000)
+                shared=session.audio.status();state=deck_state(c,s)
+                streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
+                state.update(selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
+                    session_schema=2,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
+                    audio_io=streams,xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
+                    crossfader=dict(curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
+                    reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
+                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,theme=c.theme,cartridge=c.cartridge,
+                    output_latency_us=c.output_latency_us,beat_values=beats.values,beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
+                temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
+            present_start=time.perf_counter();d.present();present_done=time.perf_counter()
+            if previous_present is not None:frames.append((present_done-previous_present,draw_finished-frame_start,present_done-present_start))
+            previous_present=present_done
+            if not d.renderer_info['flags']&4:time.sleep(max(0,1/60-(time.perf_counter()-frame_start)))
+    finally:
+        session.running=False
+        if worker:worker.join()
+        if diagnostic_worker:diagnostic_worker.join()
+        if beats:beats.close()
+        session.poll_files();session.save_preferences();session.close()
+        if d:d.close()
