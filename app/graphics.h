@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MIT */
+#ifndef CUTGLASS_GRAPHICS_H
+#define CUTGLASS_GRAPHICS_H
+static uint32_t artwork_rgba(double r,double g,double b,int a){return ((uint32_t)a<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;}
+static double artwork_shine(double dx,double dy,double radius){double a=fabs((dx+dy)/(fmax(1,radius)*1.4142135623730951));double a2=a*a,a4=a2*a2,a8=a4*a4;return a8*a8*a8;}
+void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,double py,double cx,double cy,double record_radius){
+ for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+  double dx=physical?x/px-cx:x-512,dy=physical?y/py-cy:y-390,r=hypot(dx,dy);
+  int grain=(x*7+y*3)%9-4;double metal=166+grain+10*sin(y*.003);
+  uint32_t color=artwork_rgba(metal,metal+3,metal+1,255);
+  if(r<(physical?166:505)){
+   double shine=artwork_shine(dx,dy,r),value;
+   if(r>(physical?159:481)){
+    value=physical?42+shine*50+4*cos(r*3.14159265358979323846*3):55+shine*65+10*cos(r*3.14159265358979323846);
+    color=artwork_rgba(value,value+4,value+5,255);
+   }else if(r>(physical?record_radius:459)){
+    value=19+(fmod(r,physical?.9:4)<(physical?.2:1)?5:0);color=artwork_rgba(value,value+1,value,255);
+   }else if(physical && r<fmin(50,record_radius*.5)){
+    grain=(x*13+y*19)%7-3;color=artwork_rgba(222+grain,137+grain,89+grain,255);
+   }else{
+    double groove=fmod(r,physical?.35:3.8)<(physical?.07:.8)?4:0;
+    value=17+shine*19+groove+1.5*sin(r*(physical?.8:.18));color=artwork_rgba(value,value+3,value+4,255);
+   }
+  }
+  pixels[y*width+x]=color;
+ }
+}
+void deck_label(uint32_t *pixels,int size){
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  double r=hypot(x-size*.5,y-size*.5);uint32_t color=0;
+  if(r>7 && r<=104){int shade=((r>99 && r<101)||(r>35 && r<36))?-25:0,grain=(x*13+y*19)%7-3;
+   color=artwork_rgba(222+shade+grain,137+shade+grain,89+shade+grain,(int)fmin(255,(104-r)*255));}
+  pixels[y*size+x]=color;
+ }
+}
+void deck_scope_points(const int16_t *peaks,int columns,int channel,int left,int baseline,double gain,int minimum,int maximum,int32_t *points){
+ for(int i=0;i<columns;i++)for(int peak=0;peak<2;peak++){
+  points[i*4+peak*2]=left+i;
+  points[i*4+peak*2+1]=(int32_t)fmax(minimum,fmin(maximum,baseline-peaks[i*4+channel*2+peak]/32768.0*gain));
+ }
+}
+#endif

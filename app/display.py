@@ -24,6 +24,7 @@ GLYPHS = {
 '(':'02040808080402',')':'08040202020408','?':'0E110204040004',
 '>':'10080402040810','<':'01020408040201','[':'0E08080808080E',
 ']':'0E02020202020E',' ':'00000000000000',
+"'":'0C0C0800000000',
 }
 BG=(12,18,26); GRID=(32,49,61); TEXT=(193,211,219)
 CYAN=(61,222,211); GOLD=(255,190,88); MUTED=(109,139,155); RED=(255,88,103)
@@ -55,11 +56,34 @@ def text_quads(x,y,text,scale):
     return tuple(result)
 
 
+class RendererInfo(C.Structure):
+    _fields_=[('name',C.c_char_p),('flags',C.c_uint32),('num_texture_formats',C.c_uint32),('texture_formats',C.c_uint32*16),('max_texture_width',C.c_int),('max_texture_height',C.c_int)]
+
+class DisplayMode(C.Structure):
+    _fields_=[('format',C.c_uint32),('w',C.c_int),('h',C.c_int),('refresh_rate',C.c_int),('driverdata',C.c_void_p)]
+
+class Vertex(C.Structure):
+    _fields_=[('x',C.c_float),('y',C.c_float),('r',C.c_uint8),('g',C.c_uint8),('b',C.c_uint8),('a',C.c_uint8),('u',C.c_float),('v',C.c_float)]
+
+@lru_cache(maxsize=1024)
+def text_vertices(x,y,text,scale,color):
+    vertices=(Vertex*(len(text)*6))()
+    for i,char in enumerate(text):
+        code=ord(char) if char in GLYPHS else ord('?');index=code-32
+        u,v=(index%16)*6/96,(index//16)*8/48
+        x0,y0=x+i*6*scale,y;x1,y1=x0+5*scale,y0+7*scale
+        for j,(xx,yy,uu,vv) in enumerate(((x0,y0,u,v),(x1,y0,u+5/96,v),(x1,y1,u+5/96,v+7/48),(x0,y0,u,v),(x1,y1,u+5/96,v+7/48),(x0,y1,u,v+7/48))):
+            vertices[i*6+j]=Vertex(xx,yy,*color,255,uu,vv)
+    return vertices
+
 class Display:
     def __init__(self):
         self.s = C.CDLL(os.environ.get('GR2_SDL_LIBRARY', 'libSDL2-2.0.so.0'))
         p=C.c_void_p
         signatures={
+            'SDL_GetRendererInfo':([p,C.POINTER(RendererInfo)],C.c_int),
+            'SDL_GetCurrentDisplayMode':([C.c_int,C.POINTER(DisplayMode)],C.c_int),
+            'SDL_GetWindowDisplayIndex':([p],C.c_int),
             'SDL_Init':([C.c_uint],C.c_int),
             'SDL_CreateWindow':([C.c_char_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_uint],p),
             'SDL_CreateRenderer':([p,C.c_int,C.c_uint],p),
@@ -87,6 +111,15 @@ class Display:
         self.renderer=self.s.SDL_CreateRenderer(self.window,-1,2|4)
         if not self.renderer:self.renderer=self.s.SDL_CreateRenderer(self.window,-1,1)
         if not self.renderer:raise RuntimeError(self.s.SDL_GetError().decode())
+        info=RendererInfo();mode=DisplayMode()
+        self.s.SDL_GetRendererInfo(self.renderer,C.byref(info))
+        self.s.SDL_GetCurrentDisplayMode(self.s.SDL_GetWindowDisplayIndex(self.window),C.byref(mode))
+        self.renderer_info=dict(name=info.name.decode() if info.name else 'unknown',flags=info.flags,refresh_hz=mode.refresh_rate)
+        self.profile={}
+        try:
+            self.geometry_text=self.s.SDL_RenderGeometry
+            self.geometry_text.argtypes=[p,p,C.POINTER(Vertex),C.c_int,p,C.c_int];self.geometry_text.restype=C.c_int
+        except AttributeError:self.geometry_text=None
         self.s.SDL_RenderSetLogicalSize(self.renderer,1024,600)
         self.pending=[];self.pending_color=None
         self.textures=[]
@@ -147,8 +180,15 @@ class Display:
         if count<1:return
         self.flush();self.color(color)
         self.s.SDL_RenderFillRects(self.renderer,rects,count)
+    def scope(self,audio,peaks,channel,left,baseline,gain,minimum,maximum,color):
+        points=audio.scope_points(peaks,channel,left,baseline,gain,minimum,maximum)
+        self.native_line(C.cast(points,C.POINTER(Point)),len(peaks)//2,color)
     def text(self,x,y,text,color=TEXT,scale=2):
         self.flush()
+        if self.geometry_text:
+            vertices=text_vertices(int(x),int(y),str(text).upper(),scale,color)
+            if self.geometry_text(self.renderer,self.font_texture,vertices,len(vertices),None,0)==0:return
+            self.geometry_text=None
         self.s.SDL_SetTextureColorMod(self.font_texture,*color)
         for source,target in text_quads(int(x),int(y),str(text).upper(),scale):
             self.s.SDL_RenderCopy(self.renderer,self.font_texture,C.byref(source),C.byref(target))

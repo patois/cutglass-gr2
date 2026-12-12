@@ -1,0 +1,40 @@
+# Scratch synthesis: engineering references and current gaps
+
+The owner still reports poor scratch sound. Passing narrow resampler checks, improving crackle, or reaching the display refresh target does not establish an authentic scratch instrument. This note distinguishes measured research, signal-processing design and the work still required.
+
+## Primary technical references
+
+| Reference | Engineering relevance |
+| --- | --- |
+| Hansen and Bresin, **DJ Scratching Performance Techniques: Analysis and Synthesis**, SMAC 2003. [Author PDF](https://www.csc.kth.se/~kjetil/files/papers/2003-SMAC-HansenBresin_Scratching.pdf) | Sensor measurements of record and fader gestures, followed by a Pure Data synthesis model. Its equipment includes a Technics SL-1210MK2, felt slipmat and Shure M44-7. |
+| Hansen, Fabiani and Bresin, **Analysis of the Acoustics and Playing Strategies of Turntable Scratching**, Acta Acustica 2011. [Author manuscript](https://www.speech.kth.se/~hansen/files/thesis/HansenEtAl09_AAA.pdf), [published record](https://doi.org/10.3813/AAA.918410) | Joint audio/gesture measurements from three DJs; sample position, direction changes, attacks, fader coordination, speed and level. The reported gesture distributions are specific to their performers and sample. |
+| Bryan and Wang, **Two Turntables and a Mobile Phone**, NIME 2011. [Author PDF](https://njb.github.io/research/turntable/NIME2011-turntable.pdf) | Separates sensor estimation, host resampling and visual feedback. Higher-order interpolation improved on their initial linear prototype. Their measured 3–5 ms network delay is not an end-to-end gesture/audio latency specification. |
+| Fukuchi, **Multi-track Scratch Player on a Multi-touch Sensing Device**, ICEC 2007. [Author PDF](https://fukuchi.org/research/smartskin/smartskin-scratch-icec2007.pdf) | Directly relevant to touch-controlled playback: reports quality loss from discrete resampling and an unacceptable 50 ms delay with its 20 Hz touch sensor. This is not a measured latency claim about the GR-2. |
+| Fritsch and Butland, **A Method for Constructing Local Monotone Piecewise Cubic Interpolants**, SIAM 1984. [Publication](https://doi.org/10.1137/0905021), [paper copy](https://anthonylloyd.github.io/public/interp/pchip/A_method_for_constructing_local_monotone_picewise_cubic_interpolants_fritsch1984.pdf) | Local slope selection can preserve the direction of position samples and avoid interpolation overshoot. This applies to the hand-to-read-head trajectory, separately from PCM interpolation. |
+| Niemitalo, **Polynomial Interpolators for High-Quality Resampling of Oversampled Audio**, revised 2001. [Author page](https://yehar.com/blog/?p=197) | Practical interpolation designs and quality/cost comparisons. Its emphasis on oversampled input matters: an arbitrary cubic applied directly to raw PCM is not automatically an anti-aliasing resampler. |
+
+## Signal model
+
+Let `q[n]` be the fractional source-frame position and `r[n] = q[n+1] - q[n]` its signed playback rate. A variable-speed sampler evaluates
+
+`y[n] = g[n] × sum_k x[k] × h_r(q[n] - k)`.
+
+The source reconstruction kernel must suppress frequencies that would fold above output Nyquist when `abs(r) > 1`; its source-domain cutoff therefore decreases with increasing speed. At slower rates it must accurately reconstruct between samples. Reverse playback traverses the same source continuously in the opposite direction. A discontinuity in `q` changes waveform phase abruptly; an erroneous reversal changes the perceived scratch, even when the PCM interpolator itself is excellent.
+
+Physical touch mapping uses angular displacement about the calibrated spindle: one revolution corresponds to 1.8 seconds of source audio at the nominal 33⅓ RPM recording reference. Position, hand velocity, motor/platter state and the fader are different signals. Pitch-preserving time stretching is inappropriate for this basic model: changing record speed changes both duration and pitch. The mixer cut must remain independent of direction and motor response.
+
+## What the present implementation establishes
+
+The native engine has independent capture and playback heads, a cyclic RAM history, reverse-capable speed-dependent sinc reconstruction, a bounded source-interval trajectory queue, and independent platter/record mechanics. Physical measurements now address rendering separately from sound. A 60 Hz display does not make the audio control signal sample-accurate or prove low gesture/audio latency.
+
+The physical input trace contains fitted endpoint velocities that oppose some measured movements. That alone does not prove a false audible reversal, because a performer can reverse between samples. It does identify a concrete case for regression: monotonically ordered position samples must not produce an extra direction change solely because a polynomial derivative estimate overshoots. Local monotone interpolation is the next approach to evaluate against the current unconstrained endpoint fit.
+
+Position quantization also requires explicit evaluation. Smoothly joining every noisy endpoint can still create pitch modulation. Test a known continuous gesture after realistic coordinate quantization, irregular source intervals and delivery jitter; measure both geometric error and unwanted modulation. Do not equate an improvement relative to an especially poor baseline with high fidelity.
+
+The current queue adds a 12 ms scheduling reserve to source-interval interpolation. Its complete latency also includes sensor scanning, feed delivery, rendering blocks and audio buffering. These must be measured and budgeted together. Backlogged input is bounded rather than allowed to queue seconds of stale motion.
+
+## Required audio evaluation
+
+Use known tones, multitone/noise material and spoken/percussive phrases with controlled forward, reverse, stationary, accelerating and repeated reversal trajectories. Check passband and alias energy, phase continuity, unintended reversals, stop/release behavior and parameter changes. Replay recorded gesture timing separately from the original user audio. Retain private recordings outside source exports.
+
+Then compare actual physical output and listening results. Without a reference turntable recording and end-to-end measurements, the motor, slipmat, cartridge and finger-pressure response remain approximations. Optional surface crackle, cartridge color and wear belong to the later roadmap; they must not mask faulty playback or controller modulation.

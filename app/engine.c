@@ -12,6 +12,8 @@
 #include "resampler.h"
 #include "mechanics.h"
 #include "beat_features.h"
+#include "tempo.h"
+#include "graphics.h"
 #define RATE 48000
 #define BLOCK 128
 #define HIST 65536
@@ -20,6 +22,7 @@
 #define DIAGNOSTIC_FRAMES (RATE*4)
 #define DRAG_QUEUE 64
 #define DRAG_LEAD (RATE*12/1000)
+#define DRAG_BACKLOG_FRAMES (RATE/10)
 typedef struct {double target,frames,velocity;} DragPoint;
 typedef struct {double position;float velocity,gain,raw_left,raw_right;int16_t left,right;uint32_t reserved;} DiagnosticFrame;
 
@@ -112,7 +115,9 @@ void deck_render(Engine *e,int16_t *out,int frames){
   if(e->head_ready && e->position<=lo && e->velocity<=0)e->boundary=1;
   if(e->head_ready && e->position>=hi && e->velocity>=0)e->boundary=2;
   int filter_range=fabs(e->velocity)<=FILTER_MAX_SPEED;
-  double edge=smoothstep((hi-e->position-128)/512)*smoothstep((e->position-lo-128)/512);
+  double guard=fmax(128,filter_range?filter_support(e->velocity):0);
+  double fade=fmax(512,fabs(e->velocity)*96);
+  double edge=smoothstep((hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
   double speed_gain=smoothstep(fabs(e->velocity)/.02);
   double amplitude=valid && filter_range?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
@@ -134,7 +139,8 @@ void deck_render(Engine *e,int16_t *out,int frames){
    }
    e->rendered[i]=(DiagnosticFrame){.position=e->position,.velocity=(float)e->velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1],.left=out[i*2],.right=out[i*2+1],.reserved=0};
   }
-  e->position=clamp(next,lo,hi);e->rotation+=e->velocity/(RATE*1.8);e->platter_rotation+=e->motor_velocity/(RATE*1.8);
+  double advanced=clamp(next,lo,hi)-e->position;
+  e->position+=advanced;e->rotation+=advanced/(RATE*1.8);e->platter_rotation+=e->motor_velocity/(RATE*1.8);
   if(e->held && e->pending_release && e->remaining<=0 && !e->drag_count && !e->drag_wait){e->held=0;e->pending_release=0;e->velocity=e->release_velocity;}
  }
 }
@@ -259,9 +265,13 @@ void deck_stream_drag(Engine *e,double displacement,double seconds,double end_ve
   else if(!e->drag_count && e->remaining<=0 && !e->drag_wait)e->drag_wait=DRAG_LEAD;
   e->target=clamp(e->target+displacement,(double)oldest(e),e->written>1?(double)e->written-2:0);
   DragPoint point={e->target,clamp(round(seconds*RATE),96,2400),clamp(end_velocity,-64,64)};
-  if(e->drag_count==DRAG_QUEUE){
-   DragPoint *last=&e->drag_queue[(e->drag_first+e->drag_count-1)%DRAG_QUEUE];
-   last->target=point.target;last->frames+=point.frames;last->velocity=point.velocity;
+  double pending=point.frames;
+  for(int i=0;i<e->drag_count;i++)pending+=e->drag_queue[(e->drag_first+i)%DRAG_QUEUE].frames;
+  if(pending>DRAG_BACKLOG_FRAMES || e->drag_count==DRAG_QUEUE){
+   // Catch up to the latest geometric anchor when delayed input exceeds the
+   // scheduling window. Never queue seconds of stale hand movement.
+   point.frames=fmin(pending,DRAG_BACKLOG_FRAMES);
+   e->drag_first=0;e->drag_count=1;e->drag_queue[0]=point;
   }else{e->drag_queue[(e->drag_first+e->drag_count)%DRAG_QUEUE]=point;e->drag_count++;}
  }
  pthread_mutex_unlock(&e->lock);
@@ -349,18 +359,20 @@ void deck_scopes(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl){
  pthread_mutex_unlock(&e->lock);
 }
 
-/* The display follows source coordinates, not the outgoing scratch waveform.
+/* Live input shows the latest recorded window; vinyl follows source
+ * coordinates about its read head, not the outgoing scratch waveform.
  * Snapshot retained source under a short lock; reduce peaks outside that lock.
  * Called only by the UI thread, which owns the preallocated snapshot buffers. */
 typedef struct {double oldest,written,live_head,vinyl_head;} WaveInfo;
 int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl,WaveInfo *info){
  if(frames<2 || frames>HIST || columns<1 || columns>1024)return 0;
- for(int stream=0;stream<2;stream++)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
+ for(int stream=0;stream<2;stream++)if(stream || live)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
  double heads[2],fractions[2];
  pthread_mutex_lock(&e->lock);
  *info=(WaveInfo){oldest(e),e->written,e->written?e->written-1:0,e->position};
- heads[0]=info->live_head;heads[1]=info->vinyl_head;
+ heads[0]=info->written-frames*.5;heads[1]=info->vinyl_head;
  for(int stream=0;stream<2;stream++){
+  if(!stream && !live)continue;
   double start=heads[stream]-frames*.5;int64_t base=(int64_t)floor(start);
   fractions[stream]=start-base;
   int64_t first=base<(int64_t)oldest(e)?(int64_t)oldest(e):base;
@@ -375,9 +387,11 @@ int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl
  }
  pthread_mutex_unlock(&e->lock);
  for(int stream=0;stream<2;stream++){
+  if(!stream && !live)continue;
   int16_t *out=stream?vinyl:live;const float *samples=e->wave_snapshot[stream];
   for(int x=0;x<columns;x++)for(int ch=0;ch<2;ch++){
    double position=fractions[stream]+x*frames/(double)columns;
+   if(!stream && frames<columns)position=x*(frames-1.0)/fmax(1,columns-1);
    double low=1,high=-1;
    if(frames<columns){
     int a=(int)position;double fraction=position-a;
@@ -392,4 +406,9 @@ int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl
   }
  }
  return 1;
+}
+
+double deck_tempo(Engine *e,int vinyl,double *confidence){
+ float features[800];int count=deck_beat_features(e,vinyl,features,800);
+ return tempo_estimate(features,count,confidence);
 }

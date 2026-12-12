@@ -7,6 +7,7 @@ import signal
 import sys
 import time
 import threading
+from collections import deque
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from audio import Audio
 from controls import Controls,Feed,TOP,ACTIONS,DEFAULTS
@@ -22,7 +23,7 @@ def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
     d.line([(cx+r*math.cos(start+(end-start)*i/n),cy+r*math.sin(start+(end-start)*i/n)) for i in range(n+1)],color)
 
 def draw(d,c,s,angle):
-    v=c.values;d.clear()
+    v=c.values;d.clear();draw_start=time.perf_counter()
     if c.view==0:
         if not hasattr(d,'artwork'):d.artwork=DeckArtwork(d)
         d.artwork.draw(d,angle)
@@ -41,6 +42,7 @@ def draw(d,c,s,angle):
             if hasattr(d,'physical_artwork'):d.drop_texture(d.physical_artwork.texture)
             d.physical_artwork=PhysicalArtwork(d,c.geometry)
         d.physical_artwork.draw(d,angle,s.platter_rotation*math.tau)
+    d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,79,INK)
     labels=['PITCH','SPEED','STARTUP','BRAKE','LEVEL']
@@ -76,34 +78,43 @@ def draw(d,c,s,angle):
     d.text(16,458,mode,TEAL,2);d.text(270,458,f'-{s.lag_seconds:.2f} S',WHITE,2);d.text(466,458,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
     d.text(750,449,'FADER / '+c.fader_mode+(' / PICKUP' if c.pickup else ''),DIM,1)
     d.rect(0,480,1024,120,(13,22,25))
-    d.line([(512,486),(512,573)],(68,79,80))
+    scope_start=time.perf_counter()
     count=int(v['scope_time']);live_scope,vinyl_scope,wave=c.audio.scopes(count)
-    for left,right,title,history in ((16,496,'LIVE INPUT / '+c.source.upper(),live_scope),(528,1008,'VINYL / FOLLOW',vinyl_scope)):
-        center=(left+right)/2;head=wave.live_head if left==16 else wave.vinyl_head
-        d.alpha_rect(left,507,center-left,51,TEAL,16)
-        for x in range(left,right,48):d.line([(x,507),(x,558)],(29,43,46))
-        d.line([(left,533),(right,533)],(47,64,65))
-        future=max(left,min(right,center+(wave.written-head)/count*(right-left)))
-        for ch,color in ((0,TEAL),(1,COPPER)):
-            width=right-left
-            points=[(left+i,max(507,min(558,533-history[i*4+ch*2+peak]/32768*24*v['scope_gain']))) for i in range(width) for peak in (0,1)]
-            d.line(points,color)
-        if future<right:d.alpha_rect(future,507,right-future,51,INK,150)
-        d.alpha_rect(center-4,507,8,51,TEAL,55)
-        d.line([(center,507),(center,574)],TEAL)
-        d.line([(center-4,506),(center,510),(center+4,506)],TEAL)
-        # A horizontal time ruler shares the fixed, zero-offset playhead.
-        d.rect(left,566,right-left,2,(47,64,65));d.rect(center-3,563,6,9,TEAL)
-        half_ms=count/96
-        d.text(left,572,f'-{half_ms:.1f} MS',DIM,1)
-        value=f'+{half_ms:.1f} MS';d.text(right-len(value)*6,572,value,DIM,1)
-        d.text(center+7,562,'0',TEAL,1)
-        d.text(left,487,title,DIM,1)
-        if c.beats:
-            bpm=c.beat_values[0 if left==16 else 1][0]
-            d.text(right-90,487,f'{bpm:.1f} BPM' if bpm else '-- BPM',TEAL if bpm else DIM,1)
-    d.text(16,498,'RAM '+str(int(s.seconds)//60)+':'+str(int(s.seconds)%60).zfill(2)+' / '+str(int(s.capacity_seconds)//60)+' MIN',DIM,1)
-    d.text(528,498,f'{count/48:.1f} MS / {v["scope_gain"]:.2f} X / HEAD -{max(0,(wave.written-wave.vinyl_head)/48000):.2f} S',DIM,1)
+    d.profile['waveform_ms']=(time.perf_counter()-scope_start)*1000
+    scope_start=time.perf_counter()
+    live_blue=(94,181,239);live_second=(156,156,221)
+    # The live monitor has its own cool palette and no transport markers.
+    d.rect(8,483,496,95,(10,22,34));d.rect(8,483,496,2,live_blue)
+    for x in range(16,496,48):d.line([(x,508),(x,571)],(24,40,58))
+    d.line([(16,539),(496,539)],(46,66,85))
+    for ch,color in ((0,live_blue),(1,live_second)):
+        d.scope(c.audio,live_scope,ch,16,539,30*v['scope_gain'],507,570,color)
+    d.text(16,488,'LIVE INPUT / '+c.source.upper(),live_blue,1)
+    d.text(16,499,f'{count/48:.1f} MS / {v["scope_gain"]:.2f} X / RAM '+str(int(s.seconds)//60)+':'+str(int(s.seconds)%60).zfill(2),DIM,1)
+    # The vinyl window scrolls in source time under a stationary center head.
+    d.rect(520,483,496,95,(24,23,20));d.rect(520,483,496,2,COPPER)
+    left,right=528,1008;center=(left+right)/2;width=right-left
+    d.alpha_rect(left,507,center-left,51,TEAL,16)
+    for x in range(left,right,48):d.line([(x,507),(x,558)],(39,42,38))
+    d.line([(left,533),(right,533)],(61,62,54))
+    for ch,color in ((0,TEAL),(1,COPPER)):
+        d.scope(c.audio,vinyl_scope,ch,left,533,24*v['scope_gain'],507,558,color)
+    future=max(left,min(right,center+(wave.written-wave.vinyl_head)/count*width))
+    if future<right:d.alpha_rect(future,507,right-future,51,INK,150)
+    d.alpha_rect(center-4,507,8,51,TEAL,55)
+    d.line([(center,507),(center,574)],TEAL)
+    d.line([(center-4,506),(center,510),(center+4,506)],TEAL)
+    d.rect(left,566,width,2,(70,67,55));d.rect(center-3,563,6,9,TEAL)
+    half_ms=count/96
+    d.text(left,572,f'-{half_ms:.1f} MS',DIM,1)
+    value=f'+{half_ms:.1f} MS';d.text(right-len(value)*6,572,value,DIM,1)
+    d.text(center+7,562,'0',TEAL,1)
+    d.text(left,488,'VINYL / FOLLOW',COPPER,1)
+    d.text(left,499,f'RECORDED AUDIO / HEAD -{max(0,(wave.written-wave.vinyl_head)/48000):.2f} S',DIM,1)
+    if c.beats:
+        for (bpm,confidence),x,color in zip(c.beat_values,(406,918),(live_blue,TEAL)):
+            d.text(x,488,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else DIM,1)
+    d.profile['scope_draw_ms']=(time.perf_counter()-scope_start)*1000
     message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
     d.text(16,582,message[:80],COPPER if s.error else DIM,1)
     focus_value=(str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else c.fader_mode if c.focus=='fader_mode' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f} X' if c.focus=='scope_gain' else ''
@@ -127,7 +138,7 @@ def draw(d,c,s,angle):
         d.text(96,380,'OP PUSH OR PRESET: DONE',DIM,1)
     if c.help:
         d.rect(80,94,866,345,(20,29,32))
-        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  MASS/SLIPMAT','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: PITCH OR SHARP CUT IN SETTINGS','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: START/STOP   REC: SET CUE','PRESET: CUE   MENU: SETTINGS / SHIFT:SAVE','WIN: VIEW TABS / SHIFT: FINE / TOUCH CLOSE']):
+        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  MASS/SLIPMAT','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: PITCH OR SHARP CUT IN SETTINGS','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE   MENU: SETTINGS / SHIFT:SAVE','WIN: VIEW TABS / SHIFT: FINE / TOUCH CLOSE']):
             d.text(104,116+i*33,line,WHITE if i else COPPER,2)
 
 def main():
@@ -138,7 +149,7 @@ def main():
     try:g=Geometry(**preferences.get('geometry',{}))
     except (ValueError,TypeError):g=Geometry()
     source=preferences.get('source','analog')
-    a=Audio(source if source in ('analog','usb') else 'analog');d=Display();c=None
+    a=Audio(source if source in ('analog','usb') else 'analog');d=Display();d.audio=a;c=None
     def action(name):
         try:
             if name=='input':
@@ -177,21 +188,30 @@ def main():
             meta=a.diagnostics(directory);meta.update(geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values),input_events=list(c.input_trace))
             (directory/'metadata.json').write_text(json.dumps(meta));last_diagnostic[0]=str(directory)
         except (OSError,ValueError) as err:last_diagnostic[0]='ERROR: '+str(err)
-    last=time.monotonic();angle=0;report=0
+    last=time.monotonic();angle=0;report=0;frames=deque(maxlen=240);previous_present=None
     try:
         while c.running and d.events():
-            now=time.monotonic();s=a.status()
+            frame_start=time.perf_counter();now=time.monotonic();s=a.status()
             angle=(s.rotation*math.tau)%math.tau;last=now
             c.beat_values=beats.values
             draw(d,c,s,angle)
+            draw_finished=time.perf_counter()
             if capture[0]:d.screenshot(root/'screen.ppm');capture[0]=False
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
                 diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,daemon=True);diagnostic_worker.start()
             if now-report>1:
                 if c.preferences_dirty:save_preferences()
-                state=dict(beats_enabled=c.beats,beat_values=c.beat_values,fader_mode=c.fader_mode,position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),diagnostic_path=last_diagnostic[0],source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation),contacts=len(c.contacts),values=c.values)
+                rendering=dict(d.renderer_info,stages=dict(d.profile))
+                if frames:
+                    intervals=sorted(item[0] for item in frames)
+                    rendering.update(fps=len(frames)/sum(intervals),p95_frame_ms=intervals[int((len(intervals)-1)*.95)]*1000,max_frame_ms=max(intervals)*1000,mean_draw_ms=sum(item[1] for item in frames)/len(frames)*1000,mean_present_ms=sum(item[2] for item in frames)/len(frames)*1000)
+                state=dict(rendering=rendering,beats_enabled=c.beats,beat_values=c.beat_values,fader_mode=c.fader_mode,position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),diagnostic_path=last_diagnostic[0],source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation),contacts=len(c.contacts),values=c.values)
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
-            d.present();time.sleep(.005)
+            present_start=time.perf_counter();d.present();present_done=time.perf_counter()
+            if previous_present is not None:frames.append((present_done-previous_present,draw_finished-frame_start,present_done-present_start))
+            previous_present=present_done
+            if not d.renderer_info['flags']&4:
+                time.sleep(max(0,1/60-(time.perf_counter()-frame_start)))
     finally:
         c.running=False
         if worker:worker.join()

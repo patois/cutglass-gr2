@@ -28,6 +28,14 @@ class Tests(unittest.TestCase):
         self.c.button('PLAY',True);self.c.button('PRESET',True)
         self.c.button('PLAY',True);self.c.button('PLAY',False)
         self.assertEqual(self.a.calls,[(0,True)])
+    def test_shift_play_jumps_live_after_shift_released_first(self):
+        self.c.button('SHIFT',True);self.c.button('PLAY',True)
+        self.c.button('SHIFT',False);self.c.button('PLAY',False)
+        self.assertEqual(self.a.calls,[(14,1)])
+    def test_shift_recovery_chord_suppresses_live_jump(self):
+        self.c.button('SHIFT',True);self.c.button('PLAY',True);self.c.button('PRESET',True)
+        self.c.button('SHIFT',False);self.c.button('PLAY',False);self.c.button('PRESET',False)
+        self.assertFalse(self.a.calls)
     def test_operator_and_fine(self):
         self.c.turn('OP',-1,1);self.assertGreater(self.c.values['pitch'],0)
         self.c.set('pitch',0);self.c.shift=True;self.c.turn('TOP1',1,2)

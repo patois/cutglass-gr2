@@ -55,6 +55,11 @@ static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capa
  }
  result[0]=(float)left;result[1]=(float)right;
 }
+static inline int filter_support(double velocity){
+ double band=log(fmax(1,fabs(velocity)))/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
+ int upper=(int)floor(band)+1;if(upper>=FILTER_BANDS)upper=FILTER_BANDS-1;
+ return filter_banks[upper].taps/2+1;
+}
 static void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t last,
  double position,double velocity,float result[2]){
  double speed=fabs(velocity);

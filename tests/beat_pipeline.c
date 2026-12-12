@@ -22,6 +22,7 @@ int main(void){
  for(int stream=0;stream<2;stream++){
   assert(deck_beat_features(e,stream,features,800)==800);
   for(int i=0;i<800;i++)printf("%.8f%c",features[i],i==799?'\n':' ');
+  double confidence,bpm=deck_tempo(e,stream,&confidence);printf("%.9f %.9f\n",bpm,confidence);
  }
  free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
 }

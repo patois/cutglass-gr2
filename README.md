@@ -34,7 +34,7 @@ The model is work in progress; release acceptance remains open. See [VALIDATION.
 | Operator push | Quartz reset; in Settings, operate a focused toggle |
 | WIN / FIL / MIX / ENV | Cycle overview/physical/settings tabs / Set cue / 33 RPM / 45 RPM |
 | MOD / FX / EQ / MAC | Quartz / Input source / Jump live / Help |
-| Play / Record | Start/Stop motor / Set cue at playback position |
+| Play / Record | Start/Stop motor / Set cue at playback position; Shift + Play jumps live without changing motor state |
 | Preset / Menu | Recall cue / Settings; Shift + Menu saves latest 30 seconds |
 | Shift | Half encoder travel, no acceleration |
 
@@ -56,7 +56,7 @@ See [BUILDING.md](BUILDING.md) for native builds, installation and source export
 
 ## Waveforms, Settings and beat counters
 
-The bottom display is split into **LIVE INPUT** and **VINYL / FOLLOW**, each showing both stereo channels from the recorded input history. The left view centres on the newest capture frame; the right centres on the vinyl read head. The waveform scrolls beneath a fixed centre marker and horizontal time ruler. Holding the record leaves its waveform still; reversing scrolls it backward; release continues from the same head. A translucent trail marks the past, missing future is shaded, and the vinyl label shows seconds behind live. Future input has not been recorded, so the right side of the live view is empty. These source waveforms do not draw the resampled output, cut envelope or monitor mix; they remain visible during a silent hold.
+The bottom display is split into visually distinct stereo views. **LIVE INPUT** is a cool-blue oscilloscope of the latest input window, with no playhead or time ruler. **VINYL / FOLLOW** uses a warm panel with teal/copper channels: the recorded source scrolls beneath a fixed centre marker and horizontal time ruler. Holding the record leaves that waveform still; reversing scrolls it backward; release continues from the same head. A translucent trail marks the past and a numeric label shows seconds behind live. Future and overwritten material are not fabricated. The vinyl waveform is source history, not the resampled output or cut envelope, so it remains visible during a silent hold.
 
 RIGHT7 adjusts amplitude (0.25–8×); RIGHT8 adjusts the shared time window (128–65,536 frames, about 2.67 ms–1.365 s at 48 kHz). Both use logarithmic travel. Drag either scope horizontally for time zoom or vertically for amplitude; pinch with two fingers for time zoom. Releasing one finger leaves the other active. Zooming out preserves minimum/maximum peaks rather than skipping transients. Settings also provides window choices and amplitude adjustment. Zoom changes the display only.
 
@@ -65,3 +65,5 @@ Touch **SETTINGS** or press Menu to configure automatic beat counters, recording
 When enabled, independent BPM estimates appear compactly beside the two scope titles. The live estimate analyzes incoming PCM; the vinyl estimate analyzes PCM actually delivered for playback, including scratching and cuts. They analyze each stream's positive log-energy changes at 100 Hz, with 4–8 seconds of evidence and confidence gating; they do not derive vinyl BPM by multiplying the input estimate. The current supported range is 60–200 BPM. Silence, insufficient periodicity and many scratch passages display `-- BPM`. Half/double-tempo ambiguity and difficult rhythms remain limitations. This is automatic tempo estimation, not guaranteed beat-grid/phrase analysis. Analysis runs outside audio rendering; the audio thread only accumulates bounded features.
 
 Future optional surface noise, needle/cartridge and wear effects are recorded in [ROADMAP.md](ROADMAP.md).
+
+The display targets the physical 60 Hz refresh using vertical sync, without an extra delay after presentation. Artwork rasterization, waveform geometry and beat analysis run in native code; glyphs are submitted in textured batches. The status file includes measured rendering timing. See [VALIDATION.md](VALIDATION.md) for physical measurements and [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md) for the scratch-synthesis literature and open sound-quality work.

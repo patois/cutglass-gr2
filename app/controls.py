@@ -104,6 +104,7 @@ class Controls:
         if fine is None:return
         if self.calibrating and name in ('PRESET','SETTINGS','OP_PUSH'):
             self.close_calibration();return
+        if name=='PLAY' and fine:self.activate('LIVE');return
         if name=='WIN':self.activate('VIEW');return
         if name=='SETTINGS':
             if fine:self.activate('SAVE')

@@ -43,7 +43,7 @@ class BeatCounters:
         self.stop=threading.Event();self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
     def run(self):
         while not self.stop.is_set():
-            if self.enabled():self.values=tuple(estimate(self.audio.beat_features(vinyl)) for vinyl in (False,True))
+            if self.enabled():self.values=tuple(self.audio.tempo(vinyl) for vinyl in (False,True))
             else:self.values=((None,0),(None,0))
             self.stop.wait(.5)
     def close(self):self.stop.set();self.worker.join()
