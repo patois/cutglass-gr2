@@ -80,13 +80,18 @@ cc -std=c11 -O2 -Wall -Wextra -Werror tests/render_benchmark.c -o build/render-b
 
 It opens no ALSA or input devices and reports signed integer/fractional-rate block costs. `--mixed` keeps a unity live branch active against a synthetic retained history; `--transition` repeatedly measures the halfway DIGITAL/PHONO crossfade, where both reconstruction paths run. These distinguish settled costs from the more expensive model transition. Run it on the target instrument to assess that CPU; it excludes capture/output/sensor latency and is not an audio-fidelity or end-to-end timing test. Do not distribute the generated executable.
 
-Measure the current shared two-deck renderer separately:
+Measure the current shared two-deck renderer separately. Compile in the native
+builder, then copy the executable to the physical target. Select the CPU
+reported by `processing_layout.worker_cpus.output` in the running application's
+status JSON; the standard four-CPU layout reports 3. Replace 3 below when the
+reported layout differs.
 
 ```sh
 cc -std=c11 -O2 -Wall -Wextra -Werror tests/session_benchmark.c -o build/session-benchmark -lm -ldl -pthread
-./build/session-benchmark
-./build/session-benchmark --phono
-./build/session-benchmark --transition
+# On the physical target, after copying the executable:
+./session-benchmark --cpu 3
+./session-benchmark --cpu 3 --phono
+./session-benchmark --cpu 3 --transition
 ```
 
 This compute-only probe uses the production session renderer, two synthetic
@@ -96,11 +101,24 @@ including one fast deck with a nominal-speed partner and two fast decks.
 Each case warms eight blocks before timing 160 blocks. `--transition` resets
 both decks to the pickup crossfade midpoint before each block to measure its
 sustained cost; an ordinary mode change does not stay there indefinitely.
-Preparation and commit accounting are outside the timed interval. The probe
-has no concurrent capture, file worker or display workload, opens no devices
-and changes no saved settings. Its timings cannot establish delivered audio
-quality, physical gesture response or a deadline guarantee. Use application
+Preparation, commit accounting, fixture checks and PCM checksumming are outside
+the timed interval. Each case verifies that its trajectories reach their targets
+with full gain and no reported boundary. The probe opens no devices and has no
+capture, file or display workers of its own. Other processes on the target can
+still preempt it or contend for resources. Its timings cannot establish
+delivered audio quality, physical gesture response or a deadline guarantee. Use application
 `audio_timing` and frame counters together for the corresponding live workload.
+
+`--cpu N` selects one CPU from the process's allowed set on Linux and fails if
+that selection cannot be applied. Every run prints its actual affinity and
+current scheduling policy/priority. Without this option, Linux runs can migrate
+within the printed CPU set. `--blocks N` changes the measured block count
+(1–100,000; default 160), retaining eight warmup blocks per case. The printed
+PCM checksums allow identical synthetic work to be compared across placements.
+The probe retains the invoking thread's scheduling policy; a normal-policy run
+sharing the output CPU with the running FIFO application is not the application's
+own render-thread timing. Earlier CPU-0 results describe that system-work CPU,
+not the configured CPU-3 output worker.
 
 The required native suite includes `tests/resampler_pair.c`. It compares the
 ARM64 shared-traversal reconstruction against the original separate-bank path

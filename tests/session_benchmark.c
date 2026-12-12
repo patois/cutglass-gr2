@@ -3,14 +3,43 @@
  * Synthetic held trajectories keep both reconstruction paths active. */
 #include "../app/engine.c"
 static double seconds(void){return audio_clock_ns(CLOCK_MONOTONIC)/1e9;}
+static int integer_option(const char *text,int minimum,int maximum,int *value){
+ char *end=NULL;errno=0;long parsed=strtol(text,&end,10);
+ if(errno || end==text || *end || parsed<minimum || parsed>maximum)return 0;
+ *value=(int)parsed;return 1;
+}
+static int placement(int cpu){
+ #ifdef __linux__
+ cpu_set_t allowed;
+ if(sched_getaffinity(0,sizeof(allowed),&allowed)){perror("Read CPU placement");return 0;}
+ if(cpu>=0){
+  if(cpu>=CPU_SETSIZE || !CPU_ISSET(cpu,&allowed)){fprintf(stderr,"Requested CPU is outside the allowed set\n");return 0;}
+  cpu_set_t wanted;CPU_ZERO(&wanted);CPU_SET(cpu,&wanted);
+  if(sched_setaffinity(0,sizeof(wanted),&wanted)){perror("Set CPU placement");return 0;}
+  if(sched_getaffinity(0,sizeof(allowed),&allowed)){perror("Verify CPU placement");return 0;}
+  if(CPU_COUNT(&allowed)!=1 || !CPU_ISSET(cpu,&allowed))return 0;
+ }
+ int policy=0;struct sched_param param={0};
+ if(pthread_getschedparam(pthread_self(),&policy,&param))return 0;
+ printf("CPU affinity:");for(int i=0;i<CPU_SETSIZE;i++)if(CPU_ISSET(i,&allowed))printf(" %d",i);
+ printf("; initial CPU %d; scheduler policy %d priority %d\n",sched_getcpu(),policy,param.sched_priority);
+ #else
+ if(cpu>=0){fprintf(stderr,"Explicit CPU placement requires Linux\n");return 0;}
+ puts("CPU placement: OS selected; explicit affinity is unavailable on this platform");
+ #endif
+ return 1;
+}
 int main(int argc,char **argv){
- int phono=0,transition=0;
+ int phono=0,transition=0,cpu=-1,loops=160;
  for(int i=1;i<argc;i++){
   if(!strcmp(argv[i],"--phono"))phono=1;
   else if(!strcmp(argv[i],"--transition"))phono=transition=1;
-  else{fprintf(stderr,"Usage: %s [--phono] [--transition]\n",argv[0]);return 2;}
+  else if(!strcmp(argv[i],"--cpu") && i+1<argc){if(!integer_option(argv[++i],0,INT_MAX,&cpu))return 2;}
+  else if(!strcmp(argv[i],"--blocks") && i+1<argc){if(!integer_option(argv[++i],1,100000,&loops))return 2;}
+  else{fprintf(stderr,"Usage: %s [--phono] [--transition] [--cpu N] [--blocks 1..100000]\n",argv[0]);return 2;}
  }
- const int capacity=RATE*8,loops=160;
+ if(!placement(cpu))return 2;
+ const int capacity=RATE*8;
  DeckSession *s=session_core_open(capacity);if(!s)return 2;
  int16_t input[BLOCK*2],out[BLOCK*2];
  for(int n=0;n<capacity;n+=BLOCK){
@@ -28,7 +57,7 @@ int main(int argc,char **argv){
  printf("Shared two-deck %s; %d frames; budget %.3f ms; %d blocks/case\n",
         transition?"DIGITAL/PHONO midpoint":phono?"PHONO":"DIGITAL",BLOCK,BLOCK*1000./RATE,loops);
  for(unsigned r=0;r<sizeof(rates)/sizeof(rates[0]);r++){
-  double sum=0,cpu_sum=0,maximum=0;int over=0;
+  double sum=0,cpu_sum=0,maximum=0;int over=0;uint64_t checksum=1469598103934665603ULL;
   for(int n=-8;n<loops;n++){
    for(int i=0;i<2;i++){
     Engine *e=s->deck[i];double rate=rates[r][i];
@@ -40,11 +69,20 @@ int main(int argc,char **argv){
    double start=seconds();int got=session_core_render(s,out,BLOCK);double elapsed=seconds()-start;
    double cpu=(audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-cpu_start)/1e9;
    if(got!=BLOCK){session_core_close(s);return 2;}
+   for(int i=0;i<2;i++){
+    Engine *e=s->deck[i];
+    if(e->remaining!=0 || fabs(e->position-e->target)>1e-7 || e->gain<.999 || e->boundary){
+     fprintf(stderr,"Synthetic trajectory left its active retained region\n");session_core_close(s);return 2;
+    }
+   }
    session_core_commit(s,0,BLOCK);
-   if(n>=0){sum+=elapsed;cpu_sum+=cpu;maximum=fmax(maximum,elapsed);over+=elapsed>BLOCK/(double)RATE;}
+   if(n>=0){
+    sum+=elapsed;cpu_sum+=cpu;maximum=fmax(maximum,elapsed);over+=elapsed>BLOCK/(double)RATE;
+    for(int j=0;j<BLOCK*2;j++){checksum^=(uint16_t)out[j];checksum*=1099511628211ULL;}
+   }
   }
-  printf("%+6.2fx / %+6.2fx: wall mean %.4f ms; CPU mean %.4f ms; sampled wall max %.4f ms; over budget %d/%d\n",
-         rates[r][0],rates[r][1],sum/loops*1000,cpu_sum/loops*1000,maximum*1000,over,loops);
+  printf("%+6.2fx / %+6.2fx: wall mean %.4f ms; CPU mean %.4f ms; sampled wall max %.4f ms; over budget %d/%d; PCM %016llx\n",
+         rates[r][0],rates[r][1],sum/loops*1000,cpu_sum/loops*1000,maximum*1000,over,loops,(unsigned long long)checksum);
  }
  session_core_close(s);return 0;
 }

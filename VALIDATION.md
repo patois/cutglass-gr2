@@ -832,3 +832,67 @@ Reopening recreates RAM histories, so the prior full-capacity result must not be
 presented as a full-capacity pass of this newer build. No further long audio
 observation is running from this batch. Higher-speed deadlines, USB endurance,
 cache-replacement pressure, external audio and reference listening remain open.
+
+## Explicit benchmark placement and output-CPU comparison (2026-12-12)
+
+The runtime status confirmed display CPU 2, capture CPU 1 and output CPU 3.
+Earlier compute-only session probes were pinned to CPU 0. Their measurements
+remain valid for that placement, but must not be used as measurements of the
+configured output worker. The cause of the per-CPU timing difference was not
+established; this is not evidence of a hardware defect or an interrupt-latency
+root cause.
+
+`tests/session_benchmark.c` now accepts `--cpu N` and `--blocks N`, verifies the
+requested Linux affinity, and prints its actual mask and scheduling policy/
+priority. It rejects malformed counts, unsupported placement and CPUs outside
+the inherited allowed set. Each timed case checks completed source travel,
+gain and boundary state, and prints a PCM checksum computed
+outside the timed interval. The default 160 measured/eight warmup blocks and
+production signal paths are retained.
+
+A fresh build of that probe used the current production engine source, without
+the temporary threading prototype. It ran on the physical processor while
+Cutglass remained running, with both FILE decks stopped at the initial and
+ending checks. All runs reported normal scheduling (policy 0, priority 0).
+All seven DIGITAL per-case PCM checksums matched between CPU 0 and CPU 3.
+Selected elapsed means in milliseconds per 128-frame block follow:
+
+| Rates | CPU 0 DIGITAL | CPU 3 DIGITAL | CPU 3 PHONO | CPU 3 midpoint |
+| --- | --- | --- | --- | --- |
+| +1 / +1 | 0.9975 | 0.2288 | 0.2770 | 0.3251 |
+| +3.83 / −3.83 | 2.9307 | 0.6077 | 0.7335 | 0.9802 |
+| +11.73 / −11.73 | 5.8263 | 1.2702 | 1.4847 | 2.2646 |
+| +31.71 / −31.71 | 12.7150 | 2.7671 | 2.9867 | 5.3126 |
+| +63.83 / −63.83 | 22.8459 | 4.7307 | 4.8859 | 9.6884 |
+
+Against 2.667 ms, paired ±3.83x on CPU 3 had zero over-budget blocks in all
+three modes (160 per mode), with sampled maxima 1.0519/1.2335/1.5147 ms.
+Paired ±11.73x had none in DIGITAL/PHONO and one in midpoint (2.7980 ms
+sampled maximum). Paired ±31.71x exceeded budget in 113/149/160 blocks;
+paired ±63.83x exceeded it in every block in every mode. At the latter rate,
+CPU-3 thread-CPU means were 3.7413/3.8937/7.6721 ms: those extreme costs are
+not explained solely by preemption. The DIGITAL high-rate synthetic tone is
+outside the output passband and strongly rejected; trajectory/gain checks
+ensure its reconstruction work is still active. The checksums compare the
+fixture, not general signal fidelity.
+
+The CPU-3 probe is a separate normal-policy process sharing that CPU with the
+application's FIFO output worker. Its elapsed/CPU difference therefore must
+not be interpreted as the application's own render-lock wait or PCM deadline
+context. Read actual `audio_timing` and stream counters for delivered workload
+acceptance. The ending application status reported zero underruns, zero
+contacts and both playlists stopped. No audio device was opened by the probe.
+
+A temporary helper-thread prototype also produced matching serial/parallel
+PCM, stems, transport and capture clocks over 720 synthetic blocks across
+pickup modes, both causal capture routes and worker restart. In a separate
+32-block CPU-3/CPU-1 experiment it reduced some heavy independent-deck costs,
+but common cases gained little or slowed, and extreme paired rates still
+missed budget. That prototype was not added to the application. This revision
+changes diagnostic source and documentation only; the installed native library
+remains d3d65be9534fb0d7d016fd65824256e5ad5c6e12aa915ce0989a1c74b55a1951.
+The revised probe compiles with C11/O2 and warnings as errors on the development
+host and native Debian 12 ARM64 builder. Host runs exercise both pickup options;
+physical runs cover all modes, affinity enforcement, invalid arguments and
+active-fixture checks. No new runtime package or full release rebuild is
+claimed for these diagnostic-only changes.

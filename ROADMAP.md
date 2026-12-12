@@ -92,6 +92,29 @@ These observations do not cover the newer build at full capacity, known-source
 retention on both decks, simultaneous cache replacement pressure or 2-GiB
 hardware. Those parts of item 3 and the other P0 gates remain open.
 
+## Output-CPU timing clarification — 2026-12-12
+
+The earlier CPU-0 compute tables describe the system-work CPU, not the running
+application's output worker on CPU 3. A direct same-binary comparison now pins
+and reports affinity and scheduling; all seven DIGITAL PCM checksums match
+across CPUs 0 and 3. On CPU 3, paired ±3.83x averaged 0.608/0.734/0.980 ms in
+DIGITAL/PHONO/midpoint, with all 160 measured blocks per case below 2.667 ms.
+Extreme rates still exceed budget: paired ±63.83x averaged 4.731/4.886/9.688 ms.
+The normal-policy probe shares CPU 3 with the running FIFO output worker, so
+its elapsed times also include that contention; these are not delivered-audio
+or unconditional deadline results.
+
+Use the updated `session_benchmark --cpu N` procedure and actual application
+`audio_timing` for item 1. Do not interpret the historical CPU-0 tables as
+production output-thread timings. A temporary concurrent-rendering prototype
+matched serial PCM/transport in its finite compute checks, but adds overhead
+at common rates and does not resolve every extreme case. It remains outside
+the application pending evidence that its scheduling/capture tradeoffs are
+needed. No new runtime worker or application update was introduced by this
+diagnostic correction. The next acceptance work still needs actual output
+counters and known material under dual playback, loading and source changes,
+followed by the USB and cache-pressure gates.
+
 ## Detailed status and request history
 
 The handoff below preserves earlier requests and finite observations. Its
