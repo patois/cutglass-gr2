@@ -16,6 +16,8 @@ Capture and playback have independent absolute heads. Recording continues while 
 
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 
+**Independent headphone cueing is currently unsupported.** There is no Phones source selector for Deck 1, Deck 2 or Both independently of the main mix. Cutglass sends one stereo mix to the onboard codec, whose line and headphone outputs share the DAC signal; the Phones knob controls headphone level, not a separate deck feed ([SSM2603 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ssm2603.pdf)). Selecting a different headphone mix in software through this path would also change the main output. Independent cueing may be added later using a separate output path, potentially through a compatible USB audio interface, with additional routing implementation and physical validation.
+
 ## RAM and files
 
 Capacity uses **total installed memory**, never free memory. The two decks split the existing combined history/cache allowance rather than doubling it. Raw stereo and pre-emphasized groove histories both use float samples, totaling 16 bytes per source frame at 48 kHz.
