@@ -42,6 +42,7 @@ def main(library,decoder_dir):
             deck.load(paths);time.sleep(.4);assert not source.status().mode
             lib.pipeline_tick(handle,50);lib.deck_set(handle,10,0)
             wait(lambda:deck.snapshot()['phase']=='READY');s=source.status();assert s.mode and s.total==RATE*12
+            boundary=deck.snapshot();assert boundary['track_start']==0 and boundary['track_end']==RATE*2 and boundary['has_next']
             # Read the cross-track source and phase-encoded groove directly
             # from native retained cells against an independent full decode.
             decoder=factory();playlist=deck.playlist
@@ -55,6 +56,7 @@ def main(library,decoder_dir):
             # A stationary head near a former cache edge must settle, rather
             # than alternately decoding/evicting the two sides forever.
             assert source.seek(RATE*3.8)
+            boundary=deck.snapshot();assert boundary['current']==1 and boundary['track_start']==RATE*2 and boundary['track_end']==RATE*4
             wait(lambda:source.status().first+source.capacity//4<=source.status().position<=source.status().end-source.capacity//4)
             time.sleep(.15);settled=counts[0];time.sleep(.35);assert counts[0]==settled
             assert source.seek(0);wait(lambda:source.status().first==0 and source.status().end>=RATE*2)

@@ -11,7 +11,7 @@ CAPTURE_LAG=123
 CHUNK=RATE*4
 
 class FileStatus(C.Structure):
-    _fields_=[(key,C.c_uint64) for key in ('epoch','total','first','end')]+[('position',C.c_double)]+[(key,C.c_int) for key in ('mode','loading','capacity')]
+    _fields_=[(key,C.c_uint64) for key in ('epoch','total','first','end')]+[(key,C.c_double) for key in ('position','last_position')]+[(key,C.c_int) for key in ('mode','loading','capacity')]
 
 class NativeFileSource:
     def __init__(self,audio,cache_frames=None):
@@ -73,11 +73,16 @@ class FileDeck:
     def snapshot(self):
         with self.lock:
             playlist=self.playlist;selected=self.selected;phase=self.phase;error=self.error;desired=self.desired;progress=self.progress;request=self.request
-        s=self.source.status()
+            # Adoption publishes native source and playlist metadata while
+            # holding this lock; keep the boundary snapshot in that epoch.
+            s=self.source.status()
+        current=playlist.track_at(s.position) if playlist else 0
+        track_start=playlist.starts[current] if playlist else 0
+        track_end=playlist.starts[current+1] if playlist and current+1<len(playlist.tracks) else playlist.frames if playlist else 0
         return dict(phase=phase,error=error,desired=desired,progress=progress,requested_paths=request[1] if request else (),paths=playlist.paths if playlist else (),
                     names=playlist.names if playlist else (),selected=selected,
-                    current=playlist.track_at(s.position) if playlist else 0,frames=playlist.frames if playlist else 0,
-                    position=s.position,mode=bool(s.mode),loading=bool(s.loading),first=s.first,end=s.end,capacity=s.capacity)
+                    current=current,track_start=track_start,track_end=track_end,has_next=bool(playlist and current+1<len(playlist.tracks)),frames=playlist.frames if playlist else 0,
+                    position=s.position,last_position=s.last_position,mode=bool(s.mode),loading=bool(s.loading),first=s.first,end=s.end,capacity=s.capacity)
     def load(self,paths,activate=True):
         paths=tuple(str(path) for path in paths)
         if not paths:raise DecodeError('Choose at least one audio file')

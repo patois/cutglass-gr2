@@ -76,6 +76,7 @@ int main(void){
  assert(deck_file_seek(e,300000));int16_t output[BLOCK*2];deck_render(e,output,BLOCK);
  assert(e->position>300000 && e->position<300200 && e->boundary==3);
  FileStatus status;deck_file_status(e,&status);assert(status.mode && status.loading);
+ assert(status.last_position==(double)e->files.total-2);
  double head=e->position;uint64_t replacement=deck_file_window(e,290000);assert(replacement>epoch);
  assert(!deck_file_publish(e,epoch,290000,128,raw,encoded));publish(e,replacement,290000,30000,raw,encoded);
  assert(e->position==head);deck_file_status(e,&status);assert(!status.loading);

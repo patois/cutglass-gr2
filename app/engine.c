@@ -563,11 +563,11 @@ int deck_file_seek(Engine *e,double position){
  if(ok){clear_drag_queue(e);e->held=e->pending_release=0;e->remaining=0;e->curved_drag=0;e->live_blocked=0;e->position=e->target=clamp(position,0,record_last(e));e->gain=e->phono_gain=0;}
  pthread_mutex_unlock(&e->lock);return ok;
 }
-typedef struct {uint64_t epoch,total,first,end;double position;int mode,loading,capacity;} FileStatus;
+typedef struct {uint64_t epoch,total,first,end;double position,last_position;int mode,loading,capacity;} FileStatus;
 unsigned deck_file_status_size(void){return sizeof(FileStatus);}
 void deck_file_status(Engine *e,FileStatus *status){
  pthread_mutex_lock(&e->lock);
- *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->file_mode,(e->vinyl_pending || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity};
+ *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->files.total>1?(double)e->files.total-2:0,e->file_mode,(e->vinyl_pending || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity};
  pthread_mutex_unlock(&e->lock);
 }
 int deck_file_samples_finite(const float *raw,int samples){

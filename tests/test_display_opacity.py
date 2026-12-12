@@ -37,6 +37,23 @@ class Tests(unittest.TestCase):
             self.assertFalse(any(value in ('TOP1','TOP2','RIGHT1','RIGHT2') for value in seen))
             self.assertFalse(any(value.startswith(('PCH','XFADE','MOTOR ON')) for value in seen))
         finally:d.close()
+    def test_files_track_value_wraps_within_its_settings_card(self):
+        from controls import Controls
+        from cutglass import draw
+        from types import SimpleNamespace
+        class Audio:
+            def set(self,*args):pass
+        d=Display();c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(6)
+        c.file_info.update(names=('A VERY LONG SYNTHETIC TRACK NAME THAT MUST FIT THE CARD.wav',),selected=0)
+        seen=[];original=d.text
+        def text(x,y,value,color,scale=2):seen.append((x,y,str(value),scale));return original(x,y,value,color,scale)
+        d.text=text
+        try:
+            draw(d,c,SimpleNamespace(),0)
+            lines=[(x,y,value,scale) for x,y,value,scale in seen if x==638 and y in (142,164)]
+            self.assertEqual(len(lines),2)
+            for x,y,value,scale in lines:self.assertLessEqual(x+len(value)*6*scale,978)
+        finally:d.close()
     def test_group_opacity_is_uniform_and_restores_canvas_after_exception(self):
         d=Display()
         try:

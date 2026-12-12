@@ -104,9 +104,11 @@ def application(library,decoder):
             session.action(0,'file_on');assert session.files[0].snapshot()['desired']
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=11))
             assert c.source=='usb' and 'BOTH DECKS' in c.notice and c.encoder_popup[1]=='route_error'
+            session.controllers[0].end_warning=False;session.controllers[0].set('warning_lead',30)
             session.poll_files();session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
             assert saved['session_schema']==2 and saved['selected_deck']==1 and saved['session_mix']==0
             assert saved['decks'][0]['source_to_live'] is False and saved['decks'][0]['visuals_linked'] is False
+            assert saved['decks'][0]['end_warning'] is False and saved['decks'][0]['values']['warning_lead']==30
             assert saved['decks'][0]['playlist_paths']==[str(path)] and sentinel.read_bytes()==b'preserved user capture'
             os.environ.update(SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',GR2_SDL_LIBRARY=ctypes.util.find_library('SDL2-2.0'))
             d=Display();d.audio=session.audio.decks[1]
@@ -160,6 +162,7 @@ def application(library,decoder):
         try:
             assert session.router.selected==1 and [c.source for c in session.controllers]==['other','usb']
             assert session.controllers[0].values['pitch']==.02
+            assert not session.controllers[0].end_warning and session.controllers[0].values['warning_lead']==30
             wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].file_info['mode']
         finally:session.close()

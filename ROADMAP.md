@@ -40,6 +40,8 @@ Production file loading now validates decoded samples in native code while relea
 
 Owner requests, 2026-12-12: add an enable/disable toggle and configurable warning lead time for a playhead-following track countdown and flashing cue on the corresponding deck monitor lane. Track joins, holds, reverse scratching, seeks and the final record end must be handled correctly; each deck keeps its own state. Keep the indication compact and visual only.
 
+Implemented: FILES Settings, independent warning toggle and 1–120-source-second lead, NEXT/END readout and a one-Hz lane pulse. Boundary metadata is captured in the same file-adoption epoch; the final countdown uses the native reachable playhead limit. Holds/reverse/stop/cache loading suppress the pulse. Playlist repeat and ordering below remain separate unfinished work.
+
 Add Repeat Off / Single Track / All and track order Forward / Reverse / Random. Reverse changes file order, not sample playback direction. Random establishes a shuffled virtual record that remains consistent when scratching backward across joins. Implement looping at the source/render timeline, not by polling track ends and seeking from the UI; retain seamless interpolation and background capture. Build these on the two-deck core so source routing, mixer behavior and Settings scope remain coherent.
 
 # Later scratch-distance normalization across view scales

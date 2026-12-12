@@ -2,6 +2,7 @@
 """Read-only deck source waveforms, centered on each vinyl playhead."""
 import time
 from geometry import monitor_rects
+from track_warning import track_warning
 
 def draw_monitors(d,c,t):
     rects=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)
@@ -11,17 +12,26 @@ def draw_monitors(d,c,t):
     started=time.perf_counter();windows=[deck.audio.scopes(count,columns,include_live=False)[1:] for deck in decks]
     d.profile['waveform_ms']=(time.perf_counter()-started)*1000;started=time.perf_counter()
     ink,dim,accent=t['ink'],t['dim'],t['accent']
+    states=getattr(c,'deck_states',());now=time.monotonic()
     for i,((x,y,w,h),(peaks,wave),deck,color,second) in enumerate(zip(rects,windows,decks,(t['live'],t['vinyl']),(t['live_second'],t['vinyl_second']))):
         selected=i==getattr(c,'deck_index',0)
         source='FILE' if deck.file_info['mode'] else ('D'+str(2-i) if deck.source=='other' else deck.source.upper())
         end=deck.file_info['end'] if deck.file_info['mode'] else wave.written
+        state=states[i] if i<len(states) else None
+        cue=track_warning(deck.file_info,deck.end_warning,deck.values['warning_lead'],
+            playing=bool(state and state.playing),held=bool(state and state.held),velocity=state.velocity if state else 0,now=now)
         d.rect(x,y,w,h,tuple(int(a*.065)+6 for a in color));d.rect(x,y,w,3 if selected else 1,accent if selected else color)
+        if cue and cue['pulse']:
+            d.alpha_rect(x,y,w,h,color,36);d.rect(x,y,w,3,color)
         if vertical:
             left,right=x+4,x+w-4;center=(left+right)//2;top=y+64;bottom=y+h-32;head=(top+bottom)//2
             for yy in range(top,bottom,48):d.line([(left,yy),(right,yy)],(24,40,48))
             d.line([(center,top),(center,bottom)],(46,57,62));d.alpha_rect(left,top,right-left,head-top,color,16)
             for ch,shade in ((0,color),(1,second)):d.scope(deck.audio,peaks,ch,top,center,(right-left)*.48*gain,left,right,shade,vertical=True)
             d.text(left,y+37,'DECK '+str(i+1),color,1);d.text(left,y+49,source,dim,1)
+            if cue:
+                d.text(left,y+6,cue['tag'],color if cue['warning'] else dim,1)
+                d.text(left,y+19,cue['text'],color if cue['warning'] else dim,1)
             future=max(top,min(bottom,head+(end-wave.vinyl_head)/count*(bottom-top)))
             if future<bottom:d.alpha_rect(left,future,right-left,bottom-future,ink,150)
             d.alpha_rect(left,head-3,right-left,6,color,55);d.line([(left,head),(right,head)],color);d.text(left+2,head+5,'0',color,1)
@@ -34,6 +44,7 @@ def draw_monitors(d,c,t):
             d.line([(left,baseline),(right,baseline)],(46,57,62));d.alpha_rect(left,top,head-left,bottom-top,color,16)
             for ch,shade in ((0,color),(1,second)):d.scope(deck.audio,peaks,ch,left,baseline,(bottom-top)*.48*gain,top,bottom,shade)
             d.text(left,y+5,'DECK '+str(i+1)+' / '+source,color,1);d.text(left,y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
+            if cue:d.text(left+132,y+5,cue['tag']+' '+cue['text'],color if cue['warning'] else dim,1)
             future=max(left,min(right,head+(end-wave.vinyl_head)/count*(right-left)))
             if future<right:d.alpha_rect(future,top,right-future,bottom-top,ink,150)
             d.alpha_rect(head-3,top,6,bottom-top,color,55);d.line([(head,top),(head,bottom+10)],color)

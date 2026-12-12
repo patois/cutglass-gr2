@@ -134,7 +134,7 @@ class PerformanceSession:
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
                 fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
-                output_latency_us=c.output_latency_us,theme=c.theme,label=c.label,mix_schema=1,source=c.source,beats=c.beats,
+                output_latency_us=c.output_latency_us,theme=c.theme,label=c.label,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
                 fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
@@ -163,11 +163,11 @@ class DeckBeatCounters:
     def close(self):self.stop.set();self.worker.join()
 
 def file_state(info):
-    value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','frames','first','end','capacity')}
+    value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next')}
     value['tracks']=len(info['names']);return value
 
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,source=c.source,label=c.label,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,source=c.source,label=c.label,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
