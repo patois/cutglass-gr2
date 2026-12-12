@@ -2,9 +2,7 @@
 """Batched SDL2 rendering at the panel's native 1024x600 resolution."""
 import ctypes as C
 import os
-import array
 from functools import lru_cache
-from pathlib import Path
 
 # Original 5x7 font, encoded as seven 5-bit rows per character.
 GLYPHS = {
@@ -73,6 +71,7 @@ class Display:
             'SDL_CreateTexture':([p,C.c_uint,C.c_int,C.c_int,C.c_int],p),
             'SDL_UpdateTexture':([p,p,p,C.c_int],C.c_int),
             'SDL_RenderCopy':([p,p,p,C.POINTER(Rect)],C.c_int),
+            'SDL_RenderCopyEx':([p,p,p,C.POINTER(Rect),C.c_double,p,C.c_int],C.c_int),
             'SDL_DestroyTexture':([p],None),
             'SDL_SetTextureBlendMode':([p,C.c_int],C.c_int),
             'SDL_SetTextureColorMod':([p,C.c_uint8,C.c_uint8,C.c_uint8],C.c_int),
@@ -89,7 +88,7 @@ class Display:
         if not self.renderer:raise RuntimeError(self.s.SDL_GetError().decode())
         self.s.SDL_RenderSetLogicalSize(self.renderer,1024,600)
         self.pending=[];self.pending_color=None
-        self.waterfall_texture=None
+        self.textures=[]
         self.font_texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,96,48)
         if not self.font_texture:raise RuntimeError(self.s.SDL_GetError().decode())
         atlas=(C.c_uint32*(96*48))()
@@ -102,6 +101,17 @@ class Display:
                           muted=MUTED,error=RED,panel=(19,30,40),active=(30,65,75),
                           inactive=(20,31,42),menu=(19,30,40))
 
+    def texture(self,width,height,pixels):
+        texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,width,height)
+        if not texture:raise RuntimeError(self.s.SDL_GetError().decode())
+        self.textures.append(texture)
+        if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):raise RuntimeError(self.s.SDL_GetError().decode())
+        self.s.SDL_SetTextureBlendMode(texture,1)
+        return texture
+    def blit(self,texture,x,y,width,height,angle=0):
+        self.flush();target=Rect(x,y,width,height)
+        if self.s.SDL_RenderCopyEx(self.renderer,texture,None,C.byref(target),angle,None,0):
+            raise RuntimeError(self.s.SDL_GetError().decode())
     def color(self, color):self.s.SDL_SetRenderDrawColor(self.renderer,*color,255)
     def flush(self):
         if self.pending:
@@ -157,5 +167,5 @@ class Display:
     def present(self):self.flush();self.s.SDL_RenderPresent(self.renderer)
     def close(self):
         self.s.SDL_DestroyTexture(self.font_texture)
-        if self.waterfall_texture:self.s.SDL_DestroyTexture(self.waterfall_texture)
+        for texture in self.textures:self.s.SDL_DestroyTexture(texture)
         self.s.SDL_DestroyRenderer(self.renderer);self.s.SDL_DestroyWindow(self.window);self.s.SDL_Quit()

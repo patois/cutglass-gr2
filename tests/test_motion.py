@@ -21,6 +21,19 @@ class Tests(unittest.TestCase):
     def test_wrap_does_not_reverse(self):
         m=Motion(3.1,10)
         self.assertAlmostEqual(m.move(-3.1,10.02),math.tau-6.2)
+    def test_source_interval_is_independent_of_call_arrival(self):
+        m=Motion(0,10);m.move(.1,10.016)
+        self.assertAlmostEqual(m.interval,.016)
+        m.move(.2,10.032);self.assertAlmostEqual(m.interval,.016)
+    def test_spindle_crossing_cannot_fling_or_jump(self):
+        m=self.gesture(2);m.suspend(2,10.07)
+        self.assertEqual(m.release(10.075),0)
+        self.assertEqual(m.move(-2,10.08),0)
+        self.assertEqual(m.release(10.08),0)
+        self.assertAlmostEqual(m.move(-1.9,10.096),.1)
+    def test_reordered_source_frame_cannot_create_release_spin(self):
+        m=self.gesture(2);m.move(.8,10.05)
+        self.assertEqual(m.release(10.065),0)
     def test_pixel_jitter_has_bounded_release(self):
         m=Motion(0,10)
         for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)

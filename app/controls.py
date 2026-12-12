@@ -89,9 +89,9 @@ class Controls:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
                         delta=old[1].move(angle,timestamp)
-                        self.audio.set(11,delta/(2*math.pi)*48000*1.8)
+                        self.audio.drag(delta/(2*math.pi)*48000*1.8,old[1].interval)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
-                    if phase=='up':self.audio.set(13,old[1].release(timestamp))
+                    if phase=='up':self.audio.set(13,old[1].release(timestamp) if math.hypot(x-320,y-325)>35 else 0)
                     else:self.audio.set(10,0)
                 elif owner==ident:
                     successor=next(k for k,v in self.contacts.items() if v[0]=='disk')
@@ -108,16 +108,21 @@ class Controls:
             if y<470 and (x-320)**2+(y-325)**2<365**2:
                 angle=math.atan2(y-325,x-320)
                 if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
-                self.contacts[ident]=('disk',Motion(angle,timestamp));self.pickup=True;return
+                motion=Motion(angle,timestamp)
+                if math.hypot(x-320,y-325)<=35:motion.suspend(angle,timestamp)
+                self.contacts[ident]=('disk',motion);self.pickup=True;return
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
             if c[0]=='disk':
-                angle=math.atan2(y-325,x-320);delta=c[1].move(angle,timestamp)
+                angle=math.atan2(y-325,x-320)
+                if math.hypot(x-320,y-325)<=35:
+                    c[1].suspend(angle,timestamp);return
+                delta=c[1].move(angle,timestamp)
                 # Oldest surviving platter contact drives; other contacts keep
                 # independent anchors and keep the record held on handoff.
                 owner=next(k for k,v in self.contacts.items() if v[0]=='disk')
-                if owner==ident and math.hypot(x-320,y-325)>35:self.audio.set(11,delta/(2*math.pi)*48000*1.8)
+                if owner==ident and math.hypot(x-320,y-325)>35:self.audio.drag(delta/(2*math.pi)*48000*1.8,c[1].interval)
                 self.contacts[ident]=('disk',c[1])
             elif c[0]=='param':
                 key=c[1]

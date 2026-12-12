@@ -16,6 +16,8 @@ The native engine currently captures 16-bit stereo PCM into 32-bit floating-poin
 
 The direct-drive model has 33⅓/45 RPM, ±8% pitch, quartz reset, adjustable startup and braking, and a driven platter separate from record motion. Release momentum is estimated from recent angular velocity and acceleration; stale movement cannot trigger a fling. Multiple platter contacts keep the record held until the last contact leaves, with the oldest remaining contact driving motion. At least five contacts are tracked independently. Cancellation releases the corresponding contact; input loss clears every held action.
 
+Audio is read with a speed-dependent windowed-sinc filter, including reverse playback. Filter coefficients and artwork are prepared once; the label rotates from the same integrated record position that drives audio. Touch interpolation follows source-frame intervals (bounded to 2–20 ms), preserving angular displacement, and the spindle has a small dead zone to avoid angle singularities. The filter bank covers speeds up to 64 times nominal; larger jumps fade to silence while the read head still follows the gesture, rather than producing unfiltered audio. Release momentum remains bounded to 12 times nominal. These are explicit implementation limits pending physical feel checks.
+
 The model is work in progress. No physical acceptance is claimed for this application. Scratch realism, latency, motor response, audio routing, touch alignment, five-contact operation, physical mappings, volume and reopening require physical GR-2 validation before release. It is not affiliated with Technics or Tasty Chips.
 
 ## Performance controls

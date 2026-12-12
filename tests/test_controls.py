@@ -8,6 +8,7 @@ from controls import Controls
 class Audio:
     def __init__(self):self.calls=[]
     def set(self,k,v):self.calls.append((k,v))
+    def drag(self,frames,seconds):self.calls.append((11,frames));self.interval=seconds
     def status(self):return SimpleNamespace(playing=False,recording=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
@@ -37,6 +38,17 @@ class Tests(unittest.TestCase):
         for v in range(32769,33000):adc(v)
         self.assertGreater(self.c.values['pitch'],.0003)
         self.c.set('pitch',-.08);self.assertTrue(self.c.pickup)
+    def test_touch_ramp_uses_source_time(self):
+        self.c.touch(['down',1,500,325],10)
+        self.c.touch(['move',1,500,335],10.016)
+        self.assertAlmostEqual(self.a.interval,.016)
+    def test_crossing_spindle_does_not_jump(self):
+        self.c.touch(['down',1,500,325],10)
+        self.c.touch(['move',1,320,325],10.016)
+        self.c.touch(['move',1,140,325],10.032)
+        self.assertEqual(self.a.calls[-1],(11,0))
+        self.c.touch(['up',1,320,325],10.048)
+        self.assertEqual(self.a.calls[-1],(13,0))
     def test_input_loss_cancels(self):
         self.c.touch(['down',1,350,240]);self.c.reset_input();self.assertEqual(self.a.calls[-1],(10,0));self.assertFalse(self.c.contacts)
 if __name__=='__main__':unittest.main()

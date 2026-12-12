@@ -34,8 +34,10 @@ def build(source):
     subprocess.run(command,check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/engine.c'),'-o',str(ROOT/'build/engine-test'),'-lm','-ldl','-pthread'],check=True)
-    subprocess.run([str(ROOT/'build/engine-test')],check=True)
+    for name in ('engine','resampler'):
+        executable=ROOT/'build'/(name+'-test')
+        subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
+        subprocess.run([str(executable)],check=True)
     shutil.copy2(source/'LICENSE',out/'LICENSE')
     shutil.copy2(source/'NOTICES.md',out/'NOTICES.md')
     shutil.copytree(source/'LICENSES',out/'LICENSES')

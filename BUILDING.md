@@ -10,7 +10,7 @@ bash build.sh
 python3 install.py verify dist/cutglass-gr2.tar.gz
 ```
 
-The build checks source hashes, compiles the original C audio engine, runs Python control/motion tests and the native motor/read-head checks, and creates a checksummed local bundle. Runtime uses the instrument's Python 3, ALSA and SDL2. No downloaded application binary is repackaged. Build outputs, caches and user data remain untracked.
+The build checks source hashes, compiles the original C audio engine, runs Python control/motion tests and the native motor/read-head and resampler checks, and creates a checksummed local bundle. Runtime uses the instrument's Python 3, ALSA and SDL2. No downloaded application binary is repackaged. Build outputs, caches and user data remain untracked.
 
 Optional Docker workflow runs the same native scripts:
 

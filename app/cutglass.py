@@ -11,6 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 from audio import Audio
 from controls import Controls,Feed,TOP,ACTIONS
 from display import Display
+from artwork import DeckArtwork
 
 COPPER=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
 
@@ -20,12 +21,8 @@ def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
 
 def draw(d,c,s,angle):
     v=c.values;d.clear()
-    # Machined rim and concentric grooves, cropped like a close-up deck photo.
-    for r in range(365,342,-2):circle(d,320,325,r,(52+(r%6)*5,57+(r%6)*5,59+(r%6)*5))
-    for r in range(338,106,-4):circle(d,320,325,r,(28+r%11,31+r%11,33+r%11))
-    for y in range(-104,105):
-        half=math.sqrt(max(0,104**2-y*y));d.line([(320-half,325+y),(320+half,325+y)],COPPER)
-    for r in (103,100,37,34):circle(d,320,325,r,(80,56,40))
+    if not hasattr(d,'artwork'):d.artwork=DeckArtwork(d)
+    d.artwork.draw(d,angle)
     for i in range(90):
         a=i*math.tau/90+angle
         d.line([(320+349*math.cos(a),325+349*math.sin(a)),(320+358*math.cos(a),325+358*math.sin(a))],WHITE if i%3==0 else DIM)
@@ -33,7 +30,6 @@ def draw(d,c,s,angle):
     d.line([(320+115*math.cos(a),325+115*math.sin(a)),(320+330*math.cos(a),325+330*math.sin(a))],(75,81,79))
     d.line([(320+115*math.cos(a+.008),325+115*math.sin(a+.008)),(320+330*math.cos(a+.008),325+330*math.sin(a+.008))],(10,12,14))
     circle(d,320,325,7,WHITE)
-    d.text(260,281,'CUTGLASS',INK,2);d.text(275,352,'SIDE A',INK,2)
     # Tone arm, stylus and illuminated fixed strobe marker.
     d.line([(704,98),(692,221),(601,350),(579,355)],(164,172,168))
     d.line([(710,98),(698,225),(608,357),(582,362)],(73,83,84))
@@ -61,10 +57,10 @@ def draw(d,c,s,angle):
     d.line([(16,539),(1008,539)],(47,64,65))
     count=int(v['scope_time']);history=c.audio.history
     for ch,color in [(0,TEAL),(1,COPPER)]:
-        points=[(16+i,539-history[(4096-count+int(i/992*(count-1)))*2+ch]/32768*30*v['scope_gain']) for i in range(993)]
+        points=[(16+i,max(503,min(570,539-history[(4096-count+int(i/992*(count-1)))*2+ch]/32768*30*v['scope_gain']))) for i in range(993)]
         d.line(points,color)
     d.text(16,486,'LIVE INPUT / '+c.source.upper()+' / RAM '+str(int(s.seconds)//60)+':'+str(int(s.seconds)%60).zfill(2)+' OF '+str(int(s.capacity_seconds)//60)+' MIN',DIM,1)
-    message=s.error.decode(errors='replace') or ('HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
+    message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
     d.text(16,582,message[:80],COPPER if s.error else DIM,1)
     d.text(747,459,'OP / '+c.focus.upper(),DIM,1)
     if c.help:

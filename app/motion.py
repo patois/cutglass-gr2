@@ -10,18 +10,29 @@ class Motion:
     def __init__(self,angle,stamp=None):
         self.angle=angle;self.travel=0;self.samples=deque(maxlen=32)
         self.samples.append((self.stamp(stamp),0))
-        self.velocity=0;self.acceleration=0
+        self.velocity=0;self.acceleration=0;self.interval=.008;self.suspended=False
     @staticmethod
     def stamp(value):
         return float(value) if type(value) in (float,int) and math.isfinite(value) else time.monotonic()
     def move(self,angle,stamp=None):
-        t=self.stamp(stamp);delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle))
+        t=self.stamp(stamp)
+        if self.suspended:
+            self.angle=angle;self.samples.clear();self.samples.append((t,self.travel));self.suspended=False
+            self.velocity=self.acceleration=0
+            return 0
+        elapsed=t-self.samples[-1][0]
+        if elapsed>0:self.interval=max(.002,min(.02,elapsed))
+        delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle))
         self.angle=angle;self.travel+=delta
         if t>self.samples[-1][0]:self.samples.append((t,self.travel))
-        else:self.samples[-1]=(self.samples[-1][0],self.travel)
+        else:
+            self.samples.clear();self.samples.append((t,self.travel));self.velocity=self.acceleration=0
         while len(self.samples)>2 and t-self.samples[0][0]>.065:self.samples.popleft()
         self.estimate()
         return delta
+    def suspend(self,angle,stamp=None):
+        self.angle=angle;self.samples.clear();self.samples.append((self.stamp(stamp),self.travel))
+        self.velocity=self.acceleration=0;self.suspended=True
     def estimate(self):
         if len(self.samples)<2:return
         end=self.samples[-1][0];span=end-self.samples[0][0]
@@ -45,6 +56,6 @@ class Motion:
         self.acceleration=max(-150,min(150,2*matrix[2][-1]/span**2/NOMINAL_OMEGA)) if degree==3 else 0
     def release(self,stamp=None):
         now=self.stamp(stamp)
-        if len(self.samples)<3 or now-self.samples[-1][0]>.05:return 0
+        if self.suspended or len(self.samples)<3 or now-self.samples[-1][0]>.05:return 0
         # Small extrapolation bridges sensor-to-release delay, never an old push.
         return max(-12,min(12,self.velocity+self.acceleration*max(0,min(.01,now-self.samples[-1][0]))))

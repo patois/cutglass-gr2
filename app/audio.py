@@ -11,7 +11,7 @@ class Audio:
     def __init__(self,source='analog'):
         self.source=source;self.policy=history_policy()
         self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
-        for name,args,result in [('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
+        for name,args,result in [('deck_drag',[C.c_void_p,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         self.handle=self.lib.deck_open(self.device(source),self.policy['frames'])
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
@@ -19,6 +19,7 @@ class Audio:
     @staticmethod
     def device(source):
         return os.environ.get('GR2_USB_CAPTURE_DEVICE' if source=='usb' else 'GR2_ANALOG_CAPTURE_DEVICE','plughw:UAC2Gadget' if source=='usb' else 'hw:audioinjectorpi').encode()
+    def drag(self,frames,seconds):self.lib.deck_drag(self.handle,frames,seconds)
     def set(self,key,value):self.lib.deck_set(self.handle,key,value)
     def status(self,history=False):
         state=Status();self.lib.deck_status(self.handle,C.byref(state),self.history if history else None)

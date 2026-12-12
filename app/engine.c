@@ -9,6 +9,7 @@
 #include <math.h>
 #include <unistd.h>
 #include <errno.h>
+#include "resampler.h"
 #define RATE 48000
 #define BLOCK 128
 #define HIST 4096
@@ -25,7 +26,7 @@ typedef struct {
 typedef struct {
  pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;
  Alsa a; char input[128],error[256];
- float *ring; int16_t history[HIST*2]; uint64_t written,played,xruns;
+ float *ring,last_filtered[2]; int16_t history[HIST*2]; uint64_t written,played,xruns;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
@@ -67,15 +68,17 @@ void deck_render(Engine *e,int16_t *out,int frames){
   if(!valid && e->head_ready)e->boundary=next<lo?1:2;
   if(e->head_ready && e->position<=lo && e->velocity<=0)e->boundary=1;
   if(e->head_ready && e->position>=hi && e->velocity>=0)e->boundary=2;
-  double amplitude=valid && fabs(e->velocity)>.00001?e->level*e->cut:0;
+  int filter_range=fabs(e->velocity)<=FILTER_MAX_SPEED;
+  double amplitude=valid && filter_range && fabs(e->velocity)>.00001?e->level*e->cut:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
-  uint64_t a=(uint64_t)fmax(0,e->position),b=a+1;double fraction=e->position-a;
+  float filtered[2]={0,0};
+  if(e->head_ready && e->written>2 && e->gain>0){
+   if(filter_range){filter_stereo(e->ring,e->capacity,oldest(e),e->written-1,e->position,e->velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
+   else{filtered[0]=e->last_filtered[0];filtered[1]=e->last_filtered[1];}
+  }
   for(int ch=0;ch<2;ch++){
    double s=0;
-   if(e->head_ready && e->written>2){
-    double x=e->ring[(a%(uint64_t)e->capacity)*2+ch];
-    double y=e->ring[(b%(uint64_t)e->capacity)*2+ch];s=(x+(y-x)*fraction)*e->gain;
-   }
+   if(e->head_ready && e->written>2)s=filtered[ch]*e->gain;
    if(e->monitor){int h=(e->hpos+HIST-512+i)%HIST;s+=e->history[h*2+ch]/32768.0*e->monitor;}
    out[i*2+ch]=(int16_t)lrint(clamp(s*32768,-32768,32767));
   }
@@ -124,7 +127,7 @@ static void *output(void *v){
  done:e->a.close(p);return NULL;
 }
 void *deck_open(const char *input,int capacity){
- if(capacity<LIVE_DELAY*2 || capacity>MAX_FRAMES)return NULL;
+ if(capacity<LIVE_DELAY*2 || capacity>MAX_FRAMES || !filters_prepare())return NULL;
  Engine *e=calloc(1,sizeof(*e));if(!e)return NULL;
  e->capacity=capacity;e->ring=calloc((size_t)capacity*2,sizeof(float));if(!e->ring){free(e);return NULL;}
  pthread_mutex_init(&e->lock,NULL);e->playing=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;
@@ -162,6 +165,12 @@ void deck_set(Engine *e,int key,double value){
  case 14:e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
  case 15:if(e->cue_set && e->cue>=(double)oldest(e)){e->position=e->target=fmax((double)oldest(e),e->cue);e->remaining=0;e->gain=0;}break;
  }
+ pthread_mutex_unlock(&e->lock);
+}
+void deck_drag(Engine *e,double displacement,double seconds){
+ if(!isfinite(displacement) || !isfinite(seconds))return;
+ pthread_mutex_lock(&e->lock);
+ if(e->held && !e->pending_release){e->target+=displacement;e->remaining=clamp(round(seconds*RATE),96,960);}
  pthread_mutex_unlock(&e->lock);
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
