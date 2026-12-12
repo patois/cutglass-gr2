@@ -25,6 +25,19 @@ class Tests(unittest.TestCase):
             self.c.touch(['move',1,700,400],10.012,precise)
             self.assertFalse(self.c.precise_touch);self.assertEqual(self.a.calls[-1][0],11)
             self.c.reset_input()
+    def test_saved_audio_buffer_choice_is_discrete_and_deferred(self):
+        self.c.change_view(2);self.a.calls.clear()
+        self.c.touch(['down',1,600,430],10);self.c.touch(['up',1,600,430],10.01)
+        self.assertEqual(self.c.output_latency_us,12000);self.assertEqual(self.c.applied_latency_us,6000)
+        self.assertFalse(self.a.calls)
+        self.c.turn('OP',-1,10.02);self.assertEqual(self.c.output_latency_us,20000)
+        self.c.turn('OP',1,10.03);self.assertEqual(self.c.output_latency_us,12000)
+        self.c.restore(dict(output_latency_us=32000));self.c.focus='latency'
+        self.c.turn('OP',-1,10.04);self.assertEqual(self.c.output_latency_us,32000)
+        self.c.turn('OP',1,10.05);self.assertEqual(self.c.output_latency_us,20000)
+        self.c.restore(dict(output_latency_us=8000));self.assertEqual(self.c.output_latency_us,8000)
+        for value in (0,40001,float('nan'),'6000',True):
+            self.c.restore(dict(output_latency_us=value));self.assertEqual(self.c.output_latency_us,8000)
     def test_independent_contacts(self):
         for i in range(5):self.c.touch(['down',i,350+i*10,240])
         self.assertEqual(len(self.c.contacts),5)

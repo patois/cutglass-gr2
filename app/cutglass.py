@@ -72,15 +72,14 @@ def draw(d,c,s,angle):
         d.text(16,427,str(c.geometry.size)+' IN / '+('REAL-DISTANCE TOUCH' if c.geometry.overview_scale else 'DISPLAY-ANGLE TOUCH'),DIM,1)
     if c.view==2:
         d.rect(0,112,1024,337,(20,26,29))
-        names=dict(theme='COLOR SCHEME',travel='TOUCH TRAVEL',beats='AUTOMATIC BEAT COUNTERS',source='RECORDING INPUT',mix='LIVE / VINYL MIX',scope_time='SCOPE WINDOW',scope_gain='SCOPE AMPLITUDE',input_gain='INPUT GAIN',monitor='LIVE MONITOR',mass='RECORD MASS',slip='SLIPMAT FRICTION')
+        names=dict(latency='AUDIO BUFFER',theme='COLOR SCHEME',travel='TOUCH TRAVEL',beats='AUTOMATIC BEAT COUNTERS',source='RECORDING INPUT',mix='LIVE / VINYL MIX',scope_time='SCOPE WINDOW',scope_gain='SCOPE AMPLITUDE',input_gain='INPUT GAIN',monitor='LIVE MONITOR',mass='RECORD MASS',slip='SLIPMAT FRICTION')
         for key,(x,y,w,h) in SETTINGS_ROWS:
-            value=('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if key=='travel' else c.theme if key=='theme' else ('ON' if c.beats else 'OFF') if key=='beats' else c.source.upper() if key=='source' else f'{v[key]*100:.0f}% VINYL' if key=='mix' else f'{v[key]/48:.1f} MS' if key=='scope_time' else f'{v[key]:.2f} X' if key=='scope_gain' else f'{v[key]*1000:.0f} G' if key=='mass' else f'{v[key]:.3f}'
+            value=(f'{c.output_latency_us/1000:g} MS'+(' / REOPEN TO APPLY' if c.output_latency_us!=c.applied_latency_us else '')) if key=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if key=='travel' else c.theme if key=='theme' else ('ON' if c.beats else 'OFF') if key=='beats' else c.source.upper() if key=='source' else f'{v[key]*100:.0f}% VINYL' if key=='mix' else f'{v[key]/48:.1f} MS' if key=='scope_time' else f'{v[key]:.2f} X' if key=='scope_gain' else f'{v[key]*1000:.0f} G' if key=='mass' else f'{v[key]:.3f}'
             d.rect(x,y,w,h,(37,49,50) if c.focus==key else (26,34,37))
             if h<40:
                 d.text(x+14,y+8,names[key]+' / '+value,WHITE,1);continue
             d.text(x+14,y+10,names[key],TEAL if c.focus==key else DIM,1)
             d.text(x+14,y+30,value,WHITE,2)
-        d.text(530,428,'TOUCH / DRAG / OP EDITS FOCUSED VALUE',DIM,1)
     d.rect(0,449,1024,31,INK)
     mode='HAND ON VINYL' if s.held else 'MOTOR ON' if s.playing else 'MOTOR OFF'
     d.text(16,458,mode,TEAL,2);d.text(270,458,f'-{s.lag_seconds:.2f} S',WHITE,2);d.text(466,458,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
@@ -146,7 +145,7 @@ def draw(d,c,s,angle):
     side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else 'PICKUP' if c.pickup else 'A LIVE / B VINYL'
     d.text(752,565,side,(245,70,53) if s.clipping else DIM,1)
     for i,line in enumerate(textwrap.wrap(message,width=42)[:2]):d.text(752,577+i*11,line,VINYL if s.error else DIM,1)
-    focus_value=('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if c.focus=='travel' else c.theme if c.focus=='theme' else (str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else f'{v["mix"]*100:.0f}% VINYL' if c.focus=='mix' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f} X' if c.focus=='scope_gain' else ''
+    focus_value=f'{c.output_latency_us/1000:g} MS' if c.focus=='latency' else ('REAL MM' if c.geometry.overview_scale else 'DISPLAY') if c.focus=='travel' else c.theme if c.focus=='theme' else (str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ('ON' if c.beats else 'OFF') if c.focus=='beats' else c.source.upper() if c.focus=='source' else f'{v["mix"]*100:.0f}% VINYL' if c.focus=='mix' else f'{v["scope_time"]/48:.1f} MS' if c.focus=='scope_time' else f'{v["scope_gain"]:.2f} X' if c.focus=='scope_gain' else ''
     d.text(750,459,('OP / '+c.focus.upper()+' '+focus_value)[:42],DIM,1)
     if c.calibrating:
         g=c.geometry
@@ -178,7 +177,7 @@ def main():
     try:g=Geometry(**preferences.get('geometry',{}))
     except (ValueError,TypeError):g=Geometry()
     source=preferences.get('source','analog')
-    a=Audio(source if source in ('analog','usb') else 'analog');d=Display();d.audio=a;c=None
+    a=Audio(source if source in ('analog','usb') else 'analog',preferences.get('output_latency_us'));d=Display();d.audio=a;c=None
     def action(name):
         try:
             if name=='input':
@@ -188,7 +187,7 @@ def main():
         except (OSError,ValueError) as err:c.notice=str(err).upper()[:80]
     def save_preferences():
         c.preferences_dirty=False
-        value=dict(theme=c.theme,mix_schema=1,source=c.source,beats=c.beats,fader_mode=c.fader_mode,values=dict(c.values),geometry=dict(c.geometry.__dict__),view=c.view)
+        value=dict(output_latency_us=c.output_latency_us,theme=c.theme,mix_schema=1,source=c.source,beats=c.beats,fader_mode=c.fader_mode,values=dict(c.values),geometry=dict(c.geometry.__dict__),view=c.view)
         try:
             temporary=root/'geometry.tmp';temporary.write_text(json.dumps(value));temporary.replace(root/'geometry.json')
         except OSError as err:c.preferences_dirty=True;c.notice=str(err).upper()[:80]
@@ -235,7 +234,8 @@ def main():
                 if frames:
                     intervals=sorted(item[0] for item in frames)
                     rendering.update(fps=len(frames)/sum(intervals),p95_frame_ms=intervals[int((len(intervals)-1)*.95)]*1000,max_frame_ms=max(intervals)*1000,mean_draw_ms=sum(item[1] for item in frames)/len(frames)*1000,mean_present_ms=sum(item[2] for item in frames)/len(frames)*1000)
-                state=dict(touch_precision=c.precise_touch,theme=c.theme,reduction_db=s.reduction_db,limited=s.limited,limiting=bool(s.limiting),clipped=s.clipped,clipping=bool(s.clipping),live_lag_seconds=s.live_lag_seconds,live_rate=s.live_rate,mix_actual=s.mix,rendering=rendering,beats_enabled=c.beats,beat_values=c.beat_values,fader_mode=c.fader_mode,position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),diagnostic_path=last_diagnostic[0],source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation,overview_scale=c.geometry.overview_scale),contacts=len(c.contacts),values=c.values)
+                io=dict(output=dict(buffer_frames=s.output_buffer_frames,period_frames=s.output_period_frames,delay_frames=s.output_delay_frames,avail_frames=s.output_avail_frames,delay_valid=bool(s.output_delay_valid),geometry_valid=s.output_buffer_frames>0 and s.output_period_frames>0,requested_buffer_us=s.output_latency_us),capture=dict(buffer_frames=s.capture_buffer_frames,period_frames=s.capture_period_frames,delay_frames=s.capture_delay_frames,avail_frames=s.capture_avail_frames,delay_valid=bool(s.capture_delay_valid),geometry_valid=s.capture_buffer_frames>0 and s.capture_period_frames>0))
+                state=dict(output_latency_us=c.output_latency_us,audio_io=io,touch_precision=c.precise_touch,theme=c.theme,reduction_db=s.reduction_db,limited=s.limited,limiting=bool(s.limiting),clipped=s.clipped,clipping=bool(s.clipping),live_lag_seconds=s.live_lag_seconds,live_rate=s.live_rate,mix_actual=s.mix,rendering=rendering,beats_enabled=c.beats,beat_values=c.beat_values,fader_mode=c.fader_mode,position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),diagnostic_path=last_diagnostic[0],source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation,overview_scale=c.geometry.overview_scale),contacts=len(c.contacts),values=c.values)
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
             if previous_present is not None:frames.append((present_done-previous_present,draw_finished-frame_start,present_done-present_start))

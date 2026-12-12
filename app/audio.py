@@ -5,7 +5,7 @@ from pathlib import Path
 from memory import history_policy
 
 class Status(C.Structure):
-    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting')]+[('error',C.c_char*256)]
+    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting','output_buffer_frames','output_period_frames','capture_buffer_frames','capture_period_frames','output_delay_frames','capture_delay_frames','output_avail_frames','capture_avail_frames','output_delay_valid','capture_delay_valid','output_latency_us')]+[('error',C.c_char*256)]
 
 class WaveInfo(C.Structure):
     _fields_=[(key,C.c_double) for key in ('oldest','written','live_head','vinyl_head')]
@@ -14,7 +14,8 @@ class DiagnosticFrame(C.Structure):
     _fields_=[('position',C.c_double)]+[(k,C.c_float) for k in ('velocity','gain','raw_left','raw_right')]+[('left',C.c_int16),('right',C.c_int16),('reserved',C.c_uint32)]
 
 class Audio:
-    def __init__(self,source='analog'):
+    def __init__(self,source='analog',output_latency_us=None):
+        if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
         self.source=source;self.policy=history_policy()
         self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
         for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
@@ -24,6 +25,7 @@ class Audio:
         self.handle=self.lib.deck_open(self.device(source),self.policy['frames'])
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
         self.history=(C.c_int16*131072)();self.playback_history=(C.c_int16*131072)()
+        self.output_latency_us=self.status().output_latency_us
     @staticmethod
     def device(source):
         return os.environ.get('GR2_USB_CAPTURE_DEVICE' if source=='usb' else 'GR2_ANALOG_CAPTURE_DEVICE','plughw:UAC2Gadget' if source=='usb' else 'hw:audioinjectorpi').encode()

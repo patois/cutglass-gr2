@@ -9,6 +9,7 @@
 #include <math.h>
 #include <unistd.h>
 #include <errno.h>
+#include <limits.h>
 #include "resampler.h"
 #include "mechanics.h"
 #include "beat_features.h"
@@ -33,12 +34,14 @@ typedef struct {
  int (*params)(void*,int,int,unsigned,unsigned,int,unsigned);
  long (*read)(void*,void*,unsigned long); long (*write)(void*,const void*,unsigned long);
  int (*recover)(void*,int,int); int (*start)(void*); int (*close)(void*);
+ int (*get_params)(void*,unsigned long*,unsigned long*);int (*avail_delay)(void*,long*,long*);
  const char *(*error)(int);
 } Alsa;
 typedef struct {
  pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;
  PeakGuard guard;DiagnosticFrame delayed[PEAK_SLOTS];float delayed_vinyl[PEAK_SLOTS][2];
  DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
+ unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
  Alsa a; Mechanics mechanics;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
  float wave_snapshot[2][(HIST+2)*2];
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
@@ -54,6 +57,7 @@ typedef struct {
  double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation,live_lag_seconds,live_rate,mix,reduction_db;
  uint64_t captured,played,xruns,clipped,limited;
  int recording,playing,held,boundary,cue_valid,clipping,limiting;
+ int output_buffer_frames,output_period_frames,capture_buffer_frames,capture_period_frames,output_delay_frames,capture_delay_frames,output_avail_frames,capture_avail_frames,output_delay_valid,capture_delay_valid,output_latency_us;
  char error[256];
 } Status;
 static uint64_t oldest(const Engine *e){return e->written>(uint64_t)e->capacity?e->written-e->capacity:0;}
@@ -207,20 +211,44 @@ void deck_append(Engine *e,const int16_t *data,int frames){
  }
 }
 static void fail(Engine *e,int n){pthread_mutex_lock(&e->lock);snprintf(e->error,sizeof(e->error),"%s",e->a.error(n));pthread_mutex_unlock(&e->lock);}
+/* ALSA stream state is sampled only by its owning audio thread. These
+ * figures describe the PCM handles, not complete finger-to-sound latency. */
+static unsigned output_latency_request(const char *text){
+ if(!text || !*text)return 6000;
+ char *end=NULL;errno=0;unsigned long value=strtoul(text,&end,10);
+ if(errno || end==text || *end || value<6000 || value>40000)return 6000;
+ return (unsigned)value;
+}
+static void pcm_sizes(Engine *e,void *pcm,int capture_stream){
+ unsigned long buffer=0,period=0;
+ if(!e->a.get_params || e->a.get_params(pcm,&buffer,&period)<0 || buffer>INT_MAX || period>INT_MAX)return;
+ pthread_mutex_lock(&e->lock);e->io_buffer[capture_stream]=buffer;e->io_period[capture_stream]=period;pthread_mutex_unlock(&e->lock);
+}
+static void pcm_timing(Engine *e,void *pcm,int capture_stream){
+ long avail=0,delay=0;int valid=e->a.avail_delay && e->a.avail_delay(pcm,&avail,&delay)==0;
+ valid=valid && avail>=INT_MIN && avail<=INT_MAX && delay>=INT_MIN && delay<=INT_MAX;
+ pthread_mutex_lock(&e->lock);
+ e->io_valid[capture_stream]=valid;e->io_avail[capture_stream]=valid?avail:0;e->io_delay[capture_stream]=valid?delay:0;
+ pthread_mutex_unlock(&e->lock);
+}
+static void pcm_clear(Engine *e,int capture_stream){
+ pthread_mutex_lock(&e->lock);e->io_buffer[capture_stream]=e->io_period[capture_stream]=0;
+ e->io_valid[capture_stream]=0;e->io_avail[capture_stream]=e->io_delay[capture_stream]=0;pthread_mutex_unlock(&e->lock);
+}
 static void *capture(void *v){
  Engine *e=v;void *p=NULL;int n=e->a.open(&p,e->input,1,1);
  if(n<0){fail(e,n);return NULL;}
  n=e->a.params(p,2,3,2,RATE,1,40000);if(n<0){fail(e,n);goto done;}
- n=e->a.start(p);if(n<0){fail(e,n);goto done;}
+ pcm_sizes(e,p,1);n=e->a.start(p);if(n<0){fail(e,n);goto done;}
  pthread_mutex_lock(&e->lock);e->recording=1;pthread_mutex_unlock(&e->lock);
- int16_t buf[BLOCK*2];
+ int16_t buf[BLOCK*2];unsigned timing_frames=0;
  while(!__atomic_load_n(&e->stop,__ATOMIC_RELAXED) && !__atomic_load_n(&e->capture_stop,__ATOMIC_RELAXED)){
   long got=e->a.read(p,buf,BLOCK);
-  if(got>0){pthread_mutex_lock(&e->lock);deck_append(e,buf,(int)got);pthread_mutex_unlock(&e->lock);}
+  if(got>0){pthread_mutex_lock(&e->lock);deck_append(e,buf,(int)got);pthread_mutex_unlock(&e->lock);timing_frames+=(unsigned)got;if(timing_frames>=2048){pcm_timing(e,p,1);timing_frames=0;}}
   else if(got<0 && got!=-EAGAIN){pthread_mutex_lock(&e->lock);e->xruns++;pthread_mutex_unlock(&e->lock);n=e->a.recover(p,got,1);if(n<0){fail(e,n);break;}e->a.start(p);}
   else usleep(1000);
  }
- done:pthread_mutex_lock(&e->lock);e->recording=0;pthread_mutex_unlock(&e->lock);e->a.close(p);return NULL;
+ done:pcm_clear(e,1);pthread_mutex_lock(&e->lock);e->recording=0;pthread_mutex_unlock(&e->lock);e->a.close(p);return NULL;
 }
 static void output_diagnostics(Engine *e,int offset,int count){
  for(int i=0;i<count;i++){
@@ -234,20 +262,22 @@ static void output_diagnostics(Engine *e,int offset,int count){
 static void *output(void *v){
  Engine *e=v;void *p=NULL;int n=e->a.open(&p,"default",0,1);
  if(n<0){fail(e,n);return NULL;}
- n=e->a.params(p,2,3,2,RATE,1,12000);if(n<0){fail(e,n);goto done;}
- int16_t buf[BLOCK*2];int pending=0,offset=0;
+ n=e->a.params(p,2,3,2,RATE,1,e->output_latency_us);if(n<0){fail(e,n);goto done;}
+ pcm_sizes(e,p,0);
+ int16_t buf[BLOCK*2];int pending=0,offset=0;unsigned timing_frames=0;
  while(!__atomic_load_n(&e->stop,__ATOMIC_RELAXED)){
   if(!pending){pthread_mutex_lock(&e->lock);deck_render(e,buf,BLOCK);pthread_mutex_unlock(&e->lock);pending=BLOCK;offset=0;}
   long got=e->a.write(p,buf+offset*2,pending);
-  if(got>0){pthread_mutex_lock(&e->lock);output_diagnostics(e,offset,(int)got);e->played+=got;pthread_mutex_unlock(&e->lock);offset+=got;pending-=got;}
+  if(got>0){pthread_mutex_lock(&e->lock);output_diagnostics(e,offset,(int)got);e->played+=got;pthread_mutex_unlock(&e->lock);offset+=got;pending-=got;timing_frames+=(unsigned)got;if(timing_frames>=2048){pcm_timing(e,p,0);timing_frames=0;}}
   else if(got<0 && got!=-EAGAIN){pthread_mutex_lock(&e->lock);e->xruns++;pthread_mutex_unlock(&e->lock);n=e->a.recover(p,got,1);if(n<0){fail(e,n);break;}}
   else usleep(500);
  }
- done:e->a.close(p);return NULL;
+ done:pcm_clear(e,0);e->a.close(p);return NULL;
 }
 void *deck_open(const char *input,int capacity){
  if(capacity<LIVE_DELAY*2 || capacity>MAX_FRAMES || !filters_prepare())return NULL;
  Engine *e=calloc(1,sizeof(*e));if(!e)return NULL;
+ e->output_latency_us=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
  e->capacity=capacity;e->ring=calloc((size_t)capacity*2,sizeof(float));if(!e->ring){free(e);return NULL;}
  e->diagnostics=calloc(DIAGNOSTIC_FRAMES,sizeof(DiagnosticFrame));
  if(!e->diagnostics){free(e->ring);free(e);return NULL;}
@@ -255,6 +285,7 @@ void *deck_open(const char *input,int capacity){
  snprintf(e->input,sizeof(e->input),"%s",input);
  e->a.lib=dlopen("libasound.so.2",RTLD_NOW);if(!e->a.lib)goto bad;
  #define LOAD(field,symbol) *(void**)(&e->a.field)=dlsym(e->a.lib,symbol);if(!e->a.field)goto bad
+ *(void**)(&e->a.get_params)=dlsym(e->a.lib,"snd_pcm_get_params");*(void**)(&e->a.avail_delay)=dlsym(e->a.lib,"snd_pcm_avail_delay");
  LOAD(open,"snd_pcm_open");LOAD(params,"snd_pcm_set_params");LOAD(read,"snd_pcm_readi");LOAD(write,"snd_pcm_writei");LOAD(recover,"snd_pcm_recover");LOAD(start,"snd_pcm_start");LOAD(close,"snd_pcm_close");LOAD(error,"snd_strerror");
  e->ct=pthread_create(&e->capture,NULL,capture,e)==0;e->ot=pthread_create(&e->output,NULL,output,e)==0;
  if(!e->ct||!e->ot)snprintf(e->error,256,"Audio thread could not start");
@@ -338,7 +369,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
+ *s=(Status){.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);

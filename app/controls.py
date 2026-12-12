@@ -37,9 +37,12 @@ class Controls:
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
+        self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
     def restore(self,preferences):
+        latency=preferences.get('output_latency_us')
+        if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
         modern=preferences.get('mix_schema')==1
@@ -77,7 +80,8 @@ class Controls:
         if key=='mix' and not fader:self.pickup=True;self.applied=None
         self.action('geometry')
     def setting(self,key):
-        if key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
+        if key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
+        elif key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
         elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
         elif key=='beats':self.beats=not self.beats
         elif key=='source':self.activate('INPUT');return
@@ -123,7 +127,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.change_view(0 if self.view==2 else 2)
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel','latency'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -133,6 +137,10 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
+        if key=='latency':
+            choices=(6000,12000,20000);current=self.output_latency_us
+            self.output_latency_us=next((x for x in choices if x>current),current) if delta>0 else next((x for x in reversed(choices) if x<current),current)
+            self.action('geometry');return
         if key=='travel':
             desired=delta>0
             if self.geometry.overview_scale!=desired:self.geometry_change('overview_scale',desired)
@@ -215,9 +223,9 @@ class Controls:
                          ((326,280,80,48),('height_mm',-.1)),((420,280,80,48),('height_mm',.1)),
                          ((548,280,140,48),('done',None))]
             elif self.view==2:
-                regions += [(rect,('setting',key)) for key,rect in SETTINGS_ROWS if key in ('beats','source','scope_time','theme','travel')]
+                regions += [(rect,('setting',key)) for key,rect in SETTINGS_ROWS if key in ('beats','source','scope_time','theme','travel','latency')]
                 for key,rect in SETTINGS_ROWS:
-                    if key not in ('beats','source','scope_time','theme','travel') and inside(rect,x,y):
+                    if key not in ('beats','source','scope_time','theme','travel','latency') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
