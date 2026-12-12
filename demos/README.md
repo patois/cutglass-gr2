@@ -45,3 +45,37 @@ framing choice and record-angle changes. The standalone gallery and embedded
 carousel produced no script errors; both fitted a 360-pixel browser viewport
 without horizontal page overflow. Combined and material-detail renders were
 visually inspected. These are browser appearance and interaction checks only.
+
+## Further Silver Reference directions
+
+Open `/silver` on the same local server for three additional studies in
+`silver-studies.html`. The original gallery is retained at `/`.
+
+- **Silver Heritage:** satin aluminium, ribbed plinth, polished four-row platter
+  machining, knurled strobe/power assembly and sculpted satin switch caps.
+  Archival paper sleeves use warm ink bands and curved catalogue lettering.
+- **Silver Broadcast:** cooler pearl silver, aligned instrument engraving,
+  squared switch caps, geometric sleeve typography and pale monitor panels.
+  The platter includes a fine printed index ring.
+- **Silver Atelier:** warm silver with polished facets, a recessed graphite
+  control strip and dark green/burgundy letterpress sleeves. Serif typography,
+  fine concentric rules and restrained print create a quieter composition.
+
+Each study retains single and combined views and offers three close-up targets:
+platter/metal, control strip and record label. These are crops of the same
+illustrated surfaces. Material assets are cached in the browser; the pressing
+rotates independently of the stationary lighting. The illustration has no
+continuous animation, and controls and waveforms remain illustrative.
+
+The higher-resolution materials are design references, not an implementation
+or evidence of rendering cost on the instrument. A later integration should
+bake the chosen detail into appropriately sized cached textures, preserve the
+camera/touch transforms and measure performance separately.
+
+Browser inspection on 2026-12-12 verified distinct single, combined and all
+three close-up renderings for each new study, plus independent record-angle
+changes. No script errors or horizontal page overflow were observed at browser
+widths of 320, 360, 736 and 1180 pixels. All combined scenes and representative
+close-up materials were visually inspected; the control close-up was revised to include
+the complete switch pair, pitch scale and power/transport detailing together.
+The original three-study gallery still renders separately.

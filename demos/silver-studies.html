@@ -1,0 +1,263 @@
+<!-- SPDX-License-Identifier: MIT -->
+<style>
+#cg-silver-studies{font:14px/1.5 system-ui,sans-serif;color:#dfe4e1}
+#cg-silver-studies .ss-stage{background:#161b19;border-radius:9px;padding:20px}
+#cg-silver-studies .ss-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#cg-silver-studies h2{font-size:23px;letter-spacing:-.7px;font-weight:500;margin:0}
+#cg-silver-studies .ss-sub{color:#afbbb5;font-size:13px;margin-top:3px}
+#cg-silver-studies .ss-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#cg-silver-studies button,#cg-silver-studies select{font:inherit;color:#dfe7e1;background:#29312d;border:1px solid #536159;border-radius:4px;padding:7px 10px;min-height:36px}
+#cg-silver-studies button[aria-pressed=true]{color:#10251c;background:#c3d6c9;border-color:#c3d6c9}
+#cg-silver-studies canvas{width:100%;height:auto;aspect-ratio:1024/600;display:block;background:#101613;border-radius:3px}
+#cg-silver-studies .ss-bottom{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:#b9c5bd}
+#cg-silver-studies .ss-angle{display:flex;gap:8px;align-items:center}
+#cg-silver-studies input{width:108px;accent-color:#c0d6c5}
+#cg-silver-studies [hidden]{display:none}
+@media(pointer:coarse){#cg-silver-studies button,#cg-silver-studies select{min-height:44px}}
+@media(max-width:540px){#cg-silver-studies .ss-stage{padding:10px}#cg-silver-studies h2{font-size:20px}}
+</style>
+<div id="cg-silver-studies">
+ <div class="viz-carousel" aria-label="Further Silver Reference studies">
+  <section data-variant="Silver Heritage" aria-label="Silver Heritage appearance study"><div class="ss-stage" data-design="heritage"></div></section>
+  <section data-variant="Silver Broadcast" aria-label="Silver Broadcast appearance study" hidden><div class="ss-stage" data-design="broadcast"></div></section>
+  <section data-variant="Silver Atelier" aria-label="Silver Atelier appearance study" hidden><div class="ss-stage" data-design="atelier"></div></section>
+ </div>
+</div>
+<script>
+(()=>{
+ 'use strict';
+ const root=document.getElementById('cg-silver-studies');
+ const TAU=Math.PI*2;
+ const variants={
+  heritage:{name:'Silver Heritage',sub:'Satin aluminium · sculpted switches · archival paper sleeves',silver:['#f0f0e9','#bfc4bd','#d7d9d1'],ink:'#28352e',dim:'#56635b',accent:'#f05a31',paper:['#e2cb94','#aebfb4'],print:['#4b432c','#253f3c'],body:'#151d18',grain:1},
+  broadcast:{name:'Silver Broadcast',sub:'Pearl silver · instrument engraving · geometric record sleeves',silver:['#e8eeed','#c1ccca','#dbe2dd'],ink:'#1a3337',dim:'#526a6a',accent:'#ed4e29',paper:['#e0e6dc','#d6e0e5'],print:['#273f47','#2e4a55'],body:'#162227',grain:.65},
+  atelier:{name:'Silver Atelier',sub:'Warm silver · polished facets · letterpress record sleeves',silver:['#ece9e1','#b9b8b0','#d3d3c9'],ink:'#343832',dim:'#62665b',accent:'#d95c38',paper:['#314a47','#593f45'],print:['#e1cf9f','#e3c9aa'],body:'#1e2320',grain:.85}
+ };
+ function rect(c,x,y,w,h,fill,r=0){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill()}
+ function line(c,x,y,xx,yy,color,w=1){c.beginPath();c.moveTo(x,y);c.lineTo(xx,yy);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+ function circle(c,x,y,r,fill){c.beginPath();c.arc(x,y,r,0,TAU);c.fillStyle=fill;c.fill()}
+ function ring(c,x,y,r,color,w=1,a=0,b=TAU){c.beginPath();c.arc(x,y,r,a,b);c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+ function text(c,s,x,y,size,color,weight=400,align='left',font='Arial'){c.font=`${weight} ${size}px ${font}`;c.textAlign=align;c.fillStyle=color;c.fillText(s,x,y)}
+ function grad(c,x,y,xx,yy,colors){const g=c.createLinearGradient(x,y,xx,yy);colors.forEach(([p,col])=>g.addColorStop(p,col));return g}
+ function conic(c,colors){const g=c.createConicGradient(-1.1,0,0);colors.forEach(([p,col])=>g.addColorStop(p,col));return g}
+ function glow(c,x,y,r,color){c.save();c.shadowColor=color;c.shadowBlur=r*5;circle(c,x,y,r,color);c.restore()}
+ function surface(w,h,scale=3){const e=document.createElement('canvas');e.width=Math.round(w*scale);e.height=Math.round(h*scale);const c=e.getContext('2d');c.scale(scale,scale);return[e,c]}
+ function screw(c,x,y){circle(c,x+.3,y+.7,3.8,'#00000035');circle(c,x,y,3.2,grad(c,x-3,y-3,x+3,y+3,[[0,'#fafbf1'],[.45,'#a6afa5'],[1,'#6a7569']]));ring(c,x,y,2.7,'#525e5150',.4);line(c,x-1.6,y+1,x+1.6,y-1,'#4c584a',.6)}
+ function arcText(c,s,r,start,size,color){c.save();c.fillStyle=color;c.font=`${size}px monospace`;c.textAlign='center';const step=size*.66/r;for(let i=0;i<s.length;i++){let a=start+(i-(s.length-1)/2)*step;c.save();c.rotate(a);c.fillText(s[i],0,-r);c.restore()}c.restore()}
+ function metal(c,t,id){
+  // The bevel, grain and screw heads are static material artwork.
+  rect(c,1,6,451,354,'#080e0b',6);
+  for(let y=351;y<359;y+=1.3)line(c,7,y,446,y,y%2?'#475044':'#1a251c',.4);
+  rect(c,0,0,453,354,grad(c,0,0,340,354,[[0,t.silver[0]],[.17,t.silver[2]],[.6,t.silver[1]],[1,t.silver[2]]]),5);
+  c.save();c.beginPath();c.roundRect(2,2,449,350,4);c.clip();
+  for(let y=1;y<354;y+=.42){let a=(Math.sin(y*63.1)*.5+.5)*.045*t.grain;line(c,2,y,451,y,`rgba(25,38,28,${a})`,.23)}
+  for(let y=1;y<354;y+=1.71)line(c,0,y,453,y,'#ffffff11',.2);
+  const sweep=grad(c,100,0,365,354,[[0,'#ffffff00'],[.36,'#ffffff00'],[.49,'#ffffff25'],[.6,'#ffffff00'],[1,'#ffffff00']]);rect(c,0,0,453,354,sweep);
+  c.restore();
+  line(c,5,.9,447,.9,'#ffffffce',1.2);line(c,1,5,1,348,'#ffffff90',.9);
+  line(c,452,6,452,349,'#53604c70',1);line(c,5,352,447,352,'#5b675670',.8);
+  line(c,6,350.6,447,350.6,'#f8f9ef99',.5);
+  [[9,9],[443,9],[9,344],[443,344]].forEach(p=>screw(c,...p));
+  if(id==='broadcast'){
+   // Screen-printed, aligned instrumentation rather than a dark control bay.
+   rect(c,370,76,71,240,'#273b3b0d',1);line(c,370,76,441,76,'#52676080',.55);
+   line(c,370,316,441,316,'#52676080',.55);
+  }else if(id==='atelier'){
+   rect(c,369,77,74,239,grad(c,369,77,443,77,[[0,'#222d28'],[.12,'#34443a'],[1,'#212d26']]),4);
+   line(c,372,80,440,80,'#8e998a',.45);line(c,371,312,440,312,'#d7dcbd88',.55);
+  }
+ }
+ function platter(c,t,id){
+  c.save();c.translate(190,170);
+  c.save();c.shadowColor='#030805a0';c.shadowBlur=6;c.shadowOffsetY=3;circle(c,0,0,166,'#1c241f');c.restore();
+  circle(c,0,0,165.5,conic(c,[[0,'#c8d2c7'],[.1,'#f1f3e8'],[.22,'#616e65'],[.38,'#d5ddd1'],[.5,'#47594e'],[.66,'#b5c3b9'],[.8,'#f3f5e9'],[1,'#c8d2c7']]));
+  ring(c,0,0,165.1,'#eff5e188',.7);ring(c,0,0,164.5,'#303f36',.6);
+  circle(c,0,0,163.6,'#36443a');
+  for(let row=0;row<4;row++){
+   const r=162.9-row*2.35;
+   for(let j=0;j<212;j++){
+    const a=(j+(row%2)*.5)*TAU/212;
+    const v=Math.round(110+94*Math.cos(a+2.3));
+    c.save();c.translate(Math.cos(a)*r,Math.sin(a)*r);c.rotate(a);
+    rect(c,-.68,-1,1.36,2,`rgb(${v},${v+5},${v-2})`,.5);
+    line(c,-.5,-.7,.1,-.7,'#ffffff50',.2);c.restore();
+   }
+  }
+  ring(c,0,0,154,'#e1ead666',.7);circle(c,0,0,153.4,'#0c160e');
+  c.save();c.beginPath();c.arc(0,0,164.3,0,TAU);c.arc(0,0,154,0,TAU,true);c.clip();
+  const g=c.createRadialGradient(-116,116,0,-116,116,42);g.addColorStop(0,t.accent+'cc');g.addColorStop(1,t.accent+'00');circle(c,-116,116,42,g);c.restore();
+  // Stationary directional sheen is independent of the pressing's angle.
+  circle(c,0,0,150.8,grad(c,-140,-140,140,140,[[0,'#101812'],[.22,'#030805'],[.52,'#202a20'],[.74,'#0a100b'],[1,'#040a06']]));
+  ring(c,0,0,150.3,'#9baf8b48',.6);ring(c,0,0,149.5,'#000b',.7);
+  for(let r=55;r<149;r+=.36){const bright=Math.sin(r*12.7)>.5;ring(c,0,0,r,bright?'#aab49b13':'#00000055',bright?.12:.16)}
+  for(let r of [62,84,108,129,145])ring(c,0,0,r,'#01060370',1.15);
+  circle(c,0,0,149,conic(c,[[0,'#ffffff00'],[.09,'#edf5d913'],[.15,'#ffffff00'],[.49,'#ffffff00'],[.58,'#dae9c311'],[.65,'#ffffff00'],[1,'#ffffff00']]));
+  circle(c,0,0,55,'#0a120c');ring(c,0,0,54,'#81907930',.6);ring(c,0,0,52.4,'#000',.8);
+  arcText(c,'CG / ORIGINAL PRESSING / STEREO',53,-1.7,1.8,'#b1b8a52a');
+  if(id==='broadcast'){
+   for(let j=0;j<60;j++){const a=j*TAU/60;const r=155.5;line(c,Math.sin(a)*r,-Math.cos(a)*r,Math.sin(a)*(r+(j%5===0?1.5:.7)),-Math.cos(a)*(r+(j%5===0?1.5:.7)),'#d3e2d17a',.35)}
+  }
+  c.restore();
+ }
+ function label(t,id,index){
+  const[e,c]=surface(108,108,5);c.translate(54,54);
+  circle(c,0,0,50.2,'#121b12');circle(c,0,0,49.5,t.paper[index]);
+  c.save();c.beginPath();c.arc(0,0,49.3,0,TAU);c.clip();
+  for(let y=-49;y<50;y+=.4)line(c,-50,y,50,y,Math.sin(y*49.7)>.2?'#131a130a':'#ffffff09',.17);
+  if(id==='heritage'){
+   const ink=t.print[index];
+   ring(c,0,0,46,ink+'65',.38);ring(c,0,0,44.9,ink+'45',.25);
+   rect(c,-50,-21,100,15,index?'#3f6359':'#ac5b38');
+   text(c,'cutglass',0,-9,12,'#f3e4bf',700,'center','Georgia');
+   text(c,index?'SLOW CURRENT':'DEEP GROOVE',0,-28,5.6,ink,600,'center');
+   text(c,index?'B':'A',-30,10,9,ink,400,'center','Georgia');
+   text(c,'33⅓',30,8,5.4,ink,500,'center');text(c,'STEREO',30,13,2.7,ink,400,'center');
+   text(c,index?'CG / 002':'CG / 001',0,21,4,ink,500,'center','monospace');
+   text(c,'AN ORIGINAL CUTGLASS RECORDING',0,30,2.8,ink,400,'center');
+   arcText(c,'DIRECT DRIVE • INDEPENDENT PRESSINGS •',39.5,Math.PI,2.9,ink+'cc');
+  }else if(id==='broadcast'){
+   const blue=index?'#304d5a':'#30515c';
+   rect(c,index?-50:20,-50,index?31:30,100,index?'#cb593c':blue);
+   rect(c,-50,-18,100,1.5,'#344d4980');
+   text(c,'CG',-35,-23,14,blue,700);text(c,index?'02':'01',-35,25,19,blue,400,'left','monospace');
+   text(c,'CUTGLASS',-35,-7,7,blue,700);text(c,index?'BROADCAST B':'BROADCAST A',-35,35,3.6,blue,500,'left','monospace');
+   text(c,'STEREO',27,-28,3.1,'#f3e9d8',600,'center');
+   for(let j=0;j<14;j++)line(c,-35+j*2.6,40,-35+j*2.6,42+(j%3),'#2d4d4a90',.5);
+  }else{
+   const ink=t.print[index];ring(c,0,0,46.6,ink+'aa',.35);ring(c,0,0,45.4,ink+'55',.2);
+   arcText(c,'C U T G L A S S',34.7,0,5.5,ink);
+   text(c,index?'Nocturne':'Continuum',0,-11,11,ink,400,'center','Georgia');
+   line(c,-24,-5,24,-5,ink+'80',.3);
+   text(c,index?'II':'I',0,17,14,ink,400,'center','Georgia');
+   text(c,'33⅓  /  STEREO',0,29,3.8,ink,400,'center','Georgia');
+   arcText(c,'THE SILVER SERIES',38.5,Math.PI,3.3,ink+'c0');
+  }
+  c.restore();
+  // The spindle and its highlight are drawn separately, after rotation.
+  c.globalCompositeOperation='destination-out';circle(c,0,0,3.2,'#000');c.globalCompositeOperation='source-over';
+  return e;
+ }
+ function cap(c,t,id,y,word){
+  const x=375,dark=id==='atelier',ink=dark?'#e4e6d3':t.ink;
+  rect(c,x-1,y-1,62,47,dark?'#0c1811':'#5f6d5f',3);
+  rect(c,x,y,60,45,grad(c,x,y,x,y+45,dark?[[0,'#65705e'],[.15,'#495844'],[.75,'#34452f'],[1,'#263722']]:[[0,'#fbfcf1'],[.1,'#dce1d4'],[.8,'#b1bdac'],[1,'#8c9c86']]),id==='broadcast'?1:3);
+  line(c,x+3,y+2,x+57,y+2,'#ffffffb0',.7);line(c,x+2,y+42,x+58,y+42,'#4d604c80',.7);
+  for(let j=0;j<3;j++)line(c,x+10,y+5+j*1.3,x+50,y+5+j*1.3,dark?'#91a18440':'#7a8b7150',.3);
+  text(c,word,x+30,y+25,id==='broadcast'?8:9,ink,600,'center',id==='broadcast'?'monospace':'Arial');
+  text(c,'HOLD',x+30,y+35,3.8,dark?'#b8c5ac':'#5c6e56',500,'center');
+  if(id==='broadcast')rect(c,x+3,y+16,2,14,t.accent);
+ }
+ function controls(c,t,id,index){
+  const atelier=id==='atelier',ink=atelier?'#d8dfca':t.ink,dim=atelier?'#a5b297':t.dim;
+  if(id==='heritage'){
+   text(c,'Cutglass',370,33,17,t.ink,700);text(c,'QUARTZ DIRECT DRIVE',371,46,4.7,t.ink,500);text(c,'CG–1200  /  SILVER',371,56,4.4,t.dim,400,'left','monospace');
+  }else if(id==='broadcast'){
+   rect(c,371,21,12,12,t.ink);text(c,'cg',377,30,8,'#e6e9df',500,'center');
+   text(c,'CUTGLASS',389,30,9,t.ink,700);text(c,'BROADCAST / 1200',371,45,4.7,t.dim,500,'left','monospace');
+   line(c,371,55,438,55,t.dim,.5);text(c,index?'02 / INPUT':'01 / FILE',371,65,4.3,t.dim,500,'left','monospace');
+  }else{
+   text(c,'Cutglass',405,32,17,t.ink,400,'center','Georgia');text(c,'THE SILVER SERIES',405,45,4.7,t.dim,400,'center');
+   line(c,384,52,426,52,t.dim,.4);text(c,'ATELIER  /  002',405,63,4.2,t.dim,400,'center','Georgia');
+  }
+  cap(c,t,id,100,'FWD');cap(c,t,id,155,'REV');
+  text(c,'PITCH ADJUST',405,220,4.3,dim,500,'center');
+  text(c,'+0.00%',405,235,10,ink,500,'center','monospace');
+  rect(c,406,247,9,58,atelier?'#09160d':'#7c8b7850',2);
+  rect(c,408,248,5,56,'#122019',1);line(c,409,249,409,303,'#020a04',1);
+  for(let j=0;j<=16;j++){let y=249+j*3.3;line(c,399+(j%4?3:0),y,404,y,dim,j%4?.3:.5)}
+  ['+8','+4','0','−4','−8'].forEach((s,j)=>text(c,s,395,251+j*13.2,4,dim,400,'right','monospace'));
+  glow(c,424,276,1.5,'#64b785');
+  rect(c,402,272,18,11,'#08130a90',1);rect(c,401,270,18,11,grad(c,401,270,401,281,[[0,'#f4f4e3'],[.35,'#c8d0b9'],[1,'#677b5d']]),1);
+  line(c,403,275.5,417,275.5,'#4c6450',.6);line(c,403,272,417,272,'#ffffffa0',.5);
+  text(c,'QUARTZ LOCK',423,288,2.6,dim,400,'center');
+  text(c,'33⅓',376,339,11,t.ink,500,id==='atelier'?'left':'left',id==='atelier'?'Georgia':'Arial');text(c,'rpm',410,339,4,t.dim);
+  text(c,'DIRECT DRIVE / STEREO',375,347,3.3,t.dim,400,'left','monospace');
+  // Power/strobe and transport detailing stay clear of the record surface.
+  circle(c,26,307,12,'#273628');circle(c,26,307,10.6,grad(c,16,297,36,317,[[0,'#e0e4d7'],[.5,'#788570'],[1,'#394e39']]));
+  circle(c,26,307,8.5,'#253428');
+  for(let j=0;j<32;j++){let a=j*TAU/32;line(c,26+Math.cos(a)*8,307+Math.sin(a)*8,26+Math.cos(a)*9,307+Math.sin(a)*9,'#b7c2a570',.55)}
+  line(c,26,300,26,304,'#e1e9d3',1);glow(c,41,306,1.5,t.accent);text(c,'POWER',26,289,3.4,t.dim,500,'center');
+  rect(c,14,327,43,19,'#46563c',1);rect(c,15,327,41,17,grad(c,15,327,15,344,[[0,'#f4f3df'],[.15,'#d7ddc7'],[1,'#a2b193']]),1);
+  line(c,18,329,53,329,'#ffffffc0',.5);text(c,'START / STOP',35.5,338,4.1,t.ink,600,'center');
+  [71,98].forEach((x,j)=>{rect(c,x,330,21,11,'#56674b55',1);rect(c,x+.7,330.5,19.5,9.5,'#cfdbc1',1);text(c,j?'45':'33',x+10.5,337.5,4.2,t.ink,500,'center')});glow(c,77,327,1,'#64a86f');
+  text(c,'STROBE',67,309,3.1,t.dim,500);text(c,'+6  +3.3  0  −3.3',67,315,2.8,t.dim,400,'left','monospace');
+ }
+ function prepare(t,id,index){const[e,c]=surface(453,360);metal(c,t,id);platter(c,t,id);controls(c,t,id,index);return e}
+ function drawDeck(c,t,assets,index,x,y,scale,angle,badge=true){
+  c.save();c.translate(x,y);c.scale(scale,scale);
+  c.save();c.shadowColor='#0009';c.shadowBlur=11;c.shadowOffsetY=5;c.drawImage(assets.decks[index],0,0,453,360);c.restore();
+  c.save();c.translate(190,170);c.rotate(angle);c.drawImage(assets.labels[index],-54,-54,108,108);
+  line(c,0,-64,0,-143,'#eee9cc90',.65);c.restore();
+  circle(c,190,170,3.5,'#101b13');circle(c,190,170,2.4,grad(c,188,168,192,172,[[0,'#fffff0'],[.3,'#e1e7d5'],[.5,'#879980'],[1,'#304b35']]));
+  c.restore();
+  if(badge){rect(c,x,y-23,57,16,index?'#38453d':'#e0e5d7',2);text(c,'DECK '+(index+1),x+7,y-12,9,index?'#dce6d7':'#243b2b',600);text(c,index?'ANALOG / LIVE':'FILE / 03 OF 12',x+67,y-12,9,'#b5c6b7',400,'left','monospace')}
+ }
+ function wave(c,t,id,index,x,y,w,h){
+  const light=id==='broadcast',bg=light?'#d8e1da':'#0d1610',ink=light?'#3d6159':(index?'#c5ad84':'#a2bdb0');
+  rect(c,x,y,w,h,bg,2);text(c,'D'+(index+1)+'  /  '+(index?'ANALOG':'FILE 03'),x+9,y+13,9,light?'#354e46':'#bbcaba',500,'left','monospace');
+  for(let j=0;j<w-20;j+=1.5){let v=j+index*57;let amp=(.13+Math.sin(v*.07)**2*.12+Math.sin(v*.017)**6*.65)*(h-20)*.4;line(c,x+j+10,y+h*.63-amp,x+j+10,y+h*.63+amp,ink+'aa',1)}
+  line(c,x+w*.55,y+17,x+w*.55,y+h-4,light?'#d14e32':'#e3ead5',1);text(c,'▼',x+w*.55,y+19,7,light?'#bc432b':'#e3ead5',400,'center');
+ }
+ function chrome(c,t,id){
+  const light=id==='broadcast',ink=light?'#263c37':'#d7e2d5',bg=light?'#d0d9d2':'#17211b';
+  rect(c,0,0,1024,36,bg);['PITCH  +0.00%','SPEED  33.33','STARTUP  0.30s','BRAKE  0.25s','LEVEL  100%'].forEach((s,i)=>{text(c,s,(i+.5)*204.8,21,11,ink,500,'center','monospace');line(c,i*204.8+14,32,(i+1)*204.8-14,32,i===0?t.accent:(light?'#9caea1':'#3e5041'),i===0?2:1)});
+  rect(c,0,479,1024,121,light?'#becbc1':'#0a130d');wave(c,t,id,0,12,488,494,61);wave(c,t,id,1,518,488,494,61);
+  text(c,'D1  FILE / MOTOR ON',16,569,10,ink,500,'left','monospace');text(c,'D2  ANALOG / MOTOR ON',1008,569,10,ink,500,'right','monospace');
+  line(c,350,567,674,567,light?'#6c8271':'#637860',2);rect(c,505,562,14,10,light?'#394f3f':'#e1e5d4',1);text(c,'D1   ←   CROSSFADE   →   D2',512,590,9,light?'#3f5947':'#9bad98',400,'center','monospace');
+ }
+ function render(canvas,t,id,assets,view,detail,angle){
+  const c=canvas.getContext('2d');c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1024,600);
+  rect(c,0,0,1024,600,t.body);
+  if(view==='detail'){
+   // Deliberate crops of the actual illustrated material, not separate art.
+   if(detail==='controls'){
+    const crop=(dx,dy,w,h,sx,sy,sw,sh)=>{
+     const scale=Math.min(w/sw,h/sh),x=dx+(w-sw*scale)/2-sx*scale,y=dy+(h-sh*scale)/2-sy*scale;
+     c.save();c.beginPath();c.roundRect(dx,dy,w,h,4);c.clip();
+     rect(c,dx,dy,w,h,t.silver[1]);drawDeck(c,t,assets,0,x,y,scale,angle,false);c.restore();
+    };
+    crop(18,92,300,455,369,90,74,119);
+    crop(349,92,310,455,379,210,61,103);
+    crop(690,92,316,455,10,281,110,68);
+    text(c,'SCULPTED SWITCH CAPS',168,575,10,'#c7d7c6',400,'center','monospace');
+    text(c,'PITCH / ENGRAVED SCALE',504,575,10,'#c7d7c6',400,'center','monospace');
+    text(c,'KNURLED POWER / TRANSPORT',848,575,10,'#c7d7c6',400,'center','monospace');
+   }else{
+    const focus=detail==='platter'?[-53,-161,2.7]:[-400,-516,4.8];
+    c.save();c.beginPath();c.rect(0,0,1024,600);c.clip();drawDeck(c,t,assets,0,...focus,angle,false);c.restore();
+   }
+   rect(c,18,18,detail==='controls'?207:241,49,'#14231deb',3);text(c,t.name.toUpperCase(),31,37,11,'#e4eadc',500);text(c,{platter:'PLATTER / MACHINED EDGE',controls:'CONTROL STRIP / SATIN CAPS',label:'LABEL / ORIGINAL PRESSING'}[detail],31,55,9,'#b4c7b5',400,'left','monospace');
+  }else{
+   if(view==='combined'){drawDeck(c,t,assets,0,26,93,1,angle);drawDeck(c,t,assets,1,545,93,1,angle+.52)}
+   else{
+    drawDeck(c,t,assets,0,180,69,1.12,angle);
+    const serif=id==='atelier',font=serif?'Georgia':'Arial';
+    text(c,'DECK 1',760,102,11,'#bccdbd',500,'left','monospace');
+    text(c,id==='atelier'?'Continuum':id==='broadcast'?'BROADCAST':'DEEP GROOVE',758,141,id==='broadcast'?21:25,'#e1e7d8',serif?400:600,'left',font);
+    text(c,'ORIGINAL PRESSING / SIDE A',760,162,9,'#a4b8a5',400,'left','monospace');
+    line(c,760,184,985,184,'#5d716150',1);text(c,'01:42.8',760,224,29,'#dddcc7',400,'left',serif?'Georgia':'monospace');
+    text(c,'FILE 03 / 12',760,251,11,'#b4c5b2',500,'left','monospace');
+    text(c,'MOTOR ON',760,290,11,'#c3d6b7',500);text(c,'33⅓ RPM · 12 IN',760,312,10,'#b1c1ad');
+    line(c,760,333,985,333,'#5d716150');text(c,'SILVER / '+id.toUpperCase(),760,354,9,'#99ad99',400,'left','monospace');
+   }
+   chrome(c,t,id);
+  }
+ }
+ for(const stage of root.querySelectorAll('[data-design]')){
+  const id=stage.dataset.design,t=variants[id];
+  stage.innerHTML=`<div class="ss-head"><div><h2>${t.name}</h2><div class="ss-sub">${t.sub}</div></div><div class="ss-controls" role="group" aria-label="Preview framing"><button type="button" data-view="combined" aria-pressed="true">Both decks</button><button type="button" data-view="single" aria-pressed="false">Single deck</button><button type="button" data-view="detail" aria-pressed="false">Detail</button></div></div><canvas width="2048" height="1200" role="img" aria-label="${t.name}: detailed silver turntable appearance study with distinct records and existing 1024 by 600 performance layout"></canvas><div class="ss-bottom"><span class="ss-caption" aria-live="polite">1024 × 600 · Two-deck composition</span><div class="ss-controls"><label class="ss-focus" hidden>Detail <select aria-label="Detail focus"><option value="platter">Platter &amp; metal</option><option value="controls">Control strip</option><option value="label">Record label</option></select></label><label class="ss-angle">Record angle <input type="range" min="0" max="360" value="12" aria-label="Record angle in degrees"><output>12°</output></label></div></div>`;
+  const canvas=stage.querySelector('canvas'),slider=stage.querySelector('input'),select=stage.querySelector('select');
+  let view='combined';let assets;
+  function prepareAssets(){assets={decks:[prepare(t,id,0),prepare(t,id,1)],labels:[label(t,id,0),label(t,id,1)]}}
+  const draw=()=>render(canvas,t,id,assets,view,select.value,+slider.value*Math.PI/180);
+  prepareAssets();draw();
+  stage.querySelectorAll('[data-view]').forEach(button=>button.addEventListener('click',()=>{
+   view=button.dataset.view;stage.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+   stage.querySelector('.ss-focus').hidden=view!=='detail';stage.querySelector('.ss-caption').textContent=view==='detail'?'Material close-up · '+select.selectedOptions[0].textContent:'1024 × 600 · '+(view==='single'?'Single-deck composition':'Two-deck composition');draw();
+  }));
+  select.addEventListener('change',()=>{stage.querySelector('.ss-caption').textContent='Material close-up · '+select.selectedOptions[0].textContent;draw()});
+  slider.addEventListener('input',()=>{stage.querySelector('output').value=slider.value+'°';draw()});
+  if(globalThis.Tweak){const tweak=new Tweak({container:stage,onChange:()=>{prepareAssets();draw()}});tweak.addColorPicker(t,'accent',{label:'Strobe colour'});tweak.addSlider(t,'grain',{label:'Metal grain',min:0,max:1.5,step:.1})}
+ }
+})();
+</script>
