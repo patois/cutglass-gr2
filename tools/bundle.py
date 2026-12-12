@@ -71,6 +71,9 @@ def inspect(archive):
     required={'entry/launch.sh','entry/gr2-app.json','launch.sh','cutglass.py',
               'audio.py','geometry.py','artwork.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py',
               'libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'}
+    if 'playlist.py' in seen:
+        required.update(('decoder/ffmpeg','decoder/ffprobe','decoder/provenance.json',
+                         'decoder/licenses/COPYING.LGPLv2.1','decoder/licenses/LICENSE.md'))
     if not required<=seen:raise ValueError('Incomplete application bundle')
     entry=metadata.get('entry/gr2-app.json',{})
     if entry.get('id')!=APP_ID or entry.get('boot_compatible') is not True:raise ValueError('Wrong launcher entry')

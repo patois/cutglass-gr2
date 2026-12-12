@@ -33,9 +33,11 @@ def build(source):
              '-ffile-prefix-map='+str(source)+'=.','-o',str(out/'libcutglass.so'),
              str(source/'app/engine.c'),'-lm','-ldl','-pthread']
     subprocess.run(command,check=True)
+    subprocess.run(['python3',str(source/'tools/build-decoder.py'),'--work',str(ROOT/'build'),
+                    '--output',str(out/'decoder')],check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics'):
+    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','file_cache'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)
@@ -49,6 +51,9 @@ def build(source):
     beat_test=ROOT/'build/beat-pipeline-test'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/beat_pipeline.c'),'-o',str(beat_test),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/beat_pipeline.py'),str(beat_test)],check=True)
+    lame=shutil.which('lame')
+    if not lame:raise RuntimeError('Install the documented builder dependencies (lame)')
+    subprocess.run(['python3',str(source/'tests/playlist_decode.py'),str(out/'decoder'),lame],check=True)
     shutil.copy2(source/'LICENSE',out/'LICENSE')
     shutil.copy2(source/'NOTICES.md',out/'NOTICES.md')
     shutil.copytree(source/'LICENSES',out/'LICENSES')

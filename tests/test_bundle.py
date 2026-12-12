@@ -37,4 +37,12 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Corrupt'):bundle.verify(damaged)
             (src/'link').symlink_to('cutglass.py')
             with self.assertRaisesRegex(ValueError,'dereferenced'):bundle.pack(src,t/'linked.tar.gz')
+    def test_file_decoder_and_license_are_required_with_playlist_module(self):
+        with tempfile.TemporaryDirectory() as name:
+            t=Path(name);src=t/'src';self.source(src);archive=t/'app.tar.gz'
+            (src/'playlist.py').write_text('fixture')
+            with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
+            for name in ('ffmpeg','ffprobe','provenance.json','licenses/COPYING.LGPLv2.1','licenses/LICENSE.md'):
+                path=src/'decoder'/name;path.parent.mkdir(parents=True,exist_ok=True);path.write_text('fixture')
+            bundle.pack(src,archive);bundle.verify(archive)
 if __name__=='__main__':unittest.main()

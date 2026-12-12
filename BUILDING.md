@@ -112,3 +112,50 @@ python3 tools/compare-scratch-queues.py --out build/queue-comparison.json
 ```
 
 This opens no audio/input devices. It compiles the actual default policy and two shorter test-only policies into a temporary directory, then evaluates 120 synthetic controller/audio cases. The default must pass its existing quality bounds. Candidate failures are reported in JSON; a successful process exit does not approve shorter latency or establish physical fidelity. `--cc` selects a C11 compiler executable. The regular build retains the production defaults and runs its normal complete-controller suite.
+
+## File decoder source build
+
+The build now also compiles an audio-only FFmpeg and ffprobe from the upstream
+source release pinned in `tools/decoder-source.json` (FFmpeg 9.1, SHA-256
+`1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433`).
+The release signature was checked against the FFmpeg release key fingerprint
+`FCF986EA15E6E293A5644F10B4322F04D67658D8`; ordinary builds verify the pinned
+archive checksum. Source provenance records the URL, version, checksum, selected
+features and compiler. No upstream integration patch is required for this build.
+
+`prepare-build.sh` installs pkg-config and LAME in the builder. LAME generates
+synthetic MP3 test fixtures only; it is not included in the application. The
+packaged decoder executables are compiled from the checked source, with their
+internal FFmpeg libraries linked statically, and use only the system C/math
+runtime. No external codec library, networking, video decoder or device backend
+is enabled. The ordinary build verifies required capabilities and runs decoding
+checks against generated WAV, AIFF, FLAC and MP3 files. Generated files, source
+downloads and compiler caches remain under ignored build paths or temporary
+folders. No personal recordings are used.
+
+To rebuild only the decoder in the documented native builder:
+
+```sh
+python3 tools/build-decoder.py --output build/decoder
+python3 tests/playlist_decode.py build/decoder /usr/bin/lame
+```
+
+To use a reviewed alternative FFmpeg source archive in the complete build:
+
+```sh
+CUTGLASS_DECODER_SOURCE=/path/ffmpeg-source.tar.xz \
+CUTGLASS_DECODER_SHA256=YOUR_ARCHIVE_SHA256 bash build.sh
+```
+
+The override requires its checksum, records it as user-supplied provenance and
+still runs the capability and decode checks. For a new default upstream release,
+review its release notes, licenses and signature; update the URL, release and
+SHA-256 in `tools/decoder-source.json`; cleanly rebuild and validate. No prebuilt
+FFmpeg download or system-package repackaging substitutes for compilation. The
+source export contains these scripts, the dependency pin and LGPL text; each
+recipient downloads and builds the pinned upstream source.
+
+The decoder/cache components are development foundations. Connecting FILE mode,
+its continuous cache worker, playlist browser and stable Operator track selection
+to the performance engine remains required before presenting file playback as a
+finished application feature.

@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: MIT
+"""Bounded background decoding for a gapless, 48 kHz stereo virtual record.
+
+This module never runs in the audio renderer. Each read is at most eight
+seconds; the native record cache owns retention independently of file length.
+"""
+from array import array
+from bisect import bisect_right
+from dataclasses import dataclass
+from fractions import Fraction
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+import threading
+
+RATE=48000
+EXTENSIONS=frozenset(('.wav','.wave','.aif','.aiff','.aifc','.flac','.mp3'))
+MAX_READ=RATE*8
+
+class DecodeError(ValueError):pass
+class DecodeCancelled(DecodeError):pass
+
+def identity(path):
+    s=path.stat();return s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns
+
+@dataclass(frozen=True)
+class Track:
+    path:Path
+    source_rate:int
+    source_frames:int
+    channels:int
+    frames:int
+    fingerprint:tuple
+    @property
+    def name(self):return self.path.name
+
+class Decoder:
+    def __init__(self,directory=None):
+        root=Path(directory) if directory is not None else Path(__file__).with_name('decoder')
+        self.ffmpeg=root/'ffmpeg';self.ffprobe=root/'ffprobe'
+        self.cancelled=threading.Event();self.lock=threading.Lock();self.processes=set()
+    def cancel(self):
+        self.cancelled.set()
+        with self.lock:
+            for p in self.processes:
+                if p.poll() is None:p.terminate()
+    def _start(self,args,**kwargs):
+        with self.lock:
+            if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+            try:p=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**kwargs)
+            except OSError as err:raise DecodeError('Audio decoder is unavailable') from err
+            self.processes.add(p);return p
+    def _finish(self,p):
+        if p.poll() is None:p.terminate()
+        try:p.wait(timeout=3)
+        except subprocess.TimeoutExpired:p.kill();p.wait()
+        if p.stdout:p.stdout.close()
+        with self.lock:self.processes.discard(p)
+        if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+    def _metadata(self,path):
+        p=self._start([str(self.ffprobe),'-v','error','-select_streams','a:0',
+            '-show_entries','stream=codec_name,sample_rate,channels,duration_ts,time_base:format=format_name',
+            '-of','json',str(path)])
+        try:
+            raw=p.stdout.read(65537)
+            if len(raw)>65536:raise DecodeError('Audio metadata exceeds its limit')
+            code=p.wait()
+            if code:raise DecodeError('Cannot read this audio file')
+            return json.loads(raw)
+        except (ValueError,TypeError) as err:
+            if isinstance(err,DecodeError):raise
+            raise DecodeError('Invalid audio metadata') from err
+        finally:self._finish(p)
+    def _mp3_frames(self,path,time_base,rate):
+        # Scan packet headers without decoding PCM. Duration includes codec
+        # priming/padding; the side data gives the samples the decoder removes.
+        p=self._start([str(self.ffprobe),'-v','error','-select_streams','a:0',
+            '-show_packets','-show_entries','packet=duration:packet_side_data=skip_samples,discard_padding',
+            '-of','compact=p=1:nk=0',str(path)],text=True)
+        ticks=skip=padding=0
+        try:
+            for line in p.stdout:
+                if len(line)>16384:raise DecodeError('Invalid MP3 packet metadata')
+                values={key.rsplit(':',1)[-1]:value for item in line.strip().split('|') if '=' in item for key,value in (item.split('=',1),)}
+                if line.startswith('packet|'):
+                    if 'duration' not in values:raise DecodeError('MP3 packet duration is unavailable')
+                    ticks+=int(values['duration'])
+                skip+=int(values.get('skip_samples',0));padding+=int(values.get('discard_padding',0))
+            if p.wait():raise DecodeError('Cannot scan MP3 frames')
+            count=ticks*time_base*rate-skip-padding
+            if count.denominator!=1:raise DecodeError('MP3 sample duration is inconsistent')
+            return int(count)
+        finally:self._finish(p)
+    def probe(self,filename):
+        path=Path(filename).expanduser().resolve(strict=True)
+        if not path.is_file() or path.suffix.lower() not in EXTENSIONS:raise DecodeError('Choose WAV, FLAC, AIFF or MP3 audio')
+        before=identity(path);meta=self._metadata(path)
+        try:
+            stream=meta['streams'][0];kind=meta['format']['format_name']
+            if kind not in ('wav','aiff','flac','mp3'):raise DecodeError('Unsupported audio container')
+            rate=int(stream['sample_rate']);channels=int(stream['channels']);clock=Fraction(stream['time_base'])
+            if not 8000<=rate<=384000 or not 1<=channels<=32:raise DecodeError('Unsupported sample rate or channel count')
+            count=self._mp3_frames(path,clock,rate) if kind=='mp3' else Fraction(stream['duration_ts'])*clock*rate
+            if count<=0 or int(count)!=count:raise DecodeError('Audio sample count is unavailable')
+            count=int(count);frames=(count*RATE+rate-1)//rate
+            if frames>2**52:raise DecodeError('Audio timeline is too long')
+        except (KeyError,IndexError,TypeError,ZeroDivisionError) as err:raise DecodeError('Audio sample duration is unavailable') from err
+        if identity(path)!=before:raise DecodeError('Audio file changed while loading')
+        return Track(path,rate,count,channels,frames,before)
+    def read(self,track,start,count):
+        if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>track.frames:
+            raise DecodeError('Invalid file window')
+        if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+        if not count:return array('f')
+        # Seeking from an integer second retains the global resampling phase.
+        # A full second of preroll settles decoder/resampler state before trim.
+        seek=max(0,start//RATE-1);offset=start-seek*RATE
+        # Explicit zero extension lets the resampler drain even for a record
+        # shorter than its kernel. Trim keeps that extension off the timeline.
+        mono='pan=stereo|c0=c0|c1=c0,' if track.channels==1 else ''
+        filters=mono+f'apad=pad_len=4096,aresample={RATE}:filter_size=64:phase_shift=10:cutoff=0.96,atrim=start_sample={offset}:end_sample={offset+count},asetpts=N/SR/TB'
+        args=[str(self.ffmpeg),'-v','error','-nostdin','-threads','1']
+        if seek:args+=['-ss',str(seek)]
+        args+=['-i',str(track.path),'-map','0:a:0','-vn','-sn','-dn','-af',filters,
+               '-ac','2','-ar',str(RATE),'-c:a','pcm_f32le','-f','f32le','pipe:1']
+        p=self._start(args)
+        try:
+            expected=count*8;raw=p.stdout.read(expected+1)
+            if p.wait() or len(raw)!=expected:raise DecodeError('Decoded audio length differs from the playlist')
+            result=array('f');result.frombytes(raw)
+            if sys.byteorder!='little':result.byteswap()
+            if any(not math.isfinite(value) for value in result):raise DecodeError('Audio contains non-finite samples')
+            return result
+        finally:self._finish(p)
+
+class Playlist:
+    """Immutable track offsets; no PCM allocation proportional to total length."""
+    def __init__(self,tracks):
+        self.tracks=tuple(tracks)
+        if not self.tracks:raise DecodeError('The playlist is empty')
+        self.starts=[];length=0
+        for track in self.tracks:
+            self.starts.append(length);length+=track.frames
+        if length>2**52:raise DecodeError('Playlist timeline is too long')
+        self.starts=tuple(self.starts);self.frames=length
+    def track_at(self,frame):return max(0,min(len(self.tracks)-1,bisect_right(self.starts,frame)-1))
+    def read(self,decoder,start,count):
+        if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>self.frames:
+            raise DecodeError('Invalid playlist window')
+        output=array('f');end=start+count
+        while start<end:
+            index=self.track_at(start);track=self.tracks[index];offset=start-self.starts[index]
+            n=min(end-start,track.frames-offset)
+            output.extend(decoder.read(track,offset,n));start+=n
+        return output

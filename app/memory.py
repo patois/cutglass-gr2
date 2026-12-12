@@ -15,3 +15,12 @@ def history_policy(total_bytes=None):
     return dict(total_bytes=int(total_bytes),tier_gib=tier,seconds=seconds,
                 frames=seconds*RATE,raw_buffer_bytes=seconds*RATE*CHANNELS*SAMPLE_BYTES,
                 buffer_bytes=seconds*RATE*CHANNELS*SAMPLE_BYTES*HISTORY_PLANES)
+
+
+def file_cache_policy(total_bytes=None):
+    """Additional bounded raw/groove cache, allocated only for file playback."""
+    live=history_policy(total_bytes)
+    budget=live['tier_gib']*1024**3//16
+    frames=budget//(CHANNELS*SAMPLE_BYTES*HISTORY_PLANES)
+    return dict(total_bytes=live['total_bytes'],tier_gib=live['tier_gib'],
+                buffer_bytes=budget,frames=frames,seconds=frames/RATE)

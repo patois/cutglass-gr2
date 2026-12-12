@@ -1,0 +1,95 @@
+# SPDX-License-Identifier: MIT
+"""Decode synthetic files only; opens no audio, input or display devices."""
+from array import array
+import math
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import wave
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from playlist import Decoder,DecodeError,DecodeCancelled,Playlist,RATE,MAX_READ
+
+def run(args):subprocess.run(args,stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE,check=True)
+def tone(path,rate,frames,frequency=997,channels=2):
+    with wave.open(str(path),'wb') as w:
+        w.setparams((channels,2,rate,0,'NONE','not compressed'))
+        data=array('h')
+        for i in range(frames):
+            data.append(round(11000*math.sin(math.tau*frequency*i/rate)))
+            if channels==2:data.append(round(8000*math.cos(math.tau*613*i/rate)))
+        if sys.byteorder!='little':data.byteswap()
+        w.writeframes(data.tobytes())
+def rms(values):return math.sqrt(sum(x*x for x in values)/max(1,len(values)))
+def compare(actual,expected,tolerance=2e-6):
+    assert len(actual)==len(expected),(len(actual),len(expected))
+    error=rms([a-b for a,b in zip(actual,expected)])
+    assert error<tolerance,('PCM RMS',error,tolerance)
+    return error
+
+def main(directory,lame):
+    decoder=Decoder(directory);worst=0;fixtures=[]
+    with tempfile.TemporaryDirectory(prefix='cutglass-decode-') as td:
+        root=Path(td)
+        for rate in (8000,44100,48000,96000,192000,384000):
+            path=root/f'tone-{rate}.wav';n=round(rate*3.217)+17
+            tone(path,rate,n);track=decoder.probe(path);assert track.source_frames==n
+            whole=decoder.read(track,0,track.frames)
+            for start in (0,17,47990,96017,track.frames-137):
+                count=min(911,track.frames-start)
+                part=decoder.read(track,start,count)
+                worst=max(worst,compare(part,whole[start*2:(start+count)*2]))
+            fixtures.append((track,whole))
+        source=root/'tone-48000.wav'
+        for suffix,codec in (('.aiff','pcm_s16be'),('.flac','flac')):
+            path=root/('converted'+suffix)
+            run([str(decoder.ffmpeg),'-v','error','-i',str(source),'-c:a',codec,str(path)])
+            track=decoder.probe(path);original=next(x for x in fixtures if x[0].source_rate==48000)
+            assert track.frames==original[0].frames
+            whole=decoder.read(track,0,track.frames);compare(whole,original[1],1e-12)
+            fixtures.append((track,whole))
+        for options,name in (([],'cbr'),(['-V','2'],'vbr'),(['-t'],'no-xing')):
+            path=root/(name+'.mp3');run([lame,'--silent',*options,str(source),str(path)])
+            track=decoder.probe(path);whole=decoder.read(track,0,track.frames)
+            if name!='no-xing':assert track.source_frames==fixtures[2][0].source_frames
+            for start in (17,47990,96017,track.frames-137):
+                count=min(911,track.frames-start)
+                worst=max(worst,compare(decoder.read(track,start,count),whole[start*2:(start+count)*2]))
+            fixtures.append((track,whole))
+        # A continuous virtual record has no inserted gap, fade or reset at a
+        # track boundary. Adjacent reads must return the same source samples.
+        playlist=Playlist([t for t,_ in fixtures]);reference=array('f')
+        for _,samples in fixtures:reference.extend(samples)
+        assert playlist.frames==len(reference)//2
+        for boundary in playlist.starts[1:]:
+            for start,count in ((boundary-137,274),(boundary-1,2),(boundary,313)):
+                compare(playlist.read(decoder,start,count),reference[start*2:(start+count)*2],1e-12)
+        assert playlist.track_at(-1)==0 and playlist.track_at(playlist.frames)==len(fixtures)-1
+        for rate in (8000,44100,48000,384000):
+            path=root/'tiny.wav';tone(path,rate,17,channels=1)
+            track=decoder.probe(path);samples=decoder.read(track,0,track.frames)
+            assert len(samples)==track.frames*2
+            assert all(samples[i]==samples[i+1] for i in range(0,len(samples),2))
+        alias=root/'alias.wav';tone(alias,96000,192000,30000,channels=1)
+        track=decoder.probe(alias);samples=decoder.read(track,0,track.frames)
+        attenuation=rms(samples[1024:-1024]);assert attenuation<1e-4,attenuation
+        # Check file identity and limits before delivering any stale samples.
+        original=decoder.probe(source)
+        with source.open('ab') as f:f.write(b'changed')
+        try:decoder.read(original,0,1)
+        except DecodeError:pass
+        else:raise AssertionError('Changed file was accepted')
+        try:playlist.read(decoder,0,MAX_READ+1)
+        except DecodeError:pass
+        else:raise AssertionError('Unbounded read was accepted')
+        decoder.cancel()
+        try:decoder.probe(alias)
+        except DecodeCancelled:pass
+        else:raise AssertionError('Cancelled decoder started another process')
+    print(f'PASS: WAV/AIFF/FLAC, CBR/VBR/untagged MP3, six rates, bounded cross-track reads, seek PCM RMS {worst:.9g}, 30 kHz rejection RMS {attenuation:.9g}, mono, short files, mutation and cancellation')
+
+if __name__=='__main__':
+    if len(sys.argv)!=3:raise SystemExit('usage: playlist_decode.py DECODER_DIRECTORY LAME_EXECUTABLE')
+    main(Path(sys.argv[1]),sys.argv[2])
