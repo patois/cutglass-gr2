@@ -14,15 +14,15 @@ class DiagnosticFrame(C.Structure):
     _fields_=[('position',C.c_double)]+[(k,C.c_float) for k in ('velocity','gain','raw_left','raw_right')]+[('left',C.c_int16),('right',C.c_int16),('reserved',C.c_uint32)]
 
 class Audio:
-    def __init__(self,source='analog',output_latency_us=None):
+    def __init__(self,source='analog',output_latency_us=None,file_pending=False):
         if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
         self.source=source;self.policy=history_policy()
         self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
-        for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_metal',[C.c_void_p,C.c_int,C.c_int],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
+        for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_metal',[C.c_void_p,C.c_int,C.c_int],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open_flags',[C.c_char_p,C.c_int,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
-        self.handle=self.lib.deck_open(self.device(source),self.policy['frames'])
+        self.handle=self.lib.deck_open_flags(self.device(source),self.policy['frames'],int(file_pending))
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
         self.history=(C.c_int16*131072)();self.playback_history=(C.c_int16*131072)()
         self.output_latency_us=self.status().output_latency_us
@@ -75,6 +75,16 @@ class Audio:
         px,py,cx,cy,radius=(geometry.px,geometry.py,*geometry.center,geometry.radius) if geometry else (1,1,0,0,0)
         self.lib.deck_artwork(pixels,1024,600,int(geometry is not None),px,py,cx,cy,radius)
         return pixels
+    def strobe_vertices(self,geometry,angle,bottom,overview=True):
+        if not hasattr(self,'strobe_buffer'):
+            if self.lib.deck_strobe_vertex_size()!=20:raise RuntimeError('Graphics vertex ABI mismatch')
+            self.strobe_buffer=C.create_string_buffer(5280*20)
+            self.strobe_native=self.lib.deck_strobe_vertices
+            self.strobe_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int,C.c_int];self.strobe_native.restype=C.c_int
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        n=self.strobe_native(self.strobe_buffer,5280,cx,cy,geometry.px*zoom,geometry.py*zoom,angle,34,int(bottom))
+        return self.strobe_buffer,n
     def world_artwork(self,radius,size=2048):
         pixels=(C.c_uint32*(size*size))()
         self.lib.deck_artwork(pixels,size,size,2,size/360,size/360,180,180,radius)

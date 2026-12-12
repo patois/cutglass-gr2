@@ -24,3 +24,14 @@ def file_cache_policy(total_bytes=None):
     frames=budget//(CHANNELS*SAMPLE_BYTES*HISTORY_PLANES)
     return dict(total_bytes=live['total_bytes'],tier_gib=live['tier_gib'],
                 buffer_bytes=budget,frames=frames,seconds=frames/RATE)
+
+
+def dual_deck_policy(total_bytes=None):
+    """Split the existing combined audio budgets; two decks never double them."""
+    history=history_policy(total_bytes);cache=file_cache_policy(history['total_bytes'])
+    frames=history['frames']//2;cache_frames=cache['frames']//2
+    return dict(total_bytes=history['total_bytes'],tier_gib=history['tier_gib'],
+                history_frames_per_deck=frames,history_seconds_per_deck=frames/RATE,
+                file_frames_per_deck=cache_frames,file_bytes_per_deck=cache['buffer_bytes']//2,
+                total_history_bytes=frames*CHANNELS*SAMPLE_BYTES*HISTORY_PLANES*2,
+                total_file_bytes=cache_frames*CHANNELS*SAMPLE_BYTES*HISTORY_PLANES*2)

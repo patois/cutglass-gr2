@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import tempfile
+import time
+import unittest
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from controls import Controls
+from file_browser import FileBrowser,ROW_RECTS,ACTIONS
+class Audio:
+    def __init__(self):self.calls=[]
+    def set(self,key,value):self.calls.append((key,value))
+    def status(self):return SimpleNamespace(playing=True,recording=True)
+class Deck:
+    def __init__(self):self.turns=[];self.seeks=0
+    def select(self,delta):self.turns.append(delta)
+    def seek_selected(self):self.seeks+=1
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        (self.root/'folder').mkdir();(self.root/'a.wav').write_bytes(b'fixture');(self.root/'b.mp3').write_bytes(b'fixture');(self.root/'ignore.txt').write_text('fixture')
+        self.audio=Audio();self.actions=[];self.c=Controls(self.audio,self.actions.append);self.browser=FileBrowser(self.root);self.c.browser=self.browser
+    def tearDown(self):self.browser.close();self.temp.cleanup()
+    def loaded(self):
+        end=time.monotonic()+2
+        while time.monotonic()<end:
+            if not self.browser.snapshot()['loading']:return
+            time.sleep(.005)
+        self.fail('Directory scan timed out')
+    def release(self,name):self.c.button(name,True);self.c.button(name,False)
+    def shifted_preset(self):
+        self.c.button('SHIFT',True);self.c.button('PRESET',True);self.c.button('SHIFT',False);self.c.button('PRESET',False)
+    def test_browser_ordered_selection_and_modal_contacts(self):
+        self.c.touch(['down',1,512,200],1);self.shifted_preset();self.loaded()
+        self.assertEqual(self.c.view,3);self.assertEqual(self.c.contacts[1][0],'blocked')
+        entries=self.browser.snapshot()['entries'];self.assertEqual([e.name for e in entries],['folder','a.wav','b.mp3'])
+        for ident,row in ((11,1),(12,2)):
+            x,y,w,h=ROW_RECTS[row];self.c.touch(['down',ident,x+100,y+20],2)
+        self.c.touch(['up',11,150,ROW_RECTS[1][1]+20],2.1)
+        self.assertIn(12,self.c.contacts)
+        self.c.touch(['up',12,150,ROW_RECTS[2][1]+20],2.2)
+        self.assertEqual(self.browser.snapshot()['selected'],(self.root/'a.wav',self.root/'b.mp3'))
+        self.browser.action('ALL HERE');self.assertEqual(len(self.browser.snapshot()['selected']),2)
+        self.release('PRESET');self.assertIn('file_load',self.actions);self.assertEqual(self.c.view,0)
+        self.assertEqual([call for call in self.audio.calls if call[0]==10],[(10,1),(10,0)])
+    def test_operator_direction_and_no_acceleration_for_file_choices(self):
+        self.c.file_deck=Deck();self.c.file_info.update(mode=True,names=('a','b'))
+        self.c.turn('OP',-1,10);self.c.turn('OP',-1,10.01);self.c.turn('OP',1,10.02)
+        self.c.shift=True;self.c.turn('OP',-3,10.03);self.c.shift=False
+        self.assertEqual(self.c.file_deck.turns,[1,1,-1,3]);self.assertEqual(self.c.values['pitch'],0)
+        self.c.touch(['down',3,512,200],11);self.release('OP_PUSH')
+        self.assertEqual(self.c.file_deck.seeks,1);self.assertEqual(self.c.contacts[3][0],'blocked')
+        self.assertIn((10,0),self.audio.calls)
+    def test_browser_navigation_and_recovery_chord_do_not_load(self):
+        self.shifted_preset();self.loaded();self.c.turn('OP',-1,10)
+        self.release('OP_PUSH');self.assertEqual(self.browser.snapshot()['selected'],(self.root/'a.wav',))
+        self.c.button('PLAY',True);self.c.button('PRESET',True);self.c.button('PLAY',False);self.c.button('PRESET',False)
+        self.assertNotIn('file_load',self.actions)
+        self.shifted_preset();self.assertEqual(self.c.view,0)
+        self.c.button('SHIFT',True);self.c.button('PLAY',True);self.c.button('SHIFT',False);self.c.button('PLAY',False)
+        self.assertIn('live',self.actions);self.assertIn((14,1),self.audio.calls)
+    def test_shift_operator_switches_source_using_press_time_modifier(self):
+        self.c.file_deck=Deck();self.c.file_info.update(mode=True,names=('a','b'))
+        self.c.set('pitch',.03);self.audio.calls.clear()
+        self.c.button('SHIFT',True);self.c.button('OP_PUSH',True)
+        self.c.button('SHIFT',False);self.c.button('OP_PUSH',False)
+        self.assertIn('file_mode',self.actions);self.assertEqual(self.c.file_deck.seeks,0)
+        self.assertEqual(self.c.values['pitch'],.03);self.assertFalse(any(key in (2,14,15) for key,value in self.audio.calls))
+    def test_settings_file_actions_do_not_edit_sound(self):
+        before=dict(self.c.values);self.c.setting('playlist');self.loaded();self.assertEqual(self.c.view,3)
+        self.c.browser_action('BACK');self.c.setting('record_source');self.assertIn('file_mode',self.actions)
+        self.assertEqual(self.c.values,before)
+if __name__=='__main__':unittest.main()

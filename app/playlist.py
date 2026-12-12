@@ -121,7 +121,7 @@ class Decoder:
         # shorter than its kernel. Trim keeps that extension off the timeline.
         mono='pan=stereo|c0=c0|c1=c0,' if track.channels==1 else ''
         filters=mono+f'apad=pad_len=4096,aresample={RATE}:filter_size=64:phase_shift=10:cutoff=0.96,atrim=start_sample={offset}:end_sample={offset+count},asetpts=N/SR/TB'
-        args=[str(self.ffmpeg),'-v','error','-nostdin','-threads','1']
+        args=[str(self.ffmpeg),'-v','error','-nostdin','-threads','1','-filter_threads','1']
         if seek:args+=['-ss',str(seek)]
         args+=['-i',str(track.path),'-map','0:a:0','-vn','-sn','-dn','-af',filters,
                '-ac','2','-ar',str(RATE),'-c:a','pcm_f32le','-f','f32le','pipe:1']
@@ -145,6 +145,7 @@ class Playlist:
             self.starts.append(length);length+=track.frames
         if length>2**52:raise DecodeError('Playlist timeline is too long')
         self.starts=tuple(self.starts);self.frames=length
+        self.paths=tuple(str(t.path) for t in self.tracks);self.names=tuple(t.name for t in self.tracks)
     def track_at(self,frame):return max(0,min(len(self.tracks)-1,bisect_right(self.starts,frame)-1))
     def read(self,decoder,start,count):
         if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>self.frames:

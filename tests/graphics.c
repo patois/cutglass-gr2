@@ -28,5 +28,14 @@ int main(void){
  deck_scope_points(peaks,2,0,152,834,60,784,884,horizontal);
  deck_scope_points_vertical(peaks,2,0,152,834,60,784,884,points);
  for(int i=0;i<4;i++){assert(points[i*2]==horizontal[i*2+1]);assert(points[i*2+1]==horizontal[i*2]);}
+ DeckVertex markers[5280];assert(deck_strobe_vertex_size()==20);
+ int n=deck_strobe_vertices(markers,5280,512,300,1,1,0,0,600);assert(n==5280);
+ double x=0,y=0;for(int i=0;i<6;i++){x+=markers[i].x/6.;y+=markers[i].y/6.;}
+ assert(fabs(x-672.2)<1e-4 && fabs(y-300)<1e-4);
+ n=deck_strobe_vertices(markers,5280,512,300,1,1,1.5707963267948966,0,600);assert(n==5280);
+ x=y=0;for(int i=0;i<6;i++){x+=markers[i].x/6.;y+=markers[i].y/6.;}
+ assert(fabs(x-512)<1e-4 && fabs(y-460.2)<1e-4);
+ assert(deck_strobe_vertices(markers,5,0,0,1,1,0,0,600)==0);
+ assert(deck_strobe_vertices(markers,5280,0,0,NAN,1,0,0,600)==0);
  free(pixels);puts("PASS: native artwork, independent record/platter radii, stereo scope geometry and gain clipping");
 }

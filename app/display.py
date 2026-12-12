@@ -156,6 +156,21 @@ class Display:
         self.flush();uv=((0,0),(1,0),(1,1),(0,1));order=(0,1,2,0,2,3)
         vertices=(Vertex*6)(*(Vertex(*points[i],255,255,255,255,*uv[i]) for i in order))
         return self.geometry_text(self.renderer,texture,vertices,6,None,0)==0
+    def colored_vertices(self,buffer,count):
+        if count<=0:return
+        self.flush()
+        vertices=C.cast(buffer,C.POINTER(Vertex))
+        if self.geometry_text:
+            self.s.SDL_SetRenderDrawBlendMode(self.renderer,1)
+            try:
+                if self.geometry_text(self.renderer,None,vertices,count,None,0)==0:return
+            finally:self.s.SDL_SetRenderDrawBlendMode(self.renderer,0)
+        # Older SDL fallback; the target renderer supports batched geometry.
+        for i in range(0,count,6):
+            points=vertices[i:i+6];left=min(v.x for v in points);top=min(v.y for v in points)
+            right=max(v.x for v in points);bottom=max(v.y for v in points);v=points[0]
+            self.alpha_rect(left,top,right-left,bottom-top,(v.r,v.g,v.b),v.a)
+
     @contextmanager
     def opacity(self,amount):
         """Composite a complete monitor layer once, including its background."""

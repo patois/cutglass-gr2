@@ -3,6 +3,34 @@
 #define CUTGLASS_GRAPHICS_H
 static uint32_t artwork_rgba(double r,double g,double b,int a){return ((uint32_t)a<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;}
 static double artwork_shine(double dx,double dy,double radius){double a=fabs((dx+dy)/(fmax(1,radius)*1.4142135623730951));double a2=a*a,a4=a2*a2,a8=a4*a4;return a8*a8*a8;}
+/* SDL-compatible colored vertices. UI-thread owned, with no render-time allocation. */
+typedef struct {float x,y;uint8_t r,g,b,a;float u,v;} DeckVertex;
+_Static_assert(sizeof(DeckVertex)==20,"Graphics vertex ABI");
+unsigned deck_strobe_vertex_size(void){return sizeof(DeckVertex);}
+int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
+ if(!vertices || maximum<6 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
+ static double directions[4][220][2];static int ready;
+ const double tau=6.2831853071795864769;
+ if(!ready){for(int row=0;row<4;row++)for(int i=0;i<220;i++){double a=(i+(row%2)*.5)*tau/220;directions[row][i][0]=cos(a);directions[row][i][1]=sin(a);}ready=1;}
+ double co=cos(angle),si=sin(angle);int count=0;
+ for(int row=0;row<4;row++)for(int i=0;i<220;i++){
+  double ca=directions[row][i][0]*co-directions[row][i][1]*si;
+  double sa=directions[row][i][0]*si+directions[row][i][1]*co,radius=160.2+row*1.35;
+  double x=cx+radius*ca*sx,y=cy+radius*sa*sy;
+  if(x< -4 || x>1028 || y<top-4 || y>bottom+4)continue;
+  double tx=-sa*sx*.225,ty=ca*sy*.225,rx=ca*sx*.14,ry=sa*sy*.14;
+  double width=2*hypot(tx,ty),height=2*hypot(rx,ry),alpha=1;
+  // Preserve subpixel marker area with a one-pixel footprint rather than
+  // keeping constant-sized dots as the real-world camera zooms out.
+  if(width<1){tx/=width;ty/=width;alpha*=width;}
+  if(height<1){rx/=height;ry/=height;alpha*=height;}
+  double corners[4][2]={{x+tx+rx,y+ty+ry},{x-tx+rx,y-ty+ry},{x-tx-rx,y-ty-ry},{x+tx-rx,y+ty-ry}};
+  const int order[6]={0,1,2,0,2,3};int red=row==1?209:133,green=row==1?214:142,blue=row==1?211:137;
+  if(count+6>maximum)return count;
+  for(int j=0;j<6;j++){int k=order[j];vertices[count++]=(DeckVertex){(float)corners[k][0],(float)corners[k][1],red,green,blue,(uint8_t)lrint(alpha*255),0,0};}
+ }
+ return count;
+}
 void deck_metal(uint32_t *pixels,int width,int height){
  for(int y=0;y<height;y++)for(int x=0;x<width;x++){
   double metal=166+(x*7+y*3)%9-4+10*sin(y*.003);

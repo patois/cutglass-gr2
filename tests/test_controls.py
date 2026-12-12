@@ -22,7 +22,7 @@ class Tests(unittest.TestCase):
         self.c.touch(['down',1,x,y],stamp);self.c.touch(['up',1,x,y],stamp+.001)
 
     def test_monitor_layout_persistence_and_visible_touch_routing(self):
-        for layout,point in (('HORIZONTAL',(100,540)),('VERTICAL LEFT',(100,200)),('VERTICAL RIGHT',(950,300))):
+        for layout,point in (('HORIZONTAL',(100,540)),('VERTICAL LEFT',(100,240)),('VERTICAL RIGHT',(950,300))):
             self.c.restore(dict(monitor_layout=layout));self.assertEqual(self.c.monitor_layout,layout)
             self.c.touch(['down',1,*point],10);self.assertEqual(self.c.contacts[1][0],'disk')
             self.c.touch(['cancel',1,*point],10.01)
@@ -50,18 +50,19 @@ class Tests(unittest.TestCase):
     def test_edge_monitor_does_not_cover_moved_vinyl_controls_or_fader_input(self):
         self.c.set_monitor_layout('VERTICAL LEFT');self.c.change_view(1)
         before=self.c.values['mix']
-        self.c.touch(['down',1,30,580],10);self.assertEqual(self.c.contacts[1][0],'disk')
-        self.c.touch(['cancel',1,30,580],10.01);self.assertEqual(self.c.values['mix'],before)
+        self.c.touch(['down',1,100,240],10);self.assertEqual(self.c.contacts[1][0],'disk')
+        self.c.touch(['cancel',1,100,240],10.01);self.assertEqual(self.c.values['mix'],before)
         x0,x1=self.c.fader_track
         self.c.touch(['down',1,(x0+x1)/2,582],10.1)
         self.assertEqual(self.c.contacts[1][0],'disk');self.assertEqual(self.c.values['mix'],before)
         self.c.touch(['up',1,(x0+x1)/2,582],10.2)
         self.c.touch(['down',1,160,50],10.3);self.c.touch(['up',1,160,50],10.4)
-        self.assertEqual(self.c.geometry.size,7)
-        self.c.change_view(2);self.assertEqual(self.c.fader_track,self.c.geometry.fader_track)
+        self.assertEqual(self.c.geometry.size,12)
+        self.c.change_view(2);self.c.settings_category(5);self.tap_setting('size');self.assertEqual(self.c.geometry.size,7)
+        self.assertEqual(self.c.fader_track,self.c.geometry.fader_track)
     def test_monitor_touches_leave_display_values_unchanged(self):
         self.c.set_monitor_layout('VERTICAL LEFT');self.c.change_view(1);before=dict(self.c.values)
-        self.c.touch(['down',1,60,220],10);self.c.touch(['move',1,60,160],10.1)
+        self.c.touch(['down',1,100,240],10);self.c.touch(['move',1,100,200],10.1)
         self.assertEqual(self.c.values,before);self.assertEqual(self.c.contacts[1][0],'disk')
         self.c.touch(['move',1,30,220],10.2);self.assertEqual(self.c.values,before)
     def test_monitor_opacity_has_encoder_settings_and_saved_value(self):
@@ -96,7 +97,7 @@ class Tests(unittest.TestCase):
         self.c.touch(['down',1,512,250],10.1)
         self.assertEqual(self.c.contacts[1][0],'disk');self.assertEqual(self.c.values,before)
     def test_camera_encoders_preserve_grip_and_do_not_change_mass_slip_or_audio(self):
-        self.c.change_view(1);g=self.c.geometry;point=g.project(g.radius*.9,0)
+        self.c.change_view(0);g=self.c.geometry;point=g.overview_project(g.radius*.9,0)
         self.c.touch(['down',1,*point],10)
         mass,slip=self.c.values['mass'],self.c.values['slip'];self.a.calls.clear()
         for name in ('RIGHT3','RIGHT4','RIGHT6'):self.c.turn(name,1,10.01)
@@ -110,13 +111,13 @@ class Tests(unittest.TestCase):
         self.c.focus='mass';self.c.turn('OP',-1,11);self.assertEqual(self.c.values['mass'],mass)
         self.c.change_view(2);self.c.focus='mass';self.c.turn('OP',-1,11.1)
         self.assertNotEqual(self.c.values['mass'],mass)
-    def test_win_changes_view_on_press_once_per_gesture(self):
-        self.c.button('WIN',True);self.assertEqual(self.c.view,1)
-        self.c.button('WIN',True);self.assertEqual(self.c.view,1)
-        self.c.button('WIN',False);self.assertEqual(self.c.view,1)
-        self.c.button('WIN',True);self.assertEqual(self.c.view,0)
-        self.c.reset_input();self.c.button('WIN',True);self.assertEqual(self.c.view,1)
-        self.c.button('WIN',False);self.assertEqual(self.c.view,1)
+    def test_win_resets_only_view_once_per_gesture(self):
+        self.c.set('zoom',1);self.c.button('WIN',True)
+        self.assertEqual(self.c.view,0);self.assertAlmostEqual(self.c.zoom_value,self.c.geometry.overview_fit)
+        self.c.set('zoom',.5);self.c.button('WIN',True);self.assertEqual(self.c.zoom_value,.5)
+        self.c.button('WIN',False);self.assertEqual(self.c.zoom_value,.5)
+        self.c.button('WIN',True);self.assertAlmostEqual(self.c.zoom_value,self.c.geometry.overview_fit)
+        self.c.button('WIN',False);self.c.change_view(1);self.assertEqual(self.c.view,0)
     def test_win_closes_calibration_when_switching_view(self):
         self.c.change_view(1);self.c.calibrating=True
         self.c.button('WIN',True);self.assertFalse(self.c.calibrating);self.assertEqual(self.c.view,0)
@@ -127,10 +128,10 @@ class Tests(unittest.TestCase):
             self.c.button('MAC',True);self.assertEqual(self.c.view,2)
             self.c.button('MAC',True);self.assertEqual(self.c.view,2)
             self.c.button('MAC',False);self.assertEqual(self.c.view,2)
-            self.c.button('MAC',True);self.assertEqual(self.c.view,view)
-            self.c.button('MAC',False);self.assertEqual(self.c.view,view)
+            self.c.button('MAC',True);self.assertEqual(self.c.view,0)
+            self.c.button('MAC',False);self.assertEqual(self.c.view,0)
         self.c.button('SHIFT',True);self.c.button('MAC',True);self.assertTrue(self.c.help)
-        self.c.button('SHIFT',False);self.c.button('MAC',False);self.assertEqual(self.c.view,1)
+        self.c.button('SHIFT',False);self.c.button('MAC',False);self.assertEqual(self.c.view,0)
     def test_touch_button_press_feedback_and_drag_away_cancellation(self):
         self.c.change_view(2)
         self.c.touch(['down',1,100,208],10);self.assertTrue(self.c.contacts[1][3])

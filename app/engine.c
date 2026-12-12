@@ -56,7 +56,7 @@ typedef struct {
  PeakGuard guard;DiagnosticFrame delayed[PEAK_SLOTS];float delayed_vinyl[PEAK_SLOTS][2];
  DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
  unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
- FileCache files;uint64_t file_epoch;int file_mode;
+ FileCache files;uint64_t file_epoch;int file_mode,vinyl_pending;
  double source_position[2],source_cue[2];int source_ready[2],source_cue_set[2];
  Alsa a; Mechanics mechanics;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
  float wave_snapshot[2][(HIST+2)*2];
@@ -249,7 +249,7 @@ void deck_render(Engine *e,int16_t *out,int frames){
   double fade=fmax(512,fabs(e->velocity)*96);
   double edge=smoothstep((hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
   double speed_gain=smoothstep(fabs(e->velocity)/.02);
-  double amplitude=valid && filter_range?e->level*e->cut*edge*speed_gain:0;
+  double amplitude=valid && filter_range && !e->vinyl_pending?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
   float filtered[2]={0,0};
   if(e->head_ready && record_end(e)>2 && e->gain>0 && (!e->cartridge || e->phono_wet<1)){
@@ -268,7 +268,7 @@ void deck_render(Engine *e,int16_t *out,int frames){
    if(groove_valid && filter_range && e->velocity!=0)
     filter_stereo(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,e->position,e->velocity,encoded);
    double groove_edge=smoothstep((groove_hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
-   double wanted=groove_valid && filter_range?e->level*e->cut*groove_edge:0;
+   double wanted=groove_valid && filter_range && !e->vinyl_pending?e->level*e->cut*groove_edge:0;
    e->phono_gain+=clamp(wanted-e->phono_gain,-1.0/64,1.0/64);
    for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*e->velocity,0))*aligned.phono_gain;
   }
@@ -426,9 +426,10 @@ static void *output(void *v){
  }
  done:pcm_clear(e,0);e->a.close(p);return NULL;
 }
-void *deck_open(const char *input,int capacity){
+void *deck_open_flags(const char *input,int capacity,int file_pending){
  if(capacity<LIVE_DELAY*2 || capacity>MAX_FRAMES || !filters_prepare())return NULL;
  Engine *e=calloc(1,sizeof(*e));if(!e)return NULL;
+ e->vinyl_pending=file_pending!=0;
  e->output_latency_us=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
  e->capacity=capacity;e->ring=calloc((size_t)capacity*2,sizeof(float));
  e->groove=calloc((size_t)capacity*2,sizeof(float));
@@ -446,6 +447,7 @@ void *deck_open(const char *input,int capacity){
  return e;
  bad:if(e->a.lib)dlclose(e->a.lib);free(e->diagnostics);free(e->groove);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);return NULL;
 }
+void *deck_open(const char *input,int capacity){return deck_open_flags(input,capacity,0);}
 void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->diagnostics);free(e->groove);free(e->ring);file_cache_free(&e->files);free(e);}
 
 static void source_mode_locked(Engine *e,int mode){
@@ -456,6 +458,30 @@ static void source_mode_locked(Engine *e,int mode){
  e->position=e->target=clamp(e->source_position[mode],(double)record_first(e),record_last(e));
  e->cue=e->source_cue[mode];e->cue_set=e->source_cue_set[mode];e->head_ready=mode?1:e->source_ready[mode];
  e->gain=e->phono_gain=0;memset(&e->vinyl_beats,0,sizeof(e->vinyl_beats));
+}
+FileCache *deck_file_stage(int capacity,uint64_t total){
+ if(capacity<8192 || !total || total>(UINT64_C(1)<<52))return NULL;
+ FileCache *cache=calloc(1,sizeof(*cache));if(!cache)return NULL;
+ if(!file_cache_init(cache,capacity)){free(cache);return NULL;}
+ file_cache_reset(cache,1,total,0);return cache;
+}
+void deck_file_discard(FileCache *cache){if(cache){file_cache_free(cache);free(cache);}}
+int deck_file_stage_window(FileCache *cache,uint64_t anchor){return cache && file_cache_reset(cache,cache->epoch+1,cache->total,anchor);}
+int deck_file_stage_publish(FileCache *cache,uint64_t start,int frames,const float *raw,const float *groove){
+ return cache && frames<=2048?file_cache_store(cache,cache->epoch,start,frames,raw,groove):0;
+}
+uint64_t deck_file_adopt(Engine *e,FileCache *cache,int activate,double position,int replace){
+ if(!cache || !isfinite(position) || cache->first==cache->end)return 0;
+ position=clamp(position,0,cache->total>1?(double)cache->total-2:0);
+ if(!file_cache_contains(cache,(uint64_t)floor(position),1))return 0;
+ pthread_mutex_lock(&e->lock);
+ if(e->held){pthread_mutex_unlock(&e->lock);return 0;}
+ source_mode_locked(e,0);FileCache previous=e->files;e->files=*cache;
+ e->files.epoch=++e->file_epoch;e->source_position[1]=position;
+ if(replace)e->source_cue_set[1]=0;
+ if(activate)source_mode_locked(e,1);
+ e->vinyl_pending=0;uint64_t epoch=e->files.epoch;pthread_mutex_unlock(&e->lock);
+ file_cache_free(&previous);free(cache);return epoch;
 }
 uint64_t deck_file_prepare(Engine *e,int capacity,uint64_t total){
  if(capacity<8192 || !total || total>(UINT64_C(1)<<52))return 0;
@@ -475,13 +501,13 @@ int deck_file_publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const f
  pthread_mutex_lock(&e->lock);int ok=file_cache_store(&e->files,epoch,start,frames,raw,groove);pthread_mutex_unlock(&e->lock);return ok;
 }
 int deck_file_mode(Engine *e,int enabled){
- pthread_mutex_lock(&e->lock);int mode=enabled!=0,ok=!mode || (e->files.capacity && e->files.end>e->files.first);
- if(ok)source_mode_locked(e,mode);
+ pthread_mutex_lock(&e->lock);int mode=enabled!=0,ok=(!mode || (e->files.capacity && e->files.end>e->files.first)) && !(e->held && mode!=e->file_mode);
+ if(ok){source_mode_locked(e,mode);e->vinyl_pending=0;}
  pthread_mutex_unlock(&e->lock);return ok;
 }
 int deck_file_seek(Engine *e,double position){
  if(!isfinite(position))return 0;
- pthread_mutex_lock(&e->lock);int ok=e->file_mode;
+ pthread_mutex_lock(&e->lock);int ok=e->file_mode && !e->held;
  if(ok){clear_drag_queue(e);e->held=e->pending_release=0;e->remaining=0;e->curved_drag=0;e->live_blocked=0;e->position=e->target=clamp(position,0,record_last(e));e->gain=e->phono_gain=0;}
  pthread_mutex_unlock(&e->lock);return ok;
 }
@@ -489,7 +515,7 @@ typedef struct {uint64_t epoch,total,first,end;double position;int mode,loading,
 unsigned deck_file_status_size(void){return sizeof(FileStatus);}
 void deck_file_status(Engine *e,FileStatus *status){
  pthread_mutex_lock(&e->lock);
- *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->file_mode,e->file_mode && !record_available(e,e->position,e->velocity),e->files.capacity};
+ *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->file_mode,(e->vinyl_pending || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity};
  pthread_mutex_unlock(&e->lock);
 }
 int deck_file_encode(const float *raw,int frames,float *groove){
@@ -529,7 +555,7 @@ void deck_set(Engine *e,int key,double value){
   }
   else{e->held=0;e->velocity=e->release_velocity;e->remaining=0;e->target=e->position;}
   break;
- case 14:source_mode_locked(e,0);clear_drag_queue(e);e->live_blocked=0;e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
+ case 14:e->vinyl_pending=0;source_mode_locked(e,0);clear_drag_queue(e);e->live_blocked=0;e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
  case 16:e->mechanics.record_mass=clamp(value,.035,.25);break;
  case 17:e->mechanics.friction=clamp(value,.01,.35);break;
  case 19:e->mix=clamp(value,0,1);break;
@@ -538,6 +564,7 @@ void deck_set(Engine *e,int key,double value){
  case 22:e->tracker.count=0;break;
  case 23:if(e->fader_curve!=(value!=0))e->fader_transition=1;e->fader_curve=value!=0;break;
  case 24:e->fader_lag=clamp(value,0,5);break;
+ case 25:e->vinyl_pending=value!=0;break;
  case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
  case 15:clear_drag_queue(e);e->live_blocked=0;if(e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)){e->position=e->target=e->cue;e->remaining=0;e->gain=0;}break;
  }

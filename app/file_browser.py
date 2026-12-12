@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: MIT
+"""Full-screen, asynchronous directory browser with ordered multi-selection."""
+from dataclasses import dataclass
+import os
+from pathlib import Path
+import threading
+from playlist import EXTENSIONS
+
+ROWS=6
+ROW_RECTS=tuple((24,108+i*62,976,56) for i in range(ROWS))
+ACTIONS=((24,518,164,50,'PARENT'),(200,518,180,50,'ALL HERE'),(392,518,164,50,'CLEAR'),(568,518,240,50,'LOAD'),(820,518,180,50,'BACK'))
+
+@dataclass(frozen=True)
+class Entry:
+    path:Path
+    directory:bool
+    @property
+    def name(self):return self.path.name or str(self.path)
+
+class FileBrowser:
+    def __init__(self,path=None):
+        self.path=Path(path) if path else (Path('/media') if Path('/media').is_dir() else Path.home())
+        self.entries=();self.cursor=0;self.offset=0;self.selected=[];self.selection={};self.ordered=();self.error='';self.loading=False
+        self.lock=threading.Lock();self.event=threading.Event();self.stop=threading.Event();self.sequence=0
+        self.thread=threading.Thread(target=self._scan_loop,daemon=True);self.thread.start()
+    def open(self,path=None):
+        with self.lock:
+            if path is not None:self.path=Path(path)
+            self.sequence+=1;self.loading=True;self.error='';self.entries=();self.cursor=self.offset=0
+        self.event.set()
+    def close(self):self.stop.set();self.event.set();self.thread.join(timeout=1)
+    def snapshot(self):
+        with self.lock:return dict(path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error)
+    def move(self,delta):
+        with self.lock:
+            self.cursor=max(0,min(max(0,len(self.entries)-1),self.cursor+int(delta)))
+            self.offset=max(0,min(self.offset,self.cursor))
+            if self.cursor>=self.offset+ROWS:self.offset=self.cursor-ROWS+1
+    def _index_selection(self):
+        self.selection={path:i+1 for i,path in enumerate(self.selected)};self.ordered=tuple(self.selected)
+    def set_selection(self,paths):
+        with self.lock:self.selected=list(dict.fromkeys(Path(p) for p in paths));self._index_selection()
+    def toggle(self,path):
+        path=Path(path)
+        with self.lock:
+            if path in self.selection:self.selected.remove(path)
+            else:self.selected.append(path)
+            self._index_selection()
+    def current(self):
+        with self.lock:return self.entries[self.cursor] if self.entries else None
+    def activate(self,entry=None):
+        entry=entry or self.current()
+        if entry:
+            with self.lock:
+                if entry in self.entries:self.cursor=self.entries.index(entry)
+            if entry.directory:self.open(entry.path)
+            else:self.toggle(entry.path)
+    def action(self,name):
+        if name=='PARENT':
+            with self.lock:path=self.path.parent
+            self.open(path)
+        elif name=='ALL HERE':
+            with self.lock:
+                self.selected.extend(e.path for e in self.entries if not e.directory and e.path not in self.selection)
+                self._index_selection()
+        elif name=='CLEAR':
+            with self.lock:self.selected=[];self._index_selection()
+    def _scan_loop(self):
+        try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
+        except (AttributeError,OSError):pass
+        while not self.stop.is_set():
+            self.event.wait();self.event.clear()
+            if self.stop.is_set():break
+            with self.lock:sequence=self.sequence;path=self.path
+            try:
+                entries=[]
+                with os.scandir(path) as iterator:
+                    for entry in iterator:
+                        if self.stop.is_set():return
+                        if entry.name.startswith('.'):continue
+                        try:
+                            directory=entry.is_dir()
+                            if directory or (entry.is_file() and Path(entry.name).suffix.lower() in EXTENSIONS):entries.append(Entry(Path(entry.path),directory))
+                        except OSError:continue
+                entries.sort(key=lambda e:(not e.directory,e.name.casefold()))
+                error=''
+            except OSError as err:entries=[];error=str(err)
+            with self.lock:
+                if sequence==self.sequence:self.entries=tuple(entries);self.error=error;self.loading=False
+
+def draw_browser(d,browser,theme):
+    s=browser.snapshot();ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
+    d.rect(0,0,1024,600,ink);d.text(24,22,'VINYL / FILE PLAYLIST',text,3)
+    d.text(24,62,str(s['path']).upper()[-115:],dim,1)
+    d.text(24,82,'OP OPEN/SELECT   PRESET LOAD   SHIFT+PRESET BACK',dim,1)
+    count=len(s['selected']);label=str(count)+' SELECTED';d.text(1000-len(label)*12,66,label,accent,2)
+    if s['loading']:d.text(40,150,'READING FOLDER...',dim,2)
+    elif s['error']:d.text(40,150,s['error'].upper()[:76],theme['vinyl'],2)
+    elif not s['entries']:d.text(40,150,'NO SUPPORTED AUDIO FILES / OPEN A FOLDER',dim,2)
+    for i,rect in enumerate(ROW_RECTS):
+        index=s['offset']+i
+        if index>=len(s['entries']):break
+        entry=s['entries'][index];x,y,w,h=rect;active=index==s['cursor'];chosen=s['selection'].get(entry.path)
+        d.rect(x,y,w,h,theme['active'] if active else panel)
+        prefix='DIR' if entry.directory else f'{chosen:03d}' if chosen else ' + '
+        d.text(x+14,y+18,prefix,accent if chosen or entry.directory else dim,2)
+        d.text(x+78,y+18,entry.name.upper()[:71],text,2)
+    if s['entries']:
+        d.text(24,489,f'{s["cursor"]+1} / {len(s["entries"])}',dim,1)
+    d.text(170,489,'SELECTION ORDER = CONTINUOUS RECORD ORDER',dim,1)
+    for x,y,w,h,name in ACTIONS:
+        d.rect(x,y,w,h,theme['active'] if name=='LOAD' and count else panel)
+        label='LOAD '+str(count) if name=='LOAD' else name
+        d.text(x+(w-len(label)*12)/2,y+18,label,accent if name=='LOAD' else text,2)

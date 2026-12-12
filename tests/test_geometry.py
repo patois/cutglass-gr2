@@ -50,6 +50,27 @@ class Tests(unittest.TestCase):
             b=g.project(radius*math.sin(10/radius),radius*math.cos(10/radius))
             angle2,_=g.polar(*b);frames.append(abs(angle2-angle1)*48000*1.8/math.tau)
         self.assertAlmostEqual(frames[0],frames[1]*2)
+    def test_overview_inner_outer_equal_arc_and_release_speed(self):
+        results=[]
+        for radius in (50,100):
+            g=Geometry(overview_zoom=1);cx,cy=g.overview_project(0,0)
+            g.pan_x=(256-cx)/g.px;g.pan_y=(300-cy)/g.py
+            a=Audio();c=Controls(a,lambda _:None,g)
+            def point(t):
+                theta=100*t/radius
+                return g.overview_project(radius*math.cos(theta),radius*math.sin(theta))
+            c.touch(['down',1,*point(0)],10)
+            self.assertEqual(c.contacts[1][0],'disk')
+            for i in range(1,7):c.touch(['move',1,*point(i*.012)],10+i*.012)
+            displacement=sum(value for key,value in a.calls if key==11)
+            self.assertAlmostEqual(displacement,100*.072/radius*48000*1.8/math.tau)
+            c.touch(['up',1,*point(.072)],10.072)
+            self.assertEqual(a.calls[-1][0],13)
+            speed=a.calls[-1][1]
+            self.assertAlmostEqual(speed,100/radius*1.8/math.tau,places=7)
+            results.append((displacement,speed))
+        self.assertAlmostEqual(results[0][0],2*results[1][0])
+        self.assertAlmostEqual(results[0][1],2*results[1][1])
     def test_horizontal_and_vertical_physical_scale(self):
         g=Geometry(width_mm=154,height_mm=86)
         a=g.project(0,0);b=g.project(10,10)
@@ -98,22 +119,41 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.contacts[1][0],'disk')
         c.touch(['move',1,900,320],10.012)
         self.assertGreater(a.calls[-1][1],0)
-    def test_scaled_overview_matches_physical_arc_at_record_radius(self):
-        # Independent polyline-length reference in millimetres. Same physical
-        # travel at the represented real radius must produce the same angle.
+    def test_life_size_both_views_match_independent_physical_arc(self):
         for size in (7,10,12):
-            g=Geometry(size=size,width_mm=160,height_mm=80)
-            for fraction in (.35,.6,.9):
-                for start in (0,.4,math.pi/2,3.05,-2):
-                    for delta in (-.22,.22):
-                        radius=OVERVIEW_RADIUS*fraction;distance=0
-                        for step in range(1000):
-                            a=start+delta*step/1000;b=start+delta*(step+1)/1000
-                            distance+=math.hypot(radius*(math.cos(b)-math.cos(a))/g.px,radius*(math.sin(b)-math.sin(a))/g.py)
-                        expected=math.copysign(distance/(fraction*g.radius),delta)
-                        actual=g.scratch_delta(start,math.atan2(math.sin(start+delta),math.cos(start+delta)),0)
-                        self.assertAlmostEqual(actual,expected,places=8)
-                        self.assertAlmostEqual(g.scratch_delta(0,actual,1),expected,places=8)
+            g=Geometry(size=size,width_mm=160,height_mm=80,zoom=1,overview_zoom=1)
+            for view,project in ((0,g.overview_project),(1,g.project)):
+                origin=project(0,0);ruler=project(50,20)
+                self.assertAlmostEqual((ruler[0]-origin[0])/g.px,50)
+                self.assertAlmostEqual((ruler[1]-origin[1])/g.py,20)
+                for fraction in (.35,.6,.9):
+                    for start in (0,.4,math.pi/2,3.05,-2):
+                        for delta in (-.22,.22):
+                            radius=g.radius*fraction;distance=0
+                            for step in range(1000):
+                                a=start+delta*step/1000;b=start+delta*(step+1)/1000
+                                pa=project(radius*math.cos(a),radius*math.sin(a));pb=project(radius*math.cos(b),radius*math.sin(b))
+                                distance+=math.hypot((pb[0]-pa[0])/g.px,(pb[1]-pa[1])/g.py)
+                            expected=math.copysign(distance/radius,delta)
+                            self.assertAlmostEqual(g.scratch_delta(start,start+delta,view),expected,places=8)
+    def test_single_overview_actual_size_zoom_has_exact_neutral(self):
+        c=Controls(Audio(),lambda _:None)
+        default=c.geometry.overview_fit;self.assertAlmostEqual(c.zoom_value,default)
+        c.set('zoom',.5);self.assertEqual(c.zoom_value,.5)
+        c.change_view(1);self.assertEqual(c.view,0);self.assertEqual(c.zoom_value,.5)
+        c.set('zoom',1.25);c.change_view(2);self.assertEqual(c.zoom_value,1.25);c.change_view(0)
+        c.set('zoom',.998);c.shift=True;c.turn('RIGHT6',1,10)
+        self.assertEqual(c.zoom_value,1);c.turn('RIGHT6',1,10.1);self.assertGreater(c.zoom_value,1)
+        c.reset_camera();self.assertAlmostEqual(c.zoom_value,default);self.assertEqual(c.geometry.zoom,1)
+    def test_actual_size_inverse_zoom_changes_equal_screen_strokes(self):
+        g=Geometry()
+        for view in (0,1):
+            for zoom in (.5,1,2):
+                g.zoom=g.overview_zoom=zoom
+                project=g.overview_project if view==0 else g.project
+                x,y=project(100,0)
+                a=g.contact(x,y,view)[0];b=g.contact(x,y+10*g.py,view)[0]
+                self.assertAlmostEqual(g.scratch_delta(a,b,view),math.atan(10/(zoom*100)))
     def test_scaled_travel_adds_across_reports_and_preserves_radial_hold(self):
         g=Geometry(width_mm=220,height_mm=50)
         for start in (-3,-1,0,1,3):
@@ -122,17 +162,19 @@ class Tests(unittest.TestCase):
             pieces=sum(g.scratch_delta(start+i*delta/100,start+(i+1)*delta/100,0) for i in range(100))
             self.assertAlmostEqual(whole,pieces,delta=1e-9)
         for radius in (80,150,300):
-            angle=g.contact(512+radius*.6,390-radius*.8,0)[0]
+            angle=g.contact(*g.overview_project(radius*.6,-radius*.8),0)[0]
             self.assertAlmostEqual(g.scratch_delta(math.atan2(-.8,.6),angle,0),0)
         g.overview_scale=False
-        self.assertAlmostEqual(g.scratch_delta(3.1,-3.1,0),math.tau-6.2)
+        a=g.overview_project(100*math.cos(3.1),100*math.sin(3.1));b=g.overview_project(100*math.cos(-3.1),100*math.sin(-3.1));o=g.overview_project(0,0)
+        delta=math.atan2(b[1]-o[1],b[0]-o[0])-math.atan2(a[1]-o[1],a[0]-o[0])
+        self.assertAlmostEqual(g.scratch_delta(3.1,-3.1,0),math.atan2(math.sin(delta),math.cos(delta)))
     def test_scaled_controls_release_uses_same_physical_units(self):
         g=Geometry(width_mm=153.6,height_mm=90);a=Audio();c=Controls(a,lambda _:None,g)
-        radius=OVERVIEW_RADIUS*.6;start=-1.;rate=1.5
-        def point(angle):return 512+radius*math.cos(angle),390+radius*math.sin(angle)
+        radius=g.radius*.6;start=-1.;rate=1.5
+        def point(angle):return g.overview_project(radius*math.cos(angle),radius*math.sin(angle))
         c.touch(['down',1,*point(start)],10)
         for i in range(1,7):c.touch(['move',1,*point(start+rate*.012*i)],10+.012*i)
-        scale=OVERVIEW_RADIUS/g.px/g.radius
+        scale=1
         self.assertAlmostEqual(sum(value for key,value in a.calls if key==11),rate*.072*scale*48000*1.8/math.tau)
         c.touch(['up',1,*point(start+rate*.072)],10.072)
         self.assertEqual(a.calls[-1][0],13)

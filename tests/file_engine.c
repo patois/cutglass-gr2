@@ -53,6 +53,14 @@ int main(void){
   assert(!memcmp(scope,expected,sizeof(scope)));
   destroy(e);destroy(reference);
  }
+ // A pending file startup silences only the vinyl branch. Live monitoring
+ // remains available, and explicitly selecting LIVE clears the gate.
+ Engine *pending=fixture();capture_samples(pending,30000);pending->head_ready=1;pending->position=pending->target=20000;
+ deck_set(pending,25,1);int16_t muted[BLOCK*2];
+ for(int block=0;block<8;block++){deck_render(pending,muted,BLOCK);for(int i=0;i<BLOCK*2;i++)assert(muted[i]==0);}
+ pending->mix=pending->mix_current=0;int audible=0;
+ for(int block=0;block<8;block++){capture_samples(pending,BLOCK);deck_render(pending,muted,BLOCK);for(int i=0;i<BLOCK*2;i++)audible|=muted[i]!=0;}
+ assert(audible);assert(deck_file_mode(pending,0));assert(!pending->vinyl_pending);destroy(pending);
  // A cache miss silences the branch without snapping the needle to a loaded
  // window or borrowing the unrelated live-capture position.
  Engine *e=fixture();capture_samples(e,30000);e->head_ready=1;e->position=e->target=25000;deck_set(e,1,1);

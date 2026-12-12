@@ -29,13 +29,9 @@ class PhysicalArtwork:
         display.blit(display.metal_texture,0,0,1024,600)
         x,y=project(-180,-180);right,lower=project(180,180)
         display.blit(self.texture,x,y,right-x,lower-y)
-        # Platter markings use the same world-to-screen transform as the record.
-        for row in range(4):
-            radius=160.2+row*1.35
-            for i in range(220):
-                a=platter_angle+i*math.tau/220+(row%2)*math.pi/220
-                x,y=project(radius*math.cos(a),radius*math.sin(a))
-                if 0<x<1024 and 69<=y<bottom:display.rect(x-1,y-1,3,2,(209,214,211) if row==1 else (133,142,137))
+        # Rotate all world-sized platter markers in one native/GPU batch.
+        vertices,count=display.audio.strobe_vertices(g,platter_angle,bottom,overview)
+        display.colored_vertices(vertices,count)
         if not hasattr(display,'record_label'):
             size=216;pixels=display.audio.label(size)
             lettering(pixels,size,size,60,65,'CUTGLASS',INK,2)

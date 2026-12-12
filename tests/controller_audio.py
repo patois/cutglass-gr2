@@ -47,11 +47,15 @@ def quality_failures(report,minimum_interval):
 
 def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orientation='VERTICAL',focus='OUTER',size=12,jitter=False,sign=1,cycle=(384,480,576),validate=True,change_only=False,stabilized=False,tracking=True):
     g=Geometry(size=size,focus=focus,orientation=orientation)
-    audio=Audio();c=Controls(audio,lambda _:None,g);c.view=1;c.tracking=tracking
+    audio=Audio();c=Controls(audio,lambda _:None,g);c.view=0;c.tracking=tracking
+    # Position the sole Overview camera at life size on the same world region
+    # as the independent calibrated projection, retaining comparable fixtures.
+    cx,cy=g.center;g.overview_zoom=1
+    g.pan_x=cx-512/g.px;g.pan_y=cy-(300+90/g.overview_fit)/g.py
     r=g.radius*FOCUS_FRACTIONS[focus];origin=dict(VERTICAL=0,HORIZONTAL=math.pi/2,LEFT=math.pi,TOP=-math.pi/2)[orientation]
     def truth(t):return sign*amplitude*math.sin(math.tau*frequency*t/RATE)
     def point(t):
-        a=origin+truth(t)*math.tau/(RATE*1.8);x,y=g.project(r*math.cos(a),r*math.sin(a))
+        a=origin+truth(t)*math.tau/(RATE*1.8);x,y=g.overview_project(r*math.cos(a),r*math.sin(a))
         if quantized:x=round(x/1023*799)/799*1023;y=round(y/599*479)/479*599
         return x,y
     last=None

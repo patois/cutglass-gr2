@@ -37,7 +37,7 @@ def build(source):
                     '--output',str(out/'decoder')],check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','file_cache','file_engine'):
+    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','file_cache','file_engine','deck_routing'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)
@@ -54,6 +54,9 @@ def build(source):
     lame=shutil.which('lame')
     if not lame:raise RuntimeError('Install the documented builder dependencies (lame)')
     subprocess.run(['python3',str(source/'tests/playlist_decode.py'),str(out/'decoder'),lame],check=True)
+    pipeline=ROOT/'build/file-pipeline.so'
+    subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',str(source/'tests/file_pipeline.c'),'-o',str(pipeline),'-lm','-ldl','-pthread'],check=True)
+    subprocess.run(['python3',str(source/'tests/file_pipeline.py'),str(pipeline),str(out/'decoder')],check=True)
     shutil.copy2(source/'LICENSE',out/'LICENSE')
     shutil.copy2(source/'NOTICES.md',out/'NOTICES.md')
     shutil.copytree(source/'LICENSES',out/'LICENSES')

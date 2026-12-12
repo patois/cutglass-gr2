@@ -8,6 +8,7 @@ import time
 from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
+from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
@@ -21,7 +22,7 @@ if path:
 
 TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain','monitor','pan_x','pan_y','scope_opacity','zoom','scope_gain','scope_time']
-RANGES=dict(zoom=(.25,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+RANGES=dict(zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
@@ -61,9 +62,15 @@ class Controls:
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
+        self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
+        self.browser_return=0
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
-    def content_bounds(self):return (0,1024) if self.view==2 else performance_bounds(self.monitor_layout)
+    def content_bounds(self):return (0,1024) if self.view in (2,3) else performance_bounds(self.monitor_layout)
+    @property
+    def camera_view(self):return self.view if self.view in (0,1) else self.performance_view
+    @property
+    def zoom_value(self):return self.geometry.actual_zoom(self.camera_view)
     @property
     def fader_track(self):
         x0,x1=self.geometry.fader_track;shift=self.content_bounds[0]
@@ -88,17 +95,51 @@ class Controls:
             if not modern and (key in ('monitor','mix') or (key=='cut' and preferences.get('fader_mode')=='CUT')):continue
             if key in DEFAULTS and type(value) in (float,int) and math.isfinite(value):self.set(key,value)
         last=preferences.get('performance_view',self.view)
-        self.performance_view=last if type(last) is int and last in (0,1) else 0
+        self.performance_view=0
         self.focus='pitch'
     def change_view(self,index=None):
         self.help=False
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
-        self.view=1-(self.view if self.view in (0,1) else self.performance_view) if index is None else index
+        self.view=index if index in (2,3) else 0
         if self.view in (0,1):
             self.performance_view=self.view
             if self.focus in ('mass','slip'):self.focus='pitch'
         self.action('geometry')
+    def cancel_record_contacts(self):
+        if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        self.contacts={k:('blocked',) for k in self.contacts}
+    def open_browser(self):
+        if not self.browser:return
+        if self.view==3:self.change_view(self.browser_return);return
+        self.browser_return=self.view;self.change_view(3);self.browser.open()
+    def browser_action(self,name):
+        if name=='BACK':self.change_view(self.browser_return)
+        elif name=='LOAD':
+            selected=self.browser.snapshot()['selected']
+            if not selected:self.notice='CHOOSE AT LEAST ONE AUDIO FILE';return
+            self.action('file_load');self.change_view(self.performance_view)
+        else:self.browser.action(name)
+    def browser_touch(self,phase,ident,x,y):
+        if phase=='down':
+            state=self.browser.snapshot()
+            for i,rect in enumerate(FILE_ROWS):
+                index=state['offset']+i
+                if inside(rect,x,y) and index<len(state['entries']):
+                    self.contacts[ident]=('file_row',state['entries'][index],rect,y,False);return
+            for a,b,w,h,name in FILE_ACTIONS:
+                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h));return
+        elif phase=='move':
+            old=self.contacts.get(ident)
+            if old and old[0]=='file_row' and abs(y-old[3])>12:
+                rows=round((old[3]-y)/62)
+                if rows:self.browser.move(rows)
+                self.contacts[ident]=(*old[:3],old[3]-rows*62,True)
+        elif phase in ('up','cancel'):
+            old=self.contacts.pop(ident,None)
+            if phase=='up' and old and inside(old[2],x,y):
+                if old[0]=='file_row' and not old[4]:self.browser.activate(old[1])
+                elif old[0]=='file_action':self.browser_action(old[1])
     def toggle_settings(self):
         self.change_view(self.performance_view if self.view==2 else 2)
     def reanchor_camera_contacts(self):
@@ -108,18 +149,19 @@ class Controls:
                 contact[1].angle=self.geometry.contact(contact[2],contact[3],self.view)[0];active=True
         if active:self.audio.set(22,1)
     def reset_camera(self):
-        self.geometry.zoom=1.;self.geometry.pan_x=self.geometry.pan_y=0.
+        setattr(self.geometry,'overview_zoom' if self.camera_view==0 else 'zoom',self.geometry.overview_fit if self.camera_view==0 else 1.)
+        self.geometry.pan_x=self.geometry.pan_y=0.
         self.reanchor_camera_contacts();self.action('geometry')
     def geometry_change(self,key,value):
-        if key in ('zoom','pan_x','pan_y','focus','orientation'):
+        if key in ('zoom','overview_zoom','pan_x','pan_y','focus','orientation'):
             setattr(self.geometry,key,value)
-            if key in ('focus','orientation'):self.geometry.zoom=1.;self.geometry.pan_x=self.geometry.pan_y=0.
+            if key in ('focus','orientation'):self.geometry.zoom=1.;self.geometry.overview_zoom=self.geometry.overview_fit;self.geometry.pan_x=self.geometry.pan_y=0.
             self.reanchor_camera_contacts();self.action('geometry');return
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
         setattr(self.geometry,key,value);self.geometry.__post_init__()
         if key=='size':
-            self.geometry.zoom=1.;self.geometry.pan_x=self.geometry.pan_y=0.
+            self.geometry.zoom=1.;self.geometry.overview_zoom=self.geometry.overview_fit;self.geometry.pan_x=self.geometry.pan_y=0.
             self.apply_record_model();self.focus='size'
         self.action('geometry')
     def apply_record_model(self):
@@ -132,7 +174,7 @@ class Controls:
         else:
             lo,hi=RANGES[key];value=max(lo,min(hi,float(value)))
         if key in ('width_mm','height_mm','zoom','pan_x','pan_y'):
-            self.geometry_change(key,value);self.focus=key;return
+            self.geometry_change('overview_zoom' if key=='zoom' and self.camera_view==0 else key,value);self.focus=key;return
         self.values[key]=value
         if key in KEYS:self.audio.set(KEYS[key],value)
         self.focus=key
@@ -153,6 +195,10 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
     def setting(self,key):
+        if key=='playlist':self.open_browser();return
+        if key=='reset_camera':self.reset_camera();return
+        if key=='actual_size':self.set('zoom',1);return
+        if key=='record_source':self.cancel_record_contacts();self.action('file_mode');return
         if key=='sound_page':
             self.settings_category(1-self.settings_page if self.settings_page<2 else 0);return
         elif key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
@@ -180,7 +226,9 @@ class Controls:
         self.focus=key;self.action('geometry')
     def activate(self,name):
         s=self.audio.status()
-        if name=='VIEW':self.change_view()
+        if name=='VIEW':
+            if self.view!=0:self.change_view(0)
+            self.reset_camera()
         elif name=='START':self.audio.set(0,not s.playing)
         elif name in ('CUE','RECORD'):
             self.audio.set(1,1);self.notice='CUE SET / CAPTURE CONTINUES'
@@ -189,7 +237,7 @@ class Controls:
         elif name=='QUARTZ':self.set('pitch',0)
         elif name=='INPUT':self.action('input')
         elif name=='MONITOR':self.set('monitor',0 if self.values['monitor'] else .5)
-        elif name=='LIVE':self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
+        elif name=='LIVE':self.cancel_record_contacts();self.action('live');self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
         elif name=='RECALL':self.audio.set(15,1);self.notice='CUE RECALLED' if s.cue_valid else 'CUE EXPIRED OR NOT SET'
         elif name=='HELP':self.help=not self.help
         elif name=='SAVE':self.action('save')
@@ -199,7 +247,12 @@ class Controls:
     def button(self,name,down):
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
         if down:
-            if name=='REC':self.activate('CUE');return
+            if name=='REC':
+                if self.view==3 and self.browser:
+                    entry=self.browser.current()
+                    if entry and not entry.directory:self.browser.toggle(entry.path)
+                else:self.activate('CUE')
+                return
             if name in ('WIN','MAC'):
                 if name not in self.pressed:
                     self.pressed[name]=self.shift
@@ -219,12 +272,19 @@ class Controls:
         if self.calibrating and name in ('PRESET','SETTINGS','OP_PUSH'):
             self.close_calibration();return
         if name=='PLAY' and fine:self.activate('LIVE');return
+        if name=='OP_PUSH' and fine:self.cancel_record_contacts();self.action('file_mode');return
+        if name=='PRESET' and fine:self.open_browser();return
+        if self.view==3:
+            if name=='OP_PUSH':self.browser.activate();return
+            if name=='PRESET':self.browser_action('LOAD');return
+        if name=='OP_PUSH' and self.view in (0,1) and self.file_info['mode'] and self.file_deck:
+            self.cancel_record_contacts();self.file_deck.seek_selected();return
         if name in ('WIN','MAC'):return
         if name=='SETTINGS':
             if fine:self.activate('SAVE')
             else:self.toggle_settings()
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -233,12 +293,19 @@ class Controls:
             if action:self.activate(action)
     def turn(self,name,delta,timestamp):
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
-        if name=='OP':delta=-delta
+        if name=='OP':
+            delta=-delta
+            if self.view==3 and self.browser:self.browser.move(int(delta));return
+            if self.view in (0,1) and self.file_info['mode'] and self.file_deck:
+                self.file_deck.select(delta);self.encoder_popup=('OP','track',time.monotonic()+1.4);return
         top=TOP;right=RIGHT
         if self.calibrating and name.startswith('TOP'):
             keys=('width_mm','height_mm',None,None,None);key=keys[int(name[3:])-1]
             if key is None:return
         else:key=top[int(name[3:])-1] if name.startswith('TOP') else right[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
+        if key in ('record_source','playlist','reset_camera','actual_size'):
+            if key=='record_source':self.cancel_record_contacts();self.action('file_on' if delta>0 else 'file_off')
+            return
         if key in ('mass','slip') and self.view!=2:return
         self.focus=key
         if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+1.4)
@@ -284,12 +351,12 @@ class Controls:
         if key in ('scope_gain','scope_time','zoom'):
             gain=self.acceleration.gain(name,delta,self.shift,timestamp)
             travel=.02*math.log(hi/lo)*gain*(.5 if self.shift else 1)
-            current=self.geometry.zoom if key=='zoom' else self.values[key]
+            current=self.zoom_value if key=='zoom' else self.values[key]
             value=fine_adjust(current,delta,travel,anchors,True) if self.shift else current*math.exp(delta*travel)
             self.set(key,value);return
         if key in ('pan_x','pan_y'):
             gain=self.acceleration.gain(name,delta,self.shift,timestamp)
-            extent=(1024/self.geometry.px if key=='pan_x' else 600/self.geometry.py)/self.geometry.zoom
+            extent=(1024/self.geometry.px if key=='pan_x' else 600/self.geometry.py)/self.zoom_value
             travel=.02*extent*gain*(.5 if self.shift else 1);current=getattr(self.geometry,key)
             self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift else current+delta*travel);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
@@ -303,6 +370,7 @@ class Controls:
         self.audio.drag(*arguments)
     def touch(self,event,timestamp=None,precise=None,quantum=None):
         phase,ident,x,y=event
+        if self.view==3 and self.browser:self.browser_touch(phase,ident,x,y);return
         valid=isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise)
         valid=valid and 0<=precise[0]<=1023 and 0<=precise[1]<=599
         sx,sy=precise if valid else (x,y)
@@ -362,21 +430,15 @@ class Controls:
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve') and inside(rect,x,y):
-                        value=getattr(self.geometry,key) if key in ('width_mm','height_mm','zoom','pan_x','pan_y') else self.values[key]
+                    if key not in ('size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                        value=self.zoom_value if key=='zoom' else getattr(self.geometry,key) if key in ('width_mm','height_mm','pan_x','pan_y') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
-            elif self.view==1:
-                regions += [(physical_control_rect(rect,self.monitor_layout),('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
-                regions += [(physical_control_rect(rect,self.monitor_layout),('focus',value)) for rect,value in zip(FOCUS_BUTTONS,FOCUS_FRACTIONS)]
-                regions.append((physical_control_rect(ORIENTATION_BUTTON,self.monitor_layout),('orientation',ORIENTATIONS[(ORIENTATIONS.index(self.geometry.orientation)+1)%len(ORIENTATIONS)])))
-                regions.append((physical_control_rect(CALIBRATE_BUTTON,self.monitor_layout),('calibrate',None)))
-                regions.append((physical_control_rect(CAMERA_RESET_BUTTON,self.monitor_layout),('reset_camera',None)))
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
-            if (VINYL_TOP if self.view else OVERVIEW_TOP)<=y<600 and 0<=x<1024 and radius<limit:
+            if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:
                 if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
                 motion=Motion(angle,timestamp,half_width)
                 if radius<=deadzone:motion.suspend(angle,timestamp,half_width)

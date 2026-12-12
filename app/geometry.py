@@ -34,11 +34,14 @@ class Geometry:
     orientation:str='VERTICAL'
     overview_scale:bool=True
     zoom:float=1.0
+    overview_zoom:float=None
     pan_x:float=0.0
     pan_y:float=0.0
     def __post_init__(self):
         if not (math.isfinite(self.width_mm) and 100<=self.width_mm<=220 and math.isfinite(self.height_mm) and 50<=self.height_mm<=150):raise ValueError('Invalid panel dimensions')
-        if not (math.isfinite(self.zoom) and .25<=self.zoom<=4 and math.isfinite(self.pan_x) and abs(self.pan_x)<=360 and math.isfinite(self.pan_y) and abs(self.pan_y)<=360):raise ValueError('Invalid vinyl camera')
+        if self.overview_zoom is None:self.overview_zoom=self.zoom*self.overview_fit
+        if not (math.isfinite(self.overview_zoom) and .01<=self.overview_zoom<=16):raise ValueError('Invalid overview size')
+        if not (math.isfinite(self.zoom) and .01<=self.zoom<=16 and math.isfinite(self.pan_x) and abs(self.pan_x)<=360 and math.isfinite(self.pan_y) and abs(self.pan_y)<=360):raise ValueError('Invalid vinyl camera')
         if type(self.overview_scale) is not bool:raise ValueError('Invalid overview travel mode')
         if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
     @property
@@ -59,13 +62,18 @@ class Geometry:
         if self.orientation=='TOP':return 512/self.px,250/self.py+distance
         return 512/self.px,325/self.py-distance
     @property
-    def cache_key(self):return self.width_mm,self.height_mm,self.size,self.focus,self.orientation,self.zoom,self.pan_x,self.pan_y
-    def project_pixel(self,x,y):
-        if self.zoom==1 and not self.pan_x and not self.pan_y:return x,y
-        return 512+((x+self.pan_x*self.px)-512)*self.zoom,300+((y+self.pan_y*self.py)-300)*self.zoom
-    def unproject_pixel(self,x,y):
-        if self.zoom==1 and not self.pan_x and not self.pan_y:return x,y
-        return 512+(x-512)/self.zoom-self.pan_x*self.px,300+(y-300)/self.zoom-self.pan_y*self.py
+    def cache_key(self):return self.width_mm,self.height_mm,self.size,self.focus,self.orientation,self.zoom,self.overview_zoom,self.pan_x,self.pan_y
+    @property
+    def overview_fit(self):return OVERVIEW_RADIUS/(self.radius*math.sqrt(self.px*self.py))
+    def actual_zoom(self,view):return self.overview_zoom if view==0 else self.zoom
+    def project_pixel(self,x,y,view=1):
+        factor=self.overview_fit if view==0 else 1
+        zoom=self.overview_zoom/factor if view==0 else self.zoom
+        return 512+((x+self.pan_x*self.px*factor)-512)*zoom,300+((y+self.pan_y*self.py*factor)-300)*zoom
+    def unproject_pixel(self,x,y,view=1):
+        factor=self.overview_fit if view==0 else 1
+        zoom=self.overview_zoom/factor if view==0 else self.zoom
+        return 512+(x-512)/zoom-self.pan_x*self.px*factor,300+(y-300)/zoom-self.pan_y*self.py*factor
     def point(self,x,y):
         cx,cy=self.center;x,y=self.unproject_pixel(x,y)
         return x/self.px-cx,y/self.py-cy
@@ -73,27 +81,19 @@ class Geometry:
         cx,cy=self.center
         return self.project_pixel((cx+x_mm)*self.px,(cy+y_mm)*self.py)
     def overview_project(self,x_mm,y_mm):
-        return self.project_pixel(OVERVIEW_CENTER[0]+x_mm*OVERVIEW_RADIUS/self.radius,OVERVIEW_CENTER[1]+y_mm*OVERVIEW_RADIUS/self.radius)
+        fit=self.overview_fit
+        return self.project_pixel(OVERVIEW_CENTER[0]+x_mm*self.px*fit,OVERVIEW_CENTER[1]+y_mm*self.py*fit,0)
     def polar(self,x,y):
         a,b=self.point(x,y)
         return math.atan2(b,a),math.hypot(a,b)
     def scratch_delta(self,previous,angle,view):
         delta=math.atan2(math.sin(angle-previous),math.cos(angle-previous))
-        if view!=0 or not self.overview_scale:return delta
-        # A fraction f of the displayed radius represents f of the real
-        # record radius. Its physical tangent arc is f*Rdisplay*metric*dtheta;
-        # dividing by f*Rrecord cancels f. Angle itself retains the contact's
-        # radius dependence. Integrate the anisotropic display metric rather
-        # than treating horizontal and vertical millimetres as equal pixels.
-        nodes=(0,-.5384693101056831,.5384693101056831,-.906179845938664,.906179845938664)
-        weights=(.5688888888888889,.4786286704993665,.4786286704993665,.2369268850561891,.2369268850561891)
-        pieces=max(1,math.ceil(abs(delta)/(math.pi/8)));half=delta/(2*pieces);arc=0
-        for i in range(pieces):
-            center=previous+(2*i+1)*half
-            for node,weight in zip(nodes,weights):
-                theta=center+half*node
-                arc+=half*weight*math.hypot(math.sin(theta)/self.px,math.cos(theta)/self.py)
-        return arc*OVERVIEW_RADIUS/self.radius
+        if view!=0 or self.overview_scale:return delta
+        # Optional legacy pixel-angle response. REAL MM uses calibrated world
+        # angles, so 100% produces identical travel in both performance views.
+        a=math.atan2(self.py*math.sin(previous),self.px*math.cos(previous))
+        b=math.atan2(self.py*math.sin(previous+delta),self.px*math.cos(previous+delta))
+        return math.atan2(math.sin(b-a),math.cos(b-a))
     def touch_noise(self,x,y,view,quantum):
         """Source-frame variance scale and bound from an encoded touch cell.
 
@@ -104,9 +104,11 @@ class Geometry:
         angle,radius,_,_=self.contact(x,y,view)
         qx,qy=quantum
         if view==0:
-            bx,by=self.unproject_pixel(x,y);qx/=self.zoom;qy/=self.zoom
-            dx,dy=bx-OVERVIEW_CENTER[0],by-OVERVIEW_CENTER[1]
-            factor=OVERVIEW_RADIUS/self.radius*math.hypot(math.sin(angle)/self.px,math.cos(angle)/self.py) if self.overview_scale else 1
+            bx,by=self.unproject_pixel(x,y,0);metric=math.sqrt(self.px*self.py)
+            lens=self.overview_zoom/self.overview_fit
+            dx=(bx-OVERVIEW_CENTER[0])*metric/self.px;dy=(by-OVERVIEW_CENTER[1])*metric/self.py
+            qx*=metric/(self.px*lens);qy*=metric/(self.py*lens)
+            factor=1 if self.overview_scale else self.px*self.py/((self.px*math.cos(angle))**2+(self.py*math.sin(angle))**2)
         else:
             dx,dy=self.point(x,y);qx/=self.px*self.zoom;qy/=self.py*self.zoom;factor=1
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
@@ -121,20 +123,20 @@ class Geometry:
 
     def contact(self,x,y,view):
         if view==0:
-            bx,by=self.unproject_pixel(x,y)
-            dx,dy=bx-OVERVIEW_CENTER[0],by-OVERVIEW_CENTER[1]
-            return math.atan2(dy,dx),math.hypot(dx,dy),45,OVERVIEW_RADIUS
+            bx,by=self.unproject_pixel(x,y,0);metric=math.sqrt(self.px*self.py)
+            dx=(bx-OVERVIEW_CENTER[0])*metric/self.px;dy=(by-OVERVIEW_CENTER[1])*metric/self.py
+            return math.atan2(dy,dx),math.hypot(dx,dy),4*OVERVIEW_RADIUS/self.radius,OVERVIEW_RADIUS
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA')
 SETTINGS_TABS=tuple((20,110+i*70,180,56) for i in range(6))
-SETTINGS_KEYS=(('source','input_gain','monitor','latency'),
+SETTINGS_KEYS=(('source','input_gain','monitor','latency','record_source','playlist'),
                ('cartridge','tracking','mass','slip','travel','level'),
                ('monitor','level','cut','fader_curve','cut_lag'),
                ('theme','calibration','transport_bar','fader_bar'),
                ('monitors','scope_opacity','scope_time','scope_gain','beats'),
-               ('zoom','pan_x','pan_y','orientation','size','focus'))
+               ('zoom','pan_x','pan_y','size','reset_camera','actual_size'))
 SETTINGS_CALIBRATE=(20,530,180,42)
 def settings_rows(page):
     return tuple((key,(224+(i%2)*396,90+(i//2)*150,376,128)) for i,key in enumerate(SETTINGS_KEYS[page]))

@@ -155,7 +155,4 @@ FFmpeg download or system-package repackaging substitutes for compilation. The
 source export contains these scripts, the dependency pin and LGPL text; each
 recipient downloads and builds the pinned upstream source.
 
-The decoder/cache components are development foundations. Connecting FILE mode,
-its continuous cache worker, playlist browser and stable Operator track selection
-to the performance engine remains required before presenting file playback as a
-finished application feature.
+The source build also checks the actual decoder/worker/native-cache pipeline without opening audio or input devices. FILE mode, the background cache worker, ordered browser and Operator track selection are connected. Physical integration and listening/gesture acceptance must be recorded separately in VALIDATION.md.

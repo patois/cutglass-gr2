@@ -25,14 +25,18 @@ class Audio:
     def status(self):return SimpleNamespace(playing=True,recording=True,cue_valid=True)
 
 def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0):
-    g=Geometry(size=size,focus='INNER',orientation=orientation);audio=Audio();c=Controls(audio,lambda _:None,g);c.view=1;c.apply_record_model()
+    g=Geometry(size=size,focus='INNER',orientation=orientation);audio=Audio();c=Controls(audio,lambda _:None,g);c.view=0;c.apply_record_model()
+    # Position the sole Overview camera at life size on the same world region
+    # as the independent calibrated projection, retaining comparable fixtures.
+    cx,cy=g.center;g.overview_zoom=1
+    g.pan_x=cx-512/g.px;g.pan_y=cy-(300+90/g.overview_fit)/g.py
     origin=dict(VERTICAL=0,HORIZONTAL=math.pi/2,LEFT=math.pi,TOP=-math.pi/2)[orientation]
     angle=origin;stamp=10;halves=[]
     def contact(phase):
-        x,y=g.project(40*math.cos(angle),40*math.sin(angle))
+        x,y=g.overview_project(40*math.cos(angle),40*math.sin(angle))
         if quantized:x=round(x/1023*799)/799*1023;y=round(y/599*479)/479*599
         assert 0<=x<=1023 and 0<=y<=599,(x,y,orientation,size)
-        half=g.touch_noise(x,y,1,[1023/799,599/479])[1] if quantized else 0;halves.append(half)
+        half=g.touch_noise(x,y,0,[1023/799,599/479])[1] if quantized else 0;halves.append(half)
         audio.arrival=round((stamp-10)*RATE)
         c.touch([phase,1,round(x),round(y)],stamp,[x,y],[1023/799,599/479] if quantized else None)
     contact('down');assert c.contacts[1][0]=='disk'
