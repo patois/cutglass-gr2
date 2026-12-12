@@ -104,3 +104,11 @@ python3 tests/release_controller.py build/release-controller-test
 ```
 
 It runs synthetic gestures through the production Controls/Geometry/Motion classes and a native queued renderer, including signed mechanics handoff. It opens no audio or input devices. Its PCM reference uses native position/gain and is distinct from independently checking gesture trajectory or physical motor response.
+
+For an optional reproducible queue-delay comparison, run inside the same builder:
+
+```sh
+python3 tools/compare-scratch-queues.py --out build/queue-comparison.json
+```
+
+This opens no audio/input devices. It compiles the actual default policy and two shorter test-only policies into a temporary directory, then evaluates 120 synthetic controller/audio cases. The default must pass its existing quality bounds. Candidate failures are reported in JSON; a successful process exit does not approve shorter latency or establish physical fidelity. `--cc` selects a C11 compiler executable. The regular build retains the production defaults and runs its normal complete-controller suite.

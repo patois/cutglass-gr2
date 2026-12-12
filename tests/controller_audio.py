@@ -29,6 +29,22 @@ class Audio:
     def drag(self,delta,seconds,velocity,sigma=0,half=0):self.commands.append((self.arrival,delta,seconds,velocity,sigma,half))
     def status(self):return SimpleNamespace(playing=True,recording=True)
 
+def quality_failures(report,minimum_interval):
+    """Existing finite quality bounds, shared with the queue comparison probe."""
+    failures=[]
+    def require(condition,name):
+        if not condition:failures.append(name)
+    if not report['quantized']:
+        require(report['position_rms']<1.2,'position')
+        require(report['pcm_rms']<.06,'pcm')
+        require(report['opposite_rate_fraction']<.001,'direction')
+    else:
+        sigma=report['grid_sigma_frames']
+        require(report['position_rms']<3*sigma+1.2,'position')
+        require(report['modulation_rms']<((1.6*sigma+2) if report['change_only'] else (1.1*sigma+1.2)),'modulation')
+        require(report['rate_rms']<4*sigma/minimum_interval+.005,'rate')
+    return failures
+
 def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orientation='VERTICAL',focus='OUTER',size=12,jitter=False,sign=1,cycle=(384,480,576),validate=True,change_only=False,stabilized=False,tracking=True):
     g=Geometry(size=size,focus=focus,orientation=orientation)
     audio=Audio();c=Controls(audio,lambda _:None,g);c.view=1;c.tracking=tracking
@@ -77,14 +93,7 @@ def gesture(executable,frequency=4,amplitude=2200,tone=1000,quantized=False,orie
     step_x=1023/799/g.px;step_y=599/479/g.py
     sigma=RATE*1.8/math.tau/r*math.hypot(step_x*math.sin(origin),step_y*math.cos(origin))/math.sqrt(12)
     report['grid_sigma_frames']=sigma
-    if validate and not quantized:
-        assert report['position_rms']<1.2,report
-        assert report['pcm_rms']<.06,report
-        assert report['opposite_rate_fraction']<.001,report
-    elif validate:
-        assert report['position_rms']<3*sigma+1.2,report
-        assert report['modulation_rms']<((1.6*sigma+2) if change_only else (1.1*sigma+1.2)),report
-        assert report['rate_rms']<4*sigma/min(cycle)+.005,report
+    if validate:assert not quality_failures(report,min(cycle)),report
     return report
 
 if __name__=='__main__':

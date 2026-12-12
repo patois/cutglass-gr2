@@ -28,9 +28,13 @@
 #define MAX_FRAMES (RATE*84*60)
 #define DIAGNOSTIC_FRAMES (RATE*4)
 #define DRAG_QUEUE 64
+#ifndef DRAG_LEAD
 #define DRAG_LEAD (RATE*12/1000)
+#endif
 #define DRAG_BACKLOG_FRAMES (RATE/10)
+#ifndef DRAG_MIN_TIMELINE_DELAY
 #define DRAG_MIN_TIMELINE_DELAY (RATE*28/1000)
+#endif
 #define DRAG_TERMINAL_BRAKE (RATE*2/1000)
 _Static_assert(PHONO_PHASE_DELAY>0 && PHONO_PHASE_DELAY<PEAK_LOOKAHEAD,"Phase alignment must fit the transport budget");
 _Static_assert(PHONO_CAPTURE_LAG>=0 && PHONO_CAPTURE_LAG<LIVE_DELAY,"Phase capture advance must fit behind the live clock");
