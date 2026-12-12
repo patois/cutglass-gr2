@@ -22,5 +22,6 @@
         "gr2launcher/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5"
       }
     }
-  ]
+  ],
+  "launcher_precision_patch_base": "34690d32bb6f504a56e5e9dba6b1fe3d601ec98e"
 }

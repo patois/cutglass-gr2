@@ -1,0 +1,200 @@
+diff --git a/APP_FORMAT.txt b/APP_FORMAT.txt
+index baba52e..2e768f1 100644
+--- a/APP_FORMAT.txt
++++ b/APP_FORMAT.txt
+@@ -142,3 +142,10 @@ when the reader opens. Independent contacts from one frame share its timestamp.
+ Consumers should preserve this value through queues and use it to estimate
+ motion, rather than UI arrival time. Older launcher versions omit this field;
+ applications should make any fallback explicit when timing fidelity matters.
++
++Multitouch messages may also include precise: [x, y], the display-space
++coordinates before integer rounding. They retain the source axis fractions,
++clamping and rotation; they do not increase sensor resolution or predict motion.
++Use them for continuous performance gestures while keeping event coordinates for
++legacy hit regions. Release/cancel messages retain that contact’s last precise
++position. Treat absence as an older feed and fall back to event coordinates.
+diff --git a/gr2launcher/supervisor.py b/gr2launcher/supervisor.py
+index 8be5c46..6001ad6 100644
+--- a/gr2launcher/supervisor.py
++++ b/gr2launcher/supervisor.py
+@@ -215,7 +215,7 @@ def run(config,root):
+                             elif name=='PRESET':selection='stock'
+                 pointer_events=touch.poll()
+                 if tools and hasattr(touch,'poll_contacts'):
+-                    for event,stamp in touch.poll_timed_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp))
++                    for event,stamp,precise in touch.poll_precise_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp,precise=precise))
+                 for kind,x,y in pointer_events:
+                     channel.send(dict(type='touch',event=(kind,x,y)))
+                 if adc and now-last_adc>=.005:
+@@ -276,7 +276,7 @@ def run(config,root):
+                     bridge.pointer(event)
+                     if channel and not getattr(app,'input_multitouch',False):channel.send(dict(type='touch',event=event))
+                 if channel and getattr(app,'input_multitouch',False):
+-                    for event,stamp in touch.poll_timed_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp))
++                    for event,stamp,precise in touch.poll_precise_contacts():channel.send(dict(type='touch_contact',event=event,timestamp=stamp,precise=precise))
+                 if adc and now-last_adc>=.002:
+                     sample=adc.read();last_adc=now
+                     if volume:volume.sample(sample)
+diff --git a/gr2launcher/touch.py b/gr2launcher/touch.py
+index 2230008..2ce5398 100644
+--- a/gr2launcher/touch.py
++++ b/gr2launcher/touch.py
+@@ -8,11 +8,15 @@ import time
+ EVENT=struct.Struct('@llHHi')
+ 
+ 
+-def transform(x,y,rotation):
++def transform_precise(x,y,rotation):
+     if rotation==90:x,y=y,1-x
+     elif rotation==180:x,y=1-x,1-y
+     elif rotation==270:x,y=1-y,x
+-    return round(max(0,min(1,x))*1023),round(max(0,min(1,y))*599)
++    return max(0,min(1,x))*1023,max(0,min(1,y))*599
++
++
++def transform(x,y,rotation):
++    return tuple(round(v) for v in transform_precise(x,y,rotation))
+ 
+ 
+ class Contacts:
+@@ -26,6 +30,10 @@ class Contacts:
+         return transform(*[(contact[key]-low)/(high-low)
+                            for key,(low,high) in zip(('x','y'),self.ranges)],self.rotation)
+ 
++    def precise_point(self,contact):
++        return transform_precise(*[(contact[key]-low)/(high-low)
++                                   for key,(low,high) in zip(('x','y'),self.ranges)],self.rotation)
++
+     def feed(self,kind,code,value):
+         if kind==0 and code==3:
+             self.dropped=True;self.blocked=True;self.slots={};self.owner=None
+@@ -69,11 +77,14 @@ class MultiContacts(Contacts):
+     """Independent tracking IDs for diagnostics and opt-in application feeds."""
+     def __init__(self, mt, ranges, rotation):
+         super().__init__(mt, ranges, rotation)
+-        self.active = {}
++        self.active = {}; self.precise_active = {}; self.precise_events = []
+ 
+     def feed(self, kind, code, value):
++        self.precise_events = []
+         if kind == 0 and code == 3:
+             events = [('cancel', ident, *point) for ident, point in self.active.values()]
++            self.precise_events = [point for ident, point in self.precise_active.values()]
++            self.precise_active = {}
+             self.active = {}; self.slots = {}; self.blocked = True; self.dropped = True
+             return events
+         if self.dropped:
+@@ -96,14 +107,19 @@ class MultiContacts(Contacts):
+             return []
+         current = {i: (c['id'], self.point(c)) for i, c in contacts.items()
+                    if c['x'] is not None and c['y'] is not None}
++        precise = {i: (c['id'], self.precise_point(c)) for i,c in contacts.items()
++                   if c['x'] is not None and c['y'] is not None}
+         events = []
+         for i, (ident, point) in self.active.items():
+-            if i not in current or current[i][0] != ident: events.append(('up', ident, *point))
++            if i not in current or current[i][0] != ident:
++                events.append(('up', ident, *point)); self.precise_events.append(self.precise_active[i][1])
+         for i, (ident, point) in current.items():
+             old = self.active.get(i)
+-            if old is None or old[0] != ident: events.append(('down', ident, *point))
+-            elif old[1] != point: events.append(('move', ident, *point))
+-        self.active = current
++            if old is None or old[0] != ident:
++                events.append(('down', ident, *point)); self.precise_events.append(precise[i][1])
++            elif old[1] != point:
++                events.append(('move', ident, *point)); self.precise_events.append(precise[i][1])
++        self.active = current; self.precise_active = precise
+         return events
+ 
+ 
+@@ -114,7 +130,7 @@ def abs_info(fd,code):
+ 
+ class Touch:
+     def __init__(self,rotation=0,device='auto'):
+-        self.fd=None;self.grabbed=False;self.capacity=0;self.mapper=None;self.multi_mapper=None;self.contact_events=[];self.contact_timed=[];self.buffer=b'';self.clock_offset=0
++        self.fd=None;self.grabbed=False;self.capacity=0;self.mapper=None;self.multi_mapper=None;self.contact_events=[];self.contact_timed=[];self.contact_precise=[];self.buffer=b'';self.clock_offset=0
+         candidates=[]
+         if device=='off':return
+         for path in sorted(Path('/sys/class/input').glob('event*')):
+@@ -174,24 +190,30 @@ class Touch:
+         self.multi_mapper.slots = {i: dict(c) for i, c in self.mapper.slots.items()}
+         self.multi_mapper.slot = self.mapper.slot
+         self.multi_mapper.blocked = any(c['id'] >= 0 for c in self.mapper.slots.values())
+-        self.multi_mapper.active = {}
++        self.multi_mapper.active = {}; self.multi_mapper.precise_active = {}; self.multi_mapper.precise_events = []
+         self.contact_events = []
+-        self.contact_timed = []
++        self.contact_timed = []; self.contact_precise = []
+ 
+     def poll_contacts(self):
+         events, self.contact_events = self.contact_events, []
+-        self.contact_timed = []
++        self.contact_timed = []; self.contact_precise = []
+         return events
+ 
+     def poll_timed_contacts(self):
+         """Contact frames with source timestamps in monotonic seconds."""
+         events, self.contact_timed = self.contact_timed, []
+-        self.contact_events = []
++        self.contact_events = []; self.contact_precise = []
++        return events
++
++    def poll_precise_contacts(self):
++        """Source-timed frames plus unrounded display coordinates, per contact."""
++        events, self.contact_precise = self.contact_precise, []
++        self.contact_events = []; self.contact_timed = []
+         return events
+ 
+     def poll(self):
+         self.contact_events = []
+-        self.contact_timed = []
++        self.contact_timed = []; self.contact_precise = []
+         if self.fd is None:return []
+         result=[]
+         # Bound each poll so floods cannot starve the hardware recovery chord.
+@@ -206,9 +228,10 @@ class Touch:
+             self.contact_events+=contacts
+             stamp=seconds+microseconds/1e6+self.clock_offset
+             self.contact_timed.extend((event,stamp) for event in contacts)
++            self.contact_precise.extend((event,stamp,point) for event,point in zip(contacts,self.multi_mapper.precise_events))
+             if kind==0 and code==0 and getattr(self,'resync_pending',False):
+-                pending=self.contact_events;timed=self.contact_timed
+-                self.resync();self.contact_events=pending;self.contact_timed=timed;self.resync_pending=False
++                pending=self.contact_events;timed=self.contact_timed;precise=self.contact_precise
++                self.resync();self.contact_events=pending;self.contact_timed=timed;self.contact_precise=precise;self.resync_pending=False
+             if kind==0 and code==3:self.resync_pending=True
+         return result
+ 
+diff --git a/tests/test_touch_timestamps.py b/tests/test_touch_timestamps.py
+index 721f6dc..6865ecd 100644
+--- a/tests/test_touch_timestamps.py
++++ b/tests/test_touch_timestamps.py
+@@ -25,3 +25,27 @@ class TimestampTests(unittest.TestCase):
+             os.write(write,b''.join(EVENT.pack(1012,500000,kind,code,value) for kind,code,value in [(3,47,0),(3,57,1),(3,53,200),(3,54,300),(0,0,0)]));t.poll()
+             self.assertEqual(t.poll_timed_contacts()[0][1],12.5)
+         finally:t.close();os.close(write)
++
++class PreciseTests(unittest.TestCase):
++    def test_source_fraction_and_independent_up_are_preserved(self):
++        t=Touch(device='off');read,write=os.pipe();os.set_blocking(read,False);t.fd=read
++        t.mapper=Contacts(True,[(0,799),(0,479)],0);t.multi_mapper=MultiContacts(True,[(0,799),(0,479)],0)
++        def frame(stamp,values):
++            return b''.join(EVENT.pack(20,stamp,3,c,v) for c,v in values)+EVENT.pack(20,stamp,0,0,0)
++        try:
++            os.write(write,frame(10000,[(47,0),(57,41),(53,123),(54,234)])+frame(20000,[(47,1),(57,42),(53,345),(54,456)])+frame(30000,[(47,0),(57,-1)]))
++            t.poll();messages=t.poll_precise_contacts()
++            self.assertEqual([m[0][0:2] for m in messages],[('down',41),('down',42),('up',41)])
++            self.assertEqual([m[1] for m in messages],[20.01,20.02,20.03])
++            self.assertEqual(messages[0][2],(123/799*1023,234/479*599));self.assertEqual(messages[2][2],messages[0][2])
++            self.assertNotEqual(messages[0][0][2],messages[0][2][0]);self.assertEqual(t.poll_timed_contacts(),[])
++            os.write(write,EVENT.pack(20,40000,0,3,0));t.poll()
++            cancelled=t.poll_precise_contacts();self.assertEqual(cancelled[0][0][0:2],('cancel',42));self.assertEqual(cancelled[0][2],messages[1][2])
++        finally:t.close();os.close(write)
++    def test_rotation_and_bounds_preserve_fraction(self):
++        from gr2launcher.touch import transform_precise,transform
++        for rotation in (0,90,180,270):
++            precise=transform_precise(123/799,234/479,rotation)
++            self.assertEqual(transform(123/799,234/479,rotation),tuple(round(v) for v in precise))
++            bounded=transform_precise(-1,2,rotation)
++            self.assertTrue(0<=bounded[0]<=1023 and 0<=bounded[1]<=599)

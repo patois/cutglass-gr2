@@ -12,6 +12,19 @@ class Audio:
     def status(self):return SimpleNamespace(playing=False,recording=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
+    def test_precise_contact_avoids_display_pixel_rounding(self):
+        self.c.view=1;g=self.c.geometry
+        points=[g.project(g.radius*.9,offset) for offset in (0,1.234)]
+        for phase,stamp,point in zip(('down','move'),(10,10.012),points):
+            self.c.message(dict(type='touch_contact',event=[phase,1,*[round(v) for v in point]],precise=point,timestamp=stamp))
+        expected=(g.polar(*points[1])[0]-g.polar(*points[0])[0])*48000*1.8/(2*3.141592653589793)
+        self.assertAlmostEqual(self.a.calls[-1][1],expected);self.assertTrue(self.c.precise_touch)
+    def test_invalid_precise_coordinates_fall_back_to_legacy(self):
+        for precise in ([float('nan'),300],[1],[2000,300],None,'invalid'):
+            self.c.touch(['down',1,700,390],10,precise)
+            self.c.touch(['move',1,700,400],10.012,precise)
+            self.assertFalse(self.c.precise_touch);self.assertEqual(self.a.calls[-1][0],11)
+            self.c.reset_input()
     def test_independent_contacts(self):
         for i in range(5):self.c.touch(['down',i,350+i*10,240])
         self.assertEqual(len(self.c.contacts),5)

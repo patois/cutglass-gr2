@@ -37,7 +37,7 @@ class Controls:
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
-        self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
+        self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
     def restore(self,preferences):
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
@@ -156,9 +156,13 @@ class Controls:
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
         current=getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
         self.set(key,current+delta*step*(hi-lo)*gain*(.5 if self.shift else 1))
-    def touch(self,event,timestamp=None):
+    def touch(self,event,timestamp=None,precise=None):
         phase,ident,x,y=event
-        angle,radius,deadzone,limit=self.geometry.contact(x,y,self.view)
+        valid=isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise)
+        valid=valid and 0<=precise[0]<=1023 and 0<=precise[1]<=599
+        sx,sy=precise if valid else (x,y)
+        if valid:self.precise_touch=True
+        angle,radius,deadzone,limit=self.geometry.contact(sx,sy,self.view)
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
@@ -259,14 +263,14 @@ class Controls:
                     lo,hi=RANGES[key];self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
     def message(self,msg):
         kind=msg.get('type')
-        if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event')))
+        if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise')))
         if kind=='panel':
             event=msg['event']
             if event[0]=='button':self.button(event[1],event[2])
             elif event[0]=='turn':self.turn(event[1],event[2],msg.get('timestamp'))
         elif kind=='touch_contact':
             if 'timestamp' not in msg:self.notice='TOUCH TIMING FALLBACK / UPDATE LAUNCHER'
-            self.touch(msg['event'],msg.get('timestamp'))
+            self.touch(msg['event'],msg.get('timestamp'),msg.get('precise'))
         elif kind=='analog' and '2' in msg.get('values',{}):
             v=max(0,min(65535,int(msg['values']['2'])))
             if v<256:v=0

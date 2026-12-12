@@ -62,3 +62,5 @@ python3 tools/export-source.py
 ```
 
 The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums, integration patches and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The combined distribution is GPL-3.0-or-later; individual MIT files retain their notices.
+
+For the performance touch feed, apply the checked launcher patches in order: `0001-touch-source-timestamps.patch`, then `0002-touch-source-fractions.patch`. The latter retains source coordinate fractions alongside legacy integer UI positions. Build and install the launcher separately. The application build never modifies another project or installed launcher automatically.

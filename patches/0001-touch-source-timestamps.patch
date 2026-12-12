@@ -126,11 +126,11 @@ index 6359918..1ac9537 100644
          touch.fd=9;touch.buffer=b'';touch.contact_events=[]
          touch.mapper=Contacts(True,[(0,1023),(0,599)],0)
          touch.multi_mapper=MultiContacts(True,[(0,1023),(0,599)],0)
-diff --git atests/test_touch_timestamps.py btests/test_touch_timestamps.py
+diff --git a/tests/test_touch_timestamps.py b/tests/test_touch_timestamps.py
 new file mode 100644
 index 0000000..721f6dc
 --- /dev/null
-+++ btests/test_touch_timestamps.py
++++ b/tests/test_touch_timestamps.py
 @@ -0,0 +1,27 @@
 +import os
 +import unittest
