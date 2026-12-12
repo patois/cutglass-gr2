@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from memory import history_policy
+class Tests(unittest.TestCase):
+    def test_reserved_total_maps_to_hardware_tier(self):
+        for gib,minutes in ((1.8,21),(2,21),(3.8,42),(4,42),(7.8,84),(8,84),(16,84)):
+            p=history_policy(gib*1024**3)
+            self.assertEqual(p['seconds'],minutes*60)
+            self.assertEqual(p['buffer_bytes'],minutes*60*48000*2*4)
+    def test_only_total_pages_are_queried(self):
+        queried=[]
+        def sysconf(key):
+            queried.append(key)
+            return {'SC_PHYS_PAGES':524288,'SC_PAGE_SIZE':4096}[key]
+        with patch('memory.os.sysconf',side_effect=sysconf):p=history_policy()
+        self.assertEqual(set(queried),{'SC_PHYS_PAGES','SC_PAGE_SIZE'})
+        self.assertEqual(p['buffer_bytes'],483840000)
+if __name__=='__main__':unittest.main()

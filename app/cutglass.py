@@ -49,13 +49,13 @@ def draw(d,c,s,angle):
     d.rect(730,0,294,480,INK);d.text(752,14,'CUTGLASS',COPPER,3);d.text(752,49,'DIRECT DRIVE / 01',DIM,2)
     for i,name in enumerate(ACTIONS):
         y=105+i*43
-        active=(i==0 and s.playing) or (i==1 and s.recording) or (i==2 and v['rpm']<40) or (i==3 and v['rpm']>40) or (i==4 and not v['pitch']) or (i==6 and v['monitor'])
+        active=(i==0 and s.playing) or (i==1 and s.cue_valid) or (i==2 and v['rpm']<40) or (i==3 and v['rpm']>40) or (i==4 and not v['pitch']) or (i==6 and s.lag_seconds<.1)
         d.rect(746,y,264,36,(40,57,55) if active else (24,30,33));d.rect(746,y,3,36,TEAL if active else DIM)
         label=name if i!=5 else 'INPUT / '+c.source.upper()
-        d.text(760,y+11,label,COPPER if i==1 and s.recording else WHITE,2)
+        d.text(760,y+11,label,WHITE,2)
     d.rect(0,449,730,31,INK)
-    mode='RECORDING' if s.recording else 'HAND ON VINYL' if s.held else 'MOTOR ON' if s.playing else 'MOTOR OFF'
-    d.text(16,458,mode,TEAL,2);d.text(270,458,f'{s.seconds:.2f} S',WHITE,2);d.text(466,458,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
+    mode='HAND ON VINYL' if s.held else 'MOTOR ON' if s.playing else 'MOTOR OFF'
+    d.text(16,458,mode,TEAL,2);d.text(270,458,f'-{s.lag_seconds:.2f} S',WHITE,2);d.text(466,458,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
     d.rect(0,480,1024,120,(13,22,25))
     for x in range(16,1024,64):d.line([(x,502),(x,571)],(29,43,46))
     d.line([(16,539),(1008,539)],(47,64,65))
@@ -63,13 +63,13 @@ def draw(d,c,s,angle):
     for ch,color in [(0,TEAL),(1,COPPER)]:
         points=[(16+i,539-history[(4096-count+int(i/992*(count-1)))*2+ch]/32768*30*v['scope_gain']) for i in range(993)]
         d.line(points,color)
-    d.text(16,486,'LIVE INPUT / '+c.source.upper(),DIM,1)
-    message=s.error.decode(errors='replace') or c.notice
+    d.text(16,486,'LIVE INPUT / '+c.source.upper()+' / RAM '+str(int(s.seconds)//60)+':'+str(int(s.seconds)%60).zfill(2)+' OF '+str(int(s.capacity_seconds)//60)+' MIN',DIM,1)
+    message=s.error.decode(errors='replace') or ('HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
     d.text(16,582,message[:80],COPPER if s.error else DIM,1)
     d.text(747,459,'OP / '+c.focus.upper(),DIM,1)
     if c.help:
         d.rect(80,94,866,345,(20,29,32))
-        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  STARTUP/BRAKE','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: PITCH +/-8% WITH PICKUP','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: START/STOP   REC: RECORD/FINISH','PRESET: LOAD LOOP   MENU: SAVE LOOP','SHIFT: FINE   TOUCH TO CLOSE']):
+        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  STARTUP/BRAKE','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: PITCH +/-8% WITH PICKUP','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: START/STOP   REC: SET CUE','PRESET: RECALL CUE   MENU: SAVE LAST 30 S','SHIFT: FINE   TOUCH TO CLOSE']):
             d.text(104,116+i*33,line,WHITE if i else COPPER,2)
 
 def main():
@@ -79,8 +79,7 @@ def main():
         try:
             if name=='input':
                 c.source='usb' if c.source=='analog' else 'analog';a.switch(c.source);c.notice='INPUT / '+c.source.upper()
-            elif name=='save':a.save(root/'loop.wav');c.notice='LOOP SAVED'
-            elif name=='load':a.load(root/'loop.wav');c.notice='LOOP LOADED / PRESS START'
+            elif name=='save':a.save(root/'capture.wav');c.notice='RECENT AUDIO SAVED / CAPTURE CONTINUES'
         except (OSError,ValueError) as err:c.notice=str(err).upper()[:80]
     c=Controls(a,action);feed=Feed(c) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
     def input_loop():
@@ -103,12 +102,12 @@ def main():
             draw(d,c,s,angle)
             if capture[0]:d.screenshot(root/'screen.ppm');capture[0]=False
             if now-report>1:
-                state=dict(position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),source=c.source,contacts=len(c.contacts),values=c.values)
+                state=dict(position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),source=c.source,contacts=len(c.contacts),values=c.values)
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             d.present();time.sleep(.005)
     finally:
         c.running=False
-        if worker:worker.join(1)
+        if worker:worker.join()
         c.reset_input();a.close();d.close()
 
 if __name__=='__main__':main()

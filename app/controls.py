@@ -20,14 +20,14 @@ RIGHT=['input_gain','monitor','torque','brake','level','cut','scope_gain','scope
 RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,4096))
 KEYS=dict(pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9)
 DEFAULTS=dict(pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=0,cut=1,scope_gain=1,scope_time=2048)
-ACTIONS=['START','RECORD','33 RPM','45 RPM','QUARTZ','INPUT','MONITOR','HELP']
+ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
 
 class Controls:
     def __init__(self,audio,action):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
-        self.source='analog';self.notice='RECORD A LOOP TO BEGIN';self.running=True
+        self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
     def set(self,key,value,fader=False):
         if key=='rpm':value=45 if value>40 else 100/3
         else:
@@ -39,23 +39,26 @@ class Controls:
     def activate(self,name):
         s=self.audio.status()
         if name=='START':self.audio.set(0,not s.playing)
-        elif name=='RECORD':self.audio.set(1,not s.recording)
+        elif name in ('CUE','RECORD'):
+            self.audio.set(1,1);self.notice='CUE SET / CAPTURE CONTINUES'
         elif name=='33 RPM':self.set('rpm',100/3)
         elif name=='45 RPM':self.set('rpm',45)
         elif name=='QUARTZ':self.set('pitch',0)
-        elif name=='INPUT':
-            if s.recording:self.notice='STOP RECORDING BEFORE INPUT CHANGE'
-            else:self.action('input')
+        elif name=='INPUT':self.action('input')
         elif name=='MONITOR':self.set('monitor',0 if self.values['monitor'] else .5)
+        elif name=='LIVE':self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
+        elif name=='RECALL':self.audio.set(15,1);self.notice='CUE RECALLED' if s.cue_valid else 'CUE EXPIRED OR NOT SET'
         elif name=='HELP':self.help=not self.help
         elif name=='SAVE':self.action('save')
-        elif name=='LOAD':self.action('load')
     def reset_input(self):
         self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
         if down:
+            if name=='REC':self.activate('CUE');return
+            if name in self.pressed and self.pressed[name] is None:
+                self.pressed={key:value for key,value in self.pressed.items() if value is not None}
             self.pressed[name]=self.shift
             if name in ('PLAY','PRESET') and all(k in self.pressed for k in ('PLAY','PRESET')):
                 self.pressed['PLAY']=self.pressed['PRESET']=None
@@ -65,7 +68,7 @@ class Controls:
         if name in ('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
         else:
-            action=dict(PLAY='START',REC='RECORD',PRESET='LOAD',SETTINGS='SAVE',OP_PUSH='QUARTZ').get(name)
+            action=dict(PLAY='START',REC='RECORD',PRESET='RECALL',SETTINGS='SAVE',OP_PUSH='QUARTZ').get(name)
             if action:self.activate(action)
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus

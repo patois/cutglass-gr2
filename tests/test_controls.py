@@ -23,6 +23,10 @@ class Tests(unittest.TestCase):
         self.c.button('PLAY',True);self.c.button('PRESET',True);self.c.button('PLAY',False);self.c.button('PRESET',False)
         self.assertFalse(self.a.calls)
         self.c.button('PLAY',True);self.c.button('PLAY',False);self.assertEqual(self.a.calls[-1],(0,True))
+    def test_consumed_chord_without_releases_allows_fresh_play(self):
+        self.c.button('PLAY',True);self.c.button('PRESET',True)
+        self.c.button('PLAY',True);self.c.button('PLAY',False)
+        self.assertEqual(self.a.calls,[(0,True)])
     def test_operator_and_fine(self):
         self.c.turn('OP',-1,1);self.assertGreater(self.c.values['pitch'],0)
         self.c.set('pitch',0);self.c.shift=True;self.c.turn('TOP1',1,2)

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: MIT
+"""History capacity depends on installed total memory, never current free RAM."""
+import os
+RATE=48000
+CHANNELS=2
+SAMPLE_BYTES=4
+
+def history_policy(total_bytes=None):
+    if total_bytes is None:total_bytes=os.sysconf('SC_PHYS_PAGES')*os.sysconf('SC_PAGE_SIZE')
+    # Kernel reservations put MemTotal below the physical 2/4/8 GiB tiers.
+    gib=total_bytes/(1024**3)
+    tier=8 if gib>=6 else 4 if gib>=3 else 2
+    seconds=21*60*(tier//2)
+    return dict(total_bytes=int(total_bytes),tier_gib=tier,seconds=seconds,
+                frames=seconds*RATE,buffer_bytes=seconds*RATE*CHANNELS*SAMPLE_BYTES)
