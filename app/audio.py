@@ -7,12 +7,16 @@ from memory import history_policy
 class Status(C.Structure):
     _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds')]+[(k,C.c_uint64) for k in ('captured','played','xruns')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid')]+[('error',C.c_char*256)]
 
+class DiagnosticFrame(C.Structure):
+    _fields_=[('position',C.c_double)]+[(k,C.c_float) for k in ('velocity','gain','raw_left','raw_right')]+[('left',C.c_int16),('right',C.c_int16),('reserved',C.c_uint32)]
+
 class Audio:
     def __init__(self,source='analog'):
         self.source=source;self.policy=history_policy()
         self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
-        for name,args,result in [('deck_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
+        for name,args,result in [('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
+        if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
         self.handle=self.lib.deck_open(self.device(source),self.policy['frames'])
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
         self.history=(C.c_int16*8192)()
@@ -38,3 +42,11 @@ class Audio:
                 out.setnchannels(2);out.setsampwidth(2);out.setframerate(48000);out.writeframes(C.string_at(data,count*4))
             tmp.replace(path)
         finally:tmp.unlink(missing_ok=True)
+
+    def diagnostics(self,directory):
+        data=(DiagnosticFrame*(48000*4))()
+        count=self.lib.deck_diagnostics(self.handle,data,48000*4)
+        if count<=0:raise ValueError('No diagnostic output available')
+        directory.mkdir(parents=True,exist_ok=False)
+        (directory/'playback.frames').write_bytes(C.string_at(data,count*C.sizeof(DiagnosticFrame)))
+        return dict(frames=count,frame_bytes=C.sizeof(DiagnosticFrame),sample_rate=48000)

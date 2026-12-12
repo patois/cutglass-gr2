@@ -12,7 +12,7 @@ from audio import Audio
 from controls import Controls,Feed,TOP,ACTIONS
 from display import Display
 from artwork import DeckArtwork,PhysicalArtwork
-from geometry import Geometry,TOP_CENTERS,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS
+from geometry import Geometry,TOP_CENTERS,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS
 
 COPPER=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
 
@@ -59,8 +59,10 @@ def draw(d,c,s,angle):
             x,y,w,h=rect;d.rect(x,y,w,h,(50,47,38) if c.geometry.size==size else (24,30,33));d.text(x+12,y+9,str(size)+' IN',COPPER if c.geometry.size==size else DIM,2)
         for rect,focus in zip(FOCUS_BUTTONS,FOCUS_FRACTIONS):
             x,y,w,h=rect;d.rect(x,y,w,h,(40,57,55) if c.geometry.focus==focus else (24,30,33));d.text(x+8,y+9,focus,TEAL if c.geometry.focus==focus else DIM,2)
-        x,y,w,h=CALIBRATE_BUTTON;d.rect(x,y,w,h,(24,30,33));d.text(x+10,y+9,'CALIBRATE',DIM,2)
-        d.text(16,427,str(c.geometry.size)+' IN / '+str(c.geometry.diameter)+' MM / 1:1 PROFILE',DIM,1)
+        x,y,w,h=ORIENTATION_BUTTON;d.rect(x,y,w,h,(24,30,33));d.text(x+10,y+9,'VERT' if c.geometry.orientation=='VERTICAL' else 'HORZ',TEAL,2)
+        x,y,w,h=CALIBRATE_BUTTON;d.rect(x,y,w,h,(24,30,33));d.text(x+12,y+9,'CALIB',DIM,2)
+        d.text(16,414,f'{v["mass"]*1000:.0f} G / SLIPMAT {v["slip"]:.3f}',DIM,1)
+        d.text(16,427,str(c.geometry.size)+' IN / '+str(c.geometry.diameter)+' MM / '+c.geometry.orientation+' / 1:1',DIM,1)
     for i,name in enumerate(ACTIONS):
         y=SIDE_TOP+i*SIDE_STEP
         active=(i==0 and s.playing) or (i==1 and s.cue_valid) or (i==2 and v['rpm']<40) or (i==3 and v['rpm']>40) or (i==4 and not v['pitch']) or (i==6 and s.lag_seconds<.1)
@@ -80,7 +82,8 @@ def draw(d,c,s,angle):
     d.text(16,486,'LIVE INPUT / '+c.source.upper()+' / RAM '+str(int(s.seconds)//60)+':'+str(int(s.seconds)%60).zfill(2)+' OF '+str(int(s.capacity_seconds)//60)+' MIN',DIM,1)
     message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
     d.text(16,582,message[:80],COPPER if s.error else DIM,1)
-    d.text(747,459,'OP / '+c.focus.upper(),DIM,1)
+    focus_value=(str(c.geometry.size)+' IN') if c.focus=='size' else f'{v["mass"]*1000:.0f} G' if c.focus=='mass' else f'{v["slip"]:.3f}' if c.focus=='slip' else ''
+    d.text(747,459,('OP / '+c.focus.upper()+' '+focus_value)[:42],DIM,1)
     if c.calibrating:
         g=c.geometry
         d.rect(12,112,706,331,(20,29,32));d.text(32,126,'CHECK THE LIT DISPLAY WITH A RULER',WHITE,2)
@@ -100,7 +103,7 @@ def draw(d,c,s,angle):
         d.text(96,380,'OP PUSH OR PRESET: DONE',DIM,1)
     if c.help:
         d.rect(80,94,866,345,(20,29,32))
-        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  STARTUP/BRAKE','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: PITCH +/-8% WITH PICKUP','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: START/STOP   REC: SET CUE','PRESET: RECALL CUE   MENU: SAVE LAST 30 S','WIN: VIEW TAB / SHIFT: FINE / TOUCH CLOSE']):
+        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/MONITOR  MASS/SLIPMAT','             LEVEL/CUT  SCOPE GAIN/TIME','FADER: PITCH +/-8% WITH PICKUP','OP: FOCUSED VALUE   PUSH: QUARTZ LOCK','PLAY: START/STOP   REC: SET CUE','PRESET: RECALL CUE   MENU: SAVE LAST 30 S','WIN: VIEW TAB / SHIFT: FINE / TOUCH CLOSE']):
             d.text(104,116+i*33,line,WHITE if i else COPPER,2)
 
 def main():
@@ -110,17 +113,18 @@ def main():
     if not isinstance(preferences,dict):preferences={}
     try:g=Geometry(**preferences.get('geometry',{}))
     except (ValueError,TypeError):g=Geometry()
-    a=Audio();d=Display();c=None
+    source=preferences.get('source','analog')
+    a=Audio(source if source in ('analog','usb') else 'analog');d=Display();c=None
     def action(name):
         try:
             if name=='input':
-                c.source='usb' if c.source=='analog' else 'analog';a.switch(c.source);c.notice='INPUT / '+c.source.upper()
+                c.source='usb' if c.source=='analog' else 'analog';a.switch(c.source);c.notice='INPUT / '+c.source.upper();action('geometry')
             elif name=='geometry':
-                value=dict(geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus),view=c.view)
+                value=dict(source=c.source,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation),view=c.view)
                 temporary=root/'geometry.tmp';temporary.write_text(json.dumps(value));temporary.replace(root/'geometry.json')
             elif name=='save':a.save(root/'capture.wav');c.notice='RECENT AUDIO SAVED / CAPTURE CONTINUES'
         except (OSError,ValueError) as err:c.notice=str(err).upper()[:80]
-    c=Controls(a,action,g);c.view=preferences.get('view',0) if preferences.get('view',0) in (0,1) else 0;feed=Feed(c) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
+    c=Controls(a,action,g);c.source=a.source;c.apply_record_model();c.view=preferences.get('view',0) if preferences.get('view',0) in (0,1) else 0;feed=Feed(c) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
     def input_loop():
         import select
         try:
@@ -131,8 +135,15 @@ def main():
     worker=threading.Thread(target=input_loop,daemon=True) if feed else None
     if worker:worker.start()
     signal.signal(signal.SIGTERM,lambda *_:setattr(c,'running',False))
-    capture=[False]
+    capture=[False];diagnostic=[False];diagnostic_worker=None;last_diagnostic=['']
     signal.signal(signal.SIGUSR1,lambda *_:capture.__setitem__(0,True))
+    signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,True))
+    def save_diagnostics():
+        try:
+            directory=Path('/tmp/cutglass-diagnostics')/str(time.monotonic_ns())
+            meta=a.diagnostics(directory);meta.update(geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values),input_events=list(c.input_trace))
+            (directory/'metadata.json').write_text(json.dumps(meta));last_diagnostic[0]=str(directory)
+        except (OSError,ValueError) as err:last_diagnostic[0]='ERROR: '+str(err)
     last=time.monotonic();angle=0;report=0
     try:
         while c.running and d.events():
@@ -140,13 +151,16 @@ def main():
             angle=(s.rotation*math.tau)%math.tau;last=now
             draw(d,c,s,angle)
             if capture[0]:d.screenshot(root/'screen.ppm');capture[0]=False
+            if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
+                diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,daemon=True);diagnostic_worker.start()
             if now-report>1:
-                state=dict(position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus),contacts=len(c.contacts),values=c.values)
+                state=dict(position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,seconds=s.seconds,capacity_seconds=s.capacity_seconds,lag_seconds=s.lag_seconds,buffer_bytes=a.policy['buffer_bytes'],total_ram_bytes=a.policy['total_bytes'],boundary=s.boundary,captured=s.captured,played=s.played,xruns=s.xruns,recording=bool(s.recording),playing=bool(s.playing),held=bool(s.held),error=s.error.decode(errors='replace'),diagnostic_path=last_diagnostic[0],source=c.source,view=c.view,geometry=dict(width_mm=c.geometry.width_mm,height_mm=c.geometry.height_mm,size=c.geometry.size,focus=c.geometry.focus,orientation=c.geometry.orientation),contacts=len(c.contacts),values=c.values)
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             d.present();time.sleep(.005)
     finally:
         c.running=False
         if worker:worker.join()
+        if diagnostic_worker:diagnostic_worker.join()
         c.reset_input();a.close();d.close()
 
 if __name__=='__main__':main()

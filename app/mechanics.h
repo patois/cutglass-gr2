@@ -1,0 +1,53 @@
+/* SPDX-License-Identifier: MIT
+ * SL-1200MK2-inspired averaged mechanical model. Published constraints and
+ * assumptions are distinguished in MODEL.md. This is not an IC netlist model. */
+#ifndef CUTGLASS_MECHANICS_H
+#define CUTGLASS_MECHANICS_H
+#define MK2_OMEGA (3.14159265358979323846*2*(100.0/3)/60)
+#define MK2_TORQUE (1.5*9.80665*.01)
+#define MK2_PLATTER_INERTIA (.5*2*.166*.166)
+typedef struct {
+ double platter_omega,record_omega,integral,drive_torque,slip_torque;
+ double record_mass,record_radius,friction;
+ int was_playing,braking;
+} Mechanics;
+static void mechanics_init(Mechanics *m){
+ memset(m,0,sizeof(*m));m->record_mass=.14;m->record_radius=.1508;m->friction=.16;
+}
+static double mechanics_bound(double v,double lo,double hi){return fmax(lo,fmin(hi,v));}
+static double record_inertia(const Mechanics *m){return .5*m->record_mass*(m->record_radius*m->record_radius+.00363*.00363);}
+static void mechanics_step(Mechanics *m,int playing,double set_speed,int hand,double hand_speed,double startup,double brake,double dt){
+ const double ip=MK2_PLATTER_INERTIA,ir=record_inertia(m);
+ double wp=m->platter_omega,wr=hand_speed*MK2_OMEGA;
+ if(playing!=m->was_playing){m->integral=0;m->braking=!playing;m->was_playing=playing;}
+ double peak=MK2_TORQUE*.7/fmax(.1,startup),torque=0;
+ if(playing){
+  double error=set_speed*MK2_OMEGA-wp;
+  double command=.8*error+m->integral;
+  torque=mechanics_bound(command,-peak,peak);
+  if(fabs(command)<peak || command*error<0)m->integral=mechanics_bound(m->integral+2*error*dt,-peak,peak);
+ }else if(m->braking){
+  double limit=ip*MK2_OMEGA/fmax(.05,brake);
+  torque=-mechanics_bound(wp*ip/.02,-limit,limit);
+  if(fabs(wp)<.003){wp=0;m->braking=0;torque=0;}
+ }
+ double bearing=.0003*tanh(wp/.01)+.00005*wp;
+ double friction_limit=m->friction*m->record_mass*9.80665*(2.0/3)*m->record_radius;
+ double slip=wp-wr;
+ double transfer=friction_limit*tanh(slip/.02);
+ double locked_acceleration=(torque-bearing)/(ip+ir);
+ if(!hand && fabs(slip)<.02 && fabs(locked_acceleration*ir)<=friction_limit*1.25){
+  double shared=(wp*ip+wr*ir)/(ip+ir)+locked_acceleration*dt;
+  wp=wr=shared;transfer=locked_acceleration*ir;
+ }else{
+  double before=slip;
+  wp+=(torque-bearing-transfer)/ip*dt;
+  if(!hand){
+   wr+=transfer/ir*dt;
+   if(before*(wp-wr)<0 && fabs(locked_acceleration*ir)<=friction_limit*1.25)wp=wr=(wp*ip+wr*ir)/(ip+ir);
+  }
+ }
+ if(!playing && !m->braking && fabs(wp)<.003 && fabs(wr)<.003)wp=wr=0;
+ m->platter_omega=wp;m->record_omega=wr;m->drive_torque=torque;m->slip_torque=transfer;
+}
+#endif

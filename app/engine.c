@@ -10,11 +10,14 @@
 #include <unistd.h>
 #include <errno.h>
 #include "resampler.h"
+#include "mechanics.h"
 #define RATE 48000
 #define BLOCK 128
 #define HIST 4096
 #define LIVE_DELAY 1024
 #define MAX_FRAMES (RATE*84*60)
+#define DIAGNOSTIC_FRAMES (RATE*4)
+typedef struct {double position;float velocity,gain,raw_left,raw_right;int16_t left,right;uint32_t reserved;} DiagnosticFrame;
 
 typedef struct {
  void *lib; int (*open)(void**,const char*,int,int);
@@ -25,7 +28,8 @@ typedef struct {
 } Alsa;
 typedef struct {
  pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;
- Alsa a; char input[128],error[256];
+ DiagnosticFrame *diagnostics,rendered[BLOCK];uint64_t diagnostics_written;
+ Alsa a; Mechanics mechanics; char input[128],error[256];
  float *ring,last_filtered[2]; int16_t history[HIST*2]; uint64_t written,played,xruns;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
@@ -50,8 +54,6 @@ void deck_render(Engine *e,int16_t *out,int frames){
  if(!e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
  for(int i=0;i<frames;i++){
   double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch):0;
-  double motor_step=(e->playing?e->torque:e->brake)/RATE;
-  e->motor_velocity+=clamp(desired-e->motor_velocity,-motor_step,motor_step);
   if(e->held){
    if(e->remaining>0){
     if(e->curved_drag){
@@ -61,10 +63,10 @@ void deck_render(Engine *e,int16_t *out,int frames){
     }else e->velocity=(e->target-e->position)/e->remaining;
     e->remaining--;
    }else e->velocity=0;
-  }else{
-   double coupling=(e->playing?e->torque:e->brake)/RATE;
-   e->velocity+=clamp(e->motor_velocity-e->velocity,-coupling,coupling);
   }
+  mechanics_step(&e->mechanics,e->playing,desired,e->held,e->velocity,1/e->torque,1/e->brake,1.0/RATE);
+  e->motor_velocity=e->mechanics.platter_omega/MK2_OMEGA;
+  if(!e->held)e->velocity=e->mechanics.record_omega/MK2_OMEGA;
   double lo=(double)oldest(e),hi=e->written>1?(double)e->written-2:lo;
   e->boundary=0;
   if(e->position<lo){e->position=lo;e->gain=0;e->boundary=1;}
@@ -88,6 +90,13 @@ void deck_render(Engine *e,int16_t *out,int frames){
    if(e->head_ready && e->written>2)s=filtered[ch]*e->gain;
    if(e->monitor){int h=(e->hpos+HIST-512+i)%HIST;s+=e->history[h*2+ch]/32768.0*e->monitor;}
    out[i*2+ch]=(int16_t)lrint(clamp(s*32768,-32768,32767));
+  }
+  if(i<BLOCK && e->diagnostics){
+   uint64_t index=(uint64_t)e->position;double fraction=e->position-index;float raw[2]={0,0};
+   if(e->head_ready && e->written>2)for(int ch=0;ch<2;ch++){
+    float a=e->ring[(index%(uint64_t)e->capacity)*2+ch],b=e->ring[((index+1)%(uint64_t)e->capacity)*2+ch];raw[ch]=(float)(a+(b-a)*fraction);
+   }
+   e->rendered[i]=(DiagnosticFrame){.position=e->position,.velocity=(float)e->velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1],.left=out[i*2],.right=out[i*2+1],.reserved=0};
   }
   e->position=clamp(next,lo,hi);e->rotation+=e->velocity/(RATE*1.8);
   if(e->held && e->pending_release && e->remaining<=0){e->held=0;e->pending_release=0;e->velocity=e->release_velocity;}
@@ -119,6 +128,10 @@ static void *capture(void *v){
  }
  done:pthread_mutex_lock(&e->lock);e->recording=0;pthread_mutex_unlock(&e->lock);e->a.close(p);return NULL;
 }
+static void output_diagnostics(Engine *e,int offset,int count){
+ if(!e->diagnostics)return;
+ for(int i=0;i<count;i++)e->diagnostics[(e->diagnostics_written++)%DIAGNOSTIC_FRAMES]=e->rendered[offset+i];
+}
 static void *output(void *v){
  Engine *e=v;void *p=NULL;int n=e->a.open(&p,"default",0,1);
  if(n<0){fail(e,n);return NULL;}
@@ -127,7 +140,7 @@ static void *output(void *v){
  while(!__atomic_load_n(&e->stop,__ATOMIC_RELAXED)){
   if(!pending){pthread_mutex_lock(&e->lock);deck_render(e,buf,BLOCK);pthread_mutex_unlock(&e->lock);pending=BLOCK;offset=0;}
   long got=e->a.write(p,buf+offset*2,pending);
-  if(got>0){offset+=got;pending-=got;pthread_mutex_lock(&e->lock);e->played+=got;pthread_mutex_unlock(&e->lock);}
+  if(got>0){pthread_mutex_lock(&e->lock);output_diagnostics(e,offset,(int)got);e->played+=got;pthread_mutex_unlock(&e->lock);offset+=got;pending-=got;}
   else if(got<0 && got!=-EAGAIN){pthread_mutex_lock(&e->lock);e->xruns++;pthread_mutex_unlock(&e->lock);n=e->a.recover(p,got,1);if(n<0){fail(e,n);break;}}
   else usleep(500);
  }
@@ -137,7 +150,9 @@ void *deck_open(const char *input,int capacity){
  if(capacity<LIVE_DELAY*2 || capacity>MAX_FRAMES || !filters_prepare())return NULL;
  Engine *e=calloc(1,sizeof(*e));if(!e)return NULL;
  e->capacity=capacity;e->ring=calloc((size_t)capacity*2,sizeof(float));if(!e->ring){free(e);return NULL;}
- pthread_mutex_init(&e->lock,NULL);e->playing=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;
+ e->diagnostics=calloc(DIAGNOSTIC_FRAMES,sizeof(DiagnosticFrame));
+ if(!e->diagnostics){free(e->ring);free(e);return NULL;}
+ pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->playing=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;
  snprintf(e->input,sizeof(e->input),"%s",input);
  e->a.lib=dlopen("libasound.so.2",RTLD_NOW);if(!e->a.lib)goto bad;
  #define LOAD(field,symbol) *(void**)(&e->a.field)=dlsym(e->a.lib,symbol);if(!e->a.field)goto bad
@@ -145,9 +160,9 @@ void *deck_open(const char *input,int capacity){
  e->ct=pthread_create(&e->capture,NULL,capture,e)==0;e->ot=pthread_create(&e->output,NULL,output,e)==0;
  if(!e->ct||!e->ot)snprintf(e->error,256,"Audio thread could not start");
  return e;
- bad:if(e->a.lib)dlclose(e->a.lib);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);return NULL;
+ bad:if(e->a.lib)dlclose(e->a.lib);free(e->diagnostics);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);return NULL;
 }
-void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->ring);free(e);}
+void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->diagnostics);free(e->ring);free(e);}
 void deck_set(Engine *e,int key,double value){
  if(!isfinite(value))return;
  pthread_mutex_lock(&e->lock);
@@ -170,6 +185,9 @@ void deck_set(Engine *e,int key,double value){
   else{e->held=0;e->velocity=e->release_velocity;e->remaining=0;e->target=e->position;}
   break;
  case 14:e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
+ case 16:e->mechanics.record_mass=clamp(value,.035,.25);break;
+ case 17:e->mechanics.friction=clamp(value,.01,.35);break;
+ case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
  case 15:if(e->cue_set && e->cue>=(double)oldest(e)){e->position=e->target=fmax((double)oldest(e),e->cue);e->remaining=0;e->gain=0;}break;
  }
  pthread_mutex_unlock(&e->lock);
@@ -211,6 +229,20 @@ int deck_snapshot(Engine *e,int16_t *data,int maximum){
   pthread_mutex_unlock(&e->lock);
   for(int i=0;i<block*2;i++)data[offset*2+i]=(int16_t)lrint(clamp(samples[i]*32768,-32768,32767));
   offset+=block;
+ }
+ return count;
+}
+
+unsigned deck_diagnostic_frame_size(void){return sizeof(DiagnosticFrame);}
+int deck_diagnostics(Engine *e,DiagnosticFrame *data,int maximum){
+ if(maximum<1 || maximum>DIAGNOSTIC_FRAMES || !e->diagnostics)return -1;
+ pthread_mutex_lock(&e->lock);uint64_t end=e->diagnostics_written;
+ int count=(int)fmin(end,(uint64_t)maximum);uint64_t begin=end-count;pthread_mutex_unlock(&e->lock);
+ for(int offset=0;offset<count;){
+  int n=count-offset>BLOCK?BLOCK:count-offset;pthread_mutex_lock(&e->lock);
+  if(e->diagnostics_written-(begin+offset)>DIAGNOSTIC_FRAMES){pthread_mutex_unlock(&e->lock);return -2;}
+  for(int i=0;i<n;i++)data[offset+i]=e->diagnostics[(begin+offset+i)%DIAGNOSTIC_FRAMES];
+  pthread_mutex_unlock(&e->lock);offset+=n;
  }
  return count;
 }

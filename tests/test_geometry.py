@@ -29,11 +29,11 @@ class Tests(unittest.TestCase):
         self.assertNotEqual(b[0]-a[0],b[1]-a[1])
     def test_riaa_dimensions_and_visible_contact(self):
         for size,diameter in ((7,174.6),(10,250.8),(12,301.6)):
-            g=Geometry(size=size);self.assertEqual(g.diameter,diameter)
+            g=Geometry(size=size,orientation='HORIZONTAL');self.assertEqual(g.diameter,diameter)
             _,radius=g.polar(320,325);self.assertAlmostEqual(radius,g.radius*.9)
     def test_real_touch_uses_mm_not_miniature_radius(self):
         for focus,radius in (('INNER',50),('OUTER',140)):
-            a=Audio();c=Controls(a,lambda _:None,Geometry(focus=focus));c.view=1
+            a=Audio();c=Controls(a,lambda _:None,Geometry(focus=focus,orientation='HORIZONTAL'));c.view=1
             x,y=c.geometry.project(0,radius);c.touch(['down',1,x,y],10)
             x,y=c.geometry.project(10,radius);c.touch(['move',1,x,y],10.01)
             self.assertAlmostEqual(a.calls[-1][1],-math.atan(10/radius)*48000*1.8/math.tau)
@@ -47,6 +47,12 @@ class Tests(unittest.TestCase):
         c.change_view(1);calls=list(a.calls)
         c.touch(['move',1,500,350],10.01);c.touch(['up',1,500,350],10.02)
         self.assertEqual(a.calls,calls);self.assertIn(2,c.contacts)
+    def test_vertical_layout_matches_mm_geometry(self):
+        g=Geometry(orientation='VERTICAL');angle,radius=g.polar(500,300)
+        self.assertAlmostEqual(angle,0);self.assertAlmostEqual(radius,g.radius*.9)
+        a=g.project(radius,0);b=g.project(radius,10)
+        aa,_=g.polar(*a);ab,_=g.polar(*b)
+        self.assertAlmostEqual(ab-aa,math.atan(10/radius))
     def test_invalid_calibration_is_rejected(self):
         for width in (0,float('nan'),1000):
             with self.assertRaises(ValueError):Geometry(width_mm=width)

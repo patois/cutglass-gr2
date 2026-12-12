@@ -58,7 +58,7 @@ class DeckArtwork:
 class PhysicalArtwork:
     def __init__(self,display,geometry):
         from geometry import Geometry
-        self.geometry=g=Geometry(geometry.width_mm,geometry.height_mm,geometry.size,geometry.focus)
+        self.geometry=g=Geometry(geometry.width_mm,geometry.height_mm,geometry.size,geometry.focus,geometry.orientation)
         self.key=g.cache_key
         width,height=730,480;pixels=(C.c_uint32*(width*height))()
         for y in range(height):

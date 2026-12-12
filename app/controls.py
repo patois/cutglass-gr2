@@ -4,9 +4,11 @@ import json
 import math
 import os
 import socket
+import time
+from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
-from geometry import Geometry,inside,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS
+from geometry import Geometry,inside,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -17,15 +19,16 @@ if path:
     except (OSError,ImportError,AttributeError):pass
 
 TOP=['pitch','rpm','torque','brake','level']
-RIGHT=['input_gain','monitor','torque','brake','level','cut','scope_gain','scope_time']
-RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,4096),width_mm=(100,220),height_mm=(50,150))
-KEYS=dict(pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9)
-DEFAULTS=dict(pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=0,cut=1,scope_gain=1,scope_time=2048)
+RIGHT=['input_gain','monitor','mass','slip','level','cut','scope_gain','scope_time']
+RANGES=dict(pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,4096),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+KEYS=dict(pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17)
+DEFAULTS=dict(pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=0,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
 
 class Controls:
     def __init__(self,audio,action,geometry=None):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
+        self.input_trace=deque(maxlen=4096)
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
@@ -38,7 +41,13 @@ class Controls:
     def geometry_change(self,key,value):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
-        setattr(self.geometry,key,value);self.geometry.__post_init__();self.action('geometry')
+        setattr(self.geometry,key,value);self.geometry.__post_init__()
+        if key=='size':
+            self.apply_record_model();self.focus='size'
+        self.action('geometry')
+    def apply_record_model(self):
+        self.values['mass']=.14*(self.geometry.radius/150.8)**2
+        self.audio.set(18,self.geometry.radius/1000);self.audio.set(16,self.values['mass']);self.audio.set(17,self.values['slip'])
     def close_calibration(self):
         self.calibrating=False;self.focus='pitch';self.acceleration.history.clear();self.action('geometry')
     def set(self,key,value,fader=False):
@@ -92,6 +101,9 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
+        if key=='size':
+            choices=(7,10,12);index=max(0,min(2,choices.index(self.geometry.size)+(1 if delta>0 else -1)))
+            self.geometry_change('size',choices[index]);return
         if key=='rpm':self.set('rpm',45 if delta>0 else 100/3);return
         lo,hi=RANGES[key]
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
@@ -121,7 +133,7 @@ class Controls:
             elif old and old[0]=='ui' and phase=='up' and inside(old[2],x,y):
                 kind,value=old[1]
                 if kind=='view':self.change_view(value)
-                elif kind in ('size','focus'):self.geometry_change(kind,value)
+                elif kind in ('size','focus','orientation'):self.geometry_change(kind,value)
                 elif kind=='calibrate':self.calibrating=True;self.focus='width_mm'
                 elif kind=='done':self.close_calibration()
                 elif kind in ('width_mm','height_mm'):self.set(kind,getattr(self.geometry,kind)+value)
@@ -140,6 +152,7 @@ class Controls:
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
                 regions += [(rect,('focus',value)) for rect,value in zip(FOCUS_BUTTONS,FOCUS_FRACTIONS)]
+                regions.append((ORIENTATION_BUTTON,('orientation','HORIZONTAL' if self.geometry.orientation=='VERTICAL' else 'VERTICAL')))
                 regions.append((CALIBRATE_BUTTON,('calibrate',None)))
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect);return
@@ -170,6 +183,7 @@ class Controls:
                     lo,hi=RANGES[key];self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
     def message(self,msg):
         kind=msg.get('type')
+        if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event')))
         if kind=='panel':
             event=msg['event']
             if event[0]=='button':self.button(event[1],event[2])
