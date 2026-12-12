@@ -578,3 +578,87 @@ playheads at zero. Capture still advanced by about 96,800 frames per deck,
 no stream error was reported, and sampled underruns remained zero. The display
 reported about 54 fps during that finite sample. This checks application state
 and capture continuity; it does not establish listening quality or timing limits.
+
+## Resumed deadline and display investigation (2026-12-12)
+
+The installed application's 27 Python files match the current source at
+502e06c. No runtime update was installed for this investigation. An initial
+view observation was followed by a failed gesture-point precondition and a
+failed restoration equality check after values changed during the observation.
+It is not a controlled passing run. The point selection was corrected to use
+visible clipped record/rim geometry, and the owner explicitly left the controls
+idle for a separate controlled run.
+
+The controlled application-protocol run used the physical GR-2, two playing
+independent FILE playlists (15 and 12 tracks), background analog capture and a
+one-way cross-deck capture route. USB was inactive. Each phase had four seconds
+of settling and twelve one-second status samples. Frame statistics retain the
+application's rolling 240-frame window; they are not per-phase isolated frame
+histograms. Audio means use differences in cumulative block/time counters.
+
+| Workload | Sampled fps range | Largest reported frame interval (ms) | Mean shared audio render (ms/block) |
+| --- | --- | --- | --- |
+| Deck 1 view | 59.20–59.71 | 33.75 | 0.506 |
+| Deck 2 view | 58.71–59.73 | 38.42 | 0.507 |
+| Combined view | 57.98–59.17 | 42.07 | 0.516 |
+| Combined, both records held | 59.91–59.99 | 21.34 | 0.356 |
+| Combined, both rims moving | 24.30–49.48 | 84.50 | 0.515 |
+
+Moving rims used simultaneous sinusoidal trajectories, 0.3-radian amplitude
+and four radians/second phase progression, submitted approximately every
+10 ms. These events bypass the touch sensor. Reported stream underruns stayed
+zero throughout; the cumulative maximum render wall time remained 1.856 ms
+and maximum successful-write gap remained 2.145 ms, below the 2.667 ms render
+block duration. Those maxima predate the run and did not increase. Analog
+received-frame counters advanced in every phase. This supplies no external
+analog-output recording, known-source isolation, USB endurance or listening
+result. The moving-rim slowdown reproduces a display performance problem; the
+last sampled artwork/scope draw stages were approximately 27.07/12.01 ms.
+Those stage samples do not establish which individual operation caused it.
+
+The controlled run verified restoration of both decks' values, capture routes,
+Play states, single/combined cameras, selected deck and scene view. All injected
+contacts were cancelled, leaving zero held contacts. Playback positions advanced
+and scratch trajectories deliberately changed source travel; positions were not
+restored. No fader or shared-volume event was injected.
+
+A separate compute-only `tests/session_benchmark.c` now measures the production
+shared renderer, center-unity mixer and guard with two synthetic retained
+histories. It opens no devices and changes no saved application state. All
+three modes compile with the documented C11/O2 warning-as-error command and run
+on the physical ARM64 processor. The app remained running; the probe used
+normal scheduling on CPU 0. Each rate case warms eight blocks and times 160
+128-frame blocks, excluding preparation and commit accounting. Thread CPU time
+is reported separately from elapsed time. The transition mode resets both
+pickup blends to their midpoint before each block; this is a sustained cost
+probe, not an ordinary transition-duration measurement.
+
+| Deck rates | DIGITAL elapsed mean (ms) | PHONO elapsed mean (ms) | Midpoint elapsed mean (ms) |
+| --- | --- | --- | --- |
+| +1 / +1 | 1.3841 | 1.5633 | 2.0860 |
+| +1 / +3.83 | 2.6200 | 2.8176 | 3.9250 |
+| +3.83 / −3.83 | 3.5182 | 3.9859 | 5.5290 |
+| +11.73 / −11.73 | 7.0734 | 7.9330 | 13.3354 |
+| +31.71 / −31.71 | 15.4563 | 16.3771 | 29.0029 |
+| +63.83 / +1 | 14.6890 | 16.4548 | 28.5988 |
+| +63.83 / −63.83 | 28.7499 | 30.0963 | 54.9685 |
+
+Against the 2.667 ms block duration, the +1/+3.83 case exceeded budget in
+57/160 DIGITAL blocks, 121/160 PHONO blocks and 160/160 midpoint blocks.
+Every measured block of the faster paired cases exceeded budget. CPU means
+were close to elapsed means: for example +3.83/−3.83 DIGITAL used 3.4623 ms
+CPU versus 3.5182 ms elapsed; its sampled elapsed maximum was 5.0849 ms.
+The paired extreme midpoint used 53.9718 ms CPU with a 65.8018 ms sampled
+elapsed maximum. Scheduling delay alone does not explain these measurements.
+These are new session-probe workloads and execution placement; they are not a
+controlled regression comparison with the historical single-deck benchmarks.
+No physical audio underrun or scratch-fidelity conclusion follows directly
+from an isolated compute sweep. The shared-renderer deadline gate remains
+open, including settled dual-deck rates, not only extreme pickup transitions.
+
+All 193 Python checks and the native shared-session regression pass on the
+development host. The new benchmark runs in DIGITAL, PHONO and midpoint modes
+on both that host and the physical processor; host timing is not instrument
+performance evidence. This change adds a diagnostic source and documentation,
+without altering application rendering, sound, physical mappings or the
+installer. No full release rebuild or new runtime installation is claimed.

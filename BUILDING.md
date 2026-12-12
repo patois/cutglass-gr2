@@ -80,6 +80,28 @@ cc -std=c11 -O2 -Wall -Wextra -Werror tests/render_benchmark.c -o build/render-b
 
 It opens no ALSA or input devices and reports signed integer/fractional-rate block costs. `--mixed` keeps a unity live branch active against a synthetic retained history; `--transition` repeatedly measures the halfway DIGITAL/PHONO crossfade, where both reconstruction paths run. These distinguish settled costs from the more expensive model transition. Run it on the target instrument to assess that CPU; it excludes capture/output/sensor latency and is not an audio-fidelity or end-to-end timing test. Do not distribute the generated executable.
 
+Measure the current shared two-deck renderer separately:
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror tests/session_benchmark.c -o build/session-benchmark -lm -ldl -pthread
+./build/session-benchmark
+./build/session-benchmark --phono
+./build/session-benchmark --transition
+```
+
+This compute-only probe uses the production session renderer, two synthetic
+histories, center-unity mixing and the shared output guard. It reports elapsed
+and thread-CPU means, sampled elapsed maxima and over-budget block counts for simultaneous signed rates,
+including one fast deck with a nominal-speed partner and two fast decks.
+Each case warms eight blocks before timing 160 blocks. `--transition` resets
+both decks to the pickup crossfade midpoint before each block to measure its
+sustained cost; an ordinary mode change does not stay there indefinitely.
+Preparation and commit accounting are outside the timed interval. The probe
+has no concurrent capture, file worker or display workload, opens no devices
+and changes no saved settings. Its timings cannot establish delivered audio
+quality, physical gesture response or a deadline guarantee. Use application
+`audio_timing` and frame counters together for the corresponding live workload.
+
 ## Audio scheduling and timing diagnostics
 
 On Linux, the shared session requests FIFO priority 10 for playback and 9 for its two capture workers. The UI, decoder and other workers retain their existing scheduling. Audio/session mutexes request priority inheritance to reduce inversion when a lower-priority thread owns a lock needed by an audio worker. Scheduling permission failure leaves playback available under the existing policy; `audio_io` in the status JSON reports each worker's actual policy, priority and scheduling error. The application does not change system scheduling limits or install capabilities. Set `GR2_AUDIO_REALTIME=0` when launching for a normal-policy comparison. Linux scheduling semantics and permissions are described in [sched(7)](https://man7.org/linux/man-pages/man7/sched.7.html).

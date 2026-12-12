@@ -44,6 +44,28 @@ the finite USB result, and item 3 completes the capacity gate. Do not mark the
 core complete from an isolated pass, average frame rate or UI toggle. This
 priority review adds no new physical-test or listening results.
 
+## Resumed investigation — 2026-12-12
+
+Item 1 remains the first blocker. A controlled application-protocol run on the
+physical instrument covered both single-deck views, the combined view, two
+held records and two moving rims with independent FILE playlists. Reported
+output/capture underruns stayed zero; parameters, cameras, transport, selection
+and view were restored. Moving rims reduced sampled display windows to
+24–49 fps with an 84.50 ms maximum frame interval while mean audio rendering
+remained about 0.515 ms per 128-frame block. This separates a reproduced display
+problem from an output-underrun reproduction; it establishes no listening or
+touch-sensor acceptance. USB was inactive.
+
+The new `tests/session_benchmark.c` measures the actual shared renderer with two
+synthetic histories, rather than extrapolating the older single-deck probe.
+Its physical CPU sweep exposes over-budget simultaneous signed rates in settled
+DIGITAL and PHONO as well as pickup transitions. Keep item 1 open and profile
+these cases without reducing reconstruction quality or silently capping source
+travel. Investigate the moving-rim display cost under item 4 with audio counters
+alongside it. See the latest VALIDATION.md section and BUILDING.md for scope,
+measurements and reproduction. Items 2–3 still need their separate endurance,
+interruption and full-capacity evidence.
+
 ## Detailed status and request history
 
 The handoff below preserves earlier requests and finite observations. Its
