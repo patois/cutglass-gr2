@@ -6,12 +6,12 @@ Software-only rendering or simulated workflow checks are non-authoritative for i
 
 Keep private operational infrastructure details, credentials and personal audio captures out of source, tests, documentation, generated deliverables and reports. Keep operational helpers outside this repository. Synthetic test tones and generated gesture fixtures may be included when they contain no personal recordings.
 
-Preserve independent contact tracking, launcher input ownership and shared Master/Phones control. Keep the current performance decisions: horizontal monitors keep Deck 1 left and Deck 2 right; optional edge layouts place their lanes next to each other with vertical time axes; centre-unity Deck 1/Deck 2 crossfade; Operator selects tracks in FILE performance mode and edits the focused value in LIVE mode; it never applies tempo nudge. Overview is the sole vinyl performance view. WIN selects the deck and Shift+WIN resets its framing; MAC toggles Settings and Shift+MAC toggles Help. Screen navigation tabs remain removed. Transport and fader status bars have independent visibility toggles; hiding them must not disable physical controls. Do not mask unintended playback defects with optional surface noise or wear effects.
+Preserve independent contact tracking, launcher input ownership and shared Master/Phones control. Keep the current performance decisions: horizontal monitors keep Deck 1 left and Deck 2 right; optional edge layouts place their lanes next to each other with vertical time axes; centre-unity Deck 1/Deck 2 crossfade; Operator selects tracks in FILE performance mode and edits the focused value in LIVE mode; it never applies tempo nudge. Overview is the sole vinyl performance view. WIN/FIL select Deck 1/Deck 2; MIX selects the centered combined view and Shift+WIN resets selected-deck framing; MAC toggles Settings and Shift+MAC toggles Help. Screen navigation tabs remain removed. Transport and fader status bars have independent visibility toggles; hiding them must not disable physical controls. Do not mask unintended playback defects with optional surface noise or wear effects.
 
 Use the pinned native Debian 12 ARM64 source build and required validation before packaging. Commit completed current-task source changes after appropriate validation; exclude generated binaries, caches, downloads and personal data. Export source from the committed revision with the existing license and build files.
 
 
-Vertical monitors use two adjacent 60-pixel lanes, flush to the chosen display edge, with a full-height background. Keep top parameter text at the encoder centers; move adjacent record controls and the visual fader track clear of the lanes using matching draw/hit geometry. Do not rescale or recenter the calibrated record to accommodate the dock.
+Vertical monitors use two adjacent 60-pixel lanes, flush to the chosen display edge, between the top menu and the lower status bars. Keep top parameter text at the encoder centers; move adjacent record controls and the visual fader track clear of the lanes using matching draw/hit geometry. Do not rescale or recenter the calibrated record to accommodate the dock.
 
 
 The virtual fader and both monitors are read-only overlays. They never capture touch; touches pass to the actual record geometry underneath. Scope gain, time and opacity use Settings and the right bank (RIGHT5 opacity, RIGHT7 amplitude, RIGHT8 time). Settings uses full-screen grouped label/value cards, without performance top or bottom bars. The owner rejected replacing Settings with virtual encoders. Right-encoder changes show brief semi-transparent, non-interactive label/value popups. Input gain remains on RIGHT1; its proposed Settings-only restriction was withdrawn.
@@ -24,7 +24,7 @@ Shift+Operator press switches LIVE/FILE using the press-time Shift state; RIGHT2
 
 The shared native session and borrowed Python audio interfaces use the selected-deck input router. The performance entry point now uses the shared two-deck session, dual playhead-centered monitors and persistent per-deck state. Prepare display assets before session_start; close file/beat workers before the owning session, and never close borrowed deck handles individually at the native level. Preserve press-time deck ownership and contact ownership across selection changes. Use native atomic route restore for presets; never bypass feedback validation with sequential mutable routing edits.
 
-Visual scope is selectable: INDIVIDUAL preserves separate deck cameras and display options; BOTH DECKS copies the selected view and links edits. Keep sound, sources, record size and scratch mapping independent. Physical panel calibration and mixer state remain shared. Spatial Overview shows the neighboring deck faded when it enters the camera. Touch routing uses the exact projected record geometry and independent contact ownership; scratching an inactive record does not change encoder focus. WIN or its separate badge selects it. Camera/focus changes reanchor captured scene contacts without generating source travel. Never turn a ghost-record contact into a Settings/browser gesture just because that deck retains a hidden modal page.
+Visual scope is selectable: INDIVIDUAL preserves separate deck cameras and display options; BOTH DECKS copies the selected view and links edits. Keep sound, sources, record size and scratch mapping independent. Physical panel calibration and mixer state remain shared. Spatial Overview shows every deck at full opacity, with a deck-colored selected outline and badge. Touch routing uses the exact projected record geometry and independent contact ownership; scratching an inactive record does not change encoder focus. WIN/FIL or its separate badge selects it. Camera/focus changes reanchor captured scene contacts without generating source travel. Never turn a ghost-record contact into a Settings/browser gesture just because that deck retains a hidden modal page.
 
 SOURCE TO LIVE is per deck and defaults OFF. On a changed capture route, ON requests a native jump only after fresh-source reconstruction support exists and the record is released. FILE retains its position while its LIVE bookmark updates. Invalid routes leave pending state unchanged; a new valid route owns/cancels the previous request, and disabling the preference cancels a delayed jump. Bottom readouts always identify the selected deck’s active source when their bars are visible.
 
@@ -33,3 +33,13 @@ SOURCE TO LIVE is per deck and defaults OFF. On a changed capture route, ON requ
 Whenever reverse engineering is required, use IDA MCP directly. Never invoke
 the REA skill or use REA as an intermediary for IDA. Use IDA MCP for binary
 inspection, disassembly, decompilation, cross-references and driver analysis.
+
+## Shared GR-2 hardware reference
+
+Whenever development reveals reusable information about GR-2 internals, add it
+to the shared hardware document at
+`../grainbrick-gr2/docs/GR2_INTERNALS_REFERENCE.txt`.
+If that checkout moves, locate `docs/GR2_INTERNALS_REFERENCE.txt` in the sibling
+projects before creating a duplicate. Record the firmware/hardware context,
+evidence and validation limits; distinguish analyzed behavior from physical
+observations. Keep private operational infrastructure out of that document.

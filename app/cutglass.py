@@ -44,29 +44,33 @@ def draw(d,c,s,angle):
             size=controllers[index].geometry.size
             if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
             status=states[index]
-            with d.opacity(1 if index==selected else .38):
-                d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label)
-            with d.opacity(1 if index==selected else .38):
+            with d.opacity(1):
+                d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"])
+            with d.opacity(1):
                 contacts=tuple(controllers[index].contacts.values())
                 pressure=getattr(status,'nudge_pressure',0)
                 for pad,(x,y,w,h) in pad_rects(scene[index],c):
                     held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
                     d.alpha_rect(x,y,w,h,TEAL if held else INK,155 if held else 140)
                     d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],TEAL if held else DIM)
-                    word=('SLOW' if pad<4 else 'FWD' if pad==4 else 'REV') if w>=32 else ('-' if pad<4 else '>' if pad==4 else '<');scale=2 if w>=64 and h>=42 else 1
+                    word=('FWD' if pad==4 else 'REV') if w>=32 else ('>' if pad==4 else '<');scale=2 if w>=64 and h>=42 else 1
                     d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,WHITE if held else DIM,scale)
                     amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
                     if amount>0:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,TEAL)
             if any(contact[0]=='rim' for contact in contacts):
-                with d.opacity(1 if index==selected else .38):
+                with d.opacity(1):
                     d.line([scene[index].overview_project(165*math.cos(a*math.tau/96),165*math.sin(a*math.tau/96)) for a in range(97)],TEAL)
             badge=badge_rect(scene[index],c)
             if badge:
-                x,y,w,h=badge;d.alpha_rect(x,y,w,h,INK,220 if index==selected else 150)
-                d.text(x+7,y+9,'DECK '+str(index+1),TEAL if index==selected else DIM,1)
+                x,y,w,h=badge;color=t['live'] if index==0 else t['vinyl']
+                d.rect(x,y,w,h,color if index==selected else t['panel'])
+                d.line([(x,y+h),(x+w,y+h)],color)
+                d.text(x+7,y+9,'DECK '+str(index+1),INK if index==selected else color,1)
+            if index==selected:
+                d.line([scene[index].overview_project(167*math.cos(a*math.tau/128),167*math.sin(a*math.tau/128)) for a in range(129)],t['live'] if index==0 else t['vinyl'])
     else:
         camera=Geometry(**c.geometry.__dict__)
-        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label)
+        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"])
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)
@@ -75,13 +79,16 @@ def draw(d,c,s,angle):
     d.profile.update(waveform_ms=0,scope_draw_ms=0)
     if v['scope_opacity']>0:
         with d.opacity(v['scope_opacity']):draw_readouts(d,c,s,t)
-    if hasattr(c,'deck_index'):d.text(8,9,str(c.deck_index+1),TEAL,2)
-    labels=['PCH','SPD','STP','BRK','LVL']
+    if hasattr(c,'deck_index'):
+        if getattr(c,'scene_view',c.deck_index)==2:
+            d.text(5,9,'1',t['live'],2);d.text(17,9,'+',DIM,2);d.text(29,9,'2',t['vinyl'],2)
+        else:d.text(8,9,str(c.deck_index+1),t['live'] if c.deck_index==0 else t['vinyl'],2)
+    labels=['PITCH','SPEED','STARTUP','BREAK','LEVEL']
     values=[f'{v["pitch"]*100:+.2f}%', '33.33' if v['rpm']<40 else '45.00',f'{v["torque"]:.2f}S',f'{v["brake"]:.2f}S',f'{v["level"]*100:.0f}%']
     for i,(label,value) in enumerate(zip(labels,values)):
-        text=label+' '+value;left=TOP_CENTERS[i]-len(text)*6
+        text=label+' '+value;left=(124 if i==0 else TOP_CENTERS[i])-len(text)*6
         d.text(left,9,label,TEAL if c.focus==TOP[i] else DIM,2)
-        d.text(left+48,9,value,WHITE,2)
+        d.text(left+(len(label)+1)*12,9,value,WHITE,2)
         d.rect(i*1024/5+12,29,1024/5-24,2,TEAL if c.focus==TOP[i] else (40,49,51))
     waiting=waiting_source(c)
     if waiting:
@@ -171,7 +178,7 @@ def draw_overlays(d,c,t):
             d.rect(x,y,w,2,TEAL)
     if c.help:
         d.rect(80,94,866,420,(20,29,32))
-        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/SOURCE  PAN X/PAN Y','          OPACITY/ZOOM  SCOPE GAIN/TIME','FADER: DECK 1 <-> DECK 2 CROSSFADE','OP: VALUE / FILE TRACK; PUSH: QUARTZ/CUE','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE / SHIFT: FILES; MENU:SETTINGS','WIN: DECK / SHIFT+WIN: RESET / MAC:SETTINGS','METAL RIM: DRAG / CORNERS: SLOW', 'FWD/REV: HOLD PUSH / SHIFT: FINE','SHIFT+MAC: HELP / TOUCH CLOSE']):
+        for i,line in enumerate(['CUTGLASS / PANEL MAP','TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL','RIGHT PAIRS: INPUT/SOURCE  PAN X/PAN Y','          OPACITY/ZOOM  SCOPE GAIN/TIME','FADER: DECK 1 <-> DECK 2 CROSSFADE','OP: VALUE / FILE TRACK; PUSH: QUARTZ/CUE','PLAY: MOTOR / SHIFT+PLAY: LIVE / REC:CUE','PRESET: CUE / SHIFT: FILES; MENU:SETTINGS','WIN/FIL/MIX: DECK 1/2/BOTH; MAC:SETTINGS','METAL RIM: DRAG / SHIFT+WIN: RESET', 'FWD/REV: HOLD PUSH / SHIFT: FINE','SHIFT+MAC: HELP / TOUCH CLOSE']):
             d.text(104,116+i*33,line,WHITE if i else VINYL,2)
     if c.view==0 and c.file_info['phase']=='LOADING':
         left,right=c.content_bounds;done,total=c.file_info.get('progress',(0,0))

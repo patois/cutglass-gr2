@@ -24,5 +24,6 @@
     }
   ],
   "launcher_precision_patch_base": "34690d32bb6f504a56e5e9dba6b1fe3d601ec98e",
-  "launcher_grid_patch_base": "67dc9cf665b8a1d3cd9f6e2ca3b16816720a371d"
+  "launcher_grid_patch_base": "67dc9cf665b8a1d3cd9f6e2ca3b16816720a371d",
+  "launcher_led_patch_base": "0629697f65126403a61921aee2f53727b8094984"
 }

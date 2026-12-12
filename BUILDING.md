@@ -162,3 +162,15 @@ source export contains these scripts, the dependency pin and LGPL text; each
 recipient downloads and builds the pinned upstream source.
 
 The source build also checks the actual decoder/worker/native-cache pipeline without opening audio or input devices. FILE mode, the background cache worker, ordered browser and Operator track selection are connected. Physical integration and listening/gesture acceptance must be recorded separately in VALIDATION.md.
+
+## Panel LED integration
+
+The checked `patches/0004-launcher-panel-leds.patch` adds named partial LED
+updates to the supervisor. Its base revision is recorded in
+`tools/provenance.json` as `launcher_led_patch_base`. Apply it to that matching
+launcher source checkout with `git apply --check` followed by `git apply`, run
+its tests and build, then install the launcher using its documented workflow.
+Earlier timestamp/fraction/grid changes are already present at this patch base.
+The app retains working controls with older launchers, which ignore LED updates.
+The wire map is documented in the shared GR-2 hardware reference; physical lamp
+observations remain distinct from application protocol checks.

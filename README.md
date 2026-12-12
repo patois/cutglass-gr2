@@ -6,7 +6,7 @@ The target is the Technics SL-1200MK2. Published constraints inform an averaged 
 
 ## Decks and sources
 
-WIN selects Deck 1 or Deck 2. Its number appears at the far left of the compact top strip, and the corresponding monitor lane is highlighted. Controls act on the selected deck. A finger already holding a record remains attached to that deck when selection changes; releasing another deck's contact does not release it. Operator never applies tempo nudge.
+WIN selects Deck 1, FIL selects Deck 2, and MIX shows both decks. Its number appears at the far left of the compact top strip, and the corresponding monitor lane is highlighted. Controls act on the selected deck. A finger already holding a record remains attached to that deck when selection changes; releasing another deck's contact does not release it. Operator never applies tempo nudge.
 
 RIGHT2, FX or Settings → INPUT → INPUT SOURCE selects analog, USB, the other deck or FILE. Choosing FILE opens the browser if no playlist exists; leaving FILE returns to the chosen live source. FILE retains the last valid hardware/deck background recording route. Shift + Operator push switches the selected deck between LIVE and FILE. A deck can record the other deck's individual signal before the global crossfader and peak protection. Only one direction is allowed: Deck 1→Deck 2 or Deck 2→Deck 1. Reciprocal routes are rejected with a popup and leave the valid routes unchanged, including when both decks play files. Background capture continues in FILE mode, so its dependencies remain subject to the same rule. The combined output is never a recording source.
 
@@ -32,13 +32,13 @@ Open the selected deck's browser with Shift + Preset or Settings → INPUT → P
 
 WAV, AIFF, FLAC and MP3 files form one continuous 48 kHz stereo virtual record, allowing scratches across track joins in either direction. Decoder/resampling/cache work runs outside the audio renderer. Replacement adoption is atomic and waits for release of the held record; failed loading preserves the previous playlist. In FILE performance mode Operator turn selects a track silently and push cues its start. Each deck remembers LIVE/FILE positions and cues while switching; reopening restores the playlist from its beginning. Source decoding is built from pinned FFmpeg source; see [BUILDING.md](BUILDING.md) and [NOTICES.md](NOTICES.md).
 
-Repeat/order modes, transition countdowns, selectable labels and progressive corner nudging remain queued in [ROADMAP.md](ROADMAP.md).
+See [ROADMAP.md](ROADMAP.md) for the application roadmap.
 
 ## Physical controls
 
 | Control | Action |
 | --- | --- |
-| Top five encoders | PCH pitch / SPD 33⅓ or 45 RPM / STP startup / BRK brake / LVL deck trim |
+| Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BREAK / LEVEL deck trim |
 | Right row 1 | Selected deck input gain / analog, USB, other deck or FILE |
 | Right row 2 | Camera pan X / pan Y |
 | Right row 3 | Common overlay opacity / actual-size zoom |
@@ -46,7 +46,7 @@ Repeat/order modes, transition countdowns, selectable labels and progressive cor
 | Fader | Left: Deck 1; right: Deck 2; pickup after a saved target change |
 | Operator turn | FILE: select track; LIVE/Settings: edit focused value; browser: select row |
 | Operator push | FILE: cue selected track; LIVE: quartz reset; browser: open folder/select file |
-| WIN / FIL / MIX / ENV | Select deck / Set cue / 33 RPM / 45 RPM |
+| WIN / FIL / MIX / ENV | Deck 1 / Deck 2 / Both decks / 45 RPM |
 | MOD / FX / EQ / MAC | Quartz / Recording input / Jump live / Settings |
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
@@ -56,7 +56,7 @@ Repeat/order modes, transition countdowns, selectable labels and progressive cor
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
 | Shift + continuous encoder | Half travel, no acceleration; exact crossed neutral detents |
 
-Record, WIN and MAC act once on press; held duplicate WIN/MAC events do not retrigger. Other panel actions fire on release with press-time Shift and deck ownership retained. The transport recovery chord suppresses conflicting Play/Preset actions even across deck selection changes. The launcher retains exclusive panel/touch/ADC ownership and shared Master/Phones operation. No other encoder push actions are assumed. Logical control positions follow the measured instrument reference; changed mappings still need their own physical step/fine/gesture acceptance.
+Record, WIN, FIL, MIX and MAC act once on press; held duplicate view/menu presses do not retrigger. Other panel actions fire on release with press-time Shift and deck ownership retained. The transport recovery chord suppresses conflicting Play/Preset actions even across deck selection changes. The launcher retains exclusive panel/touch/ADC ownership and shared Master/Phones operation. No other encoder push actions are assumed. Logical control positions follow the measured instrument reference; changed mappings still need their own physical step/fine/gesture acceptance.
 
 Continuous encoders use the canonical API 2 response with a complete licensed fallback, source timestamps, smooth acceleration and fractional travel. Shift disables acceleration and lands exactly on crossed zero/unity/center/standard-window detents. Discrete source/track choices are not accelerated. The absolute fader retains endpoint tolerance, applied-value noise filtering and pickup independent of deck selection.
 
@@ -66,7 +66,7 @@ Shift + Menu saves stereo 48 kHz 16-bit WAV to `data/capture-deck1.wav` or `data
 
 Overview is the sole performance view. RIGHT6 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3/RIGHT4 pan in record millimetres. Shift + WIN, the on-screen RESET and Settings → CAMERA → RESET VIEW restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
 
-Zooming out reveals the neighboring deck at reduced opacity. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
+Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
 REAL MM maps calibrated record coordinates, selected diameter, contact radius and zoom to signed angular travel. Equal-distance tangential strokes nearer the spindle travel farther through the source; radial motion adds no rotation. At twice the zoom, the same screen distance spans half the record distance. DISPLAY retains the optional pixel-angle response. Camera changes reanchor existing grips rather than generating a scratch. Physical-distance and release comparisons against a reference record remain open; the model does not measure finger force, deformation or slip.
 
@@ -74,7 +74,7 @@ The lower transport/fader readouts identify the selected deck’s active source:
 
 The two stereo monitor lanes show **Deck 1** and **Deck 2**, each centered on its vinyl playhead. Their source waveforms follow scratching, holds and reverse movement rather than showing the resampled output or cut envelope. A fixed center marker and translucent past area identify position; unavailable material is shaded. The lanes remain visible during a silent hold, with distinct colors and a selected-deck highlight.
 
-Settings → MONITORS selects HORIZONTAL, VERTICAL LEFT, VERTICAL RIGHT or OFF. Horizontal lanes sit next to each other; vertical lanes sit side by side, flush to the chosen screen border, each 60 pixels wide and 600 pixels tall, with time flowing vertically. RIGHT7 adjusts amplitude (0.25–8×), RIGHT8 the shared window (128–65,536 frames) and RIGHT5 common opacity. Peak-preserving min/max aggregation retains short transients when zooming out. These are display controls and do not alter sound.
+Settings → MONITORS selects HORIZONTAL, VERTICAL LEFT, VERTICAL RIGHT or OFF. Horizontal lanes sit next to each other; vertical lanes sit side by side, flush to the chosen screen border, each 60 pixels wide, bounded by the top menu and enabled lower status bars, with time flowing vertically. RIGHT7 adjusts amplitude (0.25–8×), RIGHT8 the shared window (128–65,536 frames) and RIGHT5 common opacity. Peak-preserving min/max aggregation retains short transients when zooming out. These are display controls and do not alter sound.
 
 Monitors and the visual fader are read-only overlays. They never capture touch: contacts pass through to the actual record geometry underneath. Opacity also affects the lower readouts. Settings → DISPLAY independently shows/hides TRANSPORT BAR and FADER BAR; hiding them preserves physical controls. **Settings → DISPLAY → VISUAL SCOPE** selects INDIVIDUAL or BOTH DECKS. INDIVIDUAL retains separate pan/zoom, palette, monitor layout/amplitude/window/opacity, BPM visibility and status-bar choices. BOTH DECKS first copies the selected deck’s visuals to the other, then links visual edits. Existing grips are reanchored without a scratch. Record size, scratch mapping mode, sound, sources and playlists remain independent; display calibration and the mixer remain shared. This does not link motor speed or audio transport.
 
@@ -108,7 +108,7 @@ The source-clock trajectory queue, sensor-aware STABILIZED tracking and DIRECT a
 
 Use the source-first native Debian 12 ARM64 workflow in [BUILDING.md](BUILDING.md). It documents pinned inputs/checksums, builder-only dependency installation, optional Docker, selecting another revision/archive, validation, packaging, verified installation preserving user data, and source-only export. Users build runtime artifacts themselves; generated binaries, caches, downloaded upstream sources and personal recordings are excluded from source commits/exports. Existing application ID and data paths remain unchanged.
 
-The chassis corners have **SLOW** touch pads (shown as `−` when small). Hold to build platter braking, then release for motor recovery. A second finger can scratch independently; multiple pads on one deck do not multiply force. Sliding off cancels the pad until the finger is lifted. Pads disappear when too small to touch; pan/zoom to bring a corner into view. This is a custom performance macro; Operator keeps its existing track/value role.
+The chassis corner SLOW pads are removed. Use the metal rim and FWD/REV controls for direct platter interaction.
 
 Drag the **metal strobe rim** to push the platter forward or backward. The vinyl follows through the slipmat; touching the vinyl itself still controls the record separately. **FWD / REV** pads beside the platter provide a hold-to-push alternative, with gradually increasing force and motor recovery on release. Both directions together cancel the push request. Pan/zoom to bring the rim or pads into view; Operator's mapping is unchanged.
 
@@ -117,3 +117,28 @@ USB capture stays open after first use when changing deck sources, with unused s
 On supported four-CPU Linux systems, display and audio workers use separate CPUs while the first allowed CPU remains available for system work. `GR2_CPU_SEPARATION=0` restores OS-selected placement. The runtime status includes the applied processing layout; unsupported CPU sets or affinity errors fall back automatically.
 
 The tested instrument’s recurring USB receive freeze persisted with application mitigations alone. A finite physical comparison passed after restoring its original kernel-supplied USB driver; the prior override was retained for rollback. See [VALIDATION.md](VALIDATION.md) for the evidence and version-specific limits. Application installation does not change system drivers.
+
+### Overview views and panel indicators
+
+WIN selects Deck 1, FIL selects Deck 2, and MIX opens a centered view of both
+turntables. Deck 1 stays on the left. Touch either deck badge in the combined
+view to focus its encoders and transport while keeping both decks visible.
+Deck-colored badges, monitor headers and the top-left 1 / 2 / 1+2 indicator
+share their colors; a filled badge and platter outline mark encoder focus.
+Both records retain full opacity. The corner SLOW pads have been removed;
+metal-rim dragging and the FWD/REV pads remain available.
+
+Settings > Display > Vinyl Lines selects 0–8 evenly spaced rotating lines.
+This setting follows the individual/both-decks visual scope and is saved.
+Vertical monitors stop below the top menu and above enabled lower bars.
+The top row reads PITCH, SPEED, STARTUP, BREAK, LEVEL; STARTUP is the former
+STP label and controls motor start-up time.
+
+The launcher LED extension accepts named partial `leds` messages over the
+existing input socket. WIN/FIL/MIX are an exclusive view group; changes to
+this group preserve other indicators. SETTINGS lights in Settings; MAC lights
+in Settings or Help; PRESET lights in the file browser. PLAY follows the
+focused deck motor, REC its valid cue, ENV 45 RPM, MOD zero pitch, EFX FILE
+mode, PEQ LIVE mode, and SHIFT the fine modifier. No recording light is
+claimed for the continuous background capture. App exit clears its lamps.
+See patches/0004-launcher-panel-leds.patch and BUILDING.md for integration.

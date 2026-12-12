@@ -47,7 +47,7 @@ class PhysicalArtwork:
                 centered_lettering(pixels,size,size,143,catalog[index],ink)
                 centered_lettering(pixels,size,size,160,'CONTINUOUS',ink)
                 display.record_labels[name]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SEPIA'):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SEPIA',record_lines=1):
         project=g.overview_project if overview else g.project
         if base:
             x,y=project(BASE[0],BASE[1]);right,lower=project(BASE[0]+BASE[2],BASE[1]+BASE[3])
@@ -68,5 +68,6 @@ class PhysicalArtwork:
         if not display.textured_quad(texture,corners):
             x,y=project(-r,-r);right,lower=project(r,r)
             display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
-        a=angle-math.pi/2
-        display.line([project(g.radius*.38*math.cos(a),g.radius*.38*math.sin(a)),project(g.radius*.95*math.cos(a),g.radius*.95*math.sin(a))],(137,137,123))
+        for marker in range(record_lines):
+            a=angle-math.pi/2+marker*math.tau/record_lines
+            display.line([project(g.radius*.38*math.cos(a),g.radius*.38*math.sin(a)),project(g.radius*.95*math.cos(a),g.radius*.95*math.sin(a))],(137,137,123))

@@ -134,13 +134,13 @@ SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))
 SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','source_to_live'),
                ('cartridge','tracking','mass','slip','travel','level'),
                ('level','cut','fader_curve','cut_lag'),
-               ('theme','calibration','transport_bar','fader_bar','visuals_linked','label'),
+               ('theme','calibration','transport_bar','fader_bar','visuals_linked','label','record_lines'),
                ('monitors','scope_opacity','scope_time','scope_gain','beats'),
                ('zoom','pan_x','pan_y','size','reset_camera','actual_size'),
                ('playlist','track','end_warning','warning_lead','repeat','order'))
 SETTINGS_CALIBRATE=(20,530,180,42)
 def settings_rows(page):
-    return tuple((key,(224+(i%2)*396,90+(i//2)*150,376,128)) for i,key in enumerate(SETTINGS_KEYS[page]))
+    return tuple((key,(224+(i%2)*396,90+(i//2)*(110 if len(SETTINGS_KEYS[page])>6 else 150),376,104 if len(SETTINGS_KEYS[page])>6 else 128)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
 MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF')
 def monitor_rects(layout,fader_bar=True,transport_bar=True):
@@ -149,7 +149,8 @@ def monitor_rects(layout,fader_bar=True,transport_bar=True):
         y=483 if fader_bar else 522
         return ((8,y,496,77),(520,y,496,77))
     x=0 if layout=='VERTICAL LEFT' else 904
-    return ((x,0,60,600),(x+60,0,60,600))
+    bottom=performance_bottom(layout,fader_bar,transport_bar)
+    return ((x,OVERVIEW_TOP,60,bottom-OVERVIEW_TOP),(x+60,OVERVIEW_TOP,60,bottom-OVERVIEW_TOP))
 def performance_bounds(layout):
     return (120,1024) if layout=='VERTICAL LEFT' else (0,904) if layout=='VERTICAL RIGHT' else (0,1024)
 def physical_control_rect(rect,layout):

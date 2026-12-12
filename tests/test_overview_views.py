@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import math
+import sys
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from controls import Controls
+from session_controls import SessionControls
+from geometry import performance_bounds,performance_bottom,monitor_rects,OVERVIEW_TOP
+from deck_scene import geometries,BASE,record_hit,badge_rect,pad_rects
+from test_controls import Audio
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.c=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        self.r=SessionControls(self.c)
+    def press(self,name):
+        for down in (True,False):self.r.message(dict(type='panel',event=['button',name,down]))
+    def test_view_buttons_and_independent_focus_in_combined_view(self):
+        self.press('FIL');self.assertEqual((self.r.selected,self.r.scene_view),(1,1))
+        self.press('MIX');self.assertEqual((self.r.selected,self.r.scene_view),(1,2))
+        self.r.select(0);self.assertEqual(self.r.scene_view,2)
+        self.assertEqual([self.r.led_state()[name] for name in ('WIN','FIL','MIX')],[False,False,True])
+        self.press('SETTINGS');self.assertTrue(self.r.led_state()['SETTINGS'])
+        self.press('WIN');self.assertEqual((self.r.selected,self.r.scene_view,self.r.current.view),(0,0,0))
+        self.assertFalse(self.r.led_state()['SETTINGS'])
+    def test_combined_chassis_fit_order_and_inverse_touch_for_all_layouts(self):
+        self.press('MIX')
+        for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF'):
+            for selected in (0,1):
+                self.r.select(selected);c=self.r.current;c.monitor_layout=layout
+                for sizes in ((7,12),(12,7),(10,10)):
+                    for ctrl,size in zip(self.c,sizes):ctrl.geometry.size=size
+                    scene=geometries(self.c,selected);left,right=performance_bounds(layout)
+                    self.assertLess(scene[0].overview_project(0,0)[0],scene[1].overview_project(0,0)[0])
+                    for g in scene:
+                        corners=[g.overview_project(x,y) for x in (BASE[0],BASE[0]+BASE[2]) for y in (BASE[1],BASE[1]+BASE[3])]
+                        self.assertGreaterEqual(min(x for x,y in corners),left)
+                        self.assertLessEqual(max(x for x,y in corners),right)
+                        self.assertGreaterEqual(min(y for x,y in corners),OVERVIEW_TOP)
+                        self.assertLessEqual(max(y for x,y in corners),performance_bottom(layout))
+                        p=g.overview_project(g.radius*.6,0)
+                        self.assertTrue(record_hit(g,*p));self.assertAlmostEqual(g.contact(*p,0)[0],0)
+                        self.assertIsNotNone(badge_rect(g,c))
+    def test_lines_are_integer_clamped_persisted_and_linked(self):
+        c=self.c[0]
+        for value,wanted in ((-1,0),(3.1,3),(100,8)):
+            c.set('record_lines',value);self.assertEqual(c.values['record_lines'],wanted)
+        c.restore(dict(values=dict(record_lines=5)));self.assertEqual(c.values['record_lines'],5)
+        c.focus='record_lines';c.turn('OP',-1,10);self.assertEqual(c.values['record_lines'],6)
+        c.visuals_linked=True;self.r.sync_shared(0);self.assertEqual(self.c[1].values['record_lines'],6)
+    def test_monitors_stop_before_bars_and_after_top_menu(self):
+        for fader in (False,True):
+            for transport in (False,True):
+                for layout in ('VERTICAL LEFT','VERTICAL RIGHT'):
+                    for x,y,w,h in monitor_rects(layout,fader,transport):
+                        self.assertEqual(y,OVERVIEW_TOP)
+                        self.assertEqual(y+h,performance_bottom(layout,fader,transport))
+
+if __name__=='__main__':unittest.main()

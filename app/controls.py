@@ -25,9 +25,9 @@ if path:
 
 TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain','source','pan_x','pan_y','scope_opacity','zoom','scope_gain','scope_time']
-RANGES=dict(warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
-DEFAULTS=dict(warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
+DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
 
 def crossfade_gains(value,curve='BLEND',lag_mm=1):
@@ -193,6 +193,7 @@ class Controls:
         if key in ('width_mm','height_mm','zoom','pan_x','pan_y'):
             self.geometry_change('overview_zoom' if key=='zoom' and self.camera_view==0 else key,value);self.focus=key;return
         if key=='warning_lead':value=round(value*2)/2
+        if key=='record_lines':value=int(round(value))
         self.values[key]=value
         if key in KEYS:self.audio.set(KEYS[key],value)
         self.focus=key
@@ -349,6 +350,8 @@ class Controls:
         if key=='track':
             if self.file_deck:self.file_deck.select(delta)
             return
+        if key=='record_lines':
+            self.set(key,self.values[key]+int(delta));return
         if key=='warning_lead':
             self.set(key,self.values[key]+delta*(.5 if self.shift else 1));return
         if key in ('record_source','playlist','reset_camera','actual_size'):
@@ -545,9 +548,19 @@ class Controls:
 
 class Feed:
     def __init__(self,controls):
-        self.controls=controls;self.buffer=b''
+        self.controls=controls;self.buffer=b'';self.leds=None;self.output=b''
         self.socket=socket.socket(fileno=int(os.environ['GR2_LAUNCHER_INPUT_FD']));self.socket.setblocking(False)
+    def update_leds(self):
+        if not hasattr(self.controls,'led_state'):return
+        state=self.controls.led_state()
+        if state!=self.leds:
+            self.output+=json.dumps(dict(type='leds',values=state)).encode()+b'\n';self.leds=state
+        if self.output:
+            try:
+                count=self.socket.send(self.output);self.output=self.output[count:]
+            except BlockingIOError:pass
     def poll(self):
+        self.update_leds()
         for _ in range(16):
             try:data=self.socket.recv(65536)
             except BlockingIOError:break

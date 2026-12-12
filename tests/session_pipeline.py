@@ -96,7 +96,7 @@ def application(library,decoder):
             assert [c.source for c in session.controllers]==['usb','analog']
             assert all(c.geometry.width_mm==153.6 and not c.geometry.overview_scale for c in session.controllers)
             def button(name,down):session.router.message(dict(type='panel',event=['button',name,down],timestamp=10))
-            button('WIN',True);button('WIN',False);assert session.router.selected==1
+            button('FIL',True);button('FIL',False);assert session.router.selected==1
             c=session.router.current
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=10))
             assert c.source=='usb' and c.encoder_popup[1]=='source'
@@ -126,7 +126,7 @@ def application(library,decoder):
             for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF'):
                 c.monitor_layout=layout;texts.clear();draw(d,c,c.audio.status(),0);d.present()
                 assert (8,9,'2') in texts
-                for i,label in enumerate(('PCH','SPD','STP','BRK','LVL')):
+                for i,label in enumerate(('PITCH','SPEED','STARTUP','BREAK','LEVEL')):
                     assert any(word==label and abs(x-TOP_CENTERS[i])<100 for x,y,word in texts)
                 if layout!='OFF':assert any('DECK 1' in word for x,y,word in texts) and any('DECK 2' in word for x,y,word in texts)
             # RIGHT2 includes FILE; Shift+Operator is still a quick mode toggle.

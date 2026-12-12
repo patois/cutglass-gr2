@@ -14,7 +14,9 @@ class Tests(unittest.TestCase):
         self.router=SessionControls(self.c)
     def button(self,name,down):self.router.message(dict(type='panel',event=['button',name,down],timestamp=10))
     def touch(self,phase,ident):self.router.message(dict(type='touch_contact',event=[phase,ident,600,300],timestamp=10))
-    def switch(self):self.button('WIN',True);self.button('WIN',False)
+    def switch(self):
+        name='FIL' if self.router.selected==0 else 'WIN'
+        self.button(name,True);self.button(name,False)
     def test_independent_held_contacts_survive_switch_and_release(self):
         self.touch('down',1);self.touch('down',2);self.switch()
         for ident in (3,4,5):self.touch('down',ident)

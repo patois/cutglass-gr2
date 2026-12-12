@@ -65,6 +65,7 @@ class PerformanceSession:
             # The physical display calibration belongs to the panel, not a deck.
             self.copy_calibration(0)
             self.router=SessionControls(self.controllers,selected)
+            if self.preferences.get("scene_view")==2:self.router.choose_view(2)
             try:self.audio.restore_routes(tuple(p.get('source') for p in saved),(False,False))
             except ValueError:
                 self.audio.restore_routes(('analog','usb'),(False,False))
@@ -149,7 +150,7 @@ class PerformanceSession:
                 fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
-        result=dict(values[0]);result.update(session_schema=2,decks=values,selected_deck=self.router.selected,session_mix=self.audio.mix)
+        result=dict(values[0]);result.update(session_schema=2,decks=values,selected_deck=self.router.selected,scene_view=self.router.scene_view,session_mix=self.audio.mix)
         return result
     def save_preferences(self):
         try:
@@ -218,7 +219,7 @@ def main():
             import select
             try:
                 while session.running:
-                    if select.select([feed.socket],[],[],.02)[0]:feed.poll()
+                    select.select([feed.socket],[],[],.02);feed.poll()
             except (OSError,RuntimeError) as error:
                 session.router.current.notice=str(error);session.router.reset_input();session.running=False
         worker=threading.Thread(target=input_loop,daemon=True) if feed else None
@@ -255,7 +256,7 @@ def main():
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
                 health=capture_health.update(streams,now)
                 for controller in session.controllers:controller.capture_health=health
-                state.update(processing_layout=processing_layout,input_health=health,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
+                state.update(processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
                     session_schema=2,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),

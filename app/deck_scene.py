@@ -16,6 +16,15 @@ def projection(camera,record,offset=0):
     return g
 
 def geometries(controllers,selected):
+    if getattr(controllers[selected],'scene_view',selected)==2:
+        c=controllers[selected];camera=Geometry(**c.geometry.__dict__)
+        left,right=performance_bounds(c.monitor_layout);bottom=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
+        # Fit both chassis with a shared metric and symmetric scene center.
+        camera.overview_zoom=min((right-left-32)/((DECK_SPACING+453)*camera.px),(bottom-OVERVIEW_TOP-48)/(360*camera.py))
+        cx,cy=camera.overview_project(BASE[0]+BASE[2]/2,BASE[1]+BASE[3]/2)
+        camera.pan_x+=((left+right)/2-cx)/(camera.px*camera.overview_zoom)
+        camera.pan_y+=((OVERVIEW_TOP+bottom)/2+12-cy)/(camera.py*camera.overview_zoom)
+        return tuple(projection(camera,c.geometry,(i-.5)*DECK_SPACING) for i,c in enumerate(controllers))
     camera=controllers[selected].geometry
     return tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
 
@@ -57,7 +66,7 @@ def corner_rects(g,c):
 PUSH_PADS=((185.,-70.,60.,45.),(185.,-15.,60.,45.))
 
 def pad_rects(g,c):
-    result=list(corner_rects(g,c))
+    result=[]
     if not visible(g):return tuple(result)
     limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
     for pad,(x,y,w,h) in enumerate(PUSH_PADS,4):

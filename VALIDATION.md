@@ -472,3 +472,39 @@ After that finite pass the original module was retained for future loads. The pr
 For this tested kernel, the retained module is kernel/drivers/usb/dwc2/dwc2.ko.xz below /lib/modules/6.6.78-v8-fastgoodix+. Its decompressed SHA-256 is 070c46d5d1aa80971e350a5d0f572bfcb69f6b34f437e0d508c0289a4c1147ae. The previous override is preserved at /var/lib/cutglass-usb-driver-backup/dwc2.ko, SHA-256 41cce51deb1873f9b1b4eaf6dbe85dd0b12dcf22fce7c1fb5c34fb653a005d05, alongside a manifest. Maintenance rollback restores that verified backup to the manifest’s override path and regenerates the module dependency index; loading the restored override requires a controlled USB reconnect or later reboot. Do not copy these version-specific files onto another kernel or silently apply this system change from the app installer.
 
 This comparison supports retaining the original driver on the tested instrument. It does not prove the synchronization-mask difference is the sole cause, unlimited USB endurance, recovery from every host/device interruption, actual full-history wrap at 42 minutes per deck, or artifact-free listening. Warm capture, received-frame warnings and processing placement remain application improvements; their earlier failed run remains recorded above.
+
+## Three overview views, record markers and panel LEDs (2026-12-12)
+
+The native Debian 12 ARM64 source build passes 159 Python checks, the native
+DSP/graphics/control suites, all 76 release/handoff cases and the decoded-file
+and two-deck session integration checks. Coverage includes WIN/FIL/MIX direct
+selection, focused-deck retention in the combined view, fitting both chassis
+across monitor layouts and record sizes, projected inverse touch geometry,
+integer marker limits/persistence/linking, and vertical monitor bounds. The
+launcher passes 150 checks (13 platform-dependent skips); its LED test proves
+complemented big-endian encoding and exclusive-group updates preserving other
+lamps. The checked LED integration patch applies to its recorded launcher base.
+
+The source-built runtime and launcher were installed on the physical GR-2.
+Protocol-driven checks exercised all three views, Settings, marker counts 0
+and 8, all four monitor layouts, five independent record contacts and continued
+four-contact ownership after releasing one. Capture sources and motor states
+were preserved; the sampled audio underrun counter remained zero. These events
+were injected into the application feed and bypassed the panel switches and
+touch sensor. They do not establish physical button or finger operation.
+
+Physical display captures were inspected: the combined view centers two full
+chassis with Deck 1 on the left, full-opacity records, matching deck/monitor
+colors and a selected outline/badge; the status indicator reads 1+2. Settings
+contains the 0–8 marker card, and captured records show zero or eight evenly
+spaced lines. Both vertical layouts stop after the top row and before the
+lower enabled status area. PITCH, SPEED, STARTUP, BREAK and LEVEL fit on one
+line. Corner SLOW buttons are absent. A settled sample reported about 53.5 fps,
+with a 42.4 ms maximum interval in the rolling window; this is a finite UI run,
+not a frame-rate or audio-fidelity guarantee.
+
+Firmware LED output bits were recovered with IDA MCP and recorded in the
+shared GR-2 hardware reference. Physical lamp identity, actual panel-driven
+view/transport changes and five-finger alignment/independence still await
+owner observation; they are not claimed from the protocol tests. The recovery
+chord and shared Master/Phones paths retain launcher ownership.

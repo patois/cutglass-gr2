@@ -10,7 +10,7 @@ class Audio:
     def __init__(self):self.calls=[]
     def set(self,k,v):self.calls.append((k,v))
     def drag(self,frames,seconds,velocity,sigma=0,half=0):self.calls.append((11,frames));self.interval=seconds;self.noise=(sigma,half)
-    def status(self):return SimpleNamespace(playing=False,recording=False)
+    def status(self):return SimpleNamespace(playing=False,recording=False,cue_valid=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
     def location(self,key):
@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.c.fader_bar,fader);self.assertEqual(self.c.transport_bar,transport)
                 self.assertEqual(performance_bottom('OFF',fader,transport),(561 if fader else 600)-(31 if transport else 0))
                 rect=monitor_rects('VERTICAL LEFT',fader,transport)[0]
-                self.assertEqual(rect[1],0);self.assertEqual(rect[1]+rect[3],600)
+                self.assertEqual(rect[1],34);self.assertEqual(rect[1]+rect[3],performance_bottom("VERTICAL LEFT",fader,transport))
                 self.assertEqual(rect[2],60)
         self.c.restore(dict(fader_bar=False,transport_bar=False,monitor_layout='OFF'))
         self.c.touch(['down',1,700,580],10);self.assertEqual(self.c.contacts[1][0],'disk')
