@@ -42,6 +42,12 @@ FWD/REV hold pads apply progressively built signed hand torque while the forward
 - History/cache budgeting uses total installed RAM, not free memory. Two-deck histories are approximately 10.5/21/42 minutes each on 2/4/8-GiB tiers at 48 kHz with raw+groove planes. Aggregate file caches are 128/256/512 MiB split between decks. Actual full-capacity endurance and 2-GiB memory pressure remain unverified.
 - Zoom 100% means calibrated actual record size. Inverse world transforms govern record/rim targeting and camera changes. Faded neighboring decks are independently touchable without changing encoder focus. Visual linking does not link sound, files, source or scratch settings. Five centered label styles are implemented, including default SEPIA.
 
+## Pause point for the fresh context
+
+The owner explicitly stopped further work after the USB handoff. No renderer implementation changed after commit 1f3ed9f. The next investigation was the roughly 42-fps zoomed-out two-deck/gesture workload. Source inspection found that the faded neighboring deck currently uses separate full-screen opacity composites for artwork, controls and a held-rim highlight. Consolidating these is only a profiling hypothesis; visual compositing semantics must be checked before changing it.
+
+A physical baseline measured approximately 59.93 fps and 8.93-ms mean draw time at the owner's current camera. The benchmark was interrupted at the owner's request while waiting for a camera adjustment, before obtaining its zoomed-out comparison. Its finally block reported restored geometry, selection and motor states, zero contacts, and unchanged zero underruns; subsequent status confirmed no held contacts. Do not treat this interrupted run as a performance comparison or a new scratch acceptance pass. No further test or code change is authorized until the owner resumes. The app remains running for the owner, with the original USB driver retained as described above.
+
 ## Next acceptance work, in priority order
 
 1. Continue physical USB endurance and interruption/recovery tests across actual source changes, concurrent analog/USB, both same-source decks, both independent playlists and each safe cross-deck direction. Observe real counters, fresh samples and underruns; do not infer success from RUNNING alone. Do not silently add an audible test tone or change persistent USB/system configuration.
