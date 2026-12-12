@@ -2,7 +2,7 @@
 #include "../app/engine.c"
 #include <assert.h>
 static void reference(const FilterBank *bank,const float *ring,int capacity,uint64_t first,uint64_t last,double position,float result[2]){
- int64_t center=(int64_t)floor(position);double phase=(position-floor(position))*FILTER_PHASES;
+ int64_t center=(int64_t)floor(position);double phase=(position-floor(position))*bank->phases;
  int p=(int)phase;double f=phase-p,left=0,right=0;
  const float *a=bank->coeff+p*bank->taps,*b=a+bank->taps;
  for(int tap=0;tap<bank->taps;tap++){
@@ -47,6 +47,29 @@ int main(void){
    worst_alias=fmax(worst_alias,power);stops++;assert(power< -65);
   }
  }
+ // Fractional rates inside every pair of speed bands vary source phase
+ // throughout the observation, including the reduced high-speed phase grids.
+ // Include both blend sides; do not rely on exact integer rates whose source
+ // phase repeats. All original spectral bounds remain unchanged.
+ for(int sign=-1;sign<=1;sign+=2)for(int band=0;band<FILTER_BANDS-1;band++)for(int side=0;side<2;side++){
+  double ratio=exp(log(FILTER_MAX_SPEED)*(band+(side?.83:.27))/(FILTER_BANDS-1));
+  for(int target=1000;target<=20000;target+=19000){
+   double gain,residual,power;response(ring,capacity,sign*ratio,target/ratio,&gain,&residual,&power);
+   worst_gain=fmax(worst_gain,fabs(gain));worst_residual=fmax(worst_residual,residual);passes++;
+   if(fabs(gain)>=.2 || residual>=-88)fprintf(stderr,"fractional speed %g tone %d: gain %g dB, residual %g dBr\n",sign*ratio,target,gain,residual);
+   assert(fabs(gain)<.2 && residual< -88);
+  }
+  double gain,residual,power;response(ring,capacity,sign*ratio,30000/ratio,&gain,&residual,&power);
+  if(30000/ratio<23500){worst_alias=fmax(worst_alias,power);stops++;assert(power< -65);}
+ }
+ size_t coefficients=0;
+ for(int band=0;band<FILTER_BANDS;band++){
+  double ratio=exp(log(FILTER_MAX_SPEED)*band/(FILTER_BANDS-1));FilterBank *bank=&filter_banks[band];
+  assert(bank->phases>=4 && bank->phases<=FILTER_PHASES);
+  assert(bank->phases==FILTER_PHASES || bank->phases*ratio>=2*FILTER_PHASES);
+  coefficients+=(size_t)(bank->phases+1)*bank->taps*sizeof(float);
+ }
+ assert(coefficients<5*1024*1024);
  uint64_t first=7000,last=capacity+6999;
  for(uint64_t i=first;i<=last;i++){ring[(i%capacity)*2]=(float)sin(i*.1);ring[(i%capacity)*2+1]=(float)cos(i*.071);}
  double positions[]={first+10000.333,capacity-.125,capacity+.125,last-.333,first+.125};int bands[]={0,17,33,63};

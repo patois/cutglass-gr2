@@ -11,7 +11,7 @@
 #define FILTER_BASE_TAPS 64
 #define FILTER_MAX_SPEED 64.0
 
-typedef struct {int taps;float *coeff;} FilterBank;
+typedef struct {int taps,phases;float *coeff;} FilterBank;
 static FilterBank filter_banks[FILTER_BANDS];
 static pthread_once_t filter_once=PTHREAD_ONCE_INIT;
 static int filters_ready;
@@ -21,10 +21,16 @@ static void filters_init(void){
   double ratio=exp(log(FILTER_MAX_SPEED)*band/(FILTER_BANDS-1));
   int taps=2*(int)ceil(FILTER_BASE_TAPS*ratio/2);
   FilterBank *bank=&filter_banks[band];bank->taps=taps;
-  bank->coeff=calloc((size_t)(FILTER_PHASES+1)*taps,sizeof(float));
+  /* The kernel narrows in frequency as its source support grows. Preserve
+   * at least 256 phase intervals per output sample above 2x, retaining the
+   * original 128-phase grid below it. This bounds source-phase spacing by
+   * the normalized cutoff rather than wasting 128 phases at every speed.
+   * Tap count, window, cutoff and normalization are unchanged. */
+  bank->phases=(int)fmin(FILTER_PHASES,ceil(2*FILTER_PHASES/ratio));
+  bank->coeff=calloc((size_t)(bank->phases+1)*taps,sizeof(float));
   if(!bank->coeff)goto failed;
-  for(int phase=0;phase<=FILTER_PHASES;phase++){
-   double fraction=phase/(double)FILTER_PHASES,sum=0;
+  for(int phase=0;phase<=bank->phases;phase++){
+   double fraction=phase/(double)bank->phases,sum=0;
    for(int tap=0;tap<taps;tap++){
     double x=tap-(taps/2-1)-fraction;
     double w=x/(taps/2.0);
@@ -46,18 +52,21 @@ static inline void filter_contiguous(const float *samples,const float *a,const f
  int count,double fraction,double *left,double *right){
  int i=0;
  #if defined(__aarch64__)
- // Four source frames per iteration, with independent stereo lane sums.
- // Float SIMD arithmetic is checked against the scalar double reference and
- // the full-band residual tests; it does not change coefficient precision.
- float32x4_t sum0=vdupq_n_f32(0),sum1=vdupq_n_f32(0);
+ // Convolve both adjacent phase kernels, then interpolate their outputs.
+ // Linearity avoids interpolating and duplicating weights for every stereo
+ // source frame. Keep independent accumulators and reduce in double.
+ float32x4_t al=vdupq_n_f32(0),ar=al,bl=al,br=al;
  for(;i+3<count;i+=4){
   float32x4_t av=vld1q_f32(a+i),bv=vld1q_f32(b+i);
-  float32x4_t weights=vmlaq_n_f32(av,vsubq_f32(bv,av),(float)fraction);
-  sum0=vfmaq_f32(sum0,vld1q_f32(samples+i*2),vzip1q_f32(weights,weights));
-  sum1=vfmaq_f32(sum1,vld1q_f32(samples+i*2+4),vzip2q_f32(weights,weights));
+  float32x4x2_t audio=vld2q_f32(samples+i*2);
+  al=vfmaq_f32(al,audio.val[0],av);ar=vfmaq_f32(ar,audio.val[1],av);
+  bl=vfmaq_f32(bl,audio.val[0],bv);br=vfmaq_f32(br,audio.val[1],bv);
  }
- *left+=(double)vgetq_lane_f32(sum0,0)+vgetq_lane_f32(sum0,2)+vgetq_lane_f32(sum1,0)+vgetq_lane_f32(sum1,2);
- *right+=(double)vgetq_lane_f32(sum0,1)+vgetq_lane_f32(sum0,3)+vgetq_lane_f32(sum1,1)+vgetq_lane_f32(sum1,3);
+ double la=(double)vgetq_lane_f32(al,0)+vgetq_lane_f32(al,1)+vgetq_lane_f32(al,2)+vgetq_lane_f32(al,3);
+ double ra=(double)vgetq_lane_f32(ar,0)+vgetq_lane_f32(ar,1)+vgetq_lane_f32(ar,2)+vgetq_lane_f32(ar,3);
+ double lb=(double)vgetq_lane_f32(bl,0)+vgetq_lane_f32(bl,1)+vgetq_lane_f32(bl,2)+vgetq_lane_f32(bl,3);
+ double rb=(double)vgetq_lane_f32(br,0)+vgetq_lane_f32(br,1)+vgetq_lane_f32(br,2)+vgetq_lane_f32(br,3);
+ *left+=la+fraction*(lb-la);*right+=ra+fraction*(rb-ra);
  #endif
  for(;i<count;i++){
   double weight=a[i]+fraction*(b[i]-a[i]);
@@ -68,7 +77,7 @@ static inline void filter_contiguous(const float *samples,const float *a,const f
 static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capacity,
  uint64_t first,uint64_t last,double position,float result[2]){
  int64_t center=(int64_t)floor(position);
- double phase=(position-floor(position))*FILTER_PHASES;
+ double phase=(position-floor(position))*bank->phases;
  int p=(int)phase;double f=phase-p;
  const float *a=bank->coeff+p*bank->taps,*b=a+bank->taps;
  double left=0,right=0;
