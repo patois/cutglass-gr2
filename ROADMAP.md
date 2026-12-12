@@ -8,6 +8,8 @@ The optional PHONO velocity/equalization model is implemented; measured cartridg
 
 Owner request, 2026-12-12: provide more visually pleasing color schemes. CLUB/CLASSIC/EMBER selection is implemented and installed; physical rendering has been inspected. Explore coordinated, selectable palettes for the deck, waveform channels, highlights and low-light use while retaining readable labels, useful contrast and clear playhead feedback. Treat these as a later visual design pass.
 
+Five original record-label choices are implemented in DISPLAY → RECORD LABEL: SEPIA (default), DUB, ACID, WHITE and NIGHT. The choice is persistent per deck and follows the existing individual/both-decks visual scope. All label textures and the initial displayed scene are prepared before audio starts. These are appearance options, independent of motor and sound behavior.
+
 # Two-deck core: next implementation priority
 
 Owner expansion, 2026-12-12: implement two independent vinyl decks now, with higher priority than the remaining playlist features. Each deck needs its own playhead, motor, scratch state, cue, file playlist and source choice. Controls act on the selected deck; shared Master/Phones and the global fader remain global. The fader mixes Deck 1/Deck 2 with the established center-unity contour, replacing live/vinyl mixing. Default monitors show Deck 1 and Deck 2. Show the selected deck number at the very left of the compact top strip without moving the five encoder-aligned labels.
@@ -69,5 +71,7 @@ Latest UI direction: the virtual fader and monitors are read-only overlays; thei
 # Five selectable vinyl labels
 
 Owner revision, 2026-12-12: provide five distinct record-label designs selectable in Settings, including a warm sepia paper/ink design. Save the selected label across launches and show it throughout the vinyl Overview. Keep lettering readable and preserve the label's physical alignment, record-size relationship and rotation timing. The previous request for a sepia-only label is superseded by this five-label selection.
+
+Implemented and installed with per-deck persistence and visual-scope linking. A follow-up correction aligns label/record rendering to the spindle, removes the fixed pale backing and centers visible lettering. Software and physical display/Settings validation are recorded in VALIDATION.md; these appearance changes make no new scratch-fidelity claim.
 
 Review any perceived rotation-speed issue against selected RPM, pitch and source travel before altering animation timing; the visual record and audio must stay linked. The measured normal-speed telemetry check is recorded in VALIDATION.md.

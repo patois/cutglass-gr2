@@ -7,7 +7,18 @@
 #include <string.h>
 #include "../app/graphics.h"
 int main(void){
+ uint32_t labels[5][216*216];
+ for(int style=0;style<5;style++){
+  deck_label_style(labels[style],216,style);
+  assert(!labels[style][0] && !labels[style][108*216+108]);
+  assert((labels[style][108*216+130]>>24)==255);
+  for(int i=0;i<216*216;i++)assert((labels[style][i]>>24)==(labels[style][216*216-1-i]>>24));
+  for(int prior=0;prior<style;prior++)assert(memcmp(labels[style],labels[prior],sizeof(labels[style])));
+ }
  uint32_t *pixels=calloc(1024*480,sizeof(uint32_t));assert(pixels);
+ deck_artwork(pixels,512,512,2,512./360,512./360,180,180,150.8);
+ for(int i=0;i<512*512;i++)assert((pixels[i]>>24)==(pixels[512*512-1-i]>>24));
+ assert(((pixels[256*512+276]>>16)&255)<60); /* no fixed paper disc beneath the label */
  deck_artwork(pixels,1024,480,0,1,1,0,0,0);assert((pixels[0]>>24)==255);
  assert((pixels[390*1024+512]&255)<40);
  // The physical record edge changes with selected vinyl radius; the platter

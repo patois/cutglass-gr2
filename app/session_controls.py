@@ -8,7 +8,7 @@ from geometry import inside
 class SessionControls:
     SHARED=('fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag')
-    VISUAL=('theme','monitor_layout','transport_bar','fader_bar','beats')
+    VISUAL=('label','theme','monitor_layout','transport_bar','fader_bar','beats')
     VISUAL_VALUES=('scope_opacity','scope_gain','scope_time')
     CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
     def __init__(self,controllers,selected=0):

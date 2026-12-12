@@ -10,6 +10,7 @@ from encoder_response import Acceleration
 from motion import Motion
 from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
+from labels import LABELS
 from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
@@ -61,7 +62,7 @@ class Controls:
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
-        self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
+        self.precise_touch=False;self.label='SEPIA';self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.browser_return=0
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
@@ -87,6 +88,7 @@ class Controls:
         for key in ('transport_bar','fader_bar'):
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
+        self.label=preferences.get('label') if preferences.get('label') in LABELS else 'SEPIA'
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
         self.source_to_live=preferences.get('source_to_live',False) is True
@@ -219,6 +221,7 @@ class Controls:
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
+        elif key=='label':self.label=LABELS[(LABELS.index(self.label)+1)%len(LABELS)]
         elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
         elif key=='source_to_live':
             self.source_to_live=not self.source_to_live
@@ -290,7 +293,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.toggle_settings()
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -338,6 +341,8 @@ class Controls:
             desired=delta>0
             if self.geometry.overview_scale!=desired:self.geometry_change('overview_scale',desired)
             return
+        if key=='label':
+            self.label=LABELS[(LABELS.index(self.label)+int(delta))%len(LABELS)];self.action('geometry');return
         if key=='theme':
             self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
         if key=='source':
@@ -446,9 +451,9 @@ class Controls:
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else getattr(self.geometry,key) if key in ('width_mm','height_mm','pan_x','pan_y') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:

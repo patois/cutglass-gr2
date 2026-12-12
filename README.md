@@ -80,6 +80,8 @@ Monitors and the visual fader are read-only overlays. They never capture touch: 
 
 MAC or Menu opens full-screen grouped Settings: INPUT, VINYL, MIXER, DISPLAY, MONITORS and CAMERA. Tap choices or drag numeric cards; Operator edits the focused setting. Performance bars are absent from Settings. Right-encoder changes show a brief semi-transparent label/value popup without encoder names or touch capture. The Settings/browser header identifies the selected deck. Master/Phones remain shared listening controls; LVL remains deck trim before mixing and peak protection. Record mass and slipmat friction are Settings-only.
 
+Settings → DISPLAY → RECORD LABEL selects SEPIA, DUB, ACID, WHITE or NIGHT. SEPIA is the default warm paper design. Labels are saved per deck; VISUAL SCOPE → BOTH DECKS copies and links the choice along with the other visual options. Label textures are prepared before audio starts and reused during playback. They change appearance only.
+
 Optional BPM estimates appear compactly on both deck lanes. The toggle is in MONITORS. Estimates use each deck's played signal and can be absent or show half/double-tempo ambiguity during silence, insufficient evidence or scratching; they do not sync the motors.
 
 ## Sound and mixing

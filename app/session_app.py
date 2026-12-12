@@ -134,7 +134,7 @@ class PerformanceSession:
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
                 fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
-                output_latency_us=c.output_latency_us,theme=c.theme,mix_schema=1,source=c.source,beats=c.beats,
+                output_latency_us=c.output_latency_us,theme=c.theme,label=c.label,mix_schema=1,source=c.source,beats=c.beats,
                 fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
@@ -167,7 +167,7 @@ def file_state(info):
     value['tracks']=len(info['names']);return value
 
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,source=c.source,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,source=c.source,label=c.label,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
@@ -191,6 +191,14 @@ def main():
             g=Geometry(**session.controllers[0].geometry.__dict__);g.size=size
             d.artwork_cache[size]=PhysicalArtwork(d,g)
         d.physical_artwork=d.artwork_cache[session.router.current.geometry.size]
+        # Prepare the first complete scene, including renderer resources,
+        # before audio starts. Subsequent label choices reuse cached textures.
+        states=tuple(deck.status() for deck in session.audio.decks)
+        for controller in session.controllers:
+            controller.monitor_decks=session.controllers;controller.deck_states=states
+        index=session.router.selected;d.audio=session.audio.decks[index]
+        draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
+        d.present()
         beats=DeckBeatCounters(session);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
         def input_loop():

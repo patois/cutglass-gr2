@@ -44,14 +44,14 @@ def draw(d,c,s,angle):
             if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
             status=states[index]
             with d.opacity(1 if index==selected else .38):
-                d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True)
+                d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label)
             badge=badge_rect(scene[index],c)
             if badge:
                 x,y,w,h=badge;d.alpha_rect(x,y,w,h,INK,220 if index==selected else 150)
                 d.text(x+7,y+9,'DECK '+str(index+1),TEAL if index==selected else DIM,1)
     else:
         camera=Geometry(**c.geometry.__dict__)
-        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True)
+        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label)
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)
