@@ -10,7 +10,9 @@ class Tests(unittest.TestCase):
         for gib,minutes in ((1.8,21),(2,21),(3.8,42),(4,42),(7.8,84),(8,84),(16,84)):
             p=history_policy(gib*1024**3)
             self.assertEqual(p['seconds'],minutes*60)
-            self.assertEqual(p['buffer_bytes'],minutes*60*48000*2*4)
+            self.assertEqual(p['raw_buffer_bytes'],minutes*60*48000*2*4)
+            self.assertEqual(p['buffer_bytes'],minutes*60*48000*2*4*2)
+            self.assertLess(p['buffer_bytes'],p['total_bytes']*.51)
     def test_only_total_pages_are_queried(self):
         queried=[]
         def sysconf(key):
@@ -18,5 +20,5 @@ class Tests(unittest.TestCase):
             return {'SC_PHYS_PAGES':524288,'SC_PAGE_SIZE':4096}[key]
         with patch('memory.os.sysconf',side_effect=sysconf):p=history_policy()
         self.assertEqual(set(queried),{'SC_PHYS_PAGES','SC_PAGE_SIZE'})
-        self.assertEqual(p['buffer_bytes'],483840000)
+        self.assertEqual(p['buffer_bytes'],967680000)
 if __name__=='__main__':unittest.main()

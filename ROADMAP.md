@@ -2,7 +2,7 @@
 
 Owner request, 2026-12-12: add optional vinyl surface crackle, needle/cartridge character and record wear in a later phase.
 
-These are future creative effects, separate from fixing unintended playback crackles. Keep them disabled by default and independently controllable. First establish clean scratching and reliable capture/playback. Do not mask defects with simulated surface noise. Cartridge, stylus and wear behavior need their own reference research and validation before claiming physical accuracy.
+The optional PHONO velocity/equalization model is implemented; measured cartridge-specific behavior, surface noise and wear remain open. These character options are separate from fixing unintended playback crackles. Keep them disabled by default and independently controllable. First establish clean scratching and reliable capture/playback. Do not mask defects with simulated surface noise. Cartridge, stylus and wear behavior need their own reference research and validation before claiming physical accuracy.
 
 # Visual themes
 
@@ -22,4 +22,4 @@ The calibrated 1:1 view works in physical millimetres. A REAL MM overview mappin
 
 # Autonomous implementation status
 
-The owner subsequently authorized implementing the goal and the roadmap autonomously, followed by continued authenticity improvements. The withdrawn POD nudge and withdrawn monitor-position swap are excluded: POD edits the focused value, live monitor remains left and vinyl monitor right. Current work first preserves clean single-deck signal/control behavior, DJ-style mixing and near-60-fps responsiveness. Scale-normalized scratch travel is implemented with physical acceptance still open. Optional surface/cartridge/wear behavior and two independent capture decks remain implementation work with their own physical/evidence gates. Do not mark the roadmap complete based on a UI toggle or a narrow software test.
+The owner subsequently authorized implementing the goal and the roadmap autonomously, followed by continued authenticity improvements. The withdrawn POD nudge and withdrawn monitor-position swap are excluded: POD edits the focused value, live monitor remains left and vinyl monitor right. Current work first preserves clean single-deck signal/control behavior, DJ-style mixing and near-60-fps responsiveness. Scale-normalized scratch travel is implemented with physical acceptance still open. An optional linear velocity/RIAA pickup model is implemented for DIGITAL/PHONO comparison; cartridge-specific reference accuracy remains open. Surface noise, wear and two independent capture decks remain implementation work with their own physical/evidence gates. Do not mark the roadmap complete based on a UI toggle or a narrow software test.

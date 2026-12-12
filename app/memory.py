@@ -4,6 +4,7 @@ import os
 RATE=48000
 CHANNELS=2
 SAMPLE_BYTES=4
+HISTORY_PLANES=2  # Raw program + pre-emphasized groove velocity, both float stereo.
 
 def history_policy(total_bytes=None):
     if total_bytes is None:total_bytes=os.sysconf('SC_PHYS_PAGES')*os.sysconf('SC_PAGE_SIZE')
@@ -12,4 +13,5 @@ def history_policy(total_bytes=None):
     tier=8 if gib>=6 else 4 if gib>=3 else 2
     seconds=21*60*(tier//2)
     return dict(total_bytes=int(total_bytes),tier_gib=tier,seconds=seconds,
-                frames=seconds*RATE,buffer_bytes=seconds*RATE*CHANNELS*SAMPLE_BYTES)
+                frames=seconds*RATE,raw_buffer_bytes=seconds*RATE*CHANNELS*SAMPLE_BYTES,
+                buffer_bytes=seconds*RATE*CHANNELS*SAMPLE_BYTES*HISTORY_PLANES)

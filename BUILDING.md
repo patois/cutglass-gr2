@@ -75,3 +75,6 @@ cc -std=c11 -O2 -Wall -Wextra -Werror tests/render_benchmark.c -o build/render-b
 ```
 
 It opens no ALSA or input devices and reports signed integer/fractional-rate block costs. Run it on the target instrument to assess that CPU; it excludes capture/output/sensor latency and is not an audio-fidelity or end-to-end timing test. Do not distribute the generated executable.
+
+
+Reproduce the optional phono equalizer design with `python3 tools/design-phono.py` (standard library only). Checked coefficients live in `app/phono.h`; the ordinary source build does not rerun an optimizer. `tests/phono.c` independently checks the analog magnitude target, stable inverse, signed-rate transfer through the actual render path, stop decay, crossfade bounds and unchanged raw export. The compute-only render benchmark accepts `--phono` to measure the settled pickup path on the target CPU; it opens no audio or input devices.

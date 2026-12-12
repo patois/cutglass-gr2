@@ -7,13 +7,17 @@
 #include CUTGLASS_ENGINE_SOURCE
 #include <time.h>
 static double seconds(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return t.tv_sec+t.tv_nsec/1e9;}
-int main(void){
+int main(int argc,char **argv){
+ int phono=argc>1 && strcmp(argv[1],"--phono")==0;
  if(!filters_prepare())return 2;
  Engine *e=calloc(1,sizeof(*e));if(!e)return 2;
  e->capacity=RATE*8;e->ring=calloc((size_t)e->capacity*2,sizeof(float));if(!e->ring)return 2;
+ if(phono){e->groove=calloc((size_t)e->capacity*2,sizeof(float));if(!e->groove)return 2;e->cartridge=1;e->phono_wet=e->phono_gain=1;}
  mechanics_init(&e->mechanics);e->mix=e->mix_current=1;e->written=e->capacity;e->head_ready=e->held=1;
  e->level=e->gain=e->cut=1;e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
  for(int i=0;i<e->capacity;i++)e->ring[2*i]=e->ring[2*i+1]=(float)(.4*sin(i*.13));
+ if(phono)for(int i=0;i<e->capacity;i++)for(int ch=0;ch<2;ch++)e->groove[2*i+ch]=(float)phono_step(&e->encoder,ch,e->ring[2*i+ch],1);
+ printf("Pickup path: %s\n",phono?"PHONO":"DIGITAL");
  size_t bytes=0;for(int b=0;b<FILTER_BANDS;b++)bytes+=(size_t)(FILTER_PHASES+1)*filter_banks[b].taps*sizeof(float);
  printf("Prepared filter coefficients: %zu bytes; output block budget %.3f ms\n",bytes,BLOCK*1000./RATE);
  double rates[]={1,1.27,4,3.83,8,8.17,12,11.73,16,15.43,32,31.71,64,63.83};int16_t block[BLOCK*2];
@@ -25,5 +29,5 @@ int main(void){
   }
   printf("%+6.2fx: mean %.4f ms/block; sampled max %.4f ms/block\n",rate,sum/loops*1000,maximum*1000);
  }
- free(e->ring);free(e);
+ free(e->groove);free(e->ring);free(e);
 }

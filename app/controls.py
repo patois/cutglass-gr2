@@ -9,7 +9,7 @@ from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
 from palette import THEMES
-from geometry import Geometry,inside,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,SETTINGS_ROWS
+from geometry import Geometry,inside,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,SETTINGS_ROWS,SOUND_PAGE_BUTTON,SOUND_ROWS
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -38,11 +38,15 @@ class Controls:
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
+        self.settings_page=0;self.cartridge='DIGITAL'
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
     def restore(self,preferences):
         latency=preferences.get('output_latency_us')
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
+        self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
+        self.audio.set(20,self.cartridge=='PHONO')
+        self.settings_page=1 if preferences.get('settings_page')==1 else 0
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
         modern=preferences.get('mix_schema')==1
@@ -80,7 +84,12 @@ class Controls:
         if key=='mix' and not fader:self.pickup=True;self.applied=None
         self.action('geometry')
     def setting(self,key):
-        if key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
+        if key=='sound_page':
+            self.settings_page=1-self.settings_page;self.focus='cartridge' if self.settings_page else 'pitch'
+            self.action('geometry');return
+        elif key=='cartridge':
+            self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
+        elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
         elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
         elif key=='beats':self.beats=not self.beats
@@ -127,7 +136,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.change_view(0 if self.view==2 else 2)
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel','latency'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('beats','source','scope_time','theme','travel','latency','cartridge'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -137,6 +146,10 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
+        if key=='cartridge':
+            desired='PHONO' if delta>0 else 'DIGITAL'
+            if self.cartridge!=desired:self.setting(key)
+            return
         if key=='latency':
             choices=(6000,12000,20000);current=self.output_latency_us
             self.output_latency_us=next((x for x in choices if x>current),current) if delta>0 else next((x for x in reversed(choices) if x<current),current)
@@ -219,16 +232,17 @@ class Controls:
                     a,b=[self.contacts[k] for k in scopes]
                     self.scope_pinch=(tuple(scopes),max(4,math.hypot(a[5]-b[5],a[6]-b[6])),self.values['scope_time'])
                 return
-            regions=[(rect,('view',i)) for i,rect in enumerate(TABS)]
+            regions=([(SOUND_PAGE_BUTTON,('setting','sound_page'))] if self.view==2 else [])+[(rect,('view',i)) for i,rect in enumerate(TABS)]
             if self.calibrating:
                 regions=[((96,210,210,48),('target','width_mm')),((96,280,210,48),('target','height_mm')),
                          ((326,210,80,48),('width_mm',-.1)),((420,210,80,48),('width_mm',.1)),
                          ((326,280,80,48),('height_mm',-.1)),((420,280,80,48),('height_mm',.1)),
                          ((548,280,140,48),('done',None))]
             elif self.view==2:
-                regions += [(rect,('setting',key)) for key,rect in SETTINGS_ROWS if key in ('beats','source','scope_time','theme','travel','latency')]
-                for key,rect in SETTINGS_ROWS:
-                    if key not in ('beats','source','scope_time','theme','travel','latency') and inside(rect,x,y):
+                rows=SOUND_ROWS if self.settings_page else SETTINGS_ROWS
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('beats','source','scope_time','theme','travel','latency','cartridge')]
+                for key,rect in rows:
+                    if key not in ('beats','source','scope_time','theme','travel','latency','cartridge') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]

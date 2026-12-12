@@ -12,6 +12,26 @@ class Audio:
     def status(self):return SimpleNamespace(playing=False,recording=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
+    def test_sound_settings_page_and_cartridge_controls(self):
+        self.c.change_view(2);self.a.calls.clear()
+        for phase in ('down','up'):self.c.touch([phase,1,950,95],10)
+        self.assertEqual(self.c.view,2);self.assertEqual(self.c.settings_page,1)
+        self.assertEqual(self.c.focus,'cartridge')
+        for phase in ('down','up'):self.c.touch([phase,1,100,160],10.1)
+        self.assertEqual(self.c.cartridge,'PHONO');self.assertEqual(self.a.calls[-1],(20,True))
+        self.c.turn('OP',1,10.2);self.assertEqual(self.c.cartridge,'DIGITAL')
+        self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False)
+        self.assertEqual(self.c.cartridge,'PHONO')
+        for phase in ('down','up'):self.c.touch([phase,1,950,95],10.3)
+        self.assertEqual(self.c.settings_page,0);self.assertEqual(self.c.focus,'pitch')
+        self.assertEqual(self.c.cartridge,'PHONO')
+    def test_cartridge_restore_is_safe_and_does_not_change_live_mix(self):
+        self.c.restore(dict(cartridge='PHONO',settings_page=1))
+        self.assertEqual(self.c.cartridge,'PHONO');self.assertEqual(self.c.settings_page,1)
+        self.assertIn((20,True),self.a.calls);self.assertEqual(self.c.values['mix'],1)
+        self.c.restore(dict(cartridge='invalid',settings_page='1'))
+        self.assertEqual(self.c.cartridge,'DIGITAL');self.assertEqual(self.c.settings_page,0)
+        self.assertIn((20,False),self.a.calls)
     def test_precise_contact_avoids_display_pixel_rounding(self):
         self.c.view=1;g=self.c.geometry
         points=[g.project(g.radius*.9,offset) for offset in (0,1.234)]

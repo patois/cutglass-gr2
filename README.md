@@ -6,13 +6,13 @@ Capture and playback have independent absolute heads. Capture continues while yo
 
 History size uses total installed RAM (physical page count), never current free memory. Kernel-reserved memory is accounted for when selecting the 2/4/8 GiB tier:
 
-| Total RAM tier | Maximum history | Stereo float RAM at 48 kHz |
-| --- | --- | --- |
-| 2 GiB | 21 minutes | 483,840,000 bytes / 461 MiB |
-| 4 GiB | 42 minutes | 967,680,000 bytes / 923 MiB |
-| 8 GiB or more | 84 minutes | 1,935,360,000 bytes / 1.80 GiB |
+| Total RAM tier | Maximum history | Raw stereo float | Total raw + groove history |
+| --- | --- | --- | --- |
+| 2 GiB | 21 minutes | 483,840,000 bytes | 967,680,000 bytes / 923 MiB |
+| 4 GiB | 42 minutes | 967,680,000 bytes | 1,935,360,000 bytes / 1.80 GiB |
+| 8 GiB or more | 84 minutes | 1,935,360,000 bytes | 3,870,720,000 bytes / 3.60 GiB |
 
-The native engine currently captures 16-bit stereo PCM into 32-bit floating-point history; float storage does not add capture resolution. Only the ring allocation is counted above; operating system, interface and other audio state need additional memory. Allocation failure stops startup explicitly rather than silently resizing history based on free RAM.
+The native engine captures 16-bit stereo PCM into 32-bit floating-point history; float storage does not add capture resolution. A parallel pre-emphasized groove history permits immediate DIGITAL/PHONO comparison at any retained position. Both histories are continuously recorded and included in the total above, even with PHONO disabled. This uses about 45% of the nominal RAM tier; operating system, interface and other audio state need additional memory. Allocation failure stops startup explicitly rather than silently resizing history based on free RAM.
 
 See [MODEL.md](MODEL.md) for the published constraints, model equations and unmeasured assumptions. The direct-drive model has 33⅓/45 RPM, ±8% pitch, quartz reset, adjustable startup and braking, and a driven platter separate from record motion. Release momentum is estimated from recent angular velocity and acceleration; stale movement cannot trigger a fling. Multiple platter contacts keep the record held until the last contact leaves, with the oldest remaining contact driving motion. At least five contacts are tracked independently. Cancellation releases the corresponding contact; input loss clears every held action.
 
@@ -91,3 +91,6 @@ The diagnostic status now records the actual ALSA buffer/period sizes and sample
 Lifting after a stopped/radial hand movement no longer reuses an older moving derivative. Fresh push-and-release gestures retain signed momentum; missing movement reports progressively reduce its confidence over one to two recent report intervals. This is a cadence-based inference within the touchscreen’s limits, with the same continuous capture and mechanical pickup after release.
 
 Fresh same-direction releases now use a bounded interpolation fallback when the ordinary cubic would invent a backward excursion. Measured endpoints and estimated release momentum are retained, with the existing segment duration and scheduling delay. Deliberate opposing directions remain supported.
+
+
+Settings → SOUND → VINYL PICKUP MODEL switches between **DIGITAL** (default) and **PHONO**. PHONO models a signed velocity pickup with record/replay equalization: slow strokes naturally lose level and change tone, reversing changes pickup polarity, and a stopped record supplies no new pickup signal. Changes crossfade over 50 ms; no reopening is needed. Touch the model or use Operator to compare. Live monitoring, scope source data and saved recordings remain raw. This is a linear RIAA-based approximation, not a measured cartridge or a claim of reference-deck equivalence; see MODEL.md for its limits. Surface noise and wear remain separate future options.
