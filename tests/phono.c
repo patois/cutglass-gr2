@@ -2,9 +2,16 @@
 #include "../app/engine.c"
 #include <assert.h>
 #include <complex.h>
-static double complex response(double f){
+static double complex biquad_response(double f){
  double complex z=cexp(-I*2*M_PI*f/RATE);
  return (phono_b[0]+phono_b[1]*z+phono_b[2]*z*z)/(1+phono_a[1]*z+phono_a[2]*z*z);
+}
+static double complex response(double f){
+ double complex z=cexp(-I*2*M_PI*f/RATE),h=(phono_phase_first+z)/(1+phono_phase_first*z);
+ for(int j=0;j<2;j++){
+  double a1=phono_phase_pairs[j][0],a2=phono_phase_pairs[j][1];h*=(a2+a1*z+z*z)/(1+a1*z+a2*z*z);
+ }
+ return biquad_response(f)*h*cexp(I*2*M_PI*f/RATE*PHONO_PHASE_DELAY);
 }
 static double complex reference(double f){
  double complex s=I*2*M_PI*f;
@@ -20,13 +27,13 @@ static Engine *fixture(void){
 static void destroy(Engine *e){free(e->ring);free(e->groove);pthread_mutex_destroy(&e->lock);free(e);}
 int main(void){
  assert(filters_prepare());
- double worst=0;
+ double worst=0,worst_phase=0;
  for(int i=0;i<=2000;i++){
   double f=20*pow(1000,i/2000.);
   double err=fabs(20*log10(cabs(response(f))/(cabs(reference(f))/cabs(reference(1000)))));
-  worst=fmax(worst,err);
+  worst=fmax(worst,err);worst_phase=fmax(worst_phase,fabs(carg(response(f)/reference(f)))*180/M_PI);
  }
- assert(worst<.327);
+ assert(worst<.327 && worst_phase<.65);
  // Both filters are stable, including the inverse: poles and zeros < 1.
  double pole_disc=phono_a[1]*phono_a[1]-4*phono_a[2];
  double z1=phono_b[1]/phono_b[0],z2=phono_b[2]/phono_b[0],zero_disc=z1*z1-4*z2;
@@ -86,16 +93,22 @@ int main(void){
  }
  destroy(live[0]);destroy(live[1]);
  // The encoded ring keeps the same absolute epoch at a non-power-of-two seam.
- Engine *wrapped=fixture();wrapped->capacity=1001;PhonoFilter check={0};
+ Engine *wrapped=fixture();wrapped->capacity=1001;PhonoFilter check={0};float pre[30*BLOCK][2];
  for(int n=0;n<30;n++){
   for(int i=0;i<BLOCK*2;i++)input[i]=(int16_t)(20000*sin((n*BLOCK*2+i)*.71));
+  for(int i=0;i<BLOCK;i++)for(int ch=0;ch<2;ch++)pre[n*BLOCK+i][ch]=(float)phono_step(&check,ch,input[2*i+ch]/32768.,1);
   deck_append(wrapped,input,BLOCK);
-  for(int i=0;i<BLOCK;i++)for(int ch=0;ch<2;ch++){
-   size_t slot=(((uint64_t)n*BLOCK+i)%wrapped->capacity)*2+ch;
-   float expected=(float)phono_step(&check,ch,input[2*i+ch]/32768.,1);
-   // Only the final ring-sized retained window is available after this append.
-   assert(wrapped->groove[slot]==expected);assert(wrapped->ring[slot]==input[2*i+ch]/32768.f);
+  uint64_t frontier=wrapped->written>PHONO_CAPTURE_LAG?wrapped->written-PHONO_CAPTURE_LAG:0;
+  assert(wrapped->groove_written==frontier);
+  for(uint64_t epoch=frontier>BLOCK?frontier-BLOCK:0;epoch<frontier;epoch++)for(int ch=0;ch<2;ch++){
+   double expected=0;
+   for(int k=0;k<PHONO_PHASE_TAPS;k++){
+    int64_t source=(int64_t)epoch-PHONO_PHASE_DELAY+k;
+    if(source>=0)expected+=phono_phase_impulse[k]*pre[source][ch];
+   }
+   assert(fabs(wrapped->groove[(epoch%wrapped->capacity)*2+ch]-expected)<2e-6);
   }
+  for(int i=0;i<BLOCK;i++)for(int ch=0;ch<2;ch++)assert(wrapped->ring[(((uint64_t)n*BLOCK+i)%wrapped->capacity)*2+ch]==input[2*i+ch]/32768.f);
  }
  destroy(wrapped);
  // Wet switching is bounded, reversible, and leaves raw capture/export untouched.
@@ -108,5 +121,5 @@ int main(void){
  int16_t exported[BLOCK*2];assert(deck_snapshot(e,exported,BLOCK)==BLOCK);
  for(int i=0;i<BLOCK*2;i++)assert(exported[i]==12000);
  destroy(e);
- printf("PASS: phono fit max %.6f dB; nominal inverse %.2f dBr; %d signed-speed engine cases worst residual %.6f\n",worst,inverse_db,cases,worst_pcm);
+ printf("PASS: phono fit max %.6f dB / %.6f degrees; biquad inverse %.2f dBr; %d signed-speed engine cases worst residual %.6f\n",worst,worst_phase,inverse_db,cases,worst_pcm);
 }

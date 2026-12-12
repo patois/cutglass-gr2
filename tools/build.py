@@ -18,6 +18,7 @@ def build(source):
         digest,name=line.split('  ',1)
         if hashlib.sha256((source/name).read_bytes()).hexdigest()!=digest:
             raise ValueError('Source checksum mismatch: '+name)
+    subprocess.run(['python3',str(source/'tools/design-phono-phase.py'),'--check'],check=True)
     out=ROOT/'build/runtime'
     if out.exists():shutil.rmtree(out)
     out.mkdir(parents=True)
@@ -34,7 +35,7 @@ def build(source):
     subprocess.run(command,check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    for name in ('engine','touch_tracker','phono','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics'):
+    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)

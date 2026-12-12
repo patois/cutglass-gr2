@@ -35,4 +35,16 @@ int main(void){
   if(i==PEAK_LOOKAHEAD*2)assert(fabs(out[0]-PEAK_CEILING)<1e-12);
  }
  printf("PASS: bounded linked-stereo peaks, exact 64-frame delay, unity below ceiling, isolated-peak deadline, release; largest stress gain step %.6f\n",max_change);
+ for(unsigned n=0;n<4;n++){
+  int delay=(int[]){1,4,60,PEAK_LOOKAHEAD}[n];
+  PeakGuard configured={.lookahead=delay};double samples[2000]={0};
+  for(int t=0;t<2000;t++){
+   samples[t]=t%137==0?2:.2*sin(t*.13);in[0]=samples[t];in[1]=-in[0]/2;
+   peak_guard(&configured,in,out);
+   assert(fabs(out[0])<=PEAK_CEILING+1e-12 && fabs(out[1]+out[0]/2)<1e-12);
+   double expected=t<delay?0:samples[t-delay]*configured.gain;
+   assert(fabs(out[0]-expected)<1e-12);
+  }
+ }
+ puts("PASS: fixed configured guard delays, linked stereo and bounded overload at 1/4/60/64 frames");
 }

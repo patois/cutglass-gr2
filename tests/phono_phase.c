@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: MIT */
+#include "../app/engine.c"
+#include <assert.h>
+#include <complex.h>
+static double complex phase_response(double f){
+ double complex z=cexp(-I*2*M_PI*f/RATE),h=(phono_phase_first+z)/(1+phono_phase_first*z);
+ for(int j=0;j<2;j++){
+  double a1=phono_phase_pairs[j][0],a2=phono_phase_pairs[j][1];h*=(a2+a1*z+z*z)/(1+a1*z+a2*z*z);
+ }
+ return h;
+}
+int main(void){
+ assert(fabs(phono_phase_first)<1);
+ for(int j=0;j<2;j++)assert(phono_phase_pairs[j][1]>=0 && phono_phase_pairs[j][1]<1 && fabs(phono_phase_pairs[j][0])<1+phono_phase_pairs[j][1]);
+ double inverse_error=0,allpass_error=0;
+ for(int n=0;n<=4000;n++){
+  double f=RATE/2.*n/4000,omega=2*M_PI*f/RATE;double complex h=phase_response(f),inverse=0;
+  for(int k=0;k<PHONO_PHASE_TAPS;k++)inverse+=phono_phase_impulse[k]*cexp(I*omega*k);
+  allpass_error=fmax(allpass_error,fabs(cabs(h)-1));inverse_error=fmax(inverse_error,cabs(h*inverse-1));
+ }
+ assert(allpass_error<1e-12 && inverse_error<1e-10);
+ // Independent full codec measurement after a declared settling prefix.
+ // The raw float source includes enough future samples for every stored epoch.
+ enum {N=48000};float (*raw)[2]=calloc(N+PHONO_CAPTURE_LAG,sizeof(*raw)),(*groove)[2]=calloc(N,sizeof(*groove));assert(raw && groove);
+ PhonoFilter encode={0},decode={0};PhonoAdvance advance={0};PhonoPhase phase={0};uint32_t random=1;
+ for(int n=0;n<N+PHONO_CAPTURE_LAG;n++){
+  float pre[2],result[2];
+  for(int ch=0;ch<2;ch++){
+   random=random*1664525u+1013904223u;raw[n][ch]=(float)((int32_t)random/2147483648.);
+   pre[ch]=(float)phono_step(&encode,ch,raw[n][ch],1);
+  }
+  phono_advance(&advance,pre,result);
+  if(n>=PHONO_CAPTURE_LAG)for(int ch=0;ch<2;ch++)groove[n-PHONO_CAPTURE_LAG][ch]=result[ch];
+ }
+ double energy=0,error=0;
+ for(int n=0;n<N;n++)for(int ch=0;ch<2;ch++){
+  double y=phono_phase_step(&phase,ch,phono_step(&decode,ch,groove[n][ch],0));
+  if(n>=24*BLOCK){double x=raw[n-PHONO_PHASE_DELAY][ch];energy+=x*x;error+=(x-y)*(x-y);}
+ }
+ double inverse_db=10*log10(error/energy);assert(inverse_db< -125);
+ free(raw);free(groove);
+ // No phase-corrected read may touch the capture frontier's unfilled cells.
+ assert(filters_prepare());Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=4099;
+ e->ring=calloc((size_t)e->capacity*2,sizeof(float));e->groove=malloc((size_t)e->capacity*2*sizeof(float));assert(e->ring && e->groove);
+ pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
+ for(int i=0;i<e->capacity*2;i++)e->groove[i]=NAN;
+ e->head_ready=e->held=e->cartridge=1;e->mix=e->mix_current=e->level=e->cut=e->input_gain=1;
+ e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;e->phono_wet=1;int16_t input[2]={1000,-1000},output[2];
+ for(int n=0;n<e->capacity*3;n++){
+  deck_append(e,input,1);e->position=e->target=fmax(oldest(e),(double)e->written-2);e->remaining=1;e->target+=.25;
+  deck_render(e,output,1);assert(isfinite(e->rendered_vinyl[0]) && isfinite(e->rendered_vinyl[1]));
+  assert(e->groove_written==(e->written>PHONO_CAPTURE_LAG?e->written-PHONO_CAPTURE_LAG:0));
+ }
+ free(e->groove);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
+ printf("PASS: stable allpass, full-band inverse error %.3g, phase codec inverse %.2f dBr, finite unfilled/wrapped frontier\n",inverse_error,inverse_db);
+}

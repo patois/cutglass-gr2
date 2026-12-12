@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: MIT */
 #ifndef CUTGLASS_PHONO_H
 #define CUTGLASS_PHONO_H
-/* Own minimum-phase fit of the 3180/318/75 us playback characteristic at
- * 48 kHz; tools/design-phono.py reproduces the coefficients. The exact
+/* Magnitude biquad of the owned 3180/318/75 us playback model at 48 kHz;
+ * tools/design-phono.py reproduces these coefficients. The exact
  * stable inverse encodes groove velocity, not groove displacement. Multiply
  * the resampled encoded signal by signed record speed before decoding.
+ * phono_phase.h supplies the paired phase correction and finite advance.
  * This is a linear pickup approximation, not a particular cartridge circuit. */
 typedef struct {double s[2][2];} PhonoFilter;
 static const double phono_b[3]={.21709624132703723,-.17032556380772285,-.03084014448456977};

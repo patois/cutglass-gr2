@@ -18,6 +18,7 @@
 #include "peak_guard.h"
 #include "trajectory.h"
 #include "phono.h"
+#include "phono_phase.h"
 #include "touch_tracker.h"
 #include "crossfader.h"
 #define RATE 48000
@@ -31,8 +32,11 @@
 #define DRAG_BACKLOG_FRAMES (RATE/10)
 #define DRAG_MIN_TIMELINE_DELAY (RATE*28/1000)
 #define DRAG_TERMINAL_BRAKE (RATE*2/1000)
+_Static_assert(PHONO_PHASE_DELAY>0 && PHONO_PHASE_DELAY<PEAK_LOOKAHEAD,"Phase alignment must fit the transport budget");
+_Static_assert(PHONO_CAPTURE_LAG>=0 && PHONO_CAPTURE_LAG<LIVE_DELAY,"Phase capture advance must fit behind the live clock");
 typedef struct {double target,frames,velocity,source_frames,raw_target,half;uint64_t sequence;} DragPoint;
 typedef struct {double position;float velocity,gain,raw_left,raw_right;int16_t left,right;uint32_t reserved;} DiagnosticFrame;
+typedef struct {DiagnosticFrame tag;double digital[2],live[2],phono_gain,wet;CrossfaderGains fader;} AlignedFrame;
 
 typedef struct {
  void *lib; int (*open)(void**,const char*,int,int);
@@ -50,6 +54,8 @@ typedef struct {
  Alsa a; Mechanics mechanics;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
  float wave_snapshot[2][(HIST+2)*2];
  float *groove;PhonoFilter encoder,decoder;int cartridge;double phono_wet,phono_gain;
+ PhonoAdvance phase_encoder;PhonoPhase phase_decoder;uint64_t groove_written;
+ AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
@@ -141,9 +147,13 @@ static double provisional_tangent(Engine *e,DragPoint point){
  * are bounded in speed per second; a hand controls record displacement directly.
  * Continuous capture has its own absolute head and never follows the play head. */
 void deck_render(Engine *e,int16_t *out,int frames){
+ /* The phase fit contains four whole samples. Align dry/live/controls/tags
+  * and use the remaining guard lookahead: every branch still totals 64. */
+ e->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;
  if(!e->live_ready && e->written>=LIVE_DELAY){e->live_read=capture_position(e);e->live_rate=1;e->live_ready=1;}
  if(!e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
  for(int i=0;i<frames;i++){
+  AlignedFrame aligned=e->alignment[e->align_cursor];
   double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch):0;
   if(e->held){
    if(e->streamed && e->remaining<=0){
@@ -224,17 +234,20 @@ void deck_render(Engine *e,int16_t *out,int frames){
   // changes polarity with direction and becomes silent at rest. The replay
   // equalizer runs in output time, including its decay while the disc stops.
   double physical[2]={0,0};
-  int phono_active=e->groove && (e->cartridge || e->phono_wet>0);
+  int phono_active=e->groove && (e->cartridge || e->phono_wet>0 || aligned.wet>0);
   if(phono_active){
    float encoded[2]={0,0};
-   if(valid && filter_range && e->velocity!=0)
-    filter_stereo(e->groove,e->capacity,oldest(e),e->written-1,e->position,e->velocity,encoded);
-   double wanted=valid && filter_range?e->level*e->cut*edge:0;
+   double groove_hi=e->groove_written?(double)e->groove_written-1:0;
+   int groove_valid=valid && e->groove_written>oldest(e) && e->position>=lo && e->position<=groove_hi;
+   if(groove_valid && filter_range && e->velocity!=0)
+    filter_stereo(e->groove,e->capacity,oldest(e),e->groove_written-1,e->position,e->velocity,encoded);
+   double groove_edge=smoothstep((groove_hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
+   double wanted=groove_valid && filter_range?e->level*e->cut*groove_edge:0;
    e->phono_gain+=clamp(wanted-e->phono_gain,-1.0/64,1.0/64);
-   for(int ch=0;ch<2;ch++)physical[ch]=phono_step(&e->decoder,ch,encoded[ch]*e->velocity,0)*e->phono_gain;
+   for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*e->velocity,0))*aligned.phono_gain;
   }
   e->phono_wet+=clamp((e->cartridge && e->groove?1:0)-e->phono_wet,-1.0/2400,1.0/2400);
-  if(!phono_active){memset(&e->decoder,0,sizeof(e->decoder));e->phono_gain=0;}
+  if(!phono_active){memset(&e->decoder,0,sizeof(e->decoder));memset(&e->phase_decoder,0,sizeof(e->phase_decoder));e->phono_gain=0;}
   // The live monitor has an independent, continuous read clock. Re-reading
   // the newest input block on every render would repeat/skip source samples.
   if(e->live_ready){
@@ -265,17 +278,22 @@ void deck_render(Engine *e,int16_t *out,int frames){
   }else e->fader_gains=wanted_fader;
   double mixed[2];int write=e->guard.cursor;
   for(int ch=0;ch<2;ch++){
-   double vinyl=e->head_ready && e->written>2?filtered[ch]*e->gain:0;
-   vinyl+=(physical[ch]-vinyl)*e->phono_wet;
-   double live=e->live_filtered[ch]*e->live_gain*e->live_level;
-   mixed[ch]=vinyl*e->fader_gains.vinyl+live*e->fader_gains.live;
+   double vinyl=aligned.digital[ch]+(physical[ch]-aligned.digital[ch])*aligned.wet;
+   mixed[ch]=vinyl*aligned.fader.vinyl+aligned.live[ch]*aligned.fader.live;
    e->delayed_vinyl[write][ch]=(float)vinyl;
   }
   uint64_t index=(uint64_t)e->position;double fraction=e->position-index;float raw[2]={0,0};
   if(e->head_ready && e->written>2)for(int ch=0;ch<2;ch++){
    float a=e->ring[(index%(uint64_t)e->capacity)*2+ch],b=e->ring[((index+1)%(uint64_t)e->capacity)*2+ch];raw[ch]=(float)(a+(b-a)*fraction);
   }
-  e->delayed[write]=(DiagnosticFrame){.position=e->position,.velocity=(float)e->velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1]};
+  AlignedFrame *fresh=&e->alignment[e->align_cursor];
+  *fresh=(AlignedFrame){.tag={.position=e->position,.velocity=(float)e->velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1]},.phono_gain=e->phono_gain,.wet=e->phono_wet,.fader=e->fader_gains};
+  for(int ch=0;ch<2;ch++){
+   fresh->digital[ch]=e->head_ready && e->written>2?filtered[ch]*e->gain:0;
+   fresh->live[ch]=e->live_filtered[ch]*e->live_gain*e->live_level;
+  }
+  e->align_cursor=(e->align_cursor+1)%PHONO_PHASE_DELAY;
+  e->delayed[write]=aligned.tag;
   double protected[2];int delivered=peak_guard(&e->guard,mixed,protected),clipped_frame=0;
   for(int ch=0;ch<2;ch++){
    if(protected[ch]>32767.0/32768 || protected[ch]< -1)clipped_frame=1;
@@ -296,12 +314,22 @@ void deck_render(Engine *e,int16_t *out,int frames){
 }
 void deck_append(Engine *e,const int16_t *data,int frames){
  for(int i=0;i<frames;i++){
+  float preemphasized[2]={0,0};
   for(int ch=0;ch<2;ch++){
    float s=(float)clamp(data[2*i+ch]/32768.0*e->input_gain,-1,1);
    size_t slot=(e->written%(uint64_t)e->capacity)*2+ch;
    e->ring[slot]=s;
-   if(e->groove)e->groove[slot]=(float)phono_step(&e->encoder,ch,s,1);
+   if(e->groove)preemphasized[ch]=(float)phono_step(&e->encoder,ch,s,1);
    e->history[e->hpos*2+ch]=(int16_t)lrint(clamp(s*32768,-32768,32767));
+  }
+  if(e->groove){
+   // The finite anti-causal inverse is evaluated only after its future input
+   // exists. Its source epoch accounts for the phase fit's whole delay.
+   float encoded[2];phono_advance(&e->phase_encoder,preemphasized,encoded);
+   if(e->written>=PHONO_CAPTURE_LAG){
+    uint64_t epoch=e->written-PHONO_CAPTURE_LAG;size_t slot=(epoch%(uint64_t)e->capacity)*2;
+    e->groove[slot]=encoded[0];e->groove[slot+1]=encoded[1];e->groove_written=epoch+1;
+   }
   }
   beat_sample(&e->live_beats,e->history[e->hpos*2]/32768.0,e->history[e->hpos*2+1]/32768.0);
   e->hpos=(e->hpos+1)%HIST;e->written++;
