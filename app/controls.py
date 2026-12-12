@@ -9,7 +9,7 @@ from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
 from palette import THEMES
-from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom
+from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -43,6 +43,12 @@ class Controls:
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
+    @property
+    def content_bounds(self):return (0,1024) if self.view==2 else performance_bounds(self.monitor_layout)
+    @property
+    def fader_track(self):
+        x0,x1=self.geometry.fader_track;shift=self.content_bounds[0]
+        return x0+shift,x1+shift
     def restore(self,preferences):
         latency=preferences.get('output_latency_us')
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
@@ -286,7 +292,7 @@ class Controls:
             if self.help:self.help=False;return
             if 0<=y<TOP_HEIGHT and 0<=x<1024:
                 key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
-            x0,x1=self.geometry.fader_track
+            x0,x1=self.fader_track
             if self.fader_bar and 562<=y<600 and x0-12<=x<=x1+12:
                 self.contacts[ident]=('mix_fader',);self.set('mix',(x-x0)/(x1-x0));return
             if self.view!=2 and not self.calibrating and any(inside(rect,x,y) for rect in monitor_rects(self.monitor_layout,self.fader_bar,self.transport_bar)):
@@ -311,10 +317,10 @@ class Controls:
                     if key not in ('calibration','transport_bar','fader_bar','monitors','beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
-                regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
-                regions += [(rect,('focus',value)) for rect,value in zip(FOCUS_BUTTONS,FOCUS_FRACTIONS)]
-                regions.append((ORIENTATION_BUTTON,('orientation',ORIENTATIONS[(ORIENTATIONS.index(self.geometry.orientation)+1)%len(ORIENTATIONS)])))
-                regions.append((CALIBRATE_BUTTON,('calibrate',None)))
+                regions += [(physical_control_rect(rect,self.monitor_layout),('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
+                regions += [(physical_control_rect(rect,self.monitor_layout),('focus',value)) for rect,value in zip(FOCUS_BUTTONS,FOCUS_FRACTIONS)]
+                regions.append((physical_control_rect(ORIENTATION_BUTTON,self.monitor_layout),('orientation',ORIENTATIONS[(ORIENTATIONS.index(self.geometry.orientation)+1)%len(ORIENTATIONS)])))
+                regions.append((physical_control_rect(CALIBRATE_BUTTON,self.monitor_layout),('calibrate',None)))
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
@@ -328,7 +334,7 @@ class Controls:
             c=self.contacts[ident]
             if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
             elif c[0]=='mix_fader':
-                x0,x1=self.geometry.fader_track;self.set('mix',(x-x0)/(x1-x0))
+                x0,x1=self.fader_track;self.set('mix',(x-x0)/(x1-x0))
             elif c[0]=='scope':
                 self.contacts[ident]=(*c[:5],x,y)
                 if self.scope_pinch and ident in self.scope_pinch[0]:

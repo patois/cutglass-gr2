@@ -14,7 +14,7 @@ class Audio:
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
     def test_monitor_layout_persistence_and_visible_touch_routing(self):
-        for layout,point in (('HORIZONTAL',(100,540)),('VERTICAL LEFT',(100,200)),('VERTICAL RIGHT',(900,200))):
+        for layout,point in (('HORIZONTAL',(100,540)),('VERTICAL LEFT',(100,200)),('VERTICAL RIGHT',(950,200))):
             self.c.restore(dict(monitor_layout=layout));self.assertEqual(self.c.monitor_layout,layout)
             self.c.touch(['down',1,*point],10);self.assertEqual(self.c.contacts[1][0],'scope')
             self.c.touch(['cancel',1,*point],10.01)
@@ -30,7 +30,8 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.c.fader_bar,fader);self.assertEqual(self.c.transport_bar,transport)
                 self.assertEqual(performance_bottom('OFF',fader,transport),(561 if fader else 600)-(31 if transport else 0))
                 rect=monitor_rects('VERTICAL LEFT',fader,transport)[0]
-                self.assertEqual(rect[1]+rect[3],performance_bottom('VERTICAL LEFT',fader,transport)-8)
+                self.assertEqual(rect[1],0);self.assertEqual(rect[1]+rect[3],600)
+                self.assertEqual(rect[2],60)
         self.c.restore(dict(fader_bar=False,transport_bar=False,monitor_layout='OFF'))
         self.c.touch(['down',1,700,580],10);self.assertEqual(self.c.contacts[1][0],'disk')
         self.c.touch(['cancel',1,700,580],10.1)
@@ -38,6 +39,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.values['mix'],0)
         self.c.restore(dict(fader_bar='false',transport_bar=0))
         self.assertTrue(self.c.fader_bar);self.assertTrue(self.c.transport_bar)
+    def test_edge_monitor_does_not_cover_moved_vinyl_controls_or_fader_input(self):
+        self.c.set_monitor_layout('VERTICAL LEFT');self.c.change_view(1)
+        before=self.c.values['mix']
+        self.c.touch(['down',1,30,580],10);self.assertEqual(self.c.contacts[1][0],'scope')
+        self.c.touch(['cancel',1,30,580],10.01);self.assertEqual(self.c.values['mix'],before)
+        x0,x1=self.c.fader_track
+        self.c.touch(['down',1,(x0+x1)/2,582],10.1)
+        self.assertEqual(self.c.contacts[1][0],'mix_fader');self.assertAlmostEqual(self.c.values['mix'],.5)
+        self.c.touch(['up',1,(x0+x1)/2,582],10.2)
+        self.c.touch(['down',1,160,50],10.3);self.c.touch(['up',1,160,50],10.4)
+        self.assertEqual(self.c.geometry.size,7)
+        self.c.change_view(2);self.assertEqual(self.c.fader_track,self.c.geometry.fader_track)
     def test_vertical_monitor_drag_uses_vertical_time_axis(self):
         from geometry import monitor_rects
         rects=monitor_rects('VERTICAL LEFT')

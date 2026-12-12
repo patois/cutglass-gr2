@@ -128,9 +128,13 @@ def monitor_rects(layout,fader_bar=True,transport_bar=True):
     if layout=='HORIZONTAL':
         y=483 if fader_bar else 522
         return ((8,y,496,77),(520,y,496,77))
-    x=8 if layout=='VERTICAL LEFT' else 776
-    height=(561 if fader_bar else 600)-(31 if transport_bar else 0)-120
-    return ((x,112,116,height),(x+124,112,116,height))
+    x=0 if layout=='VERTICAL LEFT' else 904
+    return ((x,0,60,600),(x+60,0,60,600))
+def performance_bounds(layout):
+    return (120,1024) if layout=='VERTICAL LEFT' else (0,904) if layout=='VERTICAL RIGHT' else (0,1024)
+def physical_control_rect(rect,layout):
+    x,y,w,h=rect
+    return (x+(120 if layout=='VERTICAL LEFT' else 0),y,w,h)
 def performance_bottom(layout,fader_bar=True,transport_bar=True):
     if layout=='HORIZONTAL':return (483 if fader_bar else 522)-(34 if transport_bar else 0)
     return (561 if fader_bar else 600)-(31 if transport_bar else 0)
