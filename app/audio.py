@@ -71,9 +71,9 @@ class Audio:
         confidence=C.c_double();bpm=self.lib.deck_tempo(self.handle,int(vinyl),C.byref(confidence))
         return (bpm if bpm>0 else None),confidence.value
     def artwork(self,geometry=None):
-        pixels=(C.c_uint32*(1024*480))()
+        pixels=(C.c_uint32*(1024*561))()
         px,py,cx,cy,radius=(geometry.px,geometry.py,*geometry.center,geometry.radius) if geometry else (1,1,0,0,0)
-        self.lib.deck_artwork(pixels,1024,480,int(geometry is not None),px,py,cx,cy,radius)
+        self.lib.deck_artwork(pixels,1024,561,int(geometry is not None),px,py,cx,cy,radius)
         return pixels
     def label(self,size):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_label(pixels,size);return pixels

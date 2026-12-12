@@ -40,7 +40,7 @@ class Tests(unittest.TestCase):
     def test_top_five_cards_use_entire_display(self):
         a=Audio();c=Controls(a,lambda _:None)
         for i,x in enumerate(TOP_CENTERS):
-            c.touch(['down',i,x,40]);self.assertEqual(c.focus,TOP[i])
+            c.touch(['down',i,x,16]);self.assertEqual(c.focus,TOP[i])
     def test_tab_change_blocks_existing_contacts_until_release(self):
         a=Audio();c=Controls(a,lambda _:None)
         c.touch(['down',1,500,325],10);c.touch(['down',2,480,325],10)
@@ -115,7 +115,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.contacts[1][0],'blocked');self.assertIn((10,0),a.calls)
         c.turn('OP',-1,10.1);self.assertTrue(c.geometry.overview_scale)
         c.turn('OP',1,10.2);self.assertFalse(c.geometry.overview_scale)
-        c.change_view(2);c.touch(['down',2,300,430],10.3);c.touch(['up',2,300,430],10.31)
+        c.change_view(2);c.settings_category(1);c.touch(['down',2,300,430],10.3);c.touch(['up',2,300,430],10.31)
         self.assertTrue(c.geometry.overview_scale)
     def test_encoded_cell_uncertainty_tracks_radius_and_calibration(self):
         quantum=(1023/799,599/479);g=Geometry();scale=48000*1.8/math.tau

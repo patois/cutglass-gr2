@@ -11,11 +11,14 @@ OVERVIEW_CENTER=(512,390)
 OVERVIEW_RADIUS=459
 ORIENTATIONS=('VERTICAL','HORIZONTAL','LEFT','TOP')
 ORIENTATION_LABELS={'VERTICAL':"3 O'CLOCK",'HORIZONTAL':"6 O'CLOCK",'LEFT':"9 O'CLOCK",'TOP':"12 O'CLOCK"}
-TABS=((12,81,350,29),(368,81,350,29),(724,81,288,29))
-SIZE_BUTTONS=((12,115,68,31),(86,115,68,31),(160,115,68,31))
-FOCUS_BUTTONS=((248,115,88,31),(342,115,88,31),(436,115,88,31))
-ORIENTATION_BUTTON=(540,115,152,31)
-CALIBRATE_BUTTON=(704,115,94,31)
+TOP_HEIGHT=32
+OVERVIEW_TOP=66
+VINYL_TOP=101
+TABS=((12,34,350,28),(368,34,350,28),(724,34,288,28))
+SIZE_BUTTONS=((12,66,68,31),(86,66,68,31),(160,66,68,31))
+FOCUS_BUTTONS=((248,66,88,31),(342,66,88,31),(436,66,88,31))
+ORIENTATION_BUTTON=(540,66,152,31)
+CALIBRATE_BUTTON=(704,66,94,31)
 SIDE_TOP,SIDE_STEP,SIDE_HEIGHT=112,41,35
 
 def inside(rect,x,y):
@@ -110,7 +113,19 @@ class Geometry:
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
-SETTINGS_ROWS=(('latency',(530,420,470,24)),('theme',(24,420,230,24)),('travel',(264,420,230,24)),('beats',(24,128,470,60)),('source',(24,202,470,60)),('mix',(24,276,470,60)),('scope_time',(24,350,230,60)),('scope_gain',(264,350,230,60)),('input_gain',(530,128,470,60)),('monitor',(530,202,470,60)),('mass',(530,276,470,60)),('slip',(530,350,470,60)))
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY')
+SETTINGS_TABS=tuple((24+i*248,76,232,32) for i in range(4))
+SETTINGS_KEYS=(('source','input_gain','latency'),
+               ('cartridge','tracking','mass','slip','travel'),
+               ('monitor','level','fader_curve','cut_lag','cut'),
+               ('beats','theme','scope_time','scope_gain','calibration','monitors'))
+def settings_rows(page):
+    return tuple((key,(24+(i%2)*506,128+(i//2)*132,470,112)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
-SOUND_PAGE_BUTTON=(870,81,138,29)
-SOUND_ROWS=(('cartridge',(24,128,976,72)),('tracking',(24,238,976,72)),('fader_curve',(24,348,470,60)),('cut_lag',(530,348,470,60)))
+MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF')
+def monitor_rects(layout):
+    if layout=='OFF':return ()
+    if layout=='HORIZONTAL':return ((8,483,496,77),(520,483,496,77))
+    x=8 if layout=='VERTICAL LEFT' else 776
+    return ((x,112,240,200),(x,322,240,200))
+def performance_bottom(layout):return 449 if layout=='HORIZONTAL' else 530

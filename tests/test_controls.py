@@ -13,6 +13,23 @@ class Audio:
     def status(self):return SimpleNamespace(playing=False,recording=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
+    def test_monitor_layout_persistence_and_visible_touch_routing(self):
+        for layout,point in (('HORIZONTAL',(100,540)),('VERTICAL LEFT',(100,200)),('VERTICAL RIGHT',(900,200))):
+            self.c.restore(dict(monitor_layout=layout));self.assertEqual(self.c.monitor_layout,layout)
+            self.c.touch(['down',1,*point],10);self.assertEqual(self.c.contacts[1][0],'scope')
+            self.c.touch(['cancel',1,*point],10.01)
+        self.c.restore(dict(monitor_layout='OFF'))
+        self.c.touch(['down',1,700,510],11);self.assertEqual(self.c.contacts[1][0],'disk')
+        self.c.touch(['cancel',1,700,510],11.01)
+        self.c.restore(dict(monitor_layout='invalid'));self.assertEqual(self.c.monitor_layout,'HORIZONTAL')
+    def test_settings_page_change_cancels_hidden_drag_and_has_no_mix(self):
+        from geometry import SETTINGS_KEYS
+        self.assertTrue(all('mix' not in keys for keys in SETTINGS_KEYS))
+        self.c.change_view(2);self.c.touch(['down',1,600,160],10)
+        self.assertEqual(self.c.contacts[1][0],'setting_param')
+        before=self.c.values['input_gain'];self.c.settings_category(3)
+        self.c.touch(['move',1,900,160],10.1);self.assertEqual(self.c.values['input_gain'],before)
+        self.c.touch(['down',2,100,540],10.2);self.assertNotEqual(self.c.contacts.get(2,('none',))[0],'scope')
     def test_win_changes_view_on_press_once_per_gesture(self):
         self.c.button('WIN',True);self.assertEqual(self.c.view,1)
         self.c.button('WIN',True);self.assertEqual(self.c.view,1)
@@ -25,17 +42,17 @@ class Tests(unittest.TestCase):
         self.c.button('WIN',True);self.assertFalse(self.c.calibrating);self.assertEqual(self.c.view,2)
         self.c.button('WIN',False);self.assertEqual(self.c.view,2)
     def test_touch_button_press_feedback_and_drag_away_cancellation(self):
-        self.c.touch(['down',1,540,95],10);self.assertEqual(self.c.view,0)
+        self.c.touch(['down',1,540,48],10);self.assertEqual(self.c.view,0)
         self.assertTrue(self.c.contacts[1][3])
         self.c.touch(['move',1,540,200],10.01);self.assertFalse(self.c.contacts[1][3])
         self.c.touch(['up',1,540,200],10.02);self.assertEqual(self.c.view,0)
-        self.c.touch(['down',1,540,95],10.03);self.c.touch(['move',1,540,200],10.04)
-        self.c.touch(['move',1,540,95],10.05);self.assertTrue(self.c.contacts[1][3])
-        self.c.touch(['up',1,540,95],10.06);self.assertEqual(self.c.view,1)
+        self.c.touch(['down',1,540,48],10.03);self.c.touch(['move',1,540,200],10.04)
+        self.c.touch(['move',1,540,48],10.05);self.assertTrue(self.c.contacts[1][3])
+        self.c.touch(['up',1,540,48],10.06);self.assertEqual(self.c.view,1)
         self.c.change_view(0)
-        self.c.touch(['down',1,540,95],11);self.c.touch(['down',2,800,95],11)
-        self.c.touch(['cancel',1,540,95],11.01);self.assertTrue(self.c.contacts[2][3])
-        self.c.touch(['cancel',2,800,95],11.02);self.assertEqual(self.c.view,0);self.assertFalse(self.c.contacts)
+        self.c.touch(['down',1,540,48],11);self.c.touch(['down',2,800,48],11)
+        self.c.touch(['cancel',1,540,48],11.01);self.assertTrue(self.c.contacts[2][3])
+        self.c.touch(['cancel',2,800,48],11.02);self.assertEqual(self.c.view,0);self.assertFalse(self.c.contacts)
     def test_tracking_metadata_requires_valid_grid_and_precise_position(self):
         self.c.view=1;g=self.c.geometry;point=g.project(g.radius*.9,0)
         self.c.touch(['down',1,*map(round,point)],10,point,[1023/799,599/479])
@@ -49,8 +66,8 @@ class Tests(unittest.TestCase):
         self.c.touch(['move',1,*map(round,moved)],10.036,None,[1023/799,599/479])
         self.assertEqual(self.a.noise,(0,0))
     def test_tracking_choice_and_contact_handoff(self):
-        self.c.change_view(2);self.c.setting('sound_page')
-        for phase in ('down','up'):self.c.touch([phase,1,100,260],10)
+        self.c.change_view(2);self.c.settings_category(1)
+        for phase in ('down','up'):self.c.touch([phase,1,600,160],10)
         self.assertFalse(self.c.tracking);self.assertEqual(self.a.calls[-1],(21,False))
         self.c.turn('OP',-1,10.1);self.assertTrue(self.c.tracking)
         self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False);self.assertFalse(self.c.tracking)
@@ -62,7 +79,7 @@ class Tests(unittest.TestCase):
         self.c.setting('tracking');self.assertEqual(self.c.contacts[2][0],'blocked');self.assertIn((10,0),self.a.calls)
     def test_sound_settings_page_and_cartridge_controls(self):
         self.c.change_view(2);self.a.calls.clear()
-        for phase in ('down','up'):self.c.touch([phase,1,950,95],10)
+        for phase in ('down','up'):self.c.touch([phase,1,300,90],10)
         self.assertEqual(self.c.view,2);self.assertEqual(self.c.settings_page,1)
         self.assertEqual(self.c.focus,'cartridge')
         for phase in ('down','up'):self.c.touch([phase,1,100,160],10.1)
@@ -70,8 +87,8 @@ class Tests(unittest.TestCase):
         self.c.turn('OP',1,10.2);self.assertEqual(self.c.cartridge,'DIGITAL')
         self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False)
         self.assertEqual(self.c.cartridge,'PHONO')
-        for phase in ('down','up'):self.c.touch([phase,1,950,95],10.3)
-        self.assertEqual(self.c.settings_page,0);self.assertEqual(self.c.focus,'pitch')
+        for phase in ('down','up'):self.c.touch([phase,1,100,90],10.3)
+        self.assertEqual(self.c.settings_page,0);self.assertEqual(self.c.focus,'source')
         self.assertEqual(self.c.cartridge,'PHONO')
     def test_cartridge_restore_is_safe_and_does_not_change_live_mix(self):
         self.c.restore(dict(cartridge='PHONO',settings_page=1))
@@ -95,7 +112,7 @@ class Tests(unittest.TestCase):
             self.c.reset_input()
     def test_saved_audio_buffer_choice_is_discrete_and_deferred(self):
         self.c.change_view(2);self.a.calls.clear()
-        self.c.touch(['down',1,600,430],10);self.c.touch(['up',1,600,430],10.01)
+        self.c.touch(['down',1,100,290],10);self.c.touch(['up',1,100,290],10.01)
         self.assertEqual(self.c.output_latency_us,12000);self.assertEqual(self.c.applied_latency_us,6000)
         self.assertFalse(self.a.calls)
         self.c.turn('OP',-1,10.02);self.assertEqual(self.c.output_latency_us,20000)
@@ -169,6 +186,7 @@ class Tests(unittest.TestCase):
         self.assertGreater(self.c.values['scope_gain'],1)
     def test_settings_toggle_and_saved_action(self):
         self.c.button('SETTINGS',True);self.c.button('SETTINGS',False);self.assertEqual(self.c.view,2)
+        self.c.settings_category(3)
         self.c.touch(['down',1,100,150]);self.c.touch(['up',1,100,150]);self.assertFalse(self.c.beats)
         self.c.turn('OP',-1,10);self.assertTrue(self.c.beats)
     def test_fader_crossfade_pickup_and_endpoints(self):
@@ -192,13 +210,13 @@ class Tests(unittest.TestCase):
         for position,expected in ((0,(1,0)),(.25,(1,.5)),(.5,(1,1)),(.75,(.5,1)),(1,(0,1))):
             self.assertEqual(crossfade_gains(position),expected)
     def test_sharp_contour_and_cut_lag_editing(self):
-        self.c.change_view(2);self.c.setting('sound_page')
-        for phase in ('down','up'):self.c.touch([phase,1,100,370],10)
+        self.c.change_view(2);self.c.settings_category(2)
+        for phase in ('down','up'):self.c.touch([phase,1,100,290],10)
         self.assertEqual(self.c.fader_curve,'SHARP');self.assertEqual(self.a.calls[-1],(23,True))
         self.c.turn('OP',1,10.1);self.assertEqual(self.c.fader_curve,'BLEND')
         self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False);self.assertEqual(self.c.fader_curve,'SHARP')
-        self.c.touch(['down',1,600,370],10.2);self.assertEqual(self.c.focus,'cut_lag')
-        self.c.touch(['up',1,600,370],10.2)
+        self.c.touch(['down',1,600,290],10.2);self.assertEqual(self.c.focus,'cut_lag')
+        self.c.touch(['up',1,600,290],10.2)
         self.c.turn('OP',-1,11);self.assertAlmostEqual(self.c.values['cut_lag'],1.1)
         self.c.shift=True;self.c.turn('OP',-1,12);self.assertAlmostEqual(self.c.values['cut_lag'],1.15)
         self.assertEqual(self.c.values['mix'],1);self.assertEqual(self.c.values['pitch'],0)
