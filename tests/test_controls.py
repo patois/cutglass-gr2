@@ -22,6 +22,31 @@ class Tests(unittest.TestCase):
         self.c.touch(['down',1,700,510],11);self.assertEqual(self.c.contacts[1][0],'disk')
         self.c.touch(['cancel',1,700,510],11.01)
         self.c.restore(dict(monitor_layout='invalid'));self.assertEqual(self.c.monitor_layout,'HORIZONTAL')
+    def test_independent_status_bars_restore_space_and_preserve_panel_fader(self):
+        from geometry import performance_bottom,monitor_rects
+        for fader in (False,True):
+            for transport in (False,True):
+                self.c.restore(dict(fader_bar=fader,transport_bar=transport,monitor_layout='OFF'))
+                self.assertEqual(self.c.fader_bar,fader);self.assertEqual(self.c.transport_bar,transport)
+                self.assertEqual(performance_bottom('OFF',fader,transport),(561 if fader else 600)-(31 if transport else 0))
+                rect=monitor_rects('VERTICAL LEFT',fader,transport)[0]
+                self.assertEqual(rect[1]+rect[3],performance_bottom('VERTICAL LEFT',fader,transport)-8)
+        self.c.restore(dict(fader_bar=False,transport_bar=False,monitor_layout='OFF'))
+        self.c.touch(['down',1,700,580],10);self.assertEqual(self.c.contacts[1][0],'disk')
+        self.c.touch(['cancel',1,700,580],10.1)
+        for value in (65535,0):self.c.message(dict(type='analog',values={'2':value}))
+        self.assertEqual(self.c.values['mix'],0)
+        self.c.restore(dict(fader_bar='false',transport_bar=0))
+        self.assertTrue(self.c.fader_bar);self.assertTrue(self.c.transport_bar)
+    def test_vertical_monitor_drag_uses_vertical_time_axis(self):
+        from geometry import monitor_rects
+        rects=monitor_rects('VERTICAL LEFT')
+        self.assertEqual(rects[0][1],rects[1][1]);self.assertLess(rects[0][0],rects[1][0])
+        self.c.set_monitor_layout('VERTICAL LEFT');before=dict(self.c.values)
+        self.c.touch(['down',1,60,220],10);self.c.touch(['move',1,60,160],10.1)
+        self.assertGreater(self.c.values['scope_time'],before['scope_time']);self.assertEqual(self.c.values['scope_gain'],before['scope_gain'])
+        self.c.touch(['move',1,30,220],10.2)
+        self.assertEqual(self.c.values['scope_time'],before['scope_time']);self.assertGreater(self.c.values['scope_gain'],before['scope_gain'])
     def test_settings_page_change_cancels_hidden_drag_and_has_no_mix(self):
         from geometry import SETTINGS_KEYS
         self.assertTrue(all('mix' not in keys for keys in SETTINGS_KEYS))
@@ -34,25 +59,34 @@ class Tests(unittest.TestCase):
         self.c.button('WIN',True);self.assertEqual(self.c.view,1)
         self.c.button('WIN',True);self.assertEqual(self.c.view,1)
         self.c.button('WIN',False);self.assertEqual(self.c.view,1)
-        self.c.button('WIN',True);self.assertEqual(self.c.view,2)
-        self.c.reset_input();self.c.button('WIN',True);self.assertEqual(self.c.view,0)
-        self.c.button('WIN',False);self.assertEqual(self.c.view,0)
+        self.c.button('WIN',True);self.assertEqual(self.c.view,0)
+        self.c.reset_input();self.c.button('WIN',True);self.assertEqual(self.c.view,1)
+        self.c.button('WIN',False);self.assertEqual(self.c.view,1)
     def test_win_closes_calibration_when_switching_view(self):
-        self.c.view=1;self.c.calibrating=True
-        self.c.button('WIN',True);self.assertFalse(self.c.calibrating);self.assertEqual(self.c.view,2)
-        self.c.button('WIN',False);self.assertEqual(self.c.view,2)
+        self.c.change_view(1);self.c.calibrating=True
+        self.c.button('WIN',True);self.assertFalse(self.c.calibrating);self.assertEqual(self.c.view,0)
+        self.c.button('WIN',False);self.assertEqual(self.c.view,0)
+    def test_mac_toggles_settings_on_press_and_returns_to_previous_vinyl_view(self):
+        for view in (0,1):
+            self.c.change_view(view)
+            self.c.button('MAC',True);self.assertEqual(self.c.view,2)
+            self.c.button('MAC',True);self.assertEqual(self.c.view,2)
+            self.c.button('MAC',False);self.assertEqual(self.c.view,2)
+            self.c.button('MAC',True);self.assertEqual(self.c.view,view)
+            self.c.button('MAC',False);self.assertEqual(self.c.view,view)
+        self.c.button('SHIFT',True);self.c.button('MAC',True);self.assertTrue(self.c.help)
+        self.c.button('SHIFT',False);self.c.button('MAC',False);self.assertEqual(self.c.view,1)
     def test_touch_button_press_feedback_and_drag_away_cancellation(self):
-        self.c.touch(['down',1,540,48],10);self.assertEqual(self.c.view,0)
-        self.assertTrue(self.c.contacts[1][3])
-        self.c.touch(['move',1,540,200],10.01);self.assertFalse(self.c.contacts[1][3])
-        self.c.touch(['up',1,540,200],10.02);self.assertEqual(self.c.view,0)
-        self.c.touch(['down',1,540,48],10.03);self.c.touch(['move',1,540,200],10.04)
-        self.c.touch(['move',1,540,48],10.05);self.assertTrue(self.c.contacts[1][3])
-        self.c.touch(['up',1,540,48],10.06);self.assertEqual(self.c.view,1)
-        self.c.change_view(0)
-        self.c.touch(['down',1,540,48],11);self.c.touch(['down',2,800,48],11)
-        self.c.touch(['cancel',1,540,48],11.01);self.assertTrue(self.c.contacts[2][3])
-        self.c.touch(['cancel',2,800,48],11.02);self.assertEqual(self.c.view,0);self.assertFalse(self.c.contacts)
+        self.c.change_view(2)
+        self.c.touch(['down',1,300,54],10);self.assertTrue(self.c.contacts[1][3])
+        self.c.touch(['move',1,300,200],10.01);self.assertFalse(self.c.contacts[1][3])
+        self.c.touch(['up',1,300,200],10.02);self.assertEqual(self.c.settings_page,0)
+        self.c.touch(['down',1,300,54],10.03);self.c.touch(['move',1,300,200],10.04)
+        self.c.touch(['move',1,300,54],10.05);self.assertTrue(self.c.contacts[1][3])
+        self.c.touch(['up',1,300,54],10.06);self.assertEqual(self.c.settings_page,1)
+        self.c.touch(['down',1,300,54],11);self.c.touch(['down',2,800,54],11)
+        self.c.touch(['cancel',1,300,54],11.01);self.assertTrue(self.c.contacts[2][3])
+        self.c.touch(['cancel',2,800,54],11.02);self.assertFalse(self.c.contacts)
     def test_tracking_metadata_requires_valid_grid_and_precise_position(self):
         self.c.view=1;g=self.c.geometry;point=g.project(g.radius*.9,0)
         self.c.touch(['down',1,*map(round,point)],10,point,[1023/799,599/479])
@@ -79,7 +113,7 @@ class Tests(unittest.TestCase):
         self.c.setting('tracking');self.assertEqual(self.c.contacts[2][0],'blocked');self.assertIn((10,0),self.a.calls)
     def test_sound_settings_page_and_cartridge_controls(self):
         self.c.change_view(2);self.a.calls.clear()
-        for phase in ('down','up'):self.c.touch([phase,1,300,90],10)
+        for phase in ('down','up'):self.c.touch([phase,1,300,54],10)
         self.assertEqual(self.c.view,2);self.assertEqual(self.c.settings_page,1)
         self.assertEqual(self.c.focus,'cartridge')
         for phase in ('down','up'):self.c.touch([phase,1,100,160],10.1)
@@ -87,7 +121,7 @@ class Tests(unittest.TestCase):
         self.c.turn('OP',1,10.2);self.assertEqual(self.c.cartridge,'DIGITAL')
         self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False)
         self.assertEqual(self.c.cartridge,'PHONO')
-        for phase in ('down','up'):self.c.touch([phase,1,100,90],10.3)
+        for phase in ('down','up'):self.c.touch([phase,1,100,54],10.3)
         self.assertEqual(self.c.settings_page,0);self.assertEqual(self.c.focus,'source')
         self.assertEqual(self.c.cartridge,'PHONO')
     def test_cartridge_restore_is_safe_and_does_not_change_live_mix(self):

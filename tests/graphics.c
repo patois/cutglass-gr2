@@ -21,5 +21,9 @@ int main(void){
  assert(points[0]==16 && points[1]==569 && points[2]==16 && points[3]==509);
  deck_scope_points(peaks,2,1,16,539,30,507,570,points);assert(points[1]==539 && points[3]==539);
  deck_scope_points(peaks,2,0,16,539,240,507,570,points);assert(points[1]==570 && points[3]==507);
+ int32_t horizontal[8];
+ deck_scope_points(peaks,2,0,152,834,60,784,884,horizontal);
+ deck_scope_points_vertical(peaks,2,0,152,834,60,784,884,points);
+ for(int i=0;i<4;i++){assert(points[i*2]==horizontal[i*2+1]);assert(points[i*2+1]==horizontal[i*2]);}
  free(pixels);puts("PASS: native artwork, independent record/platter radii, stereo scope geometry and gain clipping");
 }

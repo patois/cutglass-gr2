@@ -9,7 +9,7 @@ from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
 from palette import THEMES
-from geometry import Geometry,inside,TABS,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom
+from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -38,9 +38,9 @@ class Controls:
         self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
-        self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
+        self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
-        self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
+        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False;self.scope_pinch=None
         self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True
     def restore(self,preferences):
@@ -52,6 +52,8 @@ class Controls:
         self.set('cut_lag',DEFAULTS['cut_lag'])
         tracking=preferences.get('tracking',True);self.tracking=tracking if type(tracking) is bool else True;self.audio.set(21,self.tracking)
         page=preferences.get('settings_page');self.settings_page=page if type(page) is int and 0<=page<len(SETTINGS_KEYS) else 0
+        for key in ('transport_bar','fader_bar'):
+            value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
@@ -60,12 +62,18 @@ class Controls:
         for key,value in values.items() if isinstance(values,dict) else ():
             if not modern and (key in ('monitor','mix') or (key=='cut' and preferences.get('fader_mode')=='CUT')):continue
             if key in DEFAULTS and type(value) in (float,int) and math.isfinite(value):self.set(key,value)
+        last=preferences.get('performance_view',self.view)
+        self.performance_view=last if type(last) is int and last in (0,1) else 0
         self.focus='pitch'
     def change_view(self,index=None):
+        self.help=False
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
-        self.view=(self.view+1)%3 if index is None else index
+        self.view=1-(self.view if self.view in (0,1) else self.performance_view) if index is None else index
+        if self.view in (0,1):self.performance_view=self.view
         self.action('geometry')
+    def toggle_settings(self):
+        self.change_view(self.performance_view if self.view==2 else 2)
     def geometry_change(self,key,value):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
@@ -99,9 +107,15 @@ class Controls:
         self.monitor_layout=layout;self.scope_pinch=None
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
+    def set_status_bar(self,key,visible):
+        if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
+        setattr(self,key,visible);self.scope_pinch=None
+        self.contacts={key:('blocked',) for key in self.contacts}
+        self.action('geometry')
     def setting(self,key):
         if key=='sound_page':
             self.settings_category(1-self.settings_page if self.settings_page<2 else 0);return
+        elif key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
         elif key=='monitors':
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+1)%len(MONITOR_LAYOUTS)])
         elif key=='fader_curve':
@@ -143,11 +157,13 @@ class Controls:
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
         if down:
             if name=='REC':self.activate('CUE');return
-            if name=='WIN':
+            if name in ('WIN','MAC'):
                 if name not in self.pressed:
                     self.pressed[name]=self.shift
                     if self.calibrating:self.close_calibration()
-                    self.activate('VIEW')
+                    if name=='WIN':self.activate('VIEW')
+                    elif self.shift:self.activate('HELP')
+                    else:self.toggle_settings()
                 return
             if name in self.pressed and self.pressed[name] is None:
                 self.pressed={key:value for key,value in self.pressed.items() if value is not None}
@@ -160,12 +176,12 @@ class Controls:
         if self.calibrating and name in ('PRESET','SETTINGS','OP_PUSH'):
             self.close_calibration();return
         if name=='PLAY' and fine:self.activate('LIVE');return
-        if name=='WIN':return
+        if name in ('WIN','MAC'):return
         if name=='SETTINGS':
             if fine:self.activate('SAVE')
-            else:self.change_view(0 if self.view==2 else 2)
+            else:self.toggle_settings()
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('monitors','beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('transport_bar','fader_bar','monitors','beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -175,6 +191,8 @@ class Controls:
     def turn(self,name,delta,timestamp):
         key=TOP[int(name[3:])-1] if name.startswith('TOP') else RIGHT[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
         if name=='OP':delta=-delta
+        if key in ('transport_bar','fader_bar'):
+            self.set_status_bar(key,delta>0);return
         if key=='monitors':
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+(1 if delta>0 else -1))%len(MONITOR_LAYOUTS)]);return
         if key=='fader_curve':
@@ -269,16 +287,16 @@ class Controls:
             if 0<=y<TOP_HEIGHT and 0<=x<1024:
                 key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
             x0,x1=self.geometry.fader_track
-            if 562<=y<600 and x0-12<=x<=x1+12:
+            if self.fader_bar and 562<=y<600 and x0-12<=x<=x1+12:
                 self.contacts[ident]=('mix_fader',);self.set('mix',(x-x0)/(x1-x0));return
-            if self.view!=2 and not self.calibrating and any(inside(rect,x,y) for rect in monitor_rects(self.monitor_layout)):
+            if self.view!=2 and not self.calibrating and any(inside(rect,x,y) for rect in monitor_rects(self.monitor_layout,self.fader_bar,self.transport_bar)):
                 self.contacts[ident]=('scope',x,y,self.values['scope_time'],self.values['scope_gain'],x,y)
                 scopes=[k for k,v in self.contacts.items() if v[0]=='scope']
                 if len(scopes)==2:
                     a,b=[self.contacts[k] for k in scopes]
                     self.scope_pinch=(tuple(scopes),max(4,math.hypot(a[5]-b[5],a[6]-b[6])),self.values['scope_time'])
                 return
-            regions=[(rect,('view',i)) for i,rect in enumerate(TABS)]
+            regions=[]
             if self.calibrating:
                 regions=[((96,210,210,48),('target','width_mm')),((96,280,210,48),('target','height_mm')),
                          ((326,210,80,48),('width_mm',-.1)),((420,210,80,48),('width_mm',.1)),
@@ -288,9 +306,9 @@ class Controls:
                 rows=settings_rows(self.settings_page)
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('monitors','beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('transport_bar','fader_bar','monitors','beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve')]
                 for key,rect in rows:
-                    if key not in ('calibration','monitors','beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve') and inside(rect,x,y):
+                    if key not in ('calibration','transport_bar','fader_bar','monitors','beats','source','scope_time','theme','travel','latency','cartridge','tracking','fader_curve') and inside(rect,x,y):
                         self.contacts[ident]=('setting_param',key,x,self.values[key]);self.focus=key;return
             elif self.view==1:
                 regions += [(rect,('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
@@ -300,7 +318,7 @@ class Controls:
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
-            if (VINYL_TOP if self.view else OVERVIEW_TOP)<=y<performance_bottom(self.monitor_layout) and 0<=x<1024 and radius<limit:
+            if (VINYL_TOP if self.view else OVERVIEW_TOP)<=y<performance_bottom(self.monitor_layout,self.fader_bar,self.transport_bar) and 0<=x<1024 and radius<limit:
                 if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
                 motion=Motion(angle,timestamp,half_width)
                 if radius<=deadzone:motion.suspend(angle,timestamp,half_width)
@@ -317,8 +335,9 @@ class Controls:
                     ids,distance,window=self.scope_pinch;a,b=[self.contacts[k] for k in ids]
                     self.set('scope_time',window*distance/max(4,math.hypot(a[5]-b[5],a[6]-b[6])))
                 elif not self.scope_pinch:
-                    self.set('scope_time',c[3]*2**max(-10,min(10,(c[1]-x)/120)))
-                    self.set('scope_gain',c[4]*2**max(-6,min(6,(c[2]-y)/60)))
+                    time_drag,amplitude_drag=(c[2]-y,c[1]-x) if self.monitor_layout.startswith('VERTICAL') else (c[1]-x,c[2]-y)
+                    self.set('scope_time',c[3]*2**max(-10,min(10,time_drag/120)))
+                    self.set('scope_gain',c[4]*2**max(-6,min(6,amplitude_drag/60)))
             elif c[0]=='disk':
                 if radius<=deadzone:
                     c[1].suspend(angle,timestamp,half_width);return

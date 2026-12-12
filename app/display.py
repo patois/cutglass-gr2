@@ -181,8 +181,8 @@ class Display:
         if count<1:return
         self.flush();self.color(color)
         self.s.SDL_RenderFillRects(self.renderer,rects,count)
-    def scope(self,audio,peaks,channel,left,baseline,gain,minimum,maximum,color):
-        points=audio.scope_points(peaks,channel,left,baseline,gain,minimum,maximum)
+    def scope(self,audio,peaks,channel,left,baseline,gain,minimum,maximum,color,vertical=False):
+        points=audio.scope_points(peaks,channel,left,baseline,gain,minimum,maximum,vertical)
         self.native_line(C.cast(points,C.POINTER(Point)),len(peaks)//2,color)
     def text(self,x,y,text,color=TEXT,scale=2):
         self.flush()

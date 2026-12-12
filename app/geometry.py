@@ -12,13 +12,12 @@ OVERVIEW_RADIUS=459
 ORIENTATIONS=('VERTICAL','HORIZONTAL','LEFT','TOP')
 ORIENTATION_LABELS={'VERTICAL':"3 O'CLOCK",'HORIZONTAL':"6 O'CLOCK",'LEFT':"9 O'CLOCK",'TOP':"12 O'CLOCK"}
 TOP_HEIGHT=32
-OVERVIEW_TOP=66
-VINYL_TOP=101
-TABS=((12,34,350,28),(368,34,350,28),(724,34,288,28))
-SIZE_BUTTONS=((12,66,68,31),(86,66,68,31),(160,66,68,31))
-FOCUS_BUTTONS=((248,66,88,31),(342,66,88,31),(436,66,88,31))
-ORIENTATION_BUTTON=(540,66,152,31)
-CALIBRATE_BUTTON=(704,66,94,31)
+OVERVIEW_TOP=34
+VINYL_TOP=69
+SIZE_BUTTONS=((12,34,68,31),(86,34,68,31),(160,34,68,31))
+FOCUS_BUTTONS=((248,34,88,31),(342,34,88,31),(436,34,88,31))
+ORIENTATION_BUTTON=(540,34,152,31)
+CALIBRATE_BUTTON=(704,34,94,31)
 SIDE_TOP,SIDE_STEP,SIDE_HEIGHT=112,41,35
 
 def inside(rect,x,y):
@@ -114,18 +113,24 @@ class Geometry:
         return angle,radius,4,self.radius
 
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY')
-SETTINGS_TABS=tuple((24+i*248,76,232,32) for i in range(4))
+SETTINGS_TABS=tuple((24+i*248,38,232,32) for i in range(4))
 SETTINGS_KEYS=(('source','input_gain','latency'),
                ('cartridge','tracking','mass','slip','travel'),
                ('monitor','level','fader_curve','cut_lag','cut'),
-               ('beats','theme','scope_time','scope_gain','calibration','monitors'))
+               ('beats','theme','scope_time','scope_gain','calibration','monitors','transport_bar','fader_bar'))
 def settings_rows(page):
-    return tuple((key,(24+(i%2)*506,128+(i//2)*132,470,112)) for i,key in enumerate(SETTINGS_KEYS[page]))
+    compact=len(SETTINGS_KEYS[page])>6
+    return tuple((key,(24+(i%2)*506,(82 if compact else 90)+(i//2)*(104 if compact else 132),470,94 if compact else 112)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
 MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF')
-def monitor_rects(layout):
+def monitor_rects(layout,fader_bar=True,transport_bar=True):
     if layout=='OFF':return ()
-    if layout=='HORIZONTAL':return ((8,483,496,77),(520,483,496,77))
+    if layout=='HORIZONTAL':
+        y=483 if fader_bar else 522
+        return ((8,y,496,77),(520,y,496,77))
     x=8 if layout=='VERTICAL LEFT' else 776
-    return ((x,112,240,200),(x,322,240,200))
-def performance_bottom(layout):return 449 if layout=='HORIZONTAL' else 530
+    height=(561 if fader_bar else 600)-(31 if transport_bar else 0)-120
+    return ((x,112,116,height),(x+124,112,116,height))
+def performance_bottom(layout,fader_bar=True,transport_bar=True):
+    if layout=='HORIZONTAL':return (483 if fader_bar else 522)-(34 if transport_bar else 0)
+    return (561 if fader_bar else 600)-(31 if transport_bar else 0)

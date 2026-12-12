@@ -39,4 +39,8 @@ void deck_scope_points(const int16_t *peaks,int columns,int channel,int left,int
   points[i*4+peak*2+1]=(int32_t)fmax(minimum,fmin(maximum,baseline-peaks[i*4+channel*2+peak]/32768.0*gain));
  }
 }
+void deck_scope_points_vertical(const int16_t *peaks,int columns,int channel,int top,int baseline,double gain,int minimum,int maximum,int32_t *points){
+ deck_scope_points(peaks,columns,channel,top,baseline,gain,minimum,maximum,points);
+ for(int i=0;i<columns*2;i++){int32_t time=points[i*2];points[i*2]=points[i*2+1];points[i*2+1]=time;}
+}
 #endif

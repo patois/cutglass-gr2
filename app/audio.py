@@ -18,7 +18,7 @@ class Audio:
         if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
         self.source=source;self.policy=history_policy()
         self.lib=C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
-        for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
+        for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open',[C.c_char_p,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
@@ -71,14 +71,15 @@ class Audio:
         confidence=C.c_double();bpm=self.lib.deck_tempo(self.handle,int(vinyl),C.byref(confidence))
         return (bpm if bpm>0 else None),confidence.value
     def artwork(self,geometry=None):
-        pixels=(C.c_uint32*(1024*561))()
+        pixels=(C.c_uint32*(1024*600))()
         px,py,cx,cy,radius=(geometry.px,geometry.py,*geometry.center,geometry.radius) if geometry else (1,1,0,0,0)
-        self.lib.deck_artwork(pixels,1024,561,int(geometry is not None),px,py,cx,cy,radius)
+        self.lib.deck_artwork(pixels,1024,600,int(geometry is not None),px,py,cx,cy,radius)
         return pixels
     def label(self,size):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_label(pixels,size);return pixels
-    def scope_points(self,peaks,channel,left,baseline,gain,minimum,maximum):
+    def scope_points(self,peaks,channel,left,baseline,gain,minimum,maximum,vertical=False):
         columns=len(peaks)//4
         if not hasattr(self,'_scope_points') or len(self._scope_points)!=columns*4:self._scope_points=(C.c_int32*(columns*4))()
-        self.lib.deck_scope_points(peaks,columns,channel,left,baseline,gain,minimum,maximum,self._scope_points)
+        function=self.lib.deck_scope_points_vertical if vertical else self.lib.deck_scope_points
+        function(peaks,columns,channel,left,baseline,gain,minimum,maximum,self._scope_points)
         return self._scope_points
