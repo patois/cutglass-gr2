@@ -18,10 +18,14 @@ class Routes(C.Structure):
     _fields_=[('capture',C.c_int*2),('file',C.c_int*2)]
 
 class StreamStatus(C.Structure):
-    _fields_=[(key,C.c_uint64) for key in ('frames','xruns','recoveries')]+[(key,C.c_int) for key in ('active','valid','buffer','period','avail','delay','error')]
+    _fields_=[(key,C.c_uint64) for key in ('frames','xruns','recoveries')]+[(key,C.c_int) for key in ('active','valid','buffer','period','avail','delay','error','scheduler_policy','scheduler_priority','scheduler_error')]
 
 class SessionStatus(C.Structure):
     _fields_=[('stream',StreamStatus*3)]+[(key,C.c_uint64) for key in ('rendered','played','clipped','limited')]+[(key,C.c_double) for key in ('mix','gain','deck1_gain','deck2_gain')]+[(key,C.c_int) for key in ('clipping','limiting','started')]
+
+class SessionTiming(C.Structure):
+    _fields_=[(key,C.c_uint64) for key in ('blocks','wall_ns','cpu_ns','lock_ns','max_wall_ns','max_cpu_ns','max_lock_ns','max_write_gap_ns',
+        'last_wall_ns','last_cpu_ns','last_lock_ns','last_write_gap_ns','xrun_wall_ns','xrun_cpu_ns','xrun_lock_ns','xrun_write_gap_ns','xrun_at_ns')]
 
 class DualAudio:
     def __init__(self,output_latency_us=None,*,total_bytes=None,library=None):
@@ -39,9 +43,11 @@ class DualAudio:
             ('session_capture_source_flags',[ptr,i,i,i],i),
             ('session_restore',[ptr,C.POINTER(Routes)],i),('session_routes',[ptr,C.POINTER(Routes)],i),
             ('session_mix',[ptr,d,i,d],None),('session_status_size',[],C.c_uint),
+            ('session_timing_size',[],C.c_uint),('session_timing',[ptr,C.POINTER(SessionTiming)],None),
             ('session_status',[ptr,C.POINTER(SessionStatus)],None),('session_error',[ptr,i,ptr,i],None)):
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.session_status_size()!=C.sizeof(SessionStatus):raise RuntimeError('Session status ABI mismatch')
+        if self.lib.session_timing_size()!=C.sizeof(SessionTiming):raise RuntimeError('Session timing ABI mismatch')
         self.handle=self.lib.session_open(p['history_frames_per_deck'],Audio.device('analog'),Audio.device('usb'))
         if not self.handle:raise RuntimeError('Cannot allocate the two-deck session or load audio support')
         self.mix=0.;self.sharp=False;self.lag=1.;self.decks=()
@@ -56,6 +62,9 @@ class DualAudio:
                 self.lib.session_close(self.handle);self.handle=None
     def status(self):
         value=SessionStatus();self.lib.session_status(self.handle,C.byref(value));return value
+    def timing(self):
+        value=SessionTiming();self.lib.session_timing(self.handle,C.byref(value))
+        return {key:getattr(value,key) for key,_ in value._fields_}
     def routes(self):
         value=Routes();self.lib.session_routes(self.handle,C.byref(value));return value
     def capture(self,index,source,jump_live=False):

@@ -10,6 +10,8 @@
 #include <unistd.h>
 #include <errno.h>
 #include <limits.h>
+#include <time.h>
+#include <sched.h>
 #include "resampler.h"
 #include "mechanics.h"
 #include "beat_features.h"
@@ -22,6 +24,22 @@
 #include "touch_tracker.h"
 #include "crossfader.h"
 #include "file_cache.h"
+static uint64_t audio_clock_ns(clockid_t clock){
+ struct timespec value;if(clock_gettime(clock,&value))return 0;
+ return (uint64_t)value.tv_sec*1000000000U+(uint64_t)value.tv_nsec;
+}
+static int audio_mutex_init(pthread_mutex_t *mutex){
+ #ifdef __linux__
+ pthread_mutexattr_t attr;
+ if(!pthread_mutexattr_init(&attr)){
+  if(!pthread_mutexattr_setprotocol(&attr,PTHREAD_PRIO_INHERIT)){
+   int result=pthread_mutex_init(mutex,&attr);pthread_mutexattr_destroy(&attr);return result;
+  }
+  pthread_mutexattr_destroy(&attr);
+ }
+ #endif
+ return pthread_mutex_init(mutex,NULL);
+}
 #define RATE 48000
 #define BLOCK 128
 #define HIST 65536
@@ -466,7 +484,7 @@ void *deck_core_open(int capacity,int playing,int file_pending){
  if(!e->ring || !e->groove){free(e->groove);free(e->ring);free(e);return NULL;}
  e->diagnostics=calloc(DIAGNOSTIC_FRAMES,sizeof(DiagnosticFrame));
  if(!e->diagnostics){free(e->groove);free(e->ring);free(e);return NULL;}
- pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);e->playing=playing!=0;e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
+ audio_mutex_init(&e->lock);mechanics_init(&e->mechanics);e->playing=playing!=0;e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
  return e;
 }
 void *deck_open_flags(const char *input,int capacity,int file_pending){

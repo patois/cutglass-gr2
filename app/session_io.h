@@ -6,7 +6,7 @@
 #ifndef CUTGLASS_SESSION_IO_H
 #define CUTGLASS_SESSION_IO_H
 typedef struct {
- uint64_t frames,xruns,recoveries;int active,valid,buffer,period,avail,delay,error;
+ uint64_t frames,xruns,recoveries;int active,valid,buffer,period,avail,delay,error,scheduler_policy,scheduler_priority,scheduler_error;
 } SessionStreamStatus;
 typedef struct {
  SessionStreamStatus stream[3]; /* output, analog, USB */
@@ -14,12 +14,32 @@ typedef struct {
  int clipping,limiting,started;
 } SessionStatus;
 typedef struct SessionIO SessionIO;
+/* Nanoseconds, cumulative maxima and the most recent output-xrun context.
+ * Separate ABI keeps ordinary stream status independent of instrumentation. */
+typedef struct {
+ uint64_t blocks,wall_ns,cpu_ns,lock_ns,max_wall_ns,max_cpu_ns,max_lock_ns,max_write_gap_ns;
+ uint64_t last_wall_ns,last_cpu_ns,last_lock_ns,last_write_gap_ns;
+ uint64_t xrun_wall_ns,xrun_cpu_ns,xrun_lock_ns,xrun_write_gap_ns,xrun_at_ns;
+} SessionTiming;
 typedef struct {SessionIO *session;int index;} SessionWorker;
 struct SessionIO {
  DeckSession *core;Alsa a;pthread_mutex_t lock;pthread_t threads[3];int live[3],stop,started;
  unsigned latency;char device[2][128];SessionStreamStatus status[3];SessionWorker worker[3];
+ SessionTiming timing;
 };
 static int session_stopping(SessionIO *s){return __atomic_load_n(&s->stop,__ATOMIC_RELAXED);}
+static void session_worker_schedule(SessionIO *s,int index){
+ int error=0,policy=0;struct sched_param param={0};
+ #ifdef __linux__
+ const char *enabled=getenv("GR2_AUDIO_REALTIME");
+ if(!enabled || strcmp(enabled,"0")){
+  param.sched_priority=index?9:10;error=pthread_setschedparam(pthread_self(),SCHED_FIFO,&param);
+ }
+ #endif
+ pthread_getschedparam(pthread_self(),&policy,&param);
+ pthread_mutex_lock(&s->lock);SessionStreamStatus *v=&s->status[index];
+ v->scheduler_policy=policy;v->scheduler_priority=param.sched_priority;v->scheduler_error=error;pthread_mutex_unlock(&s->lock);
+}
 static void session_stream_clear(SessionIO *s,int index){
  pthread_mutex_lock(&s->lock);SessionStreamStatus *v=&s->status[index];
  v->active=v->valid=v->buffer=v->period=v->avail=v->delay=0;pthread_mutex_unlock(&s->lock);
@@ -48,7 +68,13 @@ static int session_stream_recover(SessionIO *s,int index,void *pcm,int error){
  #ifdef ESTRPIPE
  xrun=xrun || error==-ESTRPIPE;
  #endif
- if(xrun)s->status[index].xruns++;
+ if(xrun){
+  s->status[index].xruns++;
+  if(!index){
+   SessionTiming *t=&s->timing;t->xrun_wall_ns=t->last_wall_ns;t->xrun_cpu_ns=t->last_cpu_ns;
+   t->xrun_lock_ns=t->last_lock_ns;t->xrun_write_gap_ns=t->last_write_gap_ns;t->xrun_at_ns=audio_clock_ns(CLOCK_MONOTONIC);
+  }
+ }
  s->status[index].recoveries++;pthread_mutex_unlock(&s->lock);
  int n=s->a.recover(pcm,error,1);
  if(n<0){session_stream_error(s,index,n);return 0;}
@@ -63,6 +89,7 @@ static unsigned session_subscribers(SessionIO *s,int input){
 static void session_retry(SessionIO *s){for(int i=0;i<50 && !session_stopping(s);i++)usleep(5000);}
 static void *session_capture_worker(void *arg){
  SessionWorker *w=arg;SessionIO *s=w->session;int index=w->index,input=index-1;
+ session_worker_schedule(s,index);
  void *pcm=NULL;int16_t data[BLOCK*2];unsigned timing=0;
  while(!session_stopping(s)){
   if(!session_subscribers(s,input)){
@@ -90,23 +117,40 @@ static void *session_capture_worker(void *arg){
 }
 static void *session_output_worker(void *arg){
  SessionWorker *w=arg;SessionIO *s=w->session;void *pcm=NULL;
- int16_t data[BLOCK*2];int pending=0,offset=0;unsigned timing=0;
+ session_worker_schedule(s,0);
+ int16_t data[BLOCK*2];int pending=0,offset=0;unsigned timing=0;uint64_t last_write=0;
  while(!session_stopping(s)){
   if(!pcm){
    int n=s->a.open(&pcm,"default",0,1);
    if(n<0){pcm=NULL;session_stream_error(s,0,n);session_retry(s);continue;}
    n=s->a.params(pcm,2,3,2,RATE,1,s->latency);
    if(n<0){session_stream_error(s,0,n);s->a.close(pcm);pcm=NULL;session_retry(s);continue;}
-   session_stream_opened(s,0,pcm);timing=0;
+   session_stream_opened(s,0,pcm);timing=0;last_write=0;
   }
-  if(!pending){session_core_render(s->core,data,BLOCK);pending=BLOCK;offset=0;}
+  if(!pending){
+   uint64_t wall=audio_clock_ns(CLOCK_MONOTONIC),cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID);
+   session_core_render(s->core,data,BLOCK);
+   cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-cpu;wall=audio_clock_ns(CLOCK_MONOTONIC)-wall;
+   pthread_mutex_lock(&s->lock);SessionTiming *t=&s->timing;
+   t->blocks++;t->wall_ns+=wall;t->cpu_ns+=cpu;t->lock_ns+=s->core->render_lock_ns;
+   t->last_wall_ns=wall;t->last_cpu_ns=cpu;t->last_lock_ns=s->core->render_lock_ns;
+   if(wall>t->max_wall_ns)t->max_wall_ns=wall;
+   if(cpu>t->max_cpu_ns)t->max_cpu_ns=cpu;
+   if(t->last_lock_ns>t->max_lock_ns)t->max_lock_ns=t->last_lock_ns;
+   pthread_mutex_unlock(&s->lock);pending=BLOCK;offset=0;
+  }
+  uint64_t attempt=audio_clock_ns(CLOCK_MONOTONIC);
+  pthread_mutex_lock(&s->lock);s->timing.last_write_gap_ns=last_write?attempt-last_write:0;pthread_mutex_unlock(&s->lock);
   long got=s->a.write(pcm,data+offset*2,(unsigned long)pending);
   if(got>0 && got<=pending){
+   uint64_t accepted=audio_clock_ns(CLOCK_MONOTONIC),gap=last_write?accepted-last_write:0;last_write=accepted;
+   pthread_mutex_lock(&s->lock);if(gap>s->timing.max_write_gap_ns)s->timing.max_write_gap_ns=gap;pthread_mutex_unlock(&s->lock);
    session_core_commit(s->core,offset,(int)got);session_stream_frames(s,0,(int)got);
    offset+=(int)got;pending-=(int)got;timing+=(unsigned)got;
    if(timing>=2048){session_stream_timing(s,0,pcm);timing=0;}
   }else if(got<0 && got!=-EAGAIN){
    if(!session_stream_recover(s,0,pcm,(int)got)){s->a.close(pcm);pcm=NULL;session_stream_clear(s,0);session_retry(s);}
+   last_write=0;
   }else usleep(500);
  }
  if(pcm)s->a.close(pcm);
@@ -116,7 +160,7 @@ static SessionIO *session_allocate(int capacity,const char *analog,const char *u
  if(!analog || !usb || strlen(analog)>=128 || strlen(usb)>=128)return NULL;
  SessionIO *s=calloc(1,sizeof(*s));if(!s)return NULL;
  s->core=session_core_open(capacity);if(!s->core){free(s);return NULL;}
- pthread_mutex_init(&s->lock,NULL);s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
+ audio_mutex_init(&s->lock);s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
  snprintf(s->device[0],128,"%s",analog);snprintf(s->device[1],128,"%s",usb);
  for(int i=0;i<2;i++)s->core->deck[i]->output_latency_us=s->latency;
  for(int i=0;i<3;i++)s->worker[i]=(SessionWorker){s,i};
@@ -162,6 +206,8 @@ int session_routes(SessionIO *s,DeckRouting *routes){return session_core_routes(
 int session_restore(SessionIO *s,const DeckRouting *routes){return session_core_restore(s->core,routes);}
 void session_mix(SessionIO *s,double position,int sharp,double lag){session_core_mix(s->core,position,sharp,lag);}
 unsigned session_status_size(void){return sizeof(SessionStatus);}
+unsigned session_timing_size(void){return sizeof(SessionTiming);}
+void session_timing(SessionIO *s,SessionTiming *value){pthread_mutex_lock(&s->lock);*value=s->timing;pthread_mutex_unlock(&s->lock);}
 void session_error(SessionIO *s,int stream,char *text,int capacity){
  if(!text || capacity<1)return;
  text[0]=0;if(stream<0 || stream>2)return;

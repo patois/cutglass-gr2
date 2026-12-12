@@ -30,6 +30,8 @@ Implemented: SOURCE TO LIVE per-deck preference, selectable individual/linked vi
 
 Investigate output-thread deadline misses and startup contention on the physical instrument. Existing and new sessions have reported output underruns; neither passing numerical tests nor near-60-fps steady display samples resolve that audio requirement.
 
+Output timing now separates render wall/CPU time, render lock waits and successful-write gaps, with the most recent underrun context in status JSON. The shared session requests modest FIFO audio-worker priorities with priority-inheritance locks and reports actual scheduling/fallback errors. Deck monitors skip the unused live-waveform calculation. Continue physical workload and listening validation; these changes do not establish unconditional underrun-free operation or reference-turntable fidelity.
+
 # Per-deck playlist options and transition cues
 
 Owner requests, 2026-12-12: add an enable/disable toggle and configurable warning lead time for a playhead-following track countdown and flashing cue on the corresponding deck monitor lane. Track joins, holds, reverse scratching, seeks and the final record end must be handled correctly; each deck keeps its own state. Keep the indication compact and visual only.

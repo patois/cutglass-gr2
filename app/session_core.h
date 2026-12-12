@@ -10,11 +10,11 @@ typedef struct {
  pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;
  PeakGuard guard;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
  double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
- uint64_t rendered,played,clipped,limited;int clip_hold,limit_hold;
+ uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
 } DeckSession;
 void *session_core_open(int capacity){
  DeckSession *s=calloc(1,sizeof(*s));if(!s)return NULL;
- pthread_mutex_init(&s->lock,NULL);s->deck[0]=deck_core_open(capacity,1,0);s->deck[1]=deck_core_open(capacity,0,0);
+ audio_mutex_init(&s->lock);s->deck[0]=deck_core_open(capacity,1,0);s->deck[1]=deck_core_open(capacity,0,0);
  if(!s->deck[0] || !s->deck[1]){deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);return NULL;}
  s->routing=(DeckRouting){{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,0}};s->lag=1;
  s->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;return s;
@@ -94,10 +94,12 @@ int session_core_append(DeckSession *s,int input,const int16_t *samples,int fram
 }
 int session_core_render(DeckSession *s,int16_t *out,int frames){
  if(!out || frames<1 || frames>BLOCK)return 0;
- pthread_mutex_lock(&s->lock);int order[2];
+ uint64_t wait_start=audio_clock_ns(CLOCK_MONOTONIC);
+ pthread_mutex_lock(&s->lock);s->render_lock_ns=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;int order[2];
  if(!deck_routing_order(&s->routing,order)){pthread_mutex_unlock(&s->lock);return 0;}
  for(int k=0;k<2;k++){
-  int deck=order[k];Engine *e=s->deck[deck];pthread_mutex_lock(&e->lock);
+  int deck=order[k];Engine *e=s->deck[deck];wait_start=audio_clock_ns(CLOCK_MONOTONIC);pthread_mutex_lock(&e->lock);
+  s->render_lock_ns+=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;
   if(s->routing.capture[deck]==DECK_INPUT_OTHER){deck_append_float(e,s->stem[1-deck],frames);e->recording=1;}
   deck_render_stem(e,s->stem[deck],frames);s->routing.file[deck]=e->file_mode;pthread_mutex_unlock(&e->lock);
  }

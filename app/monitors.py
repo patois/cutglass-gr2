@@ -8,7 +8,7 @@ def draw_monitors(d,c,t):
     if not rects:return
     decks=getattr(c,'monitor_decks',(c,c));count=int(c.values['scope_time']);gain=c.values['scope_gain']
     vertical=c.monitor_layout.startswith('VERTICAL');columns=rects[0][3]-96 if vertical else rects[0][2]-16
-    started=time.perf_counter();windows=[deck.audio.scopes(count,columns)[1:] for deck in decks]
+    started=time.perf_counter();windows=[deck.audio.scopes(count,columns,include_live=False)[1:] for deck in decks]
     d.profile['waveform_ms']=(time.perf_counter()-started)*1000;started=time.perf_counter()
     ink,dim,accent=t['ink'],t['dim'],t['accent']
     for i,((x,y,w,h),(peaks,wave),deck,color,second) in enumerate(zip(rects,windows,decks,(t['live'],t['vinyl']),(t['live_second'],t['vinyl_second']))):

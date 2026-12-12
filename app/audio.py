@@ -70,8 +70,9 @@ class Audio:
         data=(C.c_float*800)();count=self.lib.deck_beat_features(self.handle,int(vinyl),data,800)
         return list(data[:max(0,count)])
 
-    def scopes(self,frames,columns=480):
-        live=(C.c_int16*(columns*4))();vinyl=(C.c_int16*(columns*4))();info=WaveInfo()
+    def scopes(self,frames,columns=480,*,include_live=True):
+        live=(C.c_int16*(columns*4))() if include_live else None
+        vinyl=(C.c_int16*(columns*4))();info=WaveInfo()
         if not self.lib.deck_waveforms(self.handle,int(frames),columns,live,vinyl,C.byref(info)):raise ValueError('Invalid waveform window')
         return live,vinyl,info
 

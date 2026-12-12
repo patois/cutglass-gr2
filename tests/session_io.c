@@ -52,12 +52,16 @@ static int wait_for(SessionIO *s,int kind){
  return 0;
 }
 int main(void){
+ setenv("GR2_AUDIO_REALTIME","0",1);
  assert(!session_allocate(65536,NULL,"usb"));
  SessionIO *s=session_allocate(65536,"analog","usb");assert(s);SessionStatus before;session_status(s,&before);assert(!before.started && !before.played);
+ SessionTiming measured;session_timing(s,&measured);assert(!measured.blocks && !measured.xrun_at_ns);
+ assert(session_timing_size()==sizeof(measured));
  s->a=(Alsa){.open=fake_open,.params=fake_params,.read=fake_read,.write=fake_write,.recover=fake_recover,.start=fake_start,.close=fake_close,.get_params=fake_sizes,.avail_delay=fake_timing};
  assert(session_start(s));assert(session_start(s));assert(wait_for(s,0));
  SessionStatus v;session_status(s,&v);
  assert(v.started && v.stream[0].xruns==1 && v.stream[1].xruns==1 && v.stream[2].xruns==1);
+ for(int i=0;i<3;i++)assert(v.stream[i].scheduler_policy==SCHED_OTHER && !v.stream[i].scheduler_priority && !v.stream[i].scheduler_error);
  assert(v.stream[0].recoveries==2 && v.stream[0].error==0 && v.stream[0].active);
  assert(v.stream[0].valid && v.stream[0].buffer==288 && v.stream[0].delay==210);
  assert(v.stream[1].valid && v.stream[1].buffer==1920 && v.stream[1].delay==48);
@@ -72,6 +76,11 @@ int main(void){
  __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);
  for(int i=0;i<3;i++){pthread_join(s->threads[i],NULL);s->live[i]=0;}
  session_status(s,&v);assert(v.played==accepted && v.stream[0].frames==accepted);
+ session_timing(s,&measured);
+ assert(measured.blocks*BLOCK==v.rendered && measured.blocks>0);
+ assert(measured.wall_ns>=measured.max_wall_ns && measured.cpu_ns>=measured.max_cpu_ns);
+ assert(measured.lock_ns>=measured.max_lock_ns && measured.max_wall_ns>=measured.max_lock_ns);
+ assert(measured.max_write_gap_ns>0 && measured.xrun_at_ns>0 && measured.xrun_wall_ns>0);
  assert(v.rendered>=v.played && v.rendered-v.played<=BLOCK);
  assert(s->core->deck[0]->played==accepted && s->core->deck[1]->played==accepted);
  for(int i=0;i<3;i++)assert(opens[i]==closes[i] && !active[i] && !v.stream[i].active);

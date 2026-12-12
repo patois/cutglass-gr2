@@ -25,6 +25,14 @@ int main(void){
  assert(vinyl[10*4]==0 && vinyl[350*4]>0);
  assert(deck_waveforms(e,HIST,480,live,vinyl,&info));assert(vinyl[0]==0 && vinyl[479*4]==0);
  assert(deck_waveforms(e,128,992,NULL,vinyl,&info));
+ // Omitting an undisplayed live stream must preserve the complete vinyl
+ // result, including fractional positions and windows spanning missing data.
+ for(int frames=128;frames<=HIST;frames*=2)for(int columns=60;columns<=992;columns+=233){
+  assert(deck_waveforms(e,frames,columns,live,vinyl,&info));memcpy(previous,vinyl,columns*4*sizeof(int16_t));
+  e->wave_snapshot[0][0]=.12345f;
+  assert(deck_waveforms(e,frames,columns,NULL,vinyl,&info));
+  assert(!memcmp(previous,vinyl,columns*4*sizeof(int16_t)) && e->wave_snapshot[0][0]==.12345f);
+ }
  assert(!deck_waveforms(e,HIST+1,480,live,vinyl,&info));
  free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
  puts("PASS: centered source waveforms, stationary hold, signed scrolling, capture independence, wrap, missing history and fractional zoom");
