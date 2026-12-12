@@ -33,7 +33,7 @@ class Tests(unittest.TestCase):
         d.text=text
         try:
             draw(d,c,SimpleNamespace(),0)
-            self.assertIn('RECORD INPUT',seen);self.assertIn('INPUT GAIN',seen)
+            self.assertIn('INPUT SOURCE',seen);self.assertIn('INPUT GAIN',seen)
             self.assertFalse(any(value in ('TOP1','TOP2','RIGHT1','RIGHT2') for value in seen))
             self.assertFalse(any(value.startswith(('PCH','XFADE','MOTOR ON')) for value in seen))
         finally:d.close()

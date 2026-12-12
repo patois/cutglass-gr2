@@ -99,11 +99,14 @@ def application(library,decoder):
             c=session.router.current
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=10))
             assert c.source=='usb' and c.encoder_popup[1]=='source'
-            session.action(0,'input_next');assert session.controllers[0].source=='other'
+            session.action(0,'input_prev');assert session.controllers[0].source=='other'
+            assert not session.files[0].snapshot()['desired']
+            session.action(0,'file_on');assert session.files[0].snapshot()['desired']
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=11))
             assert c.source=='usb' and 'BOTH DECKS' in c.notice and c.encoder_popup[1]=='route_error'
             session.poll_files();session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
             assert saved['session_schema']==2 and saved['selected_deck']==1 and saved['session_mix']==0
+            assert saved['decks'][0]['source_to_live'] is False and saved['decks'][0]['visuals_linked'] is False
             assert saved['decks'][0]['playlist_paths']==[str(path)] and sentinel.read_bytes()==b'preserved user capture'
             os.environ.update(SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',GR2_SDL_LIBRARY=ctypes.util.find_library('SDL2-2.0'))
             d=Display();d.audio=session.audio.decks[1]
@@ -117,7 +120,37 @@ def application(library,decoder):
                 for i,label in enumerate(('PCH','SPD','STP','BRK','LVL')):
                     assert any(word==label and abs(x-TOP_CENTERS[i])<100 for x,y,word in texts)
                 if layout!='OFF':assert any('DECK 1' in word for x,y,word in texts) and any('DECK 2' in word for x,y,word in texts)
+            # RIGHT2 includes FILE; Shift+Operator is still a quick mode toggle.
+            # Populate deck 2 without changing its retained USB capture route.
+            session.files[1].load([path],activate=False)
+            wait(lambda:session.files[1].snapshot()['phase']=='READY');session.poll_files()
+            session.controllers[0].audio.switch('analog');session.controllers[0].source='analog'
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=12))
+            assert c.source=='other'
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=13))
+            wait(lambda:session.files[1].snapshot()['mode']);session.poll_files()
+            assert c.file_info['mode'] and c.source=='other'
+            c.audio.set(10,1)
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=14))
+            assert session.files[1].snapshot()['mode'] and not session.files[1].snapshot()['desired']
+            c.audio.set(10,0)
+            wait(lambda:not session.files[1].snapshot()['mode']);session.poll_files()
+            assert c.source=='analog'
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=15))
+            assert c.source=='usb'
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',2],timestamp=16))
+            wait(lambda:session.files[1].snapshot()['mode'])
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',2],timestamp=17))
+            wait(lambda:not session.files[1].snapshot()['mode']);session.poll_files()
+            assert c.source=='usb'
+            c.geometry.overview_zoom=.08;c.geometry.pan_x=c.geometry.pan_y=0;c.monitor_layout='HORIZONTAL'
+            texts.clear();draw(d,c,c.audio.status(),0);d.present()
+            assert any(word=='DECK 1' for x,y,word in texts) and any(word=='DECK 2' for x,y,word in texts)
+            assert any(word=='D2 / USB' for x,y,word in texts)
             c.change_view(2);texts.clear();draw(d,c,c.audio.status(),0)
+            assert any(word=='SOURCE TO LIVE' for x,y,word in texts)
+            c.settings_category(3);texts.clear();draw(d,c,c.audio.status(),0)
+            assert any(word=='VISUAL SCOPE' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
             assert any(word=='DECK 2' for x,y,word in texts)
             assert not any(word in ('LIVE LEVEL','LIVE/VINYL MIX') for x,y,word in texts)
         finally:

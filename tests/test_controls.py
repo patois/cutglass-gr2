@@ -349,4 +349,17 @@ class Tests(unittest.TestCase):
         self.c.touch(['up',1,x1,583]);self.assertNotIn(1,self.c.contacts)
     def test_input_loss_cancels(self):
         self.c.touch(['down',1,350,240]);self.c.reset_input();self.assertEqual(self.a.calls[-1],(10,0));self.assertFalse(self.c.contacts)
+    def test_source_to_live_and_visual_scope_settings_are_boolean_and_restore(self):
+        self.assertFalse(self.c.source_to_live);self.assertFalse(self.c.visuals_linked)
+        self.c.change_view(2);self.c.settings_category(0);self.tap_setting('source_to_live')
+        self.assertTrue(self.c.source_to_live)
+        self.c.focus='source_to_live';self.c.turn('OP',1,10)
+        self.assertFalse(self.c.source_to_live);self.assertIn((26,0),self.a.calls)
+        self.c.settings_category(3);self.tap_setting('visuals_linked')
+        self.assertTrue(self.c.visuals_linked)
+        self.c.restore(dict(source_to_live=True,visuals_linked=True))
+        self.assertTrue(self.c.source_to_live);self.assertTrue(self.c.visuals_linked)
+        self.c.restore(dict(source_to_live='yes',visuals_linked=1))
+        self.assertFalse(self.c.source_to_live);self.assertFalse(self.c.visuals_linked)
+
 if __name__=='__main__':unittest.main()

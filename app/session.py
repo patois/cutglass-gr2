@@ -36,6 +36,7 @@ class DualAudio:
         for name,args,result in (
             ('session_open',[i,C.c_char_p,C.c_char_p],ptr),('session_close',[ptr],None),('session_start',[ptr],i),
             ('session_deck',[ptr,i],ptr),('session_capture_source',[ptr,i,i],i),('session_route',[ptr,i,i,i],i),
+            ('session_capture_source_flags',[ptr,i,i,i],i),
             ('session_restore',[ptr,C.POINTER(Routes)],i),('session_routes',[ptr,C.POINTER(Routes)],i),
             ('session_mix',[ptr,d,i,d],None),('session_status_size',[],C.c_uint),
             ('session_status',[ptr,C.POINTER(SessionStatus)],None),('session_error',[ptr,i,ptr,i],None)):
@@ -57,10 +58,10 @@ class DualAudio:
         value=SessionStatus();self.lib.session_status(self.handle,C.byref(value));return value
     def routes(self):
         value=Routes();self.lib.session_routes(self.handle,C.byref(value));return value
-    def capture(self,index,source):
+    def capture(self,index,source,jump_live=False):
         if type(index) is not int or index not in (0,1) or source not in SOURCES:raise ValueError('Invalid deck input')
         with self.lock:
-            if not self.lib.session_capture_source(self.handle,index,SOURCES.index(source)):
+            if not self.lib.session_capture_source_flags(self.handle,index,SOURCES.index(source),bool(jump_live)):
                 raise ValueError('Both decks cannot record each other')
             self.decks[index].source=source
     def restore_routes(self,sources,files):

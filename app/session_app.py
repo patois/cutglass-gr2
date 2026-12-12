@@ -86,10 +86,19 @@ class PerformanceSession:
     def action(self,index,name):
         c=self.controllers[index];a=self.audio.decks[index]
         try:
-            if name in ('input','input_next','input_prev'):
-                direction=-1 if name=='input_prev' else 1
-                source=SOURCES[(SOURCES.index(a.source)+direction)%len(SOURCES)]
-                a.switch(source);c.source=a.source;c.notice='RECORD INPUT / '+('DECK '+str(2-index) if source=='other' else source.upper())
+            if name in ('input','input_next','input_prev','input_step'):
+                direction=c.source_steps if name=='input_step' else -1 if name=='input_prev' else 1
+                file=self.files[index];info=file.snapshot();choices=(*SOURCES,'file')
+                current='file' if info['desired'] else a.source
+                source=choices[(choices.index(current)+direction)%len(choices)]
+                if source=='file':
+                    if file.playlist is None:c.encoder_popup=None;c.open_browser();return
+                    file.set_mode(True);c.notice='VINYL SOURCE / FILE'
+                else:
+                    same_capture=source==a.source
+                    a.switch(source,c.source_to_live);c.source=a.source;file.set_mode(False)
+                    if c.source_to_live and same_capture:a.set(27,1)
+                    c.notice='INPUT / '+('DECK '+str(2-index) if source=='other' else source.upper())+(' / TO LIVE WHEN READY' if c.source_to_live else '')
                 c.preferences_dirty=True
             elif name=='file_load':
                 self.files[index].load(self.browsers[index].snapshot()['selected']);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
@@ -104,7 +113,7 @@ class PerformanceSession:
                 a.save(self.root/f'capture-deck{index+1}.wav');c.notice='RECENT DECK AUDIO SAVED / CAPTURE CONTINUES'
         except (OSError,ValueError) as error:
             c.notice=str(error).upper()[:80]
-            if name in ('input','input_next','input_prev'):
+            if name in ('input','input_next','input_prev','input_step'):
                 c.route_error='FEEDBACK LOOP' if 'record each other' in str(error) else c.notice
                 c.encoder_popup=(None,'route_error',time.monotonic()+2)
     def poll_files(self):
@@ -124,7 +133,7 @@ class PerformanceSession:
         for c,browser in zip(self.controllers,self.browsers):
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
-                fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,
+                fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
                 output_latency_us=c.output_latency_us,theme=c.theme,mix_schema=1,source=c.source,beats=c.beats,
                 fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
@@ -158,7 +167,7 @@ def file_state(info):
     value['tracks']=len(info['names']);return value
 
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,source=c.source,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,source=c.source,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
@@ -208,7 +217,7 @@ def main():
             frame_start=time.perf_counter();now=time.monotonic();session.poll_files()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             states=tuple(deck.status() for deck in session.audio.decks);s=states[index]
-            for controller in session.controllers:controller.beat_values=beats.values;controller.monitor_decks=session.controllers
+            for controller in session.controllers:controller.beat_values=beats.values;controller.monitor_decks=session.controllers;controller.deck_states=states
             draw(d,c,s,(s.rotation*math.tau)%math.tau);draw_finished=time.perf_counter()
             if capture[0]:d.screenshot(root/'screen.ppm');capture[0]=False
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):

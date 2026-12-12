@@ -22,6 +22,12 @@ Use a single output/mixer owner and one capture reader per needed hardware input
 
 A physical probe observed simultaneous analog and USB capture with both hardware pointers advancing. This supports concurrent-capture feasibility; distinct known-signal independence, sustained dual rendering, routing, touch/control ownership, crossfade and cross-deck recording still need physical verification. Mix both software decks to the existing stereo output; do not imply additional independent stereo physical outputs.
 
+# Current source and spatial performance controls
+
+Implemented: SOURCE TO LIVE per-deck preference, selectable individual/linked visual scope, a spatial overview revealing a faded neighboring deck, record-specific touch without changing encoder focus, explicit focus badges, persistent active-source readouts, and FILE in the RIGHT2/FX source list. Software/native checks and initial physical UI inspection are recorded in VALIDATION.md; full physical gesture/listening acceptance remains open. Link future label/color options through the visual-scope policy. Keep source-follow preferences, record size and sound settings independent.
+
+Investigate output-thread deadline misses and startup contention on the physical instrument. Existing and new sessions have reported output underruns; neither passing numerical tests nor near-60-fps steady display samples resolve that audio requirement.
+
 # Per-deck playlist options and transition cues
 
 Owner requests, 2026-12-12: add an enable/disable toggle and configurable warning lead time for a playhead-following track countdown and flashing cue on the corresponding deck monitor lane. Track joins, holds, reverse scratching, seeks and the final record end must be handled correctly; each deck keeps its own state. Keep the indication compact and visual only.

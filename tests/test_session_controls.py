@@ -64,4 +64,33 @@ class Tests(unittest.TestCase):
         self.switch();self.router.message(dict(type='panel',event=['turn','TOP1',1],timestamp=123.456))
         self.assertEqual(self.c[0].values['pitch'],0);self.assertGreater(self.c[1].values['pitch'],0)
         self.assertEqual(self.c[1].acceleration.history['TOP1'][0],123.456)
+    def test_visual_scope_copies_camera_and_appearance_without_sound_or_grip_motion(self):
+        self.router.select(1);self.touch('down',9);self.router.select(0)
+        first,other=self.c;first.geometry.pan_x=40;first.geometry.overview_zoom=.8
+        first.theme='EMBER';first.values['scope_gain']=2;first.monitor_layout='VERTICAL RIGHT'
+        other.geometry.size=7;other.geometry.overview_scale=False;other.values['pitch']=-.03
+        first.source_to_live=True;self.audio[1].calls.clear()
+        first.visuals_linked=True
+        self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=10))
+        self.assertTrue(other.visuals_linked);self.assertEqual(other.theme,'EMBER')
+        self.assertEqual(other.geometry.pan_x,first.geometry.pan_x)
+        self.assertEqual(other.geometry.overview_zoom,.8);self.assertEqual(other.values['scope_gain'],2)
+        self.assertEqual(other.monitor_layout,'VERTICAL RIGHT');self.assertIn(9,other.contacts)
+        self.assertEqual(other.contacts[9][0],'disk');self.assertIn((22,1),self.audio[1].calls)
+        self.assertFalse(any(key in (11,13,10) for key,value in self.audio[1].calls))
+        self.assertEqual(other.geometry.size,7);self.assertFalse(other.geometry.overview_scale)
+        self.assertEqual(other.values['pitch'],-.03);self.assertFalse(other.source_to_live)
+        first.visuals_linked=False;old_pan=other.geometry.pan_x
+        self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=11))
+        self.assertFalse(other.visuals_linked);self.assertEqual(other.geometry.pan_x,old_pan)
+        self.assertNotEqual(first.geometry.pan_x,old_pan)
+    def test_individual_visual_preferences_survive_deck_selection(self):
+        first,other=self.c;first.theme='EMBER';other.theme='CLASSIC'
+        first.values['scope_gain']=2;other.values['scope_gain']=.5
+        first.monitor_layout='VERTICAL LEFT';other.monitor_layout='OFF'
+        self.switch();self.switch()
+        self.assertEqual((first.theme,other.theme),('EMBER','CLASSIC'))
+        self.assertEqual((first.values['scope_gain'],other.values['scope_gain']),(2,.5))
+        self.assertEqual((first.monitor_layout,other.monitor_layout),('VERTICAL LEFT','OFF'))
+
 if __name__=='__main__':unittest.main()

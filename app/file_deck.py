@@ -89,13 +89,10 @@ class FileDeck:
             self.seek_request=(self.playlist,self.playlist.starts[self.selected]);self.error=''
         self.cache_event.set();return True
     def set_mode(self,enabled):
-        with self.lock:
-            self.desired=bool(enabled);loaded=self.playlist is not None
-        if not enabled:
-            with self.operation:self.source.mode(False)
-        elif loaded:
-            with self.operation:self.source.mode(True)
-        else:raise DecodeError('Load a playlist first')
+        with self.operation:
+            with self.lock:
+                if enabled and self.playlist is None:raise DecodeError('Load a playlist first')
+                self.desired=bool(enabled);self.source.mode(self.desired)
         self.cache_event.set()
     def close(self):
         self.stop.set();self.load_event.set();self.cache_event.set()
@@ -174,9 +171,10 @@ class FileDeck:
                         self._seek(playlist,decoder,seek,current);continue
                     s=self.source.status()
                     with self.lock:desired=self.desired
-                    if desired and not s.mode:
+                    if desired!=bool(s.mode):
                         with self.operation:
-                            if current():self.source.mode(True)
+                            with self.lock:
+                                if self.playlist is playlist and not self.stop.is_set():self.source.mode(self.desired)
                         s=self.source.status()
                     head=max(0,min(playlist.frames-1,int(s.position)))
                     if head<s.first or head>=s.end:

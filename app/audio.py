@@ -43,8 +43,8 @@ class Audio:
         if self.handle:
             if not self.owner:self.lib.deck_close(self.handle)
             self.handle=None
-    def switch(self,source):
-        if self.owner:self.owner.capture(self.deck_index,source)
+    def switch(self,source,jump_live=False):
+        if self.owner:self.owner.capture(self.deck_index,source,jump_live)
         else:self.lib.deck_source(self.handle,self.device(source));self.source=source
     def save(self,path):
         import wave

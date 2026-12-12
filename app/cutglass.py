@@ -10,6 +10,7 @@ from controls import TOP,crossfade_gains
 from palette import PALETTES
 from settings_ui import draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
+from deck_scene import geometries,visible,badge_rect
 from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect
 
 VINYL=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
@@ -33,8 +34,24 @@ def draw(d,c,s,angle):
     if not hasattr(d,'artwork_cache'):d.artwork_cache={}
     if c.geometry.size not in d.artwork_cache:d.artwork_cache[c.geometry.size]=PhysicalArtwork(d,c.geometry)
     d.physical_artwork=d.artwork_cache[c.geometry.size]
-    camera=Geometry(**c.geometry.__dict__)
-    d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar),overview=True)
+    bottom=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
+    if hasattr(c,'monitor_decks'):
+        selected=c.deck_index;controllers=c.monitor_decks;scene=geometries(controllers,selected)
+        states=getattr(c,'deck_states',None) or tuple(deck.audio.status() for deck in controllers)
+        for index in (1-selected,selected):
+            if not visible(scene[index]):continue
+            size=controllers[index].geometry.size
+            if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
+            status=states[index]
+            with d.opacity(1 if index==selected else .38):
+                d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True)
+            badge=badge_rect(scene[index],c)
+            if badge:
+                x,y,w,h=badge;d.alpha_rect(x,y,w,h,INK,220 if index==selected else 150)
+                d.text(x+7,y+9,'DECK '+str(index+1),TEAL if index==selected else DIM,1)
+    else:
+        camera=Geometry(**c.geometry.__dict__)
+        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True)
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)
@@ -64,6 +81,7 @@ def draw_readouts(d,c,s,t):
             mode='HAND ON VINYL' if s.held else 'MOTOR ON' if s.playing else 'MOTOR OFF'
             clock=(f'FILE {c.file_info["position"]/48000:.1f}S' if c.file_info['mode'] else f'-{s.lag_seconds:.2f} S')
             d.text(content_left+16,status_y+9,mode,TEAL,2);d.text(content_left+270,status_y+9,clock,WHITE,2);d.text(content_left+466,status_y+9,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
+            d.text(content_left+192,status_y+11,'D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c),TEAL,1)
             d.text(legend_left,status_y,f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else ''),DIM,1)
         from monitors import draw_monitors
         d.profile.update(waveform_ms=0,scope_draw_ms=0)
@@ -95,12 +113,16 @@ def draw_readouts(d,c,s,t):
         side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else 'PICKUP' if c.pickup else 'A D1 / B D2'
         side_left=max(x1+16,legend_left);side_chars=max(1,int((content_right-side_left-8)//6))
         d.text(side_left,565,side[:side_chars],(245,70,53) if s.clipping else DIM,1)
+        message='IN '+active_source(c)+' / '+message
         for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,577+i*11,line,VINYL if s.error else DIM,1)
     focus_value=parameter_value(c,c.focus) if c.focus in NAMES else ''
     if c.view in (0,1) and c.transport_bar:
         info=c.file_info
         legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO CUE' if info['mode'] else 'OP / '+c.focus.upper().replace('_',' ')+' '+focus_value)
         d.text(legend_left,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)+10,legend[:42],DIM,1)
+
+def active_source(c):
+    return 'FILE' if c.file_info['mode'] else 'DECK '+str(2-getattr(c,'deck_index',0)) if c.source=='other' else c.source.upper()
 
 def draw_overlays(d,c,t):
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']

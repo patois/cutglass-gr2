@@ -3,6 +3,7 @@
 import ctypes as C
 import math
 from display import glyph_rectangles
+from deck_scene import BASE
 
 INK=(11,15,18)
 
@@ -24,9 +25,14 @@ class PhysicalArtwork:
         if not hasattr(display,'metal_texture'):
             display.metal_texture=display.texture(1024,600,display.audio.metal_artwork())
         self.texture=display.texture(2048,2048,display.audio.world_artwork(geometry.radius),linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False):
         project=g.overview_project if overview else g.project
-        display.blit(display.metal_texture,0,0,1024,600)
+        if base:
+            x,y=project(BASE[0],BASE[1]);right,lower=project(BASE[0]+BASE[2],BASE[1]+BASE[3])
+            display.rect(x+3,y+4,right-x,lower-y,(3,6,8))
+            display.blit(display.metal_texture,x,y,right-x,lower-y)
+            display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
+        else:display.blit(display.metal_texture,0,0,1024,600)
         x,y=project(-180,-180);right,lower=project(180,180)
         display.blit(self.texture,x,y,right-x,lower-y)
         # Rotate all world-sized platter markers in one native/GPU batch.

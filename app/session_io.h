@@ -157,6 +157,7 @@ void session_close(SessionIO *s){
 void *session_deck(SessionIO *s,int deck){return session_core_deck(s->core,deck);}
 int session_route(SessionIO *s,int deck,int capture,int file){return session_core_route(s->core,deck,capture,file);}
 int session_capture_source(SessionIO *s,int deck,int capture){return session_core_capture(s->core,deck,capture);}
+int session_capture_source_flags(SessionIO *s,int deck,int capture,int jump_live){return session_core_capture_flags(s->core,deck,capture,jump_live);}
 int session_routes(SessionIO *s,DeckRouting *routes){return session_core_routes(s->core,routes);}
 int session_restore(SessionIO *s,const DeckRouting *routes){return session_core_restore(s->core,routes);}
 void session_mix(SessionIO *s,double position,int sharp,double lag){session_core_mix(s->core,position,sharp,lag);}

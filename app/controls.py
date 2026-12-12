@@ -64,7 +64,7 @@ class Controls:
         self.precise_touch=False;self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.browser_return=0
-        self.source='analog';self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
+        self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
     def content_bounds(self):return (0,1024) if self.view in (2,3) else performance_bounds(self.monitor_layout)
     @property
@@ -89,6 +89,8 @@ class Controls:
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
+        self.source_to_live=preferences.get('source_to_live',False) is True
+        self.visuals_linked=preferences.get('visuals_linked',False) is True
         modern=preferences.get('mix_schema')==1
         values=preferences.get('values',{})
         for key,value in values.items() if isinstance(values,dict) else ():
@@ -218,6 +220,10 @@ class Controls:
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
         elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
+        elif key=='source_to_live':
+            self.source_to_live=not self.source_to_live
+            if not self.source_to_live:self.audio.set(26,0)
+        elif key=='visuals_linked':self.visuals_linked=not self.visuals_linked
         elif key=='beats':self.beats=not self.beats
         elif key=='source':self.activate('INPUT');return
         elif key=='scope_time':
@@ -284,7 +290,7 @@ class Controls:
             if fine:self.activate('SAVE')
             else:self.toggle_settings()
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
+        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
             self.setting(self.focus);return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
@@ -335,9 +341,9 @@ class Controls:
         if key=='theme':
             self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
         if key=='source':
-            self.action('input_next' if delta>0 else 'input_prev');return
-        if key=='beats':
-            if self.beats!=(delta>0):self.setting(key)
+            self.source_steps=int(delta);self.action('input_step');return
+        if key in ('beats','source_to_live','visuals_linked'):
+            if getattr(self,key)!=(delta>0):self.setting(key)
             return
         if key in ('size','focus','orientation'):
             choices=(7,10,12) if key=='size' else tuple(FOCUS_FRACTIONS) if key=='focus' else ORIENTATIONS
@@ -368,17 +374,24 @@ class Controls:
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)
         self.audio.drag(*arguments)
-    def touch(self,event,timestamp=None,precise=None,quantum=None):
+    def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp):
+        if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
+        motion=Motion(angle,timestamp,half_width)
+        if radius<=deadzone:motion.suspend(angle,timestamp,half_width)
+        self.contacts[ident]=('disk',motion,x,y)
+    def touch(self,event,timestamp=None,precise=None,quantum=None,*,geometry=None,record_only=False):
         phase,ident,x,y=event
-        if self.view==3 and self.browser:self.browser_touch(phase,ident,x,y);return
+        view=0 if geometry is not None else self.view
+        geometry=geometry or self.geometry
+        if not record_only and self.view==3 and self.browser:self.browser_touch(phase,ident,x,y);return
         valid=isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise)
         valid=valid and 0<=precise[0]<=1023 and 0<=precise[1]<=599
         sx,sy=precise if valid else (x,y)
         if valid:self.precise_touch=True
-        noise=self.geometry.touch_noise(sx,sy,self.view,quantum) if valid else (0,0)
+        noise=geometry.touch_noise(sx,sy,view,quantum) if valid else (0,0)
         half_width=noise[1]*math.tau/(48000*1.8)
         if noise[0]>0:self.touch_quantum=tuple(quantum)
-        angle,radius,deadzone,limit=self.geometry.contact(sx,sy,self.view)
+        angle,radius,deadzone,limit=geometry.contact(sx,sy,view)
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
@@ -386,7 +399,7 @@ class Controls:
                 if phase=='up' and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
-                        delta=old[1].move(angle,timestamp,self.geometry.scratch_delta(old[1].angle,angle,self.view),half_width)
+                        delta=old[1].move(angle,timestamp,geometry.scratch_delta(old[1].angle,angle,view),half_width)
                         self.drag(old[1],delta,noise)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
                     if phase=='up':
@@ -413,6 +426,9 @@ class Controls:
                 elif kind=='settings_back':self.toggle_settings()
             return
         if phase=='down':
+            if record_only:
+                if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp)
+                return
             if self.help:self.help=False;return
             if self.view!=2 and 0<=y<TOP_HEIGHT and 0<=x<1024:
                 key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
@@ -430,19 +446,16 @@ class Controls:
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source_to_live','visuals_linked','source','theme','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else getattr(self.geometry,key) if key in ('width_mm','height_mm','pan_x','pan_y') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
             if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:
-                if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
-                motion=Motion(angle,timestamp,half_width)
-                if radius<=deadzone:motion.suspend(angle,timestamp,half_width)
-                self.contacts[ident]=('disk',motion,sx,sy);return
+                self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp);return
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
@@ -450,7 +463,7 @@ class Controls:
             elif c[0]=='disk':
                 if radius<=deadzone:
                     c[1].suspend(angle,timestamp,half_width);return
-                delta=c[1].move(angle,timestamp,self.geometry.scratch_delta(c[1].angle,angle,self.view),half_width)
+                delta=c[1].move(angle,timestamp,geometry.scratch_delta(c[1].angle,angle,view),half_width)
                 # Oldest surviving platter contact drives; other contacts keep
                 # independent anchors and keep the record held on handoff.
                 owner=next(k for k,v in self.contacts.items() if v[0]=='disk')
@@ -465,7 +478,7 @@ class Controls:
                 if key=='rpm':self.set(key,45 if y<c[2] else 100/3)
                 else:
                     lo,hi=RANGES[key];self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
-    def message(self,msg):
+    def message(self,msg,*,geometry=None,record_only=False):
         kind=msg.get('type')
         if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         if kind=='panel':
@@ -474,7 +487,7 @@ class Controls:
             elif event[0]=='turn':self.turn(event[1],event[2],msg.get('timestamp'))
         elif kind=='touch_contact':
             if 'timestamp' not in msg:self.notice='TOUCH TIMING FALLBACK / UPDATE LAUNCHER'
-            self.touch(msg['event'],msg.get('timestamp'),msg.get('precise'),msg.get('quantum'))
+            self.touch(msg['event'],msg.get('timestamp'),msg.get('precise'),msg.get('quantum'),geometry=geometry,record_only=record_only)
         elif kind=='analog' and '2' in msg.get('values',{}):
             v=max(0,min(65535,int(msg['values']['2'])))
             if v<256:v=0

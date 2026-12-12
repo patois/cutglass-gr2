@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+"""One overview camera, spatial deck projections and matching record hits."""
+from geometry import Geometry,OVERVIEW_TOP,CAMERA_RESET_BUTTON,physical_control_rect,inside,performance_bounds,performance_bottom
+
+# Presentation spacing, not a measured physical mounting distance.
+DECK_SPACING=500.0
+BASE=(-190.,-170.,453.,360.)
+
+def projection(camera,record,offset=0):
+    g=Geometry(**record.__dict__);g.overview_zoom=camera.overview_zoom
+    wanted=camera.overview_project(offset,0);current=g.overview_project(0,0)
+    g.pan_x+=(wanted[0]-current[0])/(g.px*g.overview_zoom)
+    g.pan_y+=(wanted[1]-current[1])/(g.py*g.overview_zoom)
+    # A neighboring projection may lie outside the editable pan range. It is
+    # an ephemeral render/input transform, never serialized as a camera.
+    return g
+
+def geometries(controllers,selected):
+    camera=controllers[selected].geometry
+    return tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
+
+def record_hit(g,x,y):
+    _,radius,_,limit=g.contact(x,y,0)
+    return radius<limit and OVERVIEW_TOP<=y<600 and 0<=x<1024
+
+def visible(g):
+    cx,cy=g.overview_project(0,0);rx=166*g.px*g.overview_zoom;ry=166*g.py*g.overview_zoom
+    return cx+rx>0 and cx-rx<1024 and cy+ry>OVERVIEW_TOP and cy-ry<600
+
+def badge_rect(g,controls=None):
+    x,y=g.overview_project(BASE[0],BASE[1]);right,bottom=g.overview_project(BASE[0]+BASE[2],BASE[1]+BASE[3])
+    if right-x<100 or bottom-y<60:return None
+    cx,cy=g.overview_project(0,-166)
+    rect=(cx-39,min(y,cy)-32,78,26)
+    left,right=performance_bounds(controls.monitor_layout) if controls else (0,1024)
+    limit=performance_bottom(controls.monitor_layout,controls.fader_bar,controls.transport_bar) if controls else 600
+    return rect if left<=rect[0] and rect[0]+rect[2]<=right and OVERVIEW_TOP<=rect[1] and rect[1]+rect[3]<=limit else None
+
+def ui_reserved(c,x,y):
+    return y<OVERVIEW_TOP or inside(physical_control_rect(CAMERA_RESET_BUTTON,c.monitor_layout),x,y)

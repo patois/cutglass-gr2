@@ -65,6 +65,7 @@ typedef struct {
  AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
+ int source_jump_pending;uint64_t source_jump_epoch;
  double position,target,remaining,velocity,cue; int cue_set;
  double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int terminal_braked;uint64_t terminal_brakes,flat_holds;int curved_drag;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction;
  double node_older_delta,node_older_frames,node_velocity;int node_older_valid,drag_waiting_tangent;TrajectoryShape drag_shape;
@@ -167,6 +168,23 @@ static double provisional_tangent(Engine *e,DragPoint point){
  return clamp(estimate,-3*fabs(slope),3*fabs(slope));
 }
 
+/* A source change may precede the new reader's first samples. Wait until
+ * the current-input reserve and reconstruction support belong to that source,
+ * and never take a held record away from its contact owner. FILE playback
+ * keeps its own position; only its saved LIVE bookmark is updated. */
+static void source_jump_ready(Engine *e){
+ if(!e->source_jump_pending || e->held)return;
+ uint64_t support=(uint64_t)fmax(128,filter_support(e->velocity))+2;
+ if(e->written-e->source_jump_epoch<(uint64_t)LIVE_DELAY+support)return;
+ double position=capture_position(e);
+ if(e->file_mode){e->source_position[0]=position;e->source_ready[0]=1;}
+ else{
+  clear_drag_queue(e);e->position=e->target=position;e->head_ready=1;
+  e->remaining=0;e->curved_drag=e->live_blocked=0;e->gain=e->phono_gain=0;
+ }
+ e->source_jump_pending=0;
+}
+
 /* This is a mechanical behavior model. Motor buildup and record/platter slip
  * are bounded in speed per second; a hand controls record displacement directly.
  * Continuous capture has its own absolute head and never follows the play head. */
@@ -174,6 +192,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
  /* The phase fit contains four whole samples. Align dry/live/controls/tags
   * and use the remaining guard lookahead: every branch still totals 64. */
  e->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;
+ source_jump_ready(e);
  if(!e->live_ready && e->written>=LIVE_DELAY){e->live_read=capture_position(e);e->live_rate=1;e->live_ready=1;}
  if(!e->file_mode && !e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
  for(int i=0;i<frames;i++){
@@ -580,6 +599,8 @@ void deck_set(Engine *e,int key,double value){
  case 23:if(e->fader_curve!=(value!=0))e->fader_transition=1;e->fader_curve=value!=0;break;
  case 24:e->fader_lag=clamp(value,0,5);break;
  case 25:e->vinyl_pending=value!=0;break;
+ case 26:if(!value)e->source_jump_pending=0;break;
+ case 27:if(value && !e->source_jump_pending){e->source_jump_pending=1;e->source_jump_epoch=0;}break;
  case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
  case 15:clear_drag_queue(e);e->live_blocked=0;if(e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)){e->position=e->target=e->cue;e->remaining=0;e->gain=0;}break;
  }

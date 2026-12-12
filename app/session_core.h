@@ -34,6 +34,7 @@ int session_core_restore(DeckSession *s,const DeckRouting *routes){
   if((e->held && routes->file[i]!=e->file_mode) || (routes->file[i] && (!e->files.capacity || e->files.end<=e->files.first)))ok=0;
  }
  if(ok){
+  for(int i=0;i<2;i++)if(s->routing.capture[i]!=routes->capture[i])s->deck[i]->source_jump_pending=0;
   s->routing=*routes;
   for(int i=0;i<2;i++){source_mode_locked(s->deck[i],routes->file[i]);s->deck[i]->vinyl_pending=0;}
  }
@@ -48,7 +49,10 @@ int session_core_route(DeckSession *s,int deck,int capture,int file){
  if(ok){
   pthread_mutex_lock(&e->lock);
   ok=!(e->held && file!=e->file_mode) && (!file || (e->files.capacity && e->files.end>e->files.first));
-  if(ok){s->routing=next;source_mode_locked(e,file);e->vinyl_pending=0;}
+  if(ok){
+   if(s->routing.capture[deck]!=capture)e->source_jump_pending=0;
+   s->routing=next;source_mode_locked(e,file);e->vinyl_pending=0;
+  }
   pthread_mutex_unlock(&e->lock);
  }
  pthread_mutex_unlock(&s->lock);return ok;
@@ -59,19 +63,21 @@ int session_core_routes(DeckSession *s,DeckRouting *routes){
  for(int i=0;i<2;i++){pthread_mutex_lock(&s->deck[i]->lock);routes->file[i]=s->deck[i]->file_mode;pthread_mutex_unlock(&s->deck[i]->lock);}
  pthread_mutex_unlock(&s->lock);return 1;
 }
-int session_core_capture(DeckSession *s,int deck,int capture){
+int session_core_capture_flags(DeckSession *s,int deck,int capture,int jump_live){
  if(deck<0 || deck>1)return 0;
  pthread_mutex_lock(&s->lock);DeckRouting next=s->routing;
  int ok=deck_routing_set(&next,deck,capture,next.file[deck]);
  if(ok){
   if(s->routing.capture[deck]!=capture){
    Engine *e=deck==0?s->deck[0]:s->deck[1];pthread_mutex_lock(&e->lock);
+   e->source_jump_pending=jump_live!=0;e->source_jump_epoch=e->written;
    memset(&e->live_beats,0,sizeof(e->live_beats));pthread_mutex_unlock(&e->lock);
   }
   s->routing=next;
  }
  pthread_mutex_unlock(&s->lock);return ok;
 }
+int session_core_capture(DeckSession *s,int deck,int capture){return session_core_capture_flags(s,deck,capture,0);}
 void session_core_mix(DeckSession *s,double position,int sharp,double lag){
  if(!isfinite(position) || !isfinite(lag))return;
  pthread_mutex_lock(&s->lock);s->mix=clamp(position,0,1);s->lag=clamp(lag,0,5);
