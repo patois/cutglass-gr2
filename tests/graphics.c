@@ -16,6 +16,9 @@ int main(void){
  deck_artwork(pixels,1024,480,1,px,py,0,0,150.8);uint32_t vinyl=pixels[0*1024+600];
  deck_artwork(pixels,1024,480,1,px,py,0,0,87.3);assert(pixels[600]!=vinyl);
  deck_label(pixels,216);assert(pixels[0]==0);assert(pixels[108*216+108]==0);assert(pixels[108*216+140]>>24);
+ deck_artwork(pixels,360,360,2,1,1,180,180,150.8);
+ assert(pixels[0]==0);assert(pixels[180*360+180]>>24);
+ deck_metal(pixels,360,360);assert(pixels[0]>>24);assert(pixels[180*360+180]>>24);
  int16_t peaks[8]={-32768,32767,0,0,-100,100,0,0};int32_t points[8];
  deck_scope_points(peaks,2,0,16,539,30,507,570,points);
  assert(points[0]==16 && points[1]==569 && points[2]==16 && points[3]==509);

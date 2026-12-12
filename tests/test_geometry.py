@@ -11,6 +11,35 @@ class Audio:
     def set(self,key,value):self.calls.append((key,value))
     def drag(self,frames,seconds,velocity):self.calls.append((11,frames))
 class Tests(unittest.TestCase):
+    def test_camera_overview_and_physical_share_inverse_across_record_sizes(self):
+        for size in (7,10,12):
+            for orientation in ('VERTICAL','HORIZONTAL','LEFT','TOP'):
+                for zoom in (.25,1,4):
+                    g=Geometry(size=size,orientation=orientation,zoom=zoom,pan_x=13.7,pan_y=-8.2)
+                    for angle in (-2.4,-.3,1.2):
+                        world=(g.radius*.7*math.cos(angle),g.radius*.7*math.sin(angle))
+                        physical=g.contact(*g.project(*world),1)
+                        overview=g.contact(*g.overview_project(*world),0)
+                        self.assertAlmostEqual(physical[0],angle)
+                        self.assertAlmostEqual(overview[0],angle)
+                        self.assertAlmostEqual(physical[1],g.radius*.7)
+                        self.assertAlmostEqual(overview[1],OVERVIEW_RADIUS*.7)
+
+    def test_camera_projection_inverse_and_zoom_travel(self):
+        for zoom in (.25,.5,1,2,4):
+            g=Geometry(zoom=zoom,pan_x=13.7,pan_y=-8.2)
+            for point in ((0,0),(75,30),(-100,55)):
+                back=g.point(*g.project(*point))
+                self.assertAlmostEqual(back[0],point[0]);self.assertAlmostEqual(back[1],point[1])
+            start=g.project(100,0);end=(start[0],start[1]+10*g.py)
+            self.assertAlmostEqual(g.polar(*end)[0]-g.polar(*start)[0],math.atan(10/(zoom*100)))
+            self.assertEqual(g.radius,150.8)
+    def test_zoom_scales_encoded_cell_variance_in_world_coordinates(self):
+        values=[]
+        for zoom in (1,2):
+            g=Geometry(zoom=zoom);point=g.project(100,0)
+            values.append(g.touch_noise(*point,1,(1.28,1.25))[0])
+        self.assertAlmostEqual(values[0],2*values[1])
     def test_exact_mm_arc_is_radius_dependent(self):
         g=Geometry();frames=[]
         for radius in (50,100):

@@ -3,11 +3,18 @@
 #define CUTGLASS_GRAPHICS_H
 static uint32_t artwork_rgba(double r,double g,double b,int a){return ((uint32_t)a<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;}
 static double artwork_shine(double dx,double dy,double radius){double a=fabs((dx+dy)/(fmax(1,radius)*1.4142135623730951));double a2=a*a,a4=a2*a2,a8=a4*a4;return a8*a8*a8;}
+void deck_metal(uint32_t *pixels,int width,int height){
+ for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+  double metal=166+(x*7+y*3)%9-4+10*sin(y*.003);
+  pixels[y*width+x]=artwork_rgba(metal,metal+3,metal+1,255);
+ }
+}
 void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,double py,double cx,double cy,double record_radius){
  for(int y=0;y<height;y++)for(int x=0;x<width;x++){
   double dx=physical?x/px-cx:x-512,dy=physical?y/py-cy:y-390,r=hypot(dx,dy);
   int grain=(x*7+y*3)%9-4;double metal=166+grain+10*sin(y*.003);
   uint32_t color=artwork_rgba(metal,metal+3,metal+1,255);
+  if(physical==2 && r>=166){pixels[y*width+x]=0;continue;}
   if(r<(physical?166:505)){
    double shine=artwork_shine(dx,dy,r),value;
    if(r>(physical?159:481)){

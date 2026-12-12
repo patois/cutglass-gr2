@@ -9,7 +9,7 @@ from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
 from palette import THEMES
-from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
+from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -20,8 +20,8 @@ if path:
     except (OSError,ImportError,AttributeError):pass
 
 TOP=['pitch','rpm','torque','brake','level']
-RIGHT=['input_gain','monitor','mass','slip','scope_opacity','cut','scope_gain','scope_time']
-RANGES=dict(scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+RIGHT=['input_gain','monitor','pan_x','pan_y','scope_opacity','zoom','scope_gain','scope_time']
+RANGES=dict(zoom=(.25,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
@@ -95,15 +95,31 @@ class Controls:
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
         self.view=1-(self.view if self.view in (0,1) else self.performance_view) if index is None else index
-        if self.view in (0,1):self.performance_view=self.view
+        if self.view in (0,1):
+            self.performance_view=self.view
+            if self.focus in ('mass','slip'):self.focus='pitch'
         self.action('geometry')
     def toggle_settings(self):
         self.change_view(self.performance_view if self.view==2 else 2)
+    def reanchor_camera_contacts(self):
+        active=False
+        for contact in self.contacts.values():
+            if contact[0]=='disk':
+                contact[1].angle=self.geometry.contact(contact[2],contact[3],self.view)[0];active=True
+        if active:self.audio.set(22,1)
+    def reset_camera(self):
+        self.geometry.zoom=1.;self.geometry.pan_x=self.geometry.pan_y=0.
+        self.reanchor_camera_contacts();self.action('geometry')
     def geometry_change(self,key,value):
+        if key in ('zoom','pan_x','pan_y','focus','orientation'):
+            setattr(self.geometry,key,value)
+            if key in ('focus','orientation'):self.geometry.zoom=1.;self.geometry.pan_x=self.geometry.pan_y=0.
+            self.reanchor_camera_contacts();self.action('geometry');return
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         self.contacts={k:('blocked',) for k in self.contacts}
         setattr(self.geometry,key,value);self.geometry.__post_init__()
         if key=='size':
+            self.geometry.zoom=1.;self.geometry.pan_x=self.geometry.pan_y=0.
             self.apply_record_model();self.focus='size'
         self.action('geometry')
     def apply_record_model(self):
@@ -115,7 +131,7 @@ class Controls:
         if key=='rpm':value=45 if value>40 else 100/3
         else:
             lo,hi=RANGES[key];value=max(lo,min(hi,float(value)))
-        if key in ('width_mm','height_mm'):
+        if key in ('width_mm','height_mm','zoom','pan_x','pan_y'):
             self.geometry_change(key,value);self.focus=key;return
         self.values[key]=value
         if key in KEYS:self.audio.set(KEYS[key],value)
@@ -223,6 +239,7 @@ class Controls:
             keys=('width_mm','height_mm',None,None,None);key=keys[int(name[3:])-1]
             if key is None:return
         else:key=top[int(name[3:])-1] if name.startswith('TOP') else right[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
+        if key in ('mass','slip') and self.view!=2:return
         self.focus=key
         if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+1.4)
         if key in ('transport_bar','fader_bar'):
@@ -264,14 +281,20 @@ class Controls:
         anchors=[lo,hi]+([0] if lo<0<hi else [])+([1] if lo<1<hi else [])
         if key=='mix':anchors.append(.5)
         if key=='scope_time':anchors.extend((512,2048,8192,32768))
-        if key in ('scope_gain','scope_time'):
+        if key in ('scope_gain','scope_time','zoom'):
             gain=self.acceleration.gain(name,delta,self.shift,timestamp)
             travel=.02*math.log(hi/lo)*gain*(.5 if self.shift else 1)
-            value=fine_adjust(self.values[key],delta,travel,anchors,True) if self.shift else self.values[key]*math.exp(delta*travel)
+            current=self.geometry.zoom if key=='zoom' else self.values[key]
+            value=fine_adjust(current,delta,travel,anchors,True) if self.shift else current*math.exp(delta*travel)
             self.set(key,value);return
+        if key in ('pan_x','pan_y'):
+            gain=self.acceleration.gain(name,delta,self.shift,timestamp)
+            extent=(1024/self.geometry.px if key=='pan_x' else 600/self.geometry.py)/self.geometry.zoom
+            travel=.02*extent*gain*(.5 if self.shift else 1);current=getattr(self.geometry,key)
+            self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift else current+delta*travel);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
-        current=getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
+        current=getattr(self.geometry,key) if key in ('width_mm','height_mm','zoom','pan_x','pan_y') else self.values[key]
         travel=step*(hi-lo)*gain*(.5 if self.shift else 1)
         self.set(key,fine_adjust(current,delta,travel,anchors) if self.shift else current+delta*travel)
     def drag(self,motion,delta,noise):
@@ -305,7 +328,7 @@ class Controls:
                     else:self.audio.set(10,0)
                 elif owner==ident:
                     successor=next(k for k,v in self.contacts.items() if v[0]=='disk')
-                    self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp,self.contacts[successor][1].halves[-1]));self.audio.set(22,1)
+                    self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp,self.contacts[successor][1].halves[-1]),*self.contacts[successor][2:]);self.audio.set(22,1)
             elif old and old[0]=='button' and phase=='up':
                 if 746<=x<1010 and int((y-SIDE_TOP)//SIDE_STEP)==old[2] and (y-SIDE_TOP)%SIDE_STEP<SIDE_HEIGHT:self.activate(old[1])
             elif old and old[0]=='ui' and phase=='up' and inside(old[2],x,y):
@@ -317,6 +340,7 @@ class Controls:
                 elif kind=='done':self.close_calibration()
                 elif kind in ('width_mm','height_mm'):self.set(kind,getattr(self.geometry,kind)+value)
                 elif kind=='target':self.focus=value
+                elif kind=='reset_camera':self.reset_camera()
                 elif kind=='setting':self.setting(value)
                 elif kind=='settings_back':self.toggle_settings()
             return
@@ -325,6 +349,7 @@ class Controls:
             if self.view!=2 and 0<=y<TOP_HEIGHT and 0<=x<1024:
                 key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
             regions=[]
+            if self.view==0:regions.append((physical_control_rect(CAMERA_RESET_BUTTON,self.monitor_layout),('reset_camera',None)))
             if self.calibrating:
                 regions=[((96,210,210,48),('target','width_mm')),((96,280,210,48),('target','height_mm')),
                          ((326,210,80,48),('width_mm',-.1)),((420,210,80,48),('width_mm',.1)),
@@ -340,13 +365,14 @@ class Controls:
                 regions += [(rect,('setting',key)) for key,rect in rows if key in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve')]
                 for key,rect in rows:
                     if key not in ('size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','source','theme','travel','latency','cartridge','tracking','fader_curve') and inside(rect,x,y):
-                        value=getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
+                        value=getattr(self.geometry,key) if key in ('width_mm','height_mm','zoom','pan_x','pan_y') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             elif self.view==1:
                 regions += [(physical_control_rect(rect,self.monitor_layout),('size',value)) for rect,value in zip(SIZE_BUTTONS,(7,10,12))]
                 regions += [(physical_control_rect(rect,self.monitor_layout),('focus',value)) for rect,value in zip(FOCUS_BUTTONS,FOCUS_FRACTIONS)]
                 regions.append((physical_control_rect(ORIENTATION_BUTTON,self.monitor_layout),('orientation',ORIENTATIONS[(ORIENTATIONS.index(self.geometry.orientation)+1)%len(ORIENTATIONS)])))
                 regions.append((physical_control_rect(CALIBRATE_BUTTON,self.monitor_layout),('calibrate',None)))
+                regions.append((physical_control_rect(CAMERA_RESET_BUTTON,self.monitor_layout),('reset_camera',None)))
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
@@ -354,7 +380,7 @@ class Controls:
                 if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
                 motion=Motion(angle,timestamp,half_width)
                 if radius<=deadzone:motion.suspend(angle,timestamp,half_width)
-                self.contacts[ident]=('disk',motion);return
+                self.contacts[ident]=('disk',motion,sx,sy);return
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
@@ -367,10 +393,10 @@ class Controls:
                 # independent anchors and keep the record held on handoff.
                 owner=next(k for k,v in self.contacts.items() if v[0]=='disk')
                 if owner==ident and radius>deadzone:self.drag(c[1],delta,noise)
-                self.contacts[ident]=('disk',c[1])
+                self.contacts[ident]=('disk',c[1],sx,sy)
             elif c[0]=='setting_param':
                 key=c[1];lo,hi=RANGES[key]
-                if key in ('scope_gain','scope_time'):self.set(key,c[3]*math.exp((x-c[2])/420*math.log(hi/lo)))
+                if key in ('scope_gain','scope_time','zoom'):self.set(key,c[3]*math.exp((x-c[2])/420*math.log(hi/lo)))
                 else:self.set(key,c[3]+(x-c[2])/420*(hi-lo))
             elif c[0]=='param':
                 key=c[1]

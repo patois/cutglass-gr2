@@ -15,3 +15,5 @@ Vertical monitors use two adjacent 60-pixel lanes, flush to the chosen display e
 
 
 The virtual fader and both monitors are read-only overlays. They never capture touch; touches pass to the actual record geometry underneath. Scope gain, time and opacity use Settings and the right bank (RIGHT5 opacity, RIGHT7 amplitude, RIGHT8 time). Settings uses full-screen grouped label/value cards, without performance top or bottom bars. The owner rejected replacing Settings with virtual encoders. Right-encoder changes show brief semi-transparent, non-interactive label/value popups. Input gain remains on RIGHT1; its proposed Settings-only restriction was withdrawn.
+
+Camera controls are stable in both performance views: RIGHT3/RIGHT4 pan, RIGHT6 zoom, RIGHT5 common opacity including the lower readouts. Mass and slipmat friction are Settings-only, with no dynamic performance mapping. Keep render and touch camera transforms inverse, preserve independent held contacts on camera edits, and keep camera operations separate from scratch gestures. TOP5 remains vinyl trim.

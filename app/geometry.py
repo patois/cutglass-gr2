@@ -18,6 +18,7 @@ SIZE_BUTTONS=((12,34,68,31),(86,34,68,31),(160,34,68,31))
 FOCUS_BUTTONS=((248,34,88,31),(342,34,88,31),(436,34,88,31))
 ORIENTATION_BUTTON=(540,34,152,31)
 CALIBRATE_BUTTON=(704,34,94,31)
+CAMERA_RESET_BUTTON=(810,34,82,31)
 SIDE_TOP,SIDE_STEP,SIDE_HEIGHT=112,41,35
 
 def inside(rect,x,y):
@@ -32,8 +33,12 @@ class Geometry:
     focus:str='OUTER'
     orientation:str='VERTICAL'
     overview_scale:bool=True
+    zoom:float=1.0
+    pan_x:float=0.0
+    pan_y:float=0.0
     def __post_init__(self):
         if not (math.isfinite(self.width_mm) and 100<=self.width_mm<=220 and math.isfinite(self.height_mm) and 50<=self.height_mm<=150):raise ValueError('Invalid panel dimensions')
+        if not (math.isfinite(self.zoom) and .25<=self.zoom<=4 and math.isfinite(self.pan_x) and abs(self.pan_x)<=360 and math.isfinite(self.pan_y) and abs(self.pan_y)<=360):raise ValueError('Invalid vinyl camera')
         if type(self.overview_scale) is not bool:raise ValueError('Invalid overview travel mode')
         if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
     @property
@@ -54,13 +59,21 @@ class Geometry:
         if self.orientation=='TOP':return 512/self.px,250/self.py+distance
         return 512/self.px,325/self.py-distance
     @property
-    def cache_key(self):return self.width_mm,self.height_mm,self.size,self.focus,self.orientation
+    def cache_key(self):return self.width_mm,self.height_mm,self.size,self.focus,self.orientation,self.zoom,self.pan_x,self.pan_y
+    def project_pixel(self,x,y):
+        if self.zoom==1 and not self.pan_x and not self.pan_y:return x,y
+        return 512+((x+self.pan_x*self.px)-512)*self.zoom,300+((y+self.pan_y*self.py)-300)*self.zoom
+    def unproject_pixel(self,x,y):
+        if self.zoom==1 and not self.pan_x and not self.pan_y:return x,y
+        return 512+(x-512)/self.zoom-self.pan_x*self.px,300+(y-300)/self.zoom-self.pan_y*self.py
     def point(self,x,y):
-        cx,cy=self.center
+        cx,cy=self.center;x,y=self.unproject_pixel(x,y)
         return x/self.px-cx,y/self.py-cy
     def project(self,x_mm,y_mm):
         cx,cy=self.center
-        return (cx+x_mm)*self.px,(cy+y_mm)*self.py
+        return self.project_pixel((cx+x_mm)*self.px,(cy+y_mm)*self.py)
+    def overview_project(self,x_mm,y_mm):
+        return self.project_pixel(OVERVIEW_CENTER[0]+x_mm*OVERVIEW_RADIUS/self.radius,OVERVIEW_CENTER[1]+y_mm*OVERVIEW_RADIUS/self.radius)
     def polar(self,x,y):
         a,b=self.point(x,y)
         return math.atan2(b,a),math.hypot(a,b)
@@ -91,10 +104,11 @@ class Geometry:
         angle,radius,_,_=self.contact(x,y,view)
         qx,qy=quantum
         if view==0:
-            dx,dy=x-OVERVIEW_CENTER[0],y-OVERVIEW_CENTER[1]
+            bx,by=self.unproject_pixel(x,y);qx/=self.zoom;qy/=self.zoom
+            dx,dy=bx-OVERVIEW_CENTER[0],by-OVERVIEW_CENTER[1]
             factor=OVERVIEW_RADIUS/self.radius*math.hypot(math.sin(angle)/self.px,math.cos(angle)/self.py) if self.overview_scale else 1
         else:
-            dx,dy=self.point(x,y);qx/=self.px;qy/=self.py;factor=1
+            dx,dy=self.point(x,y);qx/=self.px*self.zoom;qy/=self.py*self.zoom;factor=1
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
         sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
         bound=0
@@ -107,18 +121,20 @@ class Geometry:
 
     def contact(self,x,y,view):
         if view==0:
-            dx,dy=x-OVERVIEW_CENTER[0],y-OVERVIEW_CENTER[1]
+            bx,by=self.unproject_pixel(x,y)
+            dx,dy=bx-OVERVIEW_CENTER[0],by-OVERVIEW_CENTER[1]
             return math.atan2(dy,dx),math.hypot(dx,dy),45,OVERVIEW_RADIUS
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
-SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS')
-SETTINGS_TABS=tuple((20,110+i*70,180,56) for i in range(5))
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA')
+SETTINGS_TABS=tuple((20,110+i*70,180,56) for i in range(6))
 SETTINGS_KEYS=(('source','input_gain','monitor','latency'),
                ('cartridge','tracking','mass','slip','travel','level'),
                ('monitor','level','cut','fader_curve','cut_lag'),
                ('theme','calibration','transport_bar','fader_bar'),
-               ('monitors','scope_opacity','scope_time','scope_gain','beats'))
+               ('monitors','scope_opacity','scope_time','scope_gain','beats'),
+               ('zoom','pan_x','pan_y','orientation','size','focus'))
 SETTINGS_CALIBRATE=(20,530,180,42)
 def settings_rows(page):
     return tuple((key,(224+(i%2)*396,90+(i//2)*150,376,128)) for i,key in enumerate(SETTINGS_KEYS[page]))

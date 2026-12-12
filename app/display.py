@@ -140,13 +140,22 @@ class Display:
                           muted=MUTED,error=RED,panel=(19,30,40),active=(30,65,75),
                           inactive=(20,31,42),menu=(19,30,40))
 
-    def texture(self,width,height,pixels):
+    def texture(self,width,height,pixels,linear=False):
         texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,width,height)
         if not texture:raise RuntimeError(self.s.SDL_GetError().decode())
         self.textures.append(texture)
         if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):raise RuntimeError(self.s.SDL_GetError().decode())
         self.s.SDL_SetTextureBlendMode(texture,1)
+        if linear:
+            try:
+                scale=self.s.SDL_SetTextureScaleMode;scale.argtypes=[C.c_void_p,C.c_int];scale.restype=C.c_int;scale(texture,1)
+            except AttributeError:pass
         return texture
+    def textured_quad(self,texture,points):
+        if not self.geometry_text:return False
+        self.flush();uv=((0,0),(1,0),(1,1),(0,1));order=(0,1,2,0,2,3)
+        vertices=(Vertex*6)(*(Vertex(*points[i],255,255,255,255,*uv[i]) for i in order))
+        return self.geometry_text(self.renderer,texture,vertices,6,None,0)==0
     @contextmanager
     def opacity(self,amount):
         """Composite a complete monitor layer once, including its background."""

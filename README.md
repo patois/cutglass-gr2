@@ -26,8 +26,8 @@ The model is work in progress; release acceptance remains open. See [VALIDATION.
 | --- | --- |
 | TOP1–TOP5 | Pitch, 33/45 RPM, startup time, brake time, record level |
 | Right row 1 | Input gain / live-input level |
-| Right row 2 | Record mass / slipmat friction |
-| Right row 3 | Monitor opacity / cut amount |
+| Right row 2 | Pan horizontally / pan vertically |
+| Right row 3 | Overlay opacity / vinyl zoom |
 | Right row 4 | Scope gain / scope time |
 | Fader | DJ crossfade: fully left = live input, fully right = vinyl; pickup after a saved target change |
 | Operator turn | Edit focused parameter; direction normalized separately |
@@ -68,7 +68,7 @@ Future optional surface noise, needle/cartridge and wear effects are recorded in
 
 The display targets the physical 60 Hz refresh using vertical sync, without an extra delay after presentation. Artwork rasterization, waveform geometry and beat analysis run in native code; glyphs are submitted in textured batches. The status file includes measured rendering timing. See [VALIDATION.md](VALIDATION.md) for physical measurements and [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md) for the scratch-synthesis literature and open sound-quality work.
 
-The fader now mixes the independently clocked live input with vinyl playback. At the centre both branches retain full fader gain; the live branch stays full through the left half, while vinyl rises, and vinyl stays full through the right half, while live falls. Short gain ramps smooth changes; live continues when the vinyl is held, scratched or its motor stopped. TOP1 controls pitch. RIGHT2 sets live-input level; TOP5 sets vinyl trim; RIGHT6 cuts the vinyl branch. The recorded RAM history remains the selected unmixed input. Shift + Play aligns the vinyl head with the live playback head without changing motor state. POD/Operator continues editing the focused parameter and does not apply tempo nudge.
+The fader now mixes the independently clocked live input with vinyl playback. At the centre both branches retain full fader gain; the live branch stays full through the left half, while vinyl rises, and vinyl stays full through the right half, while live falls. Short gain ramps smooth changes; live continues when the vinyl is held, scratched or its motor stopped. TOP1 controls pitch. RIGHT2 sets live-input level; TOP5 sets vinyl trim; RIGHT6 zooms the vinyl view. Vinyl Cut remains a saved Settings gain; it does not stop or seek the record. Use the physical crossfader with SHARP contour for rhythmic cuts. The recorded RAM history remains the selected unmixed input. Shift + Play aligns the vinyl head with the live playback head without changing motor state. POD/Operator continues editing the focused parameter and does not apply tempo nudge.
 
 Existing settings migrate to mixer schema 1: the fader starts at vinyl with pickup, live-input level starts audible, and an old CUT-fader mute does not silently mute the new vinyl branch. New mix and branch-level settings persist. The two BPM estimates analyze incoming capture and the vinyl branch respectively; crossfade position does not turn the vinyl counter into a counter for the mixed signal.
 
@@ -119,7 +119,13 @@ View navigation uses the physical top buttons: **WIN** toggles **OVERVIEW / VINY
 Shift-fine encoder movement lands exactly on crossed zero, unity, center-mix and valid endpoint detents, including after touch edits leave an offset between normal steps. The next detent moves away normally. Scope gain and standard scope-window values have corresponding logarithmic detents. Ordinary fine increments and coarse acceleration are retained; grouped relative events match separate fine detents.
 
 
-**Settings → MONITORS → OPACITY** adjusts the complete monitor layer from invisible to opaque. In performance views RIGHT5 controls opacity; RIGHT7 controls waveform amplitude and RIGHT8 the time span. The compositing applies opacity once to the complete layer, including backgrounds, traces, labels and playhead. TOP5 retains vinyl trim. Monitor/fader contacts fall through to record geometry, so a touch outside the actual record remains outside it; releasing one record contact still preserves the others.
+**Settings → MONITORS → OPACITY** adjusts the monitors and lower transport, fader and view readouts from invisible to opaque. In performance views RIGHT5 controls opacity; RIGHT7 controls waveform amplitude and RIGHT8 the time span. The compositing applies opacity once to the complete layer, including backgrounds, traces, labels, playhead and lower readouts. TOP5 retains vinyl trim. Monitor/fader contacts fall through to record geometry, so a touch outside the actual record remains outside it; releasing one record contact still preserves the others.
 
 
 Right-bank adjustments show the actual parameter name and current value in a brief semi-transparent overlay. It updates continuously while turning, remains for 1.4 seconds after the last event, and accepts no touch. Input gain remains on RIGHT1, as requested; the popup identifies its effect. OP, the top row and the physical fader retain their existing roles.
+
+## Vinyl camera
+
+RIGHT6 zooms both Overview and Vinyl from 0.25× to 4×. RIGHT3 pans horizontally and RIGHT4 vertically; clockwise moves the image right/down. Shift provides fine movement. Settings → CAMERA provides the same controls and the record size, focus and angle presets. RESET in either performance view restores 1× and zero pan; choosing an angle/focus preset also resets the camera. Camera settings persist.
+
+Rendering and contact lookup share the same inverse camera transform: at 2×, an equal screen movement spans half as much record distance. Contact radius still determines angular travel, and the selected record diameter remains unchanged. Pan/zoom reanchors independently held contacts without seeking or releasing the audio playhead. These are software geometry properties; physical touch feel and listening acceptance remain open. Record mass and slipmat friction are available only in Settings, including through Operator when focused there. TOP5 retains vinyl trim.
