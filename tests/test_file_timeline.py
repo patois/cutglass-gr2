@@ -63,7 +63,7 @@ class Tests(unittest.TestCase):
     def test_settings_choices_are_discrete_and_remain_settings_only(self):
         from controls import Controls
         from test_controls import Audio
-        actions=[];c=Controls(Audio(),actions.append);c.change_view(2);c.focus='repeat'
+        actions=[];c=Controls(Audio(),actions.append);c.change_view(2);c.settings_level='EDIT';c.focus='repeat'
         c.turn('OP',-2,10);self.assertEqual(c.repeat,'ALL');self.assertEqual(actions[-1],'playlist_policy')
         c.focus='order';c.turn('OP',-2,11);self.assertEqual(c.order,'RANDOM');seed=c.shuffle_seed
         c.restore(dict(repeat='SINGLE',order='RANDOM',shuffle_seed=seed))

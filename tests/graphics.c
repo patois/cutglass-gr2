@@ -16,6 +16,12 @@ int main(void){
   for(int prior=0;prior<style;prior++)assert(memcmp(labels[style],labels[prior],sizeof(labels[style])));
  }
  uint32_t *pixels=calloc(1024*480,sizeof(uint32_t));assert(pixels);
+ deck_vinyl(pixels,360,150.8);
+ assert(!pixels[0] && !pixels[180*360+180]);
+ uint32_t material=pixels[180*360+280];assert(material>>24);
+ assert(((material>>16)&255)==((material>>8)&255) && ((material>>8)&255)==(material&255));
+ deck_vinyl(pixels,360,87.3);assert(!pixels[180*360+280]);
+
  deck_artwork(pixels,512,512,2,512./360,512./360,180,180,150.8);
  for(int i=0;i<512*512;i++)assert((pixels[i]>>24)==(pixels[512*512-1-i]>>24));
  assert(((pixels[256*512+276]>>16)&255)<60); /* no fixed paper disc beneath the label */

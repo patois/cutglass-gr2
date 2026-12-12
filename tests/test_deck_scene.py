@@ -5,7 +5,7 @@ import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from geometry import Geometry
-from deck_scene import projection,geometries,DECK_SPACING,badge_rect,record_hit,visible,pad_rects
+from deck_scene import projection,geometries,DECK_SPACING,badge_rect,record_hit,visible,pad_rects,neighbor_opacity
 from controls import Controls
 from session_controls import SessionControls
 from test_controls import Audio
@@ -24,6 +24,22 @@ class Tests(unittest.TestCase):
                         for actual,expected in zip(point,truth):self.assertAlmostEqual(actual,expected,places=10)
                         measured,r,_,limit=g.contact(*point,0)
                         self.assertAlmostEqual(measured,angle,places=10);self.assertAlmostEqual(r/limit,.8,places=10)
+    def test_neighbor_fades_smoothly_at_view_edge_and_keeps_full_ink_inside(self):
+        g=Geometry(overview_zoom=.1)
+        center=g.overview_project(0,0)
+        values=[]
+        for left in range(160,-451,-10):
+            moved=Geometry(**g.__dict__)
+            # Place the chassis progressively past the left display edge.
+            current=moved.overview_project(-190,0)[0]
+            moved.pan_x+=(left-current)/(moved.px*moved.overview_zoom)
+            values.append(neighbor_opacity(moved))
+        self.assertAlmostEqual(values[0],1)
+        self.assertEqual(values[-1],0)
+        self.assertTrue(all(b<=a+1e-12 for a,b in zip(values,values[1:])))
+        self.assertGreater(sum(0<v<1 for v in values),10)
+        self.assertLess(max(abs(b-a) for a,b in zip(values,values[1:])),.1)
+
     def setup_scene(self):
         self.a=[Audio(),Audio()];self.c=[Controls(a,lambda _:None) for a in self.a]
         self.c[0].geometry.overview_zoom=.08;self.c[1].geometry.overview_zoom=.8

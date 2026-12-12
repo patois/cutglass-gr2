@@ -6,7 +6,7 @@ Software-only rendering or simulated workflow checks are non-authoritative for i
 
 Keep private operational infrastructure details, credentials and personal audio captures out of source, tests, documentation, generated deliverables and reports. Keep operational helpers outside this repository. Synthetic test tones and generated gesture fixtures may be included when they contain no personal recordings.
 
-Preserve independent contact tracking, launcher input ownership and shared Master/Phones control. Keep the current performance decisions: horizontal monitors keep Deck 1 left and Deck 2 right; optional edge layouts place their lanes next to each other with vertical time axes; centre-unity Deck 1/Deck 2 crossfade; Operator selects tracks in FILE performance mode and edits the focused value in LIVE mode; it never applies tempo nudge. Overview is the sole vinyl performance view. WIN/FIL select Deck 1/Deck 2; MIX selects the centered combined view. In that view Shift+WIN/Shift+FIL focus Deck 1/Deck 2 while keeping both visible; outside it Shift+WIN resets selected-deck framing; MAC toggles Settings and Shift+MAC toggles Help. Screen navigation tabs remain removed. Transport and fader status bars have independent visibility toggles; hiding them must not disable physical controls. Do not mask unintended playback defects with optional surface noise or wear effects.
+Preserve independent contact tracking, launcher input ownership and shared Master/Phones control. Keep the current performance decisions: horizontal monitors keep Deck 1 left and Deck 2 right; optional edge layouts place their lanes next to each other with vertical time axes; centre-unity Deck 1/Deck 2 crossfade; Operator selects tracks in FILE performance mode and edits the focused value in LIVE mode; it never applies tempo nudge. Overview is the sole vinyl performance view. WIN/FIL select Deck 1/Deck 2; MIX selects the centered combined view. In that view or Settings, Shift+WIN/Shift+FIL focus Deck 1/Deck 2 while preserving the view/menu and Settings navigation context; outside those contexts Shift+WIN resets selected-deck framing; MAC toggles Settings and Shift+MAC toggles Help. Screen navigation tabs remain removed. Transport and fader status bars have independent visibility toggles; hiding them must not disable physical controls. Do not mask unintended playback defects with optional surface noise or wear effects.
 
 Use the pinned native Debian 12 ARM64 source build and required validation before packaging. Commit completed current-task source changes after appropriate validation; exclude generated binaries, caches, downloads and personal data. Export source from the committed revision with the existing license and build files.
 
@@ -43,3 +43,33 @@ If that checkout moves, locate `docs/GR2_INTERNALS_REFERENCE.txt` in the sibling
 projects before creating a duplicate. Record the firmware/hardware context,
 evidence and validation limits; distinguish analyzed behavior from physical
 observations. Keep private operational infrastructure out of that document.
+
+Settings Operator navigation is hierarchical: categories, settings, value edit.
+Push enters/activates; Shift+push returns to the parent, closing Settings from
+its category level. Touch retains direct editing. The file browser includes
+its bottom actions in Operator navigation; push activates and Shift+push goes
+to the parent directory (or previous menu from the filesystem root). Preserve
+press-time modifiers, deck ownership, independent gestures and unchanged audio
+while browsing. Color explicit deck references consistently in every menu.
+
+Combined-view zoom/pan edits only the focused table, using separate per-deck
+saved framing and a matching clipped draw/touch half-screen viewport. Never
+copy those cameras through visual linking. Reset restores the focused fit.
+File-load confirmation defaults to Yes and freezes the ordered draft paths;
+No, input loss and deck changes cancel safely. ASK BEFORE LOAD is app-wide.
+Input-source popup lights derive from the same choices as the source selector.
+
+Record Label targets DECK 1, DECK 2 or DECK 1+2 explicitly, outside visual linking; preview the actual cached artwork for its target(s) in Settings. Fade a neighboring deck smoothly as it leaves the
+viewport; avoid permanent inactive-deck dimming and abrupt chassis culling.
+
+In the combined view keep MIX lit and light WIN/FIL for focused Deck 1/Deck 2;
+keep the other deck button off. Single-deck views light their view button only.
+This view/focus group must preserve unrelated LEDs.
+
+
+New or restored file playlists must adopt at their start with Play off; only
+successful adoption changes transport. Failed loading preserves the previous
+record and motor state. Policy restaging and track/start seeks preserve transport.
+Shift+Play resets FILE to the start without replacing its cue; LIVE retains its
+jump-to-live action. Vinyl color is saved per deck with a Settings preview and
+must remain independent of visual linking and explicit record-label targets.

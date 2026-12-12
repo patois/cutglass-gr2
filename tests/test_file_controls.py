@@ -42,7 +42,8 @@ class Tests(unittest.TestCase):
         self.c.touch(['up',12,150,ROW_RECTS[2][1]+20],2.2)
         self.assertEqual(self.browser.snapshot()['selected'],(self.root/'a.wav',self.root/'b.mp3'))
         self.browser.action('ALL HERE');self.assertEqual(len(self.browser.snapshot()['selected']),2)
-        self.release('PRESET');self.assertIn('file_load',self.actions);self.assertEqual(self.c.view,0)
+        self.release('PRESET');self.assertIsNotNone(self.c.load_question);self.assertTrue(self.c.load_yes)
+        self.release('OP_PUSH');self.assertIn('file_load',self.actions);self.assertEqual(self.c.view,0)
         self.assertEqual([call for call in self.audio.calls if call[0]==10],[(10,1),(10,0)])
     def test_operator_direction_and_no_acceleration_for_file_choices(self):
         self.c.file_deck=Deck();self.c.file_info.update(mode=True,names=('a','b'))
@@ -67,6 +68,13 @@ class Tests(unittest.TestCase):
         self.c.button('SHIFT',False);self.c.button('OP_PUSH',False)
         self.assertIn('file_mode',self.actions);self.assertEqual(self.c.file_deck.seeks,0)
         self.assertEqual(self.c.values['pitch'],.03);self.assertFalse(any(key in (2,14,15) for key,value in self.audio.calls))
+    def test_shift_play_resets_file_source_instead_of_switching_to_live(self):
+        self.c.file_deck=Deck();self.c.file_info['mode']=True
+        self.c.button('SHIFT',True);self.c.button('PLAY',True)
+        self.c.button('SHIFT',False);self.c.button('PLAY',False)
+        self.assertIn('file_start',self.actions);self.assertNotIn('live',self.actions)
+        self.assertFalse(any(key in (1,14,15) for key,value in self.audio.calls))
+
     def test_settings_file_actions_do_not_edit_sound(self):
         before=dict(self.c.values);self.c.setting('playlist');self.loaded();self.assertEqual(self.c.view,3)
         self.c.browser_action('BACK');self.c.setting('record_source');self.assertIn('file_mode',self.actions)

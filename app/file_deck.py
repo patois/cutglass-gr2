@@ -57,7 +57,7 @@ class NativeFileSource:
         if anchor and not self.lib.deck_file_stage_window(stage,anchor):self.discard(stage);raise DecodeError('Invalid file window')
         return stage
     def discard(self,stage):self.lib.deck_file_discard(stage)
-    def adopt(self,stage,activate,position,replace):return self.lib.deck_file_adopt(self.handle,stage,int(activate),position,int(replace))
+    def adopt(self,stage,activate,position,replace,*,stop=False):return self.lib.deck_file_adopt(self.handle,stage,int(activate),position,int(replace)|(2 if stop else 0))
     def mode(self,enabled):return bool(self.lib.deck_file_mode(self.handle,int(enabled)))
     def seek(self,frame):return bool(self.lib.deck_file_seek(self.handle,frame))
     def window(self,anchor):return self.lib.deck_file_window(self.handle,anchor)
@@ -141,6 +141,14 @@ class FileDeck:
     def select(self,delta):
         with self.lock:
             if self.playlist:self.selected=max(0,min(len(self.playlist.tracks)-1,self.selected+int(delta)))
+    def seek_start(self):
+        if not self.source.status().mode:return False
+        with self.lock:
+            if not self.playlist or self.phase=='LOADING':return False
+            playlist=self.playlist;index=playlist.single if playlist.repeat=='SINGLE' else 0
+            target=playlist.seek_position(index,self.source.status().position)
+            self.seek_request=(playlist,target);self.error=''
+        self.cache_event.set();return True
     def seek_selected(self):
         if not self.source.status().mode:return False
         with self.lock:
@@ -228,7 +236,7 @@ class FileDeck:
                             if self.stop.is_set() or self.sequence!=sequence:break
                             target=self._adoption_target(playlist,request)
                             if not self._prepared_at(stage,target,playlist.frames):continue
-                            epoch=self.source.adopt(stage.handle,self.desired,target,True)
+                            epoch=self.source.adopt(stage.handle,self.desired,target,True,stop=request.previous is None)
                             if epoch:
                                 selected=playlist.single if playlist.repeat=='SINGLE' else 0
                                 if request.cue:selected=chosen

@@ -23,7 +23,7 @@ def wait(test,timeout=15):
 
 def main(library,decoder_dir):
     lib=C.CDLL(str(Path(library).resolve()));p=C.c_void_p
-    for name,args,result in (('pipeline_open',[],p),('pipeline_close',[p],None),('pipeline_tick',[p,C.c_int],None),('pipeline_cached',[p,C.c_uint64,p],C.c_int),('deck_set',[p,C.c_int,C.c_double],None)):
+    for name,args,result in (('pipeline_open',[],p),('pipeline_playing',[p],C.c_int),('pipeline_close',[p],None),('pipeline_tick',[p,C.c_int],None),('pipeline_cached',[p,C.c_uint64,p],C.c_int),('deck_set',[p,C.c_int,C.c_double],None)):
         fn=getattr(lib,name);fn.argtypes=args;fn.restype=result
     handle=lib.pipeline_open();assert handle
     source=NativeFileSource(SimpleNamespace(lib=lib,handle=handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*5)
@@ -42,6 +42,9 @@ def main(library,decoder_dir):
             deck.load(paths);time.sleep(.4);assert not source.status().mode
             lib.pipeline_tick(handle,50);lib.deck_set(handle,10,0)
             wait(lambda:deck.snapshot()['phase']=='READY');s=source.status();assert s.mode and s.total==RATE*12
+            assert not lib.pipeline_playing(handle)
+            lib.pipeline_tick(handle,8);assert source.status().position==0
+            lib.deck_set(handle,0,1)
             boundary=deck.snapshot();assert boundary['track_start']==0 and boundary['track_end']==RATE*2 and boundary['has_next']
             # Read the cross-track source and phase-encoded groove directly
             # from native retained cells against an independent full decode.
@@ -61,7 +64,7 @@ def main(library,decoder_dir):
             time.sleep(.15);settled=counts[0];time.sleep(.35);assert counts[0]==settled
             assert source.seek(0);wait(lambda:source.status().first==0 and source.status().end>=RATE*2)
             original=deck.snapshot()['paths'];deck.load([Path(td)/'missing.wav'])
-            wait(lambda:deck.snapshot()['phase']=='ERROR');assert source.status().mode and deck.snapshot()['paths']==original
+            wait(lambda:deck.snapshot()['phase']=='ERROR');assert source.status().mode and deck.snapshot()['paths']==original and lib.pipeline_playing(handle)
             # Operator-style selection is silent; confirmation seeks. A distant
             # track is prepared off the active cache and adopted once ready.
             deck.select(4);assert source.status().position==0;assert deck.seek_selected()
@@ -75,6 +78,8 @@ def main(library,decoder_dir):
             deck.load(paths[:2]);deck.load(paths[3:])
             wait(lambda:deck.snapshot()['phase']=='READY' and len(deck.snapshot()['names'])==3)
             assert source.status().total==RATE*6 and source.status().position==0
+            assert not lib.pipeline_playing(handle)
+            lib.deck_set(handle,0,1)
             lib.pipeline_tick(handle,64);advanced=source.status().position;time.sleep(.4)
             assert source.status().position==advanced  # no duplicate queued adoption/reset
             # The renderer crosses repeated joins in continuous coordinates;
@@ -82,6 +87,8 @@ def main(library,decoder_dir):
             deck.configure(repeat='ALL')
             wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.repeat=='ALL')
             repeating=deck.playlist;join=repeating.origin+repeating.unit.frames
+            lib.pipeline_tick(handle,400)
+            assert lib.pipeline_playing(handle)
             assert source.seek(join-128)
             wait(lambda:not source.status().loading)
             lib.pipeline_tick(handle,4)

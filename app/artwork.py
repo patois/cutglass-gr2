@@ -5,6 +5,7 @@ import math
 from display import glyph_rectangles
 from deck_scene import BASE
 from labels import LABELS,LABEL_INKS
+from vinyl_colors import VINYL_COLORS
 
 INK=(11,15,18)
 
@@ -36,6 +37,10 @@ class PhysicalArtwork:
         if not hasattr(display,'metal_texture'):
             display.metal_texture=display.texture(1024,600,display.audio.metal_artwork())
         self.texture=display.texture(2048,2048,display.audio.world_artwork(geometry.radius),linear=True)
+        self.vinyl_texture=display.texture(2048,2048,display.audio.vinyl_artwork(geometry.radius),linear=True)
+        if not hasattr(display,'vinyl_preview_base'):
+            display.vinyl_preview_base=display.texture(128,128,display.audio.world_artwork(150.8,128),linear=True)
+            display.vinyl_preview_tint=display.texture(128,128,display.audio.vinyl_artwork(150.8,128),linear=True)
         if not hasattr(display,'record_labels'):
             display.record_labels={};size=216
             subtitles=('DIRECT DRIVE','SOUND SYSTEM','AFTER HOURS','TEST PRESS','MIDNIGHT CUTS')
@@ -47,7 +52,7 @@ class PhysicalArtwork:
                 centered_lettering(pixels,size,size,143,catalog[index],ink)
                 centered_lettering(pixels,size,size,160,'CONTINUOUS',ink)
                 display.record_labels[name]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SEPIA',record_lines=1):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SEPIA',record_lines=1,vinyl_color='BLACK'):
         project=g.overview_project if overview else g.project
         if base:
             x,y=project(BASE[0],BASE[1]);right,lower=project(BASE[0]+BASE[2],BASE[1]+BASE[3])
@@ -58,6 +63,10 @@ class PhysicalArtwork:
         x,y=project(-180,-180);right,lower=project(180,180)
         if not display.textured_quad(self.texture,record_quad(project,180)):
             display.blit(self.texture,x,y,right-x,lower-y)
+        tint=VINYL_COLORS.get(vinyl_color)
+        if tint is not None:
+            if not display.textured_quad(self.vinyl_texture,record_quad(project,180),tint):
+                display.blit(self.vinyl_texture,x,y,right-x,lower-y,color=tint)
         # Rotate all world-sized platter markers in one native/GPU batch.
         vertices,count=display.audio.strobe_vertices(g,platter_angle,bottom,overview)
         display.colored_vertices(vertices,count)

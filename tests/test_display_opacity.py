@@ -50,10 +50,29 @@ class Tests(unittest.TestCase):
         d.text=text
         try:
             draw(d,c,SimpleNamespace(),0)
-            lines=[(x,y,value,scale) for x,y,value,scale in seen if x==638 and y in (142,164)]
+            lines=[(x,y,value,scale) for x,y,value,scale in seen if x==638 and y in (132,154)]
             self.assertEqual(len(lines),2)
             for x,y,value,scale in lines:self.assertLessEqual(x+len(value)*6*scale,978)
         finally:d.close()
+    def test_scene_clip_matches_pixels_and_restores_after_nested_draws(self):
+        d=Display()
+        try:
+            d.palette['background']=(0,0,0);d.clear()
+            with d.clip((0,0,20,20)):
+                d.rect(0,0,40,40,(200,0,0))
+                with d.clip((5,5,5,5)):d.rect(0,0,40,40,(0,0,200))
+                d.rect(15,15,2,2,(0,200,0))
+            with self.assertRaises(ValueError):
+                with d.clip((0,0,1,1)):raise ValueError('Interrupted scene')
+            d.rect(30,30,2,2,(200,200,200))
+            with tempfile.TemporaryDirectory() as root:
+                path=Path(root)/'clip.ppm';d.screenshot(path);raw=path.read_bytes().split(b'\n255\n',1)[1]
+                def pixel(x,y):return tuple(raw[(y*1024+x)*3:(y*1024+x)*3+3])
+                self.assertEqual(pixel(1,1),(200,0,0));self.assertEqual(pixel(6,6),(0,0,200))
+                self.assertEqual(pixel(16,16),(0,200,0));self.assertEqual(pixel(25,25),(0,0,0))
+                self.assertEqual(pixel(31,31),(200,200,200))
+        finally:d.close()
+
     def test_group_opacity_is_uniform_and_restores_canvas_after_exception(self):
         d=Display()
         try:

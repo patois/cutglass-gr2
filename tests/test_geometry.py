@@ -186,7 +186,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.contacts[1][0],'blocked');self.assertIn((10,0),a.calls)
         c.turn('OP',-1,10.1);self.assertTrue(c.geometry.overview_scale)
         c.turn('OP',1,10.2);self.assertFalse(c.geometry.overview_scale)
-        c.change_view(2);c.settings_category(1);c.touch(['down',2,300,430],10.3);c.touch(['up',2,300,430],10.31)
+        c.change_view(2);c.settings_category(1)
+        from geometry import settings_rows
+        _,(x,y,w,h)=next(row for row in settings_rows(1) if row[0]=='travel')
+        c.touch(['down',2,x+w/2,y+h/2],10.3);c.touch(['up',2,x+w/2,y+h/2],10.31)
         self.assertTrue(c.geometry.overview_scale)
     def test_encoded_cell_uncertainty_tracks_radius_and_calibration(self):
         quantum=(1023/799,599/479);g=Geometry();scale=48000*1.8/math.tau

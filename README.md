@@ -12,7 +12,7 @@ RIGHT2, FX or Settings → INPUT → INPUT SOURCE selects analog, USB, the other
 
 **Settings → INPUT → SOURCE TO LIVE** is a per-deck toggle, default OFF. OFF preserves the playhead when changing recording input. ON moves LIVE playback to the newest captured position once enough samples from the new input exist for reconstruction; a held record waits for release. Turning it off cancels a delayed jump. FILE playback keeps its position; a source change updates its saved LIVE bookmark instead. Unavailable inputs do not trigger a jump into old-source samples.
 
-Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play or EQ explicitly returns the selected deck to its live input position without changing motor state.
+Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. EQ returns to LIVE. These actions preserve motor state.
 
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 
@@ -28,7 +28,7 @@ Capacity uses **total installed memory**, never free memory. The two decks split
 
 Kernel-reserved memory is accounted for when selecting a tier. Hardware capture is 16-bit stereo PCM converted to float; float storage does not add capture resolution. Both raw/groove histories remain allocated even with DIGITAL pickup. File caches are allocated when needed. Replacement staging, decoder processes, graphics, diagnostics and the operating system require additional memory. Allocation failure is explicit; there is no silent resizing based on free RAM. RAM histories are temporary and disappear when the app exits.
 
-Open the selected deck's browser with Shift + Preset or Settings → INPUT → PLAYLIST. Touch files or turn Operator and push to select them. Selections are numbered in playlist order; Operator opens folders, ALL HERE adds supported files in the folder, CLEAR clears the draft selection, and LOAD or Preset loads the playlist. Back returns without replacing the active record.
+Open the selected deck's browser with Shift + Preset or Settings → INPUT → PLAYLIST. Touch files or turn Operator and push to select them. Operator also reaches the bottom PARENT, ALL HERE, CLEAR, LOAD and BACK actions; rotating only highlights them and push activates the selected action. Shift+Operator push goes to the parent directory, or back to the previous menu from the filesystem root. Selections are numbered in playlist order; Operator opens folders, ALL HERE adds supported files in the folder, CLEAR clears the draft selection, and LOAD or Preset loads the playlist. Back returns without replacing the active record.
 
 WAV, AIFF, FLAC and MP3 files form one continuous 48 kHz stereo virtual record, allowing scratches across track joins in either direction. Decoder/resampling/cache work runs outside the audio renderer. Replacement adoption is atomic and waits for release of the held record; failed loading preserves the previous playlist. In FILE performance mode Operator turn selects a track silently and push cues its start. Each deck remembers LIVE/FILE positions and cues while switching; reopening restores the playlist from its beginning. Source decoding is built from pinned FFmpeg source; see [BUILDING.md](BUILDING.md) and [NOTICES.md](NOTICES.md).
 
@@ -44,16 +44,16 @@ See [ROADMAP.md](ROADMAP.md) for the application roadmap.
 | Right row 3 | Common overlay opacity / actual-size zoom |
 | Right row 4 | Monitor amplitude / time window |
 | Fader | Left: Deck 1; right: Deck 2; pickup after a saved target change |
-| Operator turn | FILE: select track; LIVE/Settings: edit focused value; browser: select row |
-| Operator push | FILE: cue selected track; LIVE: quartz reset; browser: open folder/select file |
+| Operator turn | FILE: select track; LIVE: edit focused value; Settings/browser: navigate or edit |
+| Operator push | FILE: cue selected track; LIVE: quartz reset; Settings/browser: enter/activate |
 | WIN / FIL / MIX / ENV | Deck 1 / Deck 2 / Both decks / 45 RPM |
 | MOD / FX / EQ / MAC | Quartz / Recording input / Jump live / Settings |
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
-| Shift + WIN / FIL in combined view | Focus Deck 1 / Deck 2 while keeping both visible |
-| Shift + WIN outside combined view / MAC | Reset selected camera / Help |
-| Shift + Play / Preset | Jump selected deck live / Open files |
-| Shift + Operator push | Selected deck LIVE/FILE |
+| Shift + WIN / FIL in combined view or Settings | Focus Deck 1 / Deck 2 while keeping the current view/menu |
+| Shift + WIN outside combined view/Settings / MAC | Reset selected camera / Help |
+| Shift + Play / Preset | LIVE: jump live; FILE: reset to start / Open files |
+| Shift + Operator push | Settings/browser: parent; performance: selected deck LIVE/FILE |
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
 | Shift + continuous encoder | Half travel, no acceleration; exact crossed neutral detents |
 
@@ -65,7 +65,7 @@ Shift + Menu saves stereo 48 kHz 16-bit WAV to `data/capture-deck1.wav` or `data
 
 ## Camera, monitors and Settings
 
-Overview is the sole performance view. RIGHT6 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3/RIGHT4 pan in record millimetres. Outside the combined view, Shift + WIN restores framing; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
+Overview is the sole performance view. RIGHT6 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3/RIGHT4 pan in record millimetres. Outside the combined view and Settings, Shift + WIN restores framing; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
@@ -79,11 +79,11 @@ Settings → MONITORS selects HORIZONTAL, VERTICAL LEFT, VERTICAL RIGHT or OFF. 
 
 Monitors and the visual fader are read-only overlays. They never capture touch: contacts pass through to the actual record geometry underneath. Opacity also affects the lower readouts. Settings → DISPLAY independently shows/hides TRANSPORT BAR and FADER BAR; hiding them preserves physical controls. **Settings → DISPLAY → VISUAL SCOPE** selects INDIVIDUAL or BOTH DECKS. INDIVIDUAL retains separate pan/zoom, palette, monitor layout/amplitude/window/opacity, BPM visibility and status-bar choices. BOTH DECKS first copies the selected deck’s visuals to the other, then links visual edits. Existing grips are reanchored without a scratch. Record size, scratch mapping mode, sound, sources and playlists remain independent; display calibration and the mixer remain shared. This does not link motor speed or audio transport.
 
-MAC or Menu opens full-screen grouped Settings: INPUT, VINYL, MIXER, DISPLAY, MONITORS, CAMERA and FILES. Tap choices or drag numeric cards; Operator edits the focused setting. Performance bars are absent from Settings. Right-encoder changes show a brief semi-transparent label/value popup without encoder names or touch capture. The Settings/browser header identifies the selected deck. Master/Phones remain shared listening controls; LVL remains deck trim before mixing and peak protection. Record mass and slipmat friction are Settings-only.
+MAC or Menu opens full-screen grouped Settings: INPUT, VINYL, MIXER, DISPLAY, MONITORS, CAMERA and FILES. Tap choices or drag numeric cards. Operator turns select categories, then settings; push enters each level and starts value editing. Shift+Operator push returns to the parent level, closing Settings from the category level. Shift+WIN/FIL switches decks while retaining the category, selected card and navigation level. Performance bars are absent from Settings. Right-encoder changes show a brief semi-transparent label/value popup without encoder names or touch capture. The Settings/browser header identifies the selected deck. Master/Phones remain shared listening controls; LVL remains deck trim before mixing and peak protection. Record mass and slipmat friction are Settings-only.
 
 FILES → TRACK END WARNING enables a compact remaining-track countdown on that deck's monitor lane. NEXT marks the following track; END marks the end of the record. The lane pulses once per second near the boundary during forward playback, and at the final end while the motor remains on. Holds, reverse movement, stopped transport and cache loading suppress the pulse. The readout follows source-track time: it freezes during a hold and winds back while reversing. It is not a wall-clock arrival estimate. Default is ON with a 15-second warning lead, adjustable from 1–120 source seconds in half-second steps. Operator changes the lead by one second per detent, or half a second with Shift. These per-deck playlist preferences remain independent of linked camera/appearance settings. Turning the feature off hides both readout and pulse. Monitors remain read-only.
 
-The FILES selected-track card focuses Operator track selection; push cues that selection when FILE is active. Selection does not move the playhead until confirmed. Operator push on a numeric Settings field leaves transport and pitch unchanged.
+The FILES selected-track card focuses Operator track selection; push cues that selection when FILE is active. Selection does not move the playhead until confirmed. Operator push finishes a numeric edit without changing transport or pitch.
 
 FILES → REPEAT selects OFF, SINGLE or ALL. OFF plays the finite ordered record; SINGLE loops the currently playing track, and ALL loops the complete record. In SINGLE, Operator can still select another track silently; push prepares and cues its repeated unit. The countdown says LOOP for a repeated single track. Repeated joins are part of the continuous sample timeline, so scratching can cross them in either direction without a transport seek at the join.
 
@@ -93,7 +93,7 @@ Policy changes prepare a cache window in the background and wait for record rele
 
 Loading a replacement while LIVE stays on LIVE until the new record is ready. A failed preparation restores the prior mode choice, while a newer LIVE/FILE choice made during loading takes precedence. Failure produces a brief, touch-through FILE NOT READY popup and an ERROR marker on the Playlist card. Starting a successful replacement clears the stale error feedback.
 
-Settings → DISPLAY → RECORD LABEL selects SEPIA, DUB, ACID, WHITE or NIGHT. SEPIA is the default warm paper design. Labels are saved per deck; VISUAL SCOPE → BOTH DECKS copies and links the choice along with the other visual options. Label textures are prepared before audio starts and reused during playback. They change appearance only.
+Settings → DISPLAY → RECORD LABEL selects SEPIA, DUB, ACID, WHITE or NIGHT. SEPIA is the default warm paper design. Labels are saved per deck. LABEL TARGET selects DECK 1, DECK 2 or DECK 1+2 explicitly; VISUAL SCOPE never copies or links labels. Label textures are prepared before audio starts and reused during playback. They change appearance only.
 
 Optional BPM estimates appear compactly on both deck lanes. The toggle is in MONITORS. Estimates use each deck's played signal and can be absent or show half/double-tempo ambiguity during silence, insufficient evidence or scratching; they do not sync the motors.
 
@@ -136,10 +136,61 @@ The top row reads PITCH, SPEED, STARTUP, BREAK, LEVEL; STARTUP is the former
 STP label and controls motor start-up time.
 
 The launcher LED extension accepts named partial `leds` messages over the
-existing input socket. WIN/FIL/MIX are an exclusive view group; changes to
-this group preserve other indicators. SETTINGS lights in Settings; MAC lights
+existing input socket. A single-deck view lights WIN or FIL alone. In the combined view MIX stays lit and WIN/FIL indicates the focused deck. Changes to this group preserve other indicators. SETTINGS lights in Settings; MAC lights
 in Settings or Help; PRESET lights in the file browser. PLAY follows the
 focused deck motor, REC its valid cue, ENV 45 RPM, MOD zero pitch, EFX FILE
 mode, PEQ LIVE mode, and SHIFT the fine modifier. No recording light is
 claimed for the continuous background capture. App exit clears its lamps.
 See patches/0004-launcher-panel-leds.patch and BUILDING.md for integration.
+
+Settings and browser text use the same Deck 1/Deck 2 colors as the monitors,
+including headers, input-source values, help and status readouts. Combined
+references use both deck colors. Active-deck badges keep colored lettering on
+a dark tinted background, with the selected platter outline retained.
+
+Active parameter labels, menu selection, edit feedback and encoder popups use
+the focused deck color. In the combined view, touching/controlling either
+record still uses that record's own color. Palettes retain distinct deck colors.
+
+The top row always colors parameter names for the focused deck; values retain
+the palette's neutral text color. Settings > DISPLAY > PALETTE adds ARCTIC
+(ice blue/amber), PLUM (mint/orchid), SIGNAL (citron/coral), DESERT
+(turquoise/sand), PAPER (petrol/rust on warm light surfaces), and NOIR
+(steel blue/champagne). Monitor backgrounds and selected cards adapt to the
+palette so the light theme keeps dark, readable waveform and label ink.
+
+In the combined view, RIGHT6 zooms only the focused table and RIGHT3/RIGHT4 pan
+only that table within its half of the screen. Each deck saves a separate
+combined-view camera; individual-view framing is preserved. These camera edits
+remain independent even with BOTH DECKS visual scope enabled. RESET fits the
+focused table back into its half. Touch follows the same clipped projection,
+so an enlarged Deck 1 cannot capture Deck 2 touches across the center divider.
+
+The input-source popup includes one numbered light per available source, with
+only the selected source lit in the focused deck's color. The current choices
+are Analog, USB, the other deck and FILE. While the popup is open, its light follows the preview choice; the lane labels keep showing the active input until activation.
+
+Loading from the file chooser asks **Deck N: Load?**, with **Yes** selected.
+Turn Operator to choose Yes/No, push to confirm, or Shift+push to cancel. Touch
+Yes/No also works. The chosen ordered file list is frozen until answered;
+No/cancel leaves the active playlist intact. SETTINGS > FILES > ASK BEFORE LOAD
+is an app-wide toggle, enabled by default. It affects both Load and Preset.
+
+Record Label uses an explicit LABEL TARGET: DECK 1, DECK 2 or DECK 1+2, independent of VISUAL SCOPE. Its Settings card shows the actual cached artwork for the target; a combined target previews both labels and reports MIXED if they differ. Choosing a style applies it to both only when DECK 1+2 is selected. Neighboring decks
+remain fully opaque away from display edges, then fade progressively across
+the final visible portion of their chassis instead of being abruptly culled.
+
+Source selection is a preview until its popup closes. Each turn restarts the
+short timeout. Feedback-loop choices remain browsable and show a warning;
+choosing an invalid route retains the current input when the popup closes.
+The selector cursor advances independently of the active route, so a rejected
+choice cannot trap the menu. Lane headers show the active source as ANLG, USB,
+FILE or DECK1/DECK2 throughout the preview. Camera > INVERT PAN reverses both
+pan encoders and Operator pan edits; direct numeric touch edits stay literal.
+
+The combined view retains separate half-screen viewports, marked by a subtle
+one-pixel vertical divider. Focused zoom/pan stays inside its deck's half.
+
+Vinyl color is a per-deck Settings choice with a preview: Black, Ivory, Ruby, Cobalt, Jade, Amber and Violet. It remains independent of the record label.
+
+A successfully loaded file or playlist is cued at its start with Play off, including saved playlists restored when opening the app. Loading does not start the motor, affect the other deck, or stop existing playback if preparation fails. Repeat/order changes and track seeks preserve transport state.

@@ -5,17 +5,18 @@ import time
 import math
 from motion import Motion
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width
-from geometry import inside
+from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('fader_curve','output_latency_us','visuals_linked')
+    SHARED=('invert_pan','label_target','ask_load','fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag')
-    VISUAL=('label','theme','monitor_layout','transport_bar','fader_bar','beats')
+    VISUAL=('theme','monitor_layout','transport_bar','fader_bar','beats')
     VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
     CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
     def __init__(self,controllers,selected=0):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
+        for c in self.controllers:c.label_decks=self.controllers
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
         self.scene_view=selected;self.view_buttons=set()
@@ -28,6 +29,16 @@ class SessionControls:
         self.scene_view=view;self.publish_view()
         if self.current.view!=0:self.current.change_view(0)
         self.current.help=False;self.current.preferences_dirty=True
+        self.refresh_scene_contacts()
+    def select_settings_deck(self,index):
+        if index==self.selected:return
+        old=self.current;page=old.settings_page;level=old.settings_level;cursor=old.settings_index;focus=old.focus
+        self.select(index)
+        target=self.current
+        target.change_view(2)
+        target.calibrating=False;target.settings_category(page,level=level)
+        target.settings_index=cursor
+        if focus in SETTINGS_KEYS[page]:target.focus=focus
         self.refresh_scene_contacts()
     @property
     def current(self):return self.controllers[self.selected]
@@ -59,6 +70,8 @@ class SessionControls:
         if index not in (0,1):raise ValueError('Invalid deck')
         if index==self.selected:return
         old=self.current
+        if old.load_question is not None:
+            old.load_question=None;old.pressed={key:None for key in old.pressed}
         # Keep held vinyl contacts owned by their original deck. An invisible
         # button/setting capture must not commit after changing decks.
         old.contacts={ident:contact if contact[0] in ('disk','nudge','rim') else ('blocked',) for ident,contact in old.contacts.items()}
@@ -138,7 +151,7 @@ class SessionControls:
         for owner in changed:self.controllers[owner].audio.set(22,1)
     def led_state(self):
         c=self.current;s=c.audio.status()
-        return dict(WIN=self.scene_view==0,FIL=self.scene_view==1,MIX=self.scene_view==2,
+        return dict(WIN=self.scene_view==0 or (self.scene_view==2 and self.selected==0),FIL=self.scene_view==1 or (self.scene_view==2 and self.selected==1),MIX=self.scene_view==2,
             SETTINGS=c.view==2,MAC=c.view==2 or c.help,PRESET=c.view==3,
             PLAY=bool(s.playing),REC=bool(s.cue_valid),SHIFT=c.shift,
             ENV=c.values['rpm']>40,MOD=c.values['pitch']==0,
@@ -219,7 +232,8 @@ class SessionControls:
             if name in ('WIN','FIL','MIX'):
                 if down and name not in self.view_buttons:
                     self.view_buttons.add(name)
-                    if name in ('WIN','FIL') and self.current.shift and self.scene_view==2:self.select(('WIN','FIL').index(name))
+                    if name in ('WIN','FIL') and self.current.shift and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
+                    elif name in ('WIN','FIL') and self.current.shift and self.scene_view==2:self.select(('WIN','FIL').index(name))
                     elif name=='WIN' and self.current.shift:self.current.reset_camera()
                     else:self.choose_view(('WIN','FIL','MIX').index(name))
                 elif not down:self.view_buttons.discard(name)

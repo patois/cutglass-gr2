@@ -13,7 +13,7 @@ from controls import Controls,Feed
 from file_browser import FileBrowser
 from file_deck import FileDeck,NativeFileSource
 from geometry import Geometry
-from session import DualAudio,SOURCES
+from session import DualAudio,SOURCES,INPUT_CHOICES
 from session_controls import SessionControls
 from capture_health import CaptureHealth
 from processing_layout import ProcessingLayout
@@ -45,7 +45,7 @@ class PerformanceSession:
     def __init__(self,preferences,root,*,audio=None):
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
-        self.controllers=[];self.files=[];self.browsers=[];self.router=None
+        self.controllers=[];self.files=[];self.browsers=[];self.router=None;self.source_lock=threading.RLock()
         self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False]
         self.selected_restore=[d.get('selected_track',0) for d in saved]
         try:
@@ -88,29 +88,63 @@ class PerformanceSession:
             if (other.geometry.width_mm,other.geometry.height_mm)!=(c.geometry.width_mm,c.geometry.height_mm):
                 other.geometry.width_mm=c.geometry.width_mm;other.geometry.height_mm=c.geometry.height_mm
                 other.reanchor_camera_contacts()
+    def cancel_source_preview(self,index):
+        c=self.controllers[index]
+        with self.source_lock:
+            c.source_pending=c.source_cursor=None;c.source_preview_error=''
+            if c.encoder_popup and c.encoder_popup[1]=='source':c.encoder_popup=None
+    def preview_source(self,index,direction):
+        with self.source_lock:
+            c=self.controllers[index];info=self.files[index].snapshot()
+            current=c.source_cursor or ('file' if info['desired'] else self.audio.decks[index].source)
+            choice=INPUT_CHOICES[(INPUT_CHOICES.index(current)+int(direction))%len(INPUT_CHOICES)]
+            c.source_cursor=c.source_pending=choice
+            c.source_preview_error='FEEDBACK LOOP' if choice=='other' and self.audio.decks[1-index].source=='other' else ''
+            c.encoder_popup=('RIGHT2','source',time.monotonic()+1.4)
+    def activate_source(self,index,source):
+        c=self.controllers[index];a=self.audio.decks[index];file=self.files[index]
+        try:
+            if source=='file':
+                if file.playlist is None:
+                    if c.view!=3:c.open_browser()
+                    return
+                file.set_mode(True);c.notice='VINYL SOURCE / FILE'
+            else:
+                same_capture=source==a.source
+                a.switch(source,c.source_to_live);c.source=a.source;file.set_mode(False)
+                if c.source_to_live and same_capture:a.set(27,1)
+                c.notice='INPUT / '+('DECK '+str(2-index) if source=='other' else source.upper())+(' / TO LIVE WHEN READY' if c.source_to_live else '')
+            c.preferences_dirty=True;c.source_preview_error=''
+        except (OSError,ValueError) as error:
+            c.route_error='FEEDBACK LOOP' if 'record each other' in str(error) else str(error).upper()[:80]
+            c.source_preview_error=c.route_error;c.notice=c.route_error+' / INPUT UNCHANGED'
+    def poll_sources(self,now=None):
+        now=time.monotonic() if now is None else now
+        with self.source_lock:
+            for index,c in enumerate(self.controllers):
+                if c.source_pending is None:continue
+                popup=c.encoder_popup
+                if popup and popup[1]=='source' and index==self.router.selected and now<popup[2]:continue
+                choice=c.source_pending;c.source_pending=None
+                if popup and popup[1]=='source':c.encoder_popup=None
+                self.activate_source(index,choice)
     def action(self,index,name):
         c=self.controllers[index];a=self.audio.decks[index]
         try:
             if name in ('input','input_next','input_prev','input_step'):
                 direction=c.source_steps if name=='input_step' else -1 if name=='input_prev' else 1
-                file=self.files[index];info=file.snapshot();choices=(*SOURCES,'file')
-                current='file' if info['desired'] else a.source
-                source=choices[(choices.index(current)+direction)%len(choices)]
-                if source=='file':
-                    if file.playlist is None:c.encoder_popup=None;c.open_browser();return
-                    file.set_mode(True);c.notice='VINYL SOURCE / FILE'
-                else:
-                    same_capture=source==a.source
-                    a.switch(source,c.source_to_live);c.source=a.source;file.set_mode(False)
-                    if c.source_to_live and same_capture:a.set(27,1)
-                    c.notice='INPUT / '+('DECK '+str(2-index) if source=='other' else source.upper())+(' / TO LIVE WHEN READY' if c.source_to_live else '')
-                c.preferences_dirty=True
+                self.preview_source(index,direction)
+            elif name=='file_start':
+                self.cancel_source_preview(index)
+                if self.files[index].seek_start():c.notice='FILE / START OF RECORD'
             elif name=='playlist_policy':
                 self.files[index].configure(c.repeat,c.order,c.shuffle_seed)
                 c.notice='PLAYLIST / '+c.repeat+' / '+c.order;c.preferences_dirty=True
             elif name=='file_load':
-                self.files[index].load(self.browsers[index].snapshot()['selected']);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
+                self.cancel_source_preview(index)
+                self.files[index].load(c.load_paths if c.load_paths is not None else self.browsers[index].snapshot()['selected']);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
             elif name in ('file_mode','file_on','file_off','live'):
+                self.cancel_source_preview(index)
                 file=self.files[index];enabled=not file.snapshot()['desired'] if name=='file_mode' else name=='file_on'
                 if enabled and file.playlist is None:c.open_browser();return
                 file.set_mode(enabled);c.preferences_dirty=True;c.notice='VINYL SOURCE / '+('FILE' if enabled else 'LIVE')
@@ -144,10 +178,10 @@ class PerformanceSession:
         for c,browser in zip(self.controllers,self.browsers):
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
-                fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
+                ask_load=c.ask_load,invert_pan=c.invert_pan,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
                 repeat=info['repeat'],order=info['order'],shuffle_seed=info['seed'],repeat_identity=info.get('repeat_identity',0),
-                output_latency_us=c.output_latency_us,theme=c.theme,label=c.label,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
-                fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
+                output_latency_us=c.output_latency_us,theme=c.theme,label=c.label,vinyl_color=c.vinyl_color,label_target=c.label_target,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
+                combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
         result=dict(values[0]);result.update(session_schema=2,decks=values,selected_deck=self.router.selected,scene_view=self.router.scene_view,session_mix=self.audio.mix)
@@ -178,13 +212,18 @@ def file_state(info):
     value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next','repeat','order','seed','repeat_identity','requested_repeat','requested_order','logical_position')}
     value['tracks']=len(info['names']);return value
 
+def browser_navigation(c):
+    if c.view!=3 or not c.browser:return None
+    state=c.browser.snapshot()
+    return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
+
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,source=c.source,label=c.label,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,source=c.source,source_preview=c.source_pending,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,label=c.label,vinyl_color=c.vinyl_color,label_target=c.label_target,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
-        contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,
-        geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
+        contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,load_question=c.load_question is not None,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
+        combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
 def main():
     from artwork import PhysicalArtwork
@@ -237,7 +276,7 @@ def main():
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
         report=0;capture_health=CaptureHealth()
         while session.running and d.events():
-            frame_start=time.perf_counter();now=time.monotonic();session.poll_files()
+            frame_start=time.perf_counter();now=time.monotonic();session.poll_sources(now);session.poll_files()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             states=tuple(deck.status() for deck in session.audio.decks);s=states[index]
             for controller in session.controllers:controller.beat_values=beats.values;controller.monitor_decks=session.controllers;controller.deck_states=states

@@ -282,7 +282,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   if(!e->file_mode && next>hi)e->live_blocked=1;
   if(e->file_mode)e->live_blocked=0;
   if(e->live_blocked){
-   if(e->velocity<0 || (!e->held && e->velocity<=1.00001 && hi-e->position>=LIVE_DELAY))e->live_blocked=0;
+   if(e->velocity<0 || (!e->held && hi-e->position>=fmax(LIVE_DELAY,fabs(e->velocity)+filter_support(e->velocity))))e->live_blocked=0;
    else if(!e->held)next=e->position;
   }
   int available=record_available(e,e->position,e->velocity);
@@ -539,7 +539,12 @@ uint64_t deck_file_adopt(Engine *e,FileCache *cache,int activate,double position
  if(e->held){pthread_mutex_unlock(&e->lock);return 0;}
  source_mode_locked(e,0);FileCache previous=e->files;e->files=*cache;
  e->files.epoch=++e->file_epoch;e->source_position[1]=position;
- if(replace)e->source_cue_set[1]=0;
+ if(replace&1)e->source_cue_set[1]=0;
+ if(replace&2){
+  e->playing=0;e->velocity=e->motor_velocity=0;
+  e->mechanics.record_omega=e->mechanics.platter_omega=0;
+  e->mechanics.integral=0;e->mechanics.was_playing=0;e->mechanics.braking=0;
+ }
  if(activate)source_mode_locked(e,1);
  e->vinyl_pending=0;uint64_t epoch=e->files.epoch;pthread_mutex_unlock(&e->lock);
  file_cache_free(&previous);free(cache);return epoch;

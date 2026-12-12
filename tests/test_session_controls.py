@@ -75,7 +75,7 @@ class Tests(unittest.TestCase):
         first.visuals_linked=True
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=10))
         self.assertTrue(other.visuals_linked);self.assertEqual(other.theme,'EMBER')
-        self.assertEqual(other.label,'NIGHT')
+        self.assertEqual(other.label,'SEPIA')
         self.assertEqual(other.geometry.pan_x,first.geometry.pan_x)
         self.assertEqual(other.geometry.overview_zoom,.8);self.assertEqual(other.values['scope_gain'],2)
         self.assertEqual(other.monitor_layout,'VERTICAL RIGHT');self.assertIn(9,other.contacts)
@@ -87,6 +87,18 @@ class Tests(unittest.TestCase):
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=11))
         self.assertFalse(other.visuals_linked);self.assertEqual(other.geometry.pan_x,old_pan)
         self.assertNotEqual(first.geometry.pan_x,old_pan)
+    def test_record_label_stays_individual_when_visual_linking_is_enabled(self):
+        first,other=self.c;first.label='DUB';other.label='WHITE';first.visuals_linked=True
+        self.router.sync_shared(0);first.setting('label');self.router.sync_shared(0)
+        self.assertEqual((first.label,other.label),('ACID','WHITE'))
+        self.router.select(1);other.label_target=1;other.setting('label');self.router.sync_shared(1)
+        self.assertEqual((first.label,other.label),('ACID','NIGHT'))
+        other.label_target=2
+        from settings_ui import value
+        self.assertEqual(value(other,'label'),'MIXED')
+        other.setting('label');self.router.sync_shared(1)
+        self.assertEqual((first.label,other.label),('WHITE','WHITE'))
+
     def test_individual_visual_preferences_survive_deck_selection(self):
         first,other=self.c;first.theme='EMBER';other.theme='CLASSIC';first.label='DUB';other.label='WHITE'
         first.values['scope_gain']=2;other.values['scope_gain']=.5

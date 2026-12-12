@@ -13,6 +13,7 @@ from audio import Audio
 from memory import dual_deck_policy
 
 SOURCES=('analog','usb','other')
+INPUT_CHOICES=(*SOURCES,'file')
 
 class Routes(C.Structure):
     _fields_=[('capture',C.c_int*2),('file',C.c_int*2)]

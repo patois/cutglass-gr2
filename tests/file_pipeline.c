@@ -10,6 +10,7 @@ Engine *pipeline_open(void){
  e->rpm=100./3;e->playing=1;e->torque=1/.7;e->brake=1/.3;
  e->mechanics.record_omega=e->mechanics.platter_omega=MK2_OMEGA;return e;
 }
+int pipeline_playing(Engine *e){return e->playing;}
 void pipeline_close(Engine *e){file_cache_free(&e->files);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);}
 int pipeline_cached(Engine *e,uint64_t frame,float *out){
  pthread_mutex_lock(&e->lock);int ok=file_cache_contains(&e->files,frame,1);

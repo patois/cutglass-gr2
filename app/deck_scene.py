@@ -15,26 +15,55 @@ def projection(camera,record,offset=0):
     # an ephemeral render/input transform, never serialized as a camera.
     return g
 
+def combined_slot(c,index):
+    left,right=performance_bounds(c.monitor_layout);width=(right-left)/2
+    return left+index*width,OVERVIEW_TOP,width,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)-OVERVIEW_TOP
+
+def combined_fit(c,layout=None):
+    _,_,width,height=combined_slot(layout or c,0)
+    return min((width-32)/(453*c.geometry.px),(height-64)/(360*c.geometry.py))
+
 def geometries(controllers,selected):
-    if getattr(controllers[selected],'scene_view',selected)==2:
-        c=controllers[selected];camera=Geometry(**c.geometry.__dict__)
-        left,right=performance_bounds(c.monitor_layout);bottom=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
-        # Fit both chassis with a shared metric and symmetric scene center.
-        camera.overview_zoom=min((right-left-32)/((DECK_SPACING+453)*camera.px),(bottom-OVERVIEW_TOP-48)/(360*camera.py))
-        cx,cy=camera.overview_project(BASE[0]+BASE[2]/2,BASE[1]+BASE[3]/2)
-        camera.pan_x+=((left+right)/2-cx)/(camera.px*camera.overview_zoom)
-        camera.pan_y+=((OVERVIEW_TOP+bottom)/2+12-cy)/(camera.py*camera.overview_zoom)
-        return tuple(projection(camera,c.geometry,(i-.5)*DECK_SPACING) for i,c in enumerate(controllers))
-    camera=controllers[selected].geometry
+    owner=controllers[selected]
+    if getattr(owner,'scene_view',selected)==2:
+        result=[]
+        for index,c in enumerate(controllers):
+            g=Geometry(**c.geometry.__dict__);g.pan_x=g.pan_y=0.
+            g.overview_zoom=getattr(c,'combined_zoom',None) or combined_fit(c,owner)
+            x,y,w,h=combined_slot(owner,index)
+            cx,cy=g.overview_project(BASE[0]+BASE[2]/2,BASE[1]+BASE[3]/2)
+            g.pan_x+=(x+w/2-cx)/(g.px*g.overview_zoom)+getattr(c,'combined_pan_x',0)
+            g.pan_y+=(y+h/2+12-cy)/(g.py*g.overview_zoom)+getattr(c,'combined_pan_y',0)
+            g.scene_clip=(x,y,w,h);result.append(g)
+        return tuple(result)
+    camera=owner.geometry
     return tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
+
+def scene_contains(g,x,y):
+    return not hasattr(g,'scene_clip') or inside(g.scene_clip,x,y)
 
 def record_hit(g,x,y):
     _,radius,_,limit=g.contact(x,y,0)
-    return radius<limit and OVERVIEW_TOP<=y<600 and 0<=x<1024
+    return radius<limit and OVERVIEW_TOP<=y<600 and 0<=x<1024 and scene_contains(g,x,y)
+
+def deck_bounds(g):
+    left,top=g.overview_project(min(BASE[0],-180),min(BASE[1],-180))
+    right,bottom=g.overview_project(max(BASE[0]+BASE[2],180),max(BASE[1]+BASE[3],180))
+    return left,top,right,bottom
 
 def visible(g):
-    cx,cy=g.overview_project(0,0);rx=166*g.px*g.overview_zoom;ry=166*g.py*g.overview_zoom
-    return cx+rx>0 and cx-rx<1024 and cy+ry>OVERVIEW_TOP and cy-ry<600
+    left,top,right,bottom=deck_bounds(g)
+    x,y,w,h=getattr(g,'scene_clip',(0,OVERVIEW_TOP,1024,600-OVERVIEW_TOP))
+    return right>x and left<x+w and bottom>y and top<y+h
+
+def neighbor_opacity(g):
+    """Fade a neighbor across the last visible portion of its chassis."""
+    left,top,right,bottom=deck_bounds(g)
+    x,y,w,h=getattr(g,'scene_clip',(0,OVERVIEW_TOP,1024,600-OVERVIEW_TOP))
+    horizontal=max(0,min(right,x+w)-max(left,x))/max(1,right-left)
+    vertical=max(0,min(bottom,y+h)-max(top,y))/max(1,bottom-top)
+    amount=max(0,min(1,min(horizontal,vertical)/.55))
+    return amount*amount*(3-2*amount)
 
 def badge_rect(g,controls=None):
     x,y=g.overview_project(BASE[0],BASE[1]);right,bottom=g.overview_project(BASE[0]+BASE[2],BASE[1]+BASE[3])
@@ -43,6 +72,8 @@ def badge_rect(g,controls=None):
     rect=(cx-39,min(y,cy)-32,78,26)
     left,right=performance_bounds(controls.monitor_layout) if controls else (0,1024)
     limit=performance_bottom(controls.monitor_layout,controls.fader_bar,controls.transport_bar) if controls else 600
+    if hasattr(g,"scene_clip"):
+        sx,sy,sw,sh=g.scene_clip;left=max(left,sx);right=min(right,sx+sw)
     return rect if left<=rect[0] and rect[0]+rect[2]<=right and OVERVIEW_TOP<=rect[1] and rect[1]+rect[3]<=limit else None
 
 def ui_reserved(c,x,y):
@@ -57,8 +88,9 @@ def corner_rects(g,c):
     result=[]
     for pad,(x,y,w,h) in enumerate(CORNERS):
         left,top=g.overview_project(x,y);right,bottom=g.overview_project(x+w,y+h)
-        left,top=max(0,left),max(OVERVIEW_TOP,top)
-        right,bottom=min(1024,right),min(limit,bottom)
+        sx,sy,sw,sh=getattr(g,'scene_clip',(0,OVERVIEW_TOP,1024,limit-OVERVIEW_TOP))
+        left,top=max(sx,left),max(sy,top)
+        right,bottom=min(sx+sw,right),min(sy+sh,bottom)
         if right-left>=24 and bottom-top>=24:result.append((pad,(left,top,right-left,bottom-top)))
     return tuple(result)
 
@@ -71,8 +103,9 @@ def pad_rects(g,c):
     limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
     for pad,(x,y,w,h) in enumerate(PUSH_PADS,4):
         left,top=g.overview_project(x,y);right,bottom=g.overview_project(x+w,y+h)
-        left,top=max(0,left),max(OVERVIEW_TOP,top)
-        right,bottom=min(1024,right),min(limit,bottom)
+        sx,sy,sw,sh=getattr(g,'scene_clip',(0,OVERVIEW_TOP,1024,limit-OVERVIEW_TOP))
+        left,top=max(sx,left),max(sy,top)
+        right,bottom=min(sx+sw,right),min(sy+sh,bottom)
         if right-left>=24 and bottom-top>=24:result.append((pad,(left,top,right-left,bottom-top)))
     return tuple(result)
 
@@ -83,7 +116,7 @@ def rim_polar(g,x,y):
     return math.atan2(dy,dx),math.hypot(dx,dy)
 
 def rim_hit(g,x,y):
-    return 0<=x<1024 and OVERVIEW_TOP<=y<600 and 159<=rim_polar(g,x,y)[1]<=166
+    return 0<=x<1024 and OVERVIEW_TOP<=y<600 and scene_contains(g,x,y) and 159<=rim_polar(g,x,y)[1]<=166
 
 def rim_half_width(g,x,y,quantum):
     import math

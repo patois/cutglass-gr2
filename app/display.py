@@ -5,6 +5,7 @@ from contextlib import contextmanager
 import os
 import sys
 from functools import lru_cache
+from deck_labels import deck_spans
 
 # Original 5x7 font, encoded as seven 5-bit rows per character.
 GLYPHS = {
@@ -92,6 +93,9 @@ class Display:
             'SDL_SetRenderDrawBlendMode':([p,C.c_int],C.c_int),
             'SDL_SetRenderDrawColor':([p,C.c_uint8,C.c_uint8,C.c_uint8,C.c_uint8],C.c_int),
             'SDL_RenderClear':([p],C.c_int), 'SDL_RenderPresent':([p],None),
+            'SDL_RenderSetClipRect':([p,C.POINTER(Rect)],C.c_int),
+            'SDL_RenderGetClipRect':([p,C.POINTER(Rect)],None),
+            'SDL_RenderIsClipEnabled':([p],C.c_int),
             'SDL_RenderFillRect':([p,C.POINTER(Rect)],C.c_int),
             'SDL_RenderFillRects':([p,C.POINTER(Rect),C.c_int],C.c_int),
             'SDL_RenderDrawLines':([p,C.POINTER(Point),C.c_int],C.c_int),
@@ -151,10 +155,10 @@ class Display:
                 scale=self.s.SDL_SetTextureScaleMode;scale.argtypes=[C.c_void_p,C.c_int];scale.restype=C.c_int;scale(texture,1)
             except AttributeError:pass
         return texture
-    def textured_quad(self,texture,points):
+    def textured_quad(self,texture,points,color=(255,255,255)):
         if not self.geometry_text:return False
         self.flush();uv=((0,0),(1,0),(1,1),(0,1));order=(0,1,2,0,2,3)
-        vertices=(Vertex*6)(*(Vertex(*points[i],255,255,255,255,*uv[i]) for i in order))
+        vertices=(Vertex*6)(*(Vertex(*points[i],*color,255,*uv[i]) for i in order))
         return self.geometry_text(self.renderer,texture,vertices,6,None,0)==0
     def colored_vertices(self,buffer,count):
         if count<=0:return
@@ -170,6 +174,17 @@ class Display:
             points=vertices[i:i+6];left=min(v.x for v in points);top=min(v.y for v in points)
             right=max(v.x for v in points);bottom=max(v.y for v in points);v=points[0]
             self.alpha_rect(left,top,right-left,bottom-top,(v.r,v.g,v.b),v.a)
+
+    @contextmanager
+    def clip(self,rect=None):
+        if rect is None:
+            yield;return
+        self.flush();previous=Rect();enabled=self.s.SDL_RenderIsClipEnabled(self.renderer)
+        self.s.SDL_RenderGetClipRect(self.renderer,C.byref(previous))
+        region=Rect(*(int(v) for v in rect));self.s.SDL_RenderSetClipRect(self.renderer,C.byref(region))
+        try:yield
+        finally:
+            self.flush();self.s.SDL_RenderSetClipRect(self.renderer,C.byref(previous) if enabled else None)
 
     @contextmanager
     def opacity(self,amount):
@@ -194,10 +209,13 @@ class Display:
 
     def drop_texture(self,texture):
         self.s.SDL_DestroyTexture(texture);self.textures.remove(texture)
-    def blit(self,texture,x,y,width,height,angle=0):
+    def blit(self,texture,x,y,width,height,angle=0,color=None):
         self.flush();target=Rect(int(x),int(y),int(width),int(height))
-        if self.s.SDL_RenderCopyEx(self.renderer,texture,None,C.byref(target),angle,None,0):
-            raise RuntimeError(self.s.SDL_GetError().decode())
+        if color is not None:self.s.SDL_SetTextureColorMod(texture,*color)
+        try:
+            if self.s.SDL_RenderCopyEx(self.renderer,texture,None,C.byref(target),angle,None,0):raise RuntimeError(self.s.SDL_GetError().decode())
+        finally:
+            if color is not None:self.s.SDL_SetTextureColorMod(texture,255,255,255)
     def color(self, color):self.s.SDL_SetRenderDrawColor(self.renderer,*color,255)
     def flush(self):
         if self.pending:
@@ -234,6 +252,9 @@ class Display:
         points=audio.scope_points(peaks,channel,left,baseline,gain,minimum,maximum,vertical)
         self.native_line(C.cast(points,C.POINTER(Point)),len(peaks)//2,color)
     def text(self,x,y,text,color=TEXT,scale=2):
+        for label,ink in deck_spans(str(text).upper(),color,getattr(self,'deck_colors',None)):
+            self.text_run(x,y,label,ink,scale);x+=len(label)*6*scale
+    def text_run(self,x,y,text,color,scale):
         self.flush()
         if self.geometry_text:
             vertices=text_vertices(int(x),int(y),str(text).upper(),scale,color)

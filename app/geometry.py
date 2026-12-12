@@ -132,12 +132,12 @@ class Geometry:
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES')
 SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))
 SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','source_to_live'),
-               ('cartridge','tracking','mass','slip','travel','level'),
+               ('cartridge','tracking','mass','slip','travel','level','vinyl_color'),
                ('level','cut','fader_curve','cut_lag'),
-               ('theme','calibration','transport_bar','fader_bar','visuals_linked','label','record_lines'),
+               ('theme','calibration','transport_bar','fader_bar','visuals_linked','label','record_lines','label_target'),
                ('monitors','scope_opacity','scope_time','scope_gain','beats'),
-               ('zoom','pan_x','pan_y','size','reset_camera','actual_size'),
-               ('playlist','track','end_warning','warning_lead','repeat','order'))
+               ('zoom','pan_x','pan_y','size','reset_camera','actual_size','invert_pan'),
+               ('playlist','track','end_warning','warning_lead','repeat','order','ask_load'))
 SETTINGS_CALIBRATE=(20,530,180,42)
 def settings_rows(page):
     return tuple((key,(224+(i%2)*396,90+(i//2)*(110 if len(SETTINGS_KEYS[page])>6 else 150),376,104 if len(SETTINGS_KEYS[page])>6 else 128)) for i,key in enumerate(SETTINGS_KEYS[page]))
@@ -159,3 +159,5 @@ def physical_control_rect(rect,layout):
 def performance_bottom(layout,fader_bar=True,transport_bar=True):
     if layout=='HORIZONTAL':return (483 if fader_bar else 522)-(34 if transport_bar else 0)
     return (561 if fader_bar else 600)-(31 if transport_bar else 0)
+
+LOAD_CONFIRM_BUTTONS=((314,326,160,50),(550,326,160,50))

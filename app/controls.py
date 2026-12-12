@@ -12,8 +12,9 @@ from motion import Motion
 from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from labels import LABELS
+from vinyl_colors import VINYLS
 from file_timeline import REPEATS,ORDERS
-from geometry import Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
+from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -61,24 +62,39 @@ class Controls:
         self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
+        self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.label='SEPIA';self.theme='CLUB';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
-        self.browser_return=0
+        self.vinyl_color="BLACK";self.invert_pan=False;self.label_target=0;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
+        self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
+        self.source_cursor=None;self.source_pending=None;self.source_preview_error=''
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
     def content_bounds(self):return (0,1024) if self.view in (2,3) else performance_bounds(self.monitor_layout)
     @property
     def camera_view(self):return self.view if self.view in (0,1) else self.performance_view
     @property
-    def zoom_value(self):return self.geometry.actual_zoom(self.camera_view)
+    def zoom_value(self):
+        if self.combined_camera_active:
+            from deck_scene import combined_fit
+            return self.combined_zoom if self.combined_zoom is not None else combined_fit(self)
+        return self.geometry.actual_zoom(self.camera_view)
+    @property
+    def combined_camera_active(self):return getattr(self,'scene_view',0)==2 and self.camera_view==0
+    def camera_pan(self,key):return getattr(self,'combined_'+key) if self.combined_camera_active else getattr(self.geometry,key)
     @property
     def fader_track(self):
         x0,x1=self.geometry.fader_track;shift=self.content_bounds[0]
         return x0+shift,x1+shift
     def restore(self,preferences):
+        camera=preferences.get('combined_camera',{})
+        if isinstance(camera,dict):
+            for key in ('zoom','pan_x','pan_y'):
+                value=camera.get(key)
+                if type(value) in (float,int) and math.isfinite(value) and RANGES[key][0]<=value<=RANGES[key][1]:setattr(self,'combined_'+key,float(value))
         latency=preferences.get('output_latency_us')
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
@@ -91,12 +107,16 @@ class Controls:
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.label=preferences.get('label') if preferences.get('label') in LABELS else 'SEPIA'
+        self.vinyl_color=preferences.get('vinyl_color') if preferences.get('vinyl_color') in VINYLS else 'BLACK'
+        target=preferences.get('label_target',0);self.label_target=target if type(target) is int and target in (0,1,2) else 0
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'CLUB'
         self.repeat=preferences.get('repeat') if preferences.get('repeat') in REPEATS else 'OFF'
         self.order=preferences.get('order') if preferences.get('order') in ORDERS else 'FORWARD'
         seed=preferences.get('shuffle_seed')
         if type(seed) is int and 0<=seed<2**32:self.shuffle_seed=seed
         self.end_warning=preferences.get('end_warning',True) is True
+        self.ask_load=preferences.get('ask_load',True) is not False
+        self.invert_pan=preferences.get('invert_pan',False) is True
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
         self.source_to_live=preferences.get('source_to_live',False) is True
         self.visuals_linked=preferences.get('visuals_linked',False) is True
@@ -109,12 +129,15 @@ class Controls:
         self.performance_view=0
         self.focus='pitch'
     def change_view(self,index=None):
+        self.load_question=None
         self.help=False
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
         if any(c[0]=='rim' for c in self.contacts.values()):self.audio.set(30,0)
         self.contacts={k:('blocked',) for k in self.contacts}
+        previous=self.view
         self.view=index if index in (2,3) else 0
+        if self.view==2 and previous!=3:self.settings_level="CATEGORIES"
         if self.view in (0,1):
             self.performance_view=self.view
             if self.focus in ('mass','slip'):self.focus='pitch'
@@ -133,8 +156,31 @@ class Controls:
         elif name=='LOAD':
             selected=self.browser.snapshot()['selected']
             if not selected:self.notice='CHOOSE AT LEAST ONE AUDIO FILE';return
-            self.action('file_load');self.change_view(self.performance_view)
+            if self.ask_load:
+                self.load_question=tuple(selected);self.load_yes=True
+                self.contacts={ident:('blocked',) for ident in self.contacts}
+                self.pressed={key:None for key in self.pressed}
+            else:self.load_files(tuple(selected))
         else:self.browser.action(name)
+    def load_files(self,paths):
+        self.load_question=None;self.load_paths=paths
+        try:self.action('file_load')
+        finally:self.load_paths=None
+        self.change_view(self.performance_view)
+    def answer_load(self,yes):
+        paths=self.load_question;self.load_question=None
+        self.contacts={ident:('blocked',) for ident in self.contacts}
+        self.pressed={key:None for key in self.pressed}
+        if yes and paths is not None:self.load_files(paths)
+    def load_question_touch(self,phase,ident,x,y):
+        if phase=='down':
+            for choice,rect in zip((True,False),LOAD_CONFIRM_BUTTONS):
+                if inside(rect,x,y):
+                    self.load_yes=choice;self.contacts[ident]=('load_confirm',choice,rect);return
+            self.contacts[ident]=('blocked',)
+        elif phase in ('up','cancel'):
+            contact=self.contacts.pop(ident,None)
+            if phase=='up' and contact and contact[0]=='load_confirm' and inside(contact[2],x,y):self.answer_load(contact[1])
     def browser_touch(self,phase,ident,x,y):
         if phase=='down':
             state=self.browser.snapshot()
@@ -164,10 +210,14 @@ class Controls:
                 contact[1].angle=self.geometry.contact(contact[2],contact[3],self.view)[0];active=True
         if active:self.audio.set(22,1)
     def reset_camera(self):
+        if self.combined_camera_active:
+            self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.;self.action('geometry');return
         setattr(self.geometry,'overview_zoom' if self.camera_view==0 else 'zoom',self.geometry.overview_fit if self.camera_view==0 else 1.)
         self.geometry.pan_x=self.geometry.pan_y=0.
         self.reanchor_camera_contacts();self.action('geometry')
     def geometry_change(self,key,value):
+        if self.combined_camera_active and key in ('zoom','overview_zoom','pan_x','pan_y'):
+            setattr(self,'combined_'+('zoom' if key=='overview_zoom' else key),value);self.action('geometry');return
         if key in ('zoom','overview_zoom','pan_x','pan_y','focus','orientation'):
             setattr(self.geometry,key,value)
             if key in ('focus','orientation'):self.geometry.zoom=1.;self.geometry.overview_zoom=self.geometry.overview_fit;self.geometry.pan_x=self.geometry.pan_y=0.
@@ -185,8 +235,12 @@ class Controls:
         self.values['mass']=.14*(self.geometry.radius/150.8)**2
         self.audio.set(18,self.geometry.radius/1000);self.audio.set(16,self.values['mass']);self.audio.set(17,self.values['slip'])
     def close_calibration(self):
-        self.calibrating=False;self.focus='pitch';self.acceleration.history.clear();self.action('geometry')
+        self.calibrating=False;self.focus='pitch'
+        if self.view==2:
+            self.settings_level='ITEMS';self.focus=SETTINGS_KEYS[self.settings_page][self.settings_index]
+        self.acceleration.history.clear();self.action('geometry')
     def set(self,key,value,fader=False):
+        if self.view==2 and not fader:self.settings_level="EDIT"
         if key=='rpm':value=45 if value>40 else 100/3
         else:
             lo,hi=RANGES[key];value=max(lo,min(hi,float(value)))
@@ -196,13 +250,40 @@ class Controls:
         if key=='record_lines':value=int(round(value))
         self.values[key]=value
         if key in KEYS:self.audio.set(KEYS[key],value)
-        self.focus=key
+        if not (fader and self.view==2):self.focus=key
         if key=='mix' and not fader:self.pickup=True;self.applied=None
         self.action('geometry')
-    def settings_category(self,page):
+    def settings_category(self,page,level="ITEMS"):
+        self.settings_level=level;self.settings_index=0
         self.settings_page=page;self.focus=SETTINGS_KEYS[page][0];self.acceleration=Acceleration()
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
+    def label_controls(self):
+        decks=getattr(self,'label_decks',(self,))
+        return tuple(decks) if self.label_target==2 else (decks[min(self.label_target,len(decks)-1)],)
+    def change_labels(self,delta):
+        targets=self.label_controls();label=LABELS[(LABELS.index(targets[0].label)+int(delta))%len(LABELS)]
+        for target in targets:target.label=label;target.preferences_dirty=True
+        self.focus='label';self.action('geometry')
+    def settings_push(self,parent=False):
+        if parent:
+            if self.settings_level=='EDIT':self.settings_level='ITEMS'
+            elif self.settings_level=='ITEMS':self.settings_level='CATEGORIES'
+            else:self.change_view(self.performance_view)
+        elif self.settings_level=='CATEGORIES':
+            self.settings_level='ITEMS';self.settings_index=0;self.focus=SETTINGS_KEYS[self.settings_page][0]
+        elif self.settings_level=='ITEMS':
+            self.focus=SETTINGS_KEYS[self.settings_page][self.settings_index]
+            if self.focus=='calibration':self.calibrating=True;self.focus='width_mm'
+            elif self.focus in ('playlist','reset_camera','actual_size'):
+                self.setting(self.focus)
+                self.settings_level='ITEMS'
+            else:self.settings_level='EDIT'
+        elif self.focus=='track':
+            if self.file_deck:self.file_deck.seek_selected()
+        else:self.settings_level='ITEMS'
+        if self.settings_level=='ITEMS' and not self.calibrating:self.focus=SETTINGS_KEYS[self.settings_page][self.settings_index]
+        self.acceleration.history.clear()
     def set_monitor_layout(self,layout):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
@@ -218,6 +299,7 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
     def setting(self,key):
+        if self.view==2:self.settings_level="EDIT"
         if key in ('repeat','order'):
             self.playlist_choice(key,1);return
         if key=='track':self.focus='track';return
@@ -243,13 +325,17 @@ class Controls:
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
-        elif key=='label':self.label=LABELS[(LABELS.index(self.label)+1)%len(LABELS)]
+        elif key=='vinyl_color':self.vinyl_color=VINYLS[(VINYLS.index(self.vinyl_color)+1)%len(VINYLS)]
+        elif key=='label':self.change_labels(1);return
+        elif key=='label_target':self.label_target=(self.label_target+1)%3
         elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
         elif key=='source_to_live':
             self.source_to_live=not self.source_to_live
             if not self.source_to_live:self.audio.set(26,0)
         elif key=='visuals_linked':self.visuals_linked=not self.visuals_linked
         elif key=='end_warning':self.end_warning=not self.end_warning
+        elif key=='ask_load':self.ask_load=not self.ask_load
+        elif key=='invert_pan':self.invert_pan=not self.invert_pan;self.acceleration.history.clear()
         elif key=='beats':self.beats=not self.beats
         elif key=='source':self.activate('INPUT');return
         elif key=='scope_time':
@@ -279,12 +365,15 @@ class Controls:
         elif name=='HELP':self.help=not self.help
         elif name=='SAVE':self.action('save')
     def reset_input(self):
+        self.source_pending=self.source_cursor=None
+        self.load_question=None
         self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
+        if self.load_question is not None and name not in ('OP_PUSH','PRESET','SETTINGS'):return
         if down:
-            if name=='REC':
+            if name=='REC' and self.load_question is None:
                 if self.view==3 and self.browser:
                     entry=self.browser.current()
                     if entry and not entry.directory:self.browser.toggle(entry.path)
@@ -300,15 +389,34 @@ class Controls:
                 return
             if name in self.pressed and self.pressed[name] is None:
                 self.pressed={key:value for key,value in self.pressed.items() if value is not None}
+            elif name in self.pressed:return
             self.pressed[name]=self.shift
             if name in ('PLAY','PRESET') and all(k in self.pressed for k in ('PLAY','PRESET')):
                 self.pressed['PLAY']=self.pressed['PRESET']=None
             return
         fine=self.pressed.pop(name,None)
         if fine is None:return
+        if self.load_question is not None:
+            if name in ('OP_PUSH','PRESET'):self.answer_load(False if fine else self.load_yes)
+            elif name=='SETTINGS':self.answer_load(False)
+            return
         if self.calibrating and name in ('PRESET','SETTINGS','OP_PUSH'):
             self.close_calibration();return
-        if name=='PLAY' and fine:self.activate('LIVE');return
+        if name=='OP_PUSH' and self.view==2:self.settings_push(fine);return
+        if name=='OP_PUSH' and self.view==3 and self.browser:
+            if fine:
+                path=self.browser.snapshot()['path']
+                if path.parent==path:self.browser_action('BACK')
+                else:self.browser.action('PARENT')
+            else:
+                action=self.browser.snapshot().get('action')
+                if action:self.browser_action(action)
+                else:self.browser.activate()
+            return
+        if name=='PLAY' and fine:
+            if self.file_info['mode'] and self.file_deck:self.cancel_record_contacts();self.action('file_start')
+            else:self.activate('LIVE')
+            return
         if name=='OP_PUSH' and fine:self.cancel_record_contacts();self.action('file_mode');return
         if name=='PRESET' and fine:self.open_browser();return
         if self.view==3:
@@ -316,17 +424,11 @@ class Controls:
             if name=='PRESET':self.browser_action('LOAD');return
         if name=='OP_PUSH' and self.view in (0,1) and self.file_info['mode'] and self.file_deck:
             self.cancel_record_contacts();self.file_deck.seek_selected();return
-        if name=='OP_PUSH' and self.view==2 and self.focus=='track':
-            if self.file_deck:self.file_deck.seek_selected()
-            return
         if name in ('WIN','MAC'):return
         if name=='SETTINGS':
             if fine:self.activate('SAVE')
             else:self.toggle_settings()
             return
-        if name=='OP_PUSH' and self.view==2 and self.focus in ('size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size'):
-            self.setting(self.focus);return
-        if name=='OP_PUSH' and self.view==2:return
         if name in ('FIL','MIX','ENV','MOD','EFX','PEQ','MAC'):
             self.activate(ACTIONS[('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC').index(name)])
         else:
@@ -334,9 +436,19 @@ class Controls:
             if action:self.activate(action)
     def turn(self,name,delta,timestamp):
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
+        if self.load_question is not None:
+            if name=='OP':self.load_yes=max(0,min(1,(0 if self.load_yes else 1)-int(delta)))==0
+            return
         if name=='OP':
             delta=-delta
-            if self.view==3 and self.browser:self.browser.move(int(delta));return
+            if self.view==2 and not self.calibrating and self.settings_level!='EDIT':
+                if self.settings_level=='CATEGORIES':
+                    self.settings_category((self.settings_page+int(delta))%len(SETTINGS_KEYS),level='CATEGORIES')
+                else:
+                    keys=SETTINGS_KEYS[self.settings_page]
+                    self.settings_index=(self.settings_index+int(delta))%len(keys);self.focus=keys[self.settings_index]
+                return
+            if self.view==3 and self.browser:self.browser.navigate(int(delta));return
             if self.view in (0,1) and self.file_info['mode'] and self.file_deck:
                 self.file_deck.select(delta);self.encoder_popup=('OP','track',time.monotonic()+1.4);return
         top=TOP;right=RIGHT
@@ -383,13 +495,16 @@ class Controls:
             desired=delta>0
             if self.geometry.overview_scale!=desired:self.geometry_change('overview_scale',desired)
             return
-        if key=='label':
-            self.label=LABELS[(LABELS.index(self.label)+int(delta))%len(LABELS)];self.action('geometry');return
+        if key=='vinyl_color':
+            self.vinyl_color=VINYLS[(VINYLS.index(self.vinyl_color)+int(delta))%len(VINYLS)];self.action('geometry');return
+        if key=='label':self.change_labels(delta);return
+        if key=='label_target':
+            self.label_target=(self.label_target+int(delta))%3;self.action('geometry');return
         if key=='theme':
             self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
         if key=='source':
             self.source_steps=int(delta);self.action('input_step');return
-        if key in ('beats','source_to_live','end_warning','visuals_linked'):
+        if key in ('beats','source_to_live','end_warning','ask_load','invert_pan','visuals_linked'):
             if getattr(self,key)!=(delta>0):self.setting(key)
             return
         if key in ('size','focus','orientation'):
@@ -408,9 +523,14 @@ class Controls:
             value=fine_adjust(current,delta,travel,anchors,True) if self.shift else current*math.exp(delta*travel)
             self.set(key,value);return
         if key in ('pan_x','pan_y'):
+            if self.invert_pan:delta=-delta
             gain=self.acceleration.gain(name,delta,self.shift,timestamp)
-            extent=(1024/self.geometry.px if key=='pan_x' else 600/self.geometry.py)/self.zoom_value
-            travel=.02*extent*gain*(.5 if self.shift else 1);current=getattr(self.geometry,key)
+            width,height=1024,600
+            if self.combined_camera_active:
+                from deck_scene import combined_slot
+                _,_,width,height=combined_slot(self,0)
+            extent=(width/self.geometry.px if key=='pan_x' else height/self.geometry.py)/self.zoom_value
+            travel=.02*extent*gain*(.5 if self.shift else 1);current=self.camera_pan(key)
             self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift else current+delta*travel);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
@@ -430,6 +550,7 @@ class Controls:
         phase,ident,x,y=event
         view=0 if geometry is not None else self.view
         geometry=geometry or self.geometry
+        if not record_only and self.load_question is not None:self.load_question_touch(phase,ident,x,y);return
         if not record_only and self.view==3 and self.browser:self.browser_touch(phase,ident,x,y);return
         valid=isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise)
         valid=valid and 0<=precise[0]<=1023 and 0<=precise[1]<=599
@@ -489,14 +610,15 @@ class Controls:
             elif self.view==2:
                 rows=settings_rows(self.settings_page)
                 for key,rect in rows:
-                    if inside(rect,x,y):self.focus=key;break
+                    if inside(rect,x,y):
+                        self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','label','label_target','vinyl_color','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','visuals_linked','source','theme','label','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
-                        value=self.zoom_value if key=='zoom' else getattr(self.geometry,key) if key in ('width_mm','height_mm','pan_x','pan_y') else self.values[key]
+                    if key not in ('track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','label','label_target','vinyl_color','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                        value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return

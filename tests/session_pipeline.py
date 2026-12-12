@@ -48,6 +48,10 @@ def main(library,decoder):
             assert audio.decks[0].status().position==held
             audio.decks[0].set(10,0);wait(lambda:files[0].snapshot()['phase']=='READY')
             assert source[0].status().mode and source[1].status().mode
+            assert not any(deck.status().playing for deck in audio.decks)
+            audio.decks[1].set(0,1)
+            files[0].load([paths[0]]);wait(lambda:files[0].snapshot()['phase']=='READY')
+            assert not audio.decks[0].status().playing and audio.decks[1].status().playing
             for i in range(2):
                 values=(C.c_float*2)();assert lib.session_fixture_cached(audio.decks[i].handle,1000,values)
                 truth=Decoder(decoder).read(files[i].playlist.tracks[0],1000,1)
@@ -92,19 +96,25 @@ def application(library,decoder):
         try:
             wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].values['pitch']==.02 and session.controllers[0].values['input_gain']==1.5
-            assert not session.controllers[1].audio.status().playing and session.audio.mix==0
+            assert not any(c.audio.status().playing for c in session.controllers) and session.audio.mix==0
             assert [c.source for c in session.controllers]==['usb','analog']
             assert all(c.geometry.width_mm==153.6 and not c.geometry.overview_scale for c in session.controllers)
             def button(name,down):session.router.message(dict(type='panel',event=['button',name,down],timestamp=10))
             button('FIL',True);button('FIL',False);assert session.router.selected==1
             c=session.router.current
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=10))
-            assert c.source=='usb' and c.encoder_popup[1]=='source'
-            session.action(0,'input_prev');assert session.controllers[0].source=='other'
+            assert c.source=='analog' and c.source_pending=='usb'
+            session.poll_sources(c.encoder_popup[2]-.01);assert c.source=='analog'
+            session.poll_sources(c.encoder_popup[2]+.01);assert c.source=='usb' and c.encoder_popup is None
+            session.action(0,'input_prev');session.poll_sources(float('inf'));assert session.controllers[0].source=='other'
             assert not session.files[0].snapshot()['desired']
             session.action(0,'file_on');assert session.files[0].snapshot()['desired']
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=11))
-            assert c.source=='usb' and 'BOTH DECKS' in c.notice and c.encoder_popup[1]=='route_error'
+            assert c.source=='usb' and c.source_pending=='other' and c.source_preview_error=='FEEDBACK LOOP'
+            session.poll_sources(float('inf'));assert c.source=='usb' and c.source_cursor=='other'
+            session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=11.1))
+            assert c.source_pending=='file' and not c.source_preview_error
+            session.cancel_source_preview(1)
             session.controllers[0].end_warning=False;session.controllers[0].set('warning_lead',30)
             session.files[0].load([root/'missing.wav']);wait(lambda:session.files[0].snapshot()['phase']=='ERROR');session.poll_files()
             assert session.controllers[0].encoder_popup[1]=='file_error'
@@ -128,28 +138,34 @@ def application(library,decoder):
                 assert (8,9,'2') in texts
                 for i,label in enumerate(('PITCH','SPEED','STARTUP','BREAK','LEVEL')):
                     assert any(word==label and abs(x-TOP_CENTERS[i])<100 for x,y,word in texts)
-                if layout!='OFF':assert any('DECK 1' in word for x,y,word in texts) and any('DECK 2' in word for x,y,word in texts)
+                if layout!='OFF':assert any('DECK1' in word.replace(' ','') for x,y,word in texts) and any('DECK2' in word.replace(' ','') for x,y,word in texts)
             # RIGHT2 includes FILE; Shift+Operator is still a quick mode toggle.
             # Populate deck 2 without changing its retained USB capture route.
             session.files[1].load([path],activate=False)
             wait(lambda:session.files[1].snapshot()['phase']=='READY');session.poll_files()
             session.controllers[0].audio.switch('analog');session.controllers[0].source='analog'
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=12))
+            session.poll_sources(float('inf'))
             assert c.source=='other'
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=13))
+            session.poll_sources(float('inf'))
             wait(lambda:session.files[1].snapshot()['mode']);session.poll_files()
             assert c.file_info['mode'] and c.source=='other'
             c.audio.set(10,1)
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=14))
+            session.poll_sources(float('inf'))
             assert session.files[1].snapshot()['mode'] and not session.files[1].snapshot()['desired']
             c.audio.set(10,0)
             wait(lambda:not session.files[1].snapshot()['mode']);session.poll_files()
             assert c.source=='analog'
             session.router.message(dict(type='panel',event=['turn','RIGHT2',1],timestamp=15))
+            session.poll_sources(float('inf'))
             assert c.source=='usb'
             session.router.message(dict(type='panel',event=['turn','RIGHT2',2],timestamp=16))
+            session.poll_sources(float('inf'))
             wait(lambda:session.files[1].snapshot()['mode'])
             session.router.message(dict(type='panel',event=['turn','RIGHT2',2],timestamp=17))
+            session.poll_sources(float('inf'))
             wait(lambda:not session.files[1].snapshot()['mode']);session.poll_files()
             assert c.source=='usb'
             c.geometry.overview_zoom=.08;c.geometry.pan_x=c.geometry.pan_y=0;c.monitor_layout='HORIZONTAL'
@@ -162,6 +178,15 @@ def application(library,decoder):
             assert any(word=='VISUAL SCOPE' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
             assert any(word=='DECK 2' for x,y,word in texts)
             assert not any(word in ('LIVE LEVEL','LIVE/VINYL MIX') for x,y,word in texts)
+            # Shift+Play returns FILE to its start without replacing a saved cue.
+            session.files[1].set_mode(True);wait(lambda:session.files[1].snapshot()['mode']);session.poll_files()
+            assert session.files[1].source.seek(RATE//2)
+            c.activate('CUE');assert c.audio.status().cue_valid
+            button('SHIFT',True);button('PLAY',True);button('SHIFT',False);button('PLAY',False)
+            wait(lambda:abs(c.audio.status().position)<1)
+            assert session.files[1].snapshot()['mode'] and c.audio.status().cue_valid
+            c.activate('RECALL');assert abs(c.audio.status().position-RATE//2)<1
+
         finally:
             if d:d.close()
             session.close()

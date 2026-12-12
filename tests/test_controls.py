@@ -109,7 +109,7 @@ class Tests(unittest.TestCase):
         self.c.touch(['move',1,*point],10.04);self.assertAlmostEqual(self.a.calls[-1][1],0)
         self.c.touch(['cancel',1,*point],10.05)
         self.c.focus='mass';self.c.turn('OP',-1,11);self.assertEqual(self.c.values['mass'],mass)
-        self.c.change_view(2);self.c.focus='mass';self.c.turn('OP',-1,11.1)
+        self.c.change_view(2);self.c.settings_level='EDIT';self.c.focus='mass';self.c.turn('OP',-1,11.1)
         self.assertNotEqual(self.c.values['mass'],mass)
     def test_win_resets_only_view_once_per_gesture(self):
         self.c.set('zoom',1);self.c.button('WIN',True)

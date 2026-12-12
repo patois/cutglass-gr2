@@ -61,6 +61,19 @@ void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,d
   pixels[y*width+x]=color;
  }
 }
+/* Neutral groove material for GPU tinting. The platter and spindle stay original. */
+void deck_vinyl(uint32_t *pixels,int size,double radius){
+ if(!pixels || size<1 || !isfinite(radius) || radius<=3.6 || radius>166)return;
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  double dx=(x+.5)*360./size-180,dy=(y+.5)*360./size-180,r=hypot(dx,dy);
+  if(r>=radius || r<3.6){pixels[y*size+x]=0;continue;}
+  double groove=fmod(r,.35)<.07?-9:0;
+  double value=172+artwork_shine(dx,dy,r)*65+groove+2*sin(r*.8);
+  if(r>radius-1.2)value-=18;
+  int alpha=(int)fmin(255,(radius-r)*size/360.*255);
+  pixels[y*size+x]=artwork_rgba(value,value,value,alpha);
+ }
+}
 void deck_label_style(uint32_t *pixels,int size,int style){
  if(!pixels || size<1)return;
  if(style<0 || style>4)style=0;

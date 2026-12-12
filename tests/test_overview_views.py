@@ -20,7 +20,7 @@ class Tests(unittest.TestCase):
         self.press('FIL');self.assertEqual((self.r.selected,self.r.scene_view),(1,1))
         self.press('MIX');self.assertEqual((self.r.selected,self.r.scene_view),(1,2))
         self.r.select(0);self.assertEqual(self.r.scene_view,2)
-        self.assertEqual([self.r.led_state()[name] for name in ('WIN','FIL','MIX')],[False,False,True])
+        self.assertEqual([self.r.led_state()[name] for name in ('WIN','FIL','MIX')],[True,False,True])
         self.press('SETTINGS');self.assertTrue(self.r.led_state()['SETTINGS'])
         self.press('WIN');self.assertEqual((self.r.selected,self.r.scene_view,self.r.current.view),(0,0,0))
         self.assertFalse(self.r.led_state()['SETTINGS'])
@@ -33,7 +33,7 @@ class Tests(unittest.TestCase):
         for name,selected in (('FIL',1),('WIN',0)):
             self.r.message(dict(type='panel',event=['button',name,True]))
             self.assertEqual((self.r.selected,self.r.scene_view),(selected,2))
-            self.assertEqual([self.r.led_state()[key] for key in ('WIN','FIL','MIX')],[False,False,True])
+            self.assertEqual([self.r.led_state()[key] for key in ('WIN','FIL','MIX')],[selected==0,selected==1,True])
             self.assertEqual(self.r.contact_owners,{40:0,41:1})
             self.assertEqual([c.geometry.pan_x for c in self.c],[20,-30])
             # Releasing Shift before the deck button must not select a single view.

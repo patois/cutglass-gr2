@@ -528,3 +528,53 @@ view, cameras, sources and motor states, with zero sampled underruns. Those
 injected events bypass switches. The owner then confirmed on the physical
 instrument that Shift+WIN and Shift+FIL focus the respective decks while
 keeping both visible, closing the new chord acceptance check.
+
+
+### Menu, camera and transport follow-up (2026-12-12)
+
+All 193 Python checks and the complete native Debian 12 ARM64 source build
+pass. New coverage checks Settings and browser Operator hierarchy, press-time
+modifiers, frozen default-Yes load confirmation/cancellation, global deck text
+colors, six additional palettes, independent combined cameras, matching clipped
+hit geometry, progressive neighbor fading, source-preview expiry and feedback
+rejection, explicit label targets, material tinting and pan inversion.
+
+A native two-deck regression reproduces the receiving playhead's capture-frontier
+latch with positive pitch, including both cross-deck routing directions and fast
+upstream scratching. The previous nominal-speed release condition failed this
+fixture. Recovery now depends on sufficient fresh captured audio; the independent
+capture clock and Play state continue. These are synthetic engine measurements,
+not confirmation of physical scratch feel or an owner replay of the gesture.
+
+The actual decoder/worker/native-cache integration verifies successful new loads
+stop and cue only their destination, failed loads preserve the active record and
+transport, and seeks/repeat-policy edits preserve transport. Restored playlists
+also load stopped. FILE Shift+Play resets to the record start while the saved cue
+remains valid and can still be recalled.
+
+The source-built application was installed and reopened on the physical GR-2.
+Protocol-driven checks on the instrument exercised Settings deck changes with
+navigation retained, Operator parent/enter behavior, browser bottom actions,
+confirmation default Yes and No cancellation, independent focused combined
+zoom/pan/reset, explicit label targets with real artwork previews, browsable
+feedback choices, source-popup lights and delayed source activation. Device
+captures were inspected for all six new palettes, neutral top parameter values,
+colored deck labels/highlights, label previews and confirmation geometry.
+
+Further instrument checks exercised independent Ruby/Cobalt vinyl colors and
+previews and inverted pan direction, restoring the edited colors, pan framing
+and inversion preference. Device captures show the colored records and one-pixel
+combined divider without menu overlap. Sampled stream underrun counters remained
+zero. These injected events bypass panel switches and touch sensors; earlier
+owner confirmations remain limited to the controls and gestures recorded above.
+No claim of unchanged transport is derived from the last visual run, during which
+transport changed outside the scripted menu actions. Full new physical gesture
+and listening acceptance remains separate from these finite workflow checks.
+
+
+After the final stopped-restore update was installed, a two-second physical
+status sample showed both restored playlists READY, Play off, and stationary
+playheads at zero. Capture still advanced by about 96,800 frames per deck,
+no stream error was reported, and sampled underruns remained zero. The display
+reported about 54 fps during that finite sample. This checks application state
+and capture continuity; it does not establish listening quality or timing limits.
