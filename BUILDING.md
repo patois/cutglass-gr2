@@ -87,3 +87,6 @@ The controller/audio suite additionally runs eight change-only quantized cases, 
 
 
 Touch stabilization uses only the native C engine and Python standard library. The source build additionally runs `tests/touch_tracker.c`: polynomial scale, encoded-cell bounds, numerical stability, monotone signed motion, quiescent hold, zero movement and DIRECT-path PCM identity. The controller/audio suite compares sixteen stabilized quantized scenarios with their unchanged direct counterparts; it also retains all twenty-four previous scenarios. Grid metadata is optional. Apply all three launcher integration patches to enable it; an older feed retains direct behavior.
+
+
+`tests/continuation.c` reproduces a constant signed stroke whose next report arrives after the interpolation span has begun. Normal builds require its measured velocity/PCM accuracy, exact final endpoint, zero-speed finish, and bounded continuation estimates. It also checks backward nonuniform cubic derivatives. For historical measurements, compile the same harness with `-DCONTINUATION_REPORT_ONLY` and `-DCUTGLASS_ENGINE_SOURCE='"/absolute/path/to/older/engine.c"'`, retaining `-Iapp`; this reports the old behavior without applying new-feature assertions. The ordinary source build always uses strict validation.

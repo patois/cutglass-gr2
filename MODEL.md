@@ -70,7 +70,7 @@ This cadence-based stop inference is an engineering policy, not pressure sensing
 
 ## Bounded fresh-release segments
 
-A polynomial cubic can reverse even when its endpoints and endpoint velocities all indicate forward motion. A fresh-release regression exposed this with a small endpoint movement and relatively large inferred terminal speed. For those same-direction final-release cases only, the engine tests the polynomial derivative's interior minimum and selects a monotone rational segment if needed. Ongoing scratch segments retain their existing interpolation.
+A polynomial cubic can reverse even when its endpoints and endpoint velocities all indicate forward motion. A fresh-release regression exposed this with a small endpoint movement and relatively large inferred terminal speed. For streamed spans and same-direction final-release cases, the engine tests the polynomial derivative's interior minimum and selects a monotone rational segment if needed. Direct unqueued drags retain their polynomial interpolation; measured opposing tangents can still express genuine turns.
 
 Let `D = q1−q0`, `T` be the segment length in output frames, `a = v0*T/D`, `b = v1*T/D`, and `u` run from zero to one. The fallback uses
 
@@ -105,3 +105,12 @@ Each proposed correction is clipped to its node's supplied encoded-cell bounds. 
 This Gaussian model approximates uniform quantization and ignores additional centroid noise and correlation from the initial relative-angle anchor. Its covariance is not a physical confidence certificate. No algorithm can reconstruct every unknown movement within a source cell. Cell constraints, conservative interpolation and reference measurements remain separate from modeled estimates. The existing release velocity/acceleration estimator is retained; stabilization changes unplayed scratch positions rather than claiming new release-force accuracy.
 
 For the underlying quantized-position differentiation problem and model-based filtering, see Bellini, Bifaretti and Costantini, [A Digital Speed Filter for Motion Control Drives with a Low Resolution Position Encoder, 2003](https://hrcak.srce.hr/file/10186). Their motor-drive application does not validate our touch settings. This implementation is original code with its own source-frame tests and explicit physical acceptance limits.
+
+
+## Continuing strokes with late reports
+
+A report that has no successor at the start of its interpolation span no longer immediately commits its endpoint velocity to zero. A provisional derivative comes from four stored endpoint positions and their source intervals, or the supplied endpoint estimate when there is insufficient history. Its direction follows the incoming secant and its magnitude is bounded by three times that secant. This is a causal kinematic estimate, not a measured future hand movement.
+
+If a continuation arrives, the existing remaining-span replan incorporates it without changing the current head/velocity or endpoint time. If none has arrived by the final 96 output frames (2 ms), a final replan retains the same endpoint and deadline while bringing its terminal velocity to zero. The head therefore does not extrapolate indefinitely beyond the last measured node. An explicit release retains its separately estimated momentum and bypasses this automatic terminal stop. The short finish is a numerical continuity policy, not an emulation of hand force or the motor brake setting.
+
+The 28 ms minimum source-timeline policy and 12 ms initial scheduling reserve remain unchanged. Reducing the delay alone caused large jitter-dependent trajectory errors in the evaluated fixtures. Lower-delay provisional variants also trade away some estimation accuracy and are not enabled. The improvement here removes premature braking inside a continuing stroke; it does not establish a lower end-to-end gesture latency.

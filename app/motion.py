@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Angular motion estimation in source time; audio displacement stays unfiltered."""
+"""Raw angular motion and release estimation in source time."""
 from collections import deque
 import math
 import time

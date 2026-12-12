@@ -29,6 +29,7 @@
 #define DRAG_LEAD (RATE*12/1000)
 #define DRAG_BACKLOG_FRAMES (RATE/10)
 #define DRAG_MIN_TIMELINE_DELAY (RATE*28/1000)
+#define DRAG_TERMINAL_BRAKE (RATE*2/1000)
 typedef struct {double target,frames,velocity,source_frames,raw_target,half;uint64_t sequence;} DragPoint;
 typedef struct {double position;float velocity,gain,raw_left,raw_right;int16_t left,right;uint32_t reserved;} DiagnosticFrame;
 
@@ -51,7 +52,7 @@ typedef struct {
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  double position,target,remaining,velocity,cue; int cue_set;
- double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int curved_drag;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction;
+ double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int terminal_braked;uint64_t terminal_brakes;int curved_drag;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction;
  double node_older_delta,node_older_frames,node_velocity;int node_older_valid,drag_waiting_tangent;TrajectoryShape drag_shape;
  TouchTracker tracker;int tracking,tracking_replan_needed;double active_anchor_position,active_anchor_raw,active_raw_target,active_half;uint64_t touch_sequence,active_sequence,tracked_nodes,tracking_replans,tracking_failures,tracking_first_sequence;double touch_sigma,tracking_last_target;
  DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
@@ -61,7 +62,7 @@ typedef struct {
 } Engine;
 typedef struct {
  double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation,live_lag_seconds,live_rate,mix,reduction_db,phono_wet,touch_sigma;
- uint64_t captured,played,xruns,clipped,limited,trajectory_replans,trajectory_resumes,tracked_nodes,tracking_replans,tracking_failures;
+ uint64_t captured,played,xruns,clipped,limited,trajectory_replans,trajectory_resumes,tracked_nodes,tracking_replans,tracking_failures,terminal_brakes;
  int recording,playing,held,boundary,cue_valid,clipping,limiting,tracking_enabled,tracking_active;
  int output_buffer_frames,output_period_frames,capture_buffer_frames,capture_period_frames,output_delay_frames,capture_delay_frames,output_avail_frames,capture_avail_frames,output_delay_valid,capture_delay_valid,output_latency_us;
  char error[256];
@@ -111,6 +112,20 @@ static double sampled_tangent(double prior_delta,double h0,double h1,double h2,
  return 0;
 }
 
+/* Differentiate four completed source positions at the newest node. This
+ * is a provisional continuation estimate, not another measured position. */
+static double past_tangent(double d0,double h0,double d1,double h1,double d2,double h2){
+ double a=d0/h0,b=d1/h1,c=d2/h2,ab=(b-a)/(h0+h1),bc=(c-b)/(h1+h2);
+ return c+bc*h2+(bc-ab)/(h0+h1+h2)*h2*(h1+h2);
+}
+static double provisional_tangent(Engine *e,DragPoint point){
+ double slope=(point.target-e->position)/point.source_frames,estimate=point.velocity;
+ if(e->prior_valid && e->node_older_valid && fabs(e->position-e->prior_target)<1e-6)
+  estimate=past_tangent(e->node_older_delta,e->node_older_frames,e->prior_delta,e->prior_frames,point.target-e->position,point.source_frames);
+ if(estimate*slope<=0)estimate=slope;
+ return clamp(estimate,-3*fabs(slope),3*fabs(slope));
+}
+
 /* This is a mechanical behavior model. Motor buildup and record/platter slip
  * are bounded in speed per second; a hand controls record displacement directly.
  * Continuous capture has its own absolute head and never follows the play head. */
@@ -127,13 +142,14 @@ void deck_render(Engine *e,int16_t *out,int frames){
      e->drag_first=(e->drag_first+1)%DRAG_QUEUE;e->drag_count--;
      // A terminal segment stops at its measured endpoint. Future points
      // already in the queue permit a continuous nonzero endpoint tangent.
+     double provisional=provisional_tangent(e,point);e->terminal_braked=0;
      e->active_anchor_position=e->position;e->active_anchor_raw=e->active_raw_target;
      e->active_raw_target=point.raw_target;e->active_half=point.half;
      e->active_sequence=point.sequence;e->tracking_replan_needed=0;
      e->node_older_delta=e->prior_delta;e->node_older_frames=e->prior_frames;
      e->node_older_valid=e->prior_valid && fabs(e->position-e->prior_target)<1e-6;
      e->node_velocity=point.velocity;e->drag_waiting_tangent=!e->drag_count && !e->pending_release;
-     double tangent=e->pending_release?e->release_velocity:0;
+     double tangent=e->pending_release?e->release_velocity:provisional;
      if(e->drag_count){
       DragPoint following=e->drag_queue[e->drag_first];
       double slope=(point.target-e->position)/point.source_frames;
@@ -147,6 +163,12 @@ void deck_render(Engine *e,int16_t *out,int frames){
      e->prior_delta=point.target-e->position;e->prior_frames=point.source_frames;e->prior_target=point.target;e->prior_valid=1;
      begin_drag(e,point.target,point.frames,tangent);
     }
+   }
+   // An unseen continuation must not force a full-span stop in advance.
+   // If it still has not arrived near the endpoint, join a zero-speed finish
+   // without changing the endpoint or deadline. Explicit releases bypass it.
+   if(e->streamed && e->curved_drag && e->drag_waiting_tangent && !e->terminal_braked && !e->pending_release && !e->drag_count && e->remaining>0 && e->remaining<=DRAG_TERMINAL_BRAKE && e->drag_v1!=0){
+    begin_drag(e,e->drag_end,e->remaining,0);e->terminal_braked=1;e->terminal_brakes++;
    }
    if(e->remaining>0){
     if(e->curved_drag){
@@ -535,7 +557,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
+ *s=(Status){.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)e->written-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)oldest(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);
