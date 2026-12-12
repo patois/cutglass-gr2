@@ -5,7 +5,7 @@ from pathlib import Path
 from memory import history_policy
 
 class Status(C.Structure):
-    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping')]+[('error',C.c_char*256)]
+    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting')]+[('error',C.c_char*256)]
 
 class WaveInfo(C.Structure):
     _fields_=[(key,C.c_double) for key in ('oldest','written','live_head','vinyl_head')]

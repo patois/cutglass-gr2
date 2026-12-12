@@ -10,7 +10,7 @@ int main(int argc,char **argv){
  e->position=e->target=capacity/2;e->velocity=2400*2*pi*4/RATE;e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
  for(int i=0;i<capacity;i++)e->ring[2*i]=e->ring[2*i+1]=(float)(.5*sin(2*pi*1000*i/RATE));
  double smooth_error=0,linear_error=0,event_jump=0,linear_jump=0,last_velocity=e->velocity;int used=0,total=0;
- int16_t block[BLOCK*2];
+ int16_t block[BLOCK*2];double reference[PEAK_SLOTS][2]={{0}};
  for(int segment=0;segment<100;segment++){
   int count=(int[]){384,480,576}[segment%3];double start=capacity/2.0+2400*sin(2*pi*4*total/RATE);
   double end=capacity/2.0+2400*sin(2*pi*4*(total+count)/RATE);
@@ -25,10 +25,13 @@ int main(int argc,char **argv){
    if(!offset)event_jump=fmax(event_jump,fabs(e->velocity-previous));
    for(int i=0;i<n;i++){
     int t=total+offset+i;double angle=2*pi*4*t/RATE;
-    if(fabs(cos(angle))<.03)continue;
+
     double actual=block[2*i]/32768.;
     double truth=.5*sin(2*pi*1000*(capacity/2.0+2400*sin(angle))/RATE);
     double old=.5*sin(2*pi*1000*(start+(end-start)*(offset+i)/count)/RATE);
+    reference[t%PEAK_SLOTS][0]=truth;reference[t%PEAK_SLOTS][1]=old;
+    if(t<PEAK_LOOKAHEAD || fabs(cos(2*pi*4*(t-PEAK_LOOKAHEAD)/RATE))<.03)continue;
+    truth=reference[(t+1)%PEAK_SLOTS][0];old=reference[(t+1)%PEAK_SLOTS][1];
     smooth_error+=(actual-truth)*(actual-truth);linear_error+=(old-truth)*(old-truth);used++;
    }
    offset+=n;

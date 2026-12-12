@@ -23,25 +23,25 @@ int main(void){
    one->ring[frame*2]=one->ring[frame*2+1]=sample;
   }
   deck_render(one,block,BLOCK);deck_render(one,block,BLOCK);
-  assert(abs(block[120]-(branch?8192:-16384))<=1);
+  assert(abs(block[200]-(branch?8192:-16384))<=1);
   free(one->ring);pthread_mutex_destroy(&one->lock);free(one);
  }
  // The center deliberately sums both unity-gain branches. Indicate actual
- // output overload rather than disguising it with a center-dependent gain cut.
+ // peak reduction rather than disguising it with a center-dependent gain cut.
  Engine *hot=fixture();hot->mix=hot->mix_current=.5;
  for(int frame=0;frame<hot->capacity*2;frame++)hot->ring[frame]=.75f;
  deck_render(hot,block,BLOCK);deck_render(hot,block,BLOCK);
- assert(hot->clipped>0 && hot->clip_hold>0 && block[120]==32767);
+ assert(hot->limited>0 && hot->limit_hold>0 && !hot->clipped && abs(block[200]-32735)<=1);
  free(hot->ring);pthread_mutex_destroy(&hot->lock);free(hot);
  Engine *e=fixture();e->mix=e->mix_current=test*.25;
   deck_render(e,block,BLOCK);deck_render(e,block,BLOCK);double expected=(int[]){-16384,-12288,-8192,0,8192}[test];
-  assert(abs(block[120]-(int)lrint(expected))<=1);
+  assert(abs(block[200]-(int)lrint(expected))<=1);
   assert(e->ring[RATE*2]==.25f); // Mixing never writes back into source history.
   free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
  }
  Engine *e=fixture();e->mix=e->mix_current=1;
  deck_render(e,block,BLOCK);deck_render(e,block,BLOCK);
- deck_set(e,19,0);deck_render(e,block,1);assert(abs(block[0]-7936)<=1);
+ deck_set(e,19,0);deck_render(e,block,PEAK_LOOKAHEAD+1);assert(abs(block[PEAK_LOOKAHEAD*2]-7936)<=1);
  free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
  e=fixture();e->mix=e->mix_current=0;deck_set(e,10,1);
  double held=e->position;deck_render(e,block,BLOCK);deck_render(e,block,BLOCK);assert(e->position==held && block[200]==-16384);

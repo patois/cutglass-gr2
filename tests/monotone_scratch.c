@@ -24,7 +24,7 @@ int main(void){
     assert(velocity>=-1e-6);
     if(event>3 && event<28){
      assert(fabs(velocity-480./576)<.0001);
-     double position=start+sign*(event*576+i-RATE*16/1000)*(480./576);
+     double position=start+sign*(event*576+i-PEAK_LOOKAHEAD-RATE*16/1000)*(480./576);
      double expected=.4*sin(2*3.14159265358979323846*1000*position/RATE);
      double delta=frame[0]/32768.-expected;error+=delta*delta;samples++;
     }
