@@ -18,9 +18,9 @@ Item numbers are stable references; table position gives execution order.
 
 | Item | Priority | Work | Current status and next completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Output deadlines and unintended crackles | Timing diagnostics, FIFO scheduling, native file validation and removal of zero-weight reconstruction work at unity/below are implemented. Reproduce remaining underruns under dual-deck rendering, source changes and cache loading; verify clean delivered and external audio. Resolve or explicitly bound over-budget paired rates and DIGITAL/PHONO transitions without weakening reconstruction silently. |
+| 1 | P0 | Output deadlines and unintended crackles | Timing diagnostics, FIFO scheduling, native file validation, removal of zero-weight reconstruction work at unity/below and shared-bank source traversal are implemented. Reproduce remaining underruns under dual-deck rendering, source changes and cache loading; verify clean delivered and external audio. Resolve or explicitly bound over-budget paired rates and DIGITAL/PHONO transitions without weakening reconstruction silently. |
 | 2 | P0 | USB endurance, interruption and source independence | The retained original driver passed a finite comparison; application mitigations alone previously failed. Extend physical endurance across mixed and shared analog/USB inputs, independent FILE playlists and both safe cross-deck directions. Check received frames, hardware progress, fresh known-source samples, isolation and underruns; exercise host interruption/recovery without silently changing system configuration. |
-| 3 | P0 | Full cyclic history and memory pressure | Total-RAM budgets and finite wrap fixtures are implemented. Run through actual history capacity/wrap and simultaneous decoder/cache replacement pressure; verify retained audio and bounded allocations. The 2-GiB tier remains unverified and needs its own evidence, not an extrapolation from the 8-GiB instrument. |
+| 3 | P0 | Full cyclic history and memory pressure | The prior unity-optimized build crossed both full 42-minute histories on the physical 8-GiB unit with zero reported underruns; sampled raw/groove windows stayed unchanged afterward. One sampled deck was silent. Known-source retention on both decks, simultaneous decoder/cache replacement pressure and the 2-GiB tier still need evidence. The newer shared-bank build has update/reopen checks, not its own full-capacity pass. |
 | 4 | P1 | Worst-case display and startup responsiveness | Steady samples approach 60 fps, but zoomed-out and combined workloads remain slower. Profile current single/combined views, held rim/record gestures, transitions, artwork and two file workers with audio counters alongside frame times. Optimize measured hotspots; the old opacity-composite idea is only a hypothesis. |
 | 5 | P1 | Physical controls, menus and contact safety | View buttons/LEDs, combined-view focus chords, touch alignment and independent five-finger release have owner confirmation. Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, fader pickup/slow travel/endpoints, press-time ownership and input-loss cancellation. Keep protocol-injected checks separate; preserve launcher recovery and shared Master/Phones. |
 | 6 | P1 | Scratch distance, camera and record-size consistency | REAL MM and legacy DISPLAY mappings, calibrated zoom and inverse touch transforms are implemented. Compare equal physical gestures across zoom, radius and 7/10/12-inch records on the instrument; include combined-view clipping, camera reanchoring and signed release travel. Check the actual per-deck mapping before comparison. |
@@ -77,15 +77,20 @@ approximately 1.02/1.22/1.44 ms for DIGITAL/PHONO/midpoint, respectively. Faster
 paired rates still exceed deadlines, so this is additional headroom rather than
 completion of item 1. The moving-rim display problem remains open as well.
 
-The next source build shares the source traversal between adjacent ARM64 filter
-banks while retaining their separate phase sums and scalar tails. It passes
-exact numerical comparisons and the full native build. Physical compute probes
-show lower above-unity costs, but paired fast decks and pickup transitions can
-still miss deadlines. This build is not installed yet: a read-only observation
-of the current session is progressing toward its full history capacity, and an
-application restart would discard that evidence. Verify completion of that
-observation before installing the staged change. Neither a live observation nor
-the new build closes the P0 acceptance gates.
+The shared-traversal source build retains the adjacent ARM64 banks’ separate
+phase sums and scalar tails. It passes exact numerical comparisons and the full
+native build; physical compute probes show lower above-unity costs, but paired
+fast decks and pickup transitions can still miss deadlines. It is now installed,
+with saved data preserved and both FILE playlists reopened READY and stopped.
+
+Before that update, the prior unity-optimized build crossed both full 42-minute
+histories on the physical 8-GiB unit with zero reported underruns. Sixteen sampled
+raw/groove windows stayed identical during continued capture after wrapping;
+eight were nonzero on Deck 2 and eight were silent on Deck 1. Peak observed app
+RSS was about 4.25 GiB, with at least 2.39 GiB available memory in that finite run.
+These observations do not cover the newer build at full capacity, known-source
+retention on both decks, simultaneous cache replacement pressure or 2-GiB
+hardware. Those parts of item 3 and the other P0 gates remain open.
 
 ## Detailed status and request history
 

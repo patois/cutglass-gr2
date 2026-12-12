@@ -779,3 +779,56 @@ installed while the current physical session's history/memory observation
 continues. At the last observation both receive counters were still advancing
 and reported underruns remained zero; full capacity had not yet been reached.
 This is not a full-wrap, retained-audio, USB-endurance or 2-GiB acceptance pass.
+
+## Physical capacity wrap, sampled retention and shared-bank installation (2026-12-12)
+
+Before installing the shared-bank change, a read-only observation of the running
+unity-optimized build continued through both actual history capacities. Each
+deck's capacity was 120,960,000 frames (2,520 seconds at 48 kHz). At completion
+the receive counts were 121,084,928 and 121,085,196. The observation itself ran
+1,865.20 seconds from a session already containing about eleven minutes of
+capture. It did not restart or resize the histories. Sampled routes stayed
+Deck 1 from Deck 2 and Deck 2 from analog, with FILE selected on both decks.
+Checks around the run showed both independent playlists READY and stopped;
+transport and cache-preparation state were not continuously asserted. USB was
+inactive. This tests background capture and full cyclic allocation, not two
+playing FILE decks under worst-case scratching.
+
+Across 1,635 samples, peak observed app RSS was 4,454,524 KiB (about 4.25 GiB)
+and minimum system available memory was 2,508,468 KiB (about 2.39 GiB). Reported
+output/capture underruns stayed zero. These results belong to the physical
+8-GiB instrument and native-library SHA-256
+e57cc913fe0dbd9a4658ebc842c794cccd583ce0796bd4d142032e3b76e4d423.
+They do not establish the 2-GiB tier's allocation or pressure behavior.
+
+After the wrap, a separate read-only process-memory observer compared sixteen
+0.1-second retained windows: four epochs per deck, each in raw and groove
+planes. Live session identity, native layout, capacities and receive counters
+were cross-checked before sampling; each read checked availability before and
+after the copy. Source-derived ABI offsets and direct IDA MCP symbol inspection
+supported the binding. The app was not paused and no PCM/input device was opened
+by the observer. No raw audio was saved.
+
+All sixteen windows remained byte-identical across a 20-second wait while
+receive counts advanced from 136,208,512/136,208,788 to
+137,229,440/137,229,772. Deck 2's eight windows were nonzero, with RMS spanning
+approximately 0.00005109–0.00041837; Deck 1's eight were silent. Two deliberately
+expired references were rejected by the observer's epoch checks. Those checks
+belong to the observer and do not test the application's history-recall or
+input-loss cancellation paths. This supplies finite sampled retention evidence
+after a real wrap, with a silent-deck limitation; it is not an exhaustive audit
+of every retained frame or a known-source audio-quality result. Simultaneous
+decoder/cache replacement pressure and known-source retention on both decks
+remain open.
+
+The already-validated shared-bank build from e5f2d2d was then installed and
+reopened through the launcher. Saved data file sizes/timestamps and the saved
+preferences hash stayed unchanged across installation before reopening. Both
+playlists reached READY and remained stopped, with zero contacts and zero
+reported stream underruns. A subsequent status sample showed continuing capture
+on both decks. The installed native library matches the tested bundle:
+d3d65be9534fb0d7d016fd65824256e5ad5c6e12aa915ce0989a1c74b55a1951.
+Reopening recreates RAM histories, so the prior full-capacity result must not be
+presented as a full-capacity pass of this newer build. No further long audio
+observation is running from this batch. Higher-speed deadlines, USB endurance,
+cache-replacement pressure, external audio and reference listening remain open.
