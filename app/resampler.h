@@ -3,9 +3,12 @@
  * prepared before audio workers start; rendering allocates no memory. */
 #ifndef CUTGLASS_RESAMPLER_H
 #define CUTGLASS_RESAMPLER_H
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 #define FILTER_BANDS 64
 #define FILTER_PHASES 128
-#define FILTER_BASE_TAPS 32
+#define FILTER_BASE_TAPS 64
 #define FILTER_MAX_SPEED 64.0
 
 typedef struct {int taps;float *coeff;} FilterBank;
@@ -26,7 +29,7 @@ static void filters_init(void){
     double x=tap-(taps/2-1)-fraction;
     double w=x/(taps/2.0);
     double window=fabs(w)<1?.42+.5*cos(pi*w)+.08*cos(2*pi*w):0;
-    double cutoff=.44/ratio;
+    double cutoff=.46/ratio;
     double value=(fabs(x)<1e-12?2*cutoff:sin(2*pi*cutoff*x)/(pi*x))*window;
     bank->coeff[phase*taps+tap]=(float)value;sum+=value;
    }
@@ -39,6 +42,29 @@ static void filters_init(void){
 }
 static int filters_prepare(void){pthread_once(&filter_once,filters_init);return filters_ready;}
 
+static inline void filter_contiguous(const float *samples,const float *a,const float *b,
+ int count,double fraction,double *left,double *right){
+ int i=0;
+ #if defined(__aarch64__)
+ // Four source frames per iteration, with independent stereo lane sums.
+ // Float SIMD arithmetic is checked against the scalar double reference and
+ // the full-band residual tests; it does not change coefficient precision.
+ float32x4_t sum0=vdupq_n_f32(0),sum1=vdupq_n_f32(0);
+ for(;i+3<count;i+=4){
+  float32x4_t av=vld1q_f32(a+i),bv=vld1q_f32(b+i);
+  float32x4_t weights=vmlaq_n_f32(av,vsubq_f32(bv,av),(float)fraction);
+  sum0=vfmaq_f32(sum0,vld1q_f32(samples+i*2),vzip1q_f32(weights,weights));
+  sum1=vfmaq_f32(sum1,vld1q_f32(samples+i*2+4),vzip2q_f32(weights,weights));
+ }
+ *left+=(double)vgetq_lane_f32(sum0,0)+vgetq_lane_f32(sum0,2)+vgetq_lane_f32(sum1,0)+vgetq_lane_f32(sum1,2);
+ *right+=(double)vgetq_lane_f32(sum0,1)+vgetq_lane_f32(sum0,3)+vgetq_lane_f32(sum1,1)+vgetq_lane_f32(sum1,3);
+ #endif
+ for(;i<count;i++){
+  double weight=a[i]+fraction*(b[i]-a[i]);
+  *left+=samples[i*2]*weight;*right+=samples[i*2+1]*weight;
+ }
+}
+
 static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capacity,
  uint64_t first,uint64_t last,double position,float result[2]){
  int64_t center=(int64_t)floor(position);
@@ -46,8 +72,20 @@ static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capa
  int p=(int)phase;double f=phase-p;
  const float *a=bank->coeff+p*bank->taps,*b=a+bank->taps;
  double left=0,right=0;
- for(int tap=0;tap<bank->taps;tap++){
-  int64_t source=center-(bank->taps/2-1)+tap;
+ int64_t start=center-(bank->taps/2-1);
+ if(start>=(int64_t)first && start+bank->taps-1<=(int64_t)last){
+  // Retained interior windows need one ring modulo, not one per tap. Split
+  // the wrapped window into contiguous spans; keep sample chronology and
+  // the same double accumulators across the seam.
+  int offset=(int)((uint64_t)start%(uint64_t)capacity),tap=0;
+  while(tap<bank->taps){
+   int count=bank->taps-tap;if(count>capacity-offset)count=capacity-offset;
+   const float *samples=ring+(size_t)offset*2;
+   filter_contiguous(samples,a+tap,b+tap,count,f,&left,&right);
+   tap+=count;offset=0;
+  }
+ }else for(int tap=0;tap<bank->taps;tap++){
+  int64_t source=start+tap;
   uint64_t index=source<(int64_t)first?first:source>(int64_t)last?last:(uint64_t)source;
   size_t offset=(size_t)(index%(uint64_t)capacity)*2;
   double weight=a[tap]+f*(b[tap]-a[tap]);

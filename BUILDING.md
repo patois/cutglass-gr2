@@ -43,11 +43,13 @@ Input names default to `hw:audioinjectorpi` for analog and `plughw:UAC2Gadget` f
 
 ## Launcher timing integration
 
-The checked patch in patches adds source-frame monotonic timestamps without changing legacy contact event tuples. Its base revision is recorded in tools/provenance.json. Apply to a clean matching launcher source checkout:
+The checked patches in patches add source-frame monotonic timestamps and unrounded source coordinate fractions without changing legacy contact event tuples. Their base revisions are recorded in tools/provenance.json. Apply to a clean matching launcher source checkout:
 
 ```sh
 git apply --check /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
 git apply /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
+git apply --check /path/to/cutglass-gr2/patches/0002-touch-source-fractions.patch
+git apply /path/to/cutglass-gr2/patches/0002-touch-source-fractions.patch
 python3 -m unittest discover -s tests -v
 ```
 
@@ -64,3 +66,12 @@ python3 tools/export-source.py
 The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums, integration patches and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The combined distribution is GPL-3.0-or-later; individual MIT files retain their notices.
 
 For the performance touch feed, apply the checked launcher patches in order: `0001-touch-source-timestamps.patch`, then `0002-touch-source-fractions.patch`. The latter retains source coordinate fractions alongside legacy integer UI positions. Build and install the launcher separately. The application build never modifies another project or installed launcher automatically.
+
+A compute-only rendering benchmark is available for the target CPU:
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror tests/render_benchmark.c -o build/render-benchmark -lm -ldl -pthread
+./build/render-benchmark
+```
+
+It opens no ALSA or input devices and reports signed integer/fractional-rate block costs. Run it on the target instrument to assess that CPU; it excludes capture/output/sensor latency and is not an audio-fidelity or end-to-end timing test. Do not distribute the generated executable.

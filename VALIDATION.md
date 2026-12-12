@@ -87,3 +87,21 @@ On the physical GR-2, the first sampled Overview → Vinyl → Settings → Over
 A read-only physical capability query reports touch axes 0–799/0–479 and five kernel slots, separately from prior owner gesture checks. The new optional launcher message field retains unrounded coordinates and source timestamps through queued frames, independent contact releases, cancellation, rotation and clamping. Legacy integer event coordinates remain available. Launcher validation passes 147 checks on the host (13 platform skips) and Debian 12 ARM64 (2 platform skips). Cutglass passes 52 Python checks and the native suite, including malformed-field fallback and actual angle/displacement use. Both integration patches apply in order to the pinned launcher base and reproduce the tested integration sources. The quantified synthetic benefit and its limitations are recorded in SCRATCH_ENGINEERING.md. Physical installation and real-contact receipt still require separate evidence.
 
 The updated app and launcher integration were installed on the physical GR-2; installed integration checksums match the tested source bundle. Saved settings/source were retained and Cutglass reopened on USB. A subsequent sampled run reported approximately 59.94 fps, zero xruns and zero post-protection clips. No real touch contact had yet arrived in that sample, so physical receipt of the new coordinate field and listening/feel acceptance remain open. The patch-chain check also exposed and repaired a malformed new-test-file path in the earlier timestamp patch; reconstructing the pinned source with both patches now reproduces and passes the 147-check launcher suite on the host.
+
+## Wider-band reconstruction and ARM64 cost
+
+The full native build passes 52 Python checks and the native suite. New checks cover 228 signed-rate passband cases through 20 kHz (worst absolute gain error 0.1325 dB, worst fitted-tone residual −89.11 dBr) and 74 out-of-band tone cases (worst output power −89.71 dB relative to the source tone). Scalar-reference comparisons cover interior windows, physical ring wrap and clamped history boundaries on a non-power-of-two ring capacity. The bandwidth/reference checks also pass AddressSanitizer and UndefinedBehaviorSanitizer on the ARM64 development host. These are finite digital signal tests, not post-DAC or listening measurements.
+
+A compute-only benchmark was built natively and run on the physical GR-2 while the existing app continued playback. The final implementation combines a 64-tap base kernel, wider cutoff, contiguous ring spans and ARM64 stereo SIMD. The coefficient allocation is 32,635,968 bytes, compared with 16,339,656 previously. The output block has a 2.667 ms duration.
+
+| Signed speed magnitude | Previous mean ms/block | Updated mean ms/block |
+| --- | --- | --- |
+| 1.00× | 0.1850–0.1960 | 0.1520–0.1612 |
+| 3.83× | 0.4320–0.4339 | 0.3247–0.3279 |
+| 11.73× | 1.1872–1.1922 | 0.8346–0.8347 |
+| 31.71× | 2.6848–2.6857 | 1.8400–1.8551 |
+| 63.83× | 4.8923–4.9457 | 3.3238–3.3611 |
+
+The updated integer 12× case measured about 0.573–0.576 ms/block. The fractional 31.71× sampled maximum was about 2.50 ms; fractional 63.83× still exceeded the block budget, with sampled maxima around 4.00 ms. This identifies an extreme sustained-rate limitation rather than establishing a universal real-time guarantee. This probe opens no ALSA or input devices; it excludes capture/output/sensor latency and actual control-gesture acceptance. Its source and reproduction command are provided in tests/render_benchmark.c and BUILDING.md.
+
+The final build was installed on the physical instrument and reopened with its saved source/settings. A sampled USB/full-live run reported approximately 59.94 fps, zero xruns and zero post-protection clips. No new physical scratch/listening acceptance was obtained; the production quantized-gesture error remains a broader unresolved issue.
