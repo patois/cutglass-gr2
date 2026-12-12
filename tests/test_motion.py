@@ -42,6 +42,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(m.release(11.001),0)
         for i in range(1,5):m.move(old+.02+i*.012*.5*NOMINAL_OMEGA,11+i*.012)
         self.assertAlmostEqual(m.release(11.048),.5,delta=.1)
+    def test_stationary_reports_cannot_invent_release_momentum(self):
+        for speed in (-2,-1,1,2):
+            for count in (1,2,3):
+                m=self.gesture(speed)
+                for i in range(count):m.move(m.angle,10.06+(i+1)*.012)
+                self.assertEqual(m.release(10.06+count*.012),0)
+    def test_unreported_hold_reduces_stale_momentum_continuously(self):
+        for speed in (-2,-1,1,2):
+            m=self.gesture(speed)
+            for intervals,weight in ((.5,1),(1,1),(1.25,.84375),(1.5,.5),(1.75,.15625),(2,0),(3,0)):
+                self.assertAlmostEqual(m.release(10.06+m.cadence*intervals),speed*weight,places=6)
+            self.assertEqual(m.release(10.059),0)
+    def test_new_stroke_after_stationary_reports_restores_signed_momentum(self):
+        m=self.gesture(1)
+        for i in range(3):m.move(m.angle,10.06+(i+1)*.012)
+        for i in range(6):m.move(m.angle-.012*NOMINAL_OMEGA,10.096+(i+1)*.012)
+        self.assertAlmostEqual(m.release(10.168),-1,delta=.1)
     def test_pixel_jitter_has_bounded_release(self):
         m=Motion(0,10)
         for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)

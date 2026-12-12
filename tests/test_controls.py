@@ -38,6 +38,15 @@ class Tests(unittest.TestCase):
         self.c.restore(dict(output_latency_us=8000));self.assertEqual(self.c.output_latency_us,8000)
         for value in (0,40001,float('nan'),'6000',True):
             self.c.restore(dict(output_latency_us=value));self.assertEqual(self.c.output_latency_us,8000)
+    def test_radial_stop_then_lift_does_not_fling_the_record(self):
+        import math
+        self.c.view=1;g=self.c.geometry
+        def point(radius,angle):return g.project(radius*math.cos(angle),radius*math.sin(angle))
+        self.c.touch(['down',1,*point(120,0)],10)
+        for i in range(1,7):self.c.touch(['move',1,*point(120,i*.01)],10+i*.012)
+        self.c.touch(['move',1,*point(100,.06)],10.084)
+        self.c.touch(['up',1,*point(100,.06)],10.088)
+        self.assertEqual(self.a.calls[-1],(13,0));self.assertEqual(self.c.last_release['speed'],0)
     def test_independent_contacts(self):
         for i in range(5):self.c.touch(['down',i,350+i*10,240])
         self.assertEqual(len(self.c.contacts),5)

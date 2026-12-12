@@ -33,7 +33,7 @@ def crossfade_gains(value):
 class Controls:
     def __init__(self,audio,action,geometry=None):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
-        self.input_trace=deque(maxlen=4096)
+        self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.geometry=geometry or Geometry();self.view=0;self.calibrating=False
@@ -185,7 +185,10 @@ class Controls:
                         delta=old[1].move(angle,timestamp,self.geometry.scratch_delta(old[1].angle,angle,self.view))
                         self.audio.drag(delta/(2*math.pi)*48000*1.8,old[1].interval,old[1].path_velocity)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
-                    if phase=='up':self.audio.set(13,old[1].release(timestamp) if radius>deadzone else 0)
+                    if phase=='up':
+                        released=Motion.stamp(timestamp);speed=old[1].release(released) if radius>deadzone else 0
+                        self.last_release=dict(speed=speed,timestamp=released,motion_age=released-old[1].last_motion,cadence=old[1].cadence)
+                        self.audio.set(13,speed)
                     else:self.audio.set(10,0)
                 elif owner==ident:
                     successor=next(k for k,v in self.contacts.items() if v[0]=='disk')
