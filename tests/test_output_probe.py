@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 import math
 import unittest
-from output_probe import FRAME, analyze, analyze_motion
+from output_probe import FRAME, analyze, analyze_motion, analyze_multitone_motion
 
 
 def fixture(*, channel=0, position_error=0, gain=1, silent=False):
@@ -93,6 +93,28 @@ class Tests(unittest.TestCase):
                 analyze_motion(bad, frequency=100, channel=0, directions=(1,))
         with self.assertRaises(ValueError):
             analyze_motion(data, frequency=100, channel=0, directions=(1,), maximum_rate=1)
+
+    def test_multitone_reversals_check_each_component_and_channel(self):
+        tones = ((181, .0125), (997, .0125), (3001, .0125), (5003, .0125))
+        data = bytearray()
+        position = 48000.
+        for sign in (-1, 1):
+            for n in range(600):
+                velocity = sign * (1.3 + .8 * math.sin(n * .03))
+                gain = 1 if n < 500 else .2
+                pcm = round(32767 * gain * sum(a * math.sin(math.tau * f * position / 48000) for f, a in tones))
+                data.extend(FRAME.pack(position, velocity, gain, 0, 0, 0, pcm, 0))
+                position += velocity
+        report = analyze_multitone_motion(data, tones=tones, channel=1, maximum_rate=3.5)
+        self.assertEqual(report['counts']['total'], 1200)
+        self.assertLess(report['pcm_peak_error'], 1 / 32768)
+        for declaration, channel in ((tones[:-1], 1), (tones, 0), (((182, .0125),) + tones[1:], 1)):
+            with self.assertRaises(ValueError):
+                analyze_multitone_motion(data, tones=declaration, channel=channel, maximum_rate=3.5)
+        for declaration in ((), ((100, .3), (200, .3)), ((100, .01), (100, .02)),
+                            ((math.nan, .05),), ((5003, .05),)):
+            with self.assertRaises(ValueError):
+                analyze_multitone_motion(data, tones=declaration, channel=1)
 
 
 if __name__ == '__main__':

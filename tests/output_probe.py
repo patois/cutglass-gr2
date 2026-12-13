@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Check a channel-isolated sine fixture in committed playback diagnostics.
+"""Check channel-isolated sine or multitone playback diagnostics.
 
 This checks PCM accepted by the application's output API, not post-DAC audio,
 physical input behavior or continuity across ALSA recovery. Read timing/xrun
@@ -78,12 +78,29 @@ def analyze_motion(data, *, frequency, channel, maximum_rate=8, amplitude=.05,
     phase or hidden discontinuity exemption is used. This does not measure
     real output time lost across PCM recovery.
     """
-    if (not all(math.isfinite(x) for x in (frequency, maximum_rate, amplitude, error_limit))
-            or not 0 < maximum_rate < 64 or not 0 < frequency * maximum_rate < RATE * .4
-            or frequency <= 0 or not 0 < amplitude < .5 or error_limit <= 0
+    return analyze_multitone_motion(data, tones=((frequency, amplitude),), channel=channel,
+                                    maximum_rate=maximum_rate,
+                                    minimum_per_direction=minimum_per_direction,
+                                    directions=directions, error_limit=error_limit)
+
+
+def analyze_multitone_motion(data, *, tones, channel, maximum_rate=8,
+                             minimum_per_direction=500, directions=(-1, 1), error_limit=.0001):
+    """Use declared zero-phase sine components; never fit output phase or gain."""
+    tones = tuple(tones)
+    if (not 1 <= len(tones) <= 16
+            or any(len(tone) != 2 for tone in tones)
+            or not all(math.isfinite(x) for tone in tones for x in tone)
+            or not all(math.isfinite(x) for x in (maximum_rate, error_limit))
+            or not 0 < maximum_rate < 64 or error_limit <= 0
+            or any(frequency <= 0 or amplitude <= 0
+                   or frequency * maximum_rate >= RATE * .4 for frequency, amplitude in tones)
+            or len({frequency for frequency, _ in tones}) != len(tones)
+            or not 0 < sum(amplitude for _, amplitude in tones) < .5
             or channel not in (0, 1) or type(minimum_per_direction) is not int
             or minimum_per_direction < 1 or directions not in ((-1, 1), (-1,), (1,))):
         raise ValueError('Invalid motion fixture or insufficient reconstruction headroom')
+    amplitude = sum(amplitude for _, amplitude in tones)
     if not data or len(data) % FRAME.size:
         raise ValueError('Incomplete 32-byte playback diagnostic frames')
     counts = dict(total=0, positive=0, negative=0, reduced_gain=0)
@@ -104,7 +121,8 @@ def analyze_motion(data, *, frequency, channel, maximum_rate=8, amplitude=.05,
         elif gain <= .999:
             counts['reduced_gain'] += 1
         actual = row[5 + channel] / 32768
-        expected = amplitude * 32767 / 32768 * gain * math.sin(math.tau * frequency * position / RATE)
+        expected = 32767 / 32768 * gain * sum(level * math.sin(math.tau * frequency * position / RATE)
+                                              for frequency, level in tones)
         error = actual - expected
         squared_error += error * error
         power += actual * actual
@@ -120,10 +138,22 @@ def analyze_motion(data, *, frequency, channel, maximum_rate=8, amplitude=.05,
                 pcm_peak_error=peak_error, checks='all continuous-window PCM frames')
 
 
+def tone_argument(value):
+    try:
+        frequency, amplitude = map(float, value.split(':'))
+    except ValueError:
+        raise argparse.ArgumentTypeError('Use HZ:AMPLITUDE, for example 997:0.0125') from None
+    if not all(math.isfinite(x) and x > 0 for x in (frequency, amplitude)):
+        raise argparse.ArgumentTypeError('Tone frequency and amplitude must be finite and positive')
+    return frequency, amplitude
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('frames', type=Path)
-    parser.add_argument('--frequency', type=float, required=True)
+    signal = parser.add_mutually_exclusive_group(required=True)
+    signal.add_argument('--frequency', type=float)
+    signal.add_argument('--tone', type=tone_argument, action='append', metavar='HZ:AMPLITUDE')
     rates = parser.add_mutually_exclusive_group(required=True)
     rates.add_argument('--rate', type=float)
     rates.add_argument('--maximum-rate', type=float)
@@ -131,16 +161,20 @@ def main():
     parser.add_argument('--minimum-per-direction', type=int, default=500)
     parser.add_argument('--directions', choices=('both', 'positive', 'negative'), default='both')
     args = parser.parse_args()
-    options = dict(frequency=args.frequency, channel=args.channel,
+    options = dict(channel=args.channel,
                    minimum_per_direction=args.minimum_per_direction)
     if args.maximum_rate is not None:
         signs = dict(both=(-1, 1), positive=(1,), negative=(-1,))
-        result = analyze_motion(args.frames.read_bytes(), maximum_rate=args.maximum_rate,
-                                directions=signs[args.directions], **options)
+        tones = args.tone if args.tone is not None else ((args.frequency, .05),)
+        result = analyze_multitone_motion(args.frames.read_bytes(), tones=tones,
+                                          maximum_rate=args.maximum_rate,
+                                          directions=signs[args.directions], **options)
     else:
+        if args.tone is not None:
+            parser.error('--tone requires --maximum-rate continuous windows')
         if args.directions != 'both':
             parser.error('--directions applies only to --maximum-rate continuous windows')
-        result = analyze(args.frames.read_bytes(), rate=args.rate, **options)
+        result = analyze(args.frames.read_bytes(), frequency=args.frequency, rate=args.rate, **options)
     print(json.dumps(result))
 
 

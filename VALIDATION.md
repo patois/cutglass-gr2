@@ -3350,3 +3350,114 @@ WAV inputs removed, and the same installed runtime reopened ready/stopped
 with no held contacts and zero new-process output underruns. This restart
 does not erase historical failures. No personal recordings or operational
 helpers are included in source deliverables.
+
+## Multitone benchmark and delayed-input reproduction — 2026-12-14
+
+The installed `9d936ec` runtime remains unchanged. This source task adds a
+reproducible channel-isolated WAV generator and a continuous multitone oracle,
+with the run recipe in [AUDIO_BENCHMARK.md](AUDIO_BENCHMARK.md). All 356 Python
+checks pass on the host and pinned Debian 12 ARM64 environment. This is a
+checker/tool validation; the installed native build retains its preceding
+350-check provenance. The source lock includes the new tools/tests.
+
+The generator emits integer-Hz, zero-phase tones at 48 kHz, quantizing their
+sum once with the 32767 multiplier. Its JSON manifest records components,
+channel, duration and WAV SHA-256. Independently generated host and ARM64
+Deck 1 fixtures match byte for byte. Tests check the WAV-to-oracle contract
+across a one-second repeat, channel isolation, invalid declarations, missing
+or shifted components, wrong channel, reversals and reduced-gain portions.
+The existing single-tone APIs and strict steady-rate mode remain available.
+The multitone mode does not fit phase/amplitude or omit bad frames.
+
+### Frozen material and workload
+
+These checks use the physical GR-2, generated input through the normal app
+feed and ordinary browser handlers, DIGITAL, flat EQ/trim, tracking enabled,
+REAL MM, BLEND software mix 0.5 with both gains actually unity, input gain 1,
+repeat ALL/FORWARD, horizontal stacked monitors and the existing 6-ms output
+request. The physical fader remains at its endpoint under pickup; its physical
+position does not imply the software mix. The earlier ordinary-workflow
+record's initial FILE phases likewise used centered software mix; its later
+LIVE routing check moved software mix to Deck 1's endpoint.
+
+Each component has amplitude 0.0125:
+
+| Source | Channel | Frequencies, Hz | Duration |
+| --- | --- | --- | --- |
+| Deck 1, both playlist entries | Left | 181, 997, 3001, 5003 | 120 / 180 seconds |
+| Deck 2 initial | Right | 223, 1291, 3253, 5431 | 120 seconds |
+| Deck 2 replacement | Right | 271, 1429, 3529, 5323 | 180 seconds |
+
+Following forward playback, both records receive 60 seconds of 5-Hz sinusoidal
+source displacement, amplitude 4,800 frames, using 100-mm contact radius and
+approximately 8-ms source reports. The intended derivative peaks near 3.142×.
+Deck 1 then keeps scratching while Deck 2 loads its replacement, stays held
+through pending adoption, releases and adopts stopped, and is explicitly played.
+Final releases use their actual last coordinates. No sensor/physical finger
+or switch was operated; these are application protocol checks.
+
+An initial Python-thread producer has 105.9/107.2-ms source-report gaps in the
+retained dual-scratch traces and produces captured speed maxima 16.865× and
+14.562×. It does not establish a correctly paced continuous-gesture test.
+Its zero output-underrun deltas are workload observations, not a clean-audio
+pass. The subsequent controlled run uses independently paced native producers,
+normal priority on CPU 0, with actual source timestamps and measured maximum
+source gaps 13.080 / 13.589 ms over 10,607 / 8,190 moving reports. No application
+scheduling, buffer, travel limit, reconstruction support or build flag changes.
+
+### Controlled run results
+
+| Phase | Blocks | Added output underruns | Mean render CPU, µs | Minimum sampled UI fps |
+| --- | ---: | ---: | ---: | ---: |
+| Dual forward observation, 10 seconds | 3,788 | 0 | 361.6 | 42.3 |
+| Dual scratching, 60 seconds | 23,424 | 0 | 516.2 | 22.1 |
+| Replacement while peer scratches | 5,346 | 0 | 422.6 | 32.1 |
+
+All sampled cache boundaries are zero; held adoption is observed. Cumulative
+render maxima are 1.463 ms thread CPU / 1.472 ms wall and maximum write gap
+2.267 ms. These values do not establish complete touch-to-output latency.
+
+Four of six 192,000-frame windows pass the fixed 0.0001-full-scale peak-error
+oracle: both forward signals, Deck 1 scratching during replacement, and the
+new Deck 2 playing forward. Worst peak error among those four is 0.000039453;
+the passing scratch window reaches 3.21528×, with 95,006 / 95,754 full-gain
+moving samples in the two directions and 1,233 reduced-gain samples checked.
+
+Both dual-scratch windows fail the declared 3.5× range: Deck 1 reaches
+4.17654× with 262 out-of-range frames; Deck 2 reaches 10.5480× with 78.
+The wideband oracle intentionally refuses these windows because its declared
+reconstruction headroom no longer holds. This is not a measured PCM-error
+value or a claim that correct high-speed filtering should retain above-band
+components. Do not remove those frames, raise the declaration beyond its
+frequency headroom, or call the zero-underrun count audio acceptance.
+
+The retained 4,096-event input traces show source-to-router arrival delay
+medians around 2.3–3.2 ms, 95th percentiles around 151–153 ms, and maxima
+351–354 ms during the dual cases. These traces cover their retained event
+history, not exactly the four-second PCM window; some include diagnostic
+activity. They establish an application input-delivery concern, not physical
+sensor latency or a complete finger-to-sound measurement. UI fps alone is
+also not input latency.
+
+A separate device-free native queue replay isolates a related mechanism:
+exact 5-Hz / 4,800-frame sinusoidal commands at 8-ms source intervals, with
+analytic endpoint velocities, peak at 3.14183× with no delivery stall. Batching
+commands behind one 20-ms arrival stall raises the observed peak to 4.15628×
+(255 frames above 3.5×); 28–60-ms stalls reach 4.17780×. Final displacement is
+still exact. This demonstrates that delayed delivery can change velocity even
+when all source samples are retained; it does not prove that this mechanism
+alone explains every physical-run excursion. No runtime fix is claimed.
+
+After each run, original data/preferences, launcher entry/metadata and
+brightness were restored and verified. Existing recording hashes were checked
+after reopening; the installed runtime returned ready/stopped with no contacts
+and zero new-process output underruns. Independent full-data backups matched
+all original hashes. Generated WAVs and operational helpers stay outside
+source deliverables. These restarts do not erase the recorded failures.
+
+Items 1, 7 and 10 remain partially validated. Next isolate input delivery and
+queue timing without masking movement, reducing reconstruction quality or
+claiming physical latency from queue depth. Independent analog capture,
+reference listening, full physical latency and extreme-rate acceptance remain
+open. The new benchmark defines their evidence requirements; it does not
+establish that they have passed.

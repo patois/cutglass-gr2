@@ -354,3 +354,13 @@ playlist discontinuities. No phase fitting or sample exclusion is performed.
 Use the same isolated-channel, flat-EQ fixture described above. Gain tags are
 included in the expected PCM; this does not remove the need for independently
 checked output counters or delivered-output/listening acceptance.
+
+The [repeatable audio benchmark](AUDIO_BENCHMARK.md) provides generated
+multitone sources, frozen settings, continuous-motion/load workloads and
+separate analog/listening/latency evidence requirements. Generate sources
+with `tools/make-audio-fixture.py`; its JSON output records the exact WAV hash
+and component declaration. Continuous `output_probe.py` checks accept repeated
+`--tone HZ:AMPLITUDE` instead of `--frequency`, checking their sum without
+phase or amplitude fitting. Tone amplitudes must sum below 0.5 and every
+component must retain headroom at the declared maximum rate. The default
+single-sine workflow remains unchanged.

@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-13
+# Cutglass roadmap and handoff — 2026-12-14
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -48,6 +48,17 @@ Items 1 and 10 remain partially validated: sustained workloads, broader formats,
 independent delivered-output capture, listening and full acceptance remain open.
 See [ordinary workflow evidence](VALIDATION.md#ordinary-workflow-and-continuous-pcm-checks--2026-12-13).
 See [transition evidence](VALIDATION.md#transition-only-dual-reconstruction--2026-12-13).
+
+A wider-band follow-up now exposes a remaining input-motion failure despite
+zero underruns: with correctly paced generated reports, dual-scratch windows
+reach 4.177× / 10.548× against a commanded peak near 3.142× and fail their
+3.5× range declaration. Four other multitone windows pass. Retained input
+traces show arrival-delay outliers up to about 354 ms; a native replay also
+reproduces velocity bursts after delayed delivery. These are protocol/input
+components, not complete physical touch latency. No runtime fix is claimed.
+The [benchmark recipe](AUDIO_BENCHMARK.md) and its source generator/checker
+are implemented; all 356 Python checks pass on host and pinned ARM64. See
+[wideband evidence and next step](VALIDATION.md#multitone-benchmark-and-delayed-input-reproduction--2026-12-14).
 
 ## Prior UI installation context — historical package identity
 
@@ -1143,7 +1154,7 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Transition cost reduction installed; finite ordinary-workflow/PCM pass; extreme deadline and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. Establish a repeatable delivered-output/listening benchmark with recorded build/settings, known material, representative gestures and reference comparison; use it for reassessing earlier audible concerns. |
+| 1 | P0 | Transition cost reduction installed; finite ordinary-workflow/PCM pass; extreme deadline and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. The wider-band dual-scratch follow-up fails its declared rate range despite zero underruns; isolate input delay/velocity bursts next. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. The reproducible source/checker and delivered-output/listening recipe are implemented in AUDIO_BENCHMARK.md; execute its independent analog/reference gates to reassess earlier audible concerns. |
 | 7 | P0 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Playlist/load-stop/rollback complete; finite scratch/load/source workflow pass; sustained stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
