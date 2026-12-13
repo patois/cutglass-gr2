@@ -36,6 +36,23 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.content_bounds,(60,964))
         self.c.change_view(2);self.assertEqual(self.c.content_bounds,(0,1024))
 
+    def test_stacked_horizontal_lanes_preserve_deck_order_and_clear_both_bars(self):
+        from geometry import monitor_rects,performance_bounds,performance_bottom
+        from settings_ui import value
+        self.c.restore(dict(monitor_layout='HORIZONTAL'))
+        self.assertEqual(value(self.c,'monitors'),'HORIZONTAL L/R')
+        self.c.restore(dict(monitor_layout='HORIZONTAL STACKED'))
+        self.assertEqual(value(self.c,'monitors'),'HORIZONTAL STACKED')
+        for fader in (False,True):
+            for transport in (False,True):
+                top,bottom=monitor_rects('HORIZONTAL STACKED',fader,transport)
+                self.assertEqual((top[0],top[2],bottom[0],bottom[2]),(8,1008,8,1008))
+                self.assertEqual(top[1]+top[3],bottom[1])
+                self.assertLessEqual(bottom[1]+bottom[3],561 if fader else 600)
+                status=performance_bottom('HORIZONTAL STACKED',fader,transport)
+                self.assertLessEqual(status+(31 if transport else 0),top[1])
+                self.assertEqual(performance_bounds('HORIZONTAL STACKED'),(0,1024))
+
     def test_monitor_layout_persistence_and_visible_touch_routing(self):
         for layout,point in (('HORIZONTAL',(100,540)),('VERTICAL LEFT',(100,240)),('VERTICAL RIGHT',(950,300))):
             self.c.restore(dict(monitor_layout=layout));self.assertEqual(self.c.monitor_layout,layout)

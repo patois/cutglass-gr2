@@ -112,7 +112,11 @@ def draw(d,c,s,angle):
 def draw_readouts(d,c,s,t):
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
     v=c.values;content_left,content_right=c.content_bounds;legend_left=content_right-274
-    d.text(content_left+16,427,str(c.geometry.size)+' IN / '+f'{c.zoom_value*100:.0f}%'+(' / LIFE SIZE' if math.isclose(c.zoom_value,1,abs_tol=1e-9) else '')+' / '+('REAL MM' if c.geometry.overview_scale else 'PIXEL ANGLE'),DIM,1)
+    info_y=min(427,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)-22)
+    d.text(content_left+16,info_y,str(c.geometry.size)+' IN / '+f'{c.zoom_value*100:.0f}%'+(' / LIFE SIZE' if math.isclose(c.zoom_value,1,abs_tol=1e-9) else '')+' / '+('REAL MM' if c.geometry.overview_scale else 'PIXEL ANGLE'),DIM,1)
+    # Monitor docks end above the global lower bars, so those bars must not
+    # inherit the narrowed world-control bounds from a vertical layout.
+    content_left,content_right=0,1024;legend_left=content_right-274
     if c.view!=2:
         status_y=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
         if c.transport_bar:

@@ -1530,3 +1530,34 @@ Final installed bundle identity:
 `0e20da1fc5e8e370386cad2fdc3a189325ceb142eb5a05de750ed202963e8afb`.
 Archive SHA-256:
 `ac28b0a56fd0a558ff031094dd845d2aec00b632363dace658280557c21ef787`.
+
+
+## Symmetric single-deck reset labels and actions — 2026-12-13
+
+Shift+WIN and Shift+FIL now select/reset Deck 1 and Deck 2 respectively in
+single views. The guide labels both RESET D1 / RESET D2. Same-deck resets keep
+the existing view and guide open; cross-deck resets select that deck's single
+view. Combined-view and Settings shortcuts remain focus-only. Guide preview
+blocks both parameter-reset actions until LIVE CONTROLS is enabled. Existing
+VISUAL SCOPE linking of ordinary single-view cameras is preserved.
+
+All 258 host and native-builder Python checks pass, including all single-view
+source/target combinations, unchanged inactive cameras with individual scope,
+matching guide labels and the Deck 2 preview guard. Native decoder/two-deck
+session integration passed again in the pinned builder. The native engine
+library remains byte-identical to the preceding build; packaged Python/source
+lock match the tested checkout. The verified bundle was installed on the real
+GR-2 with saved data preserved and both playlists reopened READY/stopped.
+
+Physical protocol checks entered each single-deck view, moved its camera,
+opened the guide and held Shift. Both label states were GPU-captured; preview
+blocked the reset. Enabling LIVE and pressing the matching deck button reset
+its camera while retaining the guide. The owner's linked visual scope was
+respected. The finite run added no reported underruns, and preferences were
+restored afterward. These inputs bypass physical switches/touch sensing and
+do not establish manual feel or audio fidelity.
+
+Installed bundle identity:
+`ecd955373d56576c742c81444534c6a8e6adc3d2b3c6df07dad95304a34c631a`.
+Archive SHA-256:
+`e77fbb3555e6e5db210b0b1b8bd23a466e2f6a7bd9599015b8d63a4a0fdb5c13`.

@@ -48,7 +48,7 @@ HINTS={
     'travel':'REAL MM uses the calibrated record dimensions for scratch travel. ANGLE uses the original display-angle mapping.',
     'input_gain':'Set the gain for newly recorded input. Existing history keeps its level. This does not change Master or Phones volume.',
     'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',
-    'monitors':'Place both lanes below or on one edge, or use VERTICAL L/R for Deck 1 left and Deck 2 right. OFF hides them. Display only.',
+    'monitors':'Choose side-by-side or stacked horizontal lanes, or vertical edges. L/R keeps Deck 1 left; STACKED puts Deck 1 above Deck 2. OFF hides them.',
     'beats':'Show or hide the beat counters on the monitors. This does not change playback or synchronize the decks.',
     'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',
     'fader_bar':'Show or hide the Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',
@@ -66,7 +66,7 @@ CHOICES=dict(rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LIN
     theme=' / '.join(THEMES),cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
     travel='REAL MM / ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',record_source='LIVE / FILE',
-    fader_curve='BLEND / SHARP',monitors='HORIZONTAL / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
+    fader_curve='BLEND / SHARP',monitors='HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
     size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM',
     visuals_linked='INDIVIDUAL / BOTH DECKS',reset_camera='RESTORE OVERVIEW',actual_size='100%',
     track='AVAILABLE PLAYLIST TRACKS',playlist='ORDERED FILE SELECTION',calibration='OPEN DISPLAY RULER')
@@ -95,7 +95,7 @@ def help_default(c,key):
     if key=='source':return 'USB' if getattr(c,'deck_index',0)==1 else 'ANALOG'
     return dict(pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
         black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='REAL MM',
-        latency='6MS',record_source='LIVE',fader_curve='BLEND',monitors='HORIZONTAL',
+        latency='6MS',record_source='LIVE',fader_curve='BLEND',monitors='HORIZONTAL L/R',
         transport_bar='ON',fader_bar='ON',beats='ON',source_to_live='OFF',
         end_warning='ON',ask_load='ON',invert_pan='OFF',visuals_linked='INDIVIDUAL',
         size='12 IN',repeat='OFF',order='FORWARD',zoom='FIT TO VIEW',
@@ -161,7 +161,7 @@ def value(c,key):
     if key=='latency':return f'{c.output_latency_us/1000:g}MS'
     if key=='travel':return 'REAL MM' if c.geometry.overview_scale else 'ANGLE'
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
-    if key=='monitors':return c.monitor_layout
+    if key=='monitors':return 'HORIZONTAL L/R' if c.monitor_layout=='HORIZONTAL' else c.monitor_layout
     if key=='orientation':return 'FREE PAN' if c.geometry.pan_x or c.geometry.pan_y else ORIENTATION_LABELS[c.geometry.orientation]
     if key=='size':return str(c.geometry.size)+' IN'
     if key=='focus':return c.geometry.focus

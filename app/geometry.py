@@ -159,9 +159,12 @@ def settings_help_rect(page,key,picker=False):
     top=min(y for x,y,rw,rh in rows);bottom=max(y+rh for x,y,rw,rh in rows)
     return ((left+right-w)/2,(top+bottom-h)/2,w,h)
 
-MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF')
+MONITOR_LAYOUTS=('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF')
 def monitor_rects(layout,fader_bar=True,transport_bar=True):
     if layout=='OFF':return ()
+    if layout=='HORIZONTAL STACKED':
+        y=406 if fader_bar else 445
+        return ((8,y,1008,77),(8,y+77,1008,77))
     if layout=='HORIZONTAL':
         y=483 if fader_bar else 522
         return ((8,y,496,77),(520,y,496,77))
@@ -175,6 +178,7 @@ def physical_control_rect(rect,layout):
     x,y,w,h=rect
     return (x+performance_bounds(layout)[0],y,w,h)
 def performance_bottom(layout,fader_bar=True,transport_bar=True):
+    if layout=='HORIZONTAL STACKED':return (406 if fader_bar else 445)-(34 if transport_bar else 0)
     if layout=='HORIZONTAL':return (483 if fader_bar else 522)-(34 if transport_bar else 0)
     return (561 if fader_bar else 600)-(31 if transport_bar else 0)
 

@@ -137,7 +137,7 @@ def application(library,decoder):
             def text(x,y,value,*args):texts.append((x,y,value));return original(x,y,value,*args)
             d.text=text
             for controller in session.controllers:controller.monitor_decks=session.controllers
-            for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
+            for layout in ('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
                 c.monitor_layout=layout;texts.clear();draw(d,c,c.audio.status(),0);d.present()
                 assert (8,9,'2') in texts
                 for i,label in enumerate(('PITCH','SPEED','STARTUP','BRAKE','LEVEL')):

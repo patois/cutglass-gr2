@@ -58,7 +58,7 @@ class Tests(unittest.TestCase):
 
     def test_combined_chassis_fit_order_and_inverse_touch_for_all_layouts(self):
         self.press('MIX')
-        for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
+        for layout in ('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
             for selected in (0,1):
                 self.r.select(selected);c=self.r.current;c.monitor_layout=layout
                 for sizes in ((7,12),(12,7),(10,10)):

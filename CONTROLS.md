@@ -183,16 +183,22 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| MONITOR LAYOUT | Cycle HORIZONTAL / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. |
+| MONITOR LAYOUT | Cycle HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. |
 | OVERLAY OPACITY | Adjust 0–100%; monitors and lower readouts fade together. |
 | SCOPE WINDOW | Adjust 128–65,536 frames. Tapping cycles preset windows; turning/dragging offers intermediate values. |
 | SCOPE GAIN | Adjust 0.25–8× display amplitude. |
 | BEAT COUNTERS | ON/OFF; display only, no tempo synchronization. |
 
+HORIZONTAL L/R is the original side-by-side layout. HORIZONTAL STACKED uses
+two full-width lanes, Deck 1 above Deck 2. Both leave the enabled transport and
+fader bars clear. Existing saved HORIZONTAL choices retain their side-by-side
+behavior.
+
 VERTICAL L/R puts Deck 1's 60-pixel lane at the far left and Deck 2's at the
 far right, regardless of which deck is focused while this layout is active.
 The deck control area lies between them. The lanes remain read-only overlays;
-opacity and bar-visibility settings apply as for the other layouts.
+opacity and bar-visibility settings apply as for the other layouts. Global
+lower readouts span the full screen below the lanes, including in VERTICAL L/R.
 
 ### CAMERA
 

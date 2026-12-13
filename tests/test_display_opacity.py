@@ -92,14 +92,14 @@ class Tests(unittest.TestCase):
         state=SimpleNamespace(rotation=0,platter_rotation=0)
         d.artwork_cache={c.geometry.size:Artwork() for c in controllers}
         try:
-            for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
+            for layout in ('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
                 for c in controllers:
                     c.monitor_layout=layout;c.monitor_decks=controllers;c.deck_states=(state,state)
                 split=sum(controllers[0].content_bounds)/2
                 # The bottom readouts and side/horizontal monitor lanes are
                 # touch-through overlays, including at the former clip edges.
                 points=[(20,590),(990,590)]
-                if layout=='HORIZONTAL':points += [(20,500),(990,500)]
+                if layout.startswith('HORIZONTAL'):points += [(20,500),(990,500)]
                 if layout=='VERTICAL L/R':points += [(20,300),(990,300)]
                 elif layout.startswith('VERTICAL'):
                     points += [(20 if layout.endswith('LEFT') else 990,300)]
@@ -117,6 +117,35 @@ class Tests(unittest.TestCase):
                             expected=tuple(round(a*(1-amount)+b*amount) for a,b in zip(base,overlay))
                             self.assertTrue(all(abs(a-b)<=1 for a,b in zip(actual,expected)),(x,y,actual,expected))
         finally:d.close()
+
+    def test_lower_readouts_use_full_width_and_fit_below_every_monitor_dock(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from controls import Controls
+        from cutglass import draw_readouts
+        from geometry import MONITOR_LAYOUTS,performance_bottom
+        from palette import deck_palette
+        class Audio:
+            def set(self,*args):pass
+        class Draw:
+            def __init__(self):self.rects=[];self.texts=[];self.profile={}
+            def rect(self,*args):self.rects.append(args)
+            def text(self,x,y,text,color,scale=2):
+                self.texts.append((x,y,text,scale));self.assert_bounds(x,y,text,scale)
+            def assert_bounds(self,x,y,text,scale):
+                assert x>=0 and x+len(text)*6*scale<=1024,(x,text,scale)
+                assert y>=0 and y+7*scale<=600,(y,text,scale)
+        state=SimpleNamespace(held=False,platter_held=False,playing=False,lag_seconds=0,velocity=0,error=b'',boundary=0,clipping=False,limiting=False,reduction_db=0)
+        c=Controls(Audio(),lambda _:None)
+        for layout in MONITOR_LAYOUTS:
+            for fader in (False,True):
+                for transport in (False,True):
+                    c.monitor_layout=layout;c.fader_bar=fader;c.transport_bar=transport;d=Draw()
+                    with patch('monitors.draw_monitors'):draw_readouts(d,c,state,deck_palette(c.theme))
+                    if transport:self.assertIn((0,performance_bottom(layout,fader,transport),1024,31),[r[:4] for r in d.rects])
+                    for x,y,text,scale in d.texts:
+                        if ' IN / ' in text:self.assertLessEqual(y+7*scale,performance_bottom(layout,fader,transport))
+                    if fader:self.assertIn((0,561,1024,39),[r[:4] for r in d.rects])
 
     def test_group_opacity_is_uniform_and_restores_canvas_after_exception(self):
         d=Display()
