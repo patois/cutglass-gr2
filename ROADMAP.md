@@ -1,8 +1,9 @@
-# Cutglass roadmap and priorities — 2026-12-12
+# Cutglass roadmap and priorities — 2026-12-13
 
 **Current owner direction:** remaining audio checks are postponed. Read
-[HANDOFF.md](HANDOFF.md) before continuing. The owner selected theme integration as the next priority; do not automatically
-resume the P0 audio agenda from this table.
+[HANDOFF.md](HANDOFF.md) before continuing. The selected visual, Settings and rendering follow-ups are implemented and installed.
+Focused physical UI/rendering checks are recorded below; do not automatically
+resume the broader P0 audio or scratch-fidelity agenda from this table.
 
 Priorities apply to the **remaining work**, including acceptance of implemented
 features. They are not completion claims. Work from the top of the table down;
@@ -25,17 +26,17 @@ Item numbers are stable references; table position gives execution order.
 | 1 | P0 | Output deadlines and unintended crackles | Timing diagnostics, FIFO scheduling, native file validation, removal of zero-weight reconstruction work at unity/below and shared-bank source traversal are implemented. Reproduce remaining underruns under dual-deck rendering, source changes and cache loading; verify clean delivered and external audio. Resolve or explicitly bound over-budget paired rates and DIGITAL/PHONO transitions without weakening reconstruction silently. |
 | 2 | P0 | USB endurance, interruption and source independence | The retained original driver passed a finite comparison; application mitigations alone previously failed. Extend physical endurance across mixed and shared analog/USB inputs, independent FILE playlists and both safe cross-deck directions. Check received frames, hardware progress, fresh known-source samples, isolation and underruns; exercise host interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Full cyclic history and memory pressure | The prior unity-optimized build crossed both full 42-minute histories on the physical 8-GiB unit with zero reported underruns; sampled raw/groove windows stayed unchanged afterward. One sampled deck was silent. Known-source retention on both decks, simultaneous decoder/cache replacement pressure and the 2-GiB tier still need evidence. The newer shared-bank build has update/reopen checks, not its own full-capacity pass. |
-| 4 | P1 | Worst-case display and startup responsiveness | Steady samples approach 60 fps, but zoomed-out and combined workloads remain slower. Profile current single/combined views, held rim/record gestures, transitions, artwork and two file workers with audio counters alongside frame times. Optimize measured hotspots; the old opacity-composite idea is only a hypothesis. |
+| 4 | P1 | Worst-case display and startup responsiveness | Completed: cached Silver artwork, bounded camera-transform caching and a single native atlas draw for colored record surfaces, with layered fallback. A controlled physical comparison improved two-colored-record rendering from 39.33 to 51.75 fps without increasing requested texture storage. Worst-case zoomed-out/combined views, held gestures, transitions and two file workers still need profiling with audio counters; finite averages do not establish continuous 60 fps. See the completed-work summary below. |
 | 5 | P1 | Physical controls, menus and contact safety | View buttons/LEDs, combined-view focus chords, touch alignment and independent five-finger release have owner confirmation. Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, fader pickup/slow travel/endpoints, press-time ownership and input-loss cancellation. Keep protocol-injected checks separate; preserve launcher recovery and shared Master/Phones. |
 | 6 | P1 | Scratch distance, camera and record-size consistency | REAL MM and legacy DISPLAY mappings, calibrated zoom and inverse touch transforms are implemented. Compare equal physical gestures across zoom, radius and 7/10/12-inch records on the instrument; include combined-view clipping, camera reanchoring and signed release travel. Check the actual per-deck mapping before comparison. |
 | 7 | P1 | Clean scratch input, release and end-to-end response | DIRECT/STABILIZED tracking and source-clock trajectories are implemented. After P0 gates, compare slow reversals, near-spindle motion, fast chirps, high-frequency material and stop-before-lift/fresh signed releases with known material and a reference turntable. Measure complete finger-to-sound delay separately from PCM buffer capacity. |
 | 8 | P1 | Platter mechanics, rim and FWD/REV feel | Separate platter/record mechanics and direct rim/hold controls are implemented. Validate manual simultaneous record/rim gestures, signed pushes, slip transfer, startup/brake and recovery against reference behavior. Corner SLOW pads are retired; do not restore them as unfinished work. |
 | 9 | P1 | Crossfader performance | Center-unity BLEND and optional SHARP/cut lag are implemented. Physically check pickup, center/headroom, both endpoints, cut-in and rapid articulation with two playing decks, including touch/external target changes. Nominal millimetres are not measured cut-in calibration. |
 | 10 | P1 | Continuous playlists, repeat/order and transition cues | Per-deck files, continuous joins, OFF/SINGLE/ALL, deterministic shuffle and countdowns are implemented. Verify audible forward/reverse joins, rapid policy/cue changes while scratching, stopped new/restored loads, failure rollback, held adoption and per-deck warnings under sustained dual-deck load. |
-| 11 | P2 | Release/build/install review | The pinned native Debian 12 ARM64 source workflow exists. After fixes, repeat the required clean build and integration checks, verify data-preserving update/reopen and independent source-only export with licenses/checksums. Keep physical evidence scoped to the tested revision. |
+| 11 | P2 | Release/build/install review | Completed for the current rendering/Settings revision: pinned native Debian 12 ARM64 build, 232 Python checks, native graphics/engine/session and decoder/file integration, data-preserving physical update/reopen and source-only export. Repeat relevant checks for later changes; broader release acceptance still depends on the open reliability and fidelity gates. Keep evidence scoped to the tested revision. |
 | 12 | P2 | Measured cartridge/needle response | Optional PHONO velocity/RIAA processing exists; cartridge-specific accuracy is unverified. Research and measure a reference before refining pickup behavior or making physical-accuracy claims; preserve DIGITAL comparison and clean playback. |
-| 14 | P2 | Theme-integrated deck labels and vinyl colors | Implemented: ten themes select 20 original deck-specific label designs and coordinated vinyl materials; all palettes share the selected Silver Reference chassis details and fixed lamp, with theme-colored panels and a touchable pitch fader; SILVER retains its Heritage pressing finish; separate label/target/material pickers are removed. Settings previews actual cached pressings. Source/build and software UI checks cover both decks, theme persistence, geometry and nonvisual-state preservation. Physical appearance acceptance remains open. See VALIDATION.md. |
-| 13 | P3 | Coordinated themes and low-light readability | CLUB/CLASSIC/EMBER plus six additional palettes are implemented and visually inspected. Further palette work should address specific contrast/readability findings across deck, waveform, menu and playhead states. |
+| 14 | P2 | Theme-integrated deck labels and vinyl colors | Implemented: ten themes select 20 original deck-specific label designs and coordinated vinyl materials; all palettes share the selected Silver Reference chassis details and fixed lamp, with theme-colored panels and a touchable pitch fader; SILVER retains its Heritage pressing finish; separate label/target/material pickers are removed. Settings previews actual cached pressings. Source/build and software UI checks cover both decks, theme persistence, geometry and nonvisual-state preservation. Installed and inspected on the physical display, including 400% zoom and clipped combined views. Final hands-on appearance/readability acceptance across every palette remains open. See VALIDATION.md. |
+| 13 | P3 | Coordinated themes and low-light readability | Ten palettes, including the selected SILVER default, are implemented; all share the refined chassis and lamp. Visual inspection is recorded in VALIDATION.md. Further palette work should address specific contrast/readability findings across deck, waveform, menu and playhead states. |
 | 15 | P3 | Surface crackle, stylus character and wear | Surface noise/wear are future implementation work. Add independently controllable, default-off options only after clean scratch acceptance; research character behavior separately and never use effects to conceal playback defects. |
 
 Two-deck routing, selected-deck/source controls, visual scope and SOURCE TO LIVE
@@ -44,11 +45,63 @@ independence and safety work belongs to items 2 and 5; their render and gesture
 acceptance belongs to items 4–8. File/camera work is covered by items 6 and 10.
 This avoids treating the repeated historical descriptions below as extra tasks.
 
-The recommended next investigation is **item 1**, recording audio deadlines and
+When the owner resumes the broader audio agenda, the recommended next investigation
+is **item 1**, recording audio deadlines and
 frame times together under the current two-deck workload. Item 2 then extends
 the finite USB result, and item 3 completes the capacity gate. Do not mark the
 core complete from an isolated pass, average frame rate or UI toggle. This
 priority review adds no new physical-test or listening results.
+
+## Completed visual and Settings work — 2026-12-13
+
+These tasks are implemented, installed and covered by the current source/build
+checks. They are no longer feature implementation requests:
+
+- **Silver Reference / Silver Heritage:** brushed aluminium, machined rim,
+  refined buttons and metal caps, warm paper labels, realistic grooves and
+  track bands, and fixed red strobe illumination reflected onto the rim. All
+  ten themes share the improved deck layout, lamp and controls while retaining
+  their coordinated panels, per-deck labels and vinyl colors. SILVER is the
+  default for new/invalid preferences; valid saved themes are preserved.
+- **Scratch markers:** the former vinyl-lines option is SCRATCH MARKER, with
+  LINE, STRIPE, ARROW, DOT and TAPE choices and actual-record previews. MARKER
+  COUNT remains 0–8, with zero hiding markers. Persistence and visual linking
+  preserve marker phase and audio behavior.
+- **Pitch controls:** each deck has a touchable pitch fader and saved ±8%/±10%
+  PITCH RANGE. Changing range preserves normalized fader position and rescales
+  nonzero pitch proportionally: +4% at ±8% becomes +5% at ±10%, and negative
+  values follow the same ratio; zero stays zero. Touching the other deck’s
+  pitch fader does not change encoder focus: the top bar/menu report the selected deck. The
+  global crossfade overlay remains read-only. The stop-time label is BRAKE.
+- **Settings help:** explicit ? opens and toggles help closed; there are no
+  automatic popups or idle timers. The outlined 520×286 box uses 14-pixel main
+  text and centers within the Settings content area, leaving categories clear.
+  Help persists until interaction and explains function, current value, allowed
+  values and meaningful defaults. Dismissal does not edit covered settings.
+  It is confined to Settings and its choosers. AGENTS.md requires the same
+  behavior and useful wording for future settings.
+- **Rendering cost:** accelerated renderers use one native record-surface draw
+  with a prebuilt 4096×2048 atlas, preserving original artwork pixels, spindle
+  and filtered edges while reducing overdraw. Requested texture storage stays
+  32 MiB per size / 96 MiB across the three record sizes; material preparation
+  remains before audio starts, with no added audio-callback work. Smaller or
+  software renderers and allocation failures retain the layered fallback.
+
+Focused checks on the physical GR-2 used application-protocol input, display
+captures and native telemetry. They covered help persistence/toggling and
+layout, positive/negative proportional pitch changes with the other deck
+unchanged, native motor-rate response, and 400% zoom/pan with half-screen
+clipping. These do not establish manual touch feel, audio fidelity or latency.
+The owner requested the final larger help size after reviewing the preceding
+version; its latest manual reading comfort remains unconfirmed.
+
+The controlled two-colored-record comparison improved average frame rate by
+about 32% (39.33 → 51.75 fps). Finite production samples reached 59.06 fps
+stopped and 51.81 fps with both colored records playing, with no reported output
+xruns during those checks. These are scoped observations, not a continuous
+60-fps or underrun-free guarantee. Remaining workload, endurance and listening
+acceptance stays in items 1–10. See [VALIDATION.md](VALIDATION.md) for methods
+and limits and [HANDOFF.md](HANDOFF.md) for the installed revision.
 
 ## Resumed investigation — 2026-12-12
 
@@ -196,13 +249,13 @@ Owner request, 2026-12-12: add optional vinyl surface crackle, needle/cartridge 
 
 The optional PHONO velocity/equalization model is implemented; measured cartridge-specific behavior, surface noise and wear remain open. These character options are separate from fixing unintended playback crackles. Keep them disabled by default and independently controllable. First establish clean scratching and reliable capture/playback. Do not mask defects with simulated surface noise. Cartridge, stylus and wear behavior need their own reference research and validation before claiming physical accuracy.
 
-# Visual themes [P3, items 13–14]
+# Visual themes [historical requests; current completion summary above]
 
 Owner request, 2026-12-12: provide more visually pleasing color schemes. CLUB/CLASSIC/EMBER selection is implemented and installed; physical rendering has been inspected. Explore coordinated, selectable palettes for the deck, waveform channels, highlights and low-light use while retaining readable labels, useful contrast and clear playhead feedback. Treat these as a later visual design pass.
 
 Five original record-label choices are implemented in DISPLAY → RECORD LABEL: SEPIA (default), DUB, ACID, WHITE and NIGHT. The choice is persistent per deck and follows the existing individual/both-decks visual scope. All label textures and the initial displayed scene are prepared before audio starts. These are appearance options, independent of motor and sound behavior.
 
-## Latest theme/label direction — P2, item 14 (2026-12-12)
+## Accepted theme/label direction — P2, item 14 (2026-12-12)
 
 Follow-up implemented: chassis surfaces use the unselected Palette card
 background, preserving existing vinyl colors. DISPLAY → ALWAYS BLACK VINYL
@@ -220,15 +273,15 @@ artwork as well. Priority remains P2.
 
 This supersedes the older request for five independently selectable labels;
 the separate label-selection and target flow is removed in the theme-integrated
-source. The physical instrument still has the preceding implementation until
-a separately authorized update. Keep label previews representative of the
+source. The integrated Silver Heritage implementation is now installed on the
+physical instrument following the authorized update. Keep label previews representative of the
 actual rendered records, preserve per-deck identity, saved theme state, spindle
 alignment and rotation/audio linkage, and check both records across all themes
 in performance and Settings. Theme changes must not change sound, source,
 playlist, scratch mapping or record size. This is P2, after the P0/P1 reliability
 and performance gates and ahead of P3 palette polish and surface effects.
-Implementation and software visual checks are complete; physical appearance
-acceptance remains open. The theme-derived artwork/material migration replaces
+Implementation, software visual checks and focused physical display inspection
+are complete; final manual appearance acceptance across all palettes remains open. The theme-derived artwork/material migration replaces
 older picker instructions; the saved theme is authoritative.
 
 # Two-deck core: implemented; acceptance remains [P0/P1, items 1–10]
@@ -306,10 +359,7 @@ Review any perceived rotation-speed issue against selected RPM, pitch and source
 Progress: progressive corner braking is implemented as an audio-clock external platter load with independent contact ownership and cancellation. The native suites and a finite physical application-event/display run pass; manual feel and listening tuning remain open. Both the direct metal-rim gesture and forward/reverse hold pads are now implemented, as requested by the owner. These apply hand influence to the platter while retaining the forward motor servo and separate record/slip mechanics; manual physical feel and reference listening remain open.
 
 
-Settings appearance follow-up, 2026-12-13: DISPLAY → SCRATCH MARKER offers five
-record-preview choices and preserves the 0–8 marker count. VINYL → PITCH RANGE
-saves ±8%/±10% independently per deck. Every Settings item has compact persistent
-context help opened explicitly through ?, explaining its function/current
-value/allowed values and meaningful factory defaults. Help never appears
-automatically. AGENTS.md requires this for future items.
-These changes have software validation; physical acceptance remains open.
+Settings appearance follow-up, 2026-12-13: completed scratch-marker choices,
+per-deck proportional pitch ranges and explicit Settings help are summarized
+above. Focused physical protocol/display checks are recorded in VALIDATION.md;
+manual touch feel and final reading comfort remain separate acceptance work.
