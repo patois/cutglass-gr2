@@ -38,6 +38,9 @@ See [ROADMAP.md](ROADMAP.md) for the consolidated roadmap, handoff and current v
 
 ## Physical controls
 
+This is a quick summary. See [CONTROLS.md](CONTROLS.md) for all page/sub-page
+mappings, Shift actions, Settings editing and modal exceptions.
+
 | Control | Action |
 | --- | --- |
 | Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |

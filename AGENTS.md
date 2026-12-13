@@ -11,6 +11,20 @@ Preserve independent contact tracking, launcher input ownership and shared Maste
 Use the pinned native Debian 12 ARM64 source build and required validation before packaging. Commit completed current-task source changes after appropriate validation; exclude generated binaries, caches, downloads and personal data. Export source from the committed revision with the existing license and build files.
 
 
+## Complete control reference
+
+CONTROLS.md is the authoritative user reference for every button, physical
+fader and encoder function on every page, sub-page, chooser, help overlay and
+dialog. Whenever mappings, modifiers, focus/ownership, navigation, touch
+controls, global controls or modal overrides change, update CONTROLS.md in the
+same task commit. Document normal and Shift actions, Operator turn/push,
+fader behavior, controls that remain active or are ignored, entry/exit paths
+and scope per deck/global. Cover newly added pages and settings, including
+value-edit behavior and confirmation/cancellation. Verify the guide against
+the actual session router and input handlers rather than copying an older
+summary; distinguish source behavior from physical acceptance. Keep README.md
+summaries consistent and link the guide from the consolidated roadmap/handoff.
+
 ## Task completion records
 
 Whenever a task is completed, update ROADMAP.md before committing it. It is

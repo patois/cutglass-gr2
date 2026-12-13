@@ -1,0 +1,335 @@
+# Cutglass control reference
+
+This document covers the current source, including the combined-view overlay
+transparency fix. It describes implemented behavior, not a claim that every
+mapping has received manual physical acceptance. See [ROADMAP.md](ROADMAP.md)
+for installation and validation status. Update this document whenever controls,
+pages, focus rules, modifiers or dialogs change.
+
+## Panel layout and common rules
+
+TOP1–TOP5 are the five encoders above the display, from left to right. The
+eight top buttons are a separate group: WIN, FIL, MIX, ENV, MOD, FX, EQ, MAC.
+The right encoders form four rows:
+
+| Physical row | Left encoder | Right encoder |
+| --- | --- | --- |
+| 1 | RIGHT1: input gain | RIGHT2: input source |
+| 2 | RIGHT3: pan X | RIGHT4: pan Y |
+| 3 | RIGHT5: overlay opacity | RIGHT6: zoom |
+| 4 | RIGHT7: scope gain | RIGHT8: scope window |
+
+Operator is the encoder beside the physical fader and has a push switch. The
+other encoders have no supported push function. Printed FX/EQ/Menu correspond
+to the input names EFX/PEQ/SETTINGS. The bottom buttons are Shift, Record, Play,
+Preset and Menu.
+
+Unless a page override below says otherwise:
+
+- Controls edit the focused deck. Touching the other record, rim or pitch fader
+  does not select it for encoders. Use WIN/FIL or its deck badge to select it.
+- Clockwise increases continuous values; discrete selectors move to the next
+  choice, subject to the exceptions listed below. INVERT PAN reverses pan.
+- Shift halves continuous encoder travel and disables acceleration. Crossed
+  neutral values such as zero pitch, unity and 100% zoom land exactly. Discrete
+  choices do not acquire a finer intermediate value.
+- WIN/FIL/MIX/MAC and Record act on press. Other button actions act on release
+  using the Shift state and owning deck captured at press time. Shift+Record
+  has the same cue/selection action as Record.
+- The physical fader always controls the global Deck 1/Deck 2 crossfade, including
+  Settings, browser, help, marker chooser, calibration and load confirmation.
+  Left favors Deck 1; right favors Deck 2. Pickup waits for the physical position
+  to reach/cross the saved target before applying movement. BLEND has both
+  branches at full fader gain in the center; SHARP uses the configured cut lag.
+- Phones and Master remain shared listening-volume controls on every page.
+  Phones changes level, not an independent headphone cue source.
+- PLAY+PRESET is reserved for launcher recovery; adding Shift returns to the
+  stock synth. App transport actions are suppressed when that chord is consumed.
+- Input loss cancels captures and held actions. Touch buttons normally commit
+  on release inside their target; sliding out or cancelling prevents activation.
+
+## Performance: Deck 1, Deck 2 and combined view
+
+All three performance views use the same mappings. In combined view camera
+edits change only the focused table's saved combined framing. In a single-deck
+view they edit its single-view camera. Visual linking does not copy combined
+framing, sound, sources, record size or scratch mapping.
+
+| Encoder | Function |
+| --- | --- |
+| TOP1 | PITCH: relative speed within this deck's ±8% or ±10% range. |
+| TOP2 | SPEED: clockwise selects 45 RPM; counterclockwise selects 33⅓ RPM. |
+| TOP3 | STARTUP: motor startup time, 0.1–2 seconds. |
+| TOP4 | BRAKE: stopping time, 0.05–2 seconds. |
+| TOP5 | LEVEL: vinyl trim, 0–100%, before the global mix. |
+| RIGHT1 | INPUT GAIN: 0–4× for newly captured audio. |
+| RIGHT2 | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
+| RIGHT3 / RIGHT4 | Pan X / pan Y in record space; INVERT PAN reverses both. |
+| RIGHT5 | OVERLAY OPACITY: waveform lanes and lower readouts together, 0–100%. |
+| RIGHT6 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. |
+| RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
+| RIGHT8 | SCOPE WINDOW: 128–65,536 frames; no audio-time or playback change. |
+| Operator turn, LIVE | Edit the last focused parameter. Mass/slipmat remain Settings-only. |
+| Operator turn, FILE | Select a track silently; turning does not seek. |
+| Operator push, LIVE | QUARTZ: reset pitch to zero. |
+| Operator push, FILE | Cue the selected track's start, preserving Play state. |
+| Shift+Operator push | Toggle the focused deck between LIVE history and FILE; open the browser if FILE has no playlist. |
+
+| Button | Normal | With Shift |
+| --- | --- | --- |
+| WIN | Select Deck 1 view/focus. | Combined: focus Deck 1, retain both tables. Single view: reset focused camera. |
+| FIL | Select Deck 2 view/focus. | Combined: focus Deck 2, retain both tables. Single view: select Deck 2 view. |
+| MIX | Show both tables, preserving encoder focus. | Same. |
+| ENV | Select 45 RPM. | Same. |
+| MOD | Reset pitch to zero. | Same. |
+| FX | Cycle the input-source preview, like RIGHT2 forward. | Same. |
+| EQ | Return to LIVE playback/jump live; leave FILE if active. | Same. |
+| MAC | Open Settings. | Toggle the panel-map Help overlay. |
+| Record | Set the focused deck's cue; capture continues. | Same. |
+| Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
+| Preset | Recall the focused deck's cue if valid. | Open the file browser. |
+| Menu | Open Settings. | Export up to the latest 30 seconds of the focused deck's captured history to `data/capture-deck1.wav` or `data/capture-deck2.wav`. |
+
+Touch the vinyl to hold/scratch it; independent fingers keep the record held
+until the last one releases. Drag its metal rim to influence the platter
+separately. Hold FWD/REV pads for signed platter pressure; these are custom
+hand controls. Drag the chassis pitch fader to set pitch directly. The global
+fader readout and waveform lanes are read-only: contacts pass through to the
+underlying deck. RESET restores focused camera framing. Drag a top parameter
+vertically to edit it; SPEED selects between its two RPM values. Tap a deck
+badge to select it without grabbing the vinyl.
+
+## Settings: shared navigation on all seven pages
+
+MAC or Menu opens/closes Settings. Shift+WIN/FIL changes the focused deck while
+retaining category, item and edit context. Unshifted WIN/FIL and MIX return to
+their performance views. The remaining panel buttons retain the performance
+table's transport, cue, RPM, source and export actions. Shift+Preset opens the
+browser and remembers Settings as its return page; Shift+MAC toggles panel Help.
+
+Top and right encoders retain their performance assignments on every ordinary
+Settings page. They can change a parameter outside the visible category and
+change Operator focus. The exceptions are calibration, marker chooser and load
+confirmation below. The physical fader and shared volumes remain active.
+
+| Settings level | Operator turn | Operator push | Shift+Operator push |
+| --- | --- | --- | --- |
+| Categories | Select INPUT / VINYL / MIXER / DISPLAY / MONITORS / CAMERA / FILES. | Enter the selected category's item list. | Close Settings. |
+| Items | Select a card in on-screen reading order. | Enter value editing, or open/execute an action card. | Return to category selection. |
+| Value editing | Edit the focused card as listed below. | Finish editing and return to Items; SELECTED TRACK instead cues its selected track and stays editable. | Return to Items. |
+
+Entering an ordinary value editor does not itself toggle the value. Turn
+Operator to change it. Values apply as edited; leaving editing is not a
+separate save/apply step. Exceptions are staged file changes, reopen-to-apply
+audio buffering and the marker chooser's draft selection.
+
+Touch a category to enter its cards. Tap choice/toggle cards to cycle or toggle
+them. Drag numeric cards horizontally to edit; zoom/scope gain/window use
+proportional scaling. Tap action cards to run them. Touching a card puts it into
+edit focus. The calibration shortcut is also available below the category list.
+
+For boolean cards below, Operator clockwise selects ON and counterclockwise
+OFF. Enum selectors cycle unless the row specifies directional selection.
+
+### INPUT
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| INPUT SOURCE | Cycle source preview; applies after the transient source popup expires, like RIGHT2. |
+| INPUT GAIN | Adjust 0–4× for new capture. |
+| AUDIO BUFFER | Choose 6 / 12 / 20 ms, stopping at the ends. Save the choice now; reopen the app to apply. |
+| VINYL SOURCE | Clockwise requests FILE, counterclockwise LIVE. Tapping toggles. FILE without a playlist opens the browser. |
+| PLAYLIST | Push or tap opens the ordered file browser. Turning this action card does nothing. |
+| SOURCE TO LIVE | ON/OFF. After an input change, ON requests fresh-source LIVE playback when ready/released; FILE position is preserved. |
+
+### VINYL
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| PICKUP | Clockwise PHONO; counterclockwise DIGITAL. |
+| TOUCH TRACK | Clockwise STABILIZED; counterclockwise DIRECT. |
+| RECORD MASS | Adjust 35–250 g. |
+| SLIPMAT | Adjust modeled friction, 0.01–0.35. |
+| OVERVIEW TRAVEL | Clockwise REAL MM; counterclockwise ANGLE, the legacy display-angle mapping. |
+| VINYL TRIM | Adjust 0–100%. Same parameter as TOP5 and MIXER → VINYL TRIM. |
+| PITCH RANGE | Cycle ±8% / ±10%, per deck. Changing range preserves fader position and proportionally rescales nonzero pitch. |
+
+### MIXER
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| VINYL TRIM | Adjust focused deck trim, 0–100%. |
+| VINYL CUT | Adjust the focused vinyl branch level, 0–100%; does not stop the motor. |
+| FADER CONTOUR | Clockwise SHARP; counterclockwise BLEND. Shared across decks. |
+| CUT LAG | Adjust 0–5 nominal mm of SHARP endpoint dead space. Shared across decks. |
+
+### DISPLAY
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| PALETTE | Cycle the ten palettes; coordinated deck artwork/material changes together. |
+| ALWAYS BLACK VINYL | ON/OFF; global override for both records, retaining themed labels. |
+| Calibration card / CALIBRATE shortcut | Push or tap opens the ruler; see Calibration below. |
+| TRANSPORT BAR | ON/OFF for the lower transport readout. |
+| FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
+| VISUAL SCOPE | Clockwise BOTH DECKS; counterclockwise INDIVIDUAL. Linked edits preserve distinct deck labels. |
+| MARKER COUNT | Integer count, 0–8; zero hides markers. |
+| SCRATCH MARKER | Push or tap opens the five-preview chooser. |
+
+### MONITORS
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| MONITOR LAYOUT | Cycle HORIZONTAL / VERTICAL LEFT / VERTICAL RIGHT / OFF. |
+| OVERLAY OPACITY | Adjust 0–100%; monitors and lower readouts fade together. |
+| SCOPE WINDOW | Adjust 128–65,536 frames. Tapping cycles preset windows; turning/dragging offers intermediate values. |
+| SCOPE GAIN | Adjust 0.25–8× display amplitude. |
+| BEAT COUNTERS | ON/OFF; display only, no tempo synchronization. |
+
+### CAMERA
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| VINYL ZOOM | Adjust 5–400%. |
+| PAN X / PAN Y | Adjust focused framing, bounded to ±360 record mm. |
+| RECORD SIZE | Cycle 7 / 10 / 12 inches; updates the modeled record dimensions. |
+| RESET VIEW | Push/tap restores focused framing. Turning does nothing. |
+| ACTUAL SIZE | Push/tap selects 100%. Turning does nothing. |
+| INVERT PAN | ON/OFF, shared across decks; affects encoder panning direction. |
+
+### FILES
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| PLAYLIST | Push/tap opens the ordered browser. Turning does nothing. |
+| SELECTED TRACK | Turn to select silently; push cues its start when a file deck is available, preserving transport. |
+| TRACK END WARNING | ON/OFF for this deck's countdown/lane pulse. |
+| WARNING LEAD | Adjust 1–120 source seconds: one second per detent; Shift gives half-second steps. |
+| REPEAT | Cycle OFF / SINGLE / ALL. |
+| TRACK ORDER | Cycle FORWARD / REVERSE / RANDOM. Reverse changes file order, not playback direction; RANDOM establishes a stable shuffle. |
+| ASK BEFORE LOAD | ON/OFF, shared across decks; controls the load-confirmation dialog. |
+
+Repeat/order changes prepare in the background and wait for a held record to
+be released. They preserve transport and the current track/offset where possible.
+New or restored playlists instead start at zero with Play off after adoption.
+Failed loading keeps the previous record and transport.
+
+## Settings contextual help
+
+Tap a card's ? to open its explanation; tap the same ? again, the popup's
+header ? or its body to close it. It stays until interaction and never opens
+automatically. A popup-body tap does not edit the covered card. Other input
+dismisses it and proceeds through the normal control path: encoder turns can
+therefore edit or navigate immediately. Top/right encoders, buttons and fader
+retain the underlying Settings assignments. Existing edit mode is preserved
+when opening help for the already-focused card. Help is available in the
+scratch-marker chooser too; it is absent from performance and the browser.
+
+## Scratch-marker chooser
+
+| Control | Function |
+| --- | --- |
+| Operator turn | Move draft selection through LINE / STRIPE / ARROW / DOT / TAPE. |
+| Operator push | Apply the draft and return to DISPLAY item selection. |
+| Shift+Operator push | Cancel the draft and return to DISPLAY item selection. |
+| Top/right encoder turns | Ignored while the chooser is open. |
+| Physical fader / Phones / Master | Remain active. |
+| Other panel buttons | Retain Settings button behavior; this chooser does not suspend transport/source shortcuts. View/menu changes close it without applying its draft. |
+| Touch a preview card | Apply that style immediately on release inside the card and close. |
+| Touch BACK | Cancel and close. |
+| Touch ? | Toggle contextual help; a popup-body tap dismisses without choosing a style. |
+
+## Display calibration ruler
+
+Opened from DISPLAY or the category-list CALIBRATE shortcut. Width/height are
+shared physical display calibration, not independent deck parameters.
+
+| Control | Function |
+| --- | --- |
+| TOP1 / TOP2 | Adjust displayed physical width / height in mm. |
+| TOP3 / TOP4 / TOP5 | Ignored while calibrating. |
+| Operator turn | Adjust focused parameter; initially DISPLAY WIDTH. Tap the height value or turn TOP2 to focus DISPLAY HEIGHT. Nominal width/height step is 0.1 mm; Shift gives finer movement. |
+| Operator push / Preset / Menu | Finish calibration; shifted versions also finish, rather than invoke their ordinary actions. |
+| RIGHT1–RIGHT8 | Retain their normal assignments and can change Operator focus. |
+| MAC | Finish calibration, then open/close Settings; Shift+MAC finishes and toggles panel Help. |
+| WIN / FIL / MIX and other buttons | Retain session view-selection and normal panel actions; they are not calibration confirmation buttons. |
+| Physical fader / Phones / Master | Remain active. |
+| Touch width/height | Choose which measurement Operator edits. |
+| Touch − / + | Change that dimension by 0.1 mm. |
+| Touch DONE | Finish calibration. |
+
+## Ordered file browser
+
+Open with Shift+Preset, INPUT → PLAYLIST, FILES → PLAYLIST, or a FILE request
+without a prepared playlist. The browser belongs to the focused deck.
+
+| Control | Function |
+| --- | --- |
+| Operator turn | Move through directory entries, then PARENT / ALL HERE / CLEAR / LOAD / BACK. Stops at list ends. |
+| Operator push on a directory | Enter the directory. |
+| Operator push on a file | Add/remove it from the ordered selection. |
+| Operator push on a bottom action | Execute that action. |
+| Shift+Operator push | Go to parent directory; at filesystem root, return to the page that opened the browser. |
+| Record, with or without Shift | Add/remove the highlighted file; no cue is set here. Does nothing on directories/bottom actions. |
+| Preset | Request LOAD of the selected files; may open confirmation. |
+| Shift+Preset | Close browser and return to its opening page. |
+| Menu / MAC | Open Settings. Shift+Menu exports capture; Shift+MAC toggles panel Help. |
+| WIN / FIL / MIX | Return to the respective performance view. |
+| ENV / MOD / FX / EQ / Play | Retain the normal RPM/quartz/source/live/motor functions; Shift+Play retains its LIVE/FILE start action. |
+| TOP1–TOP5 / RIGHT1–RIGHT8 | Retain their normal parameter assignments. |
+| Physical fader / Phones / Master | Remain active. |
+| Touch a directory/file | Enter / add-remove on release; selection numbers show load order. |
+| Drag directory rows vertically | Scroll without activating the dragged row. |
+
+PARENT moves up a directory. ALL HERE appends unselected supported audio files
+from this directory. CLEAR empties the draft selection. LOAD requires at least
+one file. BACK returns without loading. Selection order determines the playlist;
+removing and re-adding a file moves it to the end. Browser edits do not replace
+the playing record until loading succeeds. Returning with BACK preserves the
+opening Settings navigation context.
+
+## Load-confirmation dialog
+
+Shown when ASK BEFORE LOAD is ON. YES is initially selected; the ordered paths
+are frozen when the dialog opens.
+
+| Control | Function |
+| --- | --- |
+| Operator turn | Select YES/NO; clockwise toward NO, counterclockwise toward YES; stops at the two ends. |
+| Operator push / Preset | Confirm the selected answer. |
+| Shift+Operator push / Shift+Preset | Cancel, regardless of selected answer. |
+| Menu, with or without Shift | Cancel; Shift+Menu does not export here. |
+| WIN / FIL / MIX | Session view/focus routing remains active; changing page/deck cancels the pending confirmation. |
+| Other panel buttons | Ignored, apart from Shift state and reserved recovery handling. |
+| TOP1–TOP5 / RIGHT1–RIGHT8 | Turns ignored. |
+| Physical fader / Phones / Master | Remain active; confirmation does not pause mixing. |
+| Touch YES / NO | Choose and execute that answer on release inside the button. |
+
+Cancel keeps the current record/transport. YES requests preparation, then
+returns to performance; successful adoption starts the new record stopped at
+zero. Input loss or a deck change cancels pending confirmation safely.
+
+## Panel-map Help and transient feedback
+
+Shift+MAC toggles the large panel-map Help overlay. On performance/Settings,
+touching it dismisses it without operating the covered control; the underlying
+physical encoder, fader and button mappings remain active. Browser touch remains
+browser input, so use Shift+MAC to close panel Help there. With the marker chooser
+open, touching panel Help closes it before choosing a marker. Load confirmation
+suppresses MAC, so panel Help is not opened from that dialog.
+
+Right-encoder label/value popups are brief, read-only feedback and do not capture
+touch or change mappings. The source popup is special: its expiry applies the
+previewed input as described above. File-loading/warning/error messages likewise
+add no alternative button, fader or encoder page; retain the enclosing page's
+mappings unless a listed modal dialog is open.
+
+## Evidence and maintenance
+
+This reference was checked against `app/session_controls.py`, `app/controls.py`,
+`app/file_browser.py`, `app/geometry.py`, `app/session_app.py` and the Settings
+labels. Source behavior can be more permissive than a modal-looking screen;
+retain the documented global controls unless implementing an explicit change.
+Manual physical confirmation remains scoped to the observations in
+[VALIDATION.md](VALIDATION.md). Page and mapping changes must update this
+reference and the consolidated [roadmap/handoff](ROADMAP.md) in the same commit.

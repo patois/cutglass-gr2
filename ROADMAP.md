@@ -4,7 +4,8 @@ This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
 [VALIDATION.md](VALIDATION.md) retains dated evidence, including historical
 failures and superseded builds; [README.md](README.md) describes current usage
-and [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
+and [CONTROLS.md](CONTROLS.md) covers every control/page.
+[MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
@@ -53,6 +54,23 @@ unchanged focus and release. The complete host Python suite passes 234 checks.
 Native ARM64 packaging, physical rendering/feel/performance acceptance and
 broader audio testing were not performed for this source-only correction.
 [Evidence](VALIDATION.md#combined-view-overlay-transparency--2026-12-13).
+
+## Complete control reference — completed 2026-12-13
+
+Created CONTROLS.md from the current session router, input handlers, browser,
+Settings registry and labels. It covers every panel button, Shift action,
+encoder and physical fader in the three performance views, all seven Settings
+categories and their navigation/edit levels, marker chooser, display calibration,
+ordered browser, load confirmation, contextual help and panel-map Help.
+Global controls, modal exceptions, touch operations, focus/deck ownership and
+entry/exit behavior are explicit. AGENTS.md requires updates in the same commit
+whenever these functions change; README.md links the full reference.
+
+Status: documentation complete and reviewed against source. Validation checked
+coverage of all current Settings cards, local Markdown targets and whitespace.
+No runtime code, package or physical installation changed; no new application
+or hardware test was needed or performed. Physical acceptance remains scoped
+to the existing validation log, and the overlay source fix remains uninstalled.
 
 ## How to read status
 
