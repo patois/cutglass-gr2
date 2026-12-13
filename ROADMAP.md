@@ -84,10 +84,28 @@ on either side of x=512 and assert the rendered one-pixel divider is centered.
 The complete native build passes. Physical display checks confirm the actual
 center pixel across all six layouts and with both footers hidden; two independent
 held deck contacts survive MIX focus changes and separate releases. Output
-underruns stay zero. The audio recovery investigation remains unfinished and is
-not included in this package. Saved data, capture checksums, launcher metadata
+underruns stay zero. The then-unfinished audio recovery investigation was not included in this
+installed package; its later source candidate is recorded below. Saved data, capture checksums, launcher metadata
 and brightness are restored/verified. The app reopened ready/stopped with no
 contacts and zero underruns.
+
+## Shared audio recovery — source candidate, physical interruption checks pending
+
+Roadmap items 1/2: an interrupted read previously called start on an already
+running capture stream; the new regression reproduced that failure. Shared
+session workers now retry EINTR unchanged and do not count it as a recovery or
+xrun. Suspend recovery owns a cancellable resume loop instead of the ALSA
+convenience helper's internal wait. Successful resume retains running capture;
+prepare fallback restarts capture once, while playback starts through writes.
+Failed preparation/start retain errors and the existing close/reopen path.
+
+All 321 Python checks, focused ARM64 session I/O/recovery tests and host
+ASan/UBSan recovery checks pass. The new stateful tests cover all three streams,
+resume retry/interruption/fallback, failure telemetry and joined shutdown while
+all streams remain suspended. Required native packaging is next. This candidate
+is not installed; the centered-view build remains available for owner testing.
+Actual analog/USB interruption/recovery and delivered-audio acceptance remain
+open. Legacy standalone deck workers are outside this shared-session change.
 
 ## Startup artwork preparation — installed with the centered-view update
 

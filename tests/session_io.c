@@ -3,9 +3,9 @@
  */
 #include "../app/engine.c"
 #include <assert.h>
-typedef struct {int index,calls;} FakePCM;
+typedef struct {int index,calls,running;} FakePCM;
 static pthread_mutex_t fake_lock=PTHREAD_MUTEX_INITIALIZER;
-static int opens[3],closes[3],active[3],fault[3],unplugged;
+static int opens[3],closes[3],active[3],fault[3],interrupted[3],unplugged;
 static uint64_t accepted;
 static int fake_open(void **p,const char *name,int capture_stream,int nonblock){
  assert(nonblock==1);int index=!strcmp(name,"default")?0:!strcmp(name,"analog")?1:2;
@@ -17,13 +17,15 @@ static int fake_params(void *p,int format,int access,unsigned channels,unsigned 
  assert(latency==(f->index?40000:6000));return 0;
 }
 static int fake_close(void *p){FakePCM *f=p;pthread_mutex_lock(&fake_lock);closes[f->index]++;assert(--active[f->index]==0);pthread_mutex_unlock(&fake_lock);free(f);return 0;}
-static int fake_start(void *p){assert(((FakePCM*)p)->index);return 0;}
+static int fake_start(void *p){FakePCM *f=p;assert(f->index && !f->running);f->running=1;return 0;}
 static int fake_sizes(void *p,unsigned long *buffer,unsigned long *period){*buffer=((FakePCM*)p)->index?1920:288;*period=((FakePCM*)p)->index?240:72;return 0;}
 static int fake_timing(void *p,long *avail,long *delay){*avail=((FakePCM*)p)->index?48:78;*delay=((FakePCM*)p)->index?48:210;return 0;}
 static long fake_read(void *p,void *data,unsigned long frames){
  FakePCM *f=p;usleep(200);assert(frames==BLOCK);
  pthread_mutex_lock(&fake_lock);int fail=!fault[f->index];fault[f->index]=1;pthread_mutex_unlock(&fake_lock);
- if(fail)return -EPIPE;
+ if(fail){f->running=0;return -EPIPE;}
+ assert(f->running);
+ if(!interrupted[f->index]){interrupted[f->index]=1;return -EINTR;}
  if(++f->calls%7==0)return -EAGAIN;
  int count=f->calls%2?BLOCK:37;int16_t *samples=data;
  for(int i=0;i<count*2;i++)samples[i]=f->index==1?4000:-7000;
@@ -33,13 +35,20 @@ static long fake_write(void *p,const void *data,unsigned long frames){
  FakePCM *f=p;(void)data;assert(frames>0 && frames<=BLOCK);usleep(200);
  pthread_mutex_lock(&fake_lock);int fail=!fault[0];fault[0]=1;
  int unplug=!fail && !unplugged;unplugged|=unplug;pthread_mutex_unlock(&fake_lock);
- if(fail)return -EPIPE;
+ if(fail){f->running=0;return -EPIPE;}
  if(unplug)return -EIO;
+ f->running=1;
+ if(!interrupted[0]){interrupted[0]=1;return -EINTR;}
  if(++f->calls%7==0)return -EAGAIN;
  long count=frames>17?17:(long)frames;
  pthread_mutex_lock(&fake_lock);accepted+=(uint64_t)count;pthread_mutex_unlock(&fake_lock);return count;
 }
-static int fake_recover(void *pcm,int error,int silent){(void)pcm;assert(silent==1);return error==-EPIPE?0:-ENODEV;}
+static int fake_recover(void *pcm,int error,int silent){
+ FakePCM *f=pcm;assert(silent==1);
+ if(error==-EINTR)return 0;
+ if(error==-EPIPE){f->running=0;return 0;}
+ return -ENODEV;
+}
 static int wait_for(SessionIO *s,int kind){
  for(int i=0;i<5000;i++){
   SessionStatus v;session_status(s,&v);int ready=0;
@@ -82,6 +91,7 @@ int main(void){
  assert(session_start(s));assert(session_start(s));assert(wait_for(s,0));
  SessionStatus v;session_status(s,&v);
  assert(v.started && v.stream[0].xruns==1 && v.stream[1].xruns==1 && v.stream[2].xruns==1);
+ for(int i=1;i<3;i++)assert(v.stream[i].recoveries==1);
  for(int i=0;i<3;i++)assert(v.stream[i].scheduler_policy==SCHED_OTHER && !v.stream[i].scheduler_priority && !v.stream[i].scheduler_error);
  assert(v.stream[0].recoveries==2 && v.stream[0].error==0 && v.stream[0].active);
  assert(v.stream[0].valid && v.stream[0].buffer==288 && v.stream[0].delay==210);
@@ -121,8 +131,9 @@ int main(void){
  assert(measured.max_write_gap_ns>0 && measured.xrun_at_ns>0 && measured.xrun_wall_ns>0);
  assert(v.rendered>=v.played && v.rendered-v.played<=BLOCK);
  assert(s->core->deck[0]->played==accepted && s->core->deck[1]->played==accepted);
+ for(int i=0;i<3;i++)assert(interrupted[i]);
  for(int i=0;i<3;i++)assert(opens[i]==closes[i] && !active[i] && !v.stream[i].active);
  assert(opens[0]==2 && opens[1]>=2 && opens[2]==1);
  session_close(s);
- puts("PASS: one PCM playback owner, warm USB capture across route changes, idempotent start, partial/EAGAIN write accounting, per-stream recovery telemetry, reopen, route changes and joined shutdown");
+ puts("PASS: one PCM playback owner, warm USB capture across route changes, idempotent start, partial/EAGAIN/EINTR write accounting, per-stream recovery telemetry, reopen, route changes and joined shutdown");
 }

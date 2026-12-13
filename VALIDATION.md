@@ -2585,3 +2585,37 @@ and brightness were restored. Both current capture WAV hashes were verified
 again after reopening. The candidate reopened ready/stopped with no contacts
 and zero underruns; synthetic files were removed. This fresh backup preserves
 the current recordings and does not recover the earlier overwritten capture.
+
+## Shared-session interruption and suspend recovery source checks — 2026-12-13
+
+A focused pre-fix EINTR capture regression fails: the recovery wrapper attempts
+to start an already running PCM. The corrected shared-session wrapper returns
+without prepare/start or recovery/xrun counter changes. Its suspend path uses
+explicit resume/prepare calls with stop checks between retries; successful resume
+avoids a second capture start. Prepare fallback starts capture once, and output
+uses its normal write-triggered start. EINTR retains the output write-gap clock.
+This changes the shared performance session, not legacy standalone deck workers.
+
+Reference: ALSA's [v1.2.8 PCM implementation](https://github.com/alsa-project/alsa-lib/blob/v1.2.8/src/pcm/pcm.c#L8073-L8107)
+handles EINTR without changing state and retries suspended resume internally;
+[snd_pcm_start](https://github.com/alsa-project/alsa-lib/blob/v1.2.8/src/pcm/pcm.c#L1186-L1200)
+requires prepared state. These are upstream API semantics, not observations of
+a GR-2 fault or proof of its installed library revision.
+
+The stateful fake session I/O test passes on native ARM64 with EINTR injected
+into both capture readers and the partial-write output worker. It retains
+expected recovery counts, USB handle warmth, source sign isolation, accepted
+frame accounting, output reopen and joined shutdown. The new required native
+session_recovery suite checks all three streams: interrupted calls, EPIPE,
+EAGAIN/EINTR resume retries, successful resume, unsupported-resume prepare
+fallback, prepare/start failures, cleared prior errors and disconnect errors.
+A real three-worker session with permanently EAGAIN fake resume joins on close
+and closes each handle exactly once. A watchdog prevents a regression from
+hanging the build; it establishes no instrument shutdown-latency guarantee.
+
+Host recovery logic (with the Linux suspend branch enabled explicitly) passes
+ASan/UBSan. All 321 Python tests pass. An attempted host run of the older full
+session I/O suite encountered its existing Linux scheduler assertion on macOS;
+its authoritative target-platform run passes without changing that assertion.
+No physical device was accessed or restarted. Full native packaging and actual
+hardware interruption/delivered-audio validation remain pending.

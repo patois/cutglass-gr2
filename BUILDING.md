@@ -274,3 +274,8 @@ Compare revisions using the same compiler/platform and options. The probe checks
 repeatable pixel hashes and reports mean/min/max process CPU time. It excludes
 Python label preparation, GPU upload, app readiness and audio initialization;
 its timing is not a measurement of complete startup or physical GR-2 behavior.
+
+The required native session-recovery suite uses stateful fake PCM callbacks.
+It checks interrupted calls, suspend resume/prepare paths, failure reporting
+and joined shutdown when all streams stay suspended. These tests open no audio
+or input devices; physical interruption/recovery acceptance remains separate.

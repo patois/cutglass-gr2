@@ -64,6 +64,8 @@ static void session_stream_frames(SessionIO *s,int index,int frames){
  pthread_mutex_lock(&s->lock);s->status[index].frames+=(uint64_t)frames;pthread_mutex_unlock(&s->lock);
 }
 static int session_stream_recover(SessionIO *s,int index,void *pcm,int error){
+ /* An interrupted call leaves a running PCM running; retry it unchanged. */
+ if(error==-EINTR)return 1;
  pthread_mutex_lock(&s->lock);
  int xrun=error==-EPIPE;
  #ifdef ESTRPIPE
@@ -77,10 +79,26 @@ static int session_stream_recover(SessionIO *s,int index,void *pcm,int error){
   }
  }
  s->status[index].recoveries++;pthread_mutex_unlock(&s->lock);
- int n=s->a.recover(pcm,error,1);
+ int n,prepared=error==-EPIPE;
+ #ifdef ESTRPIPE
+ if(error==-ESTRPIPE){
+  /* The ALSA convenience helper waits internally while resume returns
+   * EAGAIN. Own that retry here so session_close can cancel a suspend. */
+  do{
+   if(session_stopping(s))return 0;
+   n=s->a.resume(pcm);
+   if(n==-EAGAIN || n==-EINTR)usleep(5000);
+  }while(n==-EAGAIN || n==-EINTR);
+  if(session_stopping(s))return 0;
+  if(n<0){n=s->a.prepare(pcm);prepared=n>=0;}
+ }else
+ #endif
+ n=s->a.recover(pcm,error,1);
  if(n<0){session_stream_error(s,index,n);return 0;}
- if(index && (n=s->a.start(pcm))<0){session_stream_error(s,index,n);return 0;}
- return 1;
+ /* Successful resume preserves RUNNING. Only a prepared capture stream
+  * needs start; playback starts itself when enough frames are written. */
+ if(index && prepared && (n=s->a.start(pcm))<0){session_stream_error(s,index,n);return 0;}
+ session_stream_error(s,index,0);return 1;
 }
 static unsigned session_subscribers(SessionIO *s,int input){
  pthread_mutex_lock(&s->core->lock);unsigned mask=deck_routing_subscribers(&s->core->routing,input);pthread_mutex_unlock(&s->core->lock);return mask;
@@ -154,7 +172,7 @@ static void *session_output_worker(void *arg){
    if(timing>=2048){session_stream_timing(s,0,pcm);timing=0;}
   }else if(got<0 && got!=-EAGAIN){
    if(!session_stream_recover(s,0,pcm,(int)got)){s->a.close(pcm);pcm=NULL;session_stream_clear(s,0);session_retry(s);}
-   last_write=0;
+   if(got!=-EINTR)last_write=0;
   }else usleep(500);
  }
  if(pcm)s->a.close(pcm);
@@ -177,7 +195,7 @@ void *session_open(int capacity,const char *analog,const char *usb){
  s->a.lib=dlopen("libasound.so.2",RTLD_NOW);if(!s->a.lib)goto bad;
  #define SESSION_LOAD(field,symbol) *(void**)(&s->a.field)=dlsym(s->a.lib,symbol);if(!s->a.field)goto bad
  *(void**)(&s->a.get_params)=dlsym(s->a.lib,"snd_pcm_get_params");*(void**)(&s->a.avail_delay)=dlsym(s->a.lib,"snd_pcm_avail_delay");
- SESSION_LOAD(open,"snd_pcm_open");SESSION_LOAD(params,"snd_pcm_set_params");SESSION_LOAD(read,"snd_pcm_readi");SESSION_LOAD(write,"snd_pcm_writei");SESSION_LOAD(recover,"snd_pcm_recover");SESSION_LOAD(start,"snd_pcm_start");SESSION_LOAD(close,"snd_pcm_close");SESSION_LOAD(error,"snd_strerror");
+ SESSION_LOAD(open,"snd_pcm_open");SESSION_LOAD(params,"snd_pcm_set_params");SESSION_LOAD(read,"snd_pcm_readi");SESSION_LOAD(write,"snd_pcm_writei");SESSION_LOAD(recover,"snd_pcm_recover");SESSION_LOAD(resume,"snd_pcm_resume");SESSION_LOAD(prepare,"snd_pcm_prepare");SESSION_LOAD(start,"snd_pcm_start");SESSION_LOAD(close,"snd_pcm_close");SESSION_LOAD(error,"snd_strerror");
  #undef SESSION_LOAD
  return s;
  bad:if(s->a.lib)dlclose(s->a.lib);session_core_close(s->core);pthread_mutex_destroy(&s->lock);free(s);return NULL;

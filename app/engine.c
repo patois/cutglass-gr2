@@ -70,6 +70,7 @@ typedef struct {
  int (*params)(void*,int,int,unsigned,unsigned,int,unsigned);
  long (*read)(void*,void*,unsigned long); long (*write)(void*,const void*,unsigned long);
  int (*recover)(void*,int,int); int (*start)(void*); int (*close)(void*);
+ int (*resume)(void*);int (*prepare)(void*);
  int (*get_params)(void*,unsigned long*,unsigned long*);int (*avail_delay)(void*,long*,long*);
  const char *(*error)(int);
 } Alsa;
