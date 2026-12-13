@@ -27,11 +27,11 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `30b25cc` (EQ/utility-aware modal Help, established renderer and DJ EQ retained, reproducible package metadata); runtime and source lock match the tested source archive.
-- Bundle identity: `62fab0060f98548371ca3c1995c6f2e9ea1b725e5f7f7b5716e5d36527fa7993`.
-- Package SHA-256: `a849a686c7f14f68187c360c75ab4af1d93b6eedad7128a90f2a3a7e100a811e`.
+- Source implementation: `bfe0efb` (FILE-aware reciprocal capture, overlay/button settings and fixed travel defaults; established renderer and DJ EQ retained); runtime and source lock match the tested source archive.
+- Bundle identity: `30e4d72fd9330627a5174a31a0a5561ec6c029cbf63b64dcc28bbc7257066d0d`.
+- Package SHA-256: `72b6693cebc7ae55df9a8dcf84f3a8924902e047b9291ada8c880cf343c783ef`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the modal-Help build passed all 287 Python checks.
+  decoder/file integration passed, including all 297 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -121,7 +121,7 @@ changed. The installed app and its bundle remain as identified above; no device
 access or installation was performed while the owner is trying the unit.
 Future target measurements can use the added counters after device testing resumes.
 
-## Owner follow-up controls — source validated, physical update pending
+## Owner follow-up controls — implemented and installed
 
 FIXED 100% is now the default for new/unspecified travel choices; saved explicit
 REAL MM/ANGLE/FIXED 100% modes remain intact, including older overview_scale
@@ -140,8 +140,11 @@ the existing card/footer bounds using compact previews.
 
 All 296 host checks pass, including factory/legacy travel, radius dependence,
 release geometry, numerical SDL panel compositing/visibility, shared notification
-settings, delayed deck ownership and guide/modal suppression. Native build and
-physical verification are pending; the installed package remains as listed above.
+settings, delayed deck ownership and guide/modal suppression. The final combined
+build passes all 297 host/native checks and required native integrations. Physical
+protocol/display checks verify opacity 0/50/100%, both visibility settings and
+result messages for all eight top buttons, with zero reported underruns. See the
+latest follow-up validation entry for scope and limits.
 
 The owner has finished trying the unit and authorized physical testing again.
 Next audio priorities: resolve rejection of Deck 2 recording Deck 1 FILE when the
@@ -150,7 +153,7 @@ checks (breakaway, held drag, stopped/moving release and catch-up) over adding
 slipmat presets or digital Slip mode. Startup-artwork experimentation is parked.
 No reference friction values or new digital Slip mode have been implemented.
 
-## FILE-aware cross-deck routing — source checks, target validation pending
+## FILE-aware cross-deck routing — installed and validated finitely
 
 The owner's Deck 2-from-Deck 1 FILE rejection is reproduced against the prior
 source: the old guard rejected every reciprocal background graph, even with an
@@ -172,11 +175,22 @@ rejects unsafe LIVE/prepare/inactive adoption, accepts active FILE replacement,
 and passes 200 concurrent transition cases. Address/undefined sanitizers pass;
 all 297 host Python checks pass. Focused native decoder/load/replacement and
 application integrations also pass, including persistence/reopen and held
-transitions. The full required-suite rebuild and physical audio/control validation
-remain pending. A dedicated native error accessor preserves feedback reporting
+transitions. The full required-suite rebuild and physical GR-2 protocol/audio
+checks pass. A dedicated native error accessor preserves feedback reporting
 for both borrowed and standalone file-source bindings.
-The earlier UI-only source build passed native gates but is not yet installed.
-Grip/release validation remains next, ahead of optional new slipmat modes.
+The combined package is installed. Physical checks accept the reported route,
+verify nonzero stereo source data in Deck 2, reject unsafe FX return-to-LIVE,
+and restore the reciprocal FILE/LIVE graph after saving and reopening. Both
+five-second paired scratch runs report zero underruns and about 0.40 ms mean
+render CPU per 128-frame block; this does not close extreme-rate acceptance.
+
+Grip/release remains the next audio priority, ahead of optional slipmat modes.
+A physical output-worker baseline of stopped holds reaches 99% speed after
+981.42 / 249.65 / 113.83 ms at slip 0.0406 / 0.1596 / 0.35. The powered platter
+remains near nominal while held. These are application model measurements,
+not reference-turntable matching or hand-feel acceptance. Mechanics coefficients
+remain unchanged; signed moving releases, inner-radius gestures and tactile
+reference comparison remain open.
 
 ## Reproducible package metadata — 2026-12-13
 

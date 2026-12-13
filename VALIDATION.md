@@ -2191,3 +2191,84 @@ standalone file loading, held adoption, replacement isolation and shared-session
 application integrations pass, including safe reciprocal saved-route restoration.
 The host C routing regression and all 297 Python checks pass again. Full package
 rebuild and physical verification remain pending; no installation claim is made.
+
+
+## Owner follow-up UI, FILE routing and grip baseline — physical update 2026-12-13
+
+Implementation bfe0efb passes all 297 host and pinned native Debian 12 ARM64
+Python checks and the complete required native graphics, DSP, controller,
+routing, decoder, file-replacement and session integration suite. Its source
+archive SHA-256 is a2b6bb8c0d2baca20e4e9e45978d81985939b07f79941084621feba39ea699ee.
+The installed package identity is
+30e4d72fd9330627a5174a31a0a5561ec6c029cbf63b64dcc28bbc7257066d0d;
+archive SHA-256 is 72b6693cebc7ae55df9a8dcf84f3a8924902e047b9291ada8c880cf343c783ef.
+
+The physical GR-2 was updated after the owner released it for testing. A fresh
+backup preserved their latest preferences and normal entry, including ownership
+and modes. Installation leaves those saved bytes intact before temporary known
+stereo FILE fixtures are configured. All control/touch events below enter through
+the launcher feed; they exercise the actual application and audio worker on the
+instrument, but bypass switches, encoders and the touch sensor. They do not
+establish manual feel, touch latency, acoustic fidelity or reference matching.
+
+Physical protocol/display checks confirm result messages for all eight top
+buttons, the EQ/utility bank toggle, opacity 0/50/100%, the separate encoder-panel
+visibility control and shared button-message toggle. With messages disabled ENV
+still acts and leaves no popup. Actual display captures of the compact nine-card
+DISPLAY page and all three new/revised contextual help popups were inspected:
+labels, allowed values, defaults and descriptions fit without clipping. A
+semitransparent utility panel preserves the underlying record view.
+
+The reported routing case now works: Deck 1 FILE captures Deck 2 in the background
+while Deck 2 LIVE captures Deck 1. FX on the final FILE head is rejected with
+LIVE BLOCKED / CHANGE INPUT ROUTE and preserves FILE playback. Operator turning
+on the LIVE deck previews a replacement without applying it; push confirms,
+after which FX can return Deck 1 to LIVE. A later reciprocal capture check
+measures Deck 2's native raw-source stereo RMS 0.029291 / 0.022899 after jumping
+to fresh history. These are source samples before the shared output mix, not
+an isolated analog-output measurement. The saved reciprocal FILE/LIVE graph
+restores after a controlled stop and normal reopening, with zero reported
+underruns. An attempted synthetic fader probe was overridden by the ongoing
+physical ADC feed; no fader acceptance is inferred from it.
+
+Two five-second simultaneous dual-FILE scratch windows use opposite signed
+2-Hz sinusoidal strokes, FIXED 100% and STABILIZED tracking. Both decks remain
+held; each direction sends 568–571 updates per deck. Mean render CPU is
+401.10 / 398.76 microseconds per 128-frame block (nominal budget 2666.67 us),
+and mean elapsed render time is 405.84 / 403.42 us. Each captured output window
+contains 192000 frames, finite source/velocity/gain data, nonzero stereo output
+(RMS about 0.030 / 0.024) and peak 0.07447 or less. Reported underruns remain
+zero. Maximum event intervals are 14.26 / 64.97 ms, so the second trajectory
+contains a delivery gap. This is finite worker/output evidence, not proof of
+ideal input timing, scratch fidelity, full-load deadlines or extreme-rate safety.
+An initial driver targeted off-screen record coordinates left by the saved
+camera; it failed the hold assertion and was corrected to visible in-deck
+coordinates before these measured runs. No application fix was needed.
+
+A stopped-hold/release baseline uses a running 33 1/3 RPM motor, 140-g 12-inch
+record, startup 0.7 s, brake 0.3 s and the same known FILE material. Three actual
+output-worker captures measure the time from the stationary interval ending
+(velocity exceeds 0.001 nominal) to reaching 99% nominal speed:
+
+| Slip setting | Catch-up to 99% | Motor velocity during hold | Reported underruns |
+| --- | --- | --- | --- |
+| 0.0406 | 981.42 ms | 0.9999994 | 0 |
+| 0.1596 | 249.65 ms | 0.9999976 | 0 |
+| 0.35 | 113.83 ms | 0.9999946 | 0 |
+
+Higher grip produces faster catch-up while the powered platter continues near
+nominal under the held record. An initial status read labeled the high-grip
+case with a stale previous value; the complete three-case probe was repeated
+with explicit parameter acknowledgment before each hold. The table uses that
+corrected pass. Mechanics coefficients remain unchanged: these measurements
+characterize the application model, not an SL-1200 or branded slipmat. Signed
+moving releases, inner-radius reversals, hand feel and reference comparisons
+remain priority work before adding optional slipmat modes.
+
+Original saved preferences and normal entry metadata were restored, the new
+release retained and the generated tone removed. Shared screen/LED brightness
+readbacks match the fresh backup. Final normal reopening confirms 2520-second
+production histories on both decks, active output, default DJ EQ bank, no held
+contacts, stopped transport and zero reported underruns. The app is ready for
+owner verification. Source-only export is refreshed from the committed revision;
+generated binaries and captures remain excluded from source commits.
