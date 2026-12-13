@@ -18,11 +18,11 @@ investigations remain paused; these UI/control checks do not resume that agenda.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `3a16882` (including the split layout and guide live-control gate); packaged Python files and source lock match the tested checkout.
-- Bundle identity: `ecd955373d56576c742c81444534c6a8e6adc3d2b3c6df07dad95304a34c631a`.
-- Package SHA-256: `e77fbb3555e6e5db210b0b1b8bd23a466e2f6a7bd9599015b8d63a4a0fdb5c13`.
+- Source implementation: `6ad8cb7` (including the split layout and guide live-control gate); packaged Python files and source lock match the tested checkout.
+- Bundle identity: `252c977c0111bc8a36758b7cd337ae35a3b35bd6141a75531fa771adcc95fe0c`.
+- Package SHA-256: `407d36c4f9bf4d64840abf1e83a4c8589ddf94842d590e8287bcdb550cb7b9ea`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI checks passed 258 Python checks.
+  decoder/file integration passed; the final UI checks passed 260 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -193,7 +193,13 @@ transport/fader bars, and the record-size/zoom readout stays above them.
 Global lower bars now use full screen width instead of inheriting vertical
 monitor dock bounds, addressing the reported VERTICAL L/R footer truncation.
 All 260 host checks pass, extending camera, opacity, footer bounds, saved choice
-and native-session rendering coverage. Native/device validation pending.
+and native-session rendering coverage. The 260-check native-builder suite and
+real decoder/native session integration also pass. The verified build is installed.
+Physical GPU checks confirmed full-width footer corners and half-opacity blend
+in VERTICAL L/R, plus stacked lane order and footer fit with the fader shown
+or hidden. Both single-deck reset paths were rechecked with preview/live modes.
+No added reported underruns occurred; owner preferences and VERTICAL L/R were
+restored. Manual touch/encoder feel and broader audio acceptance remain open.
 
 ## How to read status
 

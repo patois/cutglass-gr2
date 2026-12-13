@@ -1561,3 +1561,51 @@ Installed bundle identity:
 `ecd955373d56576c742c81444534c6a8e6adc3d2b3c6df07dad95304a34c631a`.
 Archive SHA-256:
 `e77fbb3555e6e5db210b0b1b8bd23a466e2f6a7bd9599015b8d63a4a0fdb5c13`.
+
+
+## Stacked horizontal lanes and unclipped lower bars — 2026-12-13
+
+The owner supplied the failing VERTICAL L/R performance state with transport
+shown and fader hidden. A physical GPU capture confirmed that lower bars
+stopped at the monitor dock's inner edges, leaving record artwork visible at
+the right end instead of a complete footer. The lower readouts now use full
+1024-pixel width below the lanes; world controls still honor dock bounds.
+
+HORIZONTAL STACKED adds two full-width lanes, Deck 1 above Deck 2. The original
+horizontal choice is displayed as HORIZONTAL L/R, retaining saved HORIZONTAL
+values without migration. Both horizontal forms reserve space for enabled
+transport/fader bars. The size/zoom readout moves above the stacked dock.
+Settings values, choices/default help, full control reference and maintenance
+instructions were updated for all six layouts.
+
+All 260 host/native-builder Python checks pass. Expanded checks cover saved
+legacy/stacked choices, lane/bar boundaries for all visibility combinations,
+full-width lower backgrounds, text bounds, record information placement,
+combined camera fitting, opacity and touch-through routing. Real decoder/native
+two-deck integration renders all six layouts and passes. The previously built
+native engine remains byte-identical; final Python payload and source lock
+match the tested checkout. The verified installer preserved saved data.
+
+Physical application-protocol/GPU checks passed:
+- VERTICAL L/R, transport on/fader off: both outer footer corners are covered
+  at full opacity, and half opacity agrees with the underlying/full blend
+  within two channel levels. This exercises the owner's reported configuration.
+- HORIZONTAL STACKED: top/bottom lane-color pixels confirm Deck 1 above Deck 2;
+  full-width transport/fader backgrounds fit with fader shown or hidden.
+- Both single-deck Shift reset labels were captured; preview mode blocks each
+  reset, and LIVE enables the corresponding reset while retaining its guide.
+  The existing linked single-view camera policy is respected.
+- No added reported output/capture underruns. Test edits were restored, leaving
+  the owner's VERTICAL L/R, bar visibility and other preferences intact, with
+  zero held contacts and playlists reopened READY/stopped.
+
+The reset harness needed to wait for the next published guide state between
+iterations; an earlier stale-state attempt and an active-contact precondition
+failure were excluded from the passing run. These are protocol/display checks
+on the physical instrument, not manual sensor/encoder-feel or audio fidelity,
+latency or endurance acceptance. Broader audio testing remains paused.
+
+Final installed bundle identity:
+`252c977c0111bc8a36758b7cd337ae35a3b35bd6141a75531fa771adcc95fe0c`.
+Archive SHA-256:
+`407d36c4f9bf4d64840abf1e83a4c8589ddf94842d590e8287bcdb550cb7b9ea`.
