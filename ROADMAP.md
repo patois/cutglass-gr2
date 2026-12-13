@@ -10,6 +10,13 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
+Item 1 now has a valid reproduction in the installed output worker: finite
+dual-FILE DIGITAL bursts at 63.83× add underruns despite phase-correct retained
+PCM. Pickup changes before bursts also reproduce failures at 31.71×. The
+reconstruction and travel limits are unchanged; this is diagnosis, not a fix
+or sound acceptance. See [the current measurements](VALIDATION.md#item-1-output-worker-reproduction--2026-12-13).
+The runtime remains the installation identified below.
+
 The last verified installation includes stereo DJ EQ, its default lit EQ bank,
 Classic/Isolator type and utility toggle, plus FX View Link and confirmed
 Operator input selection. It also retains curve graphs, FIXED 100% scratch
@@ -144,7 +151,7 @@ installed package; its later source candidate is recorded below. Saved data, cap
 and brightness are restored/verified. The app reopened ready/stopped with no
 contacts and zero underruns.
 
-## Valid extreme-rate measurement fixture — source validated, physical rerun pending
+## Valid extreme-rate measurement fixture — source validated; finite physical rerun recorded
 
 Roadmap item 1: the earlier delivered-output stress fixture mixed high-rate
 cost with angle wrapping and muted output. A new 48-ms controller/native probe
@@ -166,6 +173,13 @@ including all 332 Python checks and required native/decoder integrations. No rec
 travel cap was changed. Next physical cost comparison must use preflight-valid
 inputs and reject muted/boundary windows rather than interpreting them as passes.
 
+The later installed-build rerun now uses these preflight checks with short
+unwrapped strokes and checks retained output PCM against known source phase.
+It reproduces actual output underruns near 64×; pickup-change bursts fail at
+31.71× as well. This supersedes the pending-rerun status, without closing the
+remaining sustained/source/loading, external-output or listening gates.
+See [current evidence](VALIDATION.md#item-1-output-worker-reproduction--2026-12-13).
+
 The source-build dispatcher now also treats the runtime archive and its SHA-256
 file as a pair: successful legacy/current builds receive a fresh canonical
 checksum, failures restore both previous files, and a checksum-backup failure
@@ -174,15 +188,17 @@ archive/checksum. The regression fixtures cover these cases. No runtime source
 changed in the rate-fixture or checksum work; the previous rate package differs
 from the recovery candidate only in provenance and its manifest.
 
-Latest validated source candidate: `ec43020` (rate fixture `ca4d47f`, recovery
+Historical source candidate at this checkpoint: `ec43020` (rate fixture `ca4d47f`, recovery
 implementation `b67a04f`). Runtime identity
 `ef91f096dcee68973290e946dd97bc92a40538a7531f1d938b9670d9967ab27c`;
 package SHA-256 `435426d2dd61f91bbfd964fee3e12f1f4a3569f23a2bb24606b9cc6eb8274386`.
 The 49-file bundle, source-lock provenance and canonical checksum verify. It is
-not installed; the owner is using the centered-view build. No physical device
-was accessed or updated in this source follow-up.
+not installed at that checkpoint; the owner was using the centered-view build.
+No physical device was accessed or updated in that source follow-up. Later
+installed revisions include these changes; use the current installation record
+above rather than this historical package identity.
 
-## Shared audio recovery — source candidate, physical interruption checks pending
+## Shared audio recovery — installed; physical interruption checks pending
 
 Roadmap items 1/2: an interrupted read previously called start on an already
 running capture stream; the new regression reproduced that failure. Shared
@@ -208,7 +224,8 @@ prebuilt archive as build output. The complete native build now passes all 326 P
 gates, including the recovery and real-ALSA checks executed automatically by the
 selected source’s build rules. The 49-file bundle verifies and its provenance
 matches the source lock. This candidate
-is not installed; the centered-view build remains available for owner testing.
+was not installed at that checkpoint; later installed revisions include the
+recovery changes, as recorded in the current installation above.
 Actual analog/USB interruption/recovery and delivered-audio acceptance remain
 open. Legacy standalone deck workers are outside this shared-session change.
 
@@ -216,8 +233,9 @@ Earlier validated candidate: `0a90328` (recovery implementation `b67a04f`);
 source archive SHA-256 `c37d2fb9d17ee9d89afb798b361756b6c2c3b7a9156aedc0e4bb6b7110745332`.
 Runtime identity `c9d44ad136984d57517db674e53e3873589433cbed3f3d24b50cdd623b39da7f`;
 package SHA-256 `3177638a848292455d19db6e2e54d56535ace9de995cdf62b4ec760eb2f56899`.
-No physical device was accessed or updated in this follow-up. Next: verify this
-candidate on the instrument when the owner finishes testing the centered build.
+No physical device was accessed or updated in that source follow-up. The later
+installation supersedes the pending-install step; actual interruption/recovery
+validation remains open.
 
 ## Startup artwork preparation — installed with the centered-view update
 
@@ -866,6 +884,26 @@ that every historical defect is still present or that audio is now accepted.
 
 ## Current deadline evidence and open limitations
 
+The installed application's output-worker rerun now confirms the limitation
+with finite, preflight-valid dual-deck bursts. At a saved 6-ms output request,
+eight 48-ms DIGITAL strokes per pass added no underruns at 1×, 3.83×, 11.73×
+or 31.71×; two 63.83× passes added 11 and 17. Each channel has more than 3,000
+phase-correct, full-gain samples in each direction. The highest observed
+DIGITAL render CPU time was 4.044 ms per 128-frame call. Pickup changes just
+before strokes added eight underruns at 31.71× and eleven at 63.83×, with a
+6.913-ms render CPU maximum in the latter run. Late event delivery means these
+are application workloads, not isolated midpoint-cost measurements or proof
+that every commanded stroke completed on schedule. Retained PCM cannot show
+the output gaps across ALSA recovery. Detailed counts, limits and restoration
+are in [validation](VALIDATION.md#item-1-output-worker-reproduction--2026-12-13).
+No runtime change, quality reduction, travel cap or buffer-default change was
+made. The reusable committed-PCM checker is implemented and documented; its
+five regressions and the complete 350-test Python suite pass, and it validates
+all ten original DIGITAL captures, including consecutive source travel.
+Original app data, capture checksums, launcher metadata and brightness are
+restored and verified. Sustained/source/loading checks and delivered analog/manual acceptance
+remain open. The older compute-only comparison below is separate evidence.
+
 Earlier CPU-0 compute tables are not measurements of the configured output
 worker on CPU 3. The corrected same-source CPU-3 probe measured the following
 for two decks, against a 2.667-ms / 128-frame budget:
@@ -977,7 +1015,7 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Open deadline limitation; delivered-audio acceptance pending | Capture actual output and application timing under dual playback/scratching, source changes and loading. Reproduce remaining audible defects/underruns; resolve or explicitly bound extreme paired-rate and pickup-transition costs without silently reducing reconstruction quality or capping travel. |
+| 1 | P0 | Output-worker extreme-rate/pickup failures reproduced; resolution and delivered-audio acceptance pending | Valid short dual-FILE bursts reproduce underruns at 63.83× DIGITAL and at 31.71× with pickup changes; retained known-tone PCM passes. Resolve the measured cost or bound remaining workloads, including sustained strokes, source changes/loading and external output/listening. Preserve reconstruction quality and uncapped travel. See current deadline evidence above. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |

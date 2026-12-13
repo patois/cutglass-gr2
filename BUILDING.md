@@ -296,3 +296,30 @@ controller executable. Its short signed-rate fixtures reject angular wrapping
 before replay and require full-gain, phase-aligned retained audio through 63.83×.
 This prevents muted or incorrectly mapped inputs from passing a future stress
 measurement; it is a software correctness gate, not a physical timing benchmark.
+
+For retained playback diagnostics from a channel-isolated sine fixture, check
+the committed PCM against its source-position tags without phase searching:
+
+```sh
+python3 tests/output_probe.py /path/to/playback.frames --frequency 100 --rate 11.73 --channel 0 --minimum-per-direction 3000
+```
+
+This example expects a 100-Hz, 0.05-full-scale sine quantized with a 32767
+multiplier in Deck 1's left channel, silence in Deck 2's left channel, DIGITAL
+pickup, flat EQ, full deck/mixer gain and no peak reduction. The right-channel
+equivalent can use a separate 137-Hz Deck 2 signal and `--channel 1`. Use
+48-kHz stereo sources. Both signs of the requested rate must be present; the
+other deck can scratch simultaneously with the opposite sign. The checked
+rate must retain reconstruction headroom for the tone. The 48-ms strokes and
+four-ms source intervals in `tests/rate_probe.py` provide a preflight-valid
+short workload; actual event delivery may be later than its source timestamps.
+
+The checker reports off-rate and reduced-gain frames separately, requires
+enough full-gain steady-rate samples and consecutive source-travel evidence in
+each direction and rejects silence, wrong phase and excessive PCM error. Its result applies only to those samples,
+not the entire diagnostic window or every commanded stroke. Application
+diagnostics contain samples accepted by the output API; they do not capture
+post-DAC sound or missing time across an underrun. Record the output xrun
+counter delta and render timing before requesting a diagnostic dump, and keep
+that result even when the retained PCM passes. Mode changes require a separate
+pickup-model reference; the DIGITAL sine oracle does not validate PHONO.

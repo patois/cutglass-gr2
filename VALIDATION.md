@@ -2846,3 +2846,137 @@ metadata and brightness were restored. Existing capture checksums match again
 after reopening. Synthetic input files were removed. The candidate is retained
 and reports ready/stopped, no contacts and zero underruns. This preservation
 does not recover the earlier overwritten capture documented above.
+
+## Item 1 output-worker reproduction — 2026-12-13
+
+**Partially validated; deadline defect reproduced, no runtime fix or sound
+acceptance.** Tested the physical 8-GiB GR-2 with the existing installed
+`f30b9f9db4e94693c4f13a2914d95898c4052b03ade4c3995258498d1bec87d0`
+runtime (implementation `65c4466`). No application binary, scheduling policy,
+reconstruction coefficients, travel limit, system configuration or saved buffer
+default was changed. The restored owner setup still uses its existing release.
+
+The fresh fixture used separate 40-second stereo FILE sources at 48 kHz:
+Deck 1 contained only a 100-Hz left-channel sine; Deck 2 contained only a
+137-Hz right-channel sine. Both used amplitude 0.05, quantized by rounding a
+32767 multiplier. DIGITAL, flat EQ, deck level/cut 1 and center-unity BLEND
+kept both paths audible in separate output channels. Both played for eight
+seconds before stopping away from the source boundaries. The output worker
+reported CPU 3, FIFO priority 10, a 6-ms buffer request and actual 288-frame
+buffer / 72-frame period. Rendering still processes 128 frames per call
+(2.667 ms of audio), independently of the ALSA period.
+
+Protocol-generated strokes used the existing `tests/rate_probe.py` preflight:
+13 points over 48 ms, four-ms source intervals, nine-mm radius, REAL MM and
+the actual combined-view projections. Both decks moved simultaneously with
+opposite signs; eight strokes alternated directions per case, with stationary
+reports after motion and independent releases. Preflight checks reject wrapped
+angular steps, hidden contacts and reconstruction-limit inputs. This bypasses
+the touch sensor; it proves no physical gesture accuracy or tactile response.
+
+Counters and timing were sampled before requesting each diagnostic dump.
+`playback.frames` contains mixed PCM committed after accepted ALSA writes and
+the selected deck's aligned source-position/rate/gain tags. Channel isolation
+allows that deck's tone to be checked without guessing the other deck's phase.
+The new reusable `tests/output_probe.py` uses the declared source phase directly,
+without a fitted delay/phase search. It requires at least 3,000 full-gain
+steady-rate frames **in each direction**, reports off-rate/reduced-gain frames
+separately, checks consecutive source-position travel against tagged velocity,
+and rejects silence, insufficient directions or peak PCM error over
+0.0001 full scale. Five regression tests cover successful signed stereo checks,
+wrong phase, muted/silent/wrong-rate/one-direction fixtures, malformed/invalid
+data, stale constant-position tags and honest accounting of excluded samples.
+
+| Absolute paired rate | Deck 1 checked frames (+ / −) | Deck 2 checked frames (+ / −) | Added output underruns, first / second pass |
+| --- | --- | --- | --- |
+| 1× | 7,382 / 6,488 | 6,680 / 7,382 | 0 / 0 |
+| 3.83× | 6,665 / 6,857 | 5,790 / 4,352 | 0 / 0 |
+| 11.73× | 5,875 / 6,355 | 6,067 / 7,004 | 0 / 0 |
+| 31.71× | 4,395 / 5,037 | 4,680 / 3,522 | 0 / 0 |
+| 63.83× | 5,000 / 5,384 | 4,111 / 6,788 | 11 / 17 |
+
+Every dump contains 192,000 frames. Counts above are the accepted steady-rate
+subset, not the whole four-second window. Across the ten DIGITAL captures,
+tone RMS error was 0.00000876–0.00001242 full scale, worst peak error was
+0.00003336, and checked gain was 1. The extreme captures also contained 28 and
+50 reduced-gain matching-rate frames; those are explicitly excluded, not
+reported as clean full-gain evidence. Stops/reversals and other off-rate frames
+are outside this sine check. Final sampled source-boundary flags were zero.
+Actual submission gaps reached 28.24 ms in the DIGITAL cases. Source timestamps
+remain four ms apart; late delivery and native catch-up mean these results do
+not prove that every commanded stroke completed on its intended wall clock.
+
+The highest observed DIGITAL render CPU time was 4.044 ms, with a 4.051-ms
+elapsed maximum. The last underrun contexts in the two 63.83× passes recorded
+3.407 / 3.475 ms render CPU, 3.409 / 3.478 ms elapsed and 3.510 / 3.577 ms
+write gaps. Those counters substantiate an actual output-worker failure;
+passing retained PCM does not establish uninterrupted output. Whole-window CPU
+means include stationary time and are not high-rate convolution costs.
+
+An additional workload changed both pickup modes through Settings immediately
+before each stroke, alternating DIGITAL/PHONO eight times per case. It returns
+to performance before creating record contacts: opening Settings deliberately
+cancels that deck's record hold. An initial helper that attempted to retain
+both holds across menu changes failed this invariant and was discarded, with
+no acceptance claim. The corrected run produced the following finite results:
+
+| Absolute paired rate | Added output underruns | Deck 2 full-gain steady-rate frames (− / +) |
+| --- | --- | --- |
+| 1× | 0 | 6,996 / 6,775 |
+| 11.73× | 0 | 6,908 / 5,679 |
+| 31.71× | 8 | 4,744 / 4,497 |
+| 63.83× | 11 | 3,852 / 3,277 |
+
+The last run raised the cumulative render maximum to 6.913 ms CPU / 6.919 ms
+elapsed. Its final underrun context recorded 3.517 ms CPU / 3.521 ms elapsed
+and a 3.722-ms write gap. Output was finite/nonzero and final source-boundary
+flags were zero. Event submission sometimes backed up by 109.99 ms during
+the pickup workload. Consequently this establishes failure of the requested
+application workload, not an isolated exact-midpoint cost or a guarantee of
+transition timing on every stroke. PHONO changes the expected transfer function;
+these captures were not passed through the DIGITAL sine oracle and establish
+no PHONO fidelity result. The separate compute-only midpoint comparison above
+remains distinct evidence.
+
+Retained DIGITAL frame SHA-256 values, in increasing rate order
+(1, 3.83, 11.73, 31.71, 63.83×):
+
+```text
+Deck 1
+cb28339edc1c14e7af078b9f4949dc901d41a28242d694c64d0daafa4a7e0d08
+2ca5abf98f2406f4b11c81e3c06776f7758aef4e7c13048608404c92472e0dce
+23cf3b8ff6dac32079a340bdc6c283ca773e140ffbce3c3509cade2419139c31
+72479f304206bf98b7359ff178aee59cfd8ec4dc9aa286bbfc24df79933537d1
+632b3a4ef9567d6267adc8e5e5d898fe4d4e98cf3f481eb27911a724c0cd30cc
+Deck 2
+f2f5f923337fb4dcbac5f8cb73ee6ea45f17b33cfed60cec4907420207a4f5d1
+c55a1faf40cb0abb34e6f74661d4d22dc19b909f348ca131edd1ef88ec8ab90d
+b28165b28bfbf60b5575c02b82fa6d4a0bc3629d6834275ce6ffda87ec9170b6
+95aa4561569b9c39e868dc6d5b6c6618a9d56eef60e359002585336f8bb69245
+dd6335003c384ee297a834b31c270aae36ed51d9c6a5730a59755571aff59dec
+```
+
+These are application PCM observations, not an external post-DAC capture or
+manual listening result. An underrun can omit real output time even when every
+retained sample is correct. The finite low/mid-rate passes are not sustained
+deadline guarantees. Source changes, concurrent loading/cache pressure,
+extended strokes, arbitrary material and complete delivered-output/reference
+listening remain open. No resampling quality, travel cap or buffer-default
+change was used to conceal the reproduced limitation. Next engineering work
+should compare a measured cost reduction against these valid workloads before
+claiming a fix; complete output acceptance still needs independent evidence.
+
+A fresh complete app-data archive, launcher entry/metadata, preferences and
+brightness were backed up before testing; an independent backup copy matches
+every original file hash. Original data and entry metadata were restored,
+all restored archive members were checksum-checked before reopening, and both
+existing capture WAV hashes and brightness were checked again afterward.
+Synthetic input WAVs were removed. The original runtime reopened ready/stopped,
+with no contacts and zero new-process underruns. Reopening does not erase the
+47 underruns measured above. This backup preserves the current recordings and
+does not recover the earlier overwritten recording documented separately.
+
+Software validation: all 350 Python checks pass, including the five new
+checker regressions. Runtime source is unchanged; no new native binary or
+package was built/installed for this measurement/checker task. Raw captures,
+personal data and operational helpers remain outside source commits.
