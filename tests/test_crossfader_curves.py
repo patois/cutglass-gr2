@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from crossfader import FADER_CURVES,crossfade_gains,curve_code,curve_lines
+from crossfader import FADER_CURVES,crossfade_gains,curve_code,curve_lines,curve_plot_rect
 from controls import Controls
 from test_controls import Audio
 from session_controls import SessionControls
@@ -27,6 +27,12 @@ class Tests(unittest.TestCase):
                 for channel,points in enumerate(channels):
                     for x,y in points:self.assertAlmostEqual(1-(y-20)/24,crossfade_gains((x-10)/89,curve,lag)[channel])
                 if curve=='SHARP':self.assertIn((10+lag/100*89,44),channels[1])
+    def test_curve_previews_keep_the_same_plot_aspect_in_every_container(self):
+        for width,height in ((300,16),(112,55),(90,39),(94,27),(380,100)):
+            x,y,w,h=curve_plot_rect(10,20,width,height)
+            self.assertAlmostEqual((w-1)/(h-1),2)
+            self.assertGreaterEqual(x-2,10);self.assertGreaterEqual(y-2,20)
+            self.assertLessEqual(x+w+2,10+width);self.assertLessEqual(y+h+2,20+height)
     def test_right2_is_discrete_shared_and_saved_names_restore(self):
         a,b=Controls(Audio(),lambda _:None),Controls(Audio(),lambda _:None)
         router=SessionControls([a,b])

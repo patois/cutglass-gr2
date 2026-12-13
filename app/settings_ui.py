@@ -8,7 +8,7 @@ from vinyl_colors import VINYL_COLORS
 from controls import RANGES,DEFAULTS
 from dj_eq import gain_label
 from device_lights import LIGHT_RANGES
-from crossfader import draw_curve
+from crossfader import draw_curve,FADER_CURVES
 from geometry import LOAD_CONFIRM_BUTTONS,SETTINGS_PAGES,SETTINGS_TABS,settings_rows,settings_help_rect,ORIENTATION_LABELS
 from palette import THEMES,tint
 from labels import label_key,vinyl_color
@@ -28,7 +28,7 @@ HINTS={
     'order':"Choose the playlist's playing order. RANDOM keeps one shuffled order; REVERSE changes track order, not the direction of the audio.",
     'end_warning':"Show a countdown and pulse on this deck's monitor as a file track approaches its end. Live recording is unaffected.",
     'warning_lead':'Choose how many source seconds before a track ends the warning starts. The countdown follows the record, including holds and reverse movement.',
-    'visuals_linked':'INDIVIDUAL keeps separate deck appearances. BOTH DECKS links display edits, while sound, record size and combined-view framing stay independent.',
+    'visuals_linked':'FX links absolute zoom/pan between decks in the current view family. Combined cameras stay separate from single-deck cameras. INDIVIDUAL allows separate edits.',
     'source_to_live':'After changing the recording input, move LIVE playback to fresh audio when ready. A held record waits for release. FILE playback stays in place.',
     'zoom':'Choose the displayed record size. 100% uses its real dimensions and your display calibration. Zoom changes framing, not playback.',
     'record_source':"LIVE plays from this deck's recording history. FILE plays its playlist. Background recording continues in either mode.",
@@ -37,7 +37,7 @@ HINTS={
     'latency':'Choose the requested audio buffer. Smaller buffers allow less buffering; larger ones give more scheduling room. Reopen the app to apply.',
     'pitch':"Adjust this deck's speed above or below the selected RPM. The pitch range sets its limit. Shift gives fine adjustment and an exact zero.",
     'level':"Set this deck's vinyl level before mixing. Master and Phones remain your shared listening-volume controls.",
-    'scope_opacity':'Fade monitors, lower readouts and the EQ/utility encoder panel together. At 0% they disappear. Touch still passes through to the record underneath.',
+    'scope_opacity':'Fade monitors, lower readouts and the encoder panel together. Shift+utility ZOOM adjusts it. At 0% overlays disappear; touch still passes through.',
     'scope_gain':'Make the displayed waveform taller or shorter. This changes the display only, not the recorded or listening level.',
     'scope_time':'Choose how much audio time the waveform shows. A shorter window reveals detail; a longer one shows more context. Audio is unchanged.',
     'tracking':'DIRECT follows touch positions; STABILIZED accounts for the touch grid. OVERVIEW TRAVEL controls distance. FIXED 100% cancels zoom; radius still matters with either tracker.',
@@ -230,7 +230,7 @@ def draw_settings(d,c,t):
             lines.append(tail)
         for line,text in enumerate(lines):d.text(x+18,y+(42 if h<128 else 52)+22*line,text,t['text'],scale)
         d.text(x+w-30,y+h-26,'?',t['accent'],2)
-        if key=='fader_curve':draw_curve(d,c,t,x+18,y+(70 if h<128 else 82),300,16 if h<128 else 22)
+        if key=='fader_curve':draw_curve(d,c,t,x+w-134,y+22,112,55)
         if key=='theme':draw_palette_preview(d,c,t,x+w-146,y+10,36 if h<90 else 54)
         if key=='marker_style':draw_marker_preview(d,c,c.marker_style,x+w-72,y+28,36 if h<90 else 52)
         hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO OPEN' if key=='calibration' else 'TAP TO CYCLE / DRAG TO ADJUST' if key=='record_lines' else 'DRAG TO ADJUST / TAP TO FOCUS' if key in RANGES else 'TAP TO CHANGE'
@@ -261,7 +261,7 @@ def draw_encoder_popup(d,c,t):
     popup=c.encoder_popup
     if not popup or time.monotonic()>=popup[2]:return
     hardware,key,_=popup
-    left,right=c.content_bounds;w=420;h=210 if key=='fader_curve' else 148 if key in ('source','route_error') else 114;x=(left+right-w)/2;y=190
+    left,right=c.content_bounds;w=420;h=214 if key in ('source','route_error','fader_curve') else 114;x=(left+right-w)/2;y=190
     d.alpha_rect(x,y,w,h,t['ink'],210)
     d.alpha_rect(x,y,3,h,t['accent'],220)
     d.text(x+20,y+18,'INPUT ROUTE BLOCKED' if key=='route_error' else NAMES.get(key,key.upper()),t['dim'],2)
@@ -273,20 +273,37 @@ def draw_encoder_popup(d,c,t):
     d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
 
     if key=='track' and c.op_track_pending is not None:d.text(x+20,y+89,'PREVIEW / PUSH OP TO CUE',t['accent'],1)
-    if key=='fader_curve':draw_curve(d,c,t,x+20,y+90,w-40,100)
-    if key in ('source','route_error'):
-        if c.source_pending is not None:
-            hint=c.source_preview_error+' / KEEP TURNING' if c.source_preview_error else 'PREVIEW / PUSH OP TO APPLY' if c.source_manual else 'PREVIEW / ACTIVE WHEN POPUP CLOSES'
-            d.text(x+20,y+85,hint,t['accent'] if not c.source_preview_error else (232,90,70),1)
-        lights=input_lights(c);spacing=min(28,(w-100)/max(1,len(lights)))
-        left=x+w/2-(len(lights)-1)*spacing/2
-        for i,(_,active) in enumerate(lights):
-            cx=left+i*spacing;cy=y+108
-            for radius,color in ((6,t['accent'] if active else t['dim']),(4,t['accent'] if active else t['panel'])):
-                for dy in range(-radius,radius+1):
-                    half=math.isqrt(radius*radius-dy*dy);d.rect(cx-half,cy+dy,half*2+1,1,color)
-            if active:d.rect(cx-1,cy-2,2,2,t['text'])
-            d.text(cx-3,y+122,str(i+1),t['accent'] if active else t['dim'],1)
+    if key in ('source','route_error','fader_curve'):
+        draw_choice_cards(d,c,t,key,x+20,y+91,w-40,89)
+        if key=='fader_curve':hint='ACTIVE CURVE / APPLIED IMMEDIATELY'
+        elif c.source_preview_error:hint=c.source_preview_error+' / KEEP TURNING'
+        elif c.source_pending is not None:hint='PREVIEW / PUSH OP TO APPLY' if c.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
+        else:hint='ACTIVE INPUT'
+        d.text(x+20,y+194,hint,t['accent'] if not c.source_preview_error else (232,90,70),1)
+
+
+def popup_choices(c,key):
+    if key=='fader_curve':
+        return tuple((curve,curve,curve==c.fader_curve,False) for curve in FADER_CURVES)
+    active='file' if c.file_info['mode'] else c.source
+    labels=dict(analog='ANALOG',usb='USB',other='DECK '+str(2-getattr(c,'deck_index',0)),file='FILE')
+    return tuple((source,labels[source],source==active,source==c.source_pending) for source in INPUT_CHOICES)
+
+
+def draw_choice_cards(d,c,t,key,x,y,w,h):
+    choices=popup_choices(c,key);gap=6;width=(w-gap*(len(choices)-1))/len(choices)
+    for i,(ident,label,active,preview) in enumerate(choices):
+        left=x+i*(width+gap);edge=t['accent'] if preview or active else t['dim']
+        d.rect(left,y,width,h,t['raised'] if active else t['panel'])
+        for rect in ((left,y,width,1),(left,y+h-1,width,1),(left,y,1,h),(left+width-1,y,1,h)):d.rect(*rect,edge)
+        d.text(left+(width-len(label)*6)/2,y+7,label,t['text'] if active or preview else t['dim'],1)
+        if key=='fader_curve':draw_curve(d,c,t,left+5,y+24,width-10,39,curve=ident,show_position=active)
+        else:
+            token=dict(analog='IN',usb='USB',other='D'+str(2-getattr(c,'deck_index',0)),file='FILE')[ident]
+            d.text(left+(width-len(token)*12)/2,y+31,token,t['accent'] if active else t['text'] if preview else t['dim'],2)
+        if active:d.rect(left+3,y+h-5,width-6,3,t['accent'])
+        state='ACTIVE' if active else 'PREVIEW' if preview else ''
+        if state:d.text(left+(width-len(state)*6)/2,y+h-19,state,edge,1)
 
 def input_lights(c,choices=INPUT_CHOICES):
     current=c.source_pending or ('file' if c.file_info.get('mode') or c.file_info.get('desired') else c.source)

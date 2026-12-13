@@ -14,7 +14,7 @@ from capture_health import waiting_source
 from crossfader import draw_curve
 from dj_eq import draw_bank
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects
-from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect,lower_bars_top
+from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
 
 VINYL=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
 
@@ -89,7 +89,6 @@ def draw(d,c,s,angle):
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)
     d.rect(0,TOP_HEIGHT,1024,OVERVIEW_TOP-TOP_HEIGHT,INK)
-    x,y,w,h=physical_control_rect(CAMERA_RESET_BUTTON,c.monitor_layout);d.rect(x,y,w,h,t['panel']);d.text(x+10,y+9,'RESET',DIM,2)
     d.profile.update(waveform_ms=0,scope_draw_ms=0)
     if v['scope_opacity']>0:
         with d.opacity(v['scope_opacity']):draw_readouts(d,c,s,t)

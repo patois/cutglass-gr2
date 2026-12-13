@@ -142,8 +142,8 @@ class Tests(unittest.TestCase):
         c.set('zoom',.5);self.assertEqual(c.zoom_value,.5)
         c.change_view(1);self.assertEqual(c.view,0);self.assertEqual(c.zoom_value,.5)
         c.set('zoom',1.25);c.change_view(2);self.assertEqual(c.zoom_value,1.25);c.change_view(0)
-        c.set('zoom',.998);c.shift=True;c.turn('RIGHT4',1,10)
-        self.assertEqual(c.zoom_value,1);c.turn('RIGHT4',1,10.1);self.assertGreater(c.zoom_value,1)
+        c.set('zoom',.998);c.change_view(2);c.settings_category(5);c.focus='zoom';c.settings_level='EDIT';c.shift=True;c.turn('OP',-1,10)
+        self.assertEqual(c.zoom_value,1);c.turn('OP',-1,10.1);self.assertGreater(c.zoom_value,1)
         c.reset_camera();self.assertAlmostEqual(c.zoom_value,default);self.assertEqual(c.geometry.zoom,1)
     def test_actual_size_inverse_zoom_changes_equal_screen_strokes(self):
         g=Geometry(fixed_zoom_travel=False)

@@ -22,7 +22,7 @@ class Tests(unittest.TestCase):
         self.c.touch(['down',1,x,y],stamp);self.c.touch(['up',1,x,y],stamp+.001)
 
     def test_split_vertical_layout_keeps_deck_order_and_saved_choice(self):
-        from geometry import monitor_rects,performance_bounds,performance_bottom,physical_control_rect,CAMERA_RESET_BUTTON
+        from geometry import monitor_rects,performance_bounds,performance_bottom,physical_control_rect
         for fader in (False,True):
             for transport in (False,True):
                 left,right=monitor_rects('VERTICAL L/R',fader,transport)
@@ -30,7 +30,6 @@ class Tests(unittest.TestCase):
                 self.assertEqual(left[1:],right[1:])
                 self.assertEqual(left[1]+left[3],performance_bottom('VERTICAL L/R',fader,transport))
         self.assertEqual(performance_bounds('VERTICAL L/R'),(60,964))
-        self.assertEqual(physical_control_rect(CAMERA_RESET_BUTTON,'VERTICAL L/R')[0],CAMERA_RESET_BUTTON[0]+60)
         self.c.restore(dict(monitor_layout='VERTICAL L/R'))
         self.assertEqual(self.c.monitor_layout,'VERTICAL L/R')
         self.assertEqual(self.c.content_bounds,(60,964))
@@ -102,7 +101,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.values,before);self.assertEqual(self.c.contacts[1][0],'disk')
         self.c.touch(['move',1,30,220],10.2);self.assertEqual(self.c.values,before)
     def test_monitor_opacity_has_encoder_settings_and_saved_value(self):
-        self.c.turn('RIGHT5',-1,10);self.assertAlmostEqual(self.c.values['scope_opacity'],.98)
+        self.c.shift=True;self.c.turn('RIGHT4',-1,10);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.99)
         self.assertEqual(self.c.values['level'],.8)
         self.c.restore(dict(values=dict(scope_opacity=.3)))
         self.assertEqual(self.c.values['scope_opacity'],.3)
@@ -125,9 +124,9 @@ class Tests(unittest.TestCase):
             self.c.settings_category(page);self.c.set('pitch',0)
             self.c.turn('TOP1',1,10);self.assertAlmostEqual(self.c.values['pitch'],.0008)
             before=self.c.values['level'];self.c.set('scope_opacity',.8)
-            self.c.turn('RIGHT5',-1,11);self.assertAlmostEqual(self.c.values['scope_opacity'],.78)
+            self.c.shift=True;self.c.turn('RIGHT4',-1,11);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.79)
             self.assertEqual(self.c.values['level'],before)
-            self.assertEqual(self.c.encoder_popup[:2],('RIGHT5','scope_opacity'))
+            self.assertEqual(self.c.encoder_popup[:2],('RIGHT4','scope_opacity'))
     def test_encoder_popup_does_not_capture_record_touch(self):
         self.c.turn('RIGHT7',1,10);before=dict(self.c.values)
         self.c.touch(['down',1,512,250],10.1)

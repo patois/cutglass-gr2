@@ -15,7 +15,7 @@ class SessionControls:
     VISUAL=('scope_style','theme','marker_style','monitor_layout','transport_bar','fader_bar','encoder_overlay','beats')
     VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
     CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
-    def __init__(self,controllers,selected=0):
+    def __init__(self,controllers,selected=0,scene_view=None):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
         self.lights=DeviceLights()
@@ -24,7 +24,7 @@ class SessionControls:
             c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
-        self.scene_view=selected;self.view_buttons=set()
+        self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set()
         self.pitch_contacts={}
         self.publish_view()
         self.sync_shared(selected)
@@ -37,7 +37,8 @@ class SessionControls:
         self.current.help=False;self.current.preferences_dirty=True
         self.refresh_scene_contacts()
     def view_button(self,name,shifted=False):
-        if name in ('WIN','FIL') and shifted and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
+        if name=='MIX' and self.scene_view==2 and self.current.view==0:self.select(1-self.selected)
+        elif name in ('WIN','FIL') and shifted and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted and self.scene_view==2:self.select(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted:
             target=('WIN','FIL').index(name)
@@ -92,10 +93,13 @@ class SessionControls:
             if getattr(other,name)!=value:setattr(other,name,value);changed=True
         for key in self.VISUAL_VALUES:
             if other.values[key]!=source.values[key]:other.values[key]=source.values[key];changed=True
-        for name in self.CAMERA:
-            value=getattr(source.geometry,name)
-            if getattr(other.geometry,name)!=value:
-                setattr(other.geometry,name,value);camera_changed=True
+        combined=source.combined_camera_active
+        source_camera,other_camera=(source,other) if combined else (source.geometry,other.geometry)
+        keys=('combined_zoom','combined_pan_x','combined_pan_y') if combined else self.CAMERA
+        for name in keys:
+            value=getattr(source_camera,name)
+            if getattr(other_camera,name)!=value:
+                setattr(other_camera,name,value);camera_changed=True
         if camera_changed:other.reanchor_camera_contacts()
         if changed or camera_changed:other.preferences_dirty=True
     def select(self,index):
@@ -202,8 +206,8 @@ class SessionControls:
         return dict(WIN=self.scene_view==0 or (self.scene_view==2 and self.selected==0),FIL=self.scene_view==1 or (self.scene_view==2 and self.selected==1),MIX=self.scene_view==2,
             SETTINGS=c.view==2,MAC=c.view==2 or c.help,PRESET=c.view==3,
             PLAY=bool(s.playing),REC=bool(s.cue_valid),SHIFT=c.shift,
-            ENV=c.values['rpm']>40,MOD=c.values['pitch']==0,
-            EFX=c.file_info['mode'],PEQ=c.encoder_bank=='DJ EQ')
+            ENV=c.values['rpm']>40,MOD=c.values['pitch']!=0,
+            EFX=c.visuals_linked,PEQ=c.encoder_bank=='DJ EQ')
     def reset_input(self):
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False

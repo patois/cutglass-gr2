@@ -9,7 +9,7 @@ from controls import Controls
 from session_app import PerformanceSession
 from session_controls import SessionControls
 from monitors import monitor_source
-from settings_ui import input_lights
+from settings_ui import input_lights,popup_choices
 from test_controls import Audio
 
 class Tests(unittest.TestCase):
@@ -70,6 +70,14 @@ class Tests(unittest.TestCase):
     def test_input_loss_cancels_the_pending_activation(self):
         c=self.s.controllers[1];self.s.preview_source(1,1);c.reset_input();self.s.poll_sources(float('inf'))
         self.assertEqual(c.source,'analog');self.assertFalse(any(key=='switch' for key,value in self.decks[1].calls))
+    def test_popup_distinguishes_actual_file_input_from_analog_preview(self):
+        c=self.s.controllers[1];c.file_info['mode']=True;c.source_pending='analog';c.source_manual=True
+        cards=popup_choices(c,'source')
+        self.assertEqual([name for name,label,active,preview in cards if active],['file'])
+        self.assertEqual([name for name,label,active,preview in cards if preview],['analog'])
+        self.assertEqual([label for name,label,active,preview in cards if name=='other'],['DECK 1'])
+        cards=popup_choices(c,'fader_curve')
+        self.assertEqual(sum(active for name,label,active,preview in cards),1)
     def test_lane_names_follow_active_route_and_file_mode(self):
         c=self.s.controllers[1];c.deck_index=1
         for source,label in (('analog','ANLG'),('usb','USB'),('other','DECK1')):
@@ -103,6 +111,21 @@ class ManualOperatorTests(unittest.TestCase):
         self.assertEqual(c.values,before)
         self.push(c);self.assertEqual(c.source,'usb');self.assertIsNone(c.source_pending)
         self.push(c);self.assertEqual(c.source,'usb')
+    def test_new_operator_turn_survives_a_delayed_file_mode_report(self):
+        self.s.file_markers=[None,None];self.s.selection_restored=[True,True]
+        for i,file in enumerate(self.s.files):
+            def snapshot(file=file,i=i):
+                value=dict(self.s.controllers[i].file_info)
+                value.update(mode=file.mode,desired=file.desired,repeat='OFF',order='FORWARD',seed=0,repeat_identity=0)
+                return value
+            file.snapshot=snapshot
+        self.s.poll_files()
+        self.s.files[1].mode=self.s.files[1].desired=True
+        c=self.s.controllers[1];c.turn('OP',-1,10)
+        self.assertEqual(c.source_pending,'analog')
+        self.s.poll_files()
+        self.assertTrue(c.source_manual);self.assertEqual(c.source_pending,'analog')
+        c.turn('OP',-1,10.01);self.assertEqual(c.source_pending,'usb')
     def test_file_mode_operator_previews_and_requires_push_to_leave_file(self):
         c=self.s.controllers[1];self.s.files[1].mode=self.s.files[1].desired=True;c.file_info['mode']=True
         c.turn('OP',-1,10)

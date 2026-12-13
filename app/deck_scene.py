@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """One overview camera, spatial deck projections and matching record hits."""
-from geometry import Geometry,OVERVIEW_TOP,CAMERA_RESET_BUTTON,physical_control_rect,inside,performance_bounds,performance_bottom
+from geometry import Geometry,OVERVIEW_TOP,inside,performance_bounds,performance_bottom
 
 # Presentation spacing, not a measured physical mounting distance.
 DECK_SPACING=500.0
@@ -82,7 +82,7 @@ def badge_rect(g,controls=None):
     return rect if left<=rect[0] and rect[0]+rect[2]<=right and OVERVIEW_TOP<=rect[1] and rect[1]+rect[3]<=limit else None
 
 def ui_reserved(c,x,y):
-    return y<OVERVIEW_TOP or inside(physical_control_rect(CAMERA_RESET_BUTTON,c.monitor_layout),x,y)
+    return y<OVERVIEW_TOP
 
 # Custom rim-braking pads occupy chassis corners, outside the rotating record.
 CORNERS=((-190.,-170.,40.,40.),(223.,-170.,40.,40.),(-190.,150.,40.,40.),(223.,150.,40.,40.))

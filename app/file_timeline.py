@@ -37,6 +37,7 @@ class FileTimeline:
             self.origin=((margin+self.unit.frames-1)//self.unit.frames)*self.unit.frames
             if self.origin+self.unit.frames*2>=self.frames:raise DecodeError('Insufficient repeated timeline room')
         self.starts=tuple(self.initial_position(i) for i in range(len(self.tracks)))
+        self.boundary_layout=(tuple(self.unit.starts),self.unit.frames,self.frames,repeat!='OFF',single if repeat=='SINGLE' else None)
     def instance(self,position):
         cycle=0 if self.repeat=='OFF' else int(max(0,position))//self.unit.frames*self.unit.frames
         phase=max(0,position-cycle);local=self.unit.track_at(phase)

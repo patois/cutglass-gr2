@@ -12,7 +12,7 @@ In LIVE or FILE, turn Operator to preview this deck’s input and push to apply 
 
 **Settings → INPUT → SOURCE TO LIVE** is a per-deck toggle, default OFF. OFF preserves the playhead when changing recording input. ON moves LIVE playback to the newest captured position once enough samples from the new input exist for reconstruction; a held record waits for release. Turning it off cancels a delayed jump. FILE playback keeps its position; a source change updates its saved LIVE bookmark instead. Unavailable inputs do not trigger a jump into old-source samples.
 
-Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. FX returns to LIVE. These actions preserve motor state.
+Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. Select a LIVE input with Operator and push to confirm. These actions preserve motor state.
 
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 
@@ -46,13 +46,13 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |
 | Right row 1 | EQ bank: Deck 1 High / Deck 2 High; utility: input gain / crossfader curve |
 | Right row 2 | EQ: Deck 1 Mid / Deck 2 Mid; utility: PAN (Shift: vertical) / zoom |
-| Right row 3 | EQ: Deck 1 Low / Deck 2 Low; utility: opacity / SLIP grip |
+| Right row 3 | EQ: Deck 1 Low / Deck 2 Low; utility: free / SLIP grip |
 | Right row 4 | EQ: Deck 1 Trim / Deck 2 Trim; utility: monitor amplitude / time |
 | Fader | Left: Deck 1; right: Deck 2; pickup after a saved target change |
 | Operator turn | Performance: preview input source; FILE Shift+turn: select track; Settings/browser: navigate or edit |
 | Operator push | Performance: confirm input/track preview; Settings/browser: enter/activate |
 | WIN / FIL / MIX / ENV | Deck 1 / Deck 2 / Both decks / 33⅓–45 RPM toggle |
-| MOD / FX / EQ / MAC | Quartz / Return LIVE / EQ–utility bank / Settings |
+| MOD / FX / EQ / MAC | Quartz / Visual link / EQ–utility bank / Settings |
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
 | Shift + WIN / FIL in combined view or Settings | Focus Deck 1 / Deck 2 while keeping the current view/menu |
@@ -67,7 +67,7 @@ EQ starts lit, with a stereo DJ EQ per deck on the right bank: Deck 1 left,
 Deck 2 right, High / Mid / Low / Trim from top to bottom. Press EQ to restore
 the utility bank with EQ unlit. Its existing Shift functions are unchanged;
 Shift gives fine adjustment on every DJ EQ control. Each band snaps exactly to 0 dB when crossing neutral, in normal or fine mode; the next detent moves away normally. The bank legend and guide
-show the active assignments. FX returns the selected deck to LIVE; Operator
+show the active assignments. FX toggles visual linking (lit means linked); Operator
 turn previews its source and only push confirms.
 
 MIXER → EQ TYPE is shared: CLASSIC uses 250 Hz/2.5 kHz shelves and a 1 kHz bell
@@ -94,7 +94,7 @@ deck; the crossfader remains global and shared Master/Phones always work. CLOSE 
 
 ## Camera, monitors and Settings
 
-Overview is the sole performance view. In the utility bank, RIGHT4 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3 pans horizontally in record millimetres; Shift+RIGHT3 pans vertically. Outside the combined view and Settings, Shift + WIN/FIL selects and resets the corresponding deck camera; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
+Overview is the sole performance view. In the utility bank, RIGHT4 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3 pans horizontally in record millimetres; Shift+RIGHT3 pans vertically. Outside the combined view and Settings, Shift + WIN/FIL selects and resets the corresponding deck camera; Settings → CAMERA → RESET VIEW also restores framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
@@ -115,7 +115,7 @@ Unsupported launcher/hardware combinations show NOT AVAILABLE; failed writes
 show NOT APPLIED. The instrument keeps explicit changes on returning to the
 launcher. See [BUILDING.md](BUILDING.md) for the launcher brightness update.
 
-Settings → MONITORS selects HORIZONTAL L/R, HORIZONTAL STACKED, VERTICAL LEFT, VERTICAL RIGHT, VERTICAL L/R or OFF. HORIZONTAL L/R places the lanes next to each other; HORIZONTAL STACKED puts Deck 1 above Deck 2 in full-width lanes, using half the original stacked height (77 pixels total). The motor/status strip stays at the very bottom when shown, with the optional fader strip above it and horizontal monitors above the strips. Vertical lanes sit side by side, flush to the chosen screen border, each 60 pixels wide, bounded by the top menu and enabled lower status bars, with time flowing vertically. RIGHT7 adjusts amplitude (0.25–8×), RIGHT8 the shared window (128–65,536 frames) and RIGHT5 common opacity. Peak-preserving min/max aggregation retains short transients when zooming out. SCOPE STYLE selects DETAILED (the existing stereo/grid view) or SIMPLE (solid panels and bold mono envelopes, as in the Silver appearance study). SIMPLE retains peaks from either channel and keeps source/playhead/time/BPM/warning feedback. Whole-panel opacity still applies. These are display controls and do not alter sound.
+Settings → MONITORS selects HORIZONTAL L/R, HORIZONTAL STACKED, VERTICAL LEFT, VERTICAL RIGHT, VERTICAL L/R or OFF. HORIZONTAL L/R places the lanes next to each other; HORIZONTAL STACKED puts Deck 1 above Deck 2 in full-width lanes, using half the original stacked height (77 pixels total). The motor/status strip stays at the very bottom when shown, with the optional fader strip above it and horizontal monitors above the strips. Vertical lanes sit side by side, flush to the chosen screen border, each 60 pixels wide, bounded by the top menu and enabled lower status bars, with time flowing vertically. RIGHT7 adjusts amplitude (0.25–8×), RIGHT8 the shared window (128–65,536 frames) and Shift+RIGHT4 common opacity. Peak-preserving min/max aggregation retains short transients when zooming out. SCOPE STYLE selects DETAILED (the existing stereo/grid view) or SIMPLE (solid panels and bold mono envelopes, as in the Silver appearance study). SIMPLE retains peaks from either channel and keeps source/playhead/time/BPM/warning feedback. Whole-panel opacity still applies. These are display controls and do not alter sound.
 
 Monitors and the visual fader are read-only overlays. They never capture touch: contacts pass through to the actual record geometry underneath. Opacity also affects the lower readouts and the EQ/utility encoder panel, including its labels and values. The panel is opaque at 100% and disappears at 0%. DISPLAY → ENCODER OVERLAY separately shows/hides it; physical controls remain active. DISPLAY → BUTTON POPUPS independently toggles brief top-row result messages (default ON, shared across decks). These messages show the actual selected view, RPM, reset pitch, input or bank and do not capture touch. Opening or closing Settings clears messages and creates no popup. Settings → DISPLAY independently shows/hides TRANSPORT BAR and FADER BAR; hiding them preserves physical controls. **Settings → DISPLAY → VISUAL SCOPE** selects INDIVIDUAL or BOTH DECKS. INDIVIDUAL retains separate pan/zoom, palette, monitor layout/amplitude/window/opacity, BPM visibility and status-bar choices. BOTH DECKS first copies the selected deck’s visuals to the other, then links visual edits. Existing grips are reanchored without a scratch. Record size, scratch mapping mode, sound, sources and playlists remain independent; display calibration and the mixer remain shared. This does not link motor speed or audio transport.
 
@@ -184,7 +184,7 @@ STP label and controls motor start-up time.
 The launcher LED extension accepts named partial `leds` messages over the
 existing input socket. A single-deck view lights WIN or FIL alone. In the combined view MIX stays lit and WIN/FIL indicates the focused deck. Changes to this group preserve other indicators. SETTINGS lights in Settings; MAC lights
 in Settings or Help; PRESET lights in the file browser. PLAY follows the
-focused deck motor, REC its valid cue, ENV when 45 RPM is selected, MOD zero pitch, EFX FILE
+focused deck motor, REC its valid cue, ENV when 45 RPM is selected, MOD nonzero pitch, EFX visual linking
 mode, PEQ LIVE mode, and SHIFT the fine modifier. No recording light is
 claimed for the continuous background capture. App exit clears its lamps.
 See patches/0004-launcher-panel-leds.patch and BUILDING.md for integration.
@@ -205,16 +205,21 @@ the palette's neutral text color. Settings > DISPLAY > PALETTE adds ARCTIC
 (steel blue/champagne). Monitor backgrounds and selected cards adapt to the
 palette so the light theme keeps dark, readable waveform and label ink.
 
-In the combined view, RIGHT4 zooms only the focused table and RIGHT3 pans horizontally (Shift: vertically)
-only that table within its half of the screen. Each deck saves a separate
-combined-view camera; individual-view framing is preserved. These camera edits
-remain independent even with BOTH DECKS visual scope enabled. RESET fits the
-focused table back into its half. Touch follows the same clipped projection,
+In the combined view, RIGHT4 zooms and RIGHT3 pans horizontally (Shift: vertically).
+FX links absolute camera values between decks within the active view family.
+Combined-view cameras remain separate from individual-view framing. With FX
+unlit, each deck edits independently. Shift+RIGHT4 controls overlay opacity.
+Pan and zoom use smaller direct steps with moderate acceleration. Settings →
+CAMERA → RESET VIEW fits the focused table back into its half. Touch follows the same clipped projection,
 so an enlarged Deck 1 cannot capture Deck 2 touches across the center divider.
 
-The input-source popup includes one numbered light per available source, with
-only the selected source lit in the focused deck's color. The current choices
-are Analog, USB, the other deck and FILE. While the popup is open, its light follows the preview choice; the lane labels keep showing the active input until activation.
+The input-source popup uses four cards for Analog, USB, the other deck and FILE.
+ACTIVE identifies the current source; PREVIEW identifies the pending choice.
+Only Operator push applies it. The crossfader popup uses the same card layout
+with proportional curve graphs. Shift+REC clears the current LIVE/FILE cue.
+Source monitors show cue lines and offscreen cue flags, plus FILE track and loop
+separators; vinyl cue artwork is unchanged. Repeated MIX in combined view toggles
+the active deck.
 
 Loading from the file chooser asks **Deck N: Load?**, with **Yes** selected.
 Turn Operator to choose Yes/No, push to confirm, or Shift+push to cancel. Touch

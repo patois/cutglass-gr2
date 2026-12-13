@@ -45,6 +45,22 @@ The guide is available through Shift+MAC and defaults to preview-only.
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
 
+## Current control and monitor update — implemented, installation pending
+
+The source now includes Shift+REC cue clearing, cue/playlist monitor landmarks,
+proportional curve graphs and matching input/curve choice cards, the delayed
+FILE-mode input-preview race fix, repeated MIX focus toggle, MOD nonzero-pitch
+lamp, removal of the performance RESET button, Shift+utility ZOOM opacity and
+FX VISUAL SCOPE linking. Linked cameras copy absolute values within the active
+view family; combined cameras never overwrite single-view framing. Utility
+RIGHT5 is free; assigning Record Mass was proposed but not accepted. Vinyl cue
+artwork remains postponed. Pan/zoom use smaller direct steps and moderate
+acceleration; shifted vertical pan is faster. There is no queued animation.
+
+All 320 Python tests pass. Focused native waveform/file-engine checks pass.
+Full native packaging and physical checks of this batch remain pending. The
+installed build listed above remains authoritative until those finish.
+
 ## Audio deadline follow-up and package installation — 2026-12-13
 
 Roadmap items 1/10 remain partially validated with explicit extreme-rate limits.
@@ -736,7 +752,7 @@ See the [Settings/pitch checks](VALIDATION.md#focused-checks-on-the-physical-gr-
 ## Current interaction contract
 
 Overview has Deck 1, Deck 2 and combined views. WIN/FIL select Deck 1/Deck 2;
-MIX selects combined. Shift+WIN/FIL focus a deck while retaining combined view
+MIX selects combined and repeated MIX toggles focus. Shift+WIN/FIL focus a deck while retaining combined view
 or Settings context; outside those contexts Shift+WIN/FIL select and reset the corresponding deck camera.
 MAC/Menu toggles Settings; Shift+MAC opens Help. Operator previews inputs in
 LIVE and FILE and push applies them. FILE Shift+Operator turn selects a track;
@@ -745,7 +761,7 @@ Operator must not become a tempo-nudge control. Touching an inactive record
 retains encoder focus. Contacts/buttons keep independent press-time ownership.
 
 EQ defaults lit with High/Mid/Low/Trim rows for Deck 1 left and Deck 2 right. EQ unlit selects utility: RIGHT1 input gain (Shift: input source); RIGHT2 crossfader curve.
-RIGHT3 provides horizontal PAN (Shift: vertical); RIGHT4 zoom; RIGHT5 opacity;
+RIGHT3 provides horizontal PAN (Shift: vertical); RIGHT4 zoom (Shift: opacity); RIGHT5 free;
 RIGHT6 SLIP grip; RIGHT7/8 waveform amplitude/time. Cameras and clipped
 hit geometry match, with separate combined framing per deck. Zoom 100% is
 calibrated actual size; REAL MM, legacy ANGLE and FIXED 100% scratch mappings are selectable. Visual linking does not link sound, record size, source or scratch

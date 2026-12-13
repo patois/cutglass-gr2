@@ -28,6 +28,41 @@ class Tests(unittest.TestCase):
         self.assertIn(3,self.c[1].contacts)
         for ident in (3,4,5):self.touch('cancel',ident)
         self.assertEqual(self.audio[1].calls[-1],(10,0))
+    def test_shift_record_clears_on_press_without_releasing_held_contacts(self):
+        self.touch('down',1);self.audio[0].calls.clear()
+        self.button('REC',True);self.button('REC',False)
+        self.assertEqual(self.audio[0].calls,[(1,1)])
+        self.button('SHIFT',True);self.button('REC',True)
+        self.assertEqual(self.audio[0].calls[-1],(37,1));self.assertIn(1,self.c[0].contacts)
+        self.button('SHIFT',False);self.switch();self.button('REC',False)
+        self.assertEqual([call for call in self.audio[0].calls if call[0] in (1,37)],[(1,1),(37,1)])
+        self.assertNotIn((10,0),self.audio[0].calls)
+        self.assertFalse(any(key in (1,37) for key,value in self.audio[1].calls))
+    def test_mix_opens_combined_then_alternates_focus_without_releasing_records(self):
+        self.button('MIX',True);self.button('MIX',False)
+        self.assertEqual((self.router.scene_view,self.router.selected),(2,0))
+        from motion import Motion
+        self.c[0].contacts[10]=('disk',Motion(0,10),0,0)
+        self.audio[0].calls.clear()
+        for selected in (1,0,1):
+            self.button('MIX',True);self.button('MIX',True);self.button('MIX',False)
+            self.assertEqual((self.router.scene_view,self.router.selected),(2,selected))
+            self.assertIn(10,self.c[0].contacts)
+        self.assertNotIn((10,0),self.audio[0].calls)
+        self.c[1].change_view(2);self.button('MIX',True);self.button('MIX',False)
+        self.assertEqual((self.router.scene_view,self.router.selected,self.router.current.view),(2,1,0))
+    def test_mod_light_means_pitch_offset_of_selected_deck(self):
+        self.assertFalse(self.router.led_state()['MOD'])
+        for pitch in (-.03,.03):
+            self.c[0].set('pitch',pitch);self.assertTrue(self.router.led_state()['MOD'])
+            self.button('MOD',True);self.button('MOD',False);self.assertFalse(self.router.led_state()['MOD'])
+        self.c[1].set('pitch',.01);self.switch();self.assertTrue(self.router.led_state()['MOD'])
+    def test_shift_zoom_edits_opacity_and_free_encoder_does_not_change_sound(self):
+        c=self.c[0];zoom=c.zoom_value;before=dict(c.values)
+        self.button('SHIFT',True);self.router.message(dict(type='panel',event=['turn','RIGHT4',-1],timestamp=10));self.button('SHIFT',False)
+        self.assertEqual(c.zoom_value,zoom);self.assertAlmostEqual(c.values['scope_opacity'],.99)
+        changed=dict(c.values);self.router.message(dict(type='panel',event=['turn','RIGHT5',5],timestamp=11))
+        self.assertEqual(c.values,changed);self.assertEqual(c.values['slip'],before['slip'])
     def test_press_time_deck_and_modifier_are_retained(self):
         self.button('SHIFT',True);self.button('OP_PUSH',True)
         self.button('SHIFT',False);self.switch();self.button('OP_PUSH',False)

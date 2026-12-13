@@ -53,14 +53,14 @@ def panel_help(c):
     return (
         'CUTGLASS / PANEL MAP / '+('EQ ON' if eq else 'UTILITY / EQ OFF'),
         'TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL',
-        'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: GAIN/CURVE PAN/ZOOM OPACITY/SLIP SCOPE',
-        'ROWS: HIGH MID LOW TRIM / SHIFT: FINE' if eq else 'SHIFT: INPUT / PAN Y / FINE CONTINUOUS',
+        'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: GAIN/CURVE PAN/ZOOM FREE/SLIP SCOPE',
+        'ROWS: HIGH MID LOW TRIM / SHIFT: FINE' if eq else 'SHIFT: INPUT / PAN Y / OPACITY / FINE',
         'FADER: DECK 1 <-> DECK 2 CROSSFADE',
         'OP: SELECT / EDIT; PUSH: CONFIRM / CUE',
-        'PLAY: MOTOR / SHIFT+PLAY: START/LIVE / REC: CUE',
+        'PLAY: MOTOR / SHIFT+PLAY: START/LIVE / REC: CUE / SHIFT+REC: CLEAR',
         'PRESET: CUE / SHIFT: FILES; MENU: SETTINGS',
         'WIN/FIL/MIX: DECK 1/2/BOTH; SHIFT: FOCUS/RESET',
-        'ENV: 33/45 / MOD: QUARTZ / FX: RETURN LIVE',
+        'ENV: 33/45 / MOD: QUARTZ / FX: VISUAL LINK',
         'EQ: TOGGLE EQ / UTILITY; MAC: SETTINGS',
         'SHIFT+MAC: CLOSE HELP / TOUCH CLOSE IN SETTINGS',
     )
@@ -76,10 +76,10 @@ def controls(c):
          'Focus Deck 1 while keeping both tables visible.' if combined else 'Show Deck 1 and reset its camera without changing playback.'),
         ('FIL','DECK2','FOCUS D2' if combined else 'RESET D2','Show Deck 2 and select it for encoders.',
          'Focus Deck 2 while keeping both tables visible.' if combined else 'Show Deck 2 and reset its camera without changing playback.'),
-        ('MIX','BOTH','BOTH','Show both tables. Keep the currently focused deck.','Same action: show both tables.'),
+        ('MIX','BOTH','BOTH','Show both tables. When already in the combined view, switch the active deck without releasing held records.','Same action: open both tables or switch the active deck.'),
         ('ENV','33/45 RPM','33/45 RPM',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.','Same action: toggle 33.33 / 45 RPM.'),
-        ('MOD','QUARTZ','QUARTZ','Reset the focused deck pitch to exactly zero.','Same action: reset pitch.'),
-        ('EFX','GO LIVE','GO LIVE','Return the focused deck to fresh LIVE input while preserving motor state. Operator selects the input source.','Same action: return live.'),
+        ('MOD','QUARTZ','QUARTZ','Reset pitch to exactly zero. MOD is lit while pitch is nonzero and off at neutral.','Same action: reset pitch.'),
+        ('EFX','VIS LINK','VIS LINK','Toggle VISUAL SCOPE linking. Lit: copy absolute layout values between decks in this view family. Combined cameras stay separate from the single-deck views.','Same action: toggle visual linking; no input or transport change.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
         ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking and travel. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration and screen/LED brightness.','Close this control guide. Shift+MAC toggles help.'),
     )
@@ -99,8 +99,8 @@ def controls(c):
     right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust newly captured input gain. Shift chooses the input source. An actual FILE deck may feed the other deck; reciprocal LIVE inputs are blocked.'),
            ('XFADE CURVE',c.fader_curve,'Choose the global crossfader curve: SHARP for cuts, EQUAL POWER for smooth mixing, LINEAR for straight fades, or legacy BLEND. The preview shows both deck gains.'),
            ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
-           ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table; 100% is calibrated size. Zoom alone does not move playback. FIXED 100% keeps comparable stroke travel across zoom; inner rings still move more audio.'),
-           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade monitors, lower readouts and the EQ/utility panel together. DISPLAY / ENCODER OVERLAY separately hides the panel. These overlays pass touch to the deck.'),
+           ('ZOOM',f'{v["scope_opacity"]*100:.0f}%' if c.shift or c.guide_shift else f'{c.zoom_value*100:.0f}%','Zoom the focused table; 100% is calibrated size. Zoom alone does not move playback. FIXED 100% keeps comparable stroke travel across zoom; inner rings still move more audio.'),
+           ('FREE','','No utility assignment. Shift+ZOOM now adjusts overlay opacity; EQ bank still uses this encoder for Deck 1 low.'),
            ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
            ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Settings / MONITORS.'),
            ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
@@ -111,8 +111,8 @@ def controls(c):
                      f'{decks[i%2].values[EQ_KEYS[i//2]]*100:.0f}%' if i//2==3 else gain_label(decks[i%2].values[EQ_KEYS[i//2]],c.eq_type),
                      'Adjust Deck '+str(i%2+1)+' stereo '+('trim after EQ.' if i//2==3 else EQ_KEYS[i//2][3:]+' band. Shared type: '+c.eq_type+'. Positions stay fixed when the type changes.')) for i in range(8))
     for i,(label,value,detail) in enumerate(right):
-        result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'FINE' if c.encoder_bank=='DJ EQ' else 'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,
-                              'Fine adjustment of this deck EQ or trim: half travel, no acceleration.' if c.encoder_bank=='DJ EQ' else 'Choose analog, USB, other deck or FILE. A FILE head can break a reciprocal route. This preview applies when the popup closes.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 and c.encoder_bank=='UTILITY' else 'Half travel without acceleration.'))
+        result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'FINE' if c.encoder_bank=='DJ EQ' else 'INPUT' if i==0 else 'PAN Y' if i==2 else 'OPACITY' if i==3 else 'FREE' if i==4 else 'SAME' if i==1 else 'FINE',value,detail,
+                              'Fine adjustment of this deck EQ or trim: half travel, no acceleration.' if c.encoder_bank=='DJ EQ' else 'Choose analog, USB, other deck or FILE. A FILE head can break a reciprocal route. This preview applies when the popup closes.' if i==0 else 'Adjust overlay opacity with half travel and no acceleration.' if i==3 else 'No utility assignment.' if i==4 else 'Pan vertically with moderate acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 and c.encoder_bank=='UTILITY' else 'Half travel without acceleration.'))
     for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume, always available even with LIVE CONTROLS off. This is not independent deck cueing.'),
                                            ('MASTER','MASTER','Shared main listening volume, always available even with LIVE CONTROLS off and independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
@@ -122,7 +122,7 @@ def controls(c):
                           'Turn to preview input in LIVE or FILE. Only push applies it. After Shift+turn selects a FILE track, push cues that track instead.',
                           'In FILE, Shift+turn selects a track; the next push cues it, even after releasing Shift. Without a pending track, Shift+push toggles LIVE/FILE.'))
     bottom=(('SHIFT','SHIFT','FINE','Hold with another control for its alternate function or fine adjustment.','The on-screen Show Shift button previews labels without holding physical Shift.'),
-            ('REC','CUE SET','CUE SET','Set the focused deck cue. Recording continues.','Same action: set the cue.'),
+            ('REC','CUE SET','CLEAR CUE','Set the focused deck cue. Recording continues.','Clear this deck cue in the current LIVE/FILE mode. Playback and held contacts continue; the other mode cue is retained.'),
             ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',
              'Return the FILE record to its start without replacing the cue; preserve motor state.' if file else 'Jump to fresh LIVE history; preserve motor state.'),
             ('PRESET','CUE','FILES','Recall the focused deck cue if still valid.','Open the ordered file browser.'),

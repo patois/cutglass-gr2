@@ -29,12 +29,20 @@ def curve_lines(curve,lag,x,y,w,h):
     gains=[crossfade_gains(p,curve,lag) for p in sorted(positions)]
     return tuple(tuple((x+p*(w-1),y+(1-g[channel])*(h-1)) for p,g in zip(sorted(positions),gains)) for channel in (0,1))
 
-def draw_curve(d,c,t,x,y,w,h):
+def curve_plot_rect(x,y,w,h):
+    height=min(h-5,(w-5)/2)
+    if height<=0:return None
+    width=height*2
+    return x+(w-width-1)/2,y+(h-height-1)/2,width+1,height+1
+
+def draw_curve(d,c,t,x,y,w,h,*,curve=None,show_position=True):
     """Deck-colored gain curves and an active-mix marker, without touch capture."""
-    d.rect(x,y,w,h,t['ink'])
-    left,top=x+2,y+2;width,height=w-4,h-4
+    plot=curve_plot_rect(x,y,w,h)
+    if plot is None:return
+    left,top,width,height=plot
+    d.rect(left-2,top-2,width+4,height+4,t['ink'])
     d.line(((left,top+height-1),(left+width-1,top+height-1)),t['dim'])
     position=max(0,min(1,c.values['mix']));mark=left+position*(width-1)
-    d.line(((mark,top),(mark,top+height-1)),t['dim'])
-    for points,color in zip(curve_lines(c.fader_curve,c.values['cut_lag'],left,top,width,height),(t['live'],t['vinyl'])):
+    if show_position:d.line(((mark,top),(mark,top+height-1)),t['dim'])
+    for points,color in zip(curve_lines(curve or c.fader_curve,c.values['cut_lag'],left,top,width,height),(t['live'],t['vinyl'])):
         d.line(points,color)

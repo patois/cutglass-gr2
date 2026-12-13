@@ -72,15 +72,15 @@ class Tests(unittest.TestCase):
                 c.change_view(view);c.help=True
                 d=Drawing();draw_overlays(d,c,deck_palette(c.theme,0))
                 words=' '.join(d.words)
-                self.assertIn('FX: RETURN LIVE',words)
+                self.assertIn('FX: VISUAL LINK',words)
                 self.assertIn('EQ: TOGGLE EQ / UTILITY',words)
                 self.assertNotIn('GAIN/FREE',words)
                 if bank=='DJ EQ':
                     self.assertIn('D1 LEFT / D2 RIGHT',words)
                     self.assertIn('HIGH MID LOW TRIM / SHIFT: FINE',words)
                 else:
-                    self.assertIn('GAIN/CURVE PAN/ZOOM OPACITY/SLIP SCOPE',words)
-                    self.assertIn('INPUT / PAN Y / FINE CONTINUOUS',words)
+                    self.assertIn('GAIN/CURVE PAN/ZOOM FREE/SLIP SCOPE',words)
+                    self.assertIn('INPUT / PAN Y / OPACITY / FINE',words)
                 self.assertEqual(len(panel_help(c)),12)
                 self.assertTrue(all(104+len(line)*12<=946 for line in panel_help(c)))
 
@@ -124,7 +124,7 @@ class Tests(unittest.TestCase):
     def test_encoder_labels_follow_the_actual_parameter_mapping(self):
         self.r.current.encoder_bank='UTILITY'
         top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='LEVEL')
-        right_labels={'fader_curve':'XFADE CURVE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
+        right_labels={None:'FREE','fader_curve':'XFADE CURVE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
         self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
     def test_dismissal_cancels_pending_help_tap_without_navigation(self):

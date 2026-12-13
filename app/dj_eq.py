@@ -12,7 +12,7 @@ def bank_rows(c):
     decks=getattr(c,'theme_decks',(c,c))
     if c.encoder_bank=='DJ EQ':
         return tuple(tuple((f'D{i+1} '+('TRIM' if key=='eq_trim' else key[3:].upper()),f'{deck.values[key]*100:.0f}%' if key=='eq_trim' else gain_label(deck.values[key],c.eq_type)) for i,deck in enumerate(decks)) for key in EQ_KEYS)
-    labels=(('IN GAIN','XFADE'),('PAN Y' if c.shift else 'PAN X','ZOOM'),('OPACITY','SLIP'),('SCOPE GAIN','SCOPE TIME'))
+    labels=(('IN GAIN','XFADE'),('PAN Y' if c.shift else 'PAN X','OPACITY' if c.shift else 'ZOOM'),('FREE','SLIP'),('SCOPE GAIN','SCOPE TIME'))
     if c.shift:labels=(('SOURCE','XFADE'),*labels[1:])
     return tuple(tuple((label,'') for label in row) for row in labels)
 

@@ -5,6 +5,7 @@ from geometry import monitor_rects
 from palette import tint
 from track_warning import track_warning
 from capture_health import waiting_source
+from monitor_marks import draw_marks
 
 def monitor_source(deck):
     if deck.file_info['mode']:return 'FILE'
@@ -62,6 +63,7 @@ def draw_monitors(d,c,t):
             if future<bottom:
                 if simple:d.rect(left,future,right-left,bottom-future,t['panel'])
                 else:d.alpha_rect(left,future,right-left,bottom-future,ink,150)
+            draw_marks(d,deck,wave,count,left,top,right,bottom,t,True)
             if not simple:d.alpha_rect(left,head-3,right-left,6,color,55)
             d.line([(left,head),(right,head)],color);d.text(left+2,head+5,'0',color,1)
             d.text(left,bottom+3,f'{count/48:.1f}MS',dim,1);d.text(left,bottom+13,f'{gain:.2f}X',dim,1)
@@ -82,6 +84,7 @@ def draw_monitors(d,c,t):
             if future<right:
                 if simple:d.rect(future,top,right-future,bottom-top,t['panel'])
                 else:d.alpha_rect(future,top,right-future,bottom-top,ink,150)
+            draw_marks(d,deck,wave,count,left,top,right,bottom,t)
             if not simple:d.alpha_rect(head-3,top,6,bottom-top,color,55)
             d.line([(head,top),(head,bottom if compact else bottom+10)],color)
             if not compact and not simple:

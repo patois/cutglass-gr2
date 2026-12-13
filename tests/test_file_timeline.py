@@ -22,6 +22,18 @@ class Tests(unittest.TestCase):
             path=self.root/f'{i+1}.wav';path.write_bytes(b'fixture')
             self.tracks.append(Track(path,48000,frames,2,frames,identity(path)))
     def tearDown(self):self.temp.cleanup()
+    def test_monitor_boundaries_match_ordered_timeline_instances(self):
+        from monitor_marks import track_marks
+        for order in ('FORWARD','REVERSE','RANDOM'):
+            for repeat in ('OFF','ALL','SINGLE'):
+                timeline=FileTimeline(self.tracks,order=order,repeat=repeat,seed=97,single=1)
+                first=max(0,timeline.origin-7);last=min(timeline.frames,first+30)
+                expected=[]
+                for position in range(first,last+1):
+                    if position==timeline.frames:expected.append((position,'END'))
+                    elif timeline.instance(position)[1]==position:
+                        expected.append((position,'LOOP' if repeat=='SINGLE' else 'T'+str(timeline.instance(position)[0]+1)))
+                self.assertEqual(list(track_marks(timeline.boundary_layout,first,last,1000)),expected)
     def test_orders_retain_canonical_paths_and_shuffle_is_fixed(self):
         forward=FileTimeline(self.tracks);reverse=FileTimeline(self.tracks,order='REVERSE')
         self.assertEqual(reverse.indices,(2,1,0));self.assertEqual(forward.paths,reverse.paths)

@@ -108,7 +108,7 @@ class FileDeck:
             s=self.source.status()
             policy=self.policy
         current,track_start,track_end,has_next=playlist.instance(s.position) if playlist else (0,0,0,False)
-        return dict(phase=phase,error=error,desired=desired,progress=progress,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
+        return dict(phase=phase,error=error,desired=desired,progress=progress,epoch=s.epoch,boundary_layout=playlist.boundary_layout if playlist else None,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
                     names=playlist.names if playlist else (),selected=selected,
                     current=current,track_start=track_start,track_end=track_end,has_next=has_next,frames=playlist.logical_frames if playlist else 0,
                     repeat=playlist.repeat if playlist else policy[0],order=playlist.order if playlist else policy[1],seed=playlist.seed if playlist else policy[2],

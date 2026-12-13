@@ -66,9 +66,8 @@ class PerformanceSession:
                 c.focus='pitch';c.beat_values=((None,0),(None,0))
             # The physical display calibration belongs to the panel, not a deck.
             self.copy_calibration(0)
-            self.router=SessionControls(self.controllers,selected)
+            self.router=SessionControls(self.controllers,selected,scene_view=self.preferences.get('scene_view'))
             self.router.lights.restore(self.preferences.get('hardware_brightness'))
-            if self.preferences.get("scene_view")==2:self.router.choose_view(2)
             try:self.audio.restore_routes(tuple(p.get('source') for p in saved),(False,False))
             except ValueError:
                 self.audio.restore_routes(('analog','usb'),(False,False))
@@ -192,7 +191,7 @@ class PerformanceSession:
                 if info['error'] and (prior is None or prior[-1]!=info['error']):
                     c.notice=info['error'].upper()[:80];c.encoder_popup=(None,'file_error',time.monotonic()+3)
                 elif not info['error'] and c.encoder_popup and c.encoder_popup[1]=='file_error':c.encoder_popup=None
-                if prior is not None and prior[1]!=info['mode']:c.cancel_record_contacts();c.cancel_manual_source()
+                if prior is not None and prior[1]!=info['mode']:c.cancel_record_contacts();c.cancel_track_preview()
                 if info['names'] and not self.selection_restored[i]:
                     selected=self.selected_restore[i]
                     if type(selected) is int:file.select(selected-info['selected'])

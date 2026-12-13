@@ -30,8 +30,8 @@ Utility bank:
 | Physical row | Left encoder | Right encoder |
 | --- | --- | --- |
 | 1 | RIGHT1: input gain; Shift: input source | RIGHT2: crossfader curve |
-| 2 | RIGHT3: PAN X; Shift: PAN Y | RIGHT4: zoom |
-| 3 | RIGHT5: overlay opacity | RIGHT6: SLIP |
+| 2 | RIGHT3: PAN X; Shift: PAN Y | RIGHT4: zoom; Shift: overlay opacity |
+| 3 | RIGHT5: free | RIGHT6: SLIP |
 | 4 | RIGHT7: scope gain | RIGHT8: scope window |
 
 Operator is the encoder beside the physical fader and has a push switch. The
@@ -45,12 +45,12 @@ Unless a page override below says otherwise:
   does not select it for encoders. Use WIN/FIL or its deck badge to select it.
 - Clockwise increases continuous values; discrete selectors move to the next
   choice, subject to the exceptions listed below. INVERT PAN reverses pan.
-- Shift halves continuous encoder travel and disables acceleration. Crossed
+- Shift halves continuous encoder travel and disables acceleration, except Shift+PAN selects the vertical axis with the same moderate response as horizontal pan. Crossed
   neutral values such as zero pitch, unity and 100% zoom land exactly. Discrete
   choices do not acquire a finer intermediate value.
 - WIN/FIL/MIX/MAC and Record act on press. Other button actions act on release
   using the Shift state and owning deck captured at press time. Shift+Record
-  has the same cue/selection action as Record.
+  clears the owning deck’s current LIVE/FILE cue without changing playback.
 - The physical fader normally controls the global Deck 1/Deck 2 crossfade, including
   Settings, browser, marker chooser, calibration and load confirmation. The
   performance guide blocks crossfade edits while LIVE CONTROLS is OFF.
@@ -67,9 +67,10 @@ Unless a page override below says otherwise:
 ## Performance: Deck 1, Deck 2 and combined view
 
 All three performance views use the same mappings. In combined view camera
-edits change only the focused table's saved combined framing. In a single-deck
-view they edit its single-view camera. Visual linking does not copy combined
-framing, sound, sources, record size or scratch mapping.
+edits use the focused table's saved combined framing. FX toggles VISUAL SCOPE:
+lit links absolute camera values to the other deck in the same view family;
+unlit allows independent edits. Combined and single-view cameras stay separate.
+Sound, sources, record size and scratch mapping remain independent.
 
 | Encoder | Function |
 | --- | --- |
@@ -81,9 +82,9 @@ framing, sound, sources, record size or scratch mapping.
 | RIGHT1 (utility) | INPUT GAIN: 0–4× for newly captured audio. Shift selects INPUT SOURCE instead; use Settings value editing + Shift for fine gain editing. |
 | Shift+RIGHT1 (utility) | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
 | RIGHT2 (utility) | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
-| RIGHT3 | PAN: horizontal normally; Shift pans vertically with half travel/no acceleration. INVERT PAN reverses both axes. |
-| RIGHT5 | OVERLAY OPACITY: waveform lanes, lower readouts and the EQ/utility panel together, 0–100%. |
-| RIGHT4 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. |
+| RIGHT3 | PAN: horizontal normally; Shift pans vertically. Both use moderate acceleration and 1.25–2.5% viewport steps. INVERT PAN reverses both axes. |
+| RIGHT5 | Free in the utility bank; Deck 1 Low in the DJ EQ bank. |
+| RIGHT4 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. Smaller proportional steps with acceleration capped at 2×. Shift adjusts OVERLAY OPACITY (0–100%) instead. |
 | RIGHT6 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
 | RIGHT8 | SCOPE WINDOW: 128–65,536 frames; no audio-time or playback change. |
@@ -96,13 +97,13 @@ framing, sound, sources, record size or scratch mapping.
 | --- | --- | --- |
 | WIN | Select Deck 1 view/focus. | Combined: focus Deck 1, retain both tables. Single view: select Deck 1 and reset its camera. |
 | FIL | Select Deck 2 view/focus. | Combined: focus Deck 2, retain both tables. Single view: select Deck 2 and reset its camera. |
-| MIX | Show both tables, preserving encoder focus. | Same. |
+| MIX | Show both tables; pressing again while already combined toggles encoder focus. | Same. |
 | ENV | Toggle 33⅓ / 45 RPM once on release. | Same toggle. |
-| MOD | Reset pitch to zero. | Same. |
-| FX | Return the selected deck to fresh LIVE input, preserving motor state. | Same. |
+| MOD | Reset pitch to zero; lit when pitch is nonzero, off at zero. | Same. |
+| FX | Toggle VISUAL SCOPE linking; lit means linked absolute layout edits within this view family. | Same. |
 | EQ | Toggle DJ EQ / utility bank. Lit means EQ; startup default is lit. | Same. |
 | MAC | Open Settings. | Toggle the illustrated contextual control guide. |
-| Record | Set the focused deck's cue; capture continues. | Same. |
+| Record | Set the focused deck's cue; capture continues. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
 | Preset | Recall the focused deck's cue if valid. | Open the file browser. |
 | Menu | Open Settings. | Export up to the latest 30 seconds of the focused deck's captured history to `data/capture-deck1.wav` or `data/capture-deck2.wav`. |
@@ -112,11 +113,13 @@ until the last one releases. Drag its metal rim to influence the platter
 separately. Hold FWD/REV pads for signed platter pressure; these are custom
 hand controls. Drag the chassis pitch fader to set pitch directly. The global
 fader readout and waveform lanes are read-only: contacts pass through to the
-underlying deck. RESET restores focused camera framing. Drag a top parameter
+underlying deck. Use Settings → CAMERA → RESET VIEW to restore framing. Drag a top parameter
 vertically to edit it; SPEED selects between its two RPM values. Tap a deck
 badge to select it without grabbing the vinyl.
 
-Performance Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss and LIVE/FILE changes cancel them. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged. Utility Shift+RIGHT1 retains its timed preview workflow; FX now returns to LIVE.
+Performance Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged. Utility Shift+RIGHT1 retains its timed preview workflow. FX controls visual linking; select an input with Operator to leave FILE.
+
+Cue positions appear as solid CUE lines in both horizontal and vertical source monitors, with directional edge flags when outside the window. Expired or cleared cues disappear. FILE playlists show dashed track boundaries and T1/T2 labels, LOOP for single-track repeats and END at the finite end; dense boundaries are reduced to readable screen bins. These marks do not alter the vinyl artwork. Operator and crossfader popups share four choice cards: active input and pending input have distinct indicators, and curve graphs retain their proportions.
 
 ## Settings: shared navigation on all eight pages
 
@@ -341,7 +344,7 @@ without a prepared playlist. The browser belongs to the focused deck.
 | Shift+Preset | Close browser and return to its opening page. |
 | Menu / MAC | Open Settings. Shift+Menu exports capture; Shift+MAC toggles panel Help. |
 | WIN / FIL / MIX | Return to the respective performance view. |
-| ENV / MOD / FX / EQ / Play | Retain the normal RPM/quartz/live/bank/motor functions; Shift+Play retains its LIVE/FILE start action. |
+| ENV / MOD / FX / EQ / Play | Retain the normal RPM/quartz/visual-link/bank/motor functions; Shift+Play retains its LIVE/FILE start action. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 | Retain their normal parameter assignments. |
 | Physical fader / Phones / Master | Remain active. |
 | Touch a directory/file | Enter / add-remove on release; selection numbers show load order. |
@@ -380,7 +383,7 @@ zero. Input loss or a deck change cancels pending confirmation safely.
 DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
 WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
 camera reset. ENV reports the resulting RPM and affected deck; MOD reports reset
-pitch; FX identifies the return-to-LIVE input; EQ reports DJ EQ or UTILITY.
+pitch; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
 Opening/closing Settings with MAC or Menu clears any previous button message
 and never creates a popup. Shift+MAC still reports Help state. View/Help feedback
 follows their press actions; the other top buttons report after their release actions. Delayed
@@ -426,7 +429,7 @@ textures or audio processing. When closed it is not drawn.
 On Settings/browser pages, Shift+MAC retains the simpler panel-map Help overlay.
 Its right-bank summary follows EQ ON or UTILITY / EQ OFF, including Deck 1/2
 High/Mid/Low/Trim rows and Shift fine tuning, or the utility assignments.
-It also identifies EQ bank switching and FX return to LIVE.
+It also identifies EQ bank switching and FX visual linking.
 Touch closes it in Settings; browser touch remains browser input, so use
 Shift+MAC to close it there. With the marker chooser open, touching panel Help
 closes it before choosing a marker. Load confirmation suppresses MAC, so panel

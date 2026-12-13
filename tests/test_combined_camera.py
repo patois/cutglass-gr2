@@ -13,19 +13,39 @@ class Tests(unittest.TestCase):
     def setUp(self):
         self.c=[Controls(Audio(),lambda _:None) for _ in range(2)];self.r=SessionControls(self.c);self.c[0].encoder_bank=self.c[1].encoder_bank='UTILITY';self.r.choose_view(2)
     def turn(self,name,delta):self.r.message(dict(type='panel',event=['turn',name,delta],timestamp=10))
-    def test_zoom_and_pan_change_only_focused_combined_camera_even_when_visuals_linked(self):
-        self.c[0].visuals_linked=True;self.r.sync_shared(0)
-        single=[dict(c.geometry.__dict__) for c in self.c];before=geometries(self.c,0)
-        self.turn('RIGHT4',2);self.turn('RIGHT3',1);self.c[0].shift=True;self.turn('RIGHT3',-1);self.c[0].shift=False
-        after=geometries(self.c,0)
-        self.assertNotEqual(before[0].cache_key,after[0].cache_key)
-        self.assertEqual(before[1].cache_key,after[1].cache_key)
-        self.assertEqual([dict(c.geometry.__dict__) for c in self.c],single)
-        self.r.select(1);self.turn('RIGHT4',1)
-        self.assertEqual(geometries(self.c,1)[0].cache_key,after[0].cache_key)
-        self.assertIsNotNone(self.c[1].combined_zoom)
-        self.c[1].reset_camera();self.r.sync_shared(1)
-        self.assertEqual(geometries(self.c,1)[1].cache_key,before[1].cache_key)
+    def test_combined_link_is_absolute_and_never_changes_single_cameras(self):
+        first,other=self.c
+        first.geometry.pan_x=80;other.geometry.pan_x=-70
+        single=[dict(c.geometry.__dict__) for c in self.c]
+        first.combined_zoom=.3;first.combined_pan_x=35;first.combined_pan_y=-15
+        other.combined_zoom=.6;other.combined_pan_x=-50;other.combined_pan_y=30
+        self.r.message(dict(type='panel',event=['button','EFX',True],timestamp=10))
+        self.r.message(dict(type='panel',event=['button','EFX',False],timestamp=10))
+        self.assertTrue(self.r.led_state()['EFX'])
+        self.assertEqual((other.combined_zoom,other.combined_pan_x,other.combined_pan_y),(.3,35,-15))
+        for name,delta in (('RIGHT4',2),('RIGHT3',1)):
+            self.turn(name,delta)
+            self.assertEqual((other.combined_zoom,other.combined_pan_x,other.combined_pan_y),(first.combined_zoom,first.combined_pan_x,first.combined_pan_y))
+            self.assertEqual([dict(c.geometry.__dict__) for c in self.c],single)
+        first.visuals_linked=False;self.r.sync_shared(0);before=(other.combined_zoom,other.combined_pan_x,other.combined_pan_y)
+        self.turn('RIGHT3',1)
+        self.assertEqual((other.combined_zoom,other.combined_pan_x,other.combined_pan_y),before)
+    def test_single_link_does_not_change_combined_cameras(self):
+        self.r.choose_view(0);first,other=self.c
+        before=[(c.combined_zoom,c.combined_pan_x,c.combined_pan_y) for c in self.c]
+        first.geometry.pan_x=40;other.geometry.pan_x=-30;first.visuals_linked=True;self.r.sync_shared(0)
+        for selected in (0,1):
+            self.r.choose_view(selected);self.turn('RIGHT3',1);self.turn('RIGHT4',1)
+            self.assertEqual(first.geometry.pan_x,other.geometry.pan_x)
+            self.assertEqual(first.geometry.overview_zoom,other.geometry.overview_zoom)
+        self.assertEqual([(c.combined_zoom,c.combined_pan_x,c.combined_pan_y) for c in self.c],before)
+    def test_reopening_linked_combined_view_preserves_different_single_cameras(self):
+        first,other=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        first.geometry.pan_x=40;other.geometry.pan_x=-30;first.visuals_linked=True
+        before=[dict(c.geometry.__dict__) for c in (first,other)]
+        router=SessionControls((first,other),scene_view=2)
+        self.assertEqual(router.scene_view,2)
+        self.assertEqual([dict(c.geometry.__dict__) for c in (first,other)],before)
     def test_projected_touch_inverse_and_clipping_match_edited_table(self):
         self.c[0].set('zoom',.4);self.c[0].set('pan_x',150);self.r.sync_shared(0)
         scene=geometries(self.c,0);point=scene[0].overview_project(100,0)

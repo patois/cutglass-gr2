@@ -58,6 +58,7 @@ int main(void){
   assert(e->position==held && e->written==before+80*BLOCK);
   int16_t scope[128*4],expected[128*4];WaveInfo info,other;
   assert(deck_waveforms(e,2048,128,NULL,scope,&info));assert(deck_waveforms(reference,2048,128,NULL,expected,&other));
+  assert(info.file_mode && info.file_epoch==epoch && !other.file_mode);
   assert(!memcmp(scope,expected,sizeof(scope)));
   destroy(e);destroy(reference);
  }
@@ -81,7 +82,15 @@ int main(void){
  assert(!deck_file_publish(e,epoch,290000,128,raw,encoded));publish(e,replacement,290000,30000,raw,encoded);
  assert(e->position==head);deck_file_status(e,&status);assert(!status.loading);
  deck_set(e,1,1);double file_cue=e->cue;assert(deck_file_mode(e,0));assert(e->position==25000 && e->cue==25000 && e->cue_set);
+ WaveInfo cue_info;int16_t cue_scope[128*4];
+ assert(deck_waveforms(e,256,128,NULL,cue_scope,&cue_info));assert(cue_info.cue_valid && cue_info.cue_position==25000 && !cue_info.file_mode);
+ deck_set(e,37,1);assert(!e->cue_set && e->position==25000 && e->playing);
  assert(deck_file_mode(e,1));assert(e->position==head && e->cue==file_cue);
+ assert(deck_waveforms(e,256,128,NULL,cue_scope,&cue_info));assert(cue_info.cue_valid && cue_info.cue_position==file_cue && cue_info.file_mode && cue_info.file_epoch==replacement);
+ deck_set(e,10,1);deck_set(e,37,1);assert(e->held && e->playing && e->position==head);
+ assert(deck_waveforms(e,256,128,NULL,cue_scope,&cue_info));assert(!cue_info.cue_valid);
+ deck_set(e,10,0);assert(deck_file_mode(e,0));assert(!e->cue_set);
+ assert(deck_file_mode(e,1));assert(!e->cue_set);
  deck_set(e,14,1);assert(!e->file_mode && e->position==live_position(e));
  destroy(e);
  // Even with a missing file window and an overwritten capture history, the

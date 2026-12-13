@@ -16,12 +16,12 @@ class Tests(unittest.TestCase):
     def press(self,name):self.edge(name,True);self.edge(name,False)
     def popup(self):return self.r.current.button_popup[:2]
     def test_views_speed_pitch_source_and_bank_report_resulting_state(self):
-        for name,label in (('FIL','DECK 2'),('MIX','DECK 1+2'),('WIN','DECK 1')):
+        for name,label in (('FIL','DECK 2'),('MIX','DECK 1+2 / ACTIVE 2'),('WIN','DECK 1')):
             self.press(name);self.assertEqual(self.popup()[1],label)
         self.press('ENV');self.assertEqual(self.popup(),('ENV / SPEED / DECK 1','45.00 RPM'))
         self.press('ENV');self.assertEqual(self.popup()[1],'33.33 RPM')
         self.c[0].set('pitch',.03);self.press('MOD');self.assertEqual(self.popup()[1],'PITCH +0.00%')
-        self.c[0].source='usb';self.press('EFX');self.assertEqual(self.popup(),('FX / RETURN LIVE / DECK 1','USB'))
+        self.c[0].source='usb';self.press('EFX');self.assertEqual(self.popup(),('FX / VISUAL SCOPE','LINKED / ABSOLUTE'))
         self.press('PEQ');self.assertEqual(self.popup()[1],'UTILITY')
         self.press('PEQ');self.assertEqual(self.popup()[1],'DJ EQ')
         self.press('MAC');self.assertIsNone(self.r.current.button_popup)

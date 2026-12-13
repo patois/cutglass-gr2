@@ -2447,3 +2447,15 @@ is retained. Existing display-toggle and other performance notifications stay
 unchanged. All 303 host Python checks pass, including both Settings buttons,
 both directions and clearing messages across decks. Contextual help and control
 references describe the exception. Native build and physical update are pending.
+
+## Cue, chooser and camera control source checks — 2026-12-13
+
+All 320 Python tests pass. New cases cover bounded pan/zoom response, absolute
+FX linking within separate single/combined camera stores (including startup),
+cue/track mark coordinates and dense loops, proportional curve plots, source
+ACTIVE/PREVIEW separation, delayed FILE-mode input reporting, Shift+REC ownership,
+MIX focus changes, opacity assignment and MOD lamp state. Focused native waveform
+and FILE-engine checks pass with the extended size-checked WaveInfo snapshot,
+mode-specific cue clearing and FILE epoch matching. Host SDL screenshots were
+inspected for chooser/Settings graph fit; these are software rendering checks.
+Native package validation and physical checks of this batch are pending.

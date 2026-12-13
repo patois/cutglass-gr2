@@ -630,6 +630,7 @@ void deck_set(Engine *e,int key,double value){
  switch(key){
  case 0:e->playing=value!=0;break;
  case 1:e->cue=e->position;e->cue_set=e->head_ready;break;
+ case 37:e->cue=0;e->cue_set=0;e->source_cue[e->file_mode]=0;e->source_cue_set[e->file_mode]=0;break;
  case 2:e->pitch=clamp(value,-.10,.10);break;
  case 3:e->rpm=value>40?45:100.0/3;break;
  case 4:e->torque=1/fmax(.1,value);break;
@@ -905,13 +906,15 @@ void deck_scopes(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl){
  * coordinates about its read head, not the outgoing scratch waveform.
  * Snapshot retained source under a short lock; reduce peaks outside that lock.
  * Called only by the UI thread, which owns the preallocated snapshot buffers. */
-typedef struct {double oldest,written,live_head,vinyl_head;} WaveInfo;
+typedef struct {double oldest,written,live_head,vinyl_head,cue_position;uint64_t file_epoch;int cue_valid,file_mode;} WaveInfo;
+unsigned deck_wave_info_size(void){return sizeof(WaveInfo);}
 int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl,WaveInfo *info){
  if(frames<2 || frames>HIST || columns<1 || columns>1024)return 0;
  for(int stream=0;stream<2;stream++)if(stream || live)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
  double heads[2],fractions[2];
  pthread_mutex_lock(&e->lock);
- *info=(WaveInfo){oldest(e),e->written,e->written?e->written-1:0,e->position};
+ *info=(WaveInfo){.oldest=oldest(e),.written=e->written,.live_head=e->written?e->written-1:0,.vinyl_head=e->position,
+  .cue_position=e->cue,.file_epoch=e->files.epoch,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e),.file_mode=e->file_mode};
  heads[0]=info->written-frames*.5;heads[1]=info->vinyl_head;
  for(int stream=0;stream<2;stream++){
   if(!stream && !live)continue;

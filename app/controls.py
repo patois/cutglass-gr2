@@ -16,7 +16,7 @@ from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
 from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
-from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
+from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -27,7 +27,7 @@ if path:
     except (OSError,ImportError,AttributeError):pass
 
 TOP=['pitch','rpm','torque','brake','level']
-RIGHT=['input_gain','fader_curve','pan_x','zoom','scope_opacity','slip','scope_gain','scope_time']
+RIGHT=['input_gain','fader_curve','pan_x','zoom',None,'slip','scope_gain','scope_time']
 RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 RANGES.update(LIGHT_RANGES)
 RANGES.update(eq_low=(-1,1),eq_mid=(-1,1),eq_high=(-1,1),eq_trim=(0,2))
@@ -35,7 +35,7 @@ KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor
 DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 DEFAULTS.update(eq_low=0,eq_mid=0,eq_high=0,eq_trim=1)
 KEYS.update(eq_low=32,eq_mid=33,eq_high=34,eq_trim=35)
-ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','LIVE','BANK','HELP']
+ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','VISUAL LINK','BANK','HELP']
 
 def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
     """Retain fine travel but land exactly on crossed neutral detents.
@@ -432,11 +432,13 @@ class Controls:
         elif name=='START':self.audio.set(0,not s.playing)
         elif name in ('CUE','RECORD'):
             self.audio.set(1,1);self.notice='CUE SET / CAPTURE CONTINUES'
+        elif name=='CLEAR CUE':self.audio.set(37,1);self.notice='CUE CLEARED / PLAYBACK UNCHANGED'
         elif name=='33 RPM':self.set('rpm',100/3)
         elif name=='45 RPM':self.set('rpm',45)
         elif name=='RPM TOGGLE':self.set('rpm',100/3 if self.values['rpm']>40 else 45)
         elif name=='QUARTZ':self.set('pitch',0)
         elif name=='INPUT':self.action('input')
+        elif name=='VISUAL LINK':self.setting('visuals_linked')
         elif name=='MONITOR':self.set('monitor',0 if self.values['monitor'] else .5)
         elif name=='LIVE':
             self.cancel_record_contacts()
@@ -446,10 +448,12 @@ class Controls:
         elif name=='HELP':
             self.help=not self.help;self.guide_shift=False;self.set_guide_live(False)
         elif name=='SAVE':self.action('save')
-    def cancel_manual_source(self):
+    def cancel_track_preview(self):
         if (self.op_track_pending is not None or self.op_track_press is not None) and 'OP_PUSH' in self.pressed:self.pressed['OP_PUSH']=None
         self.op_track_pending=self.op_track_press=None
         if self.encoder_popup and self.encoder_popup[1]=='track':self.encoder_popup=None
+    def cancel_manual_source(self):
+        self.cancel_track_preview()
         if self.source_manual:
             self.source_pending=self.source_cursor=None;self.source_manual=False
             self.source_preview_error=''
@@ -472,7 +476,8 @@ class Controls:
         if self.load_question is not None and name not in ('OP_PUSH','PRESET','SETTINGS'):return
         if down:
             if name=='REC' and self.load_question is None:
-                if self.view==3 and self.browser:
+                if self.shift:self.activate('CLEAR CUE')
+                elif self.view==3 and self.browser:
                     entry=self.browser.current()
                     if entry and not entry.directory:self.browser.toggle(entry.path)
                 else:self.activate('CUE')
@@ -581,6 +586,7 @@ class Controls:
         if key_override is not None:key=key_override
         elif name=='RIGHT1' and self.shift:key='source'
         elif name=='RIGHT3' and self.shift:key='pan_y'
+        elif name=='RIGHT4' and self.shift:key='scope_opacity'
         if key is None:return
         if key in LIGHT_RANGES and (self.view!=2 or self.lights is None or key not in self.lights.values):return
         if key in ('repeat','order'):
@@ -655,19 +661,20 @@ class Controls:
         if key=='scope_time':anchors.extend((512,2048,8192,32768))
         if key in ('scope_gain','scope_time','zoom'):
             gain=self.acceleration.gain(name,delta,self.shift,timestamp)
-            travel=.02*math.log(hi/lo)*gain*(.5 if self.shift else 1)
+            travel=(.035*(1+(gain-1)/3) if key=='zoom' else .02*math.log(hi/lo)*gain)*(.5 if self.shift else 1)
             current=self.zoom_value if key=='zoom' else self.values[key]
             value=fine_adjust(current,delta,travel,anchors,True) if self.shift else current*math.exp(delta*travel)
             self.set(key,value);return
         if key in ('pan_x','pan_y'):
             if self.invert_pan:delta=-delta
-            gain=self.acceleration.gain(name,delta,self.shift,timestamp)
+            fine=self.shift and not (name=='RIGHT3' and key=='pan_y')
+            gain=1+(self.acceleration.gain(name,delta,fine,timestamp)-1)/3
             width,height=1024,600
             if self.combined_camera_active:
                 from deck_scene import combined_slot
                 _,_,width,height=combined_slot(self,0)
             extent=(width/self.geometry.px if key=='pan_x' else height/self.geometry.py)/self.zoom_value
-            travel=.02*extent*gain*(.5 if self.shift else 1);current=self.camera_pan(key)
+            travel=.0125*extent*gain*(.5 if fine else 1);current=self.camera_pan(key)
             self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift or key.startswith('eq_') else current+delta*travel);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
@@ -775,7 +782,6 @@ class Controls:
                 elif kind=='done':self.close_calibration()
                 elif kind in ('width_mm','height_mm'):self.set(kind,getattr(self.geometry,kind)+value)
                 elif kind=='target':self.focus=value
-                elif kind=='reset_camera':self.reset_camera()
                 elif kind=='setting':self.setting(value)
                 elif kind=='settings_back':self.toggle_settings()
             elif old and old[0]=='setting_param' and old[1]=='record_lines' and phase=='up':
@@ -789,7 +795,6 @@ class Controls:
             if self.view!=2 and 0<=y<TOP_HEIGHT and 0<=x<1024:
                 key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
             regions=[]
-            if self.view==0:regions.append((physical_control_rect(CAMERA_RESET_BUTTON,self.monitor_layout),('reset_camera',None)))
             if self.calibrating:
                 regions=[((96,210,210,48),('target','width_mm')),((96,280,210,48),('target','height_mm')),
                          ((326,210,80,48),('width_mm',-.1)),((420,210,80,48),('width_mm',.1)),
