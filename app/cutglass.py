@@ -208,6 +208,8 @@ def draw_overlays(d,c,t):
         d.alpha_rect(right-242,78,228,27,INK,200);d.text(right-230,88,f'LOADING FILES {done}/{total}',TEAL,1)
     if c.view==3 and hasattr(c,'deck_index'):d.text(850,20,'DECK '+str(c.deck_index+1),TEAL,2)
     draw_encoder_popup(d,c,t)
+    from button_feedback import draw as draw_button_feedback
+    draw_button_feedback(d,c,t)
     draw_load_question(d,c,t)
 
 def main():

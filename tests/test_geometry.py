@@ -37,7 +37,7 @@ class Tests(unittest.TestCase):
     def test_zoom_scales_encoded_cell_variance_in_world_coordinates(self):
         values=[]
         for zoom in (1,2):
-            g=Geometry(zoom=zoom);point=g.project(100,0)
+            g=Geometry(zoom=zoom,fixed_zoom_travel=False);point=g.project(100,0)
             values.append(g.touch_noise(*point,1,(1.28,1.25))[0])
         self.assertAlmostEqual(values[0],2*values[1])
     def test_exact_mm_arc_is_radius_dependent(self):
@@ -146,7 +146,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.zoom_value,1);c.turn('RIGHT4',1,10.1);self.assertGreater(c.zoom_value,1)
         c.reset_camera();self.assertAlmostEqual(c.zoom_value,default);self.assertEqual(c.geometry.zoom,1)
     def test_actual_size_inverse_zoom_changes_equal_screen_strokes(self):
-        g=Geometry()
+        g=Geometry(fixed_zoom_travel=False)
         for view in (0,1):
             for zoom in (.5,1,2):
                 g.zoom=g.overview_zoom=zoom
@@ -155,7 +155,7 @@ class Tests(unittest.TestCase):
                 a=g.contact(x,y,view)[0];b=g.contact(x,y+10*g.py,view)[0]
                 self.assertAlmostEqual(g.scratch_delta(a,b,view),math.atan(10/(zoom*100)))
     def test_scaled_travel_adds_across_reports_and_preserves_radial_hold(self):
-        g=Geometry(width_mm=220,height_mm=50)
+        g=Geometry(width_mm=220,height_mm=50,fixed_zoom_travel=False)
         for start in (-3,-1,0,1,3):
             delta=1.2
             whole=g.scratch_delta(start,start+delta,0)
@@ -169,7 +169,7 @@ class Tests(unittest.TestCase):
         delta=math.atan2(b[1]-o[1],b[0]-o[0])-math.atan2(a[1]-o[1],a[0]-o[0])
         self.assertAlmostEqual(g.scratch_delta(3.1,-3.1,0),math.atan2(math.sin(delta),math.cos(delta)))
     def test_scaled_controls_release_uses_same_physical_units(self):
-        g=Geometry(width_mm=153.6,height_mm=90);a=Audio();c=Controls(a,lambda _:None,g)
+        g=Geometry(width_mm=153.6,height_mm=90,fixed_zoom_travel=False);a=Audio();c=Controls(a,lambda _:None,g)
         radius=g.radius*.6;start=-1.;rate=1.5
         def point(angle):return g.overview_project(radius*math.cos(angle),radius*math.sin(angle))
         c.touch(['down',1,*point(start)],10)
@@ -180,7 +180,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(a.calls[-1][0],13)
         self.assertAlmostEqual(a.calls[-1][1],rate*scale/(math.tau/1.8),places=6)
     def test_travel_mode_setting_and_operator_preserve_contact_safety(self):
-        a=Audio();c=Controls(a,lambda _:None)
+        a=Audio();c=Controls(a,lambda _:None);c.geometry.travel_mode='REAL MM'
         c.touch(['down',1,700,300],10)
         c.setting('travel');self.assertFalse(c.geometry.overview_scale)
         self.assertEqual(c.contacts[1][0],'blocked');self.assertIn((10,0),a.calls)

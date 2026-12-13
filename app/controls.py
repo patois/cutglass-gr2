@@ -74,6 +74,7 @@ class Controls:
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_style='LINE';self.marker_picker=None
         self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
+        self.encoder_overlay=True;self.button_popups=True;self.button_popup=None
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
@@ -148,7 +149,7 @@ class Controls:
         self.set('cut_lag',DEFAULTS['cut_lag'])
         tracking=preferences.get('tracking',True);self.tracking=tracking if type(tracking) is bool else True;self.audio.set(21,self.tracking)
         page=preferences.get('settings_page');self.settings_page=page if type(page) is int and 0<=page<len(SETTINGS_KEYS) else 0
-        for key in ('transport_bar','fader_bar'):
+        for key in ('transport_bar','fader_bar','encoder_overlay','button_popups'):
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.scope_style=preferences.get('scope_style') if preferences.get('scope_style') in ('DETAILED','SIMPLE') else 'DETAILED'
@@ -379,6 +380,9 @@ class Controls:
         if key=='sound_page':
             self.settings_category(1-self.settings_page if self.settings_page<2 else 0);return
         elif key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
+        elif key in ('encoder_overlay','button_popups'):
+            setattr(self,key,not getattr(self,key))
+            if key=='button_popups':self.button_popup=None
         elif key in ('size','focus','orientation'):
             choices=(7,10,12) if key=='size' else tuple(FOCUS_FRACTIONS) if key=='focus' else ORIENTATIONS
             self.geometry_change(key,choices[(choices.index(getattr(self.geometry,key))+1)%len(choices)]);self.focus=key;return
@@ -449,7 +453,7 @@ class Controls:
         self.source_pending=self.source_cursor=None
         self.load_question=None
         self.marker_picker=None
-        self.guide_shift=False;self.guide_live=False
+        self.guide_shift=False;self.guide_live=False;self.button_popup=None
         self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
@@ -582,6 +586,10 @@ class Controls:
         if key=='mass' and self.view!=2:return
         self.focus=key
         if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+1.4)
+        if key in ('encoder_overlay','button_popups'):
+            setattr(self,key,delta>0)
+            if key=='button_popups':self.button_popup=None
+            self.action('geometry');return
         if key in ('transport_bar','fader_bar'):
             self.set_status_bar(key,delta>0);return
         if key=='monitors':
@@ -775,9 +783,9 @@ class Controls:
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:

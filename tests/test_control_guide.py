@@ -17,6 +17,7 @@ from test_controls import Audio
 class Drawing:
     def __init__(self):self.words=[]
     def rect(self,*args):pass
+    def alpha_rect(self,*args):pass
     def line(self,*args):pass
     def text(self,x,y,text,color,scale=2):
         self.words.append(text)

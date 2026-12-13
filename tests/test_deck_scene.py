@@ -48,6 +48,7 @@ class Tests(unittest.TestCase):
         self.r.message(dict(type='touch_contact',event=[phase,ident,*point],precise=list(point),quantum=[1.28,1.25],timestamp=timestamp))
     def test_both_visible_records_scratch_without_changing_encoder_focus(self):
         scene=self.setup_scene();self.assertTrue(all(visible(g) for g in scene))
+        for c in self.c:c.geometry.travel_mode='REAL MM'
         points=[g.overview_project(100,0) for g in scene]
         self.c[1].change_view(2)  # Its stored Settings page does not hide the visible record.
         for i,point in enumerate(points):self.touch('down',10+i,point,10)

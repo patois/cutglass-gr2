@@ -17,11 +17,13 @@ def bank_rows(c):
     return tuple(tuple((label,'') for label in row) for row in labels)
 
 def draw_bank(d,c,t):
-    left,right=c.content_bounds;x=right-202;y=73;w=194;h=111
-    d.alpha_rect(x,y,w,h,t['ink'],225)
-    d.text(x+7,y+6,'EQ: '+('DJ EQ / '+c.eq_type if c.encoder_bank=='DJ EQ' else 'UTILITY'),t['accent'],1)
-    for row,pair in enumerate(bank_rows(c)):
-        for col,(label,value) in enumerate(pair):
-            color=t['live'] if col==0 and c.encoder_bank=='DJ EQ' else t['vinyl'] if c.encoder_bank=='DJ EQ' else t['text']
-            d.text(x+7+col*94,y+24+row*21,label,color,1)
-            if value:d.text(x+7+col*94,y+33+row*21,value,t['dim'],1)
+    if not c.encoder_overlay or c.values['scope_opacity']<=0:return
+    with d.opacity(c.values['scope_opacity']):
+        left,right=c.content_bounds;x=right-202;y=73;w=194;h=111
+        d.rect(x,y,w,h,t['ink'])
+        d.text(x+7,y+6,'EQ: '+('DJ EQ / '+c.eq_type if c.encoder_bank=='DJ EQ' else 'UTILITY'),t['accent'],1)
+        for row,pair in enumerate(bank_rows(c)):
+            for col,(label,value) in enumerate(pair):
+                color=t['live'] if col==0 and c.encoder_bank=='DJ EQ' else t['vinyl'] if c.encoder_bank=='DJ EQ' else t['text']
+                d.text(x+7+col*94,y+24+row*21,label,color,1)
+                if value:d.text(x+7+col*94,y+33+row*21,value,t['dim'],1)

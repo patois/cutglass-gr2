@@ -15,6 +15,19 @@ class Tests(unittest.TestCase):
     def turn(self,number,delta=1,time=10):self.r.message(dict(type='panel',event=['turn','RIGHT'+str(number),delta],timestamp=time))
     def button(self,name):
         for down in (True,False):self.r.message(dict(type='panel',event=['button',name,down],timestamp=10))
+    def test_encoder_overlay_visibility_is_saved_visual_state_without_audio_edits(self):
+        c,other=self.c
+        self.assertTrue(c.encoder_overlay);c.contacts[8]=('disk',None)
+        before=list(self.a[0].calls);c.setting('encoder_overlay')
+        self.assertFalse(c.encoder_overlay);self.assertEqual(self.a[0].calls,before)
+        self.assertEqual(c.contacts[8],('disk',None));self.r.sync_shared(0)
+        self.assertTrue(other.encoder_overlay)
+        c.visuals_linked=True;self.r.sync_shared(0);self.assertFalse(other.encoder_overlay)
+        restored=Controls(Audio(),lambda _:None);restored.restore(dict(encoder_overlay=False,button_popups=False))
+        self.assertFalse(restored.encoder_overlay);self.assertFalse(restored.button_popups)
+        restored.restore(dict(encoder_overlay='off',button_popups=0))
+        self.assertTrue(restored.encoder_overlay);self.assertTrue(restored.button_popups)
+
     def test_default_bank_led_two_column_ownership_and_no_focus_change(self):
         self.assertTrue(self.r.led_state()['PEQ']);self.assertEqual(self.r.current.encoder_bank,'DJ EQ')
         for i,key in enumerate(('eq_high','eq_mid','eq_low','eq_trim')):

@@ -121,6 +121,35 @@ changed. The installed app and its bundle remain as identified above; no device
 access or installation was performed while the owner is trying the unit.
 Future target measurements can use the added counters after device testing resumes.
 
+## Owner follow-up controls — source validated, physical update pending
+
+FIXED 100% is now the default for new/unspecified travel choices; saved explicit
+REAL MM/ANGLE/FIXED 100% modes remain intact, including older overview_scale
+preferences. VINYL help distinguishes tracking from distance and explains the
+inner/outer radius dependence. Both settings remain per deck. Factory help,
+README, model and contextual control guide match; no SL-1200 reference match is
+claimed. CUT LAG help clarifies that it moves the opening point, not the slope.
+
+The EQ/utility encoder panel follows OVERLAY OPACITY as one opaque-background
+layer, including labels/values, and DISPLAY → ENCODER OVERLAY separately toggles
+it (default ON, per deck, linked by Visual Scope). DISPLAY → BUTTON POPUPS toggles
+brief top-row result messages (default ON, shared). View, RPM, pitch reset, live
+input, bank and Settings/Help feedback follows actual actions and press-time
+ownership; guide inspection remains non-editing. Nine DISPLAY cards fit within
+the existing card/footer bounds using compact previews.
+
+All 296 host checks pass, including factory/legacy travel, radius dependence,
+release geometry, numerical SDL panel compositing/visibility, shared notification
+settings, delayed deck ownership and guide/modal suppression. Native build and
+physical verification are pending; the installed package remains as listed above.
+
+The owner has finished trying the unit and authorized physical testing again.
+Next audio priorities: resolve rejection of Deck 2 recording Deck 1 FILE when the
+background capture routes are reciprocal; then prioritize grip/release reference
+checks (breakaway, held drag, stopped/moving release and catch-up) over adding
+slipmat presets or digital Slip mode. Startup-artwork experimentation is parked.
+No reference friction values or new digital Slip mode have been implemented.
+
 ## Reproducible package metadata — 2026-12-13
 
 Roadmap item 11: source implemented and validated. Packaging identical runtime

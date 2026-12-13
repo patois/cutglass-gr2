@@ -10,9 +10,9 @@ from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
+    SHARED=('button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag',*LIGHT_RANGES)
-    VISUAL=('scope_style','theme','marker_style','monitor_layout','transport_bar','fader_bar','beats')
+    VISUAL=('scope_style','theme','marker_style','monitor_layout','transport_bar','fader_bar','encoder_overlay','beats')
     VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
     CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
     def __init__(self,controllers,selected=0):
@@ -52,6 +52,12 @@ class SessionControls:
             if name in ('WIN','FIL') and shifted and self.scene_view!=2 and not self.current.guide_live:return
             self.view_button(name,shifted)
         self.sync_shared(self.selected)
+    def button_feedback(self,name,owner,shifted=False):
+        from button_feedback import result
+        if not self.current.button_popups:return
+        title,label=result(self.controllers[owner],name,shifted,self.scene_view)
+        popup=(title,label,time.monotonic()+1.4)
+        for controller in self.controllers:controller.button_popup=popup
     def select_settings_deck(self,index):
         if index==self.selected:return
         old=self.current;page=old.settings_page;level=old.settings_level;cursor=old.settings_index;focus=old.focus
@@ -70,6 +76,7 @@ class SessionControls:
         source=self.controllers[index];other=self.controllers[1-index]
         if source.encoder_bank!=other.encoder_bank:other.acceleration.history.clear()
         for name in self.SHARED:setattr(other,name,getattr(source,name))
+        if not source.button_popups:source.button_popup=other.button_popup=None
         for key in self.SHARED_VALUES:other.values[key]=source.values[key]
         # The physical fader has one pickup state regardless of selected deck.
         for name in ('previous','applied','pickup'):setattr(other,name,getattr(source,name))
@@ -209,6 +216,8 @@ class SessionControls:
             self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         index=self.selected
         if kind=='panel' and self.current.guide_preview(msg['event']):
+            if msg['event'][0]=='button' and msg['event'][1]=='MAC' and msg['event'][2] and not self.current.help:
+                self.button_feedback('MAC',self.selected,True)
             if msg['event'][0]=='button' and not msg['event'][2]:
                 self.button_owners.pop(msg['event'][1],None);self.view_buttons.discard(msg['event'][1]);self.recovery.discard(msg['event'][1])
             return
@@ -294,7 +303,9 @@ class SessionControls:
             if name in ('WIN','FIL','MIX'):
                 if down and name not in self.view_buttons:
                     self.view_buttons.add(name)
-                    self.view_button(name,self.current.shift)
+                    shifted=self.current.shift
+                    self.view_button(name,shifted)
+                    self.button_feedback(name,self.selected,shifted)
                 elif not down:self.view_buttons.discard(name)
                 self.sync_shared(self.selected);return
             if down:
@@ -307,7 +318,13 @@ class SessionControls:
             else:
                 index=self.button_owners.pop(name,None)
                 if index is None:return
-            self.controllers[index].message(msg)
+            controller=self.controllers[index]
+            pressed=controller.pressed.get(name)
+            fresh=name not in controller.pressed
+            allowed=controller.load_question is None
+            controller.message(msg)
+            if allowed and ((name=='MAC' and down and fresh) or (name in ('ENV','MOD','EFX','PEQ') and not down and pressed is not None)):
+                self.button_feedback(name,index,controller.shift if down else pressed)
             if down and name in ('PLAY','PRESET') and all(button in self.button_owners for button in ('PLAY','PRESET')):
                 self.recovery={'PLAY','PRESET'}
                 for button in self.recovery:self.controllers[self.button_owners[button]].pressed[button]=None

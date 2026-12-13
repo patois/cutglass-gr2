@@ -149,6 +149,38 @@ class Tests(unittest.TestCase):
                         if ' IN / ' in text:self.assertLessEqual(y+7*scale,performance_bottom(layout,fader,transport))
                     if fader:self.assertIn((0,lower_bars_top(fader,transport),1024,39),[r[:4] for r in d.rects])
 
+    def test_encoder_panel_fades_background_text_and_values_and_can_hide(self):
+        from controls import Controls
+        from session_controls import SessionControls
+        from dj_eq import draw_bank
+        from palette import deck_palette
+        class Audio:
+            def set(self,*args):pass
+        d=Display();controllers=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        SessionControls(controllers);c=controllers[0];background=(177,91,43)
+        left=c.content_bounds[1]-202;top=73;width=194;height=111
+        def snapshot(path):
+            d.screenshot(path);raw=path.read_bytes().split(b'\n255\n',1)[1]
+            self.assertEqual(tuple(raw[(40*1024+30)*3:(40*1024+30)*3+3]),(255,255,255))
+            return b''.join(raw[((top+y)*1024+left)*3:((top+y)*1024+left+width)*3] for y in range(height))
+        try:
+            with tempfile.TemporaryDirectory() as root:
+                for theme in ('SILVER','PAPER'):
+                    c.theme=theme;t=deck_palette(theme,0)
+                    for bank in ('DJ EQ','UTILITY'):
+                        c.encoder_bank=bank;images={}
+                        for amount in (0,.5,1):
+                            c.values['scope_opacity']=amount;d.palette['background']=background;d.clear()
+                            draw_bank(d,c,t);d.rect(30,40,4,4,(255,255,255))
+                            images[amount]=snapshot(Path(root)/'panel.ppm')
+                        base=bytes(background)*(width*height)
+                        self.assertEqual(images[0],base);self.assertNotEqual(images[1],base)
+                        self.assertTrue(all(abs(v-(a+b)/2)<=2 for v,a,b in zip(images[.5],base,images[1])))
+                        c.encoder_overlay=False;d.clear();draw_bank(d,c,t);d.rect(30,40,4,4,(255,255,255))
+                        self.assertEqual(snapshot(Path(root)/'hidden.ppm'),base)
+                        c.encoder_overlay=True
+        finally:d.close()
+
     def test_group_opacity_is_uniform_and_restores_canvas_after_exception(self):
         d=Display()
         try:

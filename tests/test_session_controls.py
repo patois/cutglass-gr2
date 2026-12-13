@@ -70,7 +70,7 @@ class Tests(unittest.TestCase):
         self.router.select(1);self.touch('down',9);self.router.select(0)
         first,other=self.c;first.geometry.pan_x=40;first.geometry.overview_zoom=.8
         first.theme='EMBER';first.values['scope_gain']=2;first.monitor_layout='VERTICAL RIGHT'
-        other.geometry.size=7;other.geometry.overview_scale=False;other.values['pitch']=-.03
+        other.geometry.size=7;other.geometry.travel_mode='ANGLE';other.values['pitch']=-.03
         first.source_to_live=True;self.audio[1].calls.clear()
         first.visuals_linked=True
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=10))

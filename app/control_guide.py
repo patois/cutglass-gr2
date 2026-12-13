@@ -81,7 +81,7 @@ def controls(c):
         ('MOD','QUARTZ','QUARTZ','Reset the focused deck pitch to exactly zero.','Same action: reset pitch.'),
         ('EFX','GO LIVE','GO LIVE','Return the focused deck to fresh LIVE input while preserving motor state. Operator selects the input source.','Same action: return live.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
-        ('MAC','SETTINGS','HELP','Open grouped Settings. TOOLS contains shared display calibration, screen brightness and LED brightness.','Close this control guide. Shift+MAC toggles help.'),
+        ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking and travel. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration and screen/LED brightness.','Close this control guide. Shift+MAC toggles help.'),
     )
     result=[]
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):
@@ -99,8 +99,8 @@ def controls(c):
     right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust gain of newly captured input, not material already recorded. Hold Shift to choose the input source.'),
            ('XFADE CURVE',c.fader_curve,'Choose the global crossfader curve: SHARP for cuts, EQUAL POWER for smooth mixing, LINEAR for straight fades, or legacy BLEND. The preview shows both deck gains.'),
            ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
-           ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table. 100% is calibrated actual size; zoom does not move playback.'),
-           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade waveform monitors and lower readouts together. Their touches still pass to the deck.'),
+           ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table; 100% is calibrated size. Zoom alone does not move playback. FIXED 100% keeps comparable stroke travel across zoom; inner rings still move more audio.'),
+           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade monitors, lower readouts and the EQ/utility panel together. DISPLAY / ENCODER OVERLAY separately hides the panel. These overlays pass touch to the deck.'),
            ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
            ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Settings / MONITORS.'),
            ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))

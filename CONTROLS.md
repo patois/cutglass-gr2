@@ -82,7 +82,7 @@ framing, sound, sources, record size or scratch mapping.
 | Shift+RIGHT1 (utility) | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
 | RIGHT2 (utility) | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
 | RIGHT3 | PAN: horizontal normally; Shift pans vertically with half travel/no acceleration. INVERT PAN reverses both axes. |
-| RIGHT5 | OVERLAY OPACITY: waveform lanes and lower readouts together, 0–100%. |
+| RIGHT5 | OVERLAY OPACITY: waveform lanes, lower readouts and the EQ/utility panel together, 0–100%. |
 | RIGHT4 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. |
 | RIGHT6 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
@@ -167,10 +167,10 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | Card | Operator in value editing / action |
 | --- | --- |
 | PICKUP | Clockwise PHONO; counterclockwise DIGITAL. |
-| TOUCH TRACK | Clockwise STABILIZED; counterclockwise DIRECT. |
+| TOUCH TRACK | Clockwise STABILIZED (default); counterclockwise DIRECT. STABILIZED accounts for the reported touch grid; DIRECT follows reported positions. Independent of the travel mapping below. |
 | RECORD MASS | Adjust 35–250 g. |
 | SLIPMAT | Adjust modeled friction, 0.01–0.35. |
-| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100%. FIXED 100% keeps source travel per screen arc equal to 100% zoom at the same radial fraction. Per deck; independent of DIRECT/STABILIZED tracking and Visual Scope. |
+| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100%. FIXED 100% keeps source travel per screen arc equal to 100% zoom at the same radial fraction. For the same stroke length, inner rings move through more audio than outer rings; radial motion adds none. Default FIXED 100% for new settings, preserving saved modes. Per deck; independent of DIRECT/STABILIZED tracking and Visual Scope. |
 | VINYL TRIM | Adjust 0–100%. Same parameter as TOP5. |
 | PITCH RANGE | Cycle ±8% / ±10%, per deck. Changing range preserves fader position and proportionally rescales nonzero pitch. |
 | VINYL CUT | Adjust 0–100% vinyl branch level without stopping the motor. |
@@ -204,6 +204,8 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 | VISUAL SCOPE | Clockwise BOTH DECKS; counterclockwise INDIVIDUAL. Linked edits preserve distinct deck labels. |
 | MARKER COUNT | Integer count, 0–8; zero hides markers. |
 | SCRATCH MARKER | Push or tap opens the five-preview chooser. |
+| ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visual state per deck and linked by VISUAL SCOPE. Physical encoder assignments and EQ bank switching remain active when hidden. |
+| BUTTON POPUPS | Clockwise ON; counterclockwise OFF. Tap toggles top-row result messages, shared across decks, default ON. |
 
 ### MONITORS
 
@@ -211,7 +213,7 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 | --- | --- |
 | SCOPE STYLE | Clockwise SIMPLE; counterclockwise DETAILED. Touch toggles. SIMPLE uses solid panels and bold mono envelopes, retaining peaks from either channel. Whole-panel opacity remains active. Saved per deck and linked by VISUAL SCOPE. |
 | MONITOR LAYOUT | Cycle HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. |
-| OVERLAY OPACITY | Adjust 0–100%; monitors and lower readouts fade together. |
+| OVERLAY OPACITY | Adjust 0–100%; monitors, lower readouts and the EQ/utility panel fade together. At 100% the encoder panel has an opaque background; at 0% the panel disappears. |
 | SCOPE WINDOW | Adjust 128–65,536 frames. Tapping cycles preset windows; turning/dragging offers intermediate values. |
 | SCOPE GAIN | Adjust 0.25–8× display amplitude. |
 | BEAT COUNTERS | ON/OFF; display only, no tempo synchronization. |
@@ -373,6 +375,19 @@ are frozen when the dialog opens.
 Cancel keeps the current record/transport. YES requests preparation, then
 returns to performance; successful adoption starts the new record stopped at
 zero. Input loss or a deck change cancels pending confirmation safely.
+
+## Top-row result messages
+
+DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
+WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
+camera reset. ENV reports the resulting RPM and affected deck; MOD reports reset
+pitch; FX identifies the return-to-LIVE input; EQ reports DJ EQ or UTILITY; MAC
+reports Settings or shifted Help state. View/MAC feedback follows their press
+actions; the other top buttons report after their release actions. Delayed
+releases retain their press-time deck and modifier. Disabled messages do not
+suppress the actions. Inspection-only guide input and rejected modal actions
+do not produce applied-action feedback. Messages expire, take no touch, and
+remain readable independently of the waveform/encoder-panel opacity setting.
 
 ## Contextual performance control guide
 

@@ -41,11 +41,18 @@ class Geometry:
     focus:str='OUTER'
     orientation:str='VERTICAL'
     overview_scale:bool=True
-    fixed_zoom_travel:bool=False
+    fixed_zoom_travel:bool=True
     zoom:float=1.0
     overview_zoom:float=None
     pan_x:float=0.0
     pan_y:float=0.0
+    @classmethod
+    def from_preferences(cls,value):
+        saved=dict(value) if isinstance(value,dict) else {}
+        # Older saved choices used only overview_scale; retain their meaning.
+        if 'overview_scale' in saved and 'fixed_zoom_travel' not in saved:
+            saved['fixed_zoom_travel']=False
+        return cls(**saved)
     def __post_init__(self):
         if not (math.isfinite(self.width_mm) and 100<=self.width_mm<=220 and math.isfinite(self.height_mm) and 50<=self.height_mm<=150):raise ValueError('Invalid panel dimensions')
         if self.overview_zoom is None:self.overview_zoom=self.zoom*self.overview_fit
@@ -153,13 +160,14 @@ SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))
 SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','source_to_live'),
                ('cartridge','tracking','mass','slip','travel','level','pitch_range','cut'),
                ('fader_curve','cut_lag','eq_type','eq_high','eq_mid','eq_low','eq_trim'),
-               ('theme','black_vinyl','transport_bar','fader_bar','visuals_linked','record_lines','marker_style'),
+               ('theme','black_vinyl','transport_bar','fader_bar','visuals_linked','record_lines','marker_style','encoder_overlay','button_popups'),
                ('monitors','scope_style','scope_opacity','scope_time','scope_gain','beats'),
                ('zoom','pan_x','pan_y','size','reset_camera','actual_size','invert_pan'),
                ('playlist','track','end_warning','warning_lead','repeat','order','ask_load'),
                ('calibration','screen_brightness','led_brightness'))
 def settings_rows(page):
-    return tuple((key,(224+(i%2)*396,90+(i//2)*(110 if len(SETTINGS_KEYS[page])>6 else 150),376,104 if len(SETTINGS_KEYS[page])>6 else 128)) for i,key in enumerate(SETTINGS_KEYS[page]))
+    count=len(SETTINGS_KEYS[page]);step,height=(88,82) if count>8 else (110,104) if count>6 else (150,128)
+    return tuple((key,(224+(i%2)*396,90+(i//2)*step,376,height)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
 def settings_help_rect(page,key,picker=False):
     """Center help in the Settings card area, leaving category navigation clear."""
