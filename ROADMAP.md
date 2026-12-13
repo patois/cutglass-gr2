@@ -240,9 +240,9 @@ restored. Manual touch/encoder feel and broader audio acceptance remain open.
 ## Half-width stacked monitors — source correction 2026-12-13
 
 The owner requires HORIZONTAL STACKED to use half the screen width. Both lanes
-now occupy the left half, with the same 8-pixel outer inset and 496-pixel lane
-width as Deck 1 in HORIZONTAL L/R. Deck 1 remains above Deck 2. The right half
-is clear of monitor artwork; full-width lower bars and existing vertical bounds
+now use the same 496-pixel lane width as HORIZONTAL L/R, centered across the
+whole screen (x=264..760), following the owner's placement clarification. Deck 1
+remains above Deck 2. Both sides are clear of monitor artwork; full-width lower bars and existing vertical bounds
 remain unchanged. Saved layout choices need no migration. Settings help,
 README, the control reference and maintenance instructions reflect the width.
 

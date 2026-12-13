@@ -190,7 +190,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | BEAT COUNTERS | ON/OFF; display only, no tempo synchronization. |
 
 HORIZONTAL L/R is the original side-by-side layout. HORIZONTAL STACKED uses
-two half-width lanes in the left half, Deck 1 above Deck 2. Both leave the enabled transport and
+two half-width lanes centered across the screen, Deck 1 above Deck 2. Both leave the enabled transport and
 fader bars clear. Existing saved HORIZONTAL choices retain their side-by-side
 behavior.
 

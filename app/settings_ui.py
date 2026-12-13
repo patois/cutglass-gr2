@@ -48,7 +48,7 @@ HINTS={
     'travel':'REAL MM uses the calibrated record dimensions for scratch travel. ANGLE uses the original display-angle mapping.',
     'input_gain':'Set the gain for newly recorded input. Existing history keeps its level. This does not change Master or Phones volume.',
     'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',
-    'monitors':'Choose horizontal lanes or vertical edges. L/R keeps Deck 1 left; STACKED puts Deck 1 above Deck 2 in the left half. OFF hides them.',
+    'monitors':'Choose horizontal lanes or vertical edges. L/R keeps Deck 1 left; STACKED centers half-width lanes, Deck 1 above Deck 2. OFF hides them.',
     'beats':'Show or hide the beat counters on the monitors. This does not change playback or synchronize the decks.',
     'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',
     'fader_bar':'Show or hide the Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',
