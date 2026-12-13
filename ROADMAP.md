@@ -81,8 +81,17 @@ All 320 Python tests, full-size host pixel comparisons and graphics ASan/UBSan
 checks pass. Three-run host comparisons retained all output hashes and reduced
 median atlas-generation CPU time by 32–43%, and chassis generation by 35%.
 These are software-only measurements, not GR-2 startup claims. A reproducible
-compute-only probe is documented in BUILDING.md. Full ARM64 validation is next;
-physical startup/display acceptance remains pending.
+compute-only probe is documented in BUILDING.md. The complete pinned ARM64 build
+passes all 320 Python tests and required native/decoder integrations. A separate
+ARM64 software comparison retained identical hashes and reduced median atlas
+CPU time by 43–52%. The library rebuilt from another path and repacked bundle
+were byte-identical. Physical startup/display acceptance remains pending.
+
+Candidate implementation: `edbae7a`; runtime identity
+`a5cb853723f3ab938b31283d1c00b5acd1bc276d47fb7dfbaf38383383634157`;
+package SHA-256 `2c65febe138c1dd52e212db7278f6bd5546dbba4389f76572f7f189d5ead9bc1`.
+The 49-file bundle verifies. It is not installed; the owner retains the control
+build above for hands-on testing.
 
 ## Audio deadline follow-up and package installation — 2026-12-13
 
@@ -189,7 +198,8 @@ The owner has finished trying the unit and authorized physical testing again.
 Next audio priorities: resolve rejection of Deck 2 recording Deck 1 FILE when the
 background capture routes are reciprocal; then prioritize grip/release reference
 checks (breakaway, held drag, stopped/moving release and catch-up) over adding
-slipmat presets or digital Slip mode. Startup-artwork experimentation is parked.
+slipmat presets or digital Slip mode. The earlier startup-artwork experiment
+was parked here; its later validated source candidate is recorded above.
 No reference friction values or new digital Slip mode have been implemented.
 
 ## FILE-aware cross-deck routing — installed and validated finitely
@@ -815,7 +825,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 1 | P0 | Open deadline limitation; delivered-audio acceptance pending | Capture actual output and application timing under dual playback/scratching, source changes and loading. Reproduce remaining audible defects/underruns; resolve or explicitly bound extreme paired-rate and pickup-transition costs without silently reducing reconstruction quality or capping travel. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
-| 4 | P1 | Rendering fixes installed; font-batch experiment withdrawn after physical regression | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
+| 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
 | 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |
 | 7 | P1 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete touch-to-output delay separately from PCM queue capacity; preserve the current scheduling policy until evidence supports a change. |

@@ -2520,5 +2520,23 @@ chassis 0.028456 → 0.018444; atlases 0.228056 → 0.154696 (7-inch),
 0.320683 → 0.195259 (10-inch), 0.408668 → 0.231680 (12-inch).
 These software-only numbers exclude Python/GPU/audio readiness and establish
 no physical instrument performance. tests/artwork_benchmark.c provides the
-repeatable no-device probe. Full native ARM64 and physical acceptance remain
-pending; the installed runtime is unchanged.
+repeatable no-device probe.
+
+The full pinned native Debian 12 ARM64 build of `edbae7a` passes all 320 Python
+checks and required native graphics/engine/session/controller/decoder/file gates.
+A separate three-run ARM64 software baseline/candidate comparison retained all
+four output hashes. Median CPU seconds: chassis 0.024364 → 0.017617;
+7-inch atlas 0.263828 → 0.151015; 10-inch 0.376993 → 0.192690;
+12-inch 0.479846 → 0.229013. These remain software-only measurements. The new
+benchmark compiles with C11/O2/Wall/Wextra/Werror on ARM64 and its small-size
+CLI smoke check passes. Host invalid run-count input returns status 2.
+
+A second library compilation from another source path with the documented
+prefix-map flag matches the full build byte for byte. Repacking the identical
+runtime tree also matches the original bundle byte for byte; the 49-file bundle
+verifies. Candidate runtime identity:
+`a5cb853723f3ab938b31283d1c00b5acd1bc276d47fb7dfbaf38383383634157`;
+package SHA-256 `2c65febe138c1dd52e212db7278f6bd5546dbba4389f76572f7f189d5ead9bc1`.
+No physical device was accessed or restarted in this follow-up. Physical startup,
+GPU output and end-to-end readiness acceptance remain pending; the installed
+control build stays unchanged while the owner tests it.
