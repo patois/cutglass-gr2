@@ -75,7 +75,9 @@ class Tests(unittest.TestCase):
         self.assertTrue(self.s.controllers[0].invert_pan)
         self.s.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=11))
         self.assertAlmostEqual(c.combined_pan_x,-x)
-        self.s.router.message(dict(type='panel',event=['turn','RIGHT4',1],timestamp=12))
+        c.shift=True
+        self.s.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=12))
+        c.shift=False
         self.assertLess(c.combined_pan_y,0)
         self.assertEqual((self.s.controllers[0].combined_pan_x,self.s.controllers[0].combined_pan_y),(0,0))
 

@@ -100,7 +100,7 @@ class PerformanceSession:
             choice=INPUT_CHOICES[(INPUT_CHOICES.index(current)+int(direction))%len(INPUT_CHOICES)]
             c.source_cursor=c.source_pending=choice
             c.source_preview_error='FEEDBACK LOOP' if choice=='other' and self.audio.decks[1-index].source=='other' else ''
-            c.encoder_popup=('RIGHT2','source',time.monotonic()+1.4)
+            c.encoder_popup=('RIGHT1','source',time.monotonic()+1.4)
     def activate_source(self,index,source):
         c=self.controllers[index];a=self.audio.decks[index];file=self.files[index]
         try:

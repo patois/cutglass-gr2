@@ -25,11 +25,11 @@ if path:
     except (OSError,ImportError,AttributeError):pass
 
 TOP=['pitch','rpm','torque','brake','level']
-RIGHT=['input_gain','source','pan_x','pan_y','scope_opacity','zoom','scope_gain','scope_time']
+RIGHT=['input_gain',None,'pan_x','zoom','scope_opacity','slip','scope_gain','scope_time']
 RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
-ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
+ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','INPUT','LIVE','HELP']
 
 def crossfade_gains(value,curve='BLEND',lag_mm=1):
     value=max(0,min(1,float(value)))
@@ -154,7 +154,7 @@ class Controls:
         if self.view==2 and previous!=3:self.settings_level="CATEGORIES"
         if self.view in (0,1):
             self.performance_view=self.view
-            if self.focus in ('mass','slip'):self.focus='pitch'
+            if self.focus=='mass':self.focus='pitch'
         self.action('geometry')
     def cancel_record_contacts(self):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
@@ -382,6 +382,7 @@ class Controls:
             self.audio.set(1,1);self.notice='CUE SET / CAPTURE CONTINUES'
         elif name=='33 RPM':self.set('rpm',100/3)
         elif name=='45 RPM':self.set('rpm',45)
+        elif name=='RPM TOGGLE':self.set('rpm',100/3 if self.values['rpm']>40 else 45)
         elif name=='QUARTZ':self.set('pitch',0)
         elif name=='INPUT':self.action('input')
         elif name=='MONITOR':self.set('monitor',0 if self.values['monitor'] else .5)
@@ -399,7 +400,7 @@ class Controls:
         self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
-        if self.help and self.view==0 and down and name!='MAC':self.guide_selected='OP' if name=='OP_PUSH' else name
+        if self.help and self.view==0 and down and name not in ('MAC','SHIFT'):self.guide_selected='OP' if name=='OP_PUSH' else name
         self.settings_help_interaction()
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
         if self.load_question is not None and name not in ('OP_PUSH','PRESET','SETTINGS'):return
@@ -492,6 +493,9 @@ class Controls:
             keys=('width_mm','height_mm',None,None,None);key=keys[int(name[3:])-1]
             if key is None:return
         else:key=top[int(name[3:])-1] if name.startswith('TOP') else right[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
+        if name=='RIGHT1' and self.shift:key='source'
+        elif name=='RIGHT3' and self.shift:key='pan_y'
+        if key is None:return
         if key in ('repeat','order'):
             if self.view==2:self.playlist_choice(key,int(delta))
             return
@@ -509,7 +513,7 @@ class Controls:
         if key in ('record_source','playlist','reset_camera','actual_size'):
             if key=='record_source':self.cancel_record_contacts();self.action('file_on' if delta>0 else 'file_off')
             return
-        if key in ('mass','slip') and self.view!=2:return
+        if key=='mass' and self.view!=2:return
         self.focus=key
         if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+1.4)
         if key in ('transport_bar','fader_bar'):

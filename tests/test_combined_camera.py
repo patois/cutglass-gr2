@@ -16,12 +16,12 @@ class Tests(unittest.TestCase):
     def test_zoom_and_pan_change_only_focused_combined_camera_even_when_visuals_linked(self):
         self.c[0].visuals_linked=True;self.r.sync_shared(0)
         single=[dict(c.geometry.__dict__) for c in self.c];before=geometries(self.c,0)
-        self.turn('RIGHT6',2);self.turn('RIGHT3',1);self.turn('RIGHT4',-1)
+        self.turn('RIGHT4',2);self.turn('RIGHT3',1);self.c[0].shift=True;self.turn('RIGHT3',-1);self.c[0].shift=False
         after=geometries(self.c,0)
         self.assertNotEqual(before[0].cache_key,after[0].cache_key)
         self.assertEqual(before[1].cache_key,after[1].cache_key)
         self.assertEqual([dict(c.geometry.__dict__) for c in self.c],single)
-        self.r.select(1);self.turn('RIGHT6',1)
+        self.r.select(1);self.turn('RIGHT4',1)
         self.assertEqual(geometries(self.c,1)[0].cache_key,after[0].cache_key)
         self.assertIsNotNone(self.c[1].combined_zoom)
         self.c[1].reset_camera();self.r.sync_shared(1)
@@ -35,7 +35,7 @@ class Tests(unittest.TestCase):
         self.c[0].reset_camera();self.r.sync_shared(0)
         scene=geometries(self.c,0);point=scene[0].overview_project(90,0)
         self.r.message(dict(type='touch_contact',event=['down',10,*point],timestamp=10))
-        self.c[0].audio.calls.clear();self.turn('RIGHT6',1)
+        self.c[0].audio.calls.clear();self.turn('RIGHT4',1)
         self.r.message(dict(type='touch_contact',event=['move',10,*point],timestamp=10.02))
         self.assertFalse(any(key==11 and abs(value)>1e-6 for key,value in self.c[0].audio.calls))
         self.r.reset_input()

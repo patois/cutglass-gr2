@@ -5,12 +5,32 @@ from functools import lru_cache
 import math
 import textwrap
 from geometry import inside
+from palette import deck_palette,tint
 
 CLOSE=(944,8,66,32)
 SHIFT_LAYER=(714,8,216,32)
 NAVIGATE=(504,410,222,38)
-BG=(17,23,30);PANEL=(28,37,47);EDGE=(80,103,124)
-INK=(231,236,238);DIM=(161,180,195);ACCENT=(102,214,224)
+
+@lru_cache(maxsize=20)
+def colors(theme,index):
+    t=deck_palette(theme,index)
+    if theme=='SILVER':
+        # Match the light metal chassis and its inset, warm dark display.
+        background=(190,195,187);text=(30,43,35)
+        accent=tint(t['ink'],t['accent'],.30)
+        return dict(background=background,text=text,dim=(65,81,69),
+                    panel=t['panel'],detail_text=t['text'],detail_accent=t['accent'],
+                    edge=(98,113,100),detail_edge=t['dim'],accent=accent,
+                    button=(219,222,210),active=tint(background,accent,.22),
+                    shadow=(134,145,132),metal=(223,226,217),cap=(165,176,162),
+                    track=(43,55,45),thumb=(229,232,219),pointer=text)
+    return dict(background=t['ink'],text=t['text'],dim=t['dim'],panel=t['panel'],
+                detail_text=t['text'],detail_accent=t['accent'],
+                edge=tint(t['ink'],t['text'],.38),detail_edge=t['dim'],accent=t['accent'],
+                button=t['raised'],active=t['active'],shadow=tint(t['ink'],t['text'],.05),
+                metal=tint(t['raised'],t['text'],.36),cap=t['raised'],
+                track=tint(t['ink'],t['text'],.08),thumb=tint(t['raised'],t['text'],.55),pointer=t['text'])
+
 
 @dataclass(frozen=True)
 class Control:
@@ -35,7 +55,7 @@ def controls(c):
         ('FIL','DECK2','FOCUS D2' if combined else 'DECK2','Show Deck 2 and select it for encoders.',
          'Focus Deck 2 while keeping both tables visible.' if combined else 'Show Deck 2 and select it for encoders.'),
         ('MIX','BOTH','BOTH','Show both tables. Keep the currently focused deck.','Same action: show both tables.'),
-        ('ENV','45 RPM','45 RPM','Set the focused deck to 45 RPM. Pitch remains relative to that speed.','Same action: select 45 RPM.'),
+        ('ENV','33/45 RPM','33/45 RPM',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.','Same action: toggle 33.33 / 45 RPM.'),
         ('MOD','QUARTZ','QUARTZ','Reset the focused deck pitch to exactly zero.','Same action: reset pitch.'),
         ('EFX','INPUT','INPUT','Cycle analog, USB, other deck and FILE. The last preview applies when its popup expires.','Same action: cycle the input preview.'),
         ('PEQ','GO LIVE','GO LIVE','Leave FILE if needed and return this deck to fresh LIVE history. Preserve motor state.','Same action: return live.'),
@@ -54,17 +74,17 @@ def controls(c):
                               'Half travel without acceleration; crossed neutral values land exactly.' if i!=1 else 'Still selects 33.33 or 45 RPM; no intermediate RPM.'))
     source_value=(c.source_pending.upper()+' WAIT') if c.source_pending else ('FILE' if file else c.source.upper())
     if c.source_preview_error:source_value=c.source_preview_error
-    right=(('IN GAIN',f'{v["input_gain"]:.2f}X','Adjust gain of newly captured input, not material already recorded.'),
-           ('INPUT',source_value,'Preview analog, USB, other deck or FILE. The last choice applies after the source popup expires; invalid feedback routes are rejected.'),
-           ('PAN X',f'{c.camera_pan("pan_x"):+.0f} MM','Pan the focused table horizontally. INVERT PAN reverses encoder direction.'),
-           ('PAN Y',f'{c.camera_pan("pan_y"):+.0f} MM','Pan the focused table vertically. INVERT PAN reverses encoder direction.'),
-           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade waveform monitors and lower readouts together. Their touches still pass to the deck.'),
+    right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust gain of newly captured input, not material already recorded. Hold Shift to choose the input source.'),
+           ('FREE','UNASSIGNED','This encoder is currently unassigned. Turning it does not change parameters.'),
+           ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
            ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table. 100% is calibrated actual size; zoom does not move playback.'),
+           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade waveform monitors and lower readouts together. Their touches still pass to the deck.'),
+           ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
            ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height without changing audio gain.'),
            ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
     for i,(label,value,detail) in enumerate(right):
-        result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'SAME' if i==1 else 'FINE',value,detail,
-                              'Still selects discrete sources.' if i==1 else 'Half travel without acceleration.'))
+        result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,
+                              'Choose analog, USB, other deck or FILE. The last preview applies after its popup expires. This does not change input gain.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Still unassigned; no parameters change.' if i==1 else 'Half travel without acceleration.'))
     for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume. This is a level control, not independent deck cueing.'),
                                            ('MASTER','MASTER','Shared main listening volume, independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
@@ -105,6 +125,7 @@ def touch(c,event):
         target=old[1]
         if target=='CLOSE':c.help=False
         elif target=='SHIFT_LAYER':c.guide_shift=not c.guide_shift
+        elif target=='SHIFT':c.guide_selected='SHIFT';c.guide_shift=not c.guide_shift
         elif target=='NAVIGATE':
             if old[3] in ('WIN','FIL','MIX','MAC'):
                 navigate=getattr(c,'guide_navigate',None)
@@ -121,17 +142,17 @@ def outline(d,rect,color):
     x,y,w,h=rect;d.line(((x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)),color)
 
 
-def knob(d,x,y,selected):
+def knob(d,x,y,selected,p):
     # Stepped circular cap, radial grip ticks and a physical pointer.
-    for radius,color in ((19,EDGE),(16,(70,82,94)),(12,(39,49,60))):
+    for radius,color in ((19,p['edge']),(16,p['metal']),(12,p['cap'])):
         for yy in range(-radius,radius+1):
             width=int(math.sqrt(max(0,radius*radius-yy*yy)))
             d.rect(x-width,y+yy,width*2+1,1,color)
     for i in range(12):
         a=i*math.tau/12
-        d.line(((x+16*math.cos(a),y+16*math.sin(a)),(x+19*math.cos(a),y+19*math.sin(a))),BG)
-    d.line(((x,y-6),(x,y-15)),ACCENT if selected else INK)
-    if selected:d.line(tuple((x+xx,y+yy) for xx,yy in ring(22)),ACCENT)
+        d.line(((x+16*math.cos(a),y+16*math.sin(a)),(x+19*math.cos(a),y+19*math.sin(a))),p['background'])
+    d.line(((x,y-6),(x,y-15)),p['accent'] if selected else p['pointer'])
+    if selected:d.line(tuple((x+xx,y+yy) for xx,yy in ring(22)),p['accent'])
 
 
 def centered(d,x,y,width,text,color,scale=1.5):
@@ -139,19 +160,22 @@ def centered(d,x,y,width,text,color,scale=1.5):
 
 
 def draw(d,c):
+    p=colors(c.theme,getattr(c,'deck_index',0))
+    BG,PANEL,EDGE=p['background'],p['panel'],p['edge']
+    INK,DIM,ACCENT=p['text'],p['dim'],p['accent']
     d.rect(0,0,1024,600,BG)
     d.text(28,16,'CONTROL GUIDE',INK,2)
     d.text(28,213,context(c),ACCENT,2)
     shifted=bool(c.shift or c.guide_shift)
-    d.rect(*SHIFT_LAYER,ACCENT if shifted else PANEL)
+    d.rect(*SHIFT_LAYER,ACCENT if shifted else p['button'])
     centered(d,SHIFT_LAYER[0],17,SHIFT_LAYER[2],'SHIFT SHOWN' if shifted else 'SHOW SHIFT',BG if shifted else INK)
-    d.rect(*CLOSE,PANEL);centered(d,CLOSE[0],17,CLOSE[2],'CLOSE',INK)
+    d.rect(*CLOSE,p['button']);centered(d,CLOSE[0],17,CLOSE[2],'CLOSE',INK)
     items=controls(c)
     selected=next((item for item in items if item.ident==c.guide_selected),items[0])
     for item in items:
         x,y,w,h=item.rect;active=item.ident==selected.ident
         if item.kind=='button':
-            d.rect(x,y+3,w,h-3,(8,13,18));d.rect(x,y,w,h-4,(47,64,78) if active else PANEL)
+            d.rect(x,y+3,w,h-3,p['shadow']);d.rect(x,y,w,h-4,p['active'] if active else p['button'])
             outline(d,(x,y,w,h-4),ACCENT if active else EDGE)
             printed={'EFX':'FX','PEQ':'EQ','SETTINGS':'MENU'}.get(item.ident,item.ident)
             centered(d,x,y+5,w,printed,DIM,1)
@@ -159,30 +183,30 @@ def draw(d,c):
             centered(d,x,y+20,w,label,INK,1.5 if len(label)<=9 else 1)
             centered(d,x,y+41,w,'S:'+item.shifted,ACCENT,1)
         elif item.kind=='encoder':
-            knob(d,x+w/2,y+23,active)
-            centered(d,x,y+49,w,item.shifted if shifted and item.ident=='OP' else item.label,INK,1.5 if len(item.label)<=10 else 1)
+            knob(d,x+w/2,y+23,active,p)
+            centered(d,x,y+49,w,item.shifted if shifted and item.ident in ('OP','RIGHT1','RIGHT3') else item.label,INK,1.5 if len(item.label)<=10 else 1)
             value=(item.shifted+' '+item.value) if shifted and item.ident.startswith(('TOP','RIGHT')) else item.value
             if len(value)>14:value=value[:13]+'>'
             centered(d,x,y+67,w,value,ACCENT,1 if len(value)>11 else 1.5)
         else:
             d.text(x,y+3,'DECK 1',INK,1.5);d.text(x+w-54,y+3,'DECK 2',INK,1.5)
-            d.rect(x+8,y+32,w-16,9,(6,10,14))
+            d.rect(x+8,y+32,w-16,9,p['track'])
             for i in range(11):
                 xx=x+8+(w-16)*i/10;d.rect(xx,y+26,1,21,EDGE)
             xx=x+8+(w-16)*c.values['mix']
-            d.rect(xx-10,y+22,21,29,(124,143,156));d.rect(xx-1,y+24,2,25,INK)
+            d.rect(xx-10,y+22,21,29,p['thumb']);d.rect(xx-1,y+24,2,25,p['track'])
             centered(d,x,y+62,w,'CROSSFADE / '+item.value,ACCENT,1.5)
             if active:outline(d,item.rect,ACCENT)
     # The central display is the readable detail pane, like the real panel.
-    panel=(28,241,719,222);d.rect(*panel,PANEL);outline(d,panel,EDGE)
-    d.text(44,253,selected.ident+' / '+(selected.shifted if shifted else selected.label),INK,2)
+    panel=(28,241,719,222);d.rect(*panel,PANEL);outline(d,panel,p['detail_edge'])
+    d.text(44,253,selected.ident+' / '+(selected.shifted if shifted else selected.label),p['detail_text'],2)
     detail=selected.shift_detail if shifted else selected.detail
     lines=textwrap.wrap(detail,56)
-    for i,line in enumerate(lines[:4]):d.text(44,282+i*21,line,INK,2)
+    for i,line in enumerate(lines[:4]):d.text(44,282+i*21,line,p['detail_text'],2)
     if not shifted:
         shift_lines=textwrap.wrap('SHIFT: '+selected.shift_detail,73)
-        for i,line in enumerate(shift_lines[:2]):d.text(44,369+i*16,line,ACCENT,1.5)
+        for i,line in enumerate(shift_lines[:2]):d.text(44,369+i*16,line,p['detail_accent'],1.5)
     if selected.ident in ('WIN','FIL','MIX','MAC'):
-        d.rect(*NAVIGATE,ACCENT);centered(d,NAVIGATE[0],422,NAVIGATE[2],'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',BG,1.5)
-    else:d.text(44,431,'PHYSICAL CONTROLS REMAIN LIVE',DIM,1.5)
-    d.text(28,582,'TAP A CONTROL TO EXPLAIN / SHOW SHIFT PREVIEWS MODIFIERS / SHIFT+MAC CLOSES',DIM,1.5)
+        d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',PANEL,1.5)
+    else:d.text(44,431,'TAP TO INSPECT / PHYSICAL CONTROLS STAY LIVE',p['detail_accent'],1.5)
+    d.text(28,582,'TAP CONTROLS FOR HELP / TAP SHIFT TO PREVIEW MODIFIERS / SHIFT+MAC CLOSES',DIM,1.5)

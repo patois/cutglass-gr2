@@ -96,11 +96,41 @@ class Tests(unittest.TestCase):
         self.c.turn('RIGHT7',1,10);before=dict(self.c.values)
         self.c.touch(['down',1,512,250],10.1)
         self.assertEqual(self.c.contacts[1][0],'disk');self.assertEqual(self.c.values,before)
+    def test_env_toggles_rpm_once_on_release_with_or_without_shift(self):
+        for shifted in (False,True):
+            self.c.shift=shifted;self.c.set('rpm',100/3)
+            self.c.button('ENV',True);self.c.button('ENV',True)
+            self.assertAlmostEqual(self.c.values['rpm'],100/3)
+            self.c.button('ENV',False);self.assertEqual(self.c.values['rpm'],45)
+            self.c.button('ENV',False);self.assertEqual(self.c.values['rpm'],45)
+            self.c.button('ENV',True);self.c.button('ENV',False)
+            self.assertAlmostEqual(self.c.values['rpm'],100/3)
+    def test_pan_axes_zoom_and_shift_gain_source_have_distinct_ownership(self):
+        x,y,z=self.c.camera_pan('pan_x'),self.c.camera_pan('pan_y'),self.c.zoom_value
+        self.c.turn('RIGHT3',1,10)
+        self.assertNotEqual(self.c.camera_pan('pan_x'),x);self.assertEqual(self.c.camera_pan('pan_y'),y)
+        x=self.c.camera_pan('pan_x');self.c.shift=True;self.c.turn('RIGHT3',1,11)
+        self.assertEqual(self.c.camera_pan('pan_x'),x);self.assertNotEqual(self.c.camera_pan('pan_y'),y)
+        self.c.shift=False;self.c.turn('RIGHT4',1,12);self.assertNotEqual(self.c.zoom_value,z)
+        self.c.turn('RIGHT1',1,13);gain=self.c.values['input_gain']
+        actions=[];self.c.action=actions.append;self.c.shift=True;self.c.turn('RIGHT1',1,14)
+        self.assertEqual(self.c.values['input_gain'],gain);self.assertEqual(actions,['input_step'])
+        self.assertEqual(self.c.source_steps,1)
+    def test_slip_is_live_and_fine_and_spare_encoder_is_inert(self):
+        old=self.c.values['slip'];self.c.turn('RIGHT6',1,10)
+        changed=self.c.values['slip'];self.assertGreater(changed,old)
+        self.assertIn((17,changed),self.a.calls)
+        self.c.set('slip',old);self.c.shift=True;self.c.turn('RIGHT6',1,11)
+        self.assertAlmostEqual(self.c.values['slip']-old,(changed-old)/2)
+        before=dict(self.c.values);calls=list(self.a.calls);self.c.turn('RIGHT2',12,12)
+        self.assertEqual(self.c.values,before);self.assertEqual(self.a.calls,calls)
+
     def test_camera_encoders_preserve_grip_and_do_not_change_mass_slip_or_audio(self):
         self.c.change_view(0);g=self.c.geometry;point=g.overview_project(g.radius*.9,0)
         self.c.touch(['down',1,*point],10)
         mass,slip=self.c.values['mass'],self.c.values['slip'];self.a.calls.clear()
-        for name in ('RIGHT3','RIGHT4','RIGHT6'):self.c.turn(name,1,10.01)
+        for name in ('RIGHT3','RIGHT4'):self.c.turn(name,1,10.01)
+        self.c.shift=True;self.c.turn('RIGHT3',1,10.02);self.c.shift=False
         self.assertEqual(self.c.contacts[1][0],'disk')
         self.assertFalse(any(key in (10,11,16,17) for key,value in self.a.calls))
         self.assertEqual((self.c.values['mass'],self.c.values['slip']),(mass,slip))
@@ -262,7 +292,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.values['pitch'],grouped)
     def test_fine_unity_center_and_logarithmic_controls_are_reachable(self):
         self.c.shift=True
-        for key,encoder,value,direction,target in (('input_gain','RIGHT1',.99,1,1),('mix','OP',.499,-1,.5),('scope_gain','RIGHT7',.99,1,1),('scope_time','RIGHT8',2040,1,2048),('level','TOP5',.0003,-1,0)):
+        for key,encoder,value,direction,target in (('input_gain','OP',.99,-1,1),('mix','OP',.499,-1,.5),('scope_gain','RIGHT7',.99,1,1),('scope_time','RIGHT8',2040,1,2048),('level','TOP5',.0003,-1,0)):
             self.c.set(key,value);self.c.turn(encoder,direction,10)
             self.assertEqual(self.c.values[key],target)
         before=self.c.values['pitch'];self.c.turn('TOP1',0,11);self.assertEqual(self.c.values['pitch'],before)

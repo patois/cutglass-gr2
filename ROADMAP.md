@@ -99,6 +99,26 @@ was performed. The last verified physical installation still predates this
 and the overlay transparency source fix. Broader audio testing remains paused.
 [Evidence](VALIDATION.md#contextual-performance-control-guide--2026-12-13).
 
+## Themed guide and revised performance mappings — source completed 2026-12-13
+
+The guide now follows all ten palettes and the focused deck accent. SILVER has
+light metal surfaces around a warm dark display; PAPER stays light. Readable
+text/accent contrast is checked in both deck contexts. Touching a drawn control
+only inspects it; the separate USE THIS BUTTON navigation action is retained
+at the owner's request. Drawn Shift previews modifiers, and physical Shift
+keeps the selected explanation visible.
+
+ENV toggles 33⅓/45 RPM. RIGHT1 is input gain; Shift+RIGHT1 selects input source.
+RIGHT2 is currently unassigned. RIGHT3 is PAN X, with Shift for PAN Y; RIGHT4
+is zoom. RIGHT5 remains opacity and RIGHT6 now edits SLIP, with Shift fine.
+Input gain can still be fine-edited with focused Operator in LIVE/Settings.
+The guide, controls reference, Settings hints and panel-map Help follow these
+mappings. They supersede the earlier separate source/PAN Y/zoom assignments
+and the Settings-only SLIP rule. Host software checks pass; native rebuild,
+installation and focused physical checks for this revision are in progress.
+The first guide build was installed with saved data preserved; that installation
+alone does not validate these newer colors or mappings.
+
 ## How to read status
 
 **Implemented** means the feature/fix exists. **Validated** names the actual
@@ -214,8 +234,9 @@ track and push cues it; LIVE retains focused editing and quartz reset on push.
 Operator must not become a tempo-nudge control. Touching an inactive record
 retains encoder focus. Contacts/buttons keep independent press-time ownership.
 
-RIGHT1/2 provide input gain/source; RIGHT3/4 pan; RIGHT5 common opacity;
-RIGHT6 actual-size zoom; RIGHT7/8 waveform amplitude/time. Cameras and clipped
+RIGHT1 provides input gain (Shift: input source); RIGHT2 is unassigned.
+RIGHT3 provides horizontal PAN (Shift: vertical); RIGHT4 zoom; RIGHT5 opacity;
+RIGHT6 SLIP grip; RIGHT7/8 waveform amplitude/time. Cameras and clipped
 hit geometry match, with separate combined framing per deck. Zoom 100% is
 calibrated actual size; REAL MM and legacy DISPLAY scratch mappings remain
 selectable. Visual linking does not link sound, record size, source or scratch

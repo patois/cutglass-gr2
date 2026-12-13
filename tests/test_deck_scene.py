@@ -60,7 +60,7 @@ class Tests(unittest.TestCase):
     def test_camera_changes_reanchor_ghost_without_creating_a_scratch(self):
         scene=self.setup_scene();point=scene[1].overview_project(100,0);self.touch('down',11,point,10)
         self.a[1].calls.clear()
-        self.r.message(dict(type='panel',event=['turn','RIGHT6',1],timestamp=10.01))
+        self.r.message(dict(type='panel',event=['turn','RIGHT4',1],timestamp=10.01))
         self.assertTrue(any(key==22 for key,value in self.a[1].calls))
         self.touch('move',11,point,10.02)
         self.assertFalse(any(key==11 and abs(value)>1e-6 for key,value in self.a[1].calls))

@@ -32,10 +32,16 @@ performance view and LIVE/FILE context. Changes to menus, navigation, button
 functions, encoder assignments, modifiers, focus/deck scope or fader behavior
 must update its labels, explanations, live values and navigation actions in
 the same commit as the behavior and CONTROLS.md. New controls must be represented.
-Preserve the GR-2 panel arrangement and distinct physical shapes for buttons,
+Use the focused deck palette/accent with readable contrast, including a light
+metal surround for SILVER and appropriate light PAPER surfaces. Preserve the
+GR-2 panel arrangement and distinct physical shapes for buttons,
 encoders and fader. Show printed labels plus useful functional names (WIN / DECK1),
 Shift alternatives and the current view/focused deck. Use readable selected-control
-explanations. Inspection and modifier preview must not change playback; deliberate
+explanations. Inspection and modifier preview must not change playback or parameters. Keep
+explicit USE THIS BUTTON navigation as a separate action; never activate a
+function by merely tapping its drawn control. The drawn Shift may preview
+modifiers without sending a real Shift event; holding physical Shift retains
+the selected explanation. Deliberate
 navigation must reuse the real view/menu handlers. Keep independent contacts,
 press-time action/modifier ownership, cancellation and existing held record
 release safe. Preserve physical controls and shared volume while help is open.
@@ -65,11 +71,11 @@ Vertical monitors use two adjacent 60-pixel lanes, flush to the chosen display e
 
 The global crossfade overlay and both monitors are read-only overlays. They never capture touch; touches pass to the actual record geometry underneath. Scope gain, time and opacity use Settings and the right bank (RIGHT5 opacity, RIGHT7 amplitude, RIGHT8 time). Settings uses full-screen grouped label/value cards, without performance top or bottom bars. The owner rejected replacing Settings with virtual encoders. Right-encoder changes show brief semi-transparent, non-interactive label/value popups. Input gain remains on RIGHT1; its proposed Settings-only restriction was withdrawn.
 
-Camera controls in Overview are stable: RIGHT3/RIGHT4 pan, RIGHT6 zoom, RIGHT5 common opacity including the lower readouts. Mass and slipmat friction are Settings-only, with no dynamic performance mapping. Keep render and touch camera transforms inverse, preserve independent held contacts on camera edits, and keep camera operations separate from scratch gestures. TOP5 remains vinyl trim.
+Current performance mappings: ENV toggles 33⅓/45 RPM once on release; RIGHT1 is input gain and Shift+RIGHT1 previews input source. RIGHT2 is unassigned. RIGHT3 is PAN X and Shift+RIGHT3 PAN Y; RIGHT4 is actual-size zoom; RIGHT5 is common opacity including the lower readouts; RIGHT6 is SLIP grip with Shift fine adjustment. Record mass remains Settings-only. Keep render and touch camera transforms inverse, preserve independent held contacts on camera edits, and keep camera operations separate from scratch gestures. TOP5 remains vinyl trim.
 
 Zoom is an actual-size percentage: 100% uses calibrated real vinyl dimensions. Keep the sole Overview view; do not reintroduce the retired 1:1 page or its toolbar. Camera Settings offers zoom/pan/size/reset/100%. Shift+Preset opens the full-screen ordered file browser. FILE Operator turn selects a track and push cues its start; both remain discrete and direction-normalized once. Keep file decoding/publication off rendering, live capture independent, and replacement adoption atomic and delayed until record release. Never infer physical fidelity from workflow checks.
 
-Shift+Operator press switches LIVE/FILE using the press-time Shift state; RIGHT2 and FX cycle analog/USB/other-deck/FILE. Selecting FILE opens the browser if needed and retains the last valid capture route. Leaving FILE validates the capture choice first and returns to LIVE; a held mode change is deferred until release. Use the shared two-deck session with one ALSA output owner. Keep capture-reader fanout and independent deck histories/gains, the existing aggregate total-memory budget, pre-crossfader cross-deck taps, and native rejection of reciprocal capture dependencies even during FILE playback. See ROADMAP.md for current completion status and remaining acceptance of the selected-deck UI, monitors, mixer and per-deck playlists.
+Shift+Operator press switches LIVE/FILE using the press-time Shift state; Shift+RIGHT1 and FX cycle analog/USB/other-deck/FILE. Selecting FILE opens the browser if needed and retains the last valid capture route. Leaving FILE validates the capture choice first and returns to LIVE; a held mode change is deferred until release. Use the shared two-deck session with one ALSA output owner. Keep capture-reader fanout and independent deck histories/gains, the existing aggregate total-memory budget, pre-crossfader cross-deck taps, and native rejection of reciprocal capture dependencies even during FILE playback. See ROADMAP.md for current completion status and remaining acceptance of the selected-deck UI, monitors, mixer and per-deck playlists.
 
 The shared native session and borrowed Python audio interfaces use the selected-deck input router. The performance entry point now uses the shared two-deck session, dual playhead-centered monitors and persistent per-deck state. Prepare display assets before session_start; close file/beat workers before the owning session, and never close borrowed deck handles individually at the native level. Preserve press-time deck ownership and contact ownership across selection changes. Use native atomic route restore for presets; never bypass feedback validation with sequential mutable routing edits.
 

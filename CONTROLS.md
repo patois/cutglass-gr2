@@ -14,9 +14,9 @@ The right encoders form four rows:
 
 | Physical row | Left encoder | Right encoder |
 | --- | --- | --- |
-| 1 | RIGHT1: input gain | RIGHT2: input source |
-| 2 | RIGHT3: pan X | RIGHT4: pan Y |
-| 3 | RIGHT5: overlay opacity | RIGHT6: zoom |
+| 1 | RIGHT1: input gain; Shift: input source | RIGHT2: unassigned |
+| 2 | RIGHT3: PAN X; Shift: PAN Y | RIGHT4: zoom |
+| 3 | RIGHT5: overlay opacity | RIGHT6: SLIP |
 | 4 | RIGHT7: scope gain | RIGHT8: scope window |
 
 Operator is the encoder beside the physical fader and has a push switch. The
@@ -62,14 +62,16 @@ framing, sound, sources, record size or scratch mapping.
 | TOP3 | STARTUP: motor startup time, 0.1–2 seconds. |
 | TOP4 | BRAKE: stopping time, 0.05–2 seconds. |
 | TOP5 | LEVEL: vinyl trim, 0–100%, before the global mix. |
-| RIGHT1 | INPUT GAIN: 0–4× for newly captured audio. |
-| RIGHT2 | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
-| RIGHT3 / RIGHT4 | Pan X / pan Y in record space; INVERT PAN reverses both. |
+| RIGHT1 | INPUT GAIN: 0–4× for newly captured audio. Shift selects INPUT SOURCE instead; use focused Operator + Shift for fine gain editing in LIVE or Settings. |
+| Shift+RIGHT1 | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
+| RIGHT2 | Unassigned; normal and Shift turns do nothing. |
+| RIGHT3 | PAN: horizontal normally; Shift pans vertically with half travel/no acceleration. INVERT PAN reverses both axes. |
 | RIGHT5 | OVERLAY OPACITY: waveform lanes and lower readouts together, 0–100%. |
-| RIGHT6 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. |
+| RIGHT4 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. |
+| RIGHT6 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
 | RIGHT8 | SCOPE WINDOW: 128–65,536 frames; no audio-time or playback change. |
-| Operator turn, LIVE | Edit the last focused parameter. Mass/slipmat remain Settings-only. |
+| Operator turn, LIVE | Edit the last focused parameter. Record mass remains Settings-only; SLIP is also available on RIGHT6. |
 | Operator turn, FILE | Select a track silently; turning does not seek. |
 | Operator push, LIVE | QUARTZ: reset pitch to zero. |
 | Operator push, FILE | Cue the selected track's start, preserving Play state. |
@@ -80,9 +82,9 @@ framing, sound, sources, record size or scratch mapping.
 | WIN | Select Deck 1 view/focus. | Combined: focus Deck 1, retain both tables. Single view: reset focused camera. |
 | FIL | Select Deck 2 view/focus. | Combined: focus Deck 2, retain both tables. Single view: select Deck 2 view. |
 | MIX | Show both tables, preserving encoder focus. | Same. |
-| ENV | Select 45 RPM. | Same. |
+| ENV | Toggle 33⅓ / 45 RPM once on release. | Same toggle. |
 | MOD | Reset pitch to zero. | Same. |
-| FX | Cycle the input-source preview, like RIGHT2 forward. | Same. |
+| FX | Cycle the input-source preview, like Shift+RIGHT1 forward. | Same. |
 | EQ | Return to LIVE playback/jump live; leave FILE if active. | Same. |
 | MAC | Open Settings. | Toggle the illustrated contextual control guide. |
 | Record | Set the focused deck's cue; capture continues. | Same. |
@@ -135,7 +137,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| INPUT SOURCE | Cycle source preview; applies after the transient source popup expires, like RIGHT2. |
+| INPUT SOURCE | Cycle source preview; applies after the transient source popup expires, like Shift+RIGHT1. |
 | INPUT GAIN | Adjust 0–4× for new capture. |
 | AUDIO BUFFER | Choose 6 / 12 / 20 ms, stopping at the ends. Save the choice now; reopen the app to apply. |
 | VINYL SOURCE | Clockwise requests FILE, counterclockwise LIVE. Tapping toggles. FILE without a playlist opens the browser. |
@@ -323,8 +325,8 @@ DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
 | Guide interaction | Result |
 | --- | --- |
 | Tap any drawn control | Select/highlight it and read its function and Shift action in the central explanation panel. Inspection never operates transport, edits audio or grabs vinyl. |
-| SHOW SHIFT | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
-| Hold physical Shift | Show actual Shift-layer functions while it is held. |
+| SHOW SHIFT or the drawn SHIFT button | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
+| Hold physical Shift | Show actual Shift-layer functions while keeping the selected explanation visible. |
 | Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN resets the focused single-view camera. Shift+MAC's action closes help. |
 | CLOSE or physical Shift+MAC | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
 | Touch elsewhere | Leave the guide open. New guide contacts do not operate the deck beneath it. |

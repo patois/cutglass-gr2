@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from control_guide import controls,context,draw,CLOSE,SHIFT_LAYER,NAVIGATE
+from control_guide import controls,context,draw,CLOSE,SHIFT_LAYER,NAVIGATE,colors
 from controls import Controls,TOP,RIGHT
 from session_controls import SessionControls
 from geometry import inside
@@ -59,9 +59,18 @@ class Tests(unittest.TestCase):
         for row in range(4):self.assertEqual(self.item('RIGHT'+str(row*2+1)).rect[1],self.item('RIGHT'+str(row*2+2)).rect[1])
     def test_encoder_labels_follow_the_actual_parameter_mapping(self):
         top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='LEVEL')
-        right_labels=dict(input_gain='IN GAIN',source='INPUT',pan_x='PAN X',pan_y='PAN Y',scope_opacity='OPACITY',zoom='ZOOM',scope_gain='SCOPE GAIN',scope_time='SCOPE TIME')
+        right_labels={None:'FREE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
         self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
+    def test_dismissal_cancels_pending_help_tap_without_navigation(self):
+        self.open();c=self.r.current
+        self.tap(self.item('TOP1').rect)
+        x,y,w,h=self.item('FIL').rect;point=x+w/2,y+h/2
+        self.r.message(dict(type='touch_contact',event=['down',10,*point],timestamp=10))
+        self.open_toggle_close()
+        self.r.message(dict(type='touch_contact',event=['up',10,*point],timestamp=11))
+        self.assertEqual(c.guide_selected,'TOP1')
+        self.assertEqual(self.r.selected,0);self.assertFalse(self.r.contacts)
     def test_closing_guide_cancels_pending_navigation_and_navigation_owns_its_press_context(self):
         self.open();c=self.r.current
         self.tap(self.item('FIL').rect)
@@ -76,6 +85,17 @@ class Tests(unittest.TestCase):
         self.r.message(dict(type='touch_contact',event=['up',10,*point],timestamp=13))
         self.assertEqual((self.r.selected,self.r.scene_view,self.r.current.view),(1,1,0))
         self.assertFalse(self.r.contacts)
+    def test_navigation_uses_same_view_actions_and_preserves_shift_and_ownership(self):
+        self.r.choose_view(2);self.open();c=self.r.current
+        self.tap(self.item('FIL').rect)
+        self.assertEqual(self.r.selected,0) # Inspecting is harmless.
+        self.tap(SHIFT_LAYER);self.tap(NAVIGATE)
+        self.assertEqual((self.r.selected,self.r.scene_view),(1,2))
+        self.assertFalse(any(c.shift for c in self.c));self.assertFalse(self.r.contacts)
+        self.open() if not self.r.current.help else None
+        self.r.current.guide_shift=False
+        self.tap(self.item('MAC').rect);self.tap(NAVIGATE)
+        self.assertEqual(self.r.current.view,2);self.assertFalse(self.r.current.help)
     def test_every_control_and_modifier_detail_fits_the_display(self):
         for view in (0,1,2):
             self.r.choose_view(view)
@@ -96,17 +116,42 @@ class Tests(unittest.TestCase):
         self.tap(CLOSE,end=(400,400));self.assertTrue(c.help)
         self.assertEqual(c.values,before);self.assertEqual(c.audio.calls,calls)
         self.tap(CLOSE);self.assertFalse(c.help);self.assertFalse(c.contacts)
-    def test_navigation_uses_same_view_actions_and_preserves_shift_and_ownership(self):
-        self.r.choose_view(2);self.open();c=self.r.current
-        self.tap(self.item('FIL').rect)
-        self.assertEqual(self.r.selected,0) # Inspecting is harmless.
-        self.tap(SHIFT_LAYER);self.tap(NAVIGATE)
-        self.assertEqual((self.r.selected,self.r.scene_view),(1,2))
-        self.assertFalse(any(c.shift for c in self.c));self.assertFalse(self.r.contacts)
-        self.open() if not self.r.current.help else None
-        self.r.current.guide_shift=False
-        self.tap(self.item('MAC').rect);self.tap(NAVIGATE)
-        self.assertEqual(self.r.current.view,2);self.assertFalse(self.r.current.help)
+    def test_every_drawn_control_is_inspection_only_in_every_context(self):
+        for view in (0,1,2):
+            self.r.choose_view(view)
+            for file in (False,True):
+                c=self.r.current;c.file_info['mode']=file;self.open()
+                values=[dict(c.values) for c in self.c];calls=[list(c.audio.calls) for c in self.c]
+                for item in controls(c):self.tap(item.rect)
+                self.assertEqual([c.values for c in self.c],values)
+                self.assertEqual([c.audio.calls for c in self.c],calls)
+                self.assertEqual(self.r.scene_view,view);self.assertEqual(c.view,0);self.assertTrue(c.help)
+                self.assertFalse(any(c.shift for c in self.c));self.assertFalse(self.r.contacts)
+                self.tap(CLOSE)
+    def test_physical_shift_keeps_selected_detail_and_drawn_shift_only_previews(self):
+        self.open();c=self.r.current;self.tap(self.item('TOP1').rect)
+        self.button('SHIFT',True);self.assertEqual(c.guide_selected,'TOP1')
+        self.assertTrue(c.shift);self.button('SHIFT',False)
+        self.tap(self.item('SHIFT').rect)
+        self.assertTrue(c.guide_shift);self.assertFalse(c.shift)
+        self.tap(self.item('SHIFT').rect);self.assertFalse(c.guide_shift)
+    def test_all_palettes_and_deck_accents_have_readable_themed_surfaces(self):
+        from palette import THEMES,deck_palette
+        def luminance(rgb):
+            linear=[v/255/12.92 if v/255<=.04045 else ((v/255+.055)/1.055)**2.4 for v in rgb]
+            return sum(a*b for a,b in zip(linear,(.2126,.7152,.0722)))
+        def contrast(a,b):
+            x,y=sorted((luminance(a),luminance(b)))
+            return (y+.05)/(x+.05)
+        for theme in THEMES:
+            for index in (0,1):
+                p=colors(theme,index)
+                self.assertEqual(p['detail_accent'],deck_palette(theme,index)['accent'])
+                for foreground,background in (('text','background'),('text','button'),('dim','button'),('accent','background'),('detail_text','panel'),('detail_accent','panel')):
+                    self.assertGreaterEqual(contrast(p[foreground],p[background]),4.5,(theme,index,foreground,background))
+                c=self.c[index];c.theme=theme
+                for shifted in (False,True):c.guide_shift=shifted;draw(Drawing(),c)
+        self.assertNotEqual(colors('SILVER',0)['background'],colors('PLUM',0)['background'])
     def test_actual_encoders_fader_and_shift_mac_remain_live(self):
         self.open();c=self.r.current;pitch=c.values['pitch']
         self.r.message(dict(type='panel',event=['turn','TOP1',1],timestamp=11))

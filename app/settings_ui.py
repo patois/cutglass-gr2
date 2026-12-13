@@ -44,7 +44,7 @@ HINTS={
     'torque':'Choose how quickly the motor reaches its speed. A shorter time gives a faster start; a longer time gives a gentler start.',
     'brake':'Choose how quickly the motor stops when Play is switched off. A shorter time stops sooner.',
     'mass':'Set the record mass used by the platter model. A heavier record changes how hand movement and motor force affect it.',
-    'slip':'Set friction between record and platter. Higher values couple the record more strongly to the platter.',
+    'slip':'Set friction between record and platter. Higher values give more grip. RIGHT6 edits this directly; Shift gives fine adjustment.',
     'travel':'REAL MM uses the calibrated record dimensions for scratch travel. ANGLE uses the original display-angle mapping.',
     'input_gain':'Set the gain for newly recorded input. Existing history keeps its level. This does not change Master or Phones volume.',
     'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',

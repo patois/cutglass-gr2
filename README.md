@@ -8,7 +8,7 @@ The target is the Technics SL-1200MK2. Published constraints inform an averaged 
 
 WIN selects Deck 1, FIL selects Deck 2, and MIX shows both decks. Its number appears at the far left of the compact top strip, and the corresponding monitor lane is highlighted. Controls act on the selected deck. A finger already holding a record remains attached to that deck when selection changes; releasing another deck's contact does not release it. Operator never applies tempo nudge.
 
-RIGHT2, FX or Settings → INPUT → INPUT SOURCE selects analog, USB, the other deck or FILE. Choosing FILE opens the browser if no playlist exists; leaving FILE returns to the chosen live source. FILE retains the last valid hardware/deck background recording route. Shift + Operator push switches the selected deck between LIVE and FILE. A deck can record the other deck's individual signal before the global crossfader and peak protection. Only one direction is allowed: Deck 1→Deck 2 or Deck 2→Deck 1. Reciprocal routes are rejected with a popup and leave the valid routes unchanged, including when both decks play files. Background capture continues in FILE mode, so its dependencies remain subject to the same rule. The combined output is never a recording source.
+Shift+RIGHT1, FX or Settings → INPUT → INPUT SOURCE selects analog, USB, the other deck or FILE. Choosing FILE opens the browser if no playlist exists; leaving FILE returns to the chosen live source. FILE retains the last valid hardware/deck background recording route. Shift + Operator push switches the selected deck between LIVE and FILE. A deck can record the other deck's individual signal before the global crossfader and peak protection. Only one direction is allowed: Deck 1→Deck 2 or Deck 2→Deck 1. Reciprocal routes are rejected with a popup and leave the valid routes unchanged, including when both decks play files. Background capture continues in FILE mode, so its dependencies remain subject to the same rule. The combined output is never a recording source.
 
 **Settings → INPUT → SOURCE TO LIVE** is a per-deck toggle, default OFF. OFF preserves the playhead when changing recording input. ON moves LIVE playback to the newest captured position once enough samples from the new input exist for reconstruction; a held record waits for release. Turning it off cancels a delayed jump. FILE playback keeps its position; a source change updates its saved LIVE bookmark instead. Unavailable inputs do not trigger a jump into old-source samples.
 
@@ -44,14 +44,14 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Control | Action |
 | --- | --- |
 | Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |
-| Right row 1 | Selected deck input gain / analog, USB, other deck or FILE |
-| Right row 2 | Camera pan X / pan Y |
-| Right row 3 | Common overlay opacity / actual-size zoom |
+| Right row 1 | Input gain (Shift: input source) / unassigned |
+| Right row 2 | PAN (Shift: vertical) / zoom |
+| Right row 3 | Common overlay opacity / SLIP grip |
 | Right row 4 | Monitor amplitude / time window |
 | Fader | Left: Deck 1; right: Deck 2; pickup after a saved target change |
 | Operator turn | FILE: select track; LIVE: edit focused value; Settings/browser: navigate or edit |
 | Operator push | FILE: cue selected track; LIVE: quartz reset; Settings/browser: enter/activate |
-| WIN / FIL / MIX / ENV | Deck 1 / Deck 2 / Both decks / 45 RPM |
+| WIN / FIL / MIX / ENV | Deck 1 / Deck 2 / Both decks / 33⅓–45 RPM toggle |
 | MOD / FX / EQ / MAC | Quartz / Recording input / Jump live / Settings |
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
@@ -76,7 +76,7 @@ controls remain active. CLOSE or Shift+MAC returns to the deck.
 
 ## Camera, monitors and Settings
 
-Overview is the sole performance view. RIGHT6 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3/RIGHT4 pan in record millimetres. Outside the combined view and Settings, Shift + WIN restores framing; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
+Overview is the sole performance view. RIGHT4 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3 pans horizontally in record millimetres; Shift+RIGHT3 pans vertically. Outside the combined view and Settings, Shift + WIN restores framing; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
@@ -90,7 +90,7 @@ Settings → MONITORS selects HORIZONTAL, VERTICAL LEFT, VERTICAL RIGHT or OFF. 
 
 Monitors and the visual fader are read-only overlays. They never capture touch: contacts pass through to the actual record geometry underneath. Opacity also affects the lower readouts. Settings → DISPLAY independently shows/hides TRANSPORT BAR and FADER BAR; hiding them preserves physical controls. **Settings → DISPLAY → VISUAL SCOPE** selects INDIVIDUAL or BOTH DECKS. INDIVIDUAL retains separate pan/zoom, palette, monitor layout/amplitude/window/opacity, BPM visibility and status-bar choices. BOTH DECKS first copies the selected deck’s visuals to the other, then links visual edits. Existing grips are reanchored without a scratch. Record size, scratch mapping mode, sound, sources and playlists remain independent; display calibration and the mixer remain shared. This does not link motor speed or audio transport.
 
-MAC or Menu opens full-screen grouped Settings: INPUT, VINYL, MIXER, DISPLAY, MONITORS, CAMERA and FILES. Tap choices or drag numeric cards. Operator turns select categories, then settings; push enters each level and starts value editing. Shift+Operator push returns to the parent level, closing Settings from the category level. Shift+WIN/FIL switches decks while retaining the category, selected card and navigation level. Performance bars are absent from Settings. Right-encoder changes show a brief semi-transparent label/value popup without encoder names or touch capture. The Settings/browser header identifies the selected deck. Master/Phones remain shared listening controls; LVL remains deck trim before mixing and peak protection. Record mass and slipmat friction are Settings-only.
+MAC or Menu opens full-screen grouped Settings: INPUT, VINYL, MIXER, DISPLAY, MONITORS, CAMERA and FILES. Tap choices or drag numeric cards. Operator turns select categories, then settings; push enters each level and starts value editing. Shift+Operator push returns to the parent level, closing Settings from the category level. Shift+WIN/FIL switches decks while retaining the category, selected card and navigation level. Performance bars are absent from Settings. Right-encoder changes show a brief semi-transparent label/value popup without encoder names or touch capture. The Settings/browser header identifies the selected deck. Master/Phones remain shared listening controls; LVL remains deck trim before mixing and peak protection. Record mass is Settings-only; RIGHT6 adjusts slipmat friction directly, with Shift for fine adjustment.
 
 FILES → TRACK END WARNING enables a compact remaining-track countdown on that deck's monitor lane. NEXT marks the following track; END marks the end of the record. The lane pulses once per second near the boundary during forward playback, and at the final end while the motor remains on. Holds, reverse movement, stopped transport and cache loading suppress the pulse. The readout follows source-track time: it freezes during a hold and winds back while reversing. It is not a wall-clock arrival estimate. Default is ON with a 15-second warning lead, adjustable from 1–120 source seconds in half-second steps. Operator changes the lead by one second per detent, or half a second with Shift. These per-deck playlist preferences remain independent of linked camera/appearance settings. Turning the feature off hides both readout and pulse. Monitors remain read-only.
 
@@ -155,7 +155,7 @@ STP label and controls motor start-up time.
 The launcher LED extension accepts named partial `leds` messages over the
 existing input socket. A single-deck view lights WIN or FIL alone. In the combined view MIX stays lit and WIN/FIL indicates the focused deck. Changes to this group preserve other indicators. SETTINGS lights in Settings; MAC lights
 in Settings or Help; PRESET lights in the file browser. PLAY follows the
-focused deck motor, REC its valid cue, ENV 45 RPM, MOD zero pitch, EFX FILE
+focused deck motor, REC its valid cue, ENV when 45 RPM is selected, MOD zero pitch, EFX FILE
 mode, PEQ LIVE mode, and SHIFT the fine modifier. No recording light is
 claimed for the continuous background capture. App exit clears its lamps.
 See patches/0004-launcher-panel-leds.patch and BUILDING.md for integration.
@@ -176,7 +176,7 @@ the palette's neutral text color. Settings > DISPLAY > PALETTE adds ARCTIC
 (steel blue/champagne). Monitor backgrounds and selected cards adapt to the
 palette so the light theme keeps dark, readable waveform and label ink.
 
-In the combined view, RIGHT6 zooms only the focused table and RIGHT3/RIGHT4 pan
+In the combined view, RIGHT4 zooms only the focused table and RIGHT3 pans horizontally (Shift: vertically)
 only that table within its half of the screen. Each deck saves a separate
 combined-view camera; individual-view framing is preserved. These camera edits
 remain independent even with BOTH DECKS visual scope enabled. RESET fits the
