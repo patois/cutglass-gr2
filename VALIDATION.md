@@ -1474,3 +1474,59 @@ and 25.18 ms draw, with zero added reported underruns. This is a finite UI cost
 observation; it leaves guide optimization open and does not change the no-guide
 render path. Settings were restored again and the current-palette guide was
 left open for owner inspection. These events bypassed the physical touch sensor.
+
+
+## Guide live gate and split monitor layout: final physical checks — 2026-12-13
+
+VERTICAL L/R adds two separated 60-pixel monitor lanes: Deck 1 at x=0 and
+Deck 2 at x=964, with central controls in 60..964. Existing layout names and
+saved choices remain valid. Full Settings help lists the fifth layout and
+explains the fixed deck order. The camera, opacity, touch and native-session
+rendering regressions now cover it.
+
+The guide's top-bar LIVE CONTROLS switch defaults OFF on every opening. OFF
+turns app buttons/encoders/fader into explanation selectors, preserving current
+parameters, transport, cues, sources and camera. ON restores normal active-deck
+actions and global crossfade. Shared Master/Phones remain available; Shift+MAC
+always closes help. Mode changes cancel stale button releases, re-arm pickup
+and cancel pending source previews. Ignored gesture motion is not applied on
+release. Explicit view/Settings navigation remains available separately; preview
+blocks a camera reset until LIVE is enabled. Small ADC noise does not repeatedly
+steal the selected explanation.
+
+Validation:
+- All 256 host and native-builder Python checks pass. The native engine and
+  graphics from the preceding complete pinned Debian 12 ARM64 build are
+  unchanged (the library digest remains
+  `aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`).
+  The final Python source and source lock were refreshed in that builder;
+  real decoder/native two-deck session integration passed again across all five
+  layouts, and packaged Python files match the tested source exactly.
+- Physical application-protocol input exercised every app encoder/button and
+  a fader sample with LIVE OFF. Deck values/source/mode/transport/camera and
+  view/focus stayed unchanged. LIVE ON allowed pitch editing on the active deck
+  while leaving the other deck unchanged. Switching OFF blocked further edits;
+  closing/reopening defaulted OFF again.
+- The new monitor layout was selected/saved on both decks using Settings.
+  Actual GPU pixels confirmed Deck 1's lane on the left and Deck 2's on the
+  right, with the three-pixel focus highlight following deck focus correctly.
+  Updated layout help was captured. Controlled reopening retained both choices.
+- The final contrast-only correction uses darker deck-reference inks on the
+  light SILVER surround and original brighter inks on its dark inset. Native
+  GPU samples checked both top button labels and the inset label against their
+  intended colors. Display deck-color state is restored after guide drawing.
+- Verified installers preserved saved data during each update. Test edits were
+  restored, retaining the requested VERTICAL L/R selection on both decks and
+  combined view for review. The current-palette guide was left open with LIVE
+  CONTROLS OFF; no held contacts remain.
+- No added reported output/capture underruns occurred in these finite runs.
+
+These are protocol-driven checks on the real GR-2, bypassing physical switches
+and touch sensing. Manual control feel/readability and broader audio fidelity,
+latency and endurance remain open. The previously measured guide rendering cost
+is still an optimization opportunity; this pass makes no new frame-rate claim.
+
+Final installed bundle identity:
+`0e20da1fc5e8e370386cad2fdc3a189325ceb142eb5a05de750ed202963e8afb`.
+Archive SHA-256:
+`ac28b0a56fd0a558ff031094dd845d2aec00b632363dace658280557c21ef787`.

@@ -18,11 +18,11 @@ investigations remain paused; these UI/control checks do not resume that agenda.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation baseline: `6a87557`, with the subsequent panel-map text correction; packaged Python files and source lock match the tested checkout.
-- Bundle identity: `ecc6b35a94bf0dab1ae5f6c4bd91701a1405779b51fe37e3470621a2aeb2d810`.
-- Package SHA-256: `cf5df39b3fe8cb5671c68fad0ae056d734d2d2c0e60d680a8e3467fb5d71bcfa`.
+- Source implementation: `87958dc` (including the split layout and guide live-control gate); packaged Python files and source lock match the tested checkout.
+- Bundle identity: `0e20da1fc5e8e370386cad2fdc3a189325ceb142eb5a05de750ed202963e8afb`.
+- Package SHA-256: `ac28b0a56fd0a558ff031094dd845d2aec00b632363dace658280557c21ef787`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI checks passed 250 Python checks.
+  decoder/file integration passed; the final UI checks passed 256 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -31,6 +31,8 @@ revised performance mappings, overlay transparency fix and atlas renderer:
 Older references to the installed `e5f2d2d` build, nine palettes, pending theme
 installation, automatic help, corner SLOW pads or WIN toggling decks are
 superseded. Do not recover current instructions from those historical notes.
+The guide is available through Shift+MAC and defaults to preview-only.
+
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
 
@@ -160,8 +162,10 @@ preview camera-reset blocking. All 255 native-builder checks and native decoder/
 The physical protocol pass confirmed default OFF gating, active-deck edits
 when ON, reopening OFF, correct left/right monitor order and focus feedback,
 and saved layout choices with no added reported underruns. A final Silver
-deck-label contrast correction adds a 256th source check and is being verified
-in the same builder/on-device display path.
+deck-label contrast correction passed all 256 host/native-builder checks and
+native session integration. Physical GPU pixels confirmed darker deck inks on
+the metal surround and brighter deck inks inside the display. This final build
+is installed, with LIVE CONTROLS OFF and the split layout saved on both decks.
 
 ## How to read status
 
