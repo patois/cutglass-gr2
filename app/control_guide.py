@@ -61,7 +61,7 @@ def controls(c):
         ('MOD','QUARTZ','QUARTZ','Reset the focused deck pitch to exactly zero.','Same action: reset pitch.'),
         ('EFX','INPUT','INPUT','Cycle analog, USB, other deck and FILE. The last preview applies when its popup expires.','Same action: cycle the input preview.'),
         ('PEQ','GO LIVE','GO LIVE','Leave FILE if needed and return this deck to fresh LIVE history. Preserve motor state.','Same action: return live.'),
-        ('MAC','SETTINGS','HELP','Open the grouped Settings pages.','Close this control guide. Shift+MAC toggles help.'),
+        ('MAC','SETTINGS','HELP','Open grouped Settings. TOOLS contains shared display calibration, screen brightness and LED brightness.','Close this control guide. Shift+MAC toggles help.'),
     )
     result=[]
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):
@@ -82,7 +82,7 @@ def controls(c):
            ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table. 100% is calibrated actual size; zoom does not move playback.'),
            ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade waveform monitors and lower readouts together. Their touches still pass to the deck.'),
            ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
-           ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height without changing audio gain.'),
+           ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Settings / MONITORS.'),
            ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
     for i,(label,value,detail) in enumerate(right):
         result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,

@@ -53,3 +53,33 @@ class Tests(unittest.TestCase):
                         lanes=monitor_rects(c.monitor_layout,fader,transport)
                         self.assertEqual(sum(r[3] for r in lanes),77)
                         self.assertLess(lanes[-1][1]+lanes[-1][3],lower_bars_top(fader,transport))
+
+    def test_simple_scope_has_solid_shapes_and_preserves_a_transient_in_either_channel(self):
+        from monitors import simple_waveform
+        from geometry import MONITOR_LAYOUTS
+        runs=[]
+        class Drawing:
+            profile={}
+            def rect(self,x,y,w,h,color):
+                assert w>=0 and h>=0 and 0<=x<=x+w<=1024 and 0<=y<=y+h<=600,(x,y,w,h)
+                runs.append((x,y,w,h,color))
+            def text(self,*args):pass
+            def line(self,*args):pass
+            def alpha_rect(self,*args):raise AssertionError('Simple style must use opaque primitives')
+            def scope(self,*args,**kwargs):raise AssertionError('Simple style must not draw detailed stereo traces')
+        d=Drawing();peaks=[0]*32;peaks[15]=-32768
+        simple_waveform(d,peaks,0,0,8,20,1,(100,200,150))
+        self.assertEqual(runs[0][:4],(0,0,4,20));self.assertEqual(runs[1][:4],(4,9.5,4,1))
+        controllers=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        for index,c in enumerate(controllers):
+            c.deck_index=index;c.audio.scopes=lambda count,columns,**kw:(None,[0,10000,-20000,0]*columns,SimpleNamespace(written=5000,vinyl_head=5000))
+        c=controllers[0];c.monitor_decks=controllers;c.scope_style='SIMPLE';c.beat_values=((None,0),(None,0))
+        for layout in MONITOR_LAYOUTS:
+            c.monitor_layout=layout
+            for fader in (False,True):
+                for transport in (False,True):
+                    c.fader_bar=fader;c.transport_bar=transport
+                    with patch('monitors.waiting_source',return_value=False):draw_monitors(d,c,deck_palette(c.theme))
+        c.scope_style='DETAILED';c.setting('scope_style');self.assertEqual(c.scope_style,'SIMPLE')
+        c.restore(dict(scope_style='SIMPLE'));self.assertEqual(c.scope_style,'SIMPLE')
+        c.restore(dict(scope_style='invalid'));self.assertEqual(c.scope_style,'DETAILED')

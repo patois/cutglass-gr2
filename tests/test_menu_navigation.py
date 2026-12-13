@@ -13,6 +13,20 @@ from deck_labels import deck_spans
 from display import Display
 
 class SettingsTests(unittest.TestCase):
+    def test_tools_owns_calibration_and_replaces_the_old_category_shortcut(self):
+        from geometry import SETTINGS_PAGES,SETTINGS_TABS,settings_rows
+        self.assertNotIn('calibration',SETTINGS_KEYS[SETTINGS_PAGES.index('DISPLAY')])
+        page=SETTINGS_PAGES.index('TOOLS');rect=SETTINGS_TABS[page]
+        self.assertEqual(rect,(20,530,180,50))
+        for phase in ('down','up'):self.c.touch((phase,1,90,550),10)
+        self.assertEqual(self.c.settings_page,page);self.assertFalse(self.c.calibrating)
+        self.push();self.assertTrue(self.c.calibrating)
+        self.push(True);self.assertFalse(self.c.calibrating)
+        self.assertEqual((self.c.settings_page,self.c.focus),(page,'calibration'))
+        x,y,w,h=dict(settings_rows(page))['calibration']
+        for phase in ('down','up'):self.c.touch((phase,2,x+w/2,y+h/2),11)
+        self.assertTrue(self.c.calibrating)
+
     def setUp(self):
         self.actions=[];self.c=Controls(Audio(),self.actions.append);self.c.change_view(2)
     def push(self,shift=False):
@@ -57,7 +71,7 @@ class SettingsTests(unittest.TestCase):
 
     def test_enter_edit_and_done_or_parent_never_changes_transport(self):
         self.c.turn('OP',-3,10);self.push() # DISPLAY
-        self.c.turn('OP',-6,11);self.assertEqual(self.c.focus,'record_lines')
+        self.c.turn('OP',-SETTINGS_KEYS[3].index('record_lines'),11);self.assertEqual(self.c.focus,'record_lines')
         self.push();self.assertEqual(self.c.settings_level,'EDIT')
         self.c.turn('OP',-2,12);self.assertEqual(self.c.values['record_lines'],3)
         self.push(True);self.assertEqual(self.c.settings_level,'ITEMS')
@@ -68,13 +82,13 @@ class SettingsTests(unittest.TestCase):
         controllers=[self.c,Controls(Audio(),lambda _:None)];router=SessionControls(controllers)
         for view in (0,2):
             router.scene_view=view;router.publish_view();self.c.change_view(2)
-            self.c.settings_category(3);self.c.settings_index=6;self.c.focus='record_lines';self.c.settings_level='EDIT'
+            self.c.settings_category(3);self.c.settings_index=SETTINGS_KEYS[3].index('record_lines');self.c.focus='record_lines';self.c.settings_level='EDIT'
             controllers[1].settings_category(0)
             for name,index in (('FIL',1),('WIN',0)):
                 for event in (('SHIFT',True),(name,True),('SHIFT',False),(name,False)):
                     router.message(dict(type='panel',event=['button',*event]))
                 target=router.current
-                self.assertEqual((router.selected,target.view,target.settings_page,target.settings_index,target.settings_level,target.focus),(index,2,3,6,'EDIT','record_lines'))
+                self.assertEqual((router.selected,target.view,target.settings_page,target.settings_index,target.settings_level,target.focus),(index,2,3,SETTINGS_KEYS[3].index('record_lines'),'EDIT','record_lines'))
                 self.assertTrue(router.led_state()['SETTINGS'])
                 self.assertEqual(router.scene_view,view if view==2 else index)
 

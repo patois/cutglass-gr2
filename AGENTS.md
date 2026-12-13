@@ -192,3 +192,12 @@ requested texture-storage budget, palette colors, lighting, cameras and touch
 inverses. Retain the layered path for software/smaller-texture renderers and
 allocation failure; release a failed texture upload before falling back. Do not
 move material preparation into playback or add work to audio callbacks.
+
+Tools contains shared display calibration and hardware brightness. Keep the
+launcher as the sole brightness writer; use its brightness IPC with actual
+readback and per-setting errors. Never invent startup brightness defaults,
+export/reconfigure PWM or change lamp on/off patterns to simulate dimming.
+Brightness edits are Settings-only and shared independently of Visual Scope.
+SCOPE STYLE keeps DETAILED as the default and offers SIMPLE opaque primitives;
+global overlay opacity still applies. Preserve peaks from either channel, all
+layouts, playhead/source feedback, touch-through and visual-scope persistence.

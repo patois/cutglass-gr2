@@ -16,6 +16,7 @@ from geometry import Geometry
 from session import DualAudio,SOURCES,INPUT_CHOICES
 from session_controls import SessionControls
 from capture_health import CaptureHealth
+from device_lights import LIGHT_RANGES
 from processing_layout import ProcessingLayout
 
 def paths_from(value):
@@ -65,6 +66,7 @@ class PerformanceSession:
             # The physical display calibration belongs to the panel, not a deck.
             self.copy_calibration(0)
             self.router=SessionControls(self.controllers,selected)
+            self.router.lights.restore(self.preferences.get('hardware_brightness'))
             if self.preferences.get("scene_view")==2:self.router.choose_view(2)
             try:self.audio.restore_routes(tuple(p.get('source') for p in saved),(False,False))
             except ValueError:
@@ -177,14 +179,14 @@ class PerformanceSession:
         values=[]
         for c,browser in zip(self.controllers,self.browsers):
             info=c.file_info
-            values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
+            values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
                 repeat=info['repeat'],order=info['order'],shuffle_seed=info['seed'],repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
-                combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
+                combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
-        result=dict(values[0]);result.update(session_schema=2,decks=values,selected_deck=self.router.selected,scene_view=self.router.scene_view,session_mix=self.audio.mix)
+        result=dict(values[0]);result.update(session_schema=2,decks=values,selected_deck=self.router.selected,scene_view=self.router.scene_view,session_mix=self.audio.mix,hardware_brightness=dict(self.router.lights.saved))
         return result
     def save_preferences(self):
         try:
@@ -218,7 +220,7 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,source=c.source,source_preview=c.source_pending,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,source=c.source,source_preview=c.source_pending,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
@@ -306,7 +308,7 @@ def main():
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
-                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,theme=c.theme,cartridge=c.cartridge,
+                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
                     output_latency_us=c.output_latency_us,beat_values=beats.values,beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()

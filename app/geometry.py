@@ -137,16 +137,16 @@ class Geometry:
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
-SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES')
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS')
 SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))
 SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','source_to_live'),
                ('cartridge','tracking','mass','slip','travel','level','pitch_range'),
                ('level','cut','fader_curve','cut_lag'),
-               ('theme','black_vinyl','calibration','transport_bar','fader_bar','visuals_linked','record_lines','marker_style'),
-               ('monitors','scope_opacity','scope_time','scope_gain','beats'),
+               ('theme','black_vinyl','transport_bar','fader_bar','visuals_linked','record_lines','marker_style'),
+               ('monitors','scope_style','scope_opacity','scope_time','scope_gain','beats'),
                ('zoom','pan_x','pan_y','size','reset_camera','actual_size','invert_pan'),
-               ('playlist','track','end_warning','warning_lead','repeat','order','ask_load'))
-SETTINGS_CALIBRATE=(20,530,180,42)
+               ('playlist','track','end_warning','warning_lead','repeat','order','ask_load'),
+               ('calibration','screen_brightness','led_brightness'))
 def settings_rows(page):
     return tuple((key,(224+(i%2)*396,90+(i//2)*(110 if len(SETTINGS_KEYS[page])>6 else 150),376,104 if len(SETTINGS_KEYS[page])>6 else 128)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
@@ -155,7 +155,7 @@ def settings_help_rect(page,key,picker=False):
     w,h=520,286
     if picker:return (252,145,w,h)
     rows=[rect for _,rect in settings_rows(page)]
-    left=min(x for x,y,rw,rh in rows);right=max(x+rw for x,y,rw,rh in rows)
+    left=min(x for x,y,rw,rh in rows);right=max(996,max(x+rw for x,y,rw,rh in rows))
     top=min(y for x,y,rw,rh in rows);bottom=max(y+rh for x,y,rw,rh in rows)
     return ((left+right-w)/2,(top+bottom-h)/2,w,h)
 

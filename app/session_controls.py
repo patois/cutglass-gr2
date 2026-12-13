@@ -4,18 +4,21 @@ from collections import deque
 import time
 import math
 from motion import Motion
+from device_lights import DeviceLights,LIGHT_RANGES
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
     SHARED=('black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
-    SHARED_VALUES=('mix','cut_lag')
-    VISUAL=('theme','marker_style','monitor_layout','transport_bar','fader_bar','beats')
+    SHARED_VALUES=('mix','cut_lag',*LIGHT_RANGES)
+    VISUAL=('scope_style','theme','marker_style','monitor_layout','transport_bar','fader_bar','beats')
     VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
     CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
     def __init__(self,controllers,selected=0):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
+        self.lights=DeviceLights()
+        for c in self.controllers:c.lights=self.lights
         for index,c in enumerate(self.controllers):
             c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
@@ -193,6 +196,11 @@ class SessionControls:
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
+        if msg.get('type')=='brightness':
+            self.lights.receive(msg)
+            for c in self.controllers:
+                c.values.update(self.lights.values);c.preferences_dirty=True
+            return
         kind=msg.get('type')
         if kind in ('panel','touch_contact'):
             self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))

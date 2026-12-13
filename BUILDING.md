@@ -222,3 +222,24 @@ Earlier timestamp/fraction/grid changes are already present at this patch base.
 The app retains working controls with older launchers, which ignore LED updates.
 The wire map is documented in the shared GR-2 hardware reference; physical lamp
 observations remain distinct from application protocol checks.
+
+## Launcher brightness support
+
+Tools brightness cards require the launcher brightness IPC. The checked
+`patches/0005-launcher-brightness.patch` applies to launcher revision
+`5fdecd8915b0fda10ec7db9818e33cd2ff487eab` (separate from the older touch patch
+bases). It adds original supervisor-owned backlight/PWM support, protocol
+documentation and filesystem fixtures. Apply it only to that clean matching
+checkout, run its tests/build and use the launcher's verified update workflow:
+
+```sh
+git apply --check /path/to/cutglass-gr2/patches/0005-launcher-brightness.patch
+git apply /path/to/cutglass-gr2/patches/0005-launcher-brightness.patch
+python3 build.py
+```
+
+An already updated launcher does not need the patch again. Cutglass never
+patches or installs the launcher automatically. It leaves unsupported brightness
+cards unavailable and continues normal performance operation. The stock engine
+was inspected with IDA to establish these hardware semantics; no proprietary
+engine code or binaries are included in this source distribution.

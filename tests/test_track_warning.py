@@ -5,7 +5,7 @@ import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from track_warning import track_warning
 from controls import Controls
-from geometry import SETTINGS_PAGES,SETTINGS_TABS,SETTINGS_CALIBRATE
+from geometry import SETTINGS_PAGES,SETTINGS_TABS
 from test_controls import Audio
 
 class Tests(unittest.TestCase):
@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
         c.shift=False;c.button('OP_PUSH',True);c.button('OP_PUSH',False);self.assertEqual(c.values['pitch'],.025)
         c.setting('end_warning');self.assertFalse(c.end_warning)
         c.restore(dict(end_warning=False,values=dict(warning_lead=30)));self.assertFalse(c.end_warning);self.assertEqual(c.values['warning_lead'],30)
-        self.assertEqual(SETTINGS_PAGES[-1],'FILES');self.assertEqual(len(SETTINGS_TABS),7)
-        for x,y,w,h in SETTINGS_TABS:self.assertLessEqual(y+h,SETTINGS_CALIBRATE[1])
+        self.assertIn('FILES',SETTINGS_PAGES);self.assertEqual(len(SETTINGS_TABS),len(SETTINGS_PAGES))
+        for x,y,w,h in SETTINGS_TABS:self.assertLessEqual(y+h,600)
 
 if __name__=='__main__':unittest.main()

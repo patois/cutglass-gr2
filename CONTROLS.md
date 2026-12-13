@@ -102,7 +102,7 @@ underlying deck. RESET restores focused camera framing. Drag a top parameter
 vertically to edit it; SPEED selects between its two RPM values. Tap a deck
 badge to select it without grabbing the vinyl.
 
-## Settings: shared navigation on all seven pages
+## Settings: shared navigation on all eight pages
 
 MAC or Menu opens/closes Settings. Shift+WIN/FIL changes the focused deck while
 retaining category, item and edit context. Unshifted WIN/FIL and MIX return to
@@ -117,7 +117,7 @@ confirmation below. The physical fader and shared volumes remain active.
 
 | Settings level | Operator turn | Operator push | Shift+Operator push |
 | --- | --- | --- | --- |
-| Categories | Select INPUT / VINYL / MIXER / DISPLAY / MONITORS / CAMERA / FILES. | Enter the selected category's item list. | Close Settings. |
+| Categories | Select INPUT / VINYL / MIXER / DISPLAY / MONITORS / CAMERA / FILES / TOOLS. | Enter the selected category's item list. | Close Settings. |
 | Items | Select a card in on-screen reading order. | Enter value editing, or open/execute an action card. | Return to category selection. |
 | Value editing | Edit the focused card as listed below. | Finish editing and return to Items; SELECTED TRACK instead cues its selected track and stays editable. | Return to Items. |
 
@@ -129,7 +129,7 @@ audio buffering and the marker chooser's draft selection.
 Touch a category to enter its cards. Tap choice/toggle cards to cycle or toggle
 them. Drag numeric cards horizontally to edit; zoom/scope gain/window use
 proportional scaling. Tap action cards to run them. Touching a card puts it into
-edit focus. The calibration shortcut is also available below the category list.
+edit focus. Calibration is under TOOLS; the old category-list shortcut is removed.
 
 For boolean cards below, Operator clockwise selects ON and counterclockwise
 OFF. Enum selectors cycle unless the row specifies directional selection.
@@ -172,7 +172,6 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | --- | --- |
 | PALETTE | Cycle the ten palettes; coordinated deck artwork/material changes together. |
 | ALWAYS BLACK VINYL | ON/OFF; global override for both records, retaining themed labels. |
-| Calibration card / CALIBRATE shortcut | Push or tap opens the ruler; see Calibration below. |
 | TRANSPORT BAR | ON/OFF for the lower transport readout. |
 | FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
 | VISUAL SCOPE | Clockwise BOTH DECKS; counterclockwise INDIVIDUAL. Linked edits preserve distinct deck labels. |
@@ -183,6 +182,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 
 | Card | Operator in value editing / action |
 | --- | --- |
+| SCOPE STYLE | Clockwise SIMPLE; counterclockwise DETAILED. Touch toggles. SIMPLE uses solid panels and bold mono envelopes, retaining peaks from either channel. Whole-panel opacity remains active. Saved per deck and linked by VISUAL SCOPE. |
 | MONITOR LAYOUT | Cycle HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. |
 | OVERLAY OPACITY | Adjust 0–100%; monitors and lower readouts fade together. |
 | SCOPE WINDOW | Adjust 128–65,536 frames. Tapping cycles preset windows; turning/dragging offers intermediate values. |
@@ -229,6 +229,29 @@ be released. They preserve transport and the current track/offset where possible
 New or restored playlists instead start at zero with Play off after adoption.
 Failed loading keeps the previous record and transport.
 
+### TOOLS
+
+| Card | Operator in value editing / action |
+| --- | --- |
+| DISPLAY CALIBRATION | Push or tap opens the shared ruler; see Calibration below. |
+| SCREEN BRIGHTNESS | Adjust shared backlight, nominal 6–100%, with byte-step rounding. |
+| LED BRIGHTNESS | Adjust shared panel lamp brightness, nominal 1–100%, without changing the lamp on/off pattern. |
+
+Brightness is editable only in Settings. Operator uses the shared continuous
+response, with Shift for fine adjustment; touch dragging edits directly. Other
+buttons and encoders retain ordinary Settings actions, and the fader and shared
+Master/Phones remain active. Shift+Operator returns to the parent; completing
+calibration returns to its Tools card. Leaving Settings resets a brightness
+focus to pitch, so LIVE Operator cannot accidentally dim the screen.
+
+Both decks share brightness regardless of VISUAL SCOPE. Initial values come
+from device readback; no factory level is invented. Explicit edits are saved
+for this app and restored only after capability discovery. The screen and LEDs
+cannot be switched fully off. NOT AVAILABLE means the launcher/output is not
+supported; NOT APPLIED reports a failed write. Earlier valid readback is retained
+and failed choices are not saved as successful edits. Changes remain on return
+to the launcher; they do not modify stock-synth preferences.
+
 ## Settings contextual help
 
 Tap a card's ? to open its explanation; tap the same ? again, the popup's
@@ -256,7 +279,7 @@ scratch-marker chooser too; it is absent from performance and the browser.
 
 ## Display calibration ruler
 
-Opened from DISPLAY or the category-list CALIBRATE shortcut. Width/height are
+Opened from TOOLS → DISPLAY CALIBRATION. Width/height are
 shared physical display calibration, not independent deck parameters.
 
 | Control | Function |

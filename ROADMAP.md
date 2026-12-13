@@ -269,6 +269,39 @@ pre-install snapshot. No other preference differences were observed. The earlier
 half-width build is superseded. Manual acceptance and broader audio work remain
 open/paused respectively. [Evidence](VALIDATION.md#compact-stacked-monitors-and-bottom-status--2026-12-13).
 
+## Tools and simplified scopes — source work 2026-12-13
+
+TOOLS is the eighth Settings category. It owns the display calibration ruler,
+SCREEN BRIGHTNESS and LED BRIGHTNESS; calibration is removed from DISPLAY and
+from the old category-list shortcut. Operator hierarchy, touch actions and
+explicit contextual help cover the new category. Brightness is Settings-only,
+shared across decks independently of Visual Scope, and uses the launcher's
+hardware-owner IPC. Actual levels are queried before editing; explicit choices
+are saved/restored only after capability discovery. Unsupported output remains
+unavailable, failed writes show NOT APPLIED and superseded replies cannot undo
+new edits. Minimum levels keep outputs on; no PWM export/enable/period/polarity
+or logical lamp-bit changes occur. Stock behavior was analyzed directly with IDA
+MCP, and reusable findings were added to the shared hardware reference.
+
+MONITORS now offers SCOPE STYLE: DETAILED (default, existing stereo/grid view)
+or SIMPLE (solid panels and bold mono envelopes matching the earlier Silver
+appearance study). SIMPLE retains peaks from either channel in four-pixel
+blocks, with source, playhead, time, BPM and warning feedback. It supports all
+six layouts, the compact full-width stack, touch-through and Visual Scope
+linking/persistence. Global overlay opacity still fades the whole panel.
+
+Status: implemented and host validated; native build, installation and physical
+brightness/style checks pending. All 268 Cutglass host checks pass, including
+Tools entry/exit, help fit, unavailable hardware, shared brightness, initial
+readback, saved-choice restoration, superseded/error replies, actual socket
+messages and opaque simple-waveform primitives in all layouts. The launcher
+source passes 153 host checks with 13 platform skips, including three brightness
+filesystem fixtures. Its source-only runtime bundle and revisioned source export
+are built. Checked integration patch 0005 and its separate base/revision are
+included for independent rebuilding. No new brightness output or Tools build has
+yet been applied to the physical GR-2; the owner is verifying the preceding
+compact-monitor installation. Broader audio testing remains paused.
+
 ## How to read status
 
 **Implemented** means the feature/fix exists. **Validated** names the actual

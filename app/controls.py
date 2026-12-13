@@ -9,12 +9,13 @@ import time
 from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
+from device_lights import LIGHT_RANGES
 from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
 from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
-from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
+from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -27,6 +28,7 @@ if path:
 TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain',None,'pan_x','zoom','scope_opacity','slip','scope_gain','scope_time']
 RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+RANGES.update(LIGHT_RANGES)
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','INPUT','LIVE','HELP']
@@ -58,7 +60,8 @@ def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
 
 class Controls:
     def __init__(self,audio,action,geometry=None):
-        self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
+        self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
+        self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
@@ -66,7 +69,7 @@ class Controls:
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
-        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
+        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
@@ -148,6 +151,7 @@ class Controls:
         for key in ('transport_bar','fader_bar'):
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
+        self.scope_style=preferences.get('scope_style') if preferences.get('scope_style') in ('DETAILED','SIMPLE') else 'DETAILED'
         self.black_vinyl=preferences.get('black_vinyl') is True
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'SILVER'
         self.marker_style=preferences.get('marker_style') if preferences.get('marker_style') in MARKER_STYLES else 'LINE'
@@ -185,7 +189,7 @@ class Controls:
         if self.view==2 and previous!=3:self.settings_level="CATEGORIES"
         if self.view in (0,1):
             self.performance_view=self.view
-            if self.focus=='mass':self.focus='pitch'
+            if self.focus=='mass' or self.focus in LIGHT_RANGES:self.focus='pitch'
         self.action('geometry')
     def cancel_record_contacts(self):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
@@ -294,6 +298,10 @@ class Controls:
         self.focus='pitch_range'
         self.action('geometry')
     def set(self,key,value,fader=False):
+        if key in LIGHT_RANGES:
+            if self.view!=2 or self.lights is None or not self.lights.change(key,value):
+                self.notice='BRIGHTNESS NOT AVAILABLE';return
+            self.values[key]=self.lights.values[key];self.focus=key;self.settings_level='EDIT';self.action('geometry');return
         if self.view==2 and not fader:self.settings_level="EDIT"
         if key=='rpm':value=45 if value>40 else 100/3
         else:
@@ -373,6 +381,7 @@ class Controls:
             self.geometry_change(key,choices[(choices.index(getattr(self.geometry,key))+1)%len(choices)]);self.focus=key;return
         elif key=='monitors':
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+1)%len(MONITOR_LAYOUTS)])
+        elif key=='scope_style':self.scope_style='SIMPLE' if self.scope_style=='DETAILED' else 'DETAILED'
         elif key=='fader_curve':
             self.fader_curve='SHARP' if self.fader_curve=='BLEND' else 'BLEND';self.audio.set(23,self.fader_curve=='SHARP')
         elif key=='tracking':
@@ -529,6 +538,7 @@ class Controls:
         if name=='RIGHT1' and self.shift:key='source'
         elif name=='RIGHT3' and self.shift:key='pan_y'
         if key is None:return
+        if key in LIGHT_RANGES and (self.view!=2 or self.lights is None or key not in self.lights.values):return
         if key in ('repeat','order'):
             if self.view==2:self.playlist_choice(key,int(delta))
             return
@@ -553,6 +563,8 @@ class Controls:
             self.set_status_bar(key,delta>0);return
         if key=='monitors':
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+(1 if delta>0 else -1))%len(MONITOR_LAYOUTS)]);return
+        if key=='scope_style':
+            self.scope_style='SIMPLE' if delta>0 else 'DETAILED';self.action('geometry');return
         if key=='fader_curve':
             desired='SHARP' if delta>0 else 'BLEND'
             if self.fader_curve!=desired:self.setting(key)
@@ -737,11 +749,10 @@ class Controls:
                     if inside(rect,x,y):
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
-                regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:
@@ -798,6 +809,9 @@ class Feed:
         self.controls=controls;self.buffer=b'';self.leds=None;self.output=b''
         self.socket=socket.socket(fileno=int(os.environ['GR2_LAUNCHER_INPUT_FD']));self.socket.setblocking(False)
     def update_leds(self):
+        lights=getattr(self.controls,'lights',None)
+        if lights is not None:
+            for message in lights.commands():self.output+=json.dumps(message).encode()+b'\n'
         if not hasattr(self.controls,'led_state'):return
         state=self.controls.led_state()
         if state!=self.leds:

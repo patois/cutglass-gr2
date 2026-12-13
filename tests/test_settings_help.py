@@ -98,7 +98,7 @@ class Tests(unittest.TestCase):
                 self.assertLess(w*h,180000);self.assertGreaterEqual(x,0);self.assertLessEqual(x+w,1024)
                 self.assertGreaterEqual(y,0);self.assertLessEqual(y+h,600)
                 rows=[rect for _,rect in settings_rows(page)]
-                left=min(rx for rx,ry,rw,rh in rows);right=max(rx+rw for rx,ry,rw,rh in rows)
+                left=min(rx for rx,ry,rw,rh in rows);right=max(996,max(rx+rw for rx,ry,rw,rh in rows))
                 top=min(ry for rx,ry,rw,rh in rows);bottom=max(ry+rh for rx,ry,rw,rh in rows)
                 self.assertEqual(x+w/2,(left+right)/2);self.assertEqual(y+h/2,(top+bottom)/2)
                 self.assertGreaterEqual(x,224)
