@@ -27,18 +27,20 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `a8350af` (fixed screen-center combined view, plus
-  preceding cue/control refinements and exact startup artwork preparation).
-- Bundle identity: `9c8f3a380fa1a3269ad764703a48538a7bde3a3a8e9d45a422bcea705aab4991`.
-- Package SHA-256: `94ae3cf572f77c45c40b8c8ae2c6ec170115936a8af6ce74c5cb12a60ac2b77f`.
-- Pinned native Debian 12 ARM64 build passed all 321 Python tests and required
+- Source implementation: `4025af0` (fine Settings edits, confirmed reset, original-source BPM,
+  Ember material correction, individual-camera slides and obsolete legend removal;
+  includes the shared PCM recovery and build-selection fixes).
+- Bundle identity: `03630586f2fd682e6abbc7e3b22a058d7cc5f40396ecbbbe1d5211eecfff5869`.
+- Package SHA-256: `1e6be981982e53b85c07eb7ac01b12f4261d09e360f9e9924c90ce9be0c7180d`.
+- Pinned native Debian 12 ARM64 build passed all 343 Python tests and required
   graphics, engine, session, decoder and file-integration gates.
-- Physical display pixel checks confirm x=512 across all six monitor layouts
-  and with both lower bars hidden. Protocol checks preserve independent held
-  contacts while switching combined-view focus, with zero output underruns.
-- Manual encoder feel, physical detent counts and listening acceptance remain
-  open. Earlier dual-scratch audio evidence belongs to the preceding control
-  build. See [current validation](VALIDATION.md#fixed-screen-center-combined-view-physical-update--2026-12-13).
+- Protocol checks on the physical GR-2 confirm fine editing, reset/cancel,
+  original-source BPM through scratching and nominal pitch/RPM changes, separate
+  camera endpoints and held-contact ownership. Two five-second dual-scratch
+  fixtures measured 310.7–320.6 µs CPU per 128-frame block with zero underruns.
+- Reset survives reopening and retains loaded playlists and capture checksums.
+  Owner-operated feel, listening and reference fidelity acceptance remain open.
+  See [current validation](VALIDATION.md#fine-settings-reset-source-tempo-and-camera-slides--2026-12-13).
 
 Older references to the installed `e5f2d2d` build, nine palettes, pending theme
 installation, automatic help, corner SLOW pads or WIN toggling decks are
@@ -48,7 +50,7 @@ The guide is available through Shift+MAC and defaults to preview-only.
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [current control validation](VALIDATION.md#cue-chooser-and-camera-control-physical-update--2026-12-13).
 
-## Settings, source BPM and camera update — implemented, validation in progress
+## Settings, source BPM and camera update — installed and validated
 
 Shift+Operator turn fine-edits numeric Settings cards directly from Items and
 in value editing; Shift+push retains Back. Tools now offers RESET ALL SETTINGS
@@ -61,11 +63,20 @@ rapid switches retarget from the visible pose. Combined framing remains fixed.
 The obsolete performance size/zoom/travel legend is removed; Settings retains
 those controls.
 
-343 host Python tests and the focused native beat pipeline pass. Full pinned
-native build and physical application checks are pending. The installed bundle
-above remains the last physically verified build. Owner listening/tactile
-acceptance remains open. This batch also includes the previously validated
-shared PCM recovery and build-selection fixes described below.
+343 Python tests and all required pinned native gates pass, including the
+original-PCM tempo estimate and real shared-session reset integration. Physical
+protocol checks cover fine edits in both directions, default-No reset/cancel,
+confirmation, reopening, source BPM during dual scratching, nominal pitch/RPM,
+other-deck routing, individual saved cameras, rapid retarget and held contacts.
+The obsolete legend is absent in inspected physical display captures; Ember
+matches each deck accent. Combined view retains its x=512 split. The short
+scratch fixtures have finite nonzero output and zero underruns. This is measured
+application behavior, not manual panel/touch or reference-fidelity acceptance.
+Shared PCM recovery and build-selection fixes below are included; fault-recovery
+behavior is covered by native fixtures, not a physical suspend/disconnect test.
+A fresh full-data backup, launcher entry/metadata and brightness were restored
+and verified after testing. Capture-file hashes match before and after reopening;
+the new build is ready, stopped, with no contacts and zero underruns.
 
 ## Current control and monitor update — installed and validated
 

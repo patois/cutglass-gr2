@@ -2735,5 +2735,63 @@ camera endpoints, rapid retargeting and stationary held-contact reanchoring.
 The focused native beat pipeline also passes its existing 90/121.5 BPM cases,
 plus an original-PCM 120 BPM estimate and rejection of nonfinite samples.
 
-These are software checks. Full pinned native build, physical installation and
-application protocol checks are pending; no new physical acceptance is claimed.
+The complete pinned native Debian 12 ARM64 build passes all 343 Python checks
+and required graphics, DSP, controller, decoder, file and shared-session gates.
+Native application fixtures explicitly advance the new camera transition before
+checking settled layouts. Persistence keeps the effective policy while FILE
+adoption is staged and uses the requested default after reset returns to LIVE.
+The real session reset fixture covers an empty peer playlist as well as loaded
+content and preserves the capture sentinel.
+
+Implementation: `4025af0`. Source archive SHA-256:
+`80747c43d5db5fc2a2226c7a43d6639cb9073f7065aeef472871d70606b05082`.
+Installed bundle identity:
+`03630586f2fd682e6abbc7e3b22a058d7cc5f40396ecbbbe1d5211eecfff5869`.
+Package SHA-256:
+`1e6be981982e53b85c07eb7ac01b12f4261d09e360f9e9924c90ce9be0c7180d`.
+The runtime provenance source lock matches the committed source.
+
+On the physical GR-2, supported input-feed protocol checks established:
+
+- Shift+Operator turn fine-edits mass directly from Items by 0.00215 per slow
+  clockwise detent, reverses correctly, and retains Items. Ordinary turn resumes
+  navigation; Shift+push retains Back. These are injected detent events, not
+  manual encoder-feel measurements.
+- Both Ember vinyl colors match their deck accents. Inspected physical display
+  captures show yellow/red records and no obsolete size/zoom/travel legend.
+- Switching between different saved single-deck zoom/pan values retains both
+  stored cameras. A held stationary record keeps its source position/contact
+  ownership through switching; rapid retarget preserves ownership. Intermediate
+  and settled display captures show the slide. Combined geometry remains two
+  512-pixel halves. Finger-operated transition feel remains unverified.
+- A generated 120 BPM click track with a quiet continuous tone reads 119.9984
+  BPM (confidence 0.9574) before and during two opposing dual-deck scratch runs.
+  Pitch and nominal 45 RPM scale the displayed tempo; other-deck LIVE routing
+  follows the original FILE source. No automatic synchronization is added.
+- Two five-second gestures sent 569/573 movement reports per deck. Output-worker
+  CPU averaged 310.703/320.586 µs per 128-frame block, with zero underruns in each
+  run. Each four-second output diagnostic contains 192,000 finite, nonzero stereo
+  frames; stereo RMS is 0.02244/0.01911. These are short synthetic-fixture checks,
+  not delivered analog listening or long-run stability/fidelity evidence.
+- The first sparse-click audio fixture produced silence because the bounded
+  scratch stayed between pulses. Adding the continuous tone made the output
+  check meaningful; no application change was needed for that fixture issue.
+- Reset confirmation initially selects NO; push cancels without resetting.
+  Confirming YES resets both controllers/shared settings, stops playback and
+  returns to analog/USB LIVE with default EQ bank and calibration. Brightness
+  reaches 100% through launcher readback. Loaded playlists and all existing
+  capture checksums remain intact. Reset defaults survive a controlled reopen,
+  with both playlists retained and zero underruns. Original brightness was then
+  restored through Settings before full data restoration.
+
+These are protocol-driven application checks on the real instrument. Physical
+switch/sensor operation, manual feel, listening and reference equivalence are
+not established by injected events or digital output diagnostics.
+
+Before installation, all application data and launcher entry/metadata were backed
+up; an independent backup copy was checked against every recorded file hash.
+After testing, the full data, entry metadata and original brightness were
+restored. Capture-file checksums match again after reopening the new build.
+The application reports ready/stopped, no contacts and zero underruns. Test
+audio inputs were removed. This preserves current recordings and does not
+recover the earlier overwritten capture documented above.
