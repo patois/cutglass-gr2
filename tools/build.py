@@ -47,6 +47,7 @@ def build(source):
     controller_test=ROOT/'build/controller-audio-test'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/controller_audio.c'),'-o',str(controller_test),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/controller_audio.py'),str(controller_test)],check=True)
+    subprocess.run(['python3',str(source/'tests/rate_probe.py'),str(controller_test)],check=True)
     release_test=ROOT/'build/release-controller-test'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/release_controller.c'),'-o',str(release_test),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/release_controller.py'),str(release_test)],check=True)

@@ -2667,3 +2667,29 @@ package SHA-256 `3177638a848292455d19db6e2e54d56535ace9de995cdf62b4ec760eb2f5689
 No physical GR-2 was accessed or updated during this source follow-up. The
 installed centered-view build remains the last hardware-validated installation.
 Actual analog/USB interruption recovery and delivered-audio checks are pending.
+
+## Unwrapped constant-rate controller fixture source checks — 2026-12-13
+
+The earlier physical high-rate fixture included wrapped coordinate intervals and
+a muted 63.83× diagnostic. A replacement preflight uses calibrated REAL MM or
+FIXED 100% geometry, accounts for zoom in the requested angular travel, and
+requires angular increments below 0.8π with whole 2..20-ms source intervals.
+Contacts must remain on the playable record and in its clipped screen viewport.
+The old 15%-zoom FIXED 100% / eight-ms setup is rejected at 31.71× and 63.83×.
+This guard constrains test inputs; it changes no application travel or DSP limit.
+
+The 48-ms native probe uses four-ms precise-coordinate source reports and a
+100-Hz retained tone. It runs the actual Controls/Geometry/Motion/native queued
+renderer at ±1/3.83/11.73/31.71/63.83×. Whole-stroke displacement is checked, and
+the native helper verifies final queued endpoint and stationary hold. The fixed
+16..32-ms source window accounts explicitly for 28-ms lead and the 64-frame
+output guard; no phase/lag search or favorable-window selection is performed.
+It checks finite phase-aligned PCM, requested rate, source position and full gain.
+All ten host-native cases pass: maximum position error 0.00000131 frames, minimum
+gain 1.0, RMS output above 0.1 and PCM RMS error below 0.00001. All 330 Python
+checks pass, including multiple zoom/travel modes, wrapping rejection, bad rates,
+hidden contacts and both combined-view halves. The new source-build gate reuses
+the existing controller executable. Full native ARM64 packaging is pending.
+These are ideal synthetic source/control checks, not physical touch, fidelity,
+latency, file-cache availability or CPU-deadline acceptance. No instrument was
+accessed or updated.

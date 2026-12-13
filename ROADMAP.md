@@ -89,6 +89,26 @@ installed package; its later source candidate is recorded below. Saved data, cap
 and brightness are restored/verified. The app reopened ready/stopped with no
 contacts and zero underruns.
 
+## Valid extreme-rate measurement fixture — source validated, physical rerun pending
+
+Roadmap item 1: the earlier delivered-output stress fixture mixed high-rate
+cost with angle wrapping and muted output. A new 48-ms controller/native probe
+uses four-ms source intervals, declared scheduling/guard alignment and retained
+100-Hz material. It proves source displacement, endpoint completion, steady
+rate, full gain and phase-aligned output in both directions through 63.83×.
+Preflight compensates FIXED 100% camera zoom and rejects wrapped angular steps,
+hidden contacts and rates lacking reconstruction headroom. It supports both
+combined-view touch halves without crossing the divider.
+
+All 330 Python checks and ten host-native signed rate cases pass. The worst
+observed source-position error is 0.00000131 frames, output gain remains 1 and
+PCM RMS error is below 0.00001. These are software-only correctness checks with
+ideal precise coordinates; they establish no sensor behavior, CPU deadline,
+FILE-cache pressure or delivered GR-2 audio. The fixture is a required native
+source-build gate; full ARM64 packaging is next. No reconstruction quality or
+travel cap was changed. Next physical cost comparison must use preflight-valid
+inputs and reject muted/boundary windows rather than interpreting them as passes.
+
 ## Shared audio recovery — source candidate, physical interruption checks pending
 
 Roadmap items 1/2: an interrupted read previously called start on an already

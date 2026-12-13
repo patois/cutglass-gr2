@@ -289,3 +289,9 @@ and joined shutdown when all streams stay suspended. On Linux it also checks the
 real ALSA library using its device-free null plugin; libasound2 is an explicit
 pinned-builder dependency. These tests open no instrument audio or input
 devices; physical interruption/recovery acceptance remains separate.
+
+The controller build checks also run tests/rate_probe.py against the native
+controller executable. Its short signed-rate fixtures reject angular wrapping
+before replay and require full-gain, phase-aligned retained audio through 63.83×.
+This prevents muted or incorrectly mapped inputs from passing a future stress
+measurement; it is a software correctness gate, not a physical timing benchmark.
