@@ -237,20 +237,27 @@ or hidden. Both single-deck reset paths were rechecked with preview/live modes.
 No added reported underruns occurred; owner preferences and VERTICAL L/R were
 restored. Manual touch/encoder feel and broader audio acceptance remain open.
 
-## Half-width stacked monitors — source correction 2026-12-13
+## Compact stacked monitors and bottom status — correction 2026-12-13
 
-The owner requires HORIZONTAL STACKED to use half the screen width. Both lanes
-now use the same 496-pixel lane width as HORIZONTAL L/R, centered across the
-whole screen (x=264..760), following the owner's placement clarification. Deck 1
-remains above Deck 2. Both sides are clear of monitor artwork; full-width lower bars and existing vertical bounds
-remain unchanged. Saved layout choices need no migration. Settings help,
-README, the control reference and maintenance instructions reflect the width.
+The owner clarified that HORIZONTAL STACKED must retain its full width and use
+half its previous height. This supersedes the intervening half-width/centered
+implementation. The lanes now span x=8..1016 and total 77 pixels (39 for Deck 1,
+38 for Deck 2), with compact single-row headers and retained waveform, playhead,
+time labels, gain/window, BPM and warning feedback. The separate decorative
+waveform rail is omitted in compact lanes to keep their contents clear.
 
-Status: implemented and host validated; native build, installation and physical
-display confirmation pending. All 261 host checks pass, including the updated
-stacked bounds regression, all bar-visibility combinations, Settings help text
-fit and existing opacity/touch-through checks. No new audio or physical-control
-behavior is introduced. Broader audio testing remains paused.
+The motor/status strip stays at the very bottom (y=569..600) when shown, across
+all monitor layouts. The optional fader strip sits directly above it, and
+horizontal monitors sit above the enabled bars. Vertical docks and camera/touch
+bounds use the same lower-bar reservation. Saved layout choices need no
+migration. Help, README, controls and maintenance instructions follow the change.
+
+Status: implemented and host validated; native build and physical installation
+checks pending. All 262 host checks pass, including compact-content bounds,
+positive waveform height, feedback/header spacing, all lower-bar visibility
+combinations and existing camera/opacity/touch-through regressions. The previously installed half-width build is superseded and
+must not be treated as the requested final layout. Broader audio testing remains
+paused.
 
 ## How to read status
 

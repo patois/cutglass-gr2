@@ -37,7 +37,7 @@ class Tests(unittest.TestCase):
         self.c.change_view(2);self.assertEqual(self.c.content_bounds,(0,1024))
 
     def test_stacked_horizontal_lanes_preserve_deck_order_and_clear_both_bars(self):
-        from geometry import monitor_rects,performance_bounds,performance_bottom
+        from geometry import monitor_rects,performance_bounds,performance_bottom,lower_bars_top
         from settings_ui import value
         self.c.restore(dict(monitor_layout='HORIZONTAL'))
         self.assertEqual(value(self.c,'monitors'),'HORIZONTAL L/R')
@@ -46,15 +46,15 @@ class Tests(unittest.TestCase):
         for fader in (False,True):
             for transport in (False,True):
                 top,bottom=monitor_rects('HORIZONTAL STACKED',fader,transport)
-                # Center the half-width stack within the whole screen, using
-                # the same lane width as the side-by-side layout.
-                self.assertEqual((top[0],top[2],bottom[0],bottom[2]),(264,496,264,496))
+                # Full-width stack, half its original 154-pixel total height.
+                self.assertEqual((top[0],top[2],bottom[0],bottom[2]),(8,1008,8,1008))
                 self.assertEqual(top[0]+top[2]/2,512)
-                self.assertEqual(top[2],monitor_rects('HORIZONTAL',fader,transport)[0][2])
+                self.assertEqual(top[3]+bottom[3],77)
+                self.assertEqual(top[1],monitor_rects('HORIZONTAL',fader,transport)[0][1])
                 self.assertEqual(top[1]+top[3],bottom[1])
-                self.assertLessEqual(bottom[1]+bottom[3],561 if fader else 600)
+                self.assertLessEqual(bottom[1]+bottom[3],lower_bars_top(fader,transport))
                 status=performance_bottom('HORIZONTAL STACKED',fader,transport)
-                self.assertLessEqual(status+(31 if transport else 0),top[1])
+                self.assertEqual(status,top[1])
                 self.assertEqual(performance_bounds('HORIZONTAL STACKED'),(0,1024))
 
     def test_monitor_layout_persistence_and_visible_touch_routing(self):

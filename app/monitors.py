@@ -21,6 +21,7 @@ def draw_monitors(d,c,t):
     ink,dim,accent=t['ink'],t['dim'],t['accent']
     states=getattr(c,'deck_states',());now=time.monotonic()
     for i,((x,y,w,h),(peaks,wave),deck,color,second) in enumerate(zip(rects,windows,decks,(t['live'],t['vinyl']),(t['live_second'],t['vinyl_second']))):
+        compact=not vertical and h<60
         selected=i==getattr(c,'deck_index',0)
         source=monitor_source(deck);waiting=bool(waiting_source(deck))
         end=deck.file_info['end'] if deck.file_info['mode'] else wave.written
@@ -29,7 +30,7 @@ def draw_monitors(d,c,t):
             playing=bool(state and state.playing),held=bool(state and state.held),velocity=state.velocity if state else 0,now=now)
         d.rect(x,y,w,h,tint(t['ink'],color,.065));d.rect(x,y,w,3 if selected else 1,accent if selected else color)
         if waiting and not cue:
-            d.text(x+4,y+6,'WAIT',color,1) if vertical else d.text(x+140,y+5,'WAIT',color,1)
+            d.text(x+4,y+6,'WAIT',color,1) if vertical else d.text(x+(360 if compact else 140),y+5,'WAIT',color,1)
         if cue and cue['pulse']:
             d.alpha_rect(x,y,w,h,color,36);d.rect(x,y,w,3,color)
         if vertical:
@@ -48,16 +49,19 @@ def draw_monitors(d,c,t):
             if c.beats:
                 bpm=c.beat_values[i][0];d.text(left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else dim,1)
         else:
-            left,right=x+8,x+w-8;head=(left+right)/2;top=y+24;bottom=y+h-18;baseline=(top+bottom)//2
+            left,right=x+8,x+w-8;head=(left+right)/2
+            top=y+(14 if compact else 24);bottom=y+h-(10 if compact else 18);baseline=(top+bottom)//2
             for xx in range(left,right,48):d.line([(xx,top),(xx,bottom)],(24,40,48))
             d.line([(left,baseline),(right,baseline)],(46,57,62));d.alpha_rect(left,top,head-left,bottom-top,color,16)
             for ch,shade in ((0,color),(1,second)):d.scope(deck.audio,peaks,ch,left,baseline,(bottom-top)*.48*gain,top,bottom,shade)
-            d.text(left,y+5,'DECK'+str(i+1)+' / '+source,color,1);d.text(left,y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
-            if cue:d.text(left+132,y+5,cue['tag']+' '+cue['text'],color if cue['warning'] else dim,1)
+            d.text(left,y+5,'DECK'+str(i+1)+' / '+source,color,1)
+            d.text(left+132 if compact else left,y+5 if compact else y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
+            if cue:d.text(left+(380 if compact else 132),y+5,cue['tag']+' '+cue['text'],color if cue['warning'] else dim,1)
             future=max(left,min(right,head+(end-wave.vinyl_head)/count*(right-left)))
             if future<right:d.alpha_rect(future,top,right-future,bottom-top,ink,150)
-            d.alpha_rect(head-3,top,6,bottom-top,color,55);d.line([(head,top),(head,bottom+10)],color)
-            d.rect(left,bottom+6,right-left,2,(70,67,55));d.rect(head-3,bottom+3,6,9,color)
+            d.alpha_rect(head-3,top,6,bottom-top,color,55);d.line([(head,top),(head,bottom if compact else bottom+10)],color)
+            if not compact:
+                d.rect(left,bottom+6,right-left,2,(70,67,55));d.rect(head-3,bottom+3,6,9,color)
             d.text(left,y+h-8,f'-{count/96:.1f} MS',dim,1)
             label=f'+{count/96:.1f} MS';d.text(right-len(label)*6,y+h-8,label,dim,1)
             if c.beats:

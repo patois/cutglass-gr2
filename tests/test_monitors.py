@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from controls import Controls
+from geometry import monitor_rects,lower_bars_top
+from monitors import draw_monitors
+from palette import deck_palette
+from test_controls import Audio
+
+
+class Tests(unittest.TestCase):
+    def test_compact_stacked_content_fits_each_lane_with_all_feedback(self):
+        class Drawing:
+            def __init__(self):self.profile={};self.lane=None;self.headers=[];self.words=[];self.scopes=0
+            def bounds(self,x,y,w,h):
+                left,top,width,height=self.lane
+                assert w>=0 and h>=0,(w,h)
+                assert left<=x<=x+w<=left+width,(x,w,self.lane)
+                assert top<=y<=y+h<=top+height,(y,h,self.lane)
+            def rect(self,x,y,w,h,color):
+                if w==1008 and h in (38,39):self.lane=(x,y,w,h)
+                self.bounds(x,y,w,h)
+            def alpha_rect(self,x,y,w,h,*args):self.bounds(x,y,w,h)
+            def line(self,points,color):
+                for x,y in points:self.bounds(x,y,0,0)
+            def text(self,x,y,text,color,scale=2):
+                self.bounds(x,y,len(text)*6*scale,7*scale);self.words.append(text)
+                if y==self.lane[1]+5:self.headers.append((y,x,x+len(text)*6*scale))
+            def scope(self,audio,peaks,ch,left,baseline,gain,minimum,maximum,color):
+                assert minimum<baseline<maximum and gain>0
+                self.bounds(left,minimum,len(peaks)//2,maximum-minimum);self.scopes+=1
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        for i,c in enumerate(decks):
+            c.deck_index=i;c.audio.scopes=lambda count,columns,**kw:(None,[0,0]*columns,SimpleNamespace(written=9999,vinyl_head=5000))
+        c=decks[0];c.monitor_decks=decks;c.monitor_layout='HORIZONTAL STACKED';c.beats=True;c.beat_values=((123.4,1),(98.7,1))
+        for fader in (False,True):
+            for transport in (False,True):
+                c.fader_bar=fader;c.transport_bar=transport
+                for cue in (None,dict(tag='END',text='00:01',pulse=True,warning=True)):
+                    with self.subTest(fader=fader,transport=transport,cue=cue):
+                        d=Drawing()
+                        with patch('monitors.waiting_source',return_value=True),patch('monitors.track_warning',return_value=cue):
+                            draw_monitors(d,c,deck_palette(c.theme))
+                        self.assertEqual(d.scopes,4)
+                        self.assertIn('123.4 BPM',d.words);self.assertIn('98.7 BPM',d.words)
+                        self.assertIn('END 00:01' if cue else 'WAIT',d.words)
+                        for a,b in zip(sorted(d.headers),sorted(d.headers)[1:]):
+                            if a[0]==b[0]:self.assertLessEqual(a[2],b[1])
+                        lanes=monitor_rects(c.monitor_layout,fader,transport)
+                        self.assertEqual(sum(r[3] for r in lanes),77)
+                        self.assertLess(lanes[-1][1]+lanes[-1][3],lower_bars_top(fader,transport))

@@ -12,7 +12,7 @@ from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,valu
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects
-from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect
+from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect,lower_bars_top
 
 VINYL=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
 
@@ -118,7 +118,7 @@ def draw_readouts(d,c,s,t):
     # inherit the narrowed world-control bounds from a vertical layout.
     content_left,content_right=0,1024;legend_left=content_right-274
     if c.view!=2:
-        status_y=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
+        status_y=569
         if c.transport_bar:
             d.rect(content_left,status_y,content_right-content_left,31,INK)
             mode='HAND ON VINYL' if s.held else 'HAND ON PLATTER' if getattr(s,'platter_held',False) else 'MOTOR ON' if s.playing else 'MOTOR OFF'
@@ -136,33 +136,34 @@ def draw_readouts(d,c,s,t):
         info=c.file_info
         message=info['error'] or ('LOADING FILE WINDOW / LIVE CAPTURE CONTINUES' if info['loading'] else 'START OF VIRTUAL RECORD' if s.boundary==1 else 'END OF VIRTUAL RECORD' if s.boundary==2 else f'FILE {info["current"]+1}/{len(info["names"])} '+(info['names'][info['current']] if info['names'] else ''))
     if c.fader_bar:
-        d.rect(content_left,561,content_right-content_left,39,INK)
+        fader_y=lower_bars_top(c.fader_bar,c.transport_bar)
+        d.rect(content_left,fader_y,content_right-content_left,39,INK)
         live_color=t['live']
-        d.text(x0,565,f'A / DECK 1 {live_gain*100:.0f}%',live_color,1)
-        label=f'DECK 2 {vinyl_gain*100:.0f}% / B';d.text(x1-len(label)*6,565,label,VINYL,1)
-        label=f'XFADE {mix*100:.0f}%'+(' / SHARP' if c.fader_curve=='SHARP' else '');d.text((x0+x1)/2-len(label)*3,565,label,WHITE,1)
-        d.rect(x0,582,x1-x0,3,(49,57,58))
-        d.rect(x0,582,(x1-x0)/2,2,tuple(int(x*.4) for x in live_color));d.rect((x0+x1)/2,582,(x1-x0)/2,2,tuple(int(x*.4) for x in VINYL))
+        d.text(x0,fader_y+4,f'A / DECK 1 {live_gain*100:.0f}%',live_color,1)
+        label=f'DECK 2 {vinyl_gain*100:.0f}% / B';d.text(x1-len(label)*6,fader_y+4,label,VINYL,1)
+        label=f'XFADE {mix*100:.0f}%'+(' / SHARP' if c.fader_curve=='SHARP' else '');d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
+        d.rect(x0,fader_y+21,x1-x0,3,(49,57,58))
+        d.rect(x0,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in live_color));d.rect((x0+x1)/2,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in VINYL))
         for i in range(11):
             x=x0+(x1-x0)*i/10;major=i in (0,5,10)
-            d.rect(x,576 if major else 579,1,13 if major else 7,DIM)
+            d.rect(x,fader_y+(15 if major else 18),1,13 if major else 7,DIM)
         for fraction,label in ((0,'0%'),(.5,'50%'),(1,'100%')):
-            x=x0+(x1-x0)*fraction;d.text(x-len(label)*3,592,label,DIM,1)
+            x=x0+(x1-x0)*fraction;d.text(x-len(label)*3,fader_y+31,label,DIM,1)
         if c.pickup and c.previous is not None:
             physical=x0+(x1-x0)*c.previous/65535
-            d.rect(physical-1,575,2,15,(83,99,104))
+            d.rect(physical-1,fader_y+14,2,15,(83,99,104))
         thumb=x0+(x1-x0)*mix
-        d.rect(thumb-6,575,13,15,(170,179,174));d.rect(thumb-1,576,2,13,INK)
+        d.rect(thumb-6,fader_y+14,13,15,(170,179,174));d.rect(thumb-1,fader_y+15,2,13,INK)
         side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else 'PICKUP' if c.pickup else 'A D1 / B D2'
         side_left=max(x1+16,legend_left);side_chars=max(1,int((content_right-side_left-8)//6))
-        d.text(side_left,565,side[:side_chars],(245,70,53) if s.clipping else DIM,1)
+        d.text(side_left,fader_y+4,side[:side_chars],(245,70,53) if s.clipping else DIM,1)
         message='IN '+active_source(c)+' / '+message
-        for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,577+i*11,line,VINYL if s.error else DIM,1)
+        for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,fader_y+16+i*11,line,VINYL if s.error else DIM,1)
     focus_value=parameter_value(c,c.focus) if c.focus in NAMES else ''
     if c.view in (0,1) and c.transport_bar:
         info=c.file_info
         legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO CUE' if info['mode'] else 'OP / '+c.focus.upper().replace('_',' ')+' '+focus_value)
-        d.text(legend_left,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)+10,legend[:42],DIM,1)
+        d.text(legend_left,579,legend[:42],DIM,1)
 
 def active_source(c):
     return 'FILE' if c.file_info['mode'] else 'DECK '+str(2-getattr(c,'deck_index',0)) if c.source=='other' else c.source.upper()

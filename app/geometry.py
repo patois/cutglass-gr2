@@ -160,13 +160,15 @@ def settings_help_rect(page,key,picker=False):
     return ((left+right-w)/2,(top+bottom-h)/2,w,h)
 
 MONITOR_LAYOUTS=('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF')
+def lower_bars_top(fader_bar=True,transport_bar=True):
+    return 600-(39 if fader_bar else 0)-(31 if transport_bar else 0)
 def monitor_rects(layout,fader_bar=True,transport_bar=True):
     if layout=='OFF':return ()
     if layout=='HORIZONTAL STACKED':
-        y=406 if fader_bar else 445
-        return ((264,y,496,77),(264,y+77,496,77))
+        y=lower_bars_top(fader_bar,transport_bar)-78
+        return ((8,y,1008,39),(8,y+39,1008,38))
     if layout=='HORIZONTAL':
-        y=483 if fader_bar else 522
+        y=lower_bars_top(fader_bar,transport_bar)-78
         return ((8,y,496,77),(520,y,496,77))
     x=0 if layout=='VERTICAL LEFT' else 904
     bottom=performance_bottom(layout,fader_bar,transport_bar)
@@ -178,8 +180,7 @@ def physical_control_rect(rect,layout):
     x,y,w,h=rect
     return (x+performance_bounds(layout)[0],y,w,h)
 def performance_bottom(layout,fader_bar=True,transport_bar=True):
-    if layout=='HORIZONTAL STACKED':return (406 if fader_bar else 445)-(34 if transport_bar else 0)
-    if layout=='HORIZONTAL':return (483 if fader_bar else 522)-(34 if transport_bar else 0)
-    return (561 if fader_bar else 600)-(31 if transport_bar else 0)
+    bottom=lower_bars_top(fader_bar,transport_bar)
+    return bottom-78 if layout in ('HORIZONTAL','HORIZONTAL STACKED') else bottom
 
 LOAD_CONFIRM_BUTTONS=((314,326,160,50),(550,326,160,50))

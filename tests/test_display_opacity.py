@@ -123,7 +123,7 @@ class Tests(unittest.TestCase):
         from unittest.mock import patch
         from controls import Controls
         from cutglass import draw_readouts
-        from geometry import MONITOR_LAYOUTS,performance_bottom
+        from geometry import MONITOR_LAYOUTS,performance_bottom,lower_bars_top
         from palette import deck_palette
         class Audio:
             def set(self,*args):pass
@@ -142,10 +142,10 @@ class Tests(unittest.TestCase):
                 for transport in (False,True):
                     c.monitor_layout=layout;c.fader_bar=fader;c.transport_bar=transport;d=Draw()
                     with patch('monitors.draw_monitors'):draw_readouts(d,c,state,deck_palette(c.theme))
-                    if transport:self.assertIn((0,performance_bottom(layout,fader,transport),1024,31),[r[:4] for r in d.rects])
+                    if transport:self.assertIn((0,569,1024,31),[r[:4] for r in d.rects])
                     for x,y,text,scale in d.texts:
                         if ' IN / ' in text:self.assertLessEqual(y+7*scale,performance_bottom(layout,fader,transport))
-                    if fader:self.assertIn((0,561,1024,39),[r[:4] for r in d.rects])
+                    if fader:self.assertIn((0,lower_bars_top(fader,transport),1024,39),[r[:4] for r in d.rects])
 
     def test_group_opacity_is_uniform_and_restores_canvas_after_exception(self):
         d=Display()
