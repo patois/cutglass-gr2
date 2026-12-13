@@ -308,7 +308,8 @@ Progress: progressive corner braking is implemented as an audio-clock external p
 
 Settings appearance follow-up, 2026-12-13: DISPLAY → SCRATCH MARKER offers five
 record-preview choices and preserves the 0–8 marker count. VINYL → PITCH RANGE
-saves ±8%/±10% independently per deck. Every Settings item has persistent
-context help after two idle seconds and an immediate ? button, explaining its
-function/current value/allowed values. AGENTS.md requires this for future items.
+saves ±8%/±10% independently per deck. Every Settings item has compact persistent
+context help opened explicitly through ?, explaining its function/current
+value/allowed values and meaningful factory defaults. Help never appears
+automatically. AGENTS.md requires this for future items.
 These changes have software validation; physical acceptance remains open.

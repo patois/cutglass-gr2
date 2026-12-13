@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Physical record geometry and shared screen hit regions, in millimetres."""
 import math
+from functools import lru_cache
 from dataclasses import dataclass
 
 WIDTH,HEIGHT=1024,600
@@ -24,6 +25,13 @@ SIDE_TOP,SIDE_STEP,SIDE_HEIGHT=112,41,35
 def inside(rect,x,y):
     a,b,w,h=rect
     return a<=x<a+w and b<=y<b+h
+
+@lru_cache(maxsize=256)
+def overview_transform(width_mm,height_mm,size,zoom,pan_x,pan_y):
+    px=WIDTH/width_mm;py=HEIGHT/height_mm
+    fit=OVERVIEW_RADIUS/(RECORD_DIAMETERS[size]/2*math.sqrt(px*py))
+    sx=px*zoom;sy=py*zoom
+    return 512+pan_x*sx,300+(OVERVIEW_CENTER[1]-300)*zoom/fit+pan_y*sy,sx,sy
 
 @dataclass
 class Geometry:
@@ -81,8 +89,8 @@ class Geometry:
         cx,cy=self.center
         return self.project_pixel((cx+x_mm)*self.px,(cy+y_mm)*self.py)
     def overview_project(self,x_mm,y_mm):
-        fit=self.overview_fit
-        return self.project_pixel(OVERVIEW_CENTER[0]+x_mm*self.px*fit,OVERVIEW_CENTER[1]+y_mm*self.py*fit,0)
+        cx,cy,sx,sy=overview_transform(self.width_mm,self.height_mm,self.size,self.overview_zoom,self.pan_x,self.pan_y)
+        return cx+x_mm*sx,cy+y_mm*sy
     def polar(self,x,y):
         a,b=self.point(x,y)
         return math.atan2(b,a),math.hypot(a,b)
@@ -141,6 +149,15 @@ SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','sour
 SETTINGS_CALIBRATE=(20,530,180,42)
 def settings_rows(page):
     return tuple((key,(224+(i%2)*396,90+(i//2)*(110 if len(SETTINGS_KEYS[page])>6 else 150),376,104 if len(SETTINGS_KEYS[page])>6 else 128)) for i,key in enumerate(SETTINGS_KEYS[page]))
+
+def settings_help_rect(page,key,picker=False):
+    """Center help in the Settings card area, leaving category navigation clear."""
+    w,h=400,238
+    if picker:return (312,169,w,h)
+    rows=[rect for _,rect in settings_rows(page)]
+    left=min(x for x,y,rw,rh in rows);right=max(x+rw for x,y,rw,rh in rows)
+    top=min(y for x,y,rw,rh in rows);bottom=max(y+rh for x,y,rw,rh in rows)
+    return ((left+right-w)/2,(top+bottom-h)/2,w,h)
 
 MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF')
 def monitor_rects(layout,fader_bar=True,transport_bar=True):

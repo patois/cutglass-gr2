@@ -212,4 +212,15 @@ class Tests(unittest.TestCase):
     def test_invalid_calibration_is_rejected(self):
         for width in (0,float('nan'),1000):
             with self.assertRaises(ValueError):Geometry(width_mm=width)
+    def test_cached_overview_projection_matches_inverse_and_refreshes_for_each_camera_field(self):
+        g=Geometry()
+        for size in (7,10,12):
+            g.size=size
+            for width,height,zoom,pan_x,pan_y in ((154,86,.08,0,0),(180,105,.5,90,-70),(100,150,4,-350,350)):
+                g.width_mm=width;g.height_mm=height;g.overview_zoom=zoom;g.pan_x=pan_x;g.pan_y=pan_y
+                for x,y in ((0,0),(-190,-170),(263,190),(100,-50)):
+                    fit=g.overview_fit
+                    expected=g.project_pixel(512+x*g.px*fit,390+y*g.py*fit,0)
+                    for actual,wanted in zip(g.overview_project(x,y),expected):self.assertAlmostEqual(actual,wanted,places=9)
+
 if __name__=='__main__':unittest.main()

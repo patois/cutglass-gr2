@@ -5,42 +5,68 @@ import math
 import textwrap
 from session import INPUT_CHOICES
 from vinyl_colors import VINYL_COLORS
-from controls import RANGES
-from geometry import LOAD_CONFIRM_BUTTONS,SETTINGS_PAGES,SETTINGS_TABS,SETTINGS_CALIBRATE,settings_rows,ORIENTATION_LABELS
+from controls import RANGES,DEFAULTS
+from geometry import LOAD_CONFIRM_BUTTONS,SETTINGS_PAGES,SETTINGS_TABS,SETTINGS_CALIBRATE,settings_rows,settings_help_rect,ORIENTATION_LABELS
 from palette import THEMES,tint
 from labels import label_key,vinyl_color
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
 NAMES=dict(pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='VISUAL SCOPE',source_to_live='SOURCE TO LIVE',reset_camera='RESET VIEW',actual_size='ACTUAL SIZE',record_source='VINYL SOURCE',playlist='PLAYLIST',track='SELECTED TRACK',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='FADER CONTOUR',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='OVERVIEW TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
-HINTS=dict(pitch_range="Per-deck maximum: +/-8% or +/-10%. Widening preserves pitch; narrowing clamps values outside the new range. Touch fader and encoders share this limit.",black_vinyl='App-wide override for both records. Keeps the themed labels and interface; OFF restores theme-colored vinyl.',theme='Each palette selects unique Deck 1/Deck 2 label artwork and coordinated vinyl. VISUAL SCOPE controls whether theme changes affect both decks.',record_lines="0 to 8 equally spaced scratch markers. Zero hides them.",marker_style="Choose Line, Stripe, Arrow, Dot or Tape with full record previews. Appearance only; the cue and audio position stay unchanged.",repeat='OFF: finite record. SINGLE: repeat the current track. ALL: repeat the ordered record. Changes wait for release.',order='FORWARD, REVERSE file order or one saved RANDOM permutation. Reverse order does not reverse sample playback.',end_warning='FILE track countdown and monitor-lane pulse near the next track or record end. This deck only.',warning_lead='Warning lead in source seconds. Holds freeze the readout; reverse movement winds it back. Operator: one second, Shift: half a second.',visuals_linked='INDIVIDUAL keeps separate cameras and display options. BOTH DECKS copies the selected view and links edits; sound and record size stay independent.',source_to_live='On: a changed recording input moves LIVE playback to fresh audio when ready. Held records wait for release; FILE position is preserved.',zoom='100% is the selected record at real size. Pan uses record millimetres; RESET restores the Overview framing.',record_source='LIVE uses this deck’s continuous RAM capture. FILE uses its playlist; background capture continues.',playlist='Choose one or more files in playback order. Operator selects a track in FILE performance mode; push seeks to its start.',source='Select analog, USB, the other deck or FILE. FILE keeps the previous background recording route; reciprocal deck recording is blocked.',latency='Output buffer request. Reopen the app to apply a changed value.',pitch='Vinyl speed offset. Shift-fine movement lands exactly on zero.',level='Vinyl gain before mixing and peak protection. Master and Phones remain the shared listening volume controls.',scope_opacity='Opacity of monitors and both lower status strips. Their touches pass through to the record; they do not capture gestures.',scope_gain='Waveform amplitude display only. Adjust here or with the right encoder shown.',scope_time='Time span shown by both monitors. Zoom changes the display only.',tracking='STABILIZED uses the reported coordinate grid; DIRECT retains the unsmoothed position path.',cartridge='DIGITAL uses clean resampling. PHONO adds the linear velocity and record/replay equalization model.',fader_curve='BLEND keeps both sources at full fader gain in the center. SHARP opens the sources near the ends.',cut_lag='Nominal dead space at each end of the 100 mm SHARP fader contour.',width_mm='Physical width of the lit display. Use the calibration ruler before changing.',height_mm='Physical height of the lit display. Use the calibration ruler before changing.')
-
-HINTS.update(
-    rpm='Nominal platter speed: 33.33 or 45 RPM. Pitch offsets this speed; changing speed keeps the record position.',
-    torque='Motor startup time. Shorter values reach the selected speed sooner; longer values give a slower start.',
-    brake='Motor stopping time after Play is switched off. Shorter values stop sooner.',
-    mass='Record mass used by the platter model. Higher mass changes the response to hand motion and motor force.',
-    slip='Slipmat friction between record and platter. Higher values couple the record more strongly to the platter.',
-    travel='REAL MM uses calibrated record dimensions for scratch travel. ANGLE uses the original display-angle mapping.',
-    input_gain='Gain applied to newly captured input. Existing recorded history is retained; this does not change shared listening volume.',
-    cut='Vinyl signal level before the deck mix. Zero mutes the vinyl signal without stopping its motion.',
-    monitors='Choose the waveform dock: horizontal below the decks, two adjacent lanes on the left or two on the right.',
-    beats='Show or hide the beat counters. This is display feedback and does not change playback.',
-    transport_bar='Show or hide the lower motor and transport readout. Physical transport controls keep working when hidden.',
-    fader_bar='Show or hide the global Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',
-    size='Select a 7, 10 or 12 inch record. This changes its visible diameter and the calibrated scratch geometry.',
-    pan_x='Move the focused deck horizontally in record millimetres. In the combined view each deck keeps its own framing.',
-    pan_y='Move the focused deck vertically in record millimetres. This changes framing, not playback position.',
-    reset_camera='Restore the focused Overview framing. The combined view resets only the focused table.',
-    actual_size='Set the focused record to 100 percent actual-size zoom using the display calibration. Large records can extend outside the display.',
-    invert_pan='Reverse the encoder pan direction. This preference affects navigation, not scratching or audio direction.',
-    ask_load='Ask before adopting a new ordered file selection. No or cancellation keeps the current record and transport.',
-    track='Choose a file track without moving playback. Operator push cues the selected track start while preserving transport.',
-    calibration='Open the display ruler. Set the lit display width and height in millimetres to align actual-size artwork and touch geometry.')
+HINTS={
+    "pitch_range":"Set this deck's pitch range. The fader stays put: changing 8% to 10% turns +4% into +5%, and -4% into -5%.",
+    'black_vinyl':"Make both records black while keeping their labels. Turn off to restore each palette's vinyl colors.",
+    'theme':'Choose the deck finish, vinyl color and label artwork together. Visual Scope decides whether this changes one deck or both.',
+    'record_lines':'Set how many scratch markers appear around the record. Use one to follow a revolution easily, or zero to hide them.',
+    'marker_style':"Choose the scratch marker's shape. Previews show one marker; Marker Count sets how many appear. This does not move your cue.",
+    'repeat':'OFF stops at the record end. SINGLE repeats one track; ALL repeats the playlist. A held record waits until release to apply the change.',
+    'order':"Choose the playlist's playing order. RANDOM keeps one shuffled order; REVERSE changes track order, not the direction of the audio.",
+    'end_warning':"Show a countdown and pulse on this deck's monitor as a file track approaches its end. Live recording is unaffected.",
+    'warning_lead':'Choose how many source seconds before a track ends the warning starts. The countdown follows the record, including holds and reverse movement.',
+    'visuals_linked':'INDIVIDUAL keeps separate deck appearances. BOTH DECKS links display edits, while sound, record size and combined-view framing stay independent.',
+    'source_to_live':'After changing the recording input, move LIVE playback to fresh audio when ready. A held record waits for release. FILE playback stays in place.',
+    'zoom':'Choose the displayed record size. 100% uses its real dimensions and your display calibration. Zoom changes framing, not playback.',
+    'record_source':"LIVE plays from this deck's recording history. FILE plays its playlist. Background recording continues in either mode.",
+    'playlist':"Open the file browser to choose tracks and their order. Loading a new selection replaces this deck's file record only when it is ready.",
+    'source':'Choose what this deck records. OTHER DECK records the other deck before crossfade; feedback loops are blocked. FILE keeps the last recording input.',
+    'latency':'Choose the requested audio buffer. Smaller buffers allow less buffering; larger ones give more scheduling room. Reopen the app to apply.',
+    'pitch':"Adjust this deck's speed above or below the selected RPM. The pitch range sets its limit. Shift gives fine adjustment and an exact zero.",
+    'level':"Set this deck's vinyl level before mixing. Master and Phones remain your shared listening-volume controls.",
+    'scope_opacity':'Fade the waveform monitors and lower readouts together. Their touches still pass through to the record underneath.',
+    'scope_gain':'Make the displayed waveform taller or shorter. This changes the display only, not the recorded or listening level.',
+    'scope_time':'Choose how much audio time the waveform shows. A shorter window reveals detail; a longer one shows more context. Audio is unchanged.',
+    'tracking':'STABILIZED accounts for the reported touch-coordinate grid. DIRECT uses the unsmoothed position path.',
+    'cartridge':'DIGITAL uses clean resampling. PHONO adds the modeled record/replay equalization and velocity response.',
+    'fader_curve':'BLEND keeps both decks at full fader gain in the center. SHARP opens each deck near its end of the fader for quick cuts.',
+    'cut_lag':'Choose the dead space at each end of the SHARP crossfader. A larger value means more travel before that deck opens.',
+    'width_mm':'Enter the lit display width in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
+    'height_mm':'Enter the lit display height in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
+    'rpm':'Choose the nominal platter speed. Pitch adjusts around this speed; changing RPM keeps the record position.',
+    'torque':'Choose how quickly the motor reaches its speed. A shorter time gives a faster start; a longer time gives a gentler start.',
+    'brake':'Choose how quickly the motor stops when Play is switched off. A shorter time stops sooner.',
+    'mass':'Set the record mass used by the platter model. A heavier record changes how hand movement and motor force affect it.',
+    'slip':'Set friction between record and platter. Higher values couple the record more strongly to the platter.',
+    'travel':'REAL MM uses the calibrated record dimensions for scratch travel. ANGLE uses the original display-angle mapping.',
+    'input_gain':'Set the gain for newly recorded input. Existing history keeps its level. This does not change Master or Phones volume.',
+    'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',
+    'monitors':'Place the waveform lanes below the decks or along either screen edge, or hide them. This changes the display only.',
+    'beats':'Show or hide the beat counters on the monitors. This does not change playback or synchronize the decks.',
+    'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',
+    'fader_bar':'Show or hide the Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',
+    'size':'Choose the record diameter. This changes both its displayed size and the dimensions used for calibrated scratching.',
+    'pan_x':'Move the focused deck left or right in record millimetres. Each deck keeps its own framing in the combined view.',
+    'pan_y':'Move the focused deck up or down in record millimetres. This changes framing, not playback position.',
+    'reset_camera':"Restore the focused deck's Overview framing. In the combined view, the other deck keeps its framing.",
+    'actual_size':'Set the focused record to 100% using your display calibration. A full-size record may extend beyond the screen.',
+    'invert_pan':'Reverse the encoder direction for panning. This does not reverse scratching or audio playback.',
+    'ask_load':'Ask before replacing the file record with a new selection. Cancel keeps the current record and transport.',
+    'track':'Select a file track without moving playback. Push Operator to cue its start; the current Play state is preserved.',
+    'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
+}
 CHOICES=dict(rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme=' / '.join(THEMES),cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
     travel='REAL MM / ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',record_source='LIVE / FILE',
-    fader_curve='BLEND / SHARP',monitors='HORIZONTAL / LEFT / RIGHT',
+    fader_curve='BLEND / SHARP',monitors='HORIZONTAL / VERTICAL LEFT / VERTICAL RIGHT / OFF',
     size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM',
     visuals_linked='INDIVIDUAL / BOTH DECKS',reset_camera='RESTORE OVERVIEW',actual_size='100%',
     track='AVAILABLE PLAYLIST TRACKS',playlist='ORDERED FILE SELECTION',calibration='OPEN DISPLAY RULER')
@@ -63,21 +89,43 @@ def help_limits(c,key):
         return f'{v:g}'
     return unit(low)+' TO '+unit(high)
 
+def help_default(c,key):
+    """Factory defaults belong to parameters, not browser/actions or saved choices."""
+    if key in DEFAULTS:return numeric_value(key,DEFAULTS[key])
+    if key=='source':return 'USB' if getattr(c,'deck_index',0)==1 else 'ANALOG'
+    return dict(pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
+        black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='REAL MM',
+        latency='6MS',record_source='LIVE',fader_curve='BLEND',monitors='HORIZONTAL',
+        transport_bar='ON',fader_bar='ON',beats='ON',source_to_live='OFF',
+        end_warning='ON',ask_load='ON',invert_pan='OFF',visuals_linked='INDIVIDUAL',
+        size='12 IN',repeat='OFF',order='FORWARD',zoom='FIT TO VIEW',
+        pan_x='0MM',pan_y='0MM',width_mm='154MM',height_mm='86MM').get(key)
+
+
 def draw_settings_help(d,c,t):
     key=c.settings_help_key()
     if key is None:return
-    x,y,w,h=240,142,748,320
-    d.rect(x+5,y+5,w,h,t['ink']);d.rect(x,y,w,h,t['raised']);d.rect(x,y,4,h,t['accent'])
-    d.text(x+24,y+22,NAMES.get(key,'DISPLAY CALIBRATION'),t['accent'],2)
+    x,y,w,h=settings_help_rect(c.settings_page,key,c.marker_picker is not None)
+    border=(23,98,153) if sum(t['ink'])>384 else (105,185,246)
+    d.rect(x+4,y+4,w,h,t['ink']);d.rect(x,y,w,h,t['raised'])
+    d.rect(x,y,w,30,tint(t['raised'],border,.15))
+    for rx,ry,rw,rh in ((x,y,w,2),(x,y+h-2,w,2),(x,y,2,h),(x+w-2,y,2,h)):
+        d.rect(rx,ry,rw,rh,border)
+    d.text(x+14,y+11,'HELP / '+NAMES.get(key,'DISPLAY CALIBRATION'),border,1.5)
+    d.text(x+w-25,y+10,'?',border,1.5)
     current='OPEN RULER' if key=='calibration' else value(c,key)
     if key=='marker_style' and c.marker_picker is not None:
         from scratch_markers import MARKER_STYLES
         current=MARKER_STYLES[c.marker_picker]+' PREVIEW / SAVED '+c.marker_style
-    for row,line in enumerate(textwrap.wrap('CURRENT: '+current,57)[:2]):d.text(x+24,y+56+row*18,line,t['text'],2)
-    hint=HINTS[key]
-    for row,line in enumerate(textwrap.wrap(hint,57)[:5]):d.text(x+24,y+110+row*22,line,t['text'],2)
-    for row,line in enumerate(textwrap.wrap('VALUES: '+help_limits(c,key),112)[:2]):d.text(x+24,y+240+row*16,line,t['accent'],1)
-    d.text(x+24,y+290,'TOUCH TO DISMISS / CONTROLS CONTINUE EDITING / ? OPENS HELP',t['dim'],1)
+    default=help_default(c,key)
+    summary='Now: '+current+(' / Default: '+default if default is not None else '')
+    for row,line in enumerate(textwrap.wrap(summary,40)):
+        d.text(x+14,y+38+row*15,line,t['text'],1.5)
+    for row,line in enumerate(textwrap.wrap(HINTS[key],40)):
+        d.text(x+14,y+78+row*15,line,t['text'],1.5)
+    for row,line in enumerate(textwrap.wrap('Values: '+help_limits(c,key),40)):
+        d.text(x+14,y+164+row*15,line,border,1.5)
+    d.text(x+14,y+216,'Tap to close / ? toggles help',t['dim'],1)
 
 
 def value(c,key):
@@ -120,7 +168,11 @@ def value(c,key):
     if key in ('width_mm','height_mm'):return f'{getattr(c.geometry,key):.2f}MM'
     if key in ('black_vinyl','beats','transport_bar','fader_bar','source_to_live','end_warning','ask_load','invert_pan'):return 'ON' if getattr(c,key) else 'OFF'
     if key in ('source','theme','cartridge','fader_curve'):return str(getattr(c,key)).upper()
-    v=c.values[key]
+    return numeric_value(key,c.values[key])
+
+def numeric_value(key,v):
+    if key=='record_lines':return str(int(v))
+    if key=='warning_lead':return f'{v:g}S'
     if key=='pitch':return f'{v*100:+.2f}%'
     if key=='rpm':return '33.33' if v<40 else '45.00'
     if key in ('torque','brake'):return f'{v:.2f}S'

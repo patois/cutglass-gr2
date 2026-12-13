@@ -88,17 +88,35 @@ space while dots and records rotate. Prepare materials and lighting lookup
 tables before playback; do not add per-frame texture generation or audio work.
 The chassis mesh omits the opaque platter area to limit overdraw. Keep the
 camera, record sizes, spindle, inverse touch transforms and existing mappings.
-All palettes now share this chassis detail with theme-colored panels and preserved metal caps/red lamp. The chassis pitch fader is touchable, with saved per-deck ±8%/±10% range. The global crossfade overlay remains read-only. Keep pitch capture independent per deck/contact and cancel its application after camera/range changes until a fresh gesture. Scratch marker style has five cached-preview choices; preserve the saved 0–8 marker count and unchanged phase.
+All palettes now share this chassis detail with theme-colored panels and preserved metal caps/red lamp. The chassis pitch fader is touchable, with saved per-deck ±8%/±10% range. Range changes preserve fader position by proportionally rescaling that deck’s pitch, including negative values; zero stays zero. Retain the current deck focus when touching another deck’s fader: the top bar and menu describe the selected deck. The global crossfade overlay remains read-only. Keep pitch capture independent per deck/contact and cancel its application after camera/range changes until a fresh gesture. Scratch marker style has five cached-preview choices; preserve the saved 0–8 marker count and unchanged phase.
 
 
-Every Settings item, including every newly added setting, must have brief
-context-sensitive popup help explaining its function, current value and allowed
-values/range, plus relevant scope or deferred-application behavior. Show help
-after two seconds without interaction on a focused setting; provide an explicit
-? touch button too. Once visible it stays until user interaction, with no expiry.
-Touching the popup dismisses it without editing controls underneath; encoder
-interaction dismisses it and continues normal editing. Keep this help confined
-to Settings, including its setting-specific choosers; never show it in performance
-or the file browser. Suppress automatic help during held contacts, calibration,
-confirmation dialogs and category-only navigation. New settings must supply
-help text and values alongside their implementation and coverage checks.
+Every Settings item, including every newly added setting, must have useful,
+context-sensitive popup help. Use a short plain-language explanation of what
+changes and why a user would choose it; include the current value, allowed
+values/range and factory default where meaningful. Do not invent defaults for
+actions such as loading files, choosing a track, calibration or resetting a view.
+Mention relevant scope or delayed application briefly. Avoid implementation
+jargon, repeated labels and long instructions; keep each explanation within
+five short wrapped lines at the readable help font size.
+
+Help must feel calm and optional: open it only when the user explicitly taps
+?. Never show help automatically, whether on focus, idle, value edits, revisits,
+Settings reopening or deck changes. Once visible, leave it until interaction;
+do not time it out. Touching the popup dismisses without editing underneath;
+encoder input dismisses and continues normal editing. The same ? button must
+toggle an open popup closed, including its release event; the popup header also
+has a ? close target. Keep the existing edit
+mode when opening help for an already focused parameter.
+
+Keep the popup clearly distinct from menu cards: a contrasting outline on all
+four sides, a tinted HELP header and readable medium text. Current physical
+accepted size is 400×238 with scale-1.5 text. Center it within the Settings
+card/content area, not the full screen; covering other cards is allowed. Keep
+category navigation clear and show the current value in the popup itself. The earlier
+376×156 / scale-1 version was too small on the physical display.
+Use matching draw/hit geometry. Keep help confined to Settings and its choosers,
+never performance or the file browser. Include ? in setting-specific choosers
+as needed; do not overlay help on calibration or confirmation dialogs. Cover
+new settings' help text, choices/defaults and fit, plus no automatic opening,
+dismissal and explicit reopening, in the existing Settings help checks.

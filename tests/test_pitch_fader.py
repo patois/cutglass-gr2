@@ -43,8 +43,8 @@ class Tests(unittest.TestCase):
             self.touch('up',10,p);self.assertFalse(self.r.pitch_contacts)
     def test_limits_restore_and_visual_linking(self):
         c=self.cs[0];c.set('pitch',.1);self.assertEqual(c.values['pitch'],.08)
-        c.set_pitch_range(10);self.assertEqual(c.values['pitch'],.08)
-        c.set('pitch',.099);c.set_pitch_range(8);self.assertEqual(c.values['pitch'],.08)
+        c.set_pitch_range(10);self.assertEqual(c.values['pitch'],.1)
+        c.set('pitch',.099);c.set_pitch_range(8);self.assertAlmostEqual(c.values['pitch'],.0792)
         c.restore({'pitch_range':10,'values':{'pitch':-.099}})
         self.assertEqual(c.values['pitch'],-.099)
         c.visuals_linked=True;self.r.sync_shared(0)
@@ -62,3 +62,23 @@ class Tests(unittest.TestCase):
                     self.assertLessEqual(x+w,sx+sw);self.assertLessEqual(y+h,sy+sh)
         self.cs[0].combined_pan_x=-2000
         self.assertIsNone(pitch_rect(geometries(self.cs,0)[0],self.cs[0]))
+
+    def test_range_change_preserves_fader_fraction_and_updates_native_parameter(self):
+        c=self.cs[0];other=self.cs[1];other.set('pitch',-.03)
+        for pitch in (-.08,-.06,-.04,0,.04,.06,.08):
+            c.set_pitch_range(8);c.set('pitch',pitch);c.audio.calls.clear()
+            c.set_pitch_range(10)
+            self.assertAlmostEqual(c.values['pitch'],pitch*1.25)
+            self.assertAlmostEqual(c.values['pitch']/.1,pitch/.08)
+            if pitch:self.assertAlmostEqual([v for key,v in c.audio.calls if key==2][-1],pitch*1.25)
+            c.set_pitch_range(8);self.assertAlmostEqual(c.values['pitch'],pitch)
+        self.r.sync_shared(0)
+        self.assertEqual(other.pitch_range,8);self.assertEqual(other.values['pitch'],-.03)
+    def test_settings_touch_changes_only_affected_deck_proportionally(self):
+        from geometry import settings_rows
+        c=self.cs[0];c.set('pitch',.04);self.cs[1].set('pitch',-.06)
+        c.change_view(2);c.settings_category(1)
+        x,y,w,h=dict(settings_rows(1))['pitch_range'];p=(x+w/2,y+h/2)
+        self.touch('down',12,p);self.touch('up',12,p)
+        self.assertEqual(c.pitch_range,10);self.assertAlmostEqual(c.values['pitch'],.05)
+        self.assertEqual(self.cs[1].pitch_range,8);self.assertEqual(self.cs[1].values['pitch'],-.06)

@@ -14,7 +14,7 @@ from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
 from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
-from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
+from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -72,21 +72,15 @@ class Controls:
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_style='LINE';self.marker_picker=None
         self.pitch_range=8
-        self.settings_help=None;self.settings_help_context=None;self.settings_idle=time.monotonic()
+        self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error=''
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     def settings_help_interaction(self):
-        self.settings_idle=time.monotonic();self.settings_help=None
-    def settings_help_key(self,now=None):
-        now=time.monotonic() if now is None else now
+        self.settings_help=None
+    def settings_help_key(self):
         key='marker_style' if self.marker_picker is not None else self.focus
         eligible=self.view==2 and not self.calibrating and not self.help and self.load_question is None and (self.marker_picker is not None or self.settings_level!='CATEGORIES')
-        context=(eligible,self.settings_page,self.settings_level,key,self.marker_picker)
-        if context!=self.settings_help_context:
-            self.settings_help_context=context;self.settings_idle=now;self.settings_help=None
-        if not eligible:return None
-        if self.settings_help is None and not self.contacts and not self.pressed and not self.shift and now-self.settings_idle>=2:
-            self.settings_help=key
+        if not eligible or self.settings_help!=key:self.settings_help=None
         return self.settings_help
     @property
     def content_bounds(self):return (0,1024) if self.view in (2,3) else performance_bounds(self.monitor_layout)
@@ -261,10 +255,12 @@ class Controls:
     def parameter_range(self,key):
         return (-self.pitch_range/100,self.pitch_range/100) if key=='pitch' else RANGES[key]
     def set_pitch_range(self,value):
-        self.pitch_range=10 if value==10 else 8
-        self.acceleration.history.clear()
-        if abs(self.values['pitch'])>self.pitch_range/100:self.set('pitch',self.values['pitch'])
-        self.focus='pitch_range';self.action('geometry')
+        limit=10 if value==10 else 8
+        pitch=self.values['pitch']*limit/self.pitch_range
+        self.pitch_range=limit;self.acceleration.history.clear()
+        if pitch!=self.values['pitch']:self.set('pitch',pitch)
+        self.focus='pitch_range'
+        self.action('geometry')
     def set(self,key,value,fader=False):
         if self.view==2 and not fader:self.settings_level="EDIT"
         if key=='rpm':value=45 if value>40 else 100/3
@@ -280,6 +276,7 @@ class Controls:
         if key=='mix' and not fader:self.pickup=True;self.applied=None
         self.action('geometry')
     def settings_category(self,page,level="ITEMS"):
+        self.settings_help_interaction()
         self.marker_picker=None
         self.settings_level=level;self.settings_index=0
         self.settings_page=page;self.focus=SETTINGS_KEYS[page][0];self.acceleration=Acceleration()
@@ -608,18 +605,22 @@ class Controls:
         if not record_only and self.view==2:
             showing=self.settings_help
             self.settings_help_interaction()
-            if phase=='down' and showing and inside((240,142,748,320),x,y):
+            if phase=='down' and showing and inside(settings_help_rect(self.settings_page,showing,self.marker_picker is not None),x,y):
                 self.contacts[ident]=('blocked',);return
             if phase=='down' and not self.calibrating and self.marker_picker is None and self.load_question is None and not self.help:
                 for key,(rx,ry,rw,rh) in settings_rows(self.settings_page):
                     if inside((rx+rw-40,ry+rh-32,32,28),x,y):
-                        self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='ITEMS'
-                        self.settings_help_key();self.settings_help=key;self.contacts[ident]=('settings_help',);return
+                        editing=self.focus==key and self.settings_level=='EDIT'
+                        self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT' if editing else 'ITEMS'
+                        self.settings_help=None if showing==key else key;self.contacts[ident]=('settings_help',self.settings_help);return
+            if phase=='down' and self.marker_picker is not None and not self.help and inside((948,18,48,36),x,y):
+                self.settings_help=None if showing=='marker_style' else 'marker_style';self.contacts[ident]=('settings_help',self.settings_help);return
             if self.contacts.get(ident,('',))[0]=='settings_help':
+                old_help=self.contacts[ident]
                 # The help button's own release must not dismiss its popup.
                 if phase in ('up','cancel'):
                     self.contacts.pop(ident,None)
-                    if phase=='up':self.settings_help=self.focus
+                    if phase=='up':self.settings_help=old_help[1]
                 return
         view=0 if geometry is not None else self.view
         geometry=geometry or self.geometry

@@ -1078,3 +1078,144 @@ match this checkout. Bundle identity:
 `fe73b6feb7e2c0e8a1342f372a2b6ad1236339b8a08de8da5465eec9ca03e72a`.
 Archive SHA-256:
 `a2b2a1cef314c2658161f6cd9de0e34adcf38192dcdfda76407b6e028f17042e`.
+
+
+## Compact, explicit Settings help — 2026-12-13
+
+The owner found the original help too large and repetitive, then chose explicit
+? help only. All idle-triggered behavior has been removed. No focus, value edit,
+context change, Settings reopening or deck change opens help automatically.
+The marker chooser has an explicit ? button too. Visible help still has no
+expiry and dismissal touches cannot edit controls underneath. Opening help for
+an already edited parameter keeps its edit mode.
+
+The card is 376×156 (about 25% of the previous area), uses scale-1 text, and
+anchors above/below the selected Settings card without covering its value.
+Chooser help sits below the record previews. Draw and dismiss targets share
+the same rectangle. All descriptions use at most three wrapped lines and
+explain the practical effect. Current values and choices/ranges remain, with
+factory defaults for parameters. Actions such as file selection, calibration
+and view reset have no invented default. Numeric defaults reuse the same
+formatter as current values; recording-input defaults account for deck identity.
+AGENTS.md now specifies explicit opening, compact layout and the writing rules.
+
+Software checks cover no automatic opening at any idle duration, persistence
+until interaction, safe dismissal, explicit reopening, edit-mode preservation,
+marker-draft help, default values, action exclusions, help-text fit and focused
+card visibility. The owner then authorized the focused physical update/checks below.
+
+
+Pitch follow-up: the reported top-bar mismatch was withdrawn after the owner
+identified that the other deck was focused in the combined view. Existing
+selection and per-deck range behavior are retained. The additional requested
+range behavior is implemented: changing 8% to 10% multiplies the affected
+deck's pitch by 1.25, and changing back multiplies it by 0.8. The fader's
+normalized position stays constant, zero stays zero, and the other deck stays
+unchanged. Tests cover signed values, both limits, exact native parameter
+publication, Settings touch activation and per-deck isolation. These verify
+parameter/control behavior, not audio fidelity or physical response.
+
+
+### Focused checks on the physical GR-2
+
+The owner explicitly authorized physical testing. The verified runtime was
+installed through the versioned installer after a controlled application stop;
+its saved-data snapshot was unchanged by installation. The existing launcher
+remained running and reopened the application. Playlists reopened ready and
+stopped; sources, saved audio and other user data were retained.
+
+Checks used protocol events through the existing launcher feed on the real
+instrument, with GPU-rendered screenshots and native session telemetry. They
+are not manual finger, encoder-feel or listening acceptance:
+
+- After eight idle seconds, help remained closed. Explicit ? opening produced
+  the compact popup; its screenshot was identical eight seconds later. After
+  dismissal, the screenshot again matched the closed state after eight seconds.
+- Deck 1 pitch changed +4% → +5% when changing its range 8% → 10%; Deck 2
+  changed -4% → -5%. The other deck's pitch stayed unchanged each time. Range
+  ticks and the selected-deck readout were captured before/after. Prior pitch
+  and range values were restored afterward.
+- With Play briefly enabled, reported native motor rates reached 1.050329 and
+  0.950203 against expected 1.05 and 0.95 (33.33 RPM). These are native engine
+  measurements on the instrument, not measurements of audible pitch accuracy,
+  DAC fidelity, latency or real turntable mechanics. No output underruns or
+  application errors were reported during these finite checks.
+- Settings rendering stayed near 60 fps. Full combined-deck rendering exposed
+  a remaining performance issue: samples were around 36–40 fps. A same-fit
+  comparison averaged 48.8 fps for the previously installed runtime versus
+  36.0 fps for the new runtime; however, inspection showed that the previous
+  runtime used black records while the new PLUM palette used colored records.
+  This is not a like-for-like material comparison and must not be presented as
+  an isolated regression measurement. The current build with ALWAYS BLACK VINYL
+  enabled averaged 56.33 fps / 15.58 ms draw time over eight status samples,
+  versus roughly 36–40 fps with colored vinyl. The preference was restored.
+  The additional colored material pass remains an optimization target.
+  Background decode work and scheduling further limit sequential comparisons.
+  Temporary isolated draw-path probes did not establish a clear graphics-call
+  fix and were not incorporated into source.
+
+Profiling revealed repeated Overview transform calculations. A small bounded
+cache now retains the exact affine projection constants for each calibration,
+record size, zoom and pan. It adds no Geometry instance fields and invalidates
+naturally through its argument key. All 226 software checks pass, including
+projection equivalence against the original expression and camera changes.
+An interleaved physical probe measured 36.25 fps without this cache versus
+36.78 fps with it: a modest improvement, not a resolution of the performance
+issue. Do not claim negligible instrument overhead or completion of the frame
+budget. The broader audio/fidelity and soak agenda remains paused.
+
+
+The final pinned Debian 12 ARM64 source build passed all 226 Python checks,
+native graphics/engine/session checks and decoder/file integration. Installer
+verification passed; the package's recorded source lock and renderer/control
+sources exactly match the checkout. Final bundle identity:
+`0eda53aae78c1ac53149efcd3be92d6e879bfc945302de82b35ffe9cce3fc3c2`.
+Archive SHA-256:
+`fb09f6ae6f7e9d18a9b6a25f62167676868366a2698c1fecedad4136de7fabd1`.
+The final package was installed and reopened on the physical instrument, again
+with the saved-data snapshot unchanged by installation. Automatic help remains
+removed. Manual reading comfort/finger acceptance is recorded separately from
+the protocol-driven checks above.
+
+
+### Physical readability revision
+
+During manual review, the owner found the 376×156 / scale-1 popup too small
+and insufficiently distinct from the Settings cards. The revised popup is
+400×238, uses scale-1.5 text, a contrasting blue outline on all four sides and
+a tinted HELP header. It moves to the adjacent column when there is not enough
+room above/below, keeping the focused card visible. The same ? now toggles an
+open popup closed; the press/release capture retains the toggle result so the
+release cannot reopen it. The header's ? and body tap also close it safely.
+
+Fractional font geometry already works in the accelerated renderer. Its
+software fallback now rounds destination rectangles while retaining glyph
+spacing. All 228 software checks pass, including fractional text geometry,
+compact bounds/text fit and repeated ? toggling for cards and the marker chooser.
+The medium popup was installed on the physical instrument from a verified
+source build after all 228 software and native/integration checks passed.
+The owner then accepted its size and styling on the physical display.
+
+
+The owner accepted the medium popup's size and styling on the physical display
+("good for now"). The remaining placement request centers it within the Settings
+card area, leaving the category sidebar clear; covering other cards is allowed.
+Tests verify that content-area center rather than full-screen centering.
+
+
+Final centered package: all 228 Python checks, native tests, decoder/file/session
+integration, packaging and installer verification passed. Package source-lock
+and UI files match the checkout. Final bundle identity:
+`1732b2c954f730c8822323b0fb39d6cf70f97be128d886311472624e022de2fd`.
+Archive SHA-256:
+`c95307bed9987af9d4a013cfc168b81f561f9ba7deb18819b0a0516284e788da`.
+This package is installed on the physical GR-2 with saved data preserved.
+
+Final protocol-driven checks on that installed package verified the blue
+outline at the expected content-centered rectangle (center 610,307), ? open/
+close toggling including release, the header close target and no reopening after
+eight idle seconds. All deck parameter values remained unchanged by help
+interaction and output underruns remained zero. The centered GPU screenshot
+was inspected. The accepted medium size/style is retained. The colored-vinyl
+rendering cost noted above remains open; no additional physical fidelity or
+manual pitch/finger-feel acceptance is claimed.

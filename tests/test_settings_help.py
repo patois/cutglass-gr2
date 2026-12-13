@@ -1,64 +1,118 @@
 # SPDX-License-Identifier: MIT
 from pathlib import Path
 import sys
+import textwrap
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from controls import Controls
-from geometry import SETTINGS_KEYS,settings_rows
-from settings_ui import HINTS,help_limits,draw_settings_help
+from geometry import SETTINGS_KEYS,settings_rows,settings_help_rect
+from settings_ui import HINTS,help_limits,help_default,draw_settings_help
 from palette import deck_palette
 from test_controls import Audio
+from session_controls import SessionControls
+
+class Drawing:
+    def __init__(self):self.words=[];self.scales=[]
+    def rect(self,*args):pass
+    def text(self,x,y,s,color,scale):self.words.append(s);self.scales.append(scale)
 
 class Tests(unittest.TestCase):
     def setUp(self):
         self.clock=patch('controls.time.monotonic',return_value=100);self.now=self.clock.start();self.addCleanup(self.clock.stop)
         self.c=Controls(Audio(),lambda _:None);self.c.change_view(2);self.c.settings_category(1)
-    def advance(self,t):
-        self.now.return_value=t;return self.c.settings_help_key()
-    def test_idle_delay_persists_until_interaction_and_encoder_continues_edit(self):
-        c=self.c;c.settings_level='EDIT';c.focus='mass'
-        self.assertIsNone(self.advance(100));self.assertIsNone(self.advance(101.9))
-        self.assertEqual(self.advance(102),'mass');self.assertEqual(self.advance(10000),'mass')
-        old=c.values['mass'];c.turn('OP',-1,10)
-        self.assertIsNone(c.settings_help);self.assertGreater(c.values['mass'],old)
-        self.assertIsNone(self.advance(10001));self.assertEqual(self.advance(10002),'mass')
-    def test_context_switch_requires_fresh_delay_and_categories_never_show(self):
-        c=self.c;self.advance(100);self.advance(102)
-        c.settings_category(3);self.assertIsNone(self.advance(200))
-        self.assertEqual(self.advance(202),'theme')
-        c.settings_level='CATEGORIES';self.assertIsNone(self.advance(300));self.assertIsNone(self.advance(999))
-    def test_touch_help_does_not_change_setting_and_popup_tap_only_dismisses(self):
-        c=self.c;x,y,w,h=dict(settings_rows(1))['pitch_range'];before=c.pitch_range
-        p=(x+w-24,y+h-18)
-        c.touch(['down',1,*p],10);c.touch(['up',1,*p],10.1)
-        self.assertEqual(c.settings_help_key(),'pitch_range');self.assertEqual(c.pitch_range,before)
-        c.touch(['down',2,700,400],11);c.touch(['up',2,700,400],11.1)
-        self.assertIsNone(c.settings_help);self.assertEqual(c.pitch_range,before)
-    def test_suppressed_outside_settings_and_during_held_input(self):
+    def tap(self,p,ident=1,cancel=False):
+        self.c.touch(['down',ident,*p],10)
+        self.c.touch(['cancel' if cancel else 'up',ident,*p],10.1)
+    def open_help(self,key):
+        x,y,w,h=dict(settings_rows(self.c.settings_page))[key];self.tap((x+w-24,y+h-18))
+    def test_idle_never_opens_help_for_any_setting(self):
         c=self.c
-        for view in (0,3):
-            c.change_view(view);self.advance(100);self.assertIsNone(self.advance(999))
-        c.change_view(2);c.settings_category(1);c.contacts[1]=('blocked',)
-        self.advance(100);self.assertIsNone(self.advance(999))
-        c.reset_input();self.assertIsNone(self.advance(999));self.assertEqual(self.advance(1001),'cartridge')
-        c.calibrating=True;self.assertIsNone(self.advance(2000))
-    def test_every_setting_has_function_and_values_and_popup_renders(self):
+        for page,keys in enumerate(SETTINGS_KEYS):
+            c.settings_category(page)
+            for key in keys:
+                c.focus=key
+                for now in (100,106,10000):
+                    self.now.return_value=now
+                    self.assertIsNone(c.settings_help_key())
+    def test_explicit_help_persists_until_interaction_without_changing_value(self):
+        c=self.c;original=dict(c.values);self.open_help('pitch_range')
+        self.assertEqual(c.settings_help_key(),'pitch_range');self.now.return_value=10000
+        self.assertEqual(c.settings_help_key(),'pitch_range');self.assertEqual(c.values,original)
+        x,y,_,_=settings_help_rect(1,'pitch_range');self.tap((x+20,y+20))
+        self.assertIsNone(c.settings_help_key());self.assertEqual(c.values,original);self.assertEqual(c.pitch_range,8)
+    def test_encoder_dismisses_help_and_continues_existing_edit(self):
+        c=self.c;c.focus='mass';c.settings_level='EDIT';old=c.values['mass']
+        self.open_help('mass');self.assertEqual(c.settings_level,'EDIT')
+        c.turn('OP',-1,10)
+        self.assertIsNone(c.settings_help_key());self.assertGreater(c.values['mass'],old)
+    def test_dismissed_help_stays_closed_after_revisits_and_deck_changes(self):
+        c=self.c;other=Controls(Audio(),lambda _:None);router=SessionControls((c,other))
+        self.open_help('pitch_range');c.button('SHIFT',True);c.button('SHIFT',False)
+        c.settings_category(3);c.settings_category(1);c.focus='pitch_range'
+        self.now.return_value=100000;self.assertIsNone(c.settings_help_key())
+        c.change_view(0);c.change_view(2);c.settings_category(1);c.focus='pitch_range'
+        self.assertIsNone(c.settings_help_key())
+        router.select(1);other.change_view(2);other.settings_category(1);other.focus='pitch_range'
+        self.assertIsNone(other.settings_help_key())
+    def test_explicit_help_can_reopen_and_cancel_does_not_leave_popup(self):
+        for _ in range(2):
+            self.open_help('pitch_range');self.assertEqual(self.c.settings_help_key(),'pitch_range')
+            self.c.reset_input();self.assertIsNone(self.c.settings_help_key())
+        x,y,w,h=dict(settings_rows(1))['pitch_range'];self.tap((x+w-24,y+h-18),cancel=True)
+        self.assertIsNone(self.c.settings_help_key())
+    def test_help_is_suppressed_outside_settings_and_in_other_modals(self):
         c=self.c
-        class Drawing:
-            def __init__(self):self.words=[]
-            def rect(self,*args):pass
-            def text(self,x,y,s,*args):self.words.append(s)
+        for change in (lambda:c.change_view(0),lambda:c.change_view(3),lambda:setattr(c,'calibrating',True),lambda:setattr(c,'load_question',('question',))):
+            c.change_view(2);c.calibrating=False;self.open_help('pitch_range');change()
+            self.assertIsNone(c.settings_help_key())
+    def test_every_setting_has_help_values_and_meaningful_defaults_in_compact_font(self):
+        c=self.c
         for page,keys in enumerate(SETTINGS_KEYS):
             for key in keys:
                 self.assertTrue(HINTS[key],key);self.assertTrue(help_limits(c,key),key)
-                c.settings_category(page);c.focus=key;self.advance(100);self.advance(102)
+                c.settings_category(page);self.open_help(key)
                 d=Drawing();draw_settings_help(d,c,deck_palette(c.theme))
-                self.assertTrue(any('CURRENT:' in s for s in d.words),key)
-                self.assertTrue(any('VALUES:' in s for s in d.words),key)
-    def test_marker_chooser_help_uses_pending_style_and_input_loss_clears(self):
-        c=self.c;c.open_marker_picker();self.advance(100)
-        self.assertEqual(self.advance(102),'marker_style')
-        c.turn('OP',-2,10);self.assertIsNone(c.settings_help)
-        self.advance(102);self.assertEqual(self.advance(104),'marker_style')
-        c.reset_input();self.assertIsNone(c.settings_help)
+                self.assertTrue(any('Now:' in s for s in d.words),key)
+                self.assertTrue(any('Values:' in s for s in d.words),key)
+                self.assertEqual(any('Default:' in s for s in d.words),help_default(c,key) is not None,key)
+                self.assertTrue(all(scale in (1,1.5) for scale in d.scales))
+    def test_marker_chooser_question_mark_shows_pending_style_without_applying_it(self):
+        c=self.c;c.open_marker_picker();c.turn('OP',-2,10)
+        self.assertIsNone(c.settings_help_key());self.tap((972,36))
+        self.assertEqual(c.settings_help_key(),'marker_style')
+        d=Drawing();draw_settings_help(d,c,deck_palette(c.theme))
+        self.assertTrue(any('ARROW PREVIEW / SAVED LINE' in s for s in d.words))
+        self.assertEqual(c.marker_style,'LINE');c.reset_input();self.assertIsNone(c.settings_help_key())
+    def test_defaults_are_factory_values_and_actions_have_no_invented_defaults(self):
+        c=self.c;c.pitch_range=10;c.values['level']=.2
+        self.assertEqual(help_default(c,'pitch_range'),'+/- 8%');self.assertEqual(help_default(c,'level'),'80%')
+        self.assertEqual(help_default(c,'mass'),'140.0G');self.assertEqual(help_default(c,'source'),'ANALOG')
+        c.deck_index=1;self.assertEqual(help_default(c,'source'),'USB')
+        for key in ('playlist','track','calibration','reset_camera','actual_size'):
+            self.assertIsNone(help_default(c,key))
+    def test_help_centers_on_settings_cards_and_fits_its_text(self):
+        for page,keys in enumerate(SETTINGS_KEYS):
+            for key in keys:
+                x,y,w,h=settings_help_rect(page,key);cx,cy,cw,ch=dict(settings_rows(page))[key]
+                self.assertLess(w*h,120000);self.assertGreaterEqual(x,0);self.assertLessEqual(x+w,1024)
+                self.assertGreaterEqual(y,0);self.assertLessEqual(y+h,600)
+                rows=[rect for _,rect in settings_rows(page)]
+                left=min(rx for rx,ry,rw,rh in rows);right=max(rx+rw for rx,ry,rw,rh in rows)
+                top=min(ry for rx,ry,rw,rh in rows);bottom=max(ry+rh for rx,ry,rw,rh in rows)
+                self.assertEqual(x+w/2,(left+right)/2);self.assertEqual(y+h/2,(top+bottom)/2)
+                self.assertGreaterEqual(x,224)
+                self.assertLessEqual(len(textwrap.wrap(HINTS[key],40)),5,key)
+                self.assertLessEqual(len(textwrap.wrap('Values: '+help_limits(self.c,key),40)),3,key)
+
+    def test_question_mark_toggles_open_help_closed_on_press_and_release(self):
+        self.open_help('pitch_range');self.assertEqual(self.c.settings_help_key(),'pitch_range')
+        self.open_help('pitch_range');self.assertIsNone(self.c.settings_help_key())
+        self.open_help('pitch_range');self.assertEqual(self.c.settings_help_key(),'pitch_range')
+        self.c.open_marker_picker();self.tap((972,36));self.assertEqual(self.c.settings_help_key(),'marker_style')
+        self.tap((972,36));self.assertIsNone(self.c.settings_help_key())
+    def test_fractional_font_fallback_rounds_rectangles_without_changing_spacing(self):
+        from display import text_quads,text_vertices
+        quads=text_quads(10,20,'AB',1.5);self.assertEqual(quads[1][1].x-quads[0][1].x,9)
+        vertices=text_vertices(10,20,'AB',1.5,(255,255,255))
+        self.assertEqual(len(vertices),12);self.assertAlmostEqual(vertices[1].x,17.5)

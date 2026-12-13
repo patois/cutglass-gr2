@@ -19,19 +19,24 @@ The existing zoom/pan, size, spindle and touch mapping are retained. The axis-
 aligned world surface uses SDL's fractional copy path to preserve rendering
 when its corners leave the viewport. Existing held-pad feedback remains live.
 
-The chassis pitch fader now accepts independent touch dragging. VINYL → PITCH RANGE saves ±8%/±10% per deck and clamps only when narrowing requires it. DISPLAY → SCRATCH MARKER opens five actual record previews (Line, Stripe, Arrow, Dot, Tape); MARKER COUNT preserves the existing 0–8 repetitions.
+The chassis pitch fader now accepts independent touch dragging. VINYL → PITCH RANGE saves ±8%/±10% per deck and rescales nonzero pitch proportionally to preserve fader position. DISPLAY → SCRATCH MARKER opens five actual record previews (Line, Stripe, Arrow, Dot, Tape); MARKER COUNT preserves the existing 0–8 repetitions.
 
-Settings now has contextual help after two idle seconds on a focused item, plus a ? on every card. Help shows function/current value/allowed values, persists until interaction and stays out of performance and the browser. AGENTS.md requires coverage for future settings.
+Settings help is now medium sized (400×238, scale-1.5 text, contrasting blue outline and HELP header) and opens only through ?. There are no automatic popups or idle timers; tapping ? again closes open help. Brief help shows function/current value/allowed values and meaningful factory defaults. It stays until interaction, centers within the Settings content area and stays out of performance and the browser. The scratch-marker chooser also has an explicit ? button. AGENTS.md requires this behavior and wording for future settings.
 
 See the latest VALIDATION.md entry for the final source build and checks.
-No physical instrument update or acceptance is part of this appearance build.
-The earlier pause on remaining physical audio/fidelity work remains in effect.
+The owner subsequently authorized a physical instrument update and focused
+Settings/pitch validation. The verified build was installed with saved data
+preserved; explicit help and proportional pitch changes passed protocol-driven
+checks on the real GR-2. See VALIDATION.md for physical checks and the unresolved
+combined-view rendering cost. Remaining audio/fidelity and soak work stays paused.
 
 ## Read first: current owner direction
 
 The owner selected theme integration as the next priority. The earlier pause
 still applies to remaining audio tests, soak runs, compute investigations and
-physical instrument updates. Do not resume that agenda automatically.
+general physical instrument updates. The owner authorized the current Settings/
+pitch update and its focused physical checks; do not resume the broader agenda
+automatically.
 
 Read AGENTS.md, the prioritized ROADMAP.md index and the latest VALIDATION.md
 sections. Theme integration now replaces the standalone label/material pickers:

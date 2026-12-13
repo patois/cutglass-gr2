@@ -76,7 +76,7 @@ def text_quads(x,y,text,scale):
     for char in text:
         code=ord(char) if char in GLYPHS else ord('?')
         index=code-32
-        result.append((Rect((index%16)*6,(index//16)*8,5,7),Rect(x,y,5*scale,7*scale)))
+        result.append((Rect((index%16)*6,(index//16)*8,5,7),Rect(round(x),round(y),round(x+5*scale)-round(x),round(y+7*scale)-round(y))))
         x+=6*scale
     return tuple(result)
 
