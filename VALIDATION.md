@@ -2001,3 +2001,69 @@ The temporary test entry and preferences were restored and the prior validated
 EQ release reopened, stopped and ready, with original brightness retained.
 These are controlled rendering/transport results, not manual listening or feel
 acceptance. The next rendering work must target observed production hot paths.
+
+
+## Physical audio deadline follow-up — 2026-12-13
+
+The owner authorized unattended roadmap progress. All measurements here used the
+physical GR-2. No source optimization from this investigation was retained.
+A fresh CPU-3, normal-policy compute-only probe ran 160 blocks/case, 128 frames
+at 48 kHz, with generated histories and actual shared-session DSP including EQ.
+It shared the instrument with the stopped application; it is not the FIFO worker.
+Paired DIGITAL ±3.83× averaged 0.5545 ms CPU / 0.7233 ms wall; ±11.73× averaged
+1.0898 / 1.4079 ms; ±31.71× averaged 2.2953 / 3.0010 ms with 157/160 wall
+samples over 2.667 ms; ±63.83× averaged 3.8648 / 5.0552 ms with 160/160 over.
+These reaffirm an existing extreme-rate limit, not a new speed guarantee.
+
+Splitting the paired NEON kernel into edge/interior loops passed 3,780 exact
+pair cases, scalar-tail checks and host sanitizers. All 21 native session PCM
+checksums matched the original across DIGITAL/PHONO/transition cases. Physical
+cost did not improve usefully, so the trial was reverted. Pinned GCC 12 plain
+-O3 hit an internal vectorizer compiler error in deck_waveforms. -O2 with A72
+tuning and -O3 with loop vectorization disabled (with/without A72 tuning) built,
+but did not close the high-rate limit. DIGITAL checksums matched all seven
+baseline cases for each variant. Production stays generic -O2; no compiler or
+reconstruction-quality workaround was adopted.
+
+A separate test exercised the installed application, generated quiet stereo FILE
+sources, DIRECT tracking, both records held, combined compact scopes, neutral
+Classic EQ and Deck 1 audible/Deck 2 faded out. Five 4.2-second injected dual
+trajectories requested opposite rates, with a 0.3-second ramp. The launcher feed
+retained timestamped precise positions. Diagnostic capture began after the
+pre-debug timing snapshot. The actual output worker used CPU 3, FIFO priority 10,
+48 kHz, period 72 frames (1.5 ms) and buffer 288 frames (6 ms). This actual period
+must not be confused with the compute-only probe's 128-frame budget above.
+
+| Requested speed magnitude | Mean worker CPU | Mean worker wall | Wrapped driver intervals | Full-gain target-speed frames in final 48,000-frame diagnostic window |
+| --- | ---: | ---: | ---: | ---: |
+| 1× | 351.4 µs | 356.4 µs | 0 | 41,028 |
+| 3.83× | 446.7 µs | 451.5 µs | 0 | 40,232 |
+| 11.73× | 622.6 µs | 627.2 µs | 0 | 31,730 |
+| 31.71× | 1,089.4 µs | 1,094.7 µs | 3 | 28,734 |
+| 63.83× | 1,072.7 µs | 1,076.8 µs | 5 | 0 |
+
+Timing uses cumulative-counter deltas between published status snapshots; it
+includes ramp/transient work and is not an isolated constant-speed kernel cost.
+Cumulative maximum wall render time reached 2,167.3 µs. Every run recorded zero
+reported output XRUNs/recoveries before and after the diagnostic capture, with
+both contacts held during movement. Every case sampled FILE cache-boundary code
+3. Actual velocity excursions occurred, including values above the existing
+64× reconstruction limit. The final 63.83× window had mean gain zero; the zero
+PCM error of an empty accepted sample set supplies no quality evidence.
+The two fastest cases also crossed half a rotation between some driver events,
+invalidating an uninterrupted requested-rate claim. Lower-rate matching/full-gain
+samples had left-channel sine-oracle RMS residuals about 9–12e-6 (normalized PCM),
+but this excludes inactive/out-of-tolerance frames and cannot establish clean
+complete output, right-channel quality, physical touch latency or analog fidelity.
+Thus no finite zero-XRUN observation closes the existing extreme-rate/cache/
+trajectory or delivered-audio acceptance gaps.
+
+The final native source build of 62ae53c passed all 286 Python checks and required
+native DSP/decoder/file/session integrations. Its 47-file archive verified and
+installed on the physical instrument, retaining the established immediate renderer
+and DJ EQ. Bundle identity 77225028990a54c34f2bae7690e65a25f293177221e7326cb27d5e48dc493af3;
+archive SHA-256 1f463966233e6120fdef532d7da0f83bf242eb1232df68ddf7a2ec1aa77cb695.
+The exact original preferences bytes/ownership/mode were restored before reopening;
+the normal launcher entry remained in place, generated source was removed and the
+application reopened stopped/ready without contacts, with fresh-session zero XRUNs.
+Earlier finite stress limitations above remain recorded rather than reset away.

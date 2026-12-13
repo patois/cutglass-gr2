@@ -27,11 +27,11 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `7a32789` (DJ EQ and preceding requested controls/layout changes); packaged Python files and source lock match the tested checkout.
-- Bundle identity: `baf84bfb6355c3e8002f0143f3f2a5835fe91b8957cd067ca0c554c430082319`.
-- Package SHA-256: `abbb665339011c08630e5c2950af41a0f82b6d9171d37cc1a90f73c3210f156f`.
+- Source implementation: `62ae53c` (established renderer and DJ EQ retained; reproducible package metadata fix); packaged runtime and source lock match the tested source archive.
+- Bundle identity: `77225028990a54c34f2bae7690e65a25f293177221e7326cb27d5e48dc493af3`.
+- Package SHA-256: `1f463966233e6120fdef532d7da0f83bf242eb1232df68ddf7a2ec1aa77cb695`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI/control checks passed 284 Python checks.
+  decoder/file integration passed; the restored-renderer build passed all 286 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -44,6 +44,31 @@ The guide is available through Shift+MAC and defaults to preview-only.
 
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
+
+## Audio deadline follow-up and package installation — 2026-12-13
+
+Roadmap items 1/10 remain partially validated with explicit extreme-rate limits.
+A fresh physical CPU-3 compute-only probe reconfirmed paired high-rate DIGITAL
+cost above the nominal 128-frame budget. Exact-output loop splitting and pinned
+compiler tuning did not produce a useful improvement and were discarded.
+Production reconstruction quality, travel and compiler flags remain unchanged.
+
+A separate protocol-driven test of the actual FIFO output worker held both FILE
+decks at five requested rates. ALSA counters stayed zero, but cache-boundary and
+velocity excursions occurred. The two fastest trajectories contained wrapped
+intervals; the 63.83× diagnostic window was muted and contained no valid full-gain
+samples. This is a demonstrated test limitation, not clean extreme-speed audio
+acceptance. The next controlled comparison must separate cache availability,
+trajectory delivery and reconstruction deadlines before judging extreme rates.
+See [detailed limits](VALIDATION.md#physical-audio-deadline-follow-up--2026-12-13).
+
+The native source build of `62ae53c` passed 286 Python checks and all required
+native integration gates. Its verified 47-file package was installed on the
+physical GR-2; original preferences and normal entry were restored, synthetic
+fixtures removed, and the app reopened ready/stopped with no held contacts and
+fresh-session zero underruns. Package metadata is the only retained functional
+change since the installed DJ EQ implementation. Listening/tactile and overall
+roadmap acceptance remain open.
 
 ## Reproducible package metadata — 2026-12-13
 
@@ -563,7 +588,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
 | 16 | Future | Independent headphone cueing unsupported; deferred | The current onboard stereo path does not provide an independent deck feed to Phones. A separate output path would need routing implementation and physical validation; no compatibility or delivery promise is made. See README.md. |
 
-When audio work is resumed, first establish delivered-output cleanliness with
+For continuing audio work, first establish delivered-output cleanliness with
 known material and synchronized timing; then assess scratch reversals/releases,
 physical distance and delay, and reference platter feel. Endurance/source/
 cache-pressure checks remain separate gates. This is the recommended agenda,
@@ -585,4 +610,4 @@ Validation for this documentation-only task: reviewed local Markdown targets and
 validation-section anchors, checked the diff for whitespace errors and retained
 all existing item numbers 1–15. No application/runtime/physical tests were run;
 no installed artifact was changed. Broader audio/scratch acceptance remains
-paused and incomplete as specified above.
+incomplete; subsequent unattended authorization is recorded above.
