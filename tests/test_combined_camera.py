@@ -41,7 +41,7 @@ class Tests(unittest.TestCase):
         self.r.reset_input()
     def test_combined_record_contacts_pass_through_faded_monitor_and_lower_overlays(self):
         for layout,owner,point in (('HORIZONTAL',0,(80,500)),('VERTICAL LEFT',0,(40,300)),
-                                  ('VERTICAL RIGHT',1,(980,300)),('OFF',1,(900,590))):
+                                  ('VERTICAL RIGHT',1,(980,300)),('VERTICAL L/R',0,(40,300)),('VERTICAL L/R',1,(980,300)),('OFF',1,(900,590))):
             with self.subTest(layout=layout):
                 self.r.reset_input()
                 for c in self.c:c.monitor_layout=layout

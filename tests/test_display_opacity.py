@@ -92,7 +92,7 @@ class Tests(unittest.TestCase):
         state=SimpleNamespace(rotation=0,platter_rotation=0)
         d.artwork_cache={c.geometry.size:Artwork() for c in controllers}
         try:
-            for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF'):
+            for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
                 for c in controllers:
                     c.monitor_layout=layout;c.monitor_decks=controllers;c.deck_states=(state,state)
                 split=sum(controllers[0].content_bounds)/2
@@ -100,7 +100,8 @@ class Tests(unittest.TestCase):
                 # touch-through overlays, including at the former clip edges.
                 points=[(20,590),(990,590)]
                 if layout=='HORIZONTAL':points += [(20,500),(990,500)]
-                if layout.startswith('VERTICAL'):
+                if layout=='VERTICAL L/R':points += [(20,300),(990,300)]
+                elif layout.startswith('VERTICAL'):
                     points += [(20 if layout.endswith('LEFT') else 990,300)]
                 for amount in (0,.5,1):
                     with self.subTest(layout=layout,opacity=amount):

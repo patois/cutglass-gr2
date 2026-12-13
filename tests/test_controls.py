@@ -21,6 +21,21 @@ class Tests(unittest.TestCase):
         x,y=self.location(key)
         self.c.touch(['down',1,x,y],stamp);self.c.touch(['up',1,x,y],stamp+.001)
 
+    def test_split_vertical_layout_keeps_deck_order_and_saved_choice(self):
+        from geometry import monitor_rects,performance_bounds,performance_bottom,physical_control_rect,CAMERA_RESET_BUTTON
+        for fader in (False,True):
+            for transport in (False,True):
+                left,right=monitor_rects('VERTICAL L/R',fader,transport)
+                self.assertEqual((left[0],left[2],right[0],right[2]),(0,60,964,60))
+                self.assertEqual(left[1:],right[1:])
+                self.assertEqual(left[1]+left[3],performance_bottom('VERTICAL L/R',fader,transport))
+        self.assertEqual(performance_bounds('VERTICAL L/R'),(60,964))
+        self.assertEqual(physical_control_rect(CAMERA_RESET_BUTTON,'VERTICAL L/R')[0],CAMERA_RESET_BUTTON[0]+60)
+        self.c.restore(dict(monitor_layout='VERTICAL L/R'))
+        self.assertEqual(self.c.monitor_layout,'VERTICAL L/R')
+        self.assertEqual(self.c.content_bounds,(60,964))
+        self.c.change_view(2);self.assertEqual(self.c.content_bounds,(0,1024))
+
     def test_monitor_layout_persistence_and_visible_touch_routing(self):
         for layout,point in (('HORIZONTAL',(100,540)),('VERTICAL LEFT',(100,240)),('VERTICAL RIGHT',(950,300))):
             self.c.restore(dict(monitor_layout=layout));self.assertEqual(self.c.monitor_layout,layout)

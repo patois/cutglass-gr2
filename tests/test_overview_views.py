@@ -46,7 +46,7 @@ class Tests(unittest.TestCase):
 
     def test_combined_chassis_fit_order_and_inverse_touch_for_all_layouts(self):
         self.press('MIX')
-        for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF'):
+        for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
             for selected in (0,1):
                 self.r.select(selected);c=self.r.current;c.monitor_layout=layout
                 for sizes in ((7,12),(12,7),(10,10)):
@@ -72,7 +72,7 @@ class Tests(unittest.TestCase):
     def test_monitors_stop_before_bars_and_after_top_menu(self):
         for fader in (False,True):
             for transport in (False,True):
-                for layout in ('VERTICAL LEFT','VERTICAL RIGHT'):
+                for layout in ('VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R'):
                     for x,y,w,h in monitor_rects(layout,fader,transport):
                         self.assertEqual(y,OVERVIEW_TOP)
                         self.assertEqual(y+h,performance_bottom(layout,fader,transport))

@@ -1393,3 +1393,84 @@ instrument update/testing was performed for this source change. Device reading
 comfort, touch feel and performance remain unverified. The installed bundle
 remains the previously documented atlas build; the overlay and guide source
 fixes are not installed. Source checksums and source export are refreshed.
+
+
+## Themed guide, revised encoders and physical update — 2026-12-13
+
+The owner requested palette-matched guide styling, then consolidated performance
+controls. ENV now toggles 33⅓/45 RPM once on release. RIGHT1 is input gain and
+Shift+RIGHT1 previews input source; RIGHT2 is unassigned. RIGHT3 is horizontal
+PAN with Shift for vertical PAN, RIGHT4 zoom, RIGHT5 opacity and RIGHT6 SLIP
+with fine adjustment on Shift. Record mass stays Settings-only. Source selection
+retains delayed preview/application and native feedback rejection. The guide,
+full control reference, Settings hints and ordinary panel-map Help were updated.
+
+The guide uses the focused palette/accent in all ten themes. SILVER has a light
+metal surround, warm dark display and coordinated controls; PAPER remains light.
+Inspection never activates the drawn control. The explicit USE THIS BUTTON
+navigation action was retained after owner clarification, with press-time
+modifier/action ownership. Drawn Shift previews modifiers without emitting real
+Shift input; physical Shift retains the selected explanation.
+
+Source/build validation:
+- 250 host Python checks and 250 native-builder Python checks pass, including
+  ENV release/repeat behavior, PAN axis isolation, zoom, gain/source separation,
+  live/fine SLIP, unassigned RIGHT2, mapping-label coverage, all guide contexts,
+  navigation/cancellation and themed surface contrast in both deck contexts.
+- The complete pinned native Debian 12 ARM64 source build passed native audio,
+  graphics, controller/release, decoder/file and two-deck session integration.
+- A final non-performance panel-map wording correction passed the Python suite
+  and real decoder/native session integration again in the same builder.
+  Packaged Python files and provenance source lock were checked against source.
+- The checksummed bundle was installed on the physical GR-2. Saved-file
+  sizes/timestamps and the preferences digest were unchanged by installation;
+  both restored playlists reached READY with Play off.
+
+Focused application-protocol checks on the physical GR-2 passed:
+- All 30 drawn control targets selected their explanation/highlight without
+  changing either deck's values, sources, cameras, mode or transport.
+- Shift preview, persistent help, explicit view/Settings navigation and
+  cancellation of a pending navigation touch after help closes.
+- Deck 1, Deck 2 and combined views in both LIVE and FILE contexts.
+- Both decks: ENV toggles in both directions; normal PAN changes only X and
+  Shift+PAN only Y; zoom is on RIGHT4; SLIP normal/fine travel has the expected
+  2:1 ratio; RIGHT2 changes nothing; Shift+RIGHT1 previews input without changing
+  gain. The other deck's combined camera remains unchanged.
+- Physical-control protocol input remains live while help is shown.
+- Actual GPU screenshots at zero/half/full opacity show underlying deck artwork
+  through lower overlays. A scoped comparison found 1,161 sufficiently changing
+  sampled pixels consistent with half blending, median channel error 0.5 of
+  255; changing waveform/text pixels were not treated as a whole-frame identity
+  assertion. Rendered crops were visually inspected.
+
+The finite main test added no reported output/capture underruns. Before the
+first update, the old running process already had one underrun; restarting
+reset the new process counter to zero. Later zero counters do not close that
+historical audio issue. A transition-inclusive guide sample averaged 48.90 fps /
+12.63 ms draw; it is not a settled or universal performance guarantee.
+An early automation attempt ran before reopen readiness, and an initial
+modifier screenshot raced touch processing. These harness attempts were
+corrected and excluded from passing application assertions.
+
+Saved settings were restored after the finite test. Protocol injection bypasses
+panel switches and the touch sensor: this does not establish physical encoder
+feel, touch readability, end-to-end delay, audio fidelity or reference mechanics.
+Broader audio/soak/reference listening remains paused.
+
+Installed bundle identity:
+`ecc6b35a94bf0dab1ae5f6c4bd91701a1405779b51fe37e3470621a2aeb2d810`.
+Archive SHA-256:
+`cf5df39b3fe8cb5671c68fad0ae056d734d2d2c0e60d680a8e3467fb5d71bcfa`.
+Native library SHA-256:
+`aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`.
+
+
+Additional guide checks on the physical GR-2 passed with two existing record
+holds and three help contacts simultaneously. Releasing one record preserved
+the other hold; releasing help contacts did not edit audio, and final release
+left zero contacts. All ten palette variants were rendered and classified from
+GPU-captured background colors. A later settled guide sample averaged 34.48 fps
+and 25.18 ms draw, with zero added reported underruns. This is a finite UI cost
+observation; it leaves guide optimization open and does not change the no-guide
+render path. Settings were restored again and the current-palette guide was
+left open for owner inspection. These events bypassed the physical touch sensor.

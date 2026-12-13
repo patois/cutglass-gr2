@@ -159,7 +159,7 @@ def settings_help_rect(page,key,picker=False):
     top=min(y for x,y,rw,rh in rows);bottom=max(y+rh for x,y,rw,rh in rows)
     return ((left+right-w)/2,(top+bottom-h)/2,w,h)
 
-MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF')
+MONITOR_LAYOUTS=('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF')
 def monitor_rects(layout,fader_bar=True,transport_bar=True):
     if layout=='OFF':return ()
     if layout=='HORIZONTAL':
@@ -167,12 +167,13 @@ def monitor_rects(layout,fader_bar=True,transport_bar=True):
         return ((8,y,496,77),(520,y,496,77))
     x=0 if layout=='VERTICAL LEFT' else 904
     bottom=performance_bottom(layout,fader_bar,transport_bar)
+    if layout=='VERTICAL L/R':return ((0,OVERVIEW_TOP,60,bottom-OVERVIEW_TOP),(964,OVERVIEW_TOP,60,bottom-OVERVIEW_TOP))
     return ((x,OVERVIEW_TOP,60,bottom-OVERVIEW_TOP),(x+60,OVERVIEW_TOP,60,bottom-OVERVIEW_TOP))
 def performance_bounds(layout):
-    return (120,1024) if layout=='VERTICAL LEFT' else (0,904) if layout=='VERTICAL RIGHT' else (0,1024)
+    return (120,1024) if layout=='VERTICAL LEFT' else (0,904) if layout=='VERTICAL RIGHT' else (60,964) if layout=='VERTICAL L/R' else (0,1024)
 def physical_control_rect(rect,layout):
     x,y,w,h=rect
-    return (x+(120 if layout=='VERTICAL LEFT' else 0),y,w,h)
+    return (x+performance_bounds(layout)[0],y,w,h)
 def performance_bottom(layout,fader_bar=True,transport_bar=True):
     if layout=='HORIZONTAL':return (483 if fader_bar else 522)-(34 if transport_bar else 0)
     return (561 if fader_bar else 600)-(31 if transport_bar else 0)

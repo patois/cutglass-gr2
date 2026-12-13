@@ -48,7 +48,7 @@ HINTS={
     'travel':'REAL MM uses the calibrated record dimensions for scratch travel. ANGLE uses the original display-angle mapping.',
     'input_gain':'Set the gain for newly recorded input. Existing history keeps its level. This does not change Master or Phones volume.',
     'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',
-    'monitors':'Place the waveform lanes below the decks or along either screen edge, or hide them. This changes the display only.',
+    'monitors':'Place both lanes below or on one edge, or use VERTICAL L/R for Deck 1 left and Deck 2 right. OFF hides them. Display only.',
     'beats':'Show or hide the beat counters on the monitors. This does not change playback or synchronize the decks.',
     'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',
     'fader_bar':'Show or hide the Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',
@@ -66,7 +66,7 @@ CHOICES=dict(rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LIN
     theme=' / '.join(THEMES),cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
     travel='REAL MM / ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',record_source='LIVE / FILE',
-    fader_curve='BLEND / SHARP',monitors='HORIZONTAL / VERTICAL LEFT / VERTICAL RIGHT / OFF',
+    fader_curve='BLEND / SHARP',monitors='HORIZONTAL / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
     size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM',
     visuals_linked='INDIVIDUAL / BOTH DECKS',reset_camera='RESTORE OVERVIEW',actual_size='100%',
     track='AVAILABLE PLAYLIST TRACKS',playlist='ORDERED FILE SELECTION',calibration='OPEN DISPLAY RULER')

@@ -10,29 +10,29 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-The selected visual, Settings and rendering tasks are completed and installed.
-Broader audio/fidelity tests, soak runs and compute investigations remain
-paused. Discussion of an audio agenda and this document audit do not resume
-physical testing. No application update or instrument access was performed
-for this audit.
+The selected visual, Settings and guide/mapping tasks are implemented and
+installed. The owner authorized focused physical guide, mapping and overlay
+checks, recorded below. Broader audio/fidelity tests, soak runs and compute
+investigations remain paused; these UI/control checks do not resume that agenda.
 
-The last recorded physical installation is the optimized Silver Heritage /
-colored-record atlas build, including the BRAKE label correction:
+The last recorded physical installation includes the themed contextual guide,
+revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation commit: `f5cb9fd`.
-- Bundle identity: `80273ec220437327ab394cce40f702a60d6d58e952b550e73cbe974e411d9978`.
-- Package SHA-256: `ea255f325a225642aa43e5afcc8e1da4204d79753275052d526a25045a9a1fcb`.
+- Source implementation baseline: `6a87557`, with the subsequent panel-map text correction; packaged Python files and source lock match the tested checkout.
+- Bundle identity: `ecc6b35a94bf0dab1ae5f6c4bd91701a1405779b51fe37e3470621a2aeb2d810`.
+- Package SHA-256: `cf5df39b3fe8cb5671c68fad0ae056d734d2d2c0e60d680a8e3467fb5d71bcfa`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI checks passed 232 Python checks.
+  decoder/file integration passed; the final UI checks passed 250 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
-  The app was left available to the owner. Its present live state has not been
-  rechecked during this documentation task.
+  The physical checks for the updated guide/mappings are recorded in the latest
+  validation entry; saved-data preservation was checked during installation.
 
 Older references to the installed `e5f2d2d` build, nine palettes, pending theme
 installation, automatic help, corner SLOW pads or WIN toggling decks are
 superseded. Do not recover current instructions from those historical notes.
-See [the final build evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13).
+See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
+and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
 
 ## Combined-view overlay transparency — source fix completed 2026-12-13
 
@@ -45,14 +45,16 @@ Strobe rendering and pitch hit bounds use the extended viewport as well.
 No extra texture, compositing pass or audio-callback work is introduced; the
 larger visible draw area has not received a new physical performance comparison.
 
-Status: implemented and software-validated; not packaged or installed on the
-physical GR-2. The last verified installation above still predates this fix.
+Status: implemented, software-validated and included in the latest physical
+installation. Focused physical overlay observations are recorded in the latest
+validation entry; the original software regression scope follows.
 The pixel regression reproduced eight failing layout/opacity cases before the
 fix, then passed all four monitor layouts at zero/half/full opacity. Touch
 regressions check covered record contact routing, independent deck ownership,
 unchanged focus and release. The complete host Python suite passes 234 checks.
-Native ARM64 packaging, physical rendering/feel/performance acceptance and
-broader audio testing were not performed for this source-only correction.
+The original source correction did not include device tests; the subsequent
+installation and focused checks are separate evidence. Broader audio and
+manual feel acceptance remain open.
 [Evidence](VALIDATION.md#combined-view-overlay-transparency--2026-12-13).
 
 ## Complete control reference — completed 2026-12-13
@@ -70,7 +72,7 @@ Status: documentation complete and reviewed against source. Validation checked
 coverage of all current Settings cards, local Markdown targets and whitespace.
 No runtime code, package or physical installation changed; no new application
 or hardware test was needed or performed. Physical acceptance remains scoped
-to the existing validation log, and the overlay source fix remains uninstalled.
+to the validation log and the later focused device checks.
 
 ## Contextual performance control guide — source completed 2026-12-13
 
@@ -88,15 +90,16 @@ or audio-callback work is added. Settings/browser retain their existing panel
 Help behavior. AGENTS.md requires updates with future menu/mapping changes;
 CONTROLS.md and README.md describe the guide.
 
-Status: implemented and software-validated, not packaged or installed. Nine
+Initial source-check scope (superseded by the themed/mapping update below): nine
 new guide checks cover all physical controls, three views and LIVE/FILE modes,
 Shift layers, source mapping coverage, every selected explanation's text fit,
 navigation, non-editing inspection, cancellation, live controls and independent
 held-record release. The complete host Python suite passes 243 checks. Normal
 and Shift-layer SDL software screenshots were inspected at 1024×600. No native
 ARM64 release build, physical readability/touch/performance test or installation
-was performed. The last verified physical installation still predates this
-and the overlay transparency source fix. Broader audio testing remains paused.
+was performed. At that checkpoint the last verified physical installation predated this
+and the overlay transparency source fix at that checkpoint. The later installation
+above supersedes that pending status. Broader audio testing remains paused.
 [Evidence](VALIDATION.md#contextual-performance-control-guide--2026-12-13).
 
 ## Themed guide and revised performance mappings — source completed 2026-12-13
@@ -114,10 +117,30 @@ is zoom. RIGHT5 remains opacity and RIGHT6 now edits SLIP, with Shift fine.
 Input gain can still be fine-edited with focused Operator in LIVE/Settings.
 The guide, controls reference, Settings hints and panel-map Help follow these
 mappings. They supersede the earlier separate source/PAN Y/zoom assignments
-and the Settings-only SLIP rule. Host software checks pass; native rebuild,
-installation and focused physical checks for this revision are in progress.
-The first guide build was installed with saved data preserved; that installation
-alone does not validate these newer colors or mappings.
+and the Settings-only SLIP rule. All 250 host and native-builder Python checks, the complete native source
+build and file/session integration checks pass. The verified bundle was
+installed on the physical GR-2 with saved data preserved. Focused device
+results and their validation limits are recorded below; installation alone
+is not manual control-feel or sound acceptance.
+
+The preceding guide/mapping physical pass also exercised two held records
+plus three guide contacts: releasing either record left the other independently
+held, and releasing help contacts did not edit the deck. All ten guide palettes
+were rendered on the instrument and classified from captured background colors.
+A later settled guide sample averaged 34.48 fps / 25.18 ms draw with zero added
+reported underruns; guide rendering cost remains an optimization opportunity.
+These are protocol/display checks, not manual sensor/feel acceptance.
+
+## Split vertical monitor lanes — source completed 2026-12-13
+
+MONITORS → MONITOR LAYOUT now includes VERTICAL L/R: one 60-pixel lane at each
+edge, Deck 1 left and Deck 2 right, with central bounds 60..964. Existing layout
+choices and saved preferences remain valid; bar visibility, overlay opacity,
+clipped camera fitting, reset-button position and touch-through routing use the
+same layout geometry. The Settings help and control reference describe it.
+All 251 host Python checks pass, extending native-session drawing coverage and
+camera/opacity/contact regressions to the fifth layout. Native-builder and
+focused physical validation are pending for this latest source change.
 
 ## How to read status
 
@@ -267,8 +290,8 @@ not be re-created simply because their broader acceptance gate stays open.
 | 1 | P0 | Open deadline limitation; delivered-audio acceptance pending | Capture actual output and application timing under dual playback/scratching, source changes and loading. Reproduce remaining audible defects/underruns; resolve or explicitly bound extreme paired-rate and pickup-transition costs without silently reducing reconstruction quality or capping travel. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Prior-build capacity pass complete within scope; remaining memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
-| 4 | P1 | Rendering/startup optimizations and overlay source fix implemented; worst-case acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
-| 5 | P1 | Earlier named owner checks accepted; later controls/safety pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
+| 4 | P1 | Rendering/startup and overlay fixes installed; worst-case acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
+| 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
 | 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |
 | 7 | P1 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete touch-to-output delay separately from PCM queue capacity; preserve the current scheduling policy until evidence supports a change. |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. |
