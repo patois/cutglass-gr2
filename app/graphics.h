@@ -65,6 +65,53 @@ int deck_chassis_vertices(DeckVertex *vertices,int maximum,double cx,double cy,d
  for(int i=0;i<216;i++)vertices[i]=(DeckVertex){(float)(cx+world[i][0]*sx),(float)(cy+world[i][1]*sy),255,255,255,255,(float)world[i][2],(float)world[i][3]};
  return 216;
 }
+typedef struct {DeckVertex *vertices;int count;double cx,cy,sx,sy,radius,co,si;} ScratchMesh;
+static void scratch_vertex(ScratchMesh *m,double x,double y,const uint8_t rgb[3]){
+ m->vertices[m->count++]=(DeckVertex){(float)(m->cx+(x*m->co-y*m->si)*m->radius*m->sx),(float)(m->cy+(x*m->si+y*m->co)*m->radius*m->sy),rgb[0],rgb[1],rgb[2],255,0,0};
+}
+static void scratch_triangle(ScratchMesh *m,double x0,double y0,double x1,double y1,double x2,double y2,const uint8_t rgb[3]){
+ scratch_vertex(m,x0,y0,rgb);scratch_vertex(m,x1,y1,rgb);scratch_vertex(m,x2,y2,rgb);
+}
+static void scratch_quad(ScratchMesh *m,double left,double top,double right,double bottom,const uint8_t rgb[3]){
+ scratch_triangle(m,left,top,right,top,right,bottom,rgb);scratch_triangle(m,left,top,right,bottom,left,bottom,rgb);
+}
+int deck_scratch_marker_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int count,int style){
+ const int per_marker[5]={6,12,18,96,18};
+ if(!vertices || count<1 || count>8 || style<0 || style>4 || maximum<per_marker[style]*count || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(radius) || !isfinite(angle) || sx<=0 || sy<=0 || radius<=0 || radius>166)return 0;
+ const uint8_t ink[3]={23,28,21},paper[3]={236,228,198},line[3]={137,137,123};
+ const double tau=6.2831853071795864769;
+ ScratchMesh m={vertices,0,cx,cy,sx,sy,radius,1,0};
+ for(int i=0;i<count;i++){
+  double a=angle+i*tau/count;m.co=cos(a);m.si=sin(a);
+  if(style==0){
+   double dx=m.si*sx,dy=-m.co*sy,length=hypot(dx,dy),nx=-dy/length*.5,ny=dx/length*.5;
+   double x0=cx+dx*radius*.38,y0=cy+dy*radius*.38,x1=cx+dx*radius*.95,y1=cy+dy*radius*.95;
+   const double p[4][2]={{x0+nx,y0+ny},{x0-nx,y0-ny},{x1-nx,y1-ny},{x1+nx,y1+ny}};const int order[6]={0,1,2,0,2,3};
+   for(int j=0;j<6;j++){int k=order[j];vertices[m.count++]=(DeckVertex){(float)p[k][0],(float)p[k][1],line[0],line[1],line[2],255,0,0};}
+  }else if(style==1){
+   scratch_quad(&m,-.026,-.95,.026,-.38,ink);scratch_quad(&m,-.018,-.94,.018,-.39,paper);
+  }else if(style==2){
+   scratch_quad(&m,-.022,-.85,.022,-.46,ink);scratch_triangle(&m,-.083,-.80,0,-.98,.083,-.80,ink);
+   scratch_quad(&m,-.013,-.85,.013,-.47,paper);scratch_triangle(&m,-.062,-.814,0,-.955,.062,-.814,paper);
+  }else if(style==3){
+   static const double unit[17][2]={{1,0},{.9238795325,.3826834324},{.7071067812,.7071067812},{.3826834324,.9238795325},{0,1},{-.3826834324,.9238795325},{-.7071067812,.7071067812},{-.9238795325,.3826834324},{-1,0},{-.9238795325,-.3826834324},{-.7071067812,-.7071067812},{-.3826834324,-.9238795325},{0,-1},{.3826834324,-.9238795325},{.7071067812,-.7071067812},{.9238795325,-.3826834324},{1,0}};
+   for(int layer=0;layer<2;layer++){
+    double r=layer?.039:.048;const uint8_t *rgb=layer?paper:ink;
+    for(int j=0;j<16;j++)scratch_triangle(&m,0,-.87,r*unit[j][0],-.87+r*unit[j][1],r*unit[j+1][0],-.87+r*unit[j+1][1],rgb);
+   }
+  }else{
+   for(int layer=0;layer<2;layer++){
+    double f=layer?.86:1;const uint8_t *rgb=layer?paper:ink;
+    double p[4][2]={{-.075,-.93},{.055,-.95},{.075,-.79},{-.055,-.77}};
+    for(int j=0;j<4;j++){p[j][0]*=f;p[j][1]=-.86+(p[j][1]+.86)*f;}
+    scratch_triangle(&m,p[0][0],p[0][1],p[1][0],p[1][1],p[2][0],p[2][1],rgb);
+    scratch_triangle(&m,p[0][0],p[0][1],p[2][0],p[2][1],p[3][0],p[3][1],rgb);
+   }
+   scratch_quad(&m,-.004,-.91,.004,-.81,ink);
+  }
+ }
+ return m.count;
+}
 int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
  if(!vertices || maximum<6 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
  static double directions[4][220][2];static unsigned phases[4][220];
@@ -138,6 +185,25 @@ void deck_metal(uint32_t *pixels,int width,int height){
    if(r<3.4){double v=151-11*(dx+dy);color=artwork_rgba(v,v+5,v,255);if(fabs(dx+dy)<.45 && r<2.1)color=artwork_rgba(74,87,72,255);}
   }
   pixels[y*width+x]=color;
+ }
+}
+/* Prepare coordinated chassis variants once, retaining the metal caps,
+ * screws and red aperture instead of tinting those accents into the panel. */
+void deck_chassis_palette(uint32_t *out,const uint32_t *master,int width,int height,int red,int green,int blue){
+ if(!out || !master || width<1 || height<1)return;
+ int dark=red+green+blue<384;
+ for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+  double wx=(x+.5)*453/width,wy=(y+.5)*360/height;
+  uint32_t color=master[y*width+x];int fixed=0;
+  for(int pad=0;pad<2;pad++){double top=100+pad*55;if(wx>=374 && wx<=436 && wy>=top-1 && wy<=top+46)fixed=1;}
+  double ux=(wx-26)*.759-(wy-311)*.651,uy=(wx-26)*.651+(wy-311)*.759;
+  if(fabs(ux)<11 && fabs(uy)<7)fixed=1;
+  const double screws[4][2]={{9,9},{444,9},{9,351},{444,351}};
+  for(int i=0;i<4;i++){double dx=wx-screws[i][0],dy=wy-screws[i][1];if(dx*dx+dy*dy<3.4*3.4)fixed=1;}
+  if(wx>408 && wx<414 && wy>250 && wy<306)fixed=1;
+  if(wx>398 && wx<404 && wy>250 && wy<306 && fmod(wy-251,13)<.6){color=dark?artwork_rgba(169,182,168,255):color;fixed=1;}
+  if(!fixed)color=artwork_rgba(fmin(255,((color>>16)&255)*red/200.),fmin(255,((color>>8)&255)*green/204.),fmin(255,(color&255)*blue/201.),255);
+  out[y*width+x]=color;
  }
 }
 void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,double py,double cx,double cy,double record_radius){

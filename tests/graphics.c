@@ -39,6 +39,14 @@ int main(void){
  assert(((lit>>16)&255)>((lit>>8)&255)+40);
  assert(abs((int)((unlit>>16)&255)-(int)((unlit>>8)&255))<12);
  deck_metal(pixels,360,360);assert(pixels[0]>>24);assert(pixels[180*360+180]>>24);
+ uint32_t *colored=calloc(360*360,sizeof(uint32_t));assert(colored);
+ deck_chassis_palette(colored,pixels,360,360,14,18,26);
+ assert(colored[180*360+180]!=pixels[180*360+180]);
+ /* Palette variants retain the same red lamp and machined cap pixels. */
+ int lamp=310*360+25,cap=120*360+322;
+ assert(colored[lamp]==pixels[lamp]);assert(colored[cap]==pixels[cap]);
+ free(colored);
+
  int16_t peaks[8]={-32768,32767,0,0,-100,100,0,0};int32_t points[8];
  deck_scope_points(peaks,2,0,16,539,30,507,570,points);
  assert(points[0]==16 && points[1]==569 && points[2]==16 && points[3]==509);
@@ -49,6 +57,31 @@ int main(void){
  deck_scope_points_vertical(peaks,2,0,152,834,60,784,884,points);
  for(int i=0;i<4;i++){assert(points[i*2]==horizontal[i*2+1]);assert(points[i*2+1]==horizontal[i*2]);}
  DeckVertex markers[5280];assert(deck_strobe_vertex_size()==20);
+ DeckVertex scratch[1024];
+ const int lengths[5]={6,12,18,96,18};
+ for(int style=0;style<5;style++)for(int contacts=1;contacts<=8;contacts++){
+  int length=deck_scratch_marker_vertices(scratch,1024,512,300,1,1,150.8,.31,contacts,style);
+  assert(length==lengths[style]*contacts);
+  for(int j=0;j<length;j++){
+   assert(isfinite(scratch[j].x) && isfinite(scratch[j].y) && scratch[j].a==255);
+   assert(hypot(scratch[j].x-512,scratch[j].y-300)<151);
+  }
+  for(int j=0;j<length;j+=3){
+   double ax=scratch[j+1].x-scratch[j].x,ay=scratch[j+1].y-scratch[j].y;
+   double bx=scratch[j+2].x-scratch[j].x,by=scratch[j+2].y-scratch[j].y;
+   assert(ax*by-ay*bx>0);
+  }
+ }
+ assert(deck_scratch_marker_vertices(scratch,1024,512,300,1,1,150.8,0,0,0)==0);
+ assert(deck_scratch_marker_vertices(scratch,4,512,300,1,1,150.8,0,1,4)==0);
+ assert(deck_scratch_marker_vertices(scratch,1024,512,300,1,1,NAN,0,1,0)==0);
+ assert(deck_scratch_marker_vertices(scratch,1024,512,300,1,1,150.8,0,1,5)==0);
+ for(int size=0;size<3;size++){
+  double radius=(double[]){87.3,125.4,150.8}[size];
+  int length=deck_scratch_marker_vertices(scratch,1024,512,300,1,1,radius,1.5707963267948966,1,0);
+  double mx=0,my=0;for(int j=0;j<length;j++){mx+=scratch[j].x/length;my+=scratch[j].y/length;}
+  assert(fabs(mx-(512+radius*.665))<1e-3 && fabs(my-300)<1e-3);
+ }
  DeckVertex chassis[216];assert(deck_chassis_vertices(chassis,216,512,300,1,1)==216);
  for(int i=0;i<216;i++){
   assert(chassis[i].u>=-1e-6 && chassis[i].u<=1.000001 && chassis[i].v>=-1e-6 && chassis[i].v<=1.000001);

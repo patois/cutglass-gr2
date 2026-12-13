@@ -13,6 +13,7 @@ from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
+from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
 from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,CAMERA_RESET_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,SETTINGS_CALIBRATE,settings_rows,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds,physical_control_rect
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
@@ -25,7 +26,7 @@ if path:
 
 TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain','source','pan_x','pan_y','scope_opacity','zoom','scope_gain','scope_time']
-RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.08,.08),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
+RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','45 RPM','QUARTZ','INPUT','LIVE','HELP']
@@ -69,8 +70,24 @@ class Controls:
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
+        self.marker_style='LINE';self.marker_picker=None
+        self.pitch_range=8
+        self.settings_help=None;self.settings_help_context=None;self.settings_idle=time.monotonic()
         self.source_cursor=None;self.source_pending=None;self.source_preview_error=''
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
+    def settings_help_interaction(self):
+        self.settings_idle=time.monotonic();self.settings_help=None
+    def settings_help_key(self,now=None):
+        now=time.monotonic() if now is None else now
+        key='marker_style' if self.marker_picker is not None else self.focus
+        eligible=self.view==2 and not self.calibrating and not self.help and self.load_question is None and (self.marker_picker is not None or self.settings_level!='CATEGORIES')
+        context=(eligible,self.settings_page,self.settings_level,key,self.marker_picker)
+        if context!=self.settings_help_context:
+            self.settings_help_context=context;self.settings_idle=now;self.settings_help=None
+        if not eligible:return None
+        if self.settings_help is None and not self.contacts and not self.pressed and not self.shift and now-self.settings_idle>=2:
+            self.settings_help=key
+        return self.settings_help
     @property
     def content_bounds(self):return (0,1024) if self.view in (2,3) else performance_bounds(self.monitor_layout)
     @property
@@ -107,6 +124,9 @@ class Controls:
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.black_vinyl=preferences.get('black_vinyl') is True
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'SILVER'
+        self.marker_style=preferences.get('marker_style') if preferences.get('marker_style') in MARKER_STYLES else 'LINE'
+        self.marker_picker=None
+        self.pitch_range=preferences.get('pitch_range') if type(preferences.get('pitch_range')) is int and preferences['pitch_range'] in (8,10) else 8
         self.repeat=preferences.get('repeat') if preferences.get('repeat') in REPEATS else 'OFF'
         self.order=preferences.get('order') if preferences.get('order') in ORDERS else 'FORWARD'
         seed=preferences.get('shuffle_seed')
@@ -126,7 +146,9 @@ class Controls:
         self.performance_view=0
         self.focus='pitch'
     def change_view(self,index=None):
+        self.settings_help_interaction()
         self.load_question=None
+        self.marker_picker=None
         self.help=False
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
@@ -236,11 +258,18 @@ class Controls:
         if self.view==2:
             self.settings_level='ITEMS';self.focus=SETTINGS_KEYS[self.settings_page][self.settings_index]
         self.acceleration.history.clear();self.action('geometry')
+    def parameter_range(self,key):
+        return (-self.pitch_range/100,self.pitch_range/100) if key=='pitch' else RANGES[key]
+    def set_pitch_range(self,value):
+        self.pitch_range=10 if value==10 else 8
+        self.acceleration.history.clear()
+        if abs(self.values['pitch'])>self.pitch_range/100:self.set('pitch',self.values['pitch'])
+        self.focus='pitch_range';self.action('geometry')
     def set(self,key,value,fader=False):
         if self.view==2 and not fader:self.settings_level="EDIT"
         if key=='rpm':value=45 if value>40 else 100/3
         else:
-            lo,hi=RANGES[key];value=max(lo,min(hi,float(value)))
+            lo,hi=self.parameter_range(key);value=max(lo,min(hi,float(value)))
         if key in ('width_mm','height_mm','zoom','pan_x','pan_y'):
             self.geometry_change('overview_zoom' if key=='zoom' and self.camera_view==0 else key,value);self.focus=key;return
         if key=='warning_lead':value=round(value*2)/2
@@ -251,6 +280,7 @@ class Controls:
         if key=='mix' and not fader:self.pickup=True;self.applied=None
         self.action('geometry')
     def settings_category(self,page,level="ITEMS"):
+        self.marker_picker=None
         self.settings_level=level;self.settings_index=0
         self.settings_page=page;self.focus=SETTINGS_KEYS[page][0];self.acceleration=Acceleration()
         self.contacts={key:('blocked',) for key in self.contacts}
@@ -260,6 +290,8 @@ class Controls:
     @property
     def vinyl_color(self):return 'BLACK' if self.black_vinyl else vinyl_color(self.theme,getattr(self,'deck_index',0))
     def settings_push(self,parent=False):
+        if self.marker_picker is not None:
+            self.close_marker_picker(not parent);return
         if parent:
             if self.settings_level=='EDIT':self.settings_level='ITEMS'
             elif self.settings_level=='ITEMS':self.settings_level='CATEGORIES'
@@ -269,6 +301,7 @@ class Controls:
         elif self.settings_level=='ITEMS':
             self.focus=SETTINGS_KEYS[self.settings_page][self.settings_index]
             if self.focus=='calibration':self.calibrating=True;self.focus='width_mm'
+            elif self.focus=='marker_style':self.open_marker_picker()
             elif self.focus in ('playlist','reset_camera','actual_size'):
                 self.setting(self.focus)
                 self.settings_level='ITEMS'
@@ -294,6 +327,8 @@ class Controls:
         self.action('geometry')
     def setting(self,key):
         if self.view==2:self.settings_level="EDIT"
+        if key=='marker_style':self.open_marker_picker();return
+        if key=='pitch_range':self.set_pitch_range(10 if self.pitch_range==8 else 8);return
         if key in ('repeat','order'):
             self.playlist_choice(key,1);return
         if key=='track':self.focus='track';return
@@ -357,11 +392,14 @@ class Controls:
         elif name=='HELP':self.help=not self.help
         elif name=='SAVE':self.action('save')
     def reset_input(self):
+        self.settings_help_interaction()
         self.source_pending=self.source_cursor=None
         self.load_question=None
+        self.marker_picker=None
         self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
+        self.settings_help_interaction()
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
         if self.load_question is not None and name not in ('OP_PUSH','PRESET','SETTINGS'):return
         if down:
@@ -428,6 +466,10 @@ class Controls:
             if action:self.activate(action)
     def turn(self,name,delta,timestamp):
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
+        self.settings_help_interaction()
+        if self.marker_picker is not None:
+            if name=='OP':self.marker_picker=(self.marker_picker-int(delta))%len(MARKER_STYLES)
+            return
         if self.load_question is not None:
             if name=='OP':self.load_yes=max(0,min(1,(0 if self.load_yes else 1)-int(delta)))==0
             return
@@ -456,6 +498,10 @@ class Controls:
             return
         if key=='record_lines':
             self.set(key,self.values[key]+int(delta));return
+        if key=='marker_style':
+            self.marker_style=MARKER_STYLES[(MARKER_STYLES.index(self.marker_style)+int(delta))%len(MARKER_STYLES)];self.action('geometry');return
+        if key=='pitch_range':
+            self.set_pitch_range((8,10)[((0 if self.pitch_range==8 else 1)+int(delta))%2]);return
         if key=='warning_lead':
             self.set(key,self.values[key]+delta*(.5 if self.shift else 1));return
         if key in ('record_source','playlist','reset_camera','actual_size'):
@@ -502,7 +548,7 @@ class Controls:
             index=(choices.index(getattr(self.geometry,key))+int(delta))%len(choices)
             self.geometry_change(key,choices[index]);self.focus=key;return
         if key=='rpm':self.set('rpm',45 if delta>0 else 100/3);return
-        lo,hi=RANGES[key]
+        lo,hi=self.parameter_range(key)
         anchors=[lo,hi]+([0] if lo<0<hi else [])+([1] if lo<1<hi else [])
         if key=='mix':anchors.append(.5)
         if key=='scope_time':anchors.extend((512,2048,8192,32768))
@@ -536,11 +582,50 @@ class Controls:
         motion=Motion(angle,timestamp,half_width)
         if radius<=deadzone:motion.suspend(angle,timestamp,half_width)
         self.contacts[ident]=('disk',motion,x,y)
+    def open_marker_picker(self):
+        self.marker_picker=MARKER_STYLES.index(self.marker_style)
+        self.encoder_popup=None;self.acceleration.history.clear()
+        if 'marker_style' in SETTINGS_KEYS[self.settings_page]:self.settings_index=SETTINGS_KEYS[self.settings_page].index('marker_style')
+        self.focus='marker_style';self.settings_level='EDIT'
+        self.contacts={key:('blocked',) for key in self.contacts}
+        self.action('geometry')
+    def close_marker_picker(self,apply=False):
+        if apply and self.marker_picker is not None:self.marker_style=MARKER_STYLES[self.marker_picker]
+        self.marker_picker=None;self.settings_level='ITEMS';self.focus='marker_style'
+        self.contacts={key:('blocked',) for key in self.contacts}
+        self.action('geometry')
+    def marker_picker_touch(self,phase,ident,x,y):
+        if phase=='down':
+            for i,rect in enumerate((*MARKER_CARDS,MARKER_BACK)):
+                if inside(rect,x,y):self.contacts[ident]=('marker_choice',i,rect);return
+        elif phase in ('up','cancel'):
+            old=self.contacts.pop(ident,None)
+            if phase=='up' and old and old[0]=='marker_choice' and inside(old[2],x,y):
+                if old[1]<len(MARKER_STYLES):self.marker_picker=old[1];self.close_marker_picker(True)
+                else:self.close_marker_picker()
     def touch(self,event,timestamp=None,precise=None,quantum=None,*,geometry=None,record_only=False):
         phase,ident,x,y=event
+        if not record_only and self.view==2:
+            showing=self.settings_help
+            self.settings_help_interaction()
+            if phase=='down' and showing and inside((240,142,748,320),x,y):
+                self.contacts[ident]=('blocked',);return
+            if phase=='down' and not self.calibrating and self.marker_picker is None and self.load_question is None and not self.help:
+                for key,(rx,ry,rw,rh) in settings_rows(self.settings_page):
+                    if inside((rx+rw-40,ry+rh-32,32,28),x,y):
+                        self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='ITEMS'
+                        self.settings_help_key();self.settings_help=key;self.contacts[ident]=('settings_help',);return
+            if self.contacts.get(ident,('',))[0]=='settings_help':
+                # The help button's own release must not dismiss its popup.
+                if phase in ('up','cancel'):
+                    self.contacts.pop(ident,None)
+                    if phase=='up':self.settings_help=self.focus
+                return
         view=0 if geometry is not None else self.view
         geometry=geometry or self.geometry
         if not record_only and self.load_question is not None:self.load_question_touch(phase,ident,x,y);return
+        if not record_only and self.marker_picker is not None and self.help and phase=='down':self.help=False;return
+        if not record_only and self.marker_picker is not None:self.marker_picker_touch(phase,ident,x,y);return
         if not record_only and self.view==3 and self.browser:self.browser_touch(phase,ident,x,y);return
         valid=isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise)
         valid=valid and 0<=precise[0]<=1023 and 0<=precise[1]<=599
@@ -605,9 +690,9 @@ class Controls:
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(SETTINGS_CALIBRATE,('calibrate',None))]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:
@@ -629,14 +714,14 @@ class Controls:
                 if owner==ident and radius>deadzone:self.drag(c[1],delta,noise)
                 self.contacts[ident]=('disk',c[1],sx,sy)
             elif c[0]=='setting_param':
-                key=c[1];lo,hi=RANGES[key]
+                key=c[1];lo,hi=self.parameter_range(key)
                 if key in ('scope_gain','scope_time','zoom'):self.set(key,c[3]*math.exp((x-c[2])/420*math.log(hi/lo)))
                 else:self.set(key,c[3]+(x-c[2])/420*(hi-lo))
             elif c[0]=='param':
                 key=c[1]
                 if key=='rpm':self.set(key,45 if y<c[2] else 100/3)
                 else:
-                    lo,hi=RANGES[key];self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
+                    lo,hi=self.parameter_range(key);self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
     def message(self,msg,*,geometry=None,record_only=False):
         kind=msg.get('type')
         if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
@@ -655,7 +740,7 @@ class Controls:
             if self.previous is not None:
                 if abs(v-target)<768 or (self.previous-target)*(v-target)<=0:self.pickup=False
                 if not self.pickup and (self.applied is None or abs(v-self.applied)>=96):
-                    self.set('mix',v/65535,True);self.applied=v
+                    self.settings_help_interaction();self.set('mix',v/65535,True);self.applied=v
             self.previous=v
 
 class Feed:

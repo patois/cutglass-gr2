@@ -47,14 +47,14 @@ def draw(d,c,s,angle):
                 if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
                 status=states[index]
                 with d.opacity(1):
-                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'])
+                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range)
                 with d.opacity(1):
                     contacts=tuple(controllers[index].contacts.values())
                     pressure=getattr(status,'nudge_pressure',0)
                     for pad,(x,y,w,h) in pad_rects(scene[index],c):
                         held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
                         deck_color=t['live'] if index==0 else t['vinyl']
-                        if held or controllers[index].theme!='SILVER':
+                        if held:
                             d.alpha_rect(x,y,w,h,deck_color if held else INK,155 if held else 140)
                             d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],deck_color if held else DIM)
                             word=('FWD' if pad==4 else 'REV') if w>=32 else ('>' if pad==4 else '<');scale=2 if w>=64 and h>=42 else 1
@@ -77,7 +77,7 @@ def draw(d,c,s,angle):
             d.alpha_rect((left+right)/2,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
     else:
         camera=Geometry(**c.geometry.__dict__)
-        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'])
+        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range)
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)

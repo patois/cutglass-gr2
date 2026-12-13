@@ -607,7 +607,7 @@ void deck_set(Engine *e,int key,double value){
  switch(key){
  case 0:e->playing=value!=0;break;
  case 1:e->cue=e->position;e->cue_set=e->head_ready;break;
- case 2:e->pitch=clamp(value,-.08,.08);break;
+ case 2:e->pitch=clamp(value,-.10,.10);break;
  case 3:e->rpm=value>40?45:100.0/3;break;
  case 4:e->torque=1/fmax(.1,value);break;
  case 5:e->brake=1/fmax(.05,value);break;

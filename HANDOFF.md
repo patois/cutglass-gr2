@@ -8,7 +8,7 @@ record finish for its more realistic vinyl. This is implemented as SILVER in
 DISPLAY → PALETTE, the default for new/invalid preferences. Valid saved themes
 are preserved; choose SILVER explicitly to change an existing saved deck.
 Linked visual scope still retains distinct deck sleeves. The other nine
-palettes remain available with their existing vinyl colors and chassis policy.
+palettes now share the same chassis layout, metal caps, screws and red lamp, with palette-colored panels and their existing vinyl colors.
 
 The record textures now contain fine grooves, quiet track bands and broad
 stationary sheen. Silver sleeves have warm paper, rust/teal print bands and an
@@ -18,6 +18,10 @@ existing metal texture and excludes the opaque platter area from its draw mesh.
 The existing zoom/pan, size, spindle and touch mapping are retained. The axis-
 aligned world surface uses SDL's fractional copy path to preserve rendering
 when its corners leave the viewport. Existing held-pad feedback remains live.
+
+The chassis pitch fader now accepts independent touch dragging. VINYL → PITCH RANGE saves ±8%/±10% per deck and clamps only when narrowing requires it. DISPLAY → SCRATCH MARKER opens five actual record previews (Line, Stripe, Arrow, Dot, Tape); MARKER COUNT preserves the existing 0–8 repetitions.
+
+Settings now has contextual help after two idle seconds on a focused item, plus a ? on every card. Help shows function/current value/allowed values, persists until interaction and stays out of performance and the browser. AGENTS.md requires coverage for future settings.
 
 See the latest VALIDATION.md entry for the final source build and checks.
 No physical instrument update or acceptance is part of this appearance build.

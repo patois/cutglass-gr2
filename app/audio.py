@@ -3,6 +3,7 @@ import os
 import ctypes as C
 from pathlib import Path
 from memory import history_policy
+from scratch_markers import MARKER_STYLES
 
 class Status(C.Structure):
     _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db','phono_wet','touch_sigma','fader_live','fader_vinyl','fader_lag','nudge_pressure','nudge_load','push_pressure')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited','trajectory_replans','trajectory_resumes','tracked_nodes','tracking_replans','tracking_failures','terminal_brakes','flat_holds')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting','tracking_enabled','tracking_active','fader_curve','platter_held','output_buffer_frames','output_period_frames','capture_buffer_frames','capture_period_frames','output_delay_frames','capture_delay_frames','output_avail_frames','capture_avail_frames','output_delay_valid','capture_delay_valid','output_latency_us')]+[('error',C.c_char*256)]
@@ -108,10 +109,27 @@ class Audio:
         cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
         count=self.chassis_native(self.chassis_buffer,216,cx,cy,geometry.px*zoom,geometry.py*zoom)
         return self.chassis_buffer,count
+    def prepare_scratch_markers(self):
+        if hasattr(self,'marker_buffer'):return
+        self.marker_buffer=C.create_string_buffer(1024*20)
+        self.marker_native=self.lib.deck_scratch_marker_vertices
+        self.marker_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int,C.c_int]
+        self.marker_native.restype=C.c_int
+    def scratch_marker_vertices(self,cx,cy,sx,sy,radius,angle,count,style):
+        self.prepare_scratch_markers()
+        length=self.marker_native(self.marker_buffer,1024,cx,cy,sx,sy,radius,angle,int(count),MARKER_STYLES.index(style))
+        return self.marker_buffer,length
     def vinyl_artwork(self,radius,size=2048):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_vinyl(pixels,size,radius);return pixels
     def metal_artwork(self):
         pixels=(C.c_uint32*(1024*600))();self.lib.deck_metal(pixels,1024,600);return pixels
+    def chassis_palette(self,master,color):
+        if not hasattr(self,'_chassis_palette'):
+            self._chassis_palette=self.lib.deck_chassis_palette
+            self._chassis_palette.argtypes=[C.c_void_p,C.c_void_p]+[C.c_int]*5
+            self._chassis_palette.restype=None
+        pixels=(C.c_uint32*(1024*600))()
+        self._chassis_palette(pixels,master,1024,600,*color);return pixels
     def label(self,size,style=0):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_label_style(pixels,size,style);return pixels
     def scope_points(self,peaks,channel,left,baseline,gain,minimum,maximum,vertical=False):

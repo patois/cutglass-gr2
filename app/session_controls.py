@@ -4,13 +4,13 @@ from collections import deque
 import time
 import math
 from motion import Motion
-from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width
+from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
     SHARED=('black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag')
-    VISUAL=('theme','monitor_layout','transport_bar','fader_bar','beats')
+    VISUAL=('theme','marker_style','monitor_layout','transport_bar','fader_bar','beats')
     VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
     CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
     def __init__(self,controllers,selected=0):
@@ -21,6 +21,7 @@ class SessionControls:
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
         self.scene_view=selected;self.view_buttons=set()
+        self.pitch_contacts={}
         self.publish_view()
         self.sync_shared(selected)
     def publish_view(self):
@@ -71,11 +72,12 @@ class SessionControls:
         if index not in (0,1):raise ValueError('Invalid deck')
         if index==self.selected:return
         old=self.current
-        if old.load_question is not None:
-            old.load_question=None;old.pressed={key:None for key in old.pressed}
+        old.settings_help_interaction();self.controllers[index].settings_help_interaction()
+        if old.load_question is not None or old.marker_picker is not None:
+            old.load_question=None;old.marker_picker=None;old.pressed={key:None for key in old.pressed}
         # Keep held vinyl contacts owned by their original deck. An invisible
         # button/setting capture must not commit after changing decks.
-        old.contacts={ident:contact if contact[0] in ('disk','nudge','rim') else ('blocked',) for ident,contact in old.contacts.items()}
+        old.contacts={ident:contact if contact[0] in ('disk','nudge','rim','pitch_touch') else ('blocked',) for ident,contact in old.contacts.items()}
         self.selected=index
         if self.scene_view==2 and old.view==0:
             self.current.view=0;self.current.help=False
@@ -138,8 +140,22 @@ class SessionControls:
             elif active and leader==ident:
                 successor=others[0];o,m,p,g=self.rim_contacts[successor]
                 self.rim_contacts[successor]=(o,Motion(m.angle,timestamp,m.halves[-1]),p,g);c.audio.set(30,1)
+    def refresh_pitch_contacts(self):
+        if not self.pitch_contacts:return
+        scene=geometries(self.controllers,self.selected)
+        for ident,(owner,g,limit) in self.pitch_contacts.items():
+            if self.current.view!=0 or self.current.help or self.current.calibrating or scene[owner].cache_key!=g.cache_key or self.controllers[owner].pitch_range!=limit:
+                self.controllers[owner].contacts[ident]=('blocked',)
+    def pitch_touch(self,phase,ident,x,y):
+        owner,g,limit=self.pitch_contacts[ident];c=self.controllers[owner]
+        active=c.contacts.get(ident,('blocked',))[0]=='pitch_touch'
+        leader=next((key for key,(target,_,_) in self.pitch_contacts.items() if target==owner and c.contacts.get(key,('blocked',))[0]=='pitch_touch'),None)
+        if not math.isfinite(x) or not math.isfinite(y):c.contacts[ident]=('blocked',);active=False
+        if active and ident==leader and phase in ('down','move','up'):c.set('pitch',pitch_from_y(g,y,limit))
+        if phase in ('up','cancel'):
+            self.pitch_contacts.pop(ident,None);c.contacts.pop(ident,None)
     def refresh_scene_contacts(self):
-        self.refresh_nudges();self.refresh_rims()
+        self.refresh_nudges();self.refresh_rims();self.refresh_pitch_contacts()
         if self.current.view!=0 or self.current.help or self.current.calibrating:return
         scene=geometries(self.controllers,self.selected);changed=set()
         for ident,prior in tuple(self.scene_contacts.items()):
@@ -159,7 +175,7 @@ class SessionControls:
             EFX=c.file_info['mode'],PEQ=not c.file_info['mode'])
     def reset_input(self):
         for c in self.controllers:c.reset_input()
-        self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
+        self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
         kind=msg.get('type')
         if kind in ('panel','touch_contact'):
@@ -167,6 +183,9 @@ class SessionControls:
         index=self.selected
         if kind=='touch_contact':
             phase,ident,x,y=msg['event']
+            if ident in self.pitch_contacts:
+                self.pitch_touch('cancel' if phase=='down' else phase,ident,x,y)
+                if phase!='down':self.sync_shared(self.selected);return
             if ident in self.rim_contacts:
                 point=msg.get('precise')
                 if not (isinstance(point,(tuple,list)) and len(point)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in point) and 0<=point[0]<1024 and 0<=point[1]<600):point=(x,y)
@@ -201,6 +220,12 @@ class SessionControls:
                         if badge and inside(badge,x,y):
                             self.badge_contacts[ident]=(target,badge);self.controllers[target].contacts[ident]=('scene_badge',)
                             return
+                    for target in (index,1-index):
+                        rect=pitch_rect(scene[target],c)
+                        if rect and inside(rect,x,y):
+                            self.pitch_contacts[ident]=(target,scene[target],self.controllers[target].pitch_range)
+                            self.controllers[target].contacts[ident]=('pitch_touch',)
+                            self.pitch_touch('down',ident,x,y);self.sync_shared(target);return
                     for target in (index,1-index):
                         for pad,rect in pad_rects(scene[target],c):
                             if inside(rect,x,y):

@@ -1017,3 +1017,64 @@ do not establish negligible overhead, a frame-rate budget, audio deadlines or
 other timing behavior on the physical GR-2. Instrument performance, display,
 touch and appearance acceptance remain open. No physical update or testing
 was performed; the previously postponed audio work remains postponed.
+
+
+## Shared chassis, scratch markers and pitch touch — 2026-12-13
+
+All ten palettes share the refined chassis geometry, metal FWD/REV caps,
+screws, fixed red lamp and live pitch thumb. Nine additional 1024×600 RGBA
+chassis caches cost about 21.1 MiB beyond the previous Silver cache. They are
+prepared before audio starts; palette switching does not generate textures.
+The chassis draw path is shared, with idle button overlays removed. Scratch
+marker geometry uses a preallocated native batch; the original thin Line
+retains its phase and extent. The other four styles are Stripe, Arrow, Dot
+and Tape. Settings renders actual cached record previews.
+
+The chassis pitch fader has independent per-deck contact ownership and
+projection/clipping matching its artwork. Camera, modal or range changes block
+existing pitch captures until a fresh gesture. The global mixer overlay is
+still read-only. Saved per-deck ±8%/±10% limits apply to touch and encoders;
+widening preserves pitch, narrowing clamps only out-of-range values. The native
+engine accepts both limits. Visual linking does not copy pitch/range.
+
+219 Python checks pass, including modal apply/cancel, press-time modifiers,
+marker persistence/linking, pitch endpoints/centre, cancellation, deck ownership,
+clipped targets, camera/range changes and range restoration. Native graphics
+checks cover all five marker shapes and triangle winding, plus retained lamp
+and cap pixels across palette recoloring. Native engine checks cover ±10%
+and hard bounds. The session capture integration fixture now waits for fresh
+source samples with a bounded deadline instead of assuming a fixed 10 ms sleep;
+its route-isolation assertions remain intact. Actual software-rendered scenes
+were inspected for all ten palettes in the combined layout.
+
+These are software and source-build checks. No physical instrument update,
+touch validation, audio fidelity or instrument performance claim is made.
+Physical acceptance and the paused audio work remain open.
+
+
+Settings help uses a two-second idle deadline on the focused setting or marker
+chooser. Each card also has an immediate ? target. A visible popup has no
+expiry: touching its body dismisses without editing underneath, while encoder
+interaction dismisses and continues normal editing. Held contacts/buttons,
+category navigation, calibration and confirmation suppress automatic help.
+Coverage requires every Settings key to have function text and values/range;
+checks verify delay, persistence, dismissal, unchanged settings on help touches,
+context changes, marker drafts, input-loss cleanup and Settings-only visibility.
+The rendered pitch-range popup was inspected at 1024×600.
+
+A desktop software-renderer comparison for the dark CLUB palette measured median
+frame costs before/after of 9.67/9.04 ms combined, 10.85/12.64 ms single,
+6.66/6.99 ms zoomed out and 9.10/9.86 ms panned. These sequential samples are
+sensitive to background load and show that software texture compositing can
+cost more than flat fills. They do not prove a negligible instrument cost.
+The production renderer reuses cached chassis textures and the existing mesh;
+no per-frame material/lighting generation or new audio worker was added.
+
+
+The complete pinned native Debian 12 ARM64 build passed with all 219 Python
+checks, native/integration checks, decoder build, packaging and installer
+verification. Packaged renderer/control sources and the recorded source lock
+match this checkout. Bundle identity:
+`fe73b6feb7e2c0e8a1342f372a2b6ad1236339b8a08de8da5465eec9ca03e72a`.
+Archive SHA-256:
+`a2b2a1cef314c2658161f6cd9de0e34adcf38192dcdfda76407b6e028f17042e`.

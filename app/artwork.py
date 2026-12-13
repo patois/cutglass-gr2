@@ -6,6 +6,8 @@ from display import glyph_rectangles
 from deck_scene import BASE
 from labels import PRESSINGS,label_key,label_pixels
 from vinyl_colors import VINYL_COLORS
+from scratch_markers import draw_scratch_markers
+from palette import PALETTES
 
 INK=(11,15,18)
 
@@ -63,18 +65,18 @@ def record_quad(project,extent,angle=0):
     co,si=math.cos(angle),math.sin(angle)
     return [project(x*co-y*si,x*si+y*co) for x,y in ((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))]
 
-def silver_chassis(pixels):
-    """Stamp fixed lettering into the existing, shared 1024x600 metal asset."""
-    def word(x,y,text,scale=1,center=False):
+def chassis_letters(pixels,theme):
+    """Stamp fixed lettering once, using readable ink for each chassis."""
+    ink=(40,48,47) if theme=='SILVER' else PALETTES[theme]['text']
+    def word(x,y,text,scale=1,center=False,color=None):
         left=round(x*1024/453)-(len(text)*6*scale//2 if center else 0)
-        lettering(pixels,1024,600,left,round(y*600/360),text,(40,48,47),scale)
+        lettering(pixels,1024,600,left,round(y*600/360),text,color or ink,scale)
     word(405,22,'CUTGLASS',3,True)
     word(405,45,'DIRECT DRIVE',1,True)
     word(405,54,'TURNTABLE SYSTEM',1,True)
     for y,name in ((117,'FWD'),(172,'REV')):
-        word(405,y,name,2,True);word(405,y+16,'HOLD',1,True)
+        word(405,y,name,2,True,(40,48,47));word(405,y+16,'HOLD',1,True,(40,48,47))
     word(405,215,'PITCH',1,True)
-    for y,name in ((249,'+8'),(262,'+4'),(275,'0'),(288,'-4'),(301,'-8')):word(391,y,name,1,True)
     word(14,294,'STROBE')
     word(405,327,'QUARTZ',1,True)
     word(405,339,'DIRECT DRIVE',1,True)
@@ -83,8 +85,12 @@ def silver_chassis(pixels):
 class PhysicalArtwork:
     def __init__(self,display,geometry):
         self.key=geometry.size
-        if not hasattr(display,'metal_texture'):
-            display.metal_texture=display.texture(1024,600,silver_chassis(display.audio.metal_artwork()),linear=True)
+        if not hasattr(display,'chassis_textures'):
+            master=display.audio.metal_artwork();display.chassis_textures={}
+            for theme,palette in PALETTES.items():
+                pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
+                display.chassis_textures[theme]=display.texture(1024,600,chassis_letters(pixels,theme),linear=True)
+            display.metal_texture=display.chassis_textures['SILVER']
         self.texture=display.texture(2048,2048,display.audio.world_artwork(geometry.radius),linear=True)
         self.vinyl_texture=display.texture(2048,2048,display.audio.vinyl_artwork(geometry.radius),linear=True)
         if not hasattr(display,'vinyl_preview_base'):
@@ -101,20 +107,16 @@ class PhysicalArtwork:
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8):
         project=g.overview_project if overview else g.project
-        silver=label.startswith('SILVER/')
+        theme=label.split('/')[0];chassis=getattr(display,'chassis_textures',{}).get(theme,display.metal_texture)
         if base:
             x,y=project(BASE[0],BASE[1]);right,lower=project(BASE[0]+BASE[2],BASE[1]+BASE[3])
             display.rect(x+3,y+4,right-x,lower-y,(3,6,8))
-            if silver:
-                vertices,count=display.audio.chassis_vertices(g,overview)
-                if not display.textured_chassis(display.metal_texture,vertices,count):display.blit(display.metal_texture,x,y,right-x,lower-y)
-            elif deck_color is None:display.blit(display.metal_texture,x,y,right-x,lower-y)
-            else:display.rect(x,y,right-x,lower-y,deck_color)
+            vertices,count=display.audio.chassis_vertices(g,overview)
+            if not display.textured_chassis(chassis,vertices,count):display.blit(chassis,x,y,right-x,lower-y)
             display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
-        elif silver or deck_color is None:display.blit(display.metal_texture,0,0,1024,600)
-        else:display.rect(0,0,1024,600,deck_color)
+        else:display.blit(chassis,0,0,1024,600)
         x,y=project(-180,-180);right,lower=project(180,180)
         if not display.textured_quad(self.texture,record_quad(project,180)):
             display.blit(self.texture,x,y,right-x,lower-y)
@@ -132,13 +134,13 @@ class PhysicalArtwork:
         if not display.textured_quad(texture,corners):
             x,y=project(-r,-r);right,lower=project(r,r)
             display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
-        for marker in range(record_lines):
-            a=angle-math.pi/2+marker*math.tau/record_lines
-            display.line([project(g.radius*.38*math.cos(a),g.radius*.38*math.sin(a)),project(g.radius*.95*math.cos(a),g.radius*.95*math.sin(a))],(137,137,123))
-        if silver:
-            # Read-only pitch feedback follows the same camera as the chassis.
-            y=278-max(-.08,min(.08,pitch))/.08*26
-            for dx,dy,w,h,color in ((212,y-170-5,18,11,(91,107,82)),(212,y-170-5,18,8,(190,204,177)),(214,y-170-3,14,1,(235,239,221))):
-                x0,y0=project(dx,dy);x1,y1=project(dx+w,dy+h)
-                display.rect(x0,y0,x1-x0,y1-y0,color)
-            x,y=project(193,62);display.text(x,y,f'{pitch*100:+.2f}%',(40,48,47),1)
+        draw_scratch_markers(display,g,angle,record_lines,marker_style,overview)
+        limit=pitch_range/100;y=278-max(-limit,min(limit,pitch))/limit*26
+        for dx,dy,w,h,color in ((212,y-170-5,18,11,(91,107,82)),(212,y-170-5,18,8,(190,204,177)),(214,y-170-3,14,1,(235,239,221))):
+            x0,y0=project(dx,dy);x1,y1=project(dx+w,dy+h)
+            display.rect(x0,y0,x1-x0,y1-y0,color)
+        ink=(40,48,47) if theme=='SILVER' else PALETTES.get(theme,PALETTES['SILVER'])['text']
+        scale=max(1,round(abs(project(0,4.2)[1]-project(0,0)[1])/7))
+        for text,wy in (('+'+str(pitch_range),82),('0',108),('-'+str(pitch_range),134)):
+            x,y=project(201,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
+        x,y=project(193,62);display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)

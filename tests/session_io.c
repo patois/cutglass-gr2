@@ -51,6 +51,27 @@ static int wait_for(SessionIO *s,int kind){
  }
  return 0;
 }
+static void capture_heads(SessionIO *s,uint64_t heads[2]){
+ for(int d=0;d<2;d++){
+  Engine *e=s->core->deck[d];pthread_mutex_lock(&e->lock);heads[d]=e->written;pthread_mutex_unlock(&e->lock);
+ }
+}
+static int wait_for_source_samples(SessionIO *s,const uint64_t before[2],int positive){
+ /* Routing publishes before a capture worker must next run. Observe fresh
+  * samples from the requested source instead of assuming a 10-ms schedule. */
+ for(int attempt=0;attempt<5000;attempt++){
+  int ready=1;
+  for(int d=0;d<2;d++){
+   Engine *e=s->core->deck[d];pthread_mutex_lock(&e->lock);
+   double value=e->written?e->ring[((e->written-1)%e->capacity)*2]:0;
+   ready&=e->written>before[d] && (positive?value>0:value<0);
+   pthread_mutex_unlock(&e->lock);
+  }
+  if(ready)return 1;
+  usleep(1000);
+ }
+ return 0;
+}
 int main(void){
  setenv("GR2_AUDIO_REALTIME","0",1);
  assert(!session_allocate(65536,NULL,"usb"));
@@ -78,10 +99,11 @@ int main(void){
  assert(session_route(s,0,DECK_INPUT_ANALOG,0));
  session_status(s,&v);uint64_t prior_usb=v.stream[2].frames;
  for(int cycle=0;cycle<6;cycle++){
+  uint64_t heads[2];capture_heads(s,heads);
   assert(session_route(s,0,DECK_INPUT_USB,0));assert(session_route(s,1,DECK_INPUT_USB,0));
-  usleep(10000);
+  assert(wait_for_source_samples(s,heads,0));capture_heads(s,heads);
   assert(session_route(s,0,DECK_INPUT_ANALOG,0));assert(session_route(s,1,DECK_INPUT_ANALOG,0));
-  usleep(10000);
+  assert(wait_for_source_samples(s,heads,1));
   for(int d=0;d<2;d++){
    Engine *e=s->core->deck[d];pthread_mutex_lock(&e->lock);
    assert(e->written && e->ring[((e->written-1)%e->capacity)*2]>0);pthread_mutex_unlock(&e->lock);

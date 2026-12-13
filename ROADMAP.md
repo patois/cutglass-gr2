@@ -34,7 +34,7 @@ Item numbers are stable references; table position gives execution order.
 | 10 | P1 | Continuous playlists, repeat/order and transition cues | Per-deck files, continuous joins, OFF/SINGLE/ALL, deterministic shuffle and countdowns are implemented. Verify audible forward/reverse joins, rapid policy/cue changes while scratching, stopped new/restored loads, failure rollback, held adoption and per-deck warnings under sustained dual-deck load. |
 | 11 | P2 | Release/build/install review | The pinned native Debian 12 ARM64 source workflow exists. After fixes, repeat the required clean build and integration checks, verify data-preserving update/reopen and independent source-only export with licenses/checksums. Keep physical evidence scoped to the tested revision. |
 | 12 | P2 | Measured cartridge/needle response | Optional PHONO velocity/RIAA processing exists; cartridge-specific accuracy is unverified. Research and measure a reference before refining pickup behavior or making physical-accuracy claims; preserve DIGITAL comparison and clean playback. |
-| 14 | P2 | Theme-integrated deck labels and vinyl colors | Implemented: ten themes select 20 original deck-specific label designs and coordinated vinyl materials; SILVER adds the selected Silver Reference chassis, Heritage pressing finish and fixed strobe lighting; separate label/target/material pickers are removed. Settings previews actual cached pressings. Source/build and software UI checks cover both decks, theme persistence, geometry and nonvisual-state preservation. Physical appearance acceptance remains open. See VALIDATION.md. |
+| 14 | P2 | Theme-integrated deck labels and vinyl colors | Implemented: ten themes select 20 original deck-specific label designs and coordinated vinyl materials; all palettes share the selected Silver Reference chassis details and fixed lamp, with theme-colored panels and a touchable pitch fader; SILVER retains its Heritage pressing finish; separate label/target/material pickers are removed. Settings previews actual cached pressings. Source/build and software UI checks cover both decks, theme persistence, geometry and nonvisual-state preservation. Physical appearance acceptance remains open. See VALIDATION.md. |
 | 13 | P3 | Coordinated themes and low-light readability | CLUB/CLASSIC/EMBER plus six additional palettes are implemented and visually inspected. Further palette work should address specific contrast/readability findings across deck, waveform, menu and playhead states. |
 | 15 | P3 | Surface crackle, stylus character and wear | Surface noise/wear are future implementation work. Add independently controllable, default-off options only after clean scratch acceptance; research character behavior separately and never use effects to conceal playback defects. |
 
@@ -304,3 +304,11 @@ Implemented and installed with per-deck persistence and visual-scope linking. A 
 Review any perceived rotation-speed issue against selected RPM, pitch and source travel before altering animation timing; the visual record and audio must stay linked. The measured normal-speed telemetry check is recorded in VALIDATION.md.
 
 Progress: progressive corner braking is implemented as an audio-clock external platter load with independent contact ownership and cancellation. The native suites and a finite physical application-event/display run pass; manual feel and listening tuning remain open. Both the direct metal-rim gesture and forward/reverse hold pads are now implemented, as requested by the owner. These apply hand influence to the platter while retaining the forward motor servo and separate record/slip mechanics; manual physical feel and reference listening remain open.
+
+
+Settings appearance follow-up, 2026-12-13: DISPLAY → SCRATCH MARKER offers five
+record-preview choices and preserves the 0–8 marker count. VINYL → PITCH RANGE
+saves ±8%/±10% independently per deck. Every Settings item has persistent
+context help after two idle seconds and an immediate ? button, explaining its
+function/current value/allowed values. AGENTS.md requires this for future items.
+These changes have software validation; physical acceptance remains open.

@@ -180,7 +180,7 @@ class PerformanceSession:
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,monitor_layout=c.monitor_layout,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
                 repeat=info['repeat'],order=info['order'],shuffle_seed=info['seed'],repeat_identity=info.get('repeat_identity',0),
-                output_latency_us=c.output_latency_us,theme=c.theme,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
+                output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
                 combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values=dict(c.values),geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
@@ -218,12 +218,12 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,source=c.source,source_preview=c.source_pending,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,label=c.label,vinyl_color=c.vinyl_color,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,source=c.source,source_preview=c.source_pending,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
         contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,load_question=c.load_question is not None,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
-        combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
+        pitch_range=c.pitch_range,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
 def main():
     from artwork import PhysicalArtwork
@@ -237,6 +237,7 @@ def main():
     try:
         placement=ProcessingLayout()
         d=Display();d.audio=session.audio.decks[0]
+        for audio in session.audio.decks:audio.prepare_scratch_markers()
         # Cache each record size before starting I/O; deck changes reuse textures.
         d.artwork_cache={}
         for size in (7,10,12):

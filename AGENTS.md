@@ -14,7 +14,7 @@ Use the pinned native Debian 12 ARM64 source build and required validation befor
 Vertical monitors use two adjacent 60-pixel lanes, flush to the chosen display edge, between the top menu and the lower status bars. Keep top parameter text at the encoder centers; move adjacent record controls and the visual fader track clear of the lanes using matching draw/hit geometry. Do not rescale or recenter the calibrated record to accommodate the dock.
 
 
-The virtual fader and both monitors are read-only overlays. They never capture touch; touches pass to the actual record geometry underneath. Scope gain, time and opacity use Settings and the right bank (RIGHT5 opacity, RIGHT7 amplitude, RIGHT8 time). Settings uses full-screen grouped label/value cards, without performance top or bottom bars. The owner rejected replacing Settings with virtual encoders. Right-encoder changes show brief semi-transparent, non-interactive label/value popups. Input gain remains on RIGHT1; its proposed Settings-only restriction was withdrawn.
+The global crossfade overlay and both monitors are read-only overlays. They never capture touch; touches pass to the actual record geometry underneath. Scope gain, time and opacity use Settings and the right bank (RIGHT5 opacity, RIGHT7 amplitude, RIGHT8 time). Settings uses full-screen grouped label/value cards, without performance top or bottom bars. The owner rejected replacing Settings with virtual encoders. Right-encoder changes show brief semi-transparent, non-interactive label/value popups. Input gain remains on RIGHT1; its proposed Settings-only restriction was withdrawn.
 
 Camera controls in Overview are stable: RIGHT3/RIGHT4 pan, RIGHT6 zoom, RIGHT5 common opacity including the lower readouts. Mass and slipmat friction are Settings-only, with no dynamic performance mapping. Keep render and touch camera transforms inverse, preserve independent held contacts on camera edits, and keep camera operations separate from scratch gestures. TOP5 remains vinyl trim.
 
@@ -88,4 +88,17 @@ space while dots and records rotate. Prepare materials and lighting lookup
 tables before playback; do not add per-frame texture generation or audio work.
 The chassis mesh omits the opaque platter area to limit overdraw. Keep the
 camera, record sizes, spindle, inverse touch transforms and existing mappings.
-The small pitch indicator is read-only feedback, not a new touch target.
+All palettes now share this chassis detail with theme-colored panels and preserved metal caps/red lamp. The chassis pitch fader is touchable, with saved per-deck ±8%/±10% range. The global crossfade overlay remains read-only. Keep pitch capture independent per deck/contact and cancel its application after camera/range changes until a fresh gesture. Scratch marker style has five cached-preview choices; preserve the saved 0–8 marker count and unchanged phase.
+
+
+Every Settings item, including every newly added setting, must have brief
+context-sensitive popup help explaining its function, current value and allowed
+values/range, plus relevant scope or deferred-application behavior. Show help
+after two seconds without interaction on a focused setting; provide an explicit
+? touch button too. Once visible it stays until user interaction, with no expiry.
+Touching the popup dismisses it without editing controls underneath; encoder
+interaction dismisses it and continues normal editing. Keep this help confined
+to Settings, including its setting-specific choosers; never show it in performance
+or the file browser. Suppress automatic help during held contacts, calibration,
+confirmation dialogs and category-only navigation. New settings must supply
+help text and values alongside their implementation and coverage checks.

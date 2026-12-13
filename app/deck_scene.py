@@ -115,6 +115,20 @@ def rim_polar(g,x,y):
     dx=(x-cx)/(g.px*g.overview_zoom);dy=(y-cy)/(g.py*g.overview_zoom)
     return math.atan2(dy,dx),math.hypot(dx,dy)
 
+def pitch_rect(g,c):
+    """Chassis pitch target, clipped exactly like the visible deck controls."""
+    if not visible(g):return None
+    left,top=g.overview_project(195,70);right,bottom=g.overview_project(243,145)
+    lo,hi=performance_bounds(c.monitor_layout);limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
+    sx,sy,sw,sh=getattr(g,'scene_clip',(lo,OVERVIEW_TOP,hi-lo,limit-OVERVIEW_TOP))
+    left,top=max(lo,sx,left),max(OVERVIEW_TOP,sy,top)
+    right,bottom=min(hi,sx+sw,right),min(limit,sy+sh,bottom)
+    return (left,top,right-left,bottom-top) if right-left>=24 and bottom-top>=24 else None
+
+def pitch_from_y(g,y,range_percent):
+    top=g.overview_project(0,82)[1];bottom=g.overview_project(0,134)[1]
+    return (1-2*max(0,min(1,(y-top)/(bottom-top))))*range_percent/100
+
 def rim_hit(g,x,y):
     return 0<=x<1024 and OVERVIEW_TOP<=y<600 and scene_contains(g,x,y) and 159<=rim_polar(g,x,y)[1]<=166
 

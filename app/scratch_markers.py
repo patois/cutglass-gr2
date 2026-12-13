@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+"""Scratch-marker choices and shared performance/Settings rendering."""
+import math
+
+MARKER_STYLES=('LINE','STRIPE','ARROW','DOT','TAPE')
+MARKER_CARDS=tuple((40+i*192,150,176,276) for i in range(5))
+MARKER_BACK=(20,530,184,44)
+MARKER_HINTS=(('FINE RADIAL LINE','ORIGINAL STYLE'),
+              ('BOLD RADIAL STRIPE','DARK KEYLINE'),
+              ('DIRECTIONAL ARROW','POINTS TO THE EDGE'),
+              ('ROUND CUE STICKER','HIGH CONTRAST'),
+              ('PAPER TAPE TAB','WITH CENTER MARK'))
+
+
+def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True):
+    if not count:return
+    if style=='LINE':
+        # Retain the original one-pixel marker and its exact rotation phase.
+        project=geometry.overview_project if overview else geometry.project
+        for marker in range(count):
+            a=angle-math.pi/2+marker*math.tau/count
+            display.line([project(geometry.radius*.38*math.cos(a),geometry.radius*.38*math.sin(a)),
+                          project(geometry.radius*.95*math.cos(a),geometry.radius*.95*math.sin(a))],(137,137,123))
+        return
+    project=geometry.overview_project if overview else geometry.project
+    cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+    vertices,length=display.audio.scratch_marker_vertices(cx,cy,geometry.px*zoom,geometry.py*zoom,
+                                                         geometry.radius,angle,count,style)
+    display.colored_vertices(vertices,length)
+
+
+def draw_marker_preview(display,controller,style,x,y,size=128):
+    """Use the actual cached pressing and the same marker mesh as performance."""
+    from labels import label_key
+    from vinyl_colors import VINYL_COLORS
+    if hasattr(display,'vinyl_preview_base'):
+        display.blit(display.vinyl_preview_base,x,y,size,size)
+        color=VINYL_COLORS[controller.vinyl_color]
+        if color is not None:display.blit(display.vinyl_preview_tint,x,y,size,size,color=color)
+    texture=getattr(display,'record_labels',{}).get(label_key(controller.theme,getattr(controller,'deck_index',0)))
+    if texture is not None:display.blit(texture,x+size*.36,y+size*.36,size*.28,size*.28)
+    if hasattr(display,'audio') and hasattr(display.audio,'scratch_marker_vertices'):
+        vertices,count=display.audio.scratch_marker_vertices(x+size/2,y+size/2,size/360,size/360,150.8,0,1,style)
+        display.colored_vertices(vertices,count)
+
+
+def draw_marker_picker(display,controller,palette):
+    d,c,t=display,controller,palette
+    d.text(20,20,'SCRATCH MARKER',t['text'],3)
+    d.text(20,62,'DECK '+str(getattr(c,'deck_index',0)+1)+' / TOUCH A STYLE TO APPLY',t['accent'],2)
+    d.text(20,97,'MARKER COUNT '+str(c.values['record_lines'])+' / 0 HIDES MARKERS / STYLE DOES NOT MOVE THE CUE',t['dim'],1)
+    for i,(name,(x,y,w,h),hints) in enumerate(zip(MARKER_STYLES,MARKER_CARDS,MARKER_HINTS)):
+        focused=i==c.marker_picker
+        d.rect(x,y,w,h,t['raised'] if focused else t['panel'])
+        d.rect(x,y,w,3,t['accent'] if focused else t['raised'])
+        draw_marker_preview(d,c,name,x+24,y+22)
+        d.text(x+(w-len(name)*12)/2,y+174,name,t['text'],2)
+        for row,line in enumerate(hints):d.text(x+12,y+205+row*14,line,t['dim'],1)
+        tag='CURRENT' if name==c.marker_style else 'PREVIEW' if focused else ''
+        if tag:d.text(x+(w-len(tag)*6)/2,y+250,tag,t['accent'],1)
+    x,y,w,h=MARKER_BACK;d.rect(x,y,w,h,t['panel']);d.text(x+18,y+15,'BACK / CANCEL',t['text'],2)
+    d.text(230,540,'OP: SELECT / PUSH: APPLY / SHIFT+PUSH: CANCEL',t['accent'],1)
+    d.text(230,560,'PREVIEW SHOWS ONE MARKER / COUNT AND ROTATION STAY INDEPENDENT',t['dim'],1)

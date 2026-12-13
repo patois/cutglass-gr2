@@ -69,7 +69,7 @@ def inspect(archive):
     if manifest.get('format')!=1 or manifest.get('app')!=APP_ID:raise ValueError('Wrong bundle format/app')
     if seen!=set(manifest['files'])|{'bundle.json'}:raise ValueError('Manifest does not cover archive')
     required={'entry/launch.sh','entry/gr2-app.json','launch.sh','cutglass.py',
-              'audio.py','geometry.py','artwork.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py',
+              'audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py',
               'libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'}
     if 'playlist.py' in seen:
         required.update(('decoder/ffmpeg','decoder/ffprobe','decoder/provenance.json',

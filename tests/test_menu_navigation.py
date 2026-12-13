@@ -45,7 +45,8 @@ class SettingsTests(unittest.TestCase):
             def rect(self,*args):pass
             def blit(self,*args):self.previews.append(args)
         d=Drawing();draw_settings(d,self.c,deck_palette(self.c.theme))
-        self.assertEqual([call[0] for call in d.previews],list(d.record_labels.values()))
+        self.assertEqual([call[0] for call in d.previews[:2]],list(d.record_labels.values()))
+        self.assertIs(d.previews[-1][0],d.record_labels['SILVER/1']) # Current scratch-marker card.
 
     def test_physical_fader_does_not_steal_menu_navigation(self):
         focus=self.c.focus
