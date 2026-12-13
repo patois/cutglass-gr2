@@ -13,18 +13,20 @@ Use the pinned native Debian 12 ARM64 source build and required validation befor
 
 ## Task completion records
 
-Whenever a task is completed, update both ROADMAP.md and HANDOFF.md before
-committing it. Mark the affected items explicitly as implemented, validated,
-partially complete, blocked or still awaiting acceptance, as appropriate.
-Describe what changed, the completed scope, validation performed and its
-results, known limitations, and the precise remaining work or next step.
-Distinguish software checks, protocol-driven checks on the physical instrument,
-manual physical confirmation and unverified behavior; implementation alone
-must not imply full acceptance. Reconcile stale current-status statements so
-completed work is not presented as pending. Label retained historical notes
-clearly and link detailed evidence in VALIDATION.md where applicable. Include
-these documentation updates in the same task commit, including for
-documentation-only tasks; do not record tests that were not run.
+Whenever a task is completed, update ROADMAP.md before committing it. It is
+the single authoritative roadmap and handoff. HANDOFF.md is a compatibility
+redirect only; do not maintain a second status narrative there. This supersedes
+the earlier requirement to update two separate documents.
+Mark affected items explicitly as implemented, validated, partially complete,
+blocked or awaiting acceptance, as appropriate. Describe the completed scope,
+validation performed and results, known limitations, and precise remaining
+work or next step. Distinguish software checks, protocol-driven checks on the
+physical instrument, manual physical confirmation and unverified behavior;
+implementation alone must not imply full acceptance. Reconcile stale current
+status and installed-build claims, retaining historical evidence in VALIDATION.md
+or Git with clear dates. Link detailed validation where applicable. Include the
+status update in the same task commit, including documentation-only tasks;
+do not record tests that were not run.
 
 
 Vertical monitors use two adjacent 60-pixel lanes, flush to the chosen display edge, between the top menu and the lower status bars. Keep top parameter text at the encoder centers; move adjacent record controls and the visual fader track clear of the lanes using matching draw/hit geometry. Do not rescale or recenter the calibrated record to accommodate the dock.
@@ -36,7 +38,7 @@ Camera controls in Overview are stable: RIGHT3/RIGHT4 pan, RIGHT6 zoom, RIGHT5 c
 
 Zoom is an actual-size percentage: 100% uses calibrated real vinyl dimensions. Keep the sole Overview view; do not reintroduce the retired 1:1 page or its toolbar. Camera Settings offers zoom/pan/size/reset/100%. Shift+Preset opens the full-screen ordered file browser. FILE Operator turn selects a track and push cues its start; both remain discrete and direction-normalized once. Keep file decoding/publication off rendering, live capture independent, and replacement adoption atomic and delayed until record release. Never infer physical fidelity from workflow checks.
 
-Shift+Operator press switches LIVE/FILE using the press-time Shift state; RIGHT2 and FX cycle analog/USB/other-deck/FILE. Selecting FILE opens the browser if needed and retains the last valid capture route. Leaving FILE validates the capture choice first and returns to LIVE; a held mode change is deferred until release. Use the shared two-deck session with one ALSA output owner. Keep capture-reader fanout and independent deck histories/gains, the existing aggregate total-memory budget, pre-crossfader cross-deck taps, and native rejection of reciprocal capture dependencies even during FILE playback. See ROADMAP.md for the selected-deck UI, monitor/fader changes and queued per-deck playlist options.
+Shift+Operator press switches LIVE/FILE using the press-time Shift state; RIGHT2 and FX cycle analog/USB/other-deck/FILE. Selecting FILE opens the browser if needed and retains the last valid capture route. Leaving FILE validates the capture choice first and returns to LIVE; a held mode change is deferred until release. Use the shared two-deck session with one ALSA output owner. Keep capture-reader fanout and independent deck histories/gains, the existing aggregate total-memory budget, pre-crossfader cross-deck taps, and native rejection of reciprocal capture dependencies even during FILE playback. See ROADMAP.md for current completion status and remaining acceptance of the selected-deck UI, monitors, mixer and per-deck playlists.
 
 The shared native session and borrowed Python audio interfaces use the selected-deck input router. The performance entry point now uses the shared two-deck session, dual playhead-centered monitors and persistent per-deck state. Prepare display assets before session_start; close file/beat workers before the owning session, and never close borrowed deck handles individually at the native level. Preserve press-time deck ownership and contact ownership across selection changes. Use native atomic route restore for presets; never bypass feedback validation with sequential mutable routing edits.
 

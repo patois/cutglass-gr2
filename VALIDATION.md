@@ -1,5 +1,13 @@
 # Validation status
 
+This is a chronological evidence log, not the current task-status document.
+For reconciled completion/acceptance status and the last verified installation,
+read [ROADMAP.md](ROADMAP.md). Earlier statements such as pending installation,
+then-current controls, active testing and unverified alignment describe their
+checkpoint only; later entries may supersede them. In particular, use the
+CPU-placement correction when interpreting older compute tables. No new runtime
+or physical tests were performed for the 2026-12-13 documentation consolidation.
+
 Development checkpoint, not a physical acceptance or fidelity claim.
 
 Source checks cover independent five-contact ownership, cancellation/input-loss reset, reserved transport chords, encoder direction/fine arithmetic, and fader pickup with slow movement. Motion tests exercise forward/backward releases, acceleration, angular wrap, stale-motion rejection and bounded jitter. Native engine checks verify the implemented motor ramp, nominal pitch/RPM arithmetic, stationary hold, exact reverse scratch displacement, release-direction continuity, brake convergence and ring overwrite boundaries. These prove software invariants only; they do not prove equivalence to a Technics deck or instrument behavior.

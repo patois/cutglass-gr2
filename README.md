@@ -34,7 +34,7 @@ Open the selected deck's browser with Shift + Preset or Settings → INPUT → P
 
 WAV, AIFF, FLAC and MP3 files form one continuous 48 kHz stereo virtual record, allowing scratches across track joins in either direction. Decoder/resampling/cache work runs outside the audio renderer. Replacement adoption is atomic and waits for release of the held record; failed loading preserves the previous playlist. In FILE performance mode Operator turn selects a track silently and push cues its start. Each deck remembers LIVE/FILE positions and cues while switching; reopening restores the playlist from its beginning. Source decoding is built from pinned FFmpeg source; see [BUILDING.md](BUILDING.md) and [NOTICES.md](NOTICES.md).
 
-See [ROADMAP.md](ROADMAP.md) for the application roadmap.
+See [ROADMAP.md](ROADMAP.md) for the consolidated roadmap, handoff and current validation limits.
 
 ## Physical controls
 
