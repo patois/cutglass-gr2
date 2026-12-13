@@ -112,8 +112,35 @@ static void suspended_shutdown(void){
  for(int i=0;i<3;i++)assert(opened[i]==1 && closed[i]==1);
 }
 #endif
+#ifdef __linux__
+static void alsa_null_recovery(void){
+ /* Real library state transitions, using only the device-free null plugin.
+  * Explicit start establishes RUNNING for both directions; this does not
+  * test a hardware output threshold or simulate a real device interruption. */
+ enum {PCM_PREPARED=2,PCM_RUNNING=3};
+ SessionIO *s=session_open(65536,"null","null");assert(s);
+ int (*state)(void*)=NULL;*(void**)(&state)=dlsym(s->a.lib,"snd_pcm_state");assert(state);
+ for(int index=0;index<3;index++){
+  void *pcm=NULL;int capture_stream=index!=0;
+  assert(s->a.open(&pcm,"null",capture_stream,1)==0);
+  assert(s->a.params(pcm,2,3,2,RATE,1,capture_stream?40000:6000)==0);
+  assert(s->a.start(pcm)==0 && state(pcm)==PCM_RUNNING);
+  assert(session_stream_recover(s,index,pcm,-EINTR));
+  assert(state(pcm)==PCM_RUNNING && !s->status[index].recoveries && !s->status[index].xruns);
+  assert(session_stream_recover(s,index,pcm,-EPIPE));
+  assert(state(pcm)==(capture_stream?PCM_RUNNING:PCM_PREPARED));
+  assert(s->status[index].recoveries==1 && s->status[index].xruns==1);
+  assert(s->a.close(pcm)==0);
+ }
+ session_close(s);
+ puts("PASS: real ALSA null PCM keeps RUNNING on EINTR, restarts prepared capture once and leaves output prepared after recovery");
+}
+#endif
 int main(void){
  setenv("GR2_AUDIO_REALTIME","0",1);recovery_matrix();
+ #ifdef __linux__
+ alsa_null_recovery();
+ #endif
  #ifdef ESTRPIPE
  suspended_shutdown();
  puts("PASS: EINTR preserves running PCM, prepared capture restart, suspend resume/retry/fallback, failure telemetry and joined shutdown with all streams suspended");

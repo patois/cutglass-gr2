@@ -2619,3 +2619,16 @@ session I/O suite encountered its existing Linux scheduler assertion on macOS;
 its authoritative target-platform run passes without changing that assertion.
 No physical device was accessed or restarted. Full native packaging and actual
 hardware interruption/delivered-audio validation remain pending.
+
+The initial `b67a04f` candidate passed the complete pinned ARM64 build, including
+all 321 Python checks and native/controller/decoder/file gates. Additional
+verification uses the real ALSA library's device-free null PCM plugin. A probe
+compiled against pre-fix `4244800` fails the interrupted-call recovery assertion;
+the corrected wrapper preserves RUNNING on EINTR for both capture streams and
+output, restarts prepared capture once after EPIPE, and leaves output PREPARED.
+This check is now part of the required Linux session-recovery suite, with an
+explicit libasound2 dependency in prepare-build.sh. The focused ARM64 run passes.
+Handles are explicitly started to establish the initial state; output auto-start
+thresholds and real device faults are not established by this null-plugin test.
+Final packaging with the additional required gate follows. No physical GR-2
+access or installation was performed.

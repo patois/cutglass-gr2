@@ -100,9 +100,12 @@ prepare fallback restarts capture once, while playback starts through writes.
 Failed preparation/start retain errors and the existing close/reopen path.
 
 All 321 Python checks, focused ARM64 session I/O/recovery tests and host
-ASan/UBSan recovery checks pass. The new stateful tests cover all three streams,
+ASan/UBSan recovery checks pass. The stateful tests cover all three streams,
 resume retry/interruption/fallback, failure telemetry and joined shutdown while
-all streams remain suspended. Required native packaging is next. This candidate
+all streams remain suspended. The initial candidate passed the complete native
+build. A further required check uses real ALSA null PCM handles: the old wrapper
+fails the interrupted capture check and the corrected wrapper passes. The builder
+now declares libasound2 explicitly. Final packaging with that gate is next. This candidate
 is not installed; the centered-view build remains available for owner testing.
 Actual analog/USB interruption/recovery and delivered-audio acceptance remain
 open. Legacy standalone deck workers are outside this shared-session change.

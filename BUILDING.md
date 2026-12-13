@@ -277,5 +277,7 @@ its timing is not a measurement of complete startup or physical GR-2 behavior.
 
 The required native session-recovery suite uses stateful fake PCM callbacks.
 It checks interrupted calls, suspend resume/prepare paths, failure reporting
-and joined shutdown when all streams stay suspended. These tests open no audio
-or input devices; physical interruption/recovery acceptance remains separate.
+and joined shutdown when all streams stay suspended. On Linux it also checks the
+real ALSA library using its device-free null plugin; libasound2 is an explicit
+pinned-builder dependency. These tests open no instrument audio or input
+devices; physical interruption/recovery acceptance remains separate.
