@@ -17,6 +17,12 @@ reconstruction and travel limits are unchanged; this is diagnosis, not a fix
 or sound acceptance. See [the current measurements](VALIDATION.md#item-1-output-worker-reproduction--2026-12-13).
 The runtime remains the installation identified below.
 
+A subsequent compute comparison ruled out load/unroll/compiler-only changes
+as fixes. A combined-kernel experiment reduces measured pickup-transition CPU
+cost by 18–28% while retaining the full kernels, but extreme cases remain over
+budget. It is not integrated or installed; broader numerical/full-build and
+application-output comparisons are still required. See [the experiment record](VALIDATION.md#item-1-convolution-cost-experiments--2026-12-13).
+
 The last verified installation includes stereo DJ EQ, its default lit EQ bank,
 Classic/Isolator type and utility toggle, plus FX View Link and confirmed
 Operator input selection. It also retains curve graphs, FIXED 100% scratch
@@ -927,6 +933,24 @@ Helper-thread and boundary-split convolution experiments were not integrated:
 finite exactness checks passed, but gains were insufficient/inconsistent and
 some extreme cases still exceeded budget. Do not list these as installed fixes
 or obligatory implementation tasks.
+
+Later stereo-load replacement, two-way loop unrolling and resampler-only O3
+experiments also failed to establish a sufficient consistent improvement.
+Sharing coefficient loads between raw/groove convolutions preserved exact
+sample results in its finite checks and saved roughly 10% at selected pickup
+midpoints, with mixed settled-mode costs. A separate experiment combines the
+four existing weighted phase kernels before convolving both input rings; it
+reduces selected midpoint CPU means by 18–28%, with observed floating-point
+differences below 0.00000072 full scale and passing focused spectral/trajectory
+checks. Both remain experiments. The combined approach still takes about
+3.29 ms at paired 31.71× and 5.92 ms at paired 63.83× in the finite compute
+comparison, exceeding the 2.667-ms block duration even before output-worker
+integration. No production kernel, default, build flag or installation changed.
+Next: retain the original reconstruction oracle, extend combined-kernel
+numerical/transition checks, run the complete pinned build, and compare the
+actual output-worker workloads before deciding whether to integrate it.
+Source/loading and independent delivered-output acceptance remain open.
+See [detailed methods and limitations](VALIDATION.md#item-1-convolution-cost-experiments--2026-12-13).
 
 ## Visual, Settings and control work completed
 

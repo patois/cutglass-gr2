@@ -2980,3 +2980,120 @@ Software validation: all 350 Python checks pass, including the five new
 checker regressions. Runtime source is unchanged; no new native binary or
 package was built/installed for this measurement/checker task. Raw captures,
 personal data and operational helpers remain outside source commits.
+
+## Item 1 convolution cost experiments — 2026-12-13
+
+**Investigation complete; candidate integration and audio acceptance remain
+open.** Production application source is unchanged relative to `952d01f`, with the previously installed
+`f30b9f9…` runtime. These are isolated experimental source copies and
+compute-only measurements, not installed application fixes. No new runtime
+bundle was built or installed.
+
+Compiled with native Debian 12 ARM64 GCC `12.2.0-14+deb12u1` in the dedicated
+builder using its recorded `20261201T000000Z` snapshot. The normal compiler
+options were `-std=c11 -O2 -Wall -Wextra -Werror`, linked with math, dl and
+pthreads. Executables ran on the physical 8-GiB GR-2. Each comparison uses
+`tests/session_benchmark.c`, the actual reported output CPU 3, 128 frames per
+render, eight warmups and 120 measured blocks per rate/mode. Each variant ran
+twice, reversing baseline/candidate order on the second pass. DIGITAL, PHONO
+and deliberately sustained pickup midpoint are separate modes. This midpoint
+is reset every block to expose both reconstruction costs; an ordinary pickup
+change does not remain there indefinitely.
+
+All probes retained normal scheduler policy/priority 0 while sharing CPU 3
+with the stopped application's FIFO output worker. Their elapsed times include
+contention, and their thread-CPU times describe their own compute work. Neither
+is the running application's output-thread timing. They open no audio/input
+devices, produce no delivered sound and establish no physical audio quality or
+deadline guarantee. The still-running application added no reported output
+underruns during these comparisons. Its counters are not probe acceptance.
+
+Four approaches were examined:
+
+- **Two loads plus unzip instead of the interleaved stereo load**, alone and
+  with **two-way loop unrolling**. Each variant passed 3,780 signed DC/noise/
+  impulse reconstruction cases and custom vector/tail checks with exact float
+  equality in the ARM64 builder. All corresponding compute PCM checksums match
+  across variants/order. Cost gains were small/inconsistent and extreme paired
+  cases stayed over budget. Neither was integrated.
+- **Resampler-only O3** retained exact finite reconstruction/PCM results but
+  did not improve the target cost consistently. At paired 63.83× midpoint,
+  mean CPU time averaged 7.55 → 7.93 ms. A separate whole-engine O3 attempt
+  failed in the pinned compiler's loop vectorizer (`deck_waveforms`, internal
+  `vect_transform_reduction` error); that failed build produced no usable
+  candidate and has no timing result. Compiler/dependencies were not changed.
+- **Shared raw/groove coefficient loads**, keeping separate phase/bank
+  accumulators and the original evaluation order. The original 3,780 checks
+  plus 756 two-input retained-interior cases pass exactly; focused ARM64
+  ASan/UBSan checks also pass. All corresponding benchmark PCM checksums match
+  baseline. Selected midpoint CPU means improved about 10–11% at 3.83×,
+  11.73× and 31.71×, but only about 5% at 63.83×, with mixed settled costs.
+  This does not resolve the deadline limit and was not integrated.
+- **Combining phase kernels before convolution**, then sharing that combined
+  kernel between raw/groove streams during a pickup transition. It uses the
+  same coefficients, full tap support, cutoff, phase grids and speed blend;
+  no rate/travel cap or bandwidth reduction was introduced. Unlike the prior
+  variant, floating-point operation order changes and PCM need not be bit
+  identical. This is a candidate for further validation, not an accepted fix.
+
+For the combined-kernel experiment, if `f` and `g` are the two phase fractions
+and `t` the existing speed-band blend, the four kernel weights are
+`(1-t)(1-f)`, `(1-t)f`, `t(1-g)` and `tg`. The narrower kernel is centered in
+the wider support. Their weighted coefficients are combined before stereo
+convolution; the same combined coefficients can serve both raw and groove
+samples. Retained-edge and ring-wrap cases keep the original fallback. No
+capture-time preprocessing, extra history allocation, audio helper thread or
+scheduling change was used.
+
+The experimental comparison retained the original separate-bank reconstruction
+as its numerical oracle. Across 3,780 signed DC/noise/impulse/interior/wrap/
+edge cases, observed maximum float error was `7.15255737e-7` full scale,
+below the experimental `2e-6` bound. An additional 756 two-input interior cases
+pass that bound against independently evaluated raw/groove references. These
+are finite error bounds, not a proof for all inputs. It does not preserve the
+production exact-equality contract; any integration must keep explicit tests
+for the old exact path and the new bounded-roundoff path separately.
+
+Fourteen focused native fixtures pass: resampler, resampler bandwidth, phase
+alignment, PHONO, PHONO phase, scratch quality/stream, release trajectory,
+sampled trajectory, continuation, flat spans, trajectory limits, monotone
+scratch and peak guard. The spectral fixture reports 732 signed passband cases
+with worst absolute gain error 0.1325 dB / residual −89.11 dBr and 312 alias
+cases with worst rejection −89.71 dB, including contiguous/wrapped/clamped
+equivalence. These numerical results do not establish perceptual fidelity,
+post-DAC noise or hardware gesture response. Full required-build/session/file
+integration coverage and an application-output comparison remain pending.
+
+Combined-kernel midpoint means, averaged over the two ordered runs:
+
+| Paired rates | Baseline / candidate CPU, ms | Baseline / candidate elapsed, ms | CPU reduction |
+| --- | --- | --- | --- |
+| +3.83× / −3.83× | 0.8553 / 0.7033 | 1.1146 / 0.9314 | 17.8% |
+| +11.73× / −11.73× | 1.9462 / 1.4072 | 2.5444 / 1.8400 | 27.7% |
+| +31.71× / −31.71× | 4.2896 / 3.2893 | 5.6296 / 4.3247 | 23.3% |
+| +63.83× / −63.83× | 7.3245 / 5.9193 | 9.6113 / 7.8186 | 19.2% |
+
+Both extreme paired cases still exceed the 2.667-ms block duration in every
+measured block. Settled DIGITAL near 64× showed essentially no improvement;
+this candidate primarily addresses duplicated transition work. Changed PHONO/
+midpoint PCM checksums are expected from changed floating-point order and are
+not exactness passes. The passing numerical fixtures, not checksum equality,
+are the evidence for the candidate's finite reconstruction accuracy.
+
+A fresh full-data/recording backup plus launcher entry/metadata, preferences
+and brightness was made before the physical comparisons. The original app
+was reopened stopped for the compute measurements. Afterward data, entry
+metadata and brightness were restored/verified, and both capture checksums
+were rechecked after reopening ready/stopped with no contacts and zero
+new-process output underruns. An independent data-archive copy matches every
+original file hash. These checks preserve current recordings and do not
+recover the older overwritten capture. No test binaries, captures or
+operational helpers are included in source deliverables.
+
+This documentation task does not change application/build/test source; the
+production suite's preceding 350-test result remains historical evidence and
+was not rerun here. The experiments' checks above were actually run. Checked
+source-lock hashes and Markdown diff/anchors separately. Next: extend the
+combined approach's numerical/session coverage, validate the complete pinned
+build and compare actual output-worker failures before integration; retain
+source/loading and independent delivered-output/listening gates.
