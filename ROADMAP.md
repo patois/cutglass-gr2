@@ -150,6 +150,31 @@ checks (breakaway, held drag, stopped/moving release and catch-up) over adding
 slipmat presets or digital Slip mode. Startup-artwork experimentation is parked.
 No reference friction values or new digital Slip mode have been implemented.
 
+## FILE-aware cross-deck routing — source checks, target validation pending
+
+The owner's Deck 2-from-Deck 1 FILE rejection is reproduced against the prior
+source: the old guard rejected every reciprocal background graph, even with an
+independent FILE head. The replacement accepts reciprocal capture with at least
+one actual FILE head, renders dependency order and appends any deferred FILE
+background from the current pre-fader stem. It retains separate raw/groove RAM
+histories, EQ/trim placement and one output owner.
+
+A shared atomic route/mode word protects capture edits, direct LIVE actions,
+FILE mode/prepare/adoption and simultaneous mode requests. The final FILE head
+cannot leave for LIVE until an input changes. Blocked requests preserve playback
+and report an error rather than displaying a successful LIVE action. Deferred
+held requests roll back on rejection; saved reciprocal routes restore only after
+the required FILE head is actually ready. Startup failure keeps safe inputs.
+
+The host regression reproduces the old rejection and passes the new route in
+both directions, verifies current-block stereo captures/background histories,
+rejects unsafe LIVE/prepare/inactive adoption, accepts active FILE replacement,
+and passes 200 concurrent transition cases. Address/undefined sanitizers pass;
+all 297 host Python checks pass. Native required-suite and physical audio/control
+validation remain pending, including persistence/reopen and held transitions.
+The earlier UI-only source build passed native gates but is not yet installed.
+Grip/release validation remains next, ahead of optional new slipmat modes.
+
 ## Reproducible package metadata — 2026-12-13
 
 Roadmap item 11: source implemented and validated. Packaging identical runtime

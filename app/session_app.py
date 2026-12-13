@@ -48,7 +48,7 @@ class PerformanceSession:
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
         self.controllers=[];self.files=[];self.browsers=[];self.router=None;self.source_lock=threading.RLock()
-        self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False]
+        self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False];self.deferred_routes=None
         self.selected_restore=[d.get('selected_track',0) for d in saved]
         try:
             for i,(a,prefs) in enumerate(zip(self.audio.decks,saved)):
@@ -72,7 +72,11 @@ class PerformanceSession:
             try:self.audio.restore_routes(tuple(p.get('source') for p in saved),(False,False))
             except ValueError:
                 self.audio.restore_routes(('analog','usb'),(False,False))
-                for c in self.controllers:c.notice='UNSAFE SAVED INPUT ROUTES / ANALOG AND USB RESTORED'
+                if all(p.get('source')=='other' for p in saved) and any(p.get('vinyl_source')=='FILE' and paths_from(p) for p in saved):
+                    self.deferred_routes=('other','other')
+                    for c in self.controllers:c.notice='RESTORING FILE INPUT ROUTES'
+                else:
+                    for c in self.controllers:c.notice='UNSAFE SAVED INPUT ROUTES / ANALOG AND USB RESTORED'
             for c,a in zip(self.controllers,self.audio.decks):c.source=a.source
             # Restore shared settings once, after independent deck parameters.
             first=self.controllers[0]
@@ -103,9 +107,10 @@ class PerformanceSession:
             current=c.source_cursor or ('file' if info['desired'] else self.audio.decks[index].source)
             choice=INPUT_CHOICES[(INPUT_CHOICES.index(current)+int(direction))%len(INPUT_CHOICES)]
             c.source_cursor=c.source_pending=choice;c.source_manual=manual;c.op_source_press=None
-            c.source_preview_error='FEEDBACK LOOP' if choice=='other' and self.audio.decks[1-index].source=='other' else ''
+            c.source_preview_error='FEEDBACK LOOP' if choice=='other' and self.audio.decks[1-index].source=='other' and not self.files[1-index].snapshot()['mode'] else ''
             c.encoder_popup=('OP' if manual else 'RIGHT1','source',float('inf') if manual else time.monotonic()+1.4)
     def activate_source(self,index,source):
+        self.deferred_routes=None
         c=self.controllers[index];a=self.audio.decks[index];file=self.files[index]
         try:
             if source=='file':
@@ -114,8 +119,16 @@ class PerformanceSession:
                     return
                 file.set_mode(True);c.notice='VINYL SOURCE / FILE'
             else:
+                if source=='other' and self.audio.decks[1-index].source=='other' and not self.files[1-index].snapshot()['mode']:
+                    raise ValueError('Both LIVE decks cannot record each other')
                 same_capture=source==a.source
-                a.switch(source,c.source_to_live);c.source=a.source;file.set_mode(False)
+                prior_source=a.source
+                a.switch(source,c.source_to_live)
+                try:file.set_mode(False)
+                except (OSError,ValueError,RuntimeError):
+                    if a.source!=prior_source:a.switch(prior_source,False)
+                    c.source=a.source;raise
+                c.source=a.source
                 if c.source_to_live and same_capture:a.set(27,1)
                 c.notice='INPUT / '+('DECK '+str(2-index) if source=='other' else source.upper())+(' / TO LIVE WHEN READY' if c.source_to_live else '')
             c.preferences_dirty=True;c.source_preview_error=''
@@ -153,10 +166,11 @@ class PerformanceSession:
                 self.cancel_source_preview(index)
                 self.files[index].load(c.load_paths if c.load_paths is not None else self.browsers[index].snapshot()['selected']);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
             elif name in ('file_mode','file_on','file_off','live'):
+                self.deferred_routes=None
                 self.cancel_source_preview(index)
                 file=self.files[index];enabled=not file.snapshot()['desired'] if name=='file_mode' else name=='file_on'
                 if enabled and file.playlist is None:c.open_browser();return
-                file.set_mode(enabled);c.preferences_dirty=True;c.notice='VINYL SOURCE / '+('FILE' if enabled else 'LIVE')
+                file.set_mode(enabled);c.preferences_dirty=True;c.notice='VINYL SOURCE / '+('FILE' if enabled else 'LIVE');return True
             elif name=='geometry':
                 c.preferences_dirty=True
                 if self.router:self.copy_calibration(index)
@@ -164,9 +178,10 @@ class PerformanceSession:
                 a.save(self.root/f'capture-deck{index+1}.wav');c.notice='RECENT DECK AUDIO SAVED / CAPTURE CONTINUES'
         except (OSError,ValueError) as error:
             c.notice=str(error).upper()[:80]
-            if name in ('input','input_next','input_prev','input_step','input_manual','input_confirm'):
+            if name in ('input','input_next','input_prev','input_step','input_manual','input_confirm','file_mode','file_on','file_off','live'):
                 c.route_error='FEEDBACK LOOP' if 'record each other' in str(error) else c.notice
                 c.encoder_popup=(None,'route_error',time.monotonic()+2)
+            return False
     def poll_files(self):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             c.file_info=file.snapshot();info=c.file_info
@@ -182,6 +197,17 @@ class PerformanceSession:
                     if type(selected) is int:file.select(selected-info['selected'])
                     self.selection_restored[i]=True
                 self.file_markers[i]=marker;c.preferences_dirty=True
+        if self.deferred_routes is not None:
+            states=[file.snapshot() for file in self.files]
+            if any(info['mode'] for info in states):
+                try:self.audio.restore_routes(self.deferred_routes,tuple(bool(info['mode']) for info in states))
+                except ValueError:return
+                self.deferred_routes=None
+                for c,a in zip(self.controllers,self.audio.decks):
+                    c.source=a.source;c.preferences_dirty=True;c.notice='FILE INPUT ROUTES RESTORED'
+            elif not any(info['phase']=='LOADING' for info in states):
+                self.deferred_routes=None
+                for c in self.controllers:c.notice='FILE INPUT NOT READY / SAFE INPUT ROUTES KEPT'
     def preference_value(self):
         values=[]
         for c,browser in zip(self.controllers,self.browsers):
@@ -189,7 +215,7 @@ class PerformanceSession:
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
                 repeat=info['repeat'],order=info['order'],shuffle_seed=info['seed'],repeat_identity=info.get('repeat_identity',0),
-                output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=c.source,beats=c.beats,
+                output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
                 combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))

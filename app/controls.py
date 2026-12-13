@@ -436,7 +436,10 @@ class Controls:
         elif name=='QUARTZ':self.set('pitch',0)
         elif name=='INPUT':self.action('input')
         elif name=='MONITOR':self.set('monitor',0 if self.values['monitor'] else .5)
-        elif name=='LIVE':self.cancel_record_contacts();self.action('live');self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
+        elif name=='LIVE':
+            self.cancel_record_contacts()
+            if self.action('live') is False:return
+            self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
         elif name=='RECALL':self.audio.set(15,1);self.notice='CUE RECALLED' if s.cue_valid else 'CUE EXPIRED OR NOT SET'
         elif name=='HELP':
             self.help=not self.help;self.guide_shift=False;self.set_guide_live(False)

@@ -96,7 +96,7 @@ def controls(c):
                               'Half travel without acceleration; crossed neutral values land exactly.' if i!=1 else 'Still selects 33.33 or 45 RPM; no intermediate RPM.'))
     source_value=(c.source_pending.upper()+' PREVIEW') if c.source_pending else ('FILE' if file else c.source.upper())
     if c.source_preview_error:source_value=c.source_preview_error
-    right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust gain of newly captured input, not material already recorded. Hold Shift to choose the input source.'),
+    right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust newly captured input gain. Shift chooses the input source. An actual FILE deck may feed the other deck; reciprocal LIVE inputs are blocked.'),
            ('XFADE CURVE',c.fader_curve,'Choose the global crossfader curve: SHARP for cuts, EQUAL POWER for smooth mixing, LINEAR for straight fades, or legacy BLEND. The preview shows both deck gains.'),
            ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
            ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table; 100% is calibrated size. Zoom alone does not move playback. FIXED 100% keeps comparable stroke travel across zoom; inner rings still move more audio.'),
@@ -112,7 +112,7 @@ def controls(c):
                      'Adjust Deck '+str(i%2+1)+' stereo '+('trim after EQ.' if i//2==3 else EQ_KEYS[i//2][3:]+' band. Shared type: '+c.eq_type+'. Positions stay fixed when the type changes.')) for i in range(8))
     for i,(label,value,detail) in enumerate(right):
         result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'FINE' if c.encoder_bank=='DJ EQ' else 'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,
-                              'Fine adjustment of this deck EQ or trim: half travel, no acceleration.' if c.encoder_bank=='DJ EQ' else 'Choose analog, USB, other deck or FILE. The last preview applies after its popup expires. This does not change input gain.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 and c.encoder_bank=='UTILITY' else 'Half travel without acceleration.'))
+                              'Fine adjustment of this deck EQ or trim: half travel, no acceleration.' if c.encoder_bank=='DJ EQ' else 'Choose analog, USB, other deck or FILE. A FILE head can break a reciprocal route. This preview applies when the popup closes.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 and c.encoder_bank=='UTILITY' else 'Half travel without acceleration.'))
     for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume, always available even with LIVE CONTROLS off. This is not independent deck cueing.'),
                                            ('MASTER','MASTER','Shared main listening volume, always available even with LIVE CONTROLS off and independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))

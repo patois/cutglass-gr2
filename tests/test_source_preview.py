@@ -18,19 +18,27 @@ class Tests(unittest.TestCase):
         class Deck(Audio):
             def __init__(self,index):super().__init__();self.index=index;self.source=('other','analog')[index]
             def switch(self,source,jump):
-                if source=='other' and owner.decks[1-self.index].source=='other':raise ValueError('Decks cannot record each other')
+                if source=='other' and owner.decks[1-self.index].source=='other' and not owner.s.files[1-self.index].mode:raise ValueError('Decks cannot record each other')
                 self.source=source;self.calls.append(('switch',source))
         class File:
             playlist=object()
-            def __init__(self):self.desired=False
-            def snapshot(self):return dict(desired=self.desired)
-            def set_mode(self,value):self.desired=value
-        self.s=PerformanceSession.__new__(PerformanceSession);self.s.source_lock=threading.RLock()
+            def __init__(self):self.desired=False;self.mode=False
+            def snapshot(self):return dict(desired=self.desired,mode=self.mode)
+            def set_mode(self,value):self.desired=self.mode=value
+        self.s=PerformanceSession.__new__(PerformanceSession);self.s.source_lock=threading.RLock();self.s.deferred_routes=None
         self.decks=[Deck(0),Deck(1)];self.s.audio=SimpleNamespace(decks=self.decks)
         self.s.files=[File(),File()]
         self.s.controllers=[Controls(a,lambda name,i=i:self.s.action(i,name)) for i,a in enumerate(self.decks)]
         self.s.router=SessionControls(self.s.controllers,1);self.s.router.current.encoder_bank='UTILITY'
         for c,a in zip(self.s.controllers,self.decks):c.source=a.source
+    def test_other_file_deck_is_a_valid_source_but_pending_file_is_not(self):
+        c=self.s.controllers[1];self.s.files[0].desired=True
+        self.s.preview_source(1,2);self.assertEqual(c.source_preview_error,'FEEDBACK LOOP')
+        self.s.cancel_source_preview(1);self.s.files[0].mode=True
+        self.s.preview_source(1,2);self.assertEqual(c.source_pending,'other');self.assertFalse(c.source_preview_error)
+        self.s.poll_sources(float('inf'));self.assertEqual(c.source,'other')
+        self.assertTrue(self.s.files[0].mode);self.assertFalse(self.s.files[1].mode)
+
     def test_feedback_choice_is_browsable_and_never_activates_before_popup_closes(self):
         c=self.s.controllers[1]
         self.s.preview_source(1,2);self.assertEqual(c.source_pending,'other')

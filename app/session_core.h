@@ -8,7 +8,7 @@
 #include "deck_routing.h"
 #include "dj_eq.h"
 typedef struct {
- pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;DJEQ eq[2];
+ pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;unsigned routing_word;DJEQ eq[2];
  PeakGuard guard;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
  double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
  uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
@@ -18,7 +18,10 @@ void *session_core_open(int capacity){
  audio_mutex_init(&s->lock);s->deck[0]=deck_core_open(capacity,1,0);s->deck[1]=deck_core_open(capacity,0,0);
  if(!s->deck[0] || !s->deck[1]){deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);return NULL;}
  for(int i=0;i<2;i++)dj_eq_init(&s->eq[i]);
- s->routing=(DeckRouting){{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,0}};s->lag=1;
+ s->routing=(DeckRouting){{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,0}};
+ s->routing_word=deck_routing_pack(&s->routing);
+ for(int i=0;i<2;i++){s->deck[i]->routing_state=&s->routing_word;s->deck[i]->routing_deck=i;}
+ s->lag=1;
  s->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;return s;
 }
 void session_core_close(DeckSession *s){if(!s)return;deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);}
@@ -37,6 +40,7 @@ int session_core_restore(DeckSession *s,const DeckRouting *routes){
  }
  if(ok){
   for(int i=0;i<2;i++)if(s->routing.capture[i]!=routes->capture[i])s->deck[i]->source_jump_pending=0;
+  __atomic_store_n(&s->routing_word,deck_routing_pack(routes),__ATOMIC_RELEASE);
   s->routing=*routes;
   for(int i=0;i<2;i++){source_mode_locked(s->deck[i],routes->file[i]);s->deck[i]->vinyl_pending=0;}
  }
@@ -45,30 +49,29 @@ int session_core_restore(DeckSession *s,const DeckRouting *routes){
 }
 int session_core_route(DeckSession *s,int deck,int capture,int file){
  if(deck<0 || deck>1)return 0;
- pthread_mutex_lock(&s->lock);DeckRouting next=s->routing;
+ pthread_mutex_lock(&s->lock);DeckRouting next;
  Engine *e=deck==0?s->deck[0]:s->deck[1];
- int ok=deck_routing_set(&next,deck,capture,file);
+ pthread_mutex_lock(&e->lock);
+ int ok=deck>=0 && deck<2 && capture>=DECK_INPUT_ANALOG && capture<=DECK_INPUT_OTHER && file>=0 && file<=1;
  if(ok){
-  pthread_mutex_lock(&e->lock);
-  ok=!(e->held && file!=e->file_mode) && (!file || (e->files.capacity && e->files.end>e->files.first));
+  ok=!(e->held && file!=e->file_mode) && (!file || (e->files.capacity && e->files.end>e->files.first)) && deck_routing_change(&s->routing_word,deck,capture,file,&next);
   if(ok){
    if(s->routing.capture[deck]!=capture)e->source_jump_pending=0;
-   s->routing=next;source_mode_locked(e,file);e->vinyl_pending=0;
+   s->routing=next;source_mode_apply_locked(e,file);e->vinyl_pending=0;
   }
-  pthread_mutex_unlock(&e->lock);
  }
+ pthread_mutex_unlock(&e->lock);
  pthread_mutex_unlock(&s->lock);return ok;
 }
 int session_core_routes(DeckSession *s,DeckRouting *routes){
  if(!routes)return 0;
- pthread_mutex_lock(&s->lock);*routes=s->routing;
- for(int i=0;i<2;i++){pthread_mutex_lock(&s->deck[i]->lock);routes->file[i]=s->deck[i]->file_mode;pthread_mutex_unlock(&s->deck[i]->lock);}
+ pthread_mutex_lock(&s->lock);*routes=deck_routing_load(&s->routing_word);
  pthread_mutex_unlock(&s->lock);return 1;
 }
 int session_core_capture_flags(DeckSession *s,int deck,int capture,int jump_live){
  if(deck<0 || deck>1)return 0;
- pthread_mutex_lock(&s->lock);DeckRouting next=s->routing;
- int ok=deck_routing_set(&next,deck,capture,next.file[deck]);
+ pthread_mutex_lock(&s->lock);DeckRouting next;
+ int ok=capture>=DECK_INPUT_ANALOG && capture<=DECK_INPUT_OTHER && deck_routing_change(&s->routing_word,deck,capture,-1,&next);
  if(ok){
   if(s->routing.capture[deck]!=capture){
    Engine *e=deck==0?s->deck[0]:s->deck[1];pthread_mutex_lock(&e->lock);
@@ -107,13 +110,27 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
  if(!out || frames<1 || frames>BLOCK)return 0;
  uint64_t wait_start=audio_clock_ns(CLOCK_MONOTONIC);
  pthread_mutex_lock(&s->lock);s->render_lock_ns=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;int order[2];
- if(!deck_routing_order(&s->routing,order)){pthread_mutex_unlock(&s->lock);return 0;}
- for(int k=0;k<2;k++){
-  int deck=order[k];Engine *e=s->deck[deck];wait_start=audio_clock_ns(CLOCK_MONOTONIC);pthread_mutex_lock(&e->lock);
+ for(int i=0;i<2;i++){
+  wait_start=audio_clock_ns(CLOCK_MONOTONIC);pthread_mutex_lock(&s->deck[i]->lock);
   s->render_lock_ns+=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;
-  if(s->routing.capture[deck]==DECK_INPUT_OTHER){deck_append_float(e,s->stem[1-deck],frames);e->recording=1;}
-  deck_render_stem(e,s->stem[deck],frames);dj_eq_process(&s->eq[deck],s->stem[deck],frames);s->routing.file[deck]=e->file_mode;pthread_mutex_unlock(&e->lock);
  }
+ s->routing=deck_routing_load(&s->routing_word);
+ if(!deck_routing_order(&s->routing,order)){
+  for(int i=1;i>=0;i--)pthread_mutex_unlock(&s->deck[i]->lock);
+  pthread_mutex_unlock(&s->lock);return 0;
+ }
+ unsigned rendered=0,deferred=0;
+ for(int k=0;k<2;k++){
+  int deck=order[k];Engine *e=s->deck[deck];
+  if(s->routing.capture[deck]==DECK_INPUT_OTHER){
+   if(rendered&(1U<<(1-deck))){deck_append_float(e,s->stem[1-deck],frames);e->recording=1;}
+   else deferred|=1U<<deck;
+  }
+  deck_render_stem(e,s->stem[deck],frames);dj_eq_process(&s->eq[deck],s->stem[deck],frames);rendered|=1U<<deck;
+ }
+ /* A FILE source can be rendered before the deck it records in the
+  * background. Append that current block after both independent stems exist. */
+ for(int i=0;i<2;i++)if(deferred&(1U<<i)){deck_append_float(s->deck[i],s->stem[1-i],frames);s->deck[i]->recording=1;}
  for(int i=0;i<frames;i++){
   s->mix_current+=clamp(s->mix-s->mix_current,-1./128,1./128);
   CrossfaderGains wanted=crossfader_gains(s->mix_current,s->sharp,s->lag);
@@ -140,7 +157,9 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
    for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=s->delayed[deck][delivered][ch];
   }
  }
- s->rendered+=(uint64_t)frames;pthread_mutex_unlock(&s->lock);return frames;
+ s->rendered+=(uint64_t)frames;
+ for(int i=1;i>=0;i--)pthread_mutex_unlock(&s->deck[i]->lock);
+ pthread_mutex_unlock(&s->lock);return frames;
 }
 int session_core_commit(DeckSession *s,int offset,int frames){
  if(offset<0 || frames<0 || offset+frames>BLOCK)return 0;

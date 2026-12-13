@@ -57,8 +57,13 @@ class NativeFileSource:
         if anchor and not self.lib.deck_file_stage_window(stage,anchor):self.discard(stage);raise DecodeError('Invalid file window')
         return stage
     def discard(self,stage):self.lib.deck_file_discard(stage)
-    def adopt(self,stage,activate,position,replace,*,stop=False):return self.lib.deck_file_adopt(self.handle,stage,int(activate),position,int(replace)|(2 if stop else 0))
-    def mode(self,enabled):return bool(self.lib.deck_file_mode(self.handle,int(enabled)))
+    def checked_mode(self,result):
+        if not result:
+            error=self.audio.status().error.decode(errors='replace')
+            if error.startswith('FEEDBACK LOOP'):raise DecodeError(error)
+        return result
+    def adopt(self,stage,activate,position,replace,*,stop=False):return self.checked_mode(self.lib.deck_file_adopt(self.handle,stage,int(activate),position,int(replace)|(2 if stop else 0)))
+    def mode(self,enabled):return bool(self.checked_mode(self.lib.deck_file_mode(self.handle,int(enabled))))
     def seek(self,frame):return bool(self.lib.deck_file_seek(self.handle,frame))
     def window(self,anchor):return self.lib.deck_file_window(self.handle,anchor)
     def samples_finite(self,program):
@@ -165,7 +170,11 @@ class FileDeck:
         with self.operation:
             with self.lock:
                 if enabled and self.playlist is None:raise DecodeError('Load a playlist first')
-                self.mode_revision+=1;self.desired=bool(enabled);self.source.mode(self.desired)
+                previous=self.desired;self.mode_revision+=1;self.desired=bool(enabled)
+                try:self.source.mode(self.desired)
+                except (OSError,ValueError,RuntimeError) as error:
+                    self.desired=previous;self.error=str(error);raise
+                if self.error.startswith('FEEDBACK LOOP'):self.error=''
         self.cache_event.set()
     def close(self):
         self.stop.set();self.load_event.set();self.cache_event.set()
@@ -312,7 +321,10 @@ class FileDeck:
                 except DecodeCancelled:continue
                 except (OSError,ValueError,RuntimeError) as err:
                     with self.lock:
-                        if self.playlist is playlist:self.error=str(err)
+                        if self.playlist is playlist:
+                            self.error=str(err)
+                            if self.error.startswith('FEEDBACK LOOP'):
+                                self.desired=bool(self.source.status().mode);self.mode_revision+=1
                     self.cache_event.wait(.25);self.cache_event.clear()
         finally:
             decoder.cancel()

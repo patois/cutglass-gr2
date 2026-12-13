@@ -33,7 +33,7 @@ HINTS={
     'zoom':'Choose the displayed record size. 100% uses its real dimensions and your display calibration. Zoom changes framing, not playback.',
     'record_source':"LIVE plays from this deck's recording history. FILE plays its playlist. Background recording continues in either mode.",
     'playlist':"Open the file browser to choose tracks and their order. Loading a new selection replaces this deck's file record only when it is ready.",
-    'source':'Choose what this deck records. OTHER DECK records the other deck before crossfade; feedback loops are blocked. FILE keeps the last recording input.',
+    'source':'OTHER DECK records its pre-fader signal, including FILE playback. Reciprocal capture needs an actual FILE head; returning both to LIVE is blocked. FILE keeps background recording.',
     'latency':'Choose the requested audio buffer. Smaller buffers allow less buffering; larger ones give more scheduling room. Reopen the app to apply.',
     'pitch':"Adjust this deck's speed above or below the selected RPM. The pitch range sets its limit. Shift gives fine adjustment and an exact zero.",
     'level':"Set this deck's vinyl level before mixing. Master and Phones remain your shared listening-volume controls.",

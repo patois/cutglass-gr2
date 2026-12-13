@@ -64,7 +64,7 @@ class Tests(unittest.TestCase):
         self.c.visuals_linked=True;r.sync_shared(0);self.assertEqual(other.marker_style,'DOT')
         self.c.values['record_lines']=0;self.c.file_info.update(repeat='OFF',order='FORWARD',seed=42)
         other.file_info.update(repeat='OFF',order='FORWARD',seed=42)
-        session=PerformanceSession.__new__(PerformanceSession);session.controllers=(self.c,other);session.router=r
+        session=PerformanceSession.__new__(PerformanceSession);session.controllers=(self.c,other);session.router=r;session.deferred_routes=None
         session.audio=SimpleNamespace(mix=.5);session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
         saved=session.preference_value();restored=Controls(Audio(),lambda _:None);restored.restore(saved['decks'][0])
         self.assertEqual(restored.marker_style,'DOT');self.assertEqual(restored.values['record_lines'],0)

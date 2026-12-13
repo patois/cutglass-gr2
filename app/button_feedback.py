@@ -12,7 +12,9 @@ def result(c,name,shifted,scene):
     if name=='MIX':return 'MIX / VIEW','DECK 1+2'
     if name=='ENV':return 'ENV / SPEED / '+deck,f'{c.values["rpm"]:.2f} RPM'
     if name=='MOD':return 'MOD / QUARTZ / '+deck,f'PITCH {c.values["pitch"]*100:+.2f}%'
-    if name=='EFX':return 'FX / RETURN LIVE / '+deck,'DECK '+str(2-c.deck_index) if c.source=='other' else c.source.upper()
+    if name=='EFX':
+        if 'FEEDBACK LOOP' in c.notice:return 'FX / LIVE BLOCKED / '+deck,'CHANGE INPUT ROUTE'
+        return 'FX / RETURN LIVE / '+deck,'DECK '+str(2-c.deck_index) if c.source=='other' else c.source.upper()
     if name=='PEQ':return 'EQ / ENCODER BANK',c.encoder_bank
     if name=='MAC':
         return ('MAC / HELP','OPEN' if c.help else 'CLOSED') if shifted else ('MAC / SETTINGS','OPEN' if c.view==2 else 'CLOSED')

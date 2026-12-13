@@ -117,7 +117,7 @@ underlying deck. RESET restores focused camera framing. Drag a top parameter
 vertically to edit it; SPEED selects between its two RPM values. Tap a deck
 badge to select it without grabbing the vinyl.
 
-LIVE Operator previews persist until push. Deck changes, leaving performance, input loss and LIVE/FILE changes cancel them. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. Invalid feedback routes leave the active input unchanged. Utility Shift+RIGHT1 retains its timed preview workflow; FX now returns to LIVE.
+LIVE Operator previews persist until push. Deck changes, leaving performance, input loss and LIVE/FILE changes cancel them. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged. Utility Shift+RIGHT1 retains its timed preview workflow; FX now returns to LIVE.
 
 ## Settings: shared navigation on all eight pages
 

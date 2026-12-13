@@ -27,6 +27,7 @@
 #include "touch_tracker.h"
 #include "crossfader.h"
 #include "file_cache.h"
+#include "deck_routing.h"
 static uint64_t audio_clock_ns(clockid_t clock){
  struct timespec value;if(clock_gettime(clock,&value))return 0;
  return (uint64_t)value.tv_sec*1000000000U+(uint64_t)value.tv_nsec;
@@ -78,6 +79,7 @@ typedef struct {
  DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
  unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
  FileCache files;uint64_t file_epoch;int file_mode,vinyl_pending;
+ unsigned *routing_state;int routing_deck;
  double source_position[2],source_cue[2];int source_ready[2],source_cue_set[2];
  Alsa a; Mechanics mechanics;PlatterGesture platter;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
  float wave_snapshot[2][(HIST+2)*2];
@@ -511,7 +513,14 @@ void *deck_open_flags(const char *input,int capacity,int file_pending){
 void *deck_open(const char *input,int capacity){return deck_open_flags(input,capacity,0);}
 void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);if(e->a.lib)dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->diagnostics);free(e->groove);free(e->ring);file_cache_free(&e->files);free(e);}
 
-static void source_mode_locked(Engine *e,int mode){
+static int source_mode_authorize_locked(Engine *e,int mode){
+ if(e->routing_state && !deck_routing_change(e->routing_state,e->routing_deck,-1,mode,NULL)){
+  snprintf(e->error,sizeof(e->error),"FEEDBACK LOOP / CHANGE AN INPUT BEFORE LIVE");return 0;
+ }
+ if(!strncmp(e->error,"FEEDBACK LOOP",13))e->error[0]=0;
+ return 1;
+}
+static void source_mode_apply_locked(Engine *e,int mode){
  if(mode==e->file_mode)return;
  int old=e->file_mode;e->source_position[old]=e->position;e->source_cue[old]=e->cue;
  e->source_ready[old]=e->head_ready;e->source_cue_set[old]=e->cue_set;
@@ -519,6 +528,10 @@ static void source_mode_locked(Engine *e,int mode){
  e->position=e->target=clamp(e->source_position[mode],(double)record_first(e),record_last(e));
  e->cue=e->source_cue[mode];e->cue_set=e->source_cue_set[mode];e->head_ready=mode?1:e->source_ready[mode];
  e->gain=e->phono_gain=0;memset(&e->vinyl_beats,0,sizeof(e->vinyl_beats));
+}
+static int source_mode_locked(Engine *e,int mode){
+ if(!source_mode_authorize_locked(e,mode))return 0;
+ source_mode_apply_locked(e,mode);return 1;
 }
 FileCache *deck_file_stage(int capacity,uint64_t total){
  if(capacity<8192 || !total || total>(UINT64_C(1)<<52))return NULL;
@@ -536,8 +549,11 @@ uint64_t deck_file_adopt(Engine *e,FileCache *cache,int activate,double position
  position=clamp(position,0,cache->total>1?(double)cache->total-2:0);
  if(!file_cache_contains(cache,(uint64_t)floor(position),1))return 0;
  pthread_mutex_lock(&e->lock);
- if(e->held){pthread_mutex_unlock(&e->lock);return 0;}
- source_mode_locked(e,0);FileCache previous=e->files;e->files=*cache;
+ if(!strncmp(e->error,"FEEDBACK LOOP",13))e->error[0]=0;
+ if(e->held || !source_mode_authorize_locked(e,activate!=0)){pthread_mutex_unlock(&e->lock);return 0;}
+ /* The final graph has been authorized. The temporary bookmark switch stays
+  * inside this deck lock; no reader can observe it before final adoption. */
+ source_mode_apply_locked(e,0);FileCache previous=e->files;e->files=*cache;
  e->files.epoch=++e->file_epoch;e->source_position[1]=position;
  if(replace&1)e->source_cue_set[1]=0;
  if(replace&2){
@@ -545,14 +561,15 @@ uint64_t deck_file_adopt(Engine *e,FileCache *cache,int activate,double position
   e->mechanics.record_omega=e->mechanics.platter_omega=0;
   e->mechanics.integral=0;e->mechanics.was_playing=0;e->mechanics.braking=0;
  }
- if(activate)source_mode_locked(e,1);
+ if(activate)source_mode_apply_locked(e,1);
  e->vinyl_pending=0;uint64_t epoch=e->files.epoch;pthread_mutex_unlock(&e->lock);
  file_cache_free(&previous);free(cache);return epoch;
 }
 uint64_t deck_file_prepare(Engine *e,int capacity,uint64_t total){
  if(capacity<8192 || !total || total>(UINT64_C(1)<<52))return 0;
  FileCache next;if(!file_cache_init(&next,capacity))return 0;
- pthread_mutex_lock(&e->lock);source_mode_locked(e,0);
+ pthread_mutex_lock(&e->lock);
+ if(!source_mode_locked(e,0)){pthread_mutex_unlock(&e->lock);file_cache_free(&next);return 0;}
  uint64_t epoch=++e->file_epoch;file_cache_reset(&next,epoch,total,0);
  FileCache previous=e->files;e->files=next;e->source_position[1]=0;e->source_cue_set[1]=0;
  pthread_mutex_unlock(&e->lock);file_cache_free(&previous);return epoch;
@@ -567,8 +584,10 @@ int deck_file_publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const f
  pthread_mutex_lock(&e->lock);int ok=file_cache_store(&e->files,epoch,start,frames,raw,groove);pthread_mutex_unlock(&e->lock);return ok;
 }
 int deck_file_mode(Engine *e,int enabled){
- pthread_mutex_lock(&e->lock);int mode=enabled!=0,ok=(!mode || (e->files.capacity && e->files.end>e->files.first)) && !(e->held && mode!=e->file_mode);
- if(ok){source_mode_locked(e,mode);e->vinyl_pending=0;}
+ pthread_mutex_lock(&e->lock);
+ if(!strncmp(e->error,"FEEDBACK LOOP",13))e->error[0]=0;
+ int mode=enabled!=0,ok=(!mode || (e->files.capacity && e->files.end>e->files.first)) && !(e->held && mode!=e->file_mode);
+ if(ok){ok=source_mode_locked(e,mode);if(ok)e->vinyl_pending=0;}
  pthread_mutex_unlock(&e->lock);return ok;
 }
 int deck_file_seek(Engine *e,double position){
@@ -625,7 +644,7 @@ void deck_set(Engine *e,int key,double value){
   }
   else{e->held=0;e->velocity=e->release_velocity;e->remaining=0;e->target=e->position;}
   break;
- case 14:e->vinyl_pending=0;source_mode_locked(e,0);clear_drag_queue(e);e->live_blocked=0;e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
+ case 14:if(!source_mode_locked(e,0))break;e->vinyl_pending=0;clear_drag_queue(e);e->live_blocked=0;e->position=e->target=live_position(e);e->remaining=0;e->gain=0;break;
  case 16:e->mechanics.record_mass=clamp(value,.035,.25);break;
  case 17:e->mechanics.friction=clamp(value,.01,.35);break;
  case 19:e->mix=clamp(value,0,1);break;

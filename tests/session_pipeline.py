@@ -56,11 +56,23 @@ def main(library,decoder):
                 values=(C.c_float*2)();assert lib.session_fixture_cached(audio.decks[i].handle,1000,values)
                 truth=Decoder(decoder).read(files[i].playlist.tracks[0],1000,1)
                 for ch in range(2):assert abs(values[ch]-truth[ch])<1e-7
-            before=list(audio.routes().capture)
-            try:audio.restore_routes(('other','other'),(True,True))
+            audio.restore_routes(('other','other'),(True,True))
+            assert list(audio.routes().capture)==[2,2]
+            files[0].set_mode(False)
+            try:files[1].set_mode(False)
             except ValueError:pass
-            else:raise AssertionError('Latent FILE feedback accepted')
-            assert list(audio.routes().capture)==before and all(s.status().mode for s in source)
+            else:raise AssertionError('Reciprocal LIVE feedback accepted')
+            assert not source[0].status().mode and source[1].status().mode and files[1].snapshot()['desired']
+            assert b'FEEDBACK LOOP' in audio.decks[1].status().error
+            files[0].set_mode(True)
+            audio.decks[0].set(10,1);files[0].set_mode(False)
+            files[1].set_mode(False);assert not source[1].status().mode
+            audio.decks[0].set(10,0)
+            wait(lambda:files[0].snapshot()['error'].startswith('FEEDBACK LOOP') and files[0].snapshot()['desired'])
+            assert source[0].status().mode
+            files[1].set_mode(True)
+            files[0].load([paths[0]]);wait(lambda:files[0].snapshot()['phase']=='READY')
+            assert source[0].status().mode and source[1].status().mode
             # A route swap is restored atomically and never passes through a
             # reciprocal intermediate state. FILE bookmarks remain intact.
             audio.restore_routes(('analog','other'),(True,True))
@@ -68,7 +80,7 @@ def main(library,decoder):
             for i in range(2):files[i].set_mode(False)
             assert not any(s.status().mode for s in source)
             assert list(audio.routes().capture)==[0,2]
-        print('PASS: borrowed two-deck audio bindings, split cache capacity, shared fader, independent held file adoption, real decoded source cells, latent feedback rejection and atomic route swap')
+        print('PASS: borrowed audio, split caches, independent adoption, real decoded cells, reciprocal FILE capture, guarded/deferred LIVE rejection and atomic route swap')
     finally:
         for deck in files:deck.close()
         audio.close()
@@ -229,6 +241,28 @@ def application(library,decoder):
             assert (info['repeat'],info['order'],info['seed'])==('SINGLE','RANDOM',991)
             assert file.playlist.indices[info['current']]==1 and info['selected']==selected
             assert info['paths']==(str(path),str(other))
+        finally:session.close()
+        # Reopening reciprocal capture routes must wait for an actual FILE
+        # head, then restore both routes without discarding the saved intent.
+        from copy import deepcopy
+        reciprocal=deepcopy(policy_saved)
+        reciprocal['decks'][0].update(source='other',vinyl_source='FILE')
+        reciprocal['decks'][1].update(source='other',vinyl_source='LIVE')
+        session=make(reciprocal)
+        try:
+            early=session.preference_value()
+            assert [d['source'] for d in early['decks']]==['other','other']
+            wait(lambda:session.files[0].snapshot()['phase']=='READY')
+            session.poll_files();assert session.deferred_routes is None
+            assert [c.source for c in session.controllers]==['other','other']
+            assert list(session.audio.routes().capture)==[2,2]
+            assert list(session.audio.routes().file)==[1,0]
+            session.action(0,'live')
+            assert session.files[0].snapshot()['mode'] and session.files[0].snapshot()['desired']
+            assert 'FEEDBACK LOOP' in session.controllers[0].notice
+            session.activate_source(1,'analog');assert session.controllers[1].source=='analog'
+            assert session.action(0,'live') is True
+            assert not session.files[0].snapshot()['mode']
         finally:session.close()
     print('PASS: two-deck application migration, calibrated per-deck state, source encoder, feedback notice, persistent selection/playlists and software drawing in every monitor layout')
 
