@@ -10,10 +10,11 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-The latest follow-up caches the guide's fixed knob geometry;
-see [validation and remaining work](#guide-geometry-cache--2026-12-13).
-It passed the complete native build and a focused physical rendering comparison
-and is installed on the instrument.
+The latest follow-up restores full-width stacked monitors at half their original
+height and keeps the motor/status strip at the very bottom. See
+[the compact-layout correction](#compact-stacked-monitors-and-bottom-status--correction-2026-12-13).
+It passed the complete native build and focused physical display checks and is
+installed on the instrument.
 
 The selected visual, Settings and guide/mapping tasks are implemented and
 installed. The owner authorized focused physical guide, mapping and overlay
@@ -23,11 +24,11 @@ investigations remain paused; these UI/control checks do not resume that agenda.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `4903cfe` (guide geometry cache, following the stacked layout and guide live-control gate); packaged Python files and source lock match the tested checkout.
-- Bundle identity: `2dfd4a3bb578a460dba41aa553a1425d7a6569bc7580bafb04c7c804b9293c3b`.
-- Package SHA-256: `e9106e0cc8f48a123c94b630f3e93422207012d14bccf769116515d9c7a57627`.
+- Source implementation: `e6589d0` (compact full-width stack and bottom status, retaining the guide geometry cache); packaged Python files and source lock match the tested checkout.
+- Bundle identity: `815d480cf6ecf388a5e71ea7b025ee46f0c6175eb26719c7215ff3efa62e31c8`.
+- Package SHA-256: `2e05bdaf848fde96baac88f3ea70290e235bc8148355a990b90ca551814e6af9`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI checks passed 261 Python checks.
+  decoder/file integration passed; the final UI checks passed 262 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -221,7 +222,8 @@ underruns occurred in the finite run.
 ## Stacked horizontal monitors and full-width footer — source completed 2026-12-13
 
 HORIZONTAL STACKED initially added two full-width waveform lanes, Deck 1 above
-Deck 2. The owner's half-width correction below supersedes that width.
+Deck 2. The compact-height correction below supersedes their original height
+and strip ordering.
 The original layout is displayed as HORIZONTAL L/R; saved HORIZONTAL values
 retain their meaning. All six choices are covered by Settings help, source
 persistence and the control reference. Monitor geometry reserves enabled
@@ -252,12 +254,20 @@ horizontal monitors sit above the enabled bars. Vertical docks and camera/touch
 bounds use the same lower-bar reservation. Saved layout choices need no
 migration. Help, README, controls and maintenance instructions follow the change.
 
-Status: implemented and host validated; native build and physical installation
-checks pending. All 262 host checks pass, including compact-content bounds,
+Status: implemented, host/native validated, physically checked and installed.
+All 262 host/native-builder checks pass, including compact-content bounds,
 positive waveform height, feedback/header spacing, all lower-bar visibility
-combinations and existing camera/opacity/touch-through regressions. The previously installed half-width build is superseded and
-must not be treated as the requested final layout. Broader audio testing remains
-paused.
+combinations and existing camera/opacity/touch-through regressions. The complete
+native build and decoder/file/two-deck integration pass. Physical protocol/GPU
+checks passed all four stacked bar combinations and bottom status in all six
+layouts, with and without the fader. Full-width footer corners, compact lane
+order and width were checked; no added reported output underruns occurred.
+The installer preserved saved data, test settings were restored and playlists
+reopened READY/stopped. Shared physical fader input remains live; a subsequent
+small mix change means final saved preferences were not byte-identical to the
+pre-install snapshot. No other preference differences were observed. The earlier
+half-width build is superseded. Manual acceptance and broader audio work remain
+open/paused respectively. [Evidence](VALIDATION.md#compact-stacked-monitors-and-bottom-status--2026-12-13).
 
 ## How to read status
 

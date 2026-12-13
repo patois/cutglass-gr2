@@ -1660,3 +1660,52 @@ Installed bundle identity:
 `2dfd4a3bb578a460dba41aa553a1425d7a6569bc7580bafb04c7c804b9293c3b`.
 Archive SHA-256:
 `e9106e0cc8f48a123c94b630f3e93422207012d14bccf769116515d9c7a57627`.
+
+
+## Compact stacked monitors and bottom status — 2026-12-13
+
+The owner clarified that the stacked lanes should retain their original full
+width and use half their original height. Source `e6589d0` supersedes the
+intervening half-width implementation: x=8..1016, Deck 1 above Deck 2, 39+38=77
+pixels total instead of 154. Compact headers retain source, window/gain, waiting,
+warning and BPM feedback; waveform/playhead and signed time labels fit inside
+each lane. The separate decorative rail is omitted in compact lanes.
+
+The motor/status strip now occupies y=569..600 in every performance layout when
+enabled. The optional fader strip sits directly above it; horizontal monitors
+sit above enabled bars. Shared geometry reserves the same space for camera and
+vertical-dock bounds. Control mappings and read-only touch-through remain intact.
+
+All 262 host/native-builder Python checks pass. The added compact monitor check
+verifies every primitive/text fits its lane, positive waveform height, header
+spacing with WAIT and warning feedback, BPM labels and all four bar combinations.
+Existing checks cover all six layouts, footer dimensions, help fit, camera,
+opacity and contact routing. The complete pinned native Debian 12 ARM64 build,
+native regressions and decoder/file/two-deck integration pass. One build attempt
+was interrupted by a read-only build filesystem; the successful rerun covered
+the complete build. Packaged Python and provenance source lock match source.
+The engine remains byte-identical to the preceding build (SHA-256
+`aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`).
+
+The verified installer preserved saved-file sizes/timestamps and preferences;
+both playlists reopened READY/stopped. Focused physical application-protocol/GPU
+checks passed compact full-width lane edges/order in all four bar-visibility
+combinations, status at the bottom in all six layouts with fader off/on, and
+full-width fader/footer corners. Captures were inspected for compact text and
+waveform fit. Reported output underruns remained 0 → 0. Test settings were
+restored and playlists reopened READY/stopped with no held contacts. A subsequent
+comparison found only a small shared mix change (about 0.076 percentage points),
+consistent with the still-active physical fader feed; final saved preferences
+were therefore not byte-identical to the pre-install snapshot. No other saved
+preference differences were observed. Do not overwrite fresh physical input to
+force a byte-identical cleanup claim.
+
+These are finite display/protocol checks, not manual touch/encoder, audio
+fidelity, latency or endurance acceptance. Broader audio testing remains paused.
+The owner was notified that testing finished and the installed build was ready
+for manual verification.
+
+Installed bundle identity:
+`815d480cf6ecf388a5e71ea7b025ee46f0c6175eb26719c7215ff3efa62e31c8`.
+Archive SHA-256:
+`2e05bdaf848fde96baac88f3ea70290e235bc8148355a990b90ca551814e6af9`.
