@@ -52,6 +52,15 @@ the finite USB result, and item 3 completes the capacity gate. Do not mark the
 core complete from an isolated pass, average frame rate or UI toggle. This
 priority review adds no new physical-test or listening results.
 
+## Completion-record maintenance — completed 2026-12-13
+
+AGENTS.md now requires ROADMAP.md and HANDOFF.md updates for every completed
+task, including documentation-only work. Each update must identify completion
+and acceptance status, scope, validation results, limitations and remaining
+steps, and reconcile stale current-status text. This rule and both status
+records were reviewed together and passed `git diff --check`; no application
+code changed and no new runtime or physical tests were needed or performed.
+
 ## Completed visual and Settings work — 2026-12-13
 
 These tasks are implemented, installed and covered by the current source/build

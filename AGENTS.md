@@ -11,6 +11,22 @@ Preserve independent contact tracking, launcher input ownership and shared Maste
 Use the pinned native Debian 12 ARM64 source build and required validation before packaging. Commit completed current-task source changes after appropriate validation; exclude generated binaries, caches, downloads and personal data. Export source from the committed revision with the existing license and build files.
 
 
+## Task completion records
+
+Whenever a task is completed, update both ROADMAP.md and HANDOFF.md before
+committing it. Mark the affected items explicitly as implemented, validated,
+partially complete, blocked or still awaiting acceptance, as appropriate.
+Describe what changed, the completed scope, validation performed and its
+results, known limitations, and the precise remaining work or next step.
+Distinguish software checks, protocol-driven checks on the physical instrument,
+manual physical confirmation and unverified behavior; implementation alone
+must not imply full acceptance. Reconcile stale current-status statements so
+completed work is not presented as pending. Label retained historical notes
+clearly and link detailed evidence in VALIDATION.md where applicable. Include
+these documentation updates in the same task commit, including for
+documentation-only tasks; do not record tests that were not run.
+
+
 Vertical monitors use two adjacent 60-pixel lanes, flush to the chosen display edge, between the top menu and the lower status bars. Keep top parameter text at the encoder centers; move adjacent record controls and the visual fader track clear of the lanes using matching draw/hit geometry. Do not rescale or recenter the calibrated record to accommodate the dock.
 
 

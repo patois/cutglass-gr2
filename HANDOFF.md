@@ -1,5 +1,18 @@
 # Cutglass handoff — 2026-12-12
 
+## Completion-record maintenance — 2026-12-13
+
+Completed: AGENTS.md requires updates to both ROADMAP.md and HANDOFF.md whenever
+a task completes, including documentation-only tasks. Record explicit status,
+completed scope, actual validation and results, limitations and remaining work;
+separate implementation from acceptance and distinguish evidence types.
+Reconcile stale current-status text and label retained history clearly.
+The instruction and corresponding roadmap/handoff entries were reviewed and
+passed `git diff --check`. No application behavior changed or runtime/physical
+testing was performed for this documentation task. Broader audio and scratching
+validation remains open and paused; the discussion of its agenda did not run
+or authorize those tests.
+
 ## Appearance build update — 2026-12-13
 
 The owner chose the original Silver Reference chassis, requested believable
