@@ -6,6 +6,7 @@ import math
 import textwrap
 from geometry import inside
 from palette import deck_palette,tint
+from display import Rect,Point
 
 CLOSE=(944,8,66,32)
 SHIFT_LAYER=(714,8,216,32)
@@ -144,17 +145,39 @@ def outline(d,rect,color):
     x,y,w,h=rect;d.line(((x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)),color)
 
 
-def knob(d,x,y,selected,p):
-    # Stepped circular cap, radial grip ticks and a physical pointer.
-    for radius,color in ((19,p['edge']),(16,p['metal']),(12,p['cap'])):
+@lru_cache(maxsize=32)
+def knob_geometry(x,y):
+    # Fixed panel geometry, shared by every palette and live value. Keep the
+    # same integer conversion as Display.rect/line, including half-pixel centers.
+    caps=[]
+    for radius in (19,16,12):
+        rows=[]
         for yy in range(-radius,radius+1):
             width=int(math.sqrt(max(0,radius*radius-yy*yy)))
-            d.rect(x-width,y+yy,width*2+1,1,color)
+            rows.append(Rect(int(x-width),int(y+yy),width*2+1,1))
+        caps.append((Rect*len(rows))(*rows))
+    ticks=[]
     for i in range(12):
         a=i*math.tau/12
-        d.line(((x+16*math.cos(a),y+16*math.sin(a)),(x+19*math.cos(a),y+19*math.sin(a))),p['background'])
-    d.line(((x,y-6),(x,y-15)),p['accent'] if selected else p['pointer'])
-    if selected:d.line(tuple((x+xx,y+yy) for xx,yy in ring(22)),p['accent'])
+        ticks.append((Point*2)(*(Point(int(x+r*math.cos(a)),int(y+r*math.sin(a))) for r in (16,19))))
+    pointer=(Point*2)(Point(int(x),int(y-6)),Point(int(x),int(y-15)))
+    selected_ring=(Point*41)(*(Point(int(x+xx),int(y+yy)) for xx,yy in ring(22)))
+    return tuple(caps),tuple(ticks),pointer,selected_ring
+
+
+def knob(d,x,y,selected,p):
+    caps,ticks,pointer,selected_ring=knob_geometry(x,y)
+    native=callable(getattr(d,'native_rects',None)) and callable(getattr(d,'native_line',None))
+    for rows,color in zip(caps,(p['edge'],p['metal'],p['cap'])):
+        if native:d.native_rects(rows,len(rows),color)
+        else:
+            for r in rows:d.rect(r.x,r.y,r.w,r.h,color)
+    lines=[(tick,p['background']) for tick in ticks]
+    lines.append((pointer,p['accent'] if selected else p['pointer']))
+    if selected:lines.append((selected_ring,p['accent']))
+    for points,color in lines:
+        if native:d.native_line(points,len(points),color)
+        else:d.line(tuple((point.x,point.y) for point in points),color)
 
 
 def centered(d,x,y,width,text,color,scale=1.5):

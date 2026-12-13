@@ -1,14 +1,17 @@
 # SPDX-License-Identifier: MIT
 from pathlib import Path
 import sys
+import math
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from control_guide import controls,context,draw,CLOSE,SHIFT_LAYER,NAVIGATE,LIVE_CONTROLS,colors
+from control_guide import knob,knob_geometry,ring
 from controls import Controls,TOP,RIGHT
 from session_controls import SessionControls
 from geometry import inside
+from palette import THEMES
 from test_controls import Audio
 
 class Drawing:
@@ -21,6 +24,40 @@ class Drawing:
         assert 0<=y and y+7*scale<=600,(y,text,scale)
 
 class Tests(unittest.TestCase):
+    def test_cached_knobs_preserve_original_integer_draw_commands(self):
+        class Commands:
+            def __init__(self):self.commands=[];self.calls=0
+            def rect(self,x,y,w,h,color):self.commands.append(('rect',tuple(map(int,(x,y,w,h))),color))
+            def line(self,points,color):self.commands.append(('line',tuple((int(x),int(y)) for x,y in points),color))
+        class Native(Commands):
+            def native_rects(self,rows,count,color):
+                self.calls+=1
+                for r in rows[:count]:self.rect(r.x,r.y,r.w,r.h,color)
+            def native_line(self,points,count,color):
+                self.calls+=1;self.line(tuple((p.x,p.y) for p in points[:count]),color)
+        positions=[(item.rect[0]+item.rect[2]/2,item.rect[1]+23) for item in controls(self.r.current) if item.kind=='encoder']
+        for theme in THEMES:
+            for deck in (0,1):
+                p=colors(theme,deck)
+                for x,y in positions:
+                    for selected in (False,True):
+                        original=Commands()
+                        for radius,color in ((19,p['edge']),(16,p['metal']),(12,p['cap'])):
+                            for yy in range(-radius,radius+1):
+                                width=int(math.sqrt(max(0,radius*radius-yy*yy)))
+                                original.rect(x-width,y+yy,width*2+1,1,color)
+                        for i in range(12):
+                            a=i*math.tau/12
+                            original.line(((x+16*math.cos(a),y+16*math.sin(a)),(x+19*math.cos(a),y+19*math.sin(a))),p['background'])
+                        original.line(((x,y-6),(x,y-15)),p['accent'] if selected else p['pointer'])
+                        if selected:original.line(tuple((x+xx,y+yy) for xx,yy in ring(22)),p['accent'])
+                        for target in (Commands(),Native()):
+                            knob(target,x,y,selected,p)
+                            self.assertEqual(target.commands,original.commands)
+                            if isinstance(target,Native):self.assertEqual(target.calls,17 if selected else 16)
+                        self.assertIs(knob_geometry(x,y),knob_geometry(x,y))
+        self.assertLessEqual(knob_geometry.cache_info().currsize,32)
+
     def setUp(self):
         self.c=[Controls(Audio(),lambda _:None) for _ in range(2)]
         self.r=SessionControls(self.c)

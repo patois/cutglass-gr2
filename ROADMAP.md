@@ -10,6 +10,11 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
+The latest source-only follow-up caches the guide's fixed knob geometry;
+see [validation and remaining work](#guide-geometry-cache--2026-12-13).
+It has not been built or installed on the instrument. The installation
+identities below still describe the preceding verified installation.
+
 The selected visual, Settings and guide/mapping tasks are implemented and
 installed. The owner authorized focused physical guide, mapping and overlay
 checks, recorded below. Broader audio/fidelity tests, soak runs and compute
@@ -132,6 +137,29 @@ were rendered on the instrument and classified from captured background colors.
 A later settled guide sample averaged 34.48 fps / 25.18 ms draw with zero added
 reported underruns; guide rendering cost remains an optimization opportunity.
 These are protocol/display checks, not manual sensor/feel acceptance.
+
+## Guide geometry cache — 2026-12-13
+
+Status: implemented and host-software validated; physical performance comparison
+and installation pending. Fixed cap rectangles, grip ticks, pointers and
+selection rings now use a bounded cache of native drawing buffers. The normal
+renderer reuses its existing rectangle/line batch API instead of reconstructing
+roughly 1,500 rectangle objects and 180 tick-line buffers each guide frame.
+Palette colors, live values, control ownership, inspection gating and touch
+geometry are unchanged; no audio code or texture storage changed.
+
+All 261 host Python checks passed. The added regression compares the original
+integer drawing commands with both cached native and fallback paths at every
+encoder position, in all ten palettes, both deck accents and selected/unselected
+states. A local SDL dummy-video/software-renderer sample of 200 warm full-guide
+draws per version measured median draw+flush time of 6.880 ms before and
+3.391 ms after. This is host rendering cost without presentation, not an
+instrument FPS, touch, audio or deadline measurement. No physical test or native
+ARM64 release build was run for this change. Next: include this source in the
+next validated native build and compare settled guide timing on the instrument;
+the earlier 34.48-fps device sample remains the last physical guide evidence.
+Broader audio work stays paused. Control behavior and the controls reference
+remain unchanged.
 
 ## Split vertical monitor lanes — source completed 2026-12-13
 
