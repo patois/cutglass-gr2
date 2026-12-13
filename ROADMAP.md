@@ -27,17 +27,18 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `cc53d41` (cue/playlist landmarks, cue clear, chooser
-  graphs, input-preview race fix and revised performance/camera controls).
-- Bundle identity: `bc1bbd988f29c19c3a6d1c00e0f2976c40b115b10085425e7fd3d0df92829710`.
-- Package SHA-256: `53a40ae6ab24fcf1f6cfe68f506e84983e95dec02c74598f5bb79437f98ac04c`.
-- Pinned native Debian 12 ARM64 build passed all 320 Python tests and required
+- Source implementation: `a8350af` (fixed screen-center combined view, plus
+  preceding cue/control refinements and exact startup artwork preparation).
+- Bundle identity: `9c8f3a380fa1a3269ad764703a48538a7bde3a3a8e9d45a422bcea705aab4991`.
+- Package SHA-256: `94ae3cf572f77c45c40b8c8ae2c6ec170115936a8af6ce74c5cb12a60ac2b77f`.
+- Pinned native Debian 12 ARM64 build passed all 321 Python tests and required
   graphics, engine, session, decoder and file-integration gates.
-- Protocol/display checks on the physical GR-2 passed the changed mappings and
-  camera-family isolation. Two five-second simultaneous dual-FILE scratch
-  trajectories had zero underruns and finite, non-silent stereo output.
+- Physical display pixel checks confirm x=512 across all six monitor layouts
+  and with both lower bars hidden. Protocol checks preserve independent held
+  contacts while switching combined-view focus, with zero output underruns.
 - Manual encoder feel, physical detent counts and listening acceptance remain
-  open. See the latest [validation](VALIDATION.md#cue-chooser-and-camera-control-physical-update--2026-12-13).
+  open. Earlier dual-scratch audio evidence belongs to the preceding control
+  build. See [current validation](VALIDATION.md#fixed-screen-center-combined-view-physical-update--2026-12-13).
 
 Older references to the installed `e5f2d2d` build, nine palettes, pending theme
 installation, automatic help, corner SLOW pads or WIN toggling decks are
@@ -68,7 +69,7 @@ capture WAV checksums match the fresh pre-test backup. The app reopened ready,
 stopped, with no contacts and zero underruns. This backup does not recover the
 earlier overwritten recording described in the recovery entry.
 
-## Fixed screen-center combined view — implemented, installation pending
+## Fixed screen-center combined view — installed and validated
 
 The owner reported that side meter docks moved the Deck 1+2 split. Combined
 framing, draw clips and touch geometry now use equal 512-pixel screen halves;
@@ -80,17 +81,22 @@ All 321 Python checks pass. The new regression reproduced the old side-dock
 failure, then passed all six layouts, four footer combinations and both focused
 decks. Existing software SDL compositing checks now inspect pixels immediately
 on either side of x=512 and assert the rendered one-pixel divider is centered.
-Full native packaging and physical checks are next. The incomplete audio
-recovery investigation is parked outside source while this owner fix is tested.
+The complete native build passes. Physical display checks confirm the actual
+center pixel across all six layouts and with both footers hidden; two independent
+held deck contacts survive MIX focus changes and separate releases. Output
+underruns stay zero. The audio recovery investigation remains unfinished and is
+not included in this package. Saved data, capture checksums, launcher metadata
+and brightness are restored/verified. The app reopened ready/stopped with no
+contacts and zero underruns.
 
-## Startup artwork preparation — source candidate, not installed
+## Startup artwork preparation — installed with the centered-view update
 
 Roadmap item 4: a pixel-preserving CPU preparation change combines world/tint
 atlas generation and reuses groove calculations only where their original
 floating-point coordinates match exactly. It removes the temporary 16 MiB square
 used for each production atlas. Chassis screws skip distance calculations outside
 their bounding squares. No rendering, camera, sound or texture-resolution change
-is intended. The installed control build above remains unchanged.
+is intended. This implementation is included in the installed centered-view build.
 
 All 320 Python tests, full-size host pixel comparisons and graphics ASan/UBSan
 checks pass. Three-run host comparisons retained all output hashes and reduced
@@ -100,13 +106,15 @@ compute-only probe is documented in BUILDING.md. The complete pinned ARM64 build
 passes all 320 Python tests and required native/decoder integrations. A separate
 ARM64 software comparison retained identical hashes and reduced median atlas
 CPU time by 43–52%. The library rebuilt from another path and repacked bundle
-were byte-identical. Physical startup/display acceptance remains pending.
+were byte-identical. The combined update opened and rendered on the physical
+GR-2 across all six monitor layouts. A controlled physical startup-speed
+comparison and broader performance acceptance remain pending.
 
-Candidate implementation: `edbae7a`; runtime identity
+Original standalone candidate implementation: `edbae7a`; runtime identity
 `a5cb853723f3ab938b31283d1c00b5acd1bc276d47fb7dfbaf38383383634157`;
 package SHA-256 `2c65febe138c1dd52e212db7278f6bd5546dbba4389f76572f7f189d5ead9bc1`.
-The 49-file bundle verifies. It is not installed; the owner retains the control
-build above for hands-on testing.
+That standalone candidate was not installed separately. Its implementation is
+now included in `a8350af` and the current 49-file bundle above verifies.
 
 ## Audio deadline follow-up and package installation — 2026-12-13
 

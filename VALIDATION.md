@@ -2551,3 +2551,37 @@ default chassis centers, independent/linked cameras and existing inverse touch.
 The software SDL compositing check now samples x=511 and x=513 at all tested
 overlay opacities, and checks that the actual divider draw occurs at x=512.
 These are software-only checks; native build and physical verification follow.
+
+## Fixed screen-center combined view physical update — 2026-12-13
+
+Implementation `a8350af`; immutable source archive SHA-256
+`346d9d9a530cb6f0c137bf5999d5ac7004d32ce4779a59df6faf7ee27bd30409`.
+The pinned native Debian 12 ARM64 build passes all 321 Python checks and all
+required native graphics/engine/session/controller/decoder/file-integration gates.
+The verified 49-file runtime identity is
+`9c8f3a380fa1a3269ad764703a48538a7bde3a3a8e9d45a422bcea705aab4991`;
+package SHA-256 `94ae3cf572f77c45c40b8c8ae2c6ec170115936a8af6ce74c5cb12a60ac2b77f`.
+It includes the prior exact startup-artwork optimization; the unfinished audio
+recovery trial is excluded.
+
+Protocol-driven checks on the physical GR-2 exercised every monitor layout,
+plus OFF with both footer bars hidden. At y=100, pixels x=511 and x=513 matched
+the underlying gap while x=512 matched the divider's 90/255 dim-color composite
+within two channel levels. The center divider pixel was RGB 61/63/68 for all
+seven cases in this palette. Scene draw/touch clips stayed 0..512 and 512..1024.
+Screenshots with left/right side meters were visually inspected. A harness
+screenshot filename initially retained the slash in VERTICAL L/R; sanitizing
+that local filename allowed the complete run without a product change.
+
+Two independent synthetic record contacts remained held through repeated MIX
+focus selection; releasing Deck 1 left Deck 2 held, then both released cleanly.
+Output underruns stayed zero. This verifies the actual app/native control path,
+not physical sensor alignment, manual encoder feel or delivered scratching audio.
+The new artwork path opened and rendered all these layouts; no physical startup
+speed improvement percentage is claimed. Full app data, capture WAVs, launcher
+entry/metadata and brightness were backed up before testing. Every backed-up
+data file was checksum-verified on restoration, then entry/preferences metadata
+and brightness were restored. Both current capture WAV hashes were verified
+again after reopening. The candidate reopened ready/stopped with no contacts
+and zero underruns; synthetic files were removed. This fresh backup preserves
+the current recordings and does not recover the earlier overwritten capture.
