@@ -282,7 +282,7 @@ def application(library,decoder):
             assert not session.files[0].snapshot()['mode']
             # Reset uses the real shared route transaction and asynchronous file
             # policy workers, and must preserve every existing capture byte.
-            before_paths=[list(file.playlist.paths) for file in session.files]
+            before_paths=[list(file.snapshot()['paths']) for file in session.files]
             session.reset_settings()
             wait(lambda:all(not file.snapshot()['mode'] for file in session.files))
             session.poll_files();session.save_preferences()
@@ -290,7 +290,7 @@ def application(library,decoder):
             assert reset['selected_deck']==0 and reset['scene_view']==0 and reset['session_mix']==0
             assert [deck['source'] for deck in reset['decks']]==['analog','usb']
             assert all(deck['vinyl_source']=='LIVE' and deck['repeat']=='OFF' and deck['order']=='FORWARD' for deck in reset['decks'])
-            assert [list(file.playlist.paths) for file in session.files]==before_paths
+            assert [list(file.snapshot()['paths']) for file in session.files]==before_paths
             assert sentinel.read_bytes()==b'preserved user capture'
         finally:session.close()
     print('PASS: two-deck application migration, calibrated per-deck state, source encoder, feedback notice, persistent selection/playlists and software drawing in every monitor layout')
