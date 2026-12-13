@@ -80,10 +80,12 @@ def build_selected(source):
     """Use the selected revision's build rules and retain the caller's caches."""
     destination=ROOT/'dist'/'cutglass-gr2.tar.gz'
     destination.parent.mkdir(parents=True,exist_ok=True)
+    checksum=destination.with_suffix(destination.suffix+'.sha256')
     with tempfile.TemporaryDirectory(prefix='.selected-build-',dir=destination.parent) as tmp:
-        previous=Path(tmp)/destination.name
-        if destination.exists():destination.replace(previous)
+        previous=[(path,Path(tmp)/path.name,path.exists()) for path in (destination,checksum)]
         try:
+            for path,backup,existed in previous:
+                if existed:path.replace(backup)
             local=source/'dist'/destination.name
             if local.resolve()!=destination.resolve():local.unlink(missing_ok=True)
             subprocess.run([sys.executable,str(source/'tools/build.py')],
@@ -93,9 +95,12 @@ def build_selected(source):
                 shutil.copy2(local,destination)
             if not destination.is_file():
                 raise RuntimeError('Selected source produced no runtime bundle')
+            checksum.write_text(hashlib.sha256(destination.read_bytes()).hexdigest()+'  '+destination.name+'\n')
         except BaseException:
-            destination.unlink(missing_ok=True)
-            if previous.exists():previous.replace(destination)
+            for path,backup,existed in previous:
+                if backup.exists():
+                    path.unlink(missing_ok=True);backup.replace(path)
+                elif not existed:path.unlink(missing_ok=True)
             raise
 
 

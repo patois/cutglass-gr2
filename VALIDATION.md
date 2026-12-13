@@ -2693,3 +2693,20 @@ the existing controller executable. Full native ARM64 packaging is pending.
 These are ideal synthetic source/control checks, not physical touch, fidelity,
 latency, file-cache availability or CPU-deadline acceptance. No instrument was
 accessed or updated.
+
+The complete pinned native ARM64 build of `ca4d47f` passed all 330 Python tests,
+the ten steady-rate cases, recovery/real-ALSA checks and all required native,
+controller, decoder and file integrations. The new rate gate ran automatically
+from the selected revision despite the caller's older build-rule list.
+Maximum native position error was 0.00000130851 frames, minimum gain 1.0 and
+maximum PCM RMS error 0.00000951513. Comparing that package with the preceding
+recovery candidate shows identical runtime file contents except build provenance
+and bundle manifest; no DSP, rendering or control implementation was changed.
+
+Packaging review found a follow-up issue in the new selection dispatcher:
+legacy output copies and failed builds could leave an incorrect SHA-256 file.
+Successful selection now writes a fresh checksum for the canonical archive;
+failure restores both prior files, including failure while backing up the
+checksum after moving the archive. Failed first builds remove both partial
+files. All 332 Python tests pass with these regression cases. Final packaging
+with that follow-up is pending. No physical GR-2 was accessed or updated.

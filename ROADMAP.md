@@ -100,14 +100,24 @@ Preflight compensates FIXED 100% camera zoom and rejects wrapped angular steps,
 hidden contacts and rates lacking reconstruction headroom. It supports both
 combined-view touch halves without crossing the divider.
 
-All 330 Python checks and ten host-native signed rate cases pass. The worst
+All 330 Python checks and ten host/native-ARM64 signed rate cases pass. The worst
 observed source-position error is 0.00000131 frames, output gain remains 1 and
 PCM RMS error is below 0.00001. These are software-only correctness checks with
 ideal precise coordinates; they establish no sensor behavior, CPU deadline,
 FILE-cache pressure or delivered GR-2 audio. The fixture is a required native
-source-build gate; full ARM64 packaging is next. No reconstruction quality or
+source-build gate and the complete pinned ARM64 build passed it automatically.
+The later checksum-handling follow-up passes all 332 Python checks; its final
+package run is next. No reconstruction quality or
 travel cap was changed. Next physical cost comparison must use preflight-valid
 inputs and reject muted/boundary windows rather than interpreting them as passes.
+
+The source-build dispatcher now also treats the runtime archive and its SHA-256
+file as a pair: successful legacy/current builds receive a fresh canonical
+checksum, failures restore both previous files, and a checksum-backup failure
+restores an archive already moved aside. First-build failures leave no partial
+archive/checksum. The regression fixtures cover these cases. No runtime source
+changed in the rate-fixture or checksum work; the previous rate package differs
+from the recovery candidate only in provenance and its manifest.
 
 ## Shared audio recovery — source candidate, physical interruption checks pending
 

@@ -38,7 +38,8 @@ Selecting a ref or source archive runs that revision's build script and required
 checks. Compatible revisions share the caller's build/output directories and
 caches. Older scripts that build inside their source tree are supported by
 copying their completed bundle back. A failed build restores the preceding
-runtime archive; returning success without producing a bundle is rejected.
+runtime archive and its checksum; returning success without producing a bundle
+is rejected. Successful builds write a fresh checksum for the canonical output.
 A runtime archive embedded in an input source tree cannot substitute for fresh
 build output.
 

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Selected build rules run in a real child process without compiling fixtures."""
 from pathlib import Path
+import hashlib
 import importlib.util
 import subprocess
 import tempfile
@@ -12,11 +13,13 @@ spec=importlib.util.spec_from_file_location('cutglass_build',ROOT/'tools/build.p
 build=importlib.util.module_from_spec(spec);spec.loader.exec_module(build)
 
 class Tests(unittest.TestCase):
-    def run_selected(self,script,expected=None,error=None,embedded=False):
+    def run_selected(self,script,expected=None,error=None,embedded=False,previous=True):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder);source=root/'selected revision';output=root/'caller output'
             (source/'tools').mkdir(parents=True);(output/'dist').mkdir(parents=True)
-            target=output/'dist/cutglass-gr2.tar.gz';target.write_bytes(b'previous bundle')
+            target=output/'dist/cutglass-gr2.tar.gz';checksum=target.with_suffix('.gz.sha256')
+            if previous:
+                target.write_bytes(b'previous bundle');checksum.write_bytes(b'previous checksum')
             if embedded:
                 (source/'dist').mkdir()
                 (source/'dist/cutglass-gr2.tar.gz').write_bytes(b'embedded prebuilt')
@@ -24,11 +27,16 @@ class Tests(unittest.TestCase):
             with patch.object(build,'ROOT',output):
                 if error:
                     with self.assertRaises(error):build.build_selected(source)
-                    self.assertEqual(target.read_bytes(),b'previous bundle')
+                    if previous:
+                        self.assertEqual(target.read_bytes(),b'previous bundle')
+                        self.assertEqual(checksum.read_bytes(),b'previous checksum')
+                    else:self.assertFalse(target.exists() or checksum.exists())
                 else:
                     build.build_selected(source)
                     self.assertEqual(target.read_bytes(),expected)
-            self.assertEqual(sorted(p.name for p in (output/'dist').iterdir()),[target.name])
+                    self.assertEqual(checksum.read_text(),hashlib.sha256(expected).hexdigest()+'  '+target.name+'\n')
+            wanted=sorted((target.name,checksum.name)) if previous or not error else []
+            self.assertEqual(sorted(p.name for p in (output/'dist').iterdir()),wanted)
     def test_selected_rules_and_caller_output_root(self):
         self.run_selected('''import os
 from pathlib import Path
@@ -49,8 +57,31 @@ out.mkdir()
         self.run_selected('''import os,sys
 from pathlib import Path
 (Path(os.environ['CUTGLASS_BUILD_OUTPUT_ROOT'])/'dist/cutglass-gr2.tar.gz').write_bytes(b'partial')
+(Path(os.environ['CUTGLASS_BUILD_OUTPUT_ROOT'])/'dist/cutglass-gr2.tar.gz.sha256').write_bytes(b'partial checksum')
 sys.exit(7)
 ''',error=subprocess.CalledProcessError)
+    def test_checksum_backup_failure_restores_archive_and_preserves_checksum(self):
+        with tempfile.TemporaryDirectory() as folder:
+            output=Path(folder);(output/'dist').mkdir()
+            archive=output/'dist/cutglass-gr2.tar.gz';archive.write_bytes(b'previous')
+            checksum=archive.with_suffix('.gz.sha256');checksum.write_bytes(b'checksum')
+            replace=Path.replace
+            def fail_checksum(path,target):
+                if path==checksum:raise PermissionError('synthetic checksum backup failure')
+                return replace(path,target)
+            with patch.object(build,'ROOT',output),patch.object(Path,'replace',fail_checksum):
+                with self.assertRaises(PermissionError):build.build_selected(output/'unused source')
+            self.assertEqual(archive.read_bytes(),b'previous')
+            self.assertEqual(checksum.read_bytes(),b'checksum')
+            self.assertEqual(len(list((output/'dist').iterdir())),2)
+    def test_failed_first_build_removes_new_archive_and_checksum(self):
+        self.run_selected('''import os,sys
+from pathlib import Path
+out=Path(os.environ['CUTGLASS_BUILD_OUTPUT_ROOT'])/'dist'
+(out/'cutglass-gr2.tar.gz').write_bytes(b'partial')
+(out/'cutglass-gr2.tar.gz.sha256').write_bytes(b'partial checksum')
+sys.exit(7)
+''',error=subprocess.CalledProcessError,previous=False)
     def test_embedded_prebuilt_cannot_substitute_for_source_build_output(self):
         self.run_selected('pass\n',error=RuntimeError,embedded=True)
     def test_success_without_an_artifact_cannot_reuse_previous_bundle(self):
