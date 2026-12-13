@@ -25,7 +25,7 @@ investigations remain paused; these focused feature/control/EQ checks do not res
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: the DJ EQ task commit (including all preceding requested controls/layout changes); packaged Python files and source lock match the tested checkout.
+- Source implementation: `7a32789` (DJ EQ and preceding requested controls/layout changes); packaged Python files and source lock match the tested checkout.
 - Bundle identity: `baf84bfb6355c3e8002f0143f3f2a5835fe91b8957cd067ca0c554c430082319`.
 - Package SHA-256: `abbb665339011c08630e5c2950af41a0f82b6d9171d37cc1a90f73c3210f156f`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
@@ -42,6 +42,25 @@ The guide is available through Shift+MAC and defaults to preview-only.
 
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
+
+## Adjacent font batching — source completed 2026-12-13
+
+Roadmap item 4: source implementation/software validation complete; physical GPU
+comparison and deployment pending while the owner verifies the installed EQ build.
+Adjacent text runs now share a bounded 8192-vertex font batch, keeping each run's
+positions/colors and painter order. Primitive, clip, render-target and presentation
+boundaries flush it. Oversized text bypasses the fixed buffer; a failed submission
+replays every queued run through the existing copy fallback. Audio, mappings and
+assets are unchanged. No runtime package or physical installation was made.
+
+All 288 host and native Debian 12 ARM64 Python checks pass; native application/
+file/session integration also passes. Pixel comparisons with immediate rendering
+match exactly through clipping, transparency and overlap. The representative EQ
+legend/readout check reduces font draws 26→1; software-renderer median CPU changed
+564.31→560.51 µs per draw, a small result rather than evidence of a physical FPS
+improvement. See [validation](VALIDATION.md#adjacent-font-batching--2026-12-13).
+Next: controlled GPU pixel/frame-cost comparison on the physical GR-2 once owner
+verification permits testing, then the required build/package/install checks.
 
 ## Stereo DJ EQ and right bank — 2026-12-13
 
@@ -512,12 +531,12 @@ not be re-created simply because their broader acceptance gate stays open.
 | 1 | P0 | Open deadline limitation; delivered-audio acceptance pending | Capture actual output and application timing under dual playback/scratching, source changes and loading. Reproduce remaining audible defects/underruns; resolve or explicitly bound extreme paired-rate and pickup-transition costs without silently reducing reconstruction quality or capping travel. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Prior-build capacity pass complete within scope; remaining memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
-| 4 | P1 | Rendering/startup and overlay fixes installed; worst-case acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
+| 4 | P1 | Rendering/startup and overlay fixes installed; font batching source validated, GPU comparison pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
 | 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |
 | 7 | P1 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete touch-to-output delay separately from PCM queue capacity; preserve the current scheduling policy until evidence supports a change. |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. |
-| 9 | P1 | BLEND/SHARP implemented; physical cut performance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
+| 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 10 | P1 | Playlist features, load-stop and rollback fixes complete; stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. |
 | 11 | P2 | Current build/install/export checks complete; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |

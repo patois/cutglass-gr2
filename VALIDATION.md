@@ -1881,3 +1881,31 @@ GR-2. Final readback: DJ EQ/CLASSIC, both playlists ready/stopped, zero contacts
 and zero xruns. Saved sources, playlist paths, record cameras, session mix and
 brightness preferences matched the restored owner state. Screen/LED raw levels
 remained 71/62745. Owner listening/tactile acceptance remains the next step.
+
+## Adjacent font batching — 2026-12-13
+
+Source-only renderer change. Adjacent runs using the same font atlas retain vertex
+order and colors in one bounded 8192-vertex (160 KiB) CPU buffer. Rectangles, other
+geometry/textures, clipping, opacity render targets, readback and presentation
+flush queued text before changing their draw state. Oversized runs use immediate
+submission; failed batches replay all runs via the established glyph-copy fallback.
+Artwork checks tolerate geometry becoming unavailable during a failed font flush.
+No audio processing, parameter mapping or display geometry changed.
+
+All 288 host and native Debian 12 ARM64 Python checks pass. Four added checks cover
+painter order/colors, bounded overflow/oversized runs, complete error fallback, and
+exact software-rendered pixel equality with the old immediate font path through
+overlapping text/rectangles, nested clipping and opacity 0/0.4/1. Native borrowed-
+audio/file/session and application integration passes, including all six monitor
+layouts and Settings workflows, using the previously built unchanged audio library.
+The complete runtime build/package gate has not been rerun for this source-only
+checkpoint; no new runtime artifact or installation is claimed.
+
+A native ARM64 software-renderer microbenchmark repeated the EQ legend plus lower
+record readout 300 times per sample, after 20 warmups, alternating paths over three
+samples. Immediate rendering used 26 font submissions/draw, batching used one.
+Median CPU was 564.31 µs immediate versus 560.51 µs batched (about 0.7% difference).
+This establishes call reduction and near-neutral software CPU cost for that fixture;
+it does not establish a GR-2 GPU/frame-rate/audio benefit. The physical instrument
+was left on the installed `7a32789` EQ implementation for owner verification.
+Controlled physical GPU pixel/cost checks and subsequent packaging remain pending.
