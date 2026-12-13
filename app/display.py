@@ -155,7 +155,6 @@ class Display:
         self.record_atlas_supported=bool(self.geometry_text and self.renderer_info['name']!='software' and info.max_texture_width>=4096 and info.max_texture_height>=2048)
         self.s.SDL_RenderSetLogicalSize(self.renderer,1024,600)
         self.pending=[];self.pending_color=None
-        self.text_buffer=(Vertex*8192)();self.text_count=0;self.text_runs=[]
         self.textures=[];self.texture_sizes={};self.clip_region=None
         self.font_texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,96,48)
         if not self.font_texture:raise RuntimeError(self.s.SDL_GetError().decode())
@@ -210,15 +209,12 @@ class Display:
             polygon=[(*p,*uv) for p,uv in zip(points,((0,0),(1,0),(1,1),(0,1)))]
         else:polygon=clipped_texture_polygon(points,bounds)
         if len(polygon)<3:return True
-        self.flush()
-        if not self.geometry_text:return False
-        order=[i for k in range(1,len(polygon)-1) for i in (0,k,k+1)]
+        self.flush();order=[i for k in range(1,len(polygon)-1) for i in (0,k,k+1)]
         vertices=(Vertex*len(order))(*(Vertex(*polygon[i][:2],*color,255,*polygon[i][2:]) for i in order))
         return self.geometry_text(self.renderer,texture,vertices,len(vertices),None,0)==0
     def textured_vertices(self,texture,buffer,count):
         if not self.geometry_text or count<=0:return False
         self.flush()
-        if not self.geometry_text:return False
         return self.geometry_text(self.renderer,texture,C.cast(buffer,C.POINTER(Vertex)),count,None,0)==0
     def textured_chassis(self,texture,buffer,count):
         # Software rasterizers handle axis-aligned copies much more cheaply
@@ -303,25 +299,15 @@ class Display:
         finally:
             if color is not None:self.s.SDL_SetTextureColorMod(texture,255,255,255)
     def color(self, color):self.s.SDL_SetRenderDrawColor(self.renderer,*color,255)
-    def flush_text(self):
-        if not self.text_count:return
-        count=self.text_count;runs=self.text_runs
-        self.text_count=0;self.text_runs=[]
-        if self.geometry_text and self.geometry_text(self.renderer,self.font_texture,self.text_buffer,count,None,0)==0:return
-        self.geometry_text=None
-        for args in runs:self.text_fallback(*args)
-    def flush_rects(self):
+    def flush(self):
         if self.pending:
             self.color(self.pending_color)
             rects=(Rect*len(self.pending))(*self.pending)
             self.s.SDL_RenderFillRects(self.renderer,rects,len(rects))
             self.pending.clear()
-    def flush(self):
-        self.flush_rects();self.flush_text()
     def clear(self):
         self.flush();self.color(self.palette['background']);self.s.SDL_RenderClear(self.renderer)
     def rect(self,x,y,w,h,color):
-        self.flush_text()
         if color!=self.pending_color:self.flush();self.pending_color=color
         self.pending.append(Rect(int(x),int(y),int(w),int(h)))
     def alpha_rect(self,x,y,w,h,color,alpha):
@@ -351,22 +337,13 @@ class Display:
         for label,ink in deck_spans(str(text).upper(),color,getattr(self,'deck_colors',None)):
             self.text_run(x,y,label,ink,scale);x+=len(label)*6*scale
     def text_run(self,x,y,text,color,scale):
-        self.flush_rects()
-        x,y,text=int(x),int(y),str(text).upper()
-        if not text:return
+        self.flush()
         if self.geometry_text:
-            vertices=text_vertices(x,y,text,scale,color);count=len(vertices)
-            if self.text_count+count>len(self.text_buffer):self.flush_text()
-            if self.geometry_text and count<=len(self.text_buffer):
-                C.memmove(C.addressof(self.text_buffer)+self.text_count*C.sizeof(Vertex),vertices,count*C.sizeof(Vertex))
-                self.text_count+=count;self.text_runs.append((x,y,text,color,scale));return
-            if self.geometry_text:
-                if self.geometry_text(self.renderer,self.font_texture,vertices,count,None,0)==0:return
-                self.geometry_text=None
-        self.text_fallback(x,y,text,color,scale)
-    def text_fallback(self,x,y,text,color,scale):
+            vertices=text_vertices(int(x),int(y),str(text).upper(),scale,color)
+            if self.geometry_text(self.renderer,self.font_texture,vertices,len(vertices),None,0)==0:return
+            self.geometry_text=None
         self.s.SDL_SetTextureColorMod(self.font_texture,*color)
-        for source,target in text_quads(x,y,text,scale):
+        for source,target in text_quads(int(x),int(y),str(text).upper(),scale):
             self.s.SDL_RenderCopy(self.renderer,self.font_texture,C.byref(source),C.byref(target))
     def grid(self):
         for x in range(32,833,80):self.line([(x,88),(x,440)],self.palette['grid'])

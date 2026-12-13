@@ -18,9 +18,11 @@ status. Focused physical checks are recorded in the current task below; owner
 listening/tactile acceptance remains open.
 
 The selected visual, Settings and guide/mapping tasks are implemented and
-installed. The owner authorized focused physical guide, mapping and overlay
-checks, recorded below. Broader audio/fidelity tests, soak runs and compute
-investigations remain paused; these focused feature/control/EQ checks do not resume that broader agenda.
+installed. The owner has now authorized unattended continuation through the
+remaining roadmap, including physical checks, and asked for autonomous progress
+without questions while away. Earlier broad-work pauses no longer gate that
+requested continuation. Manual listening, reference comparisons and tactile
+acceptance still require evidence; authorization is not acceptance.
 
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
@@ -59,26 +61,24 @@ identical bytes and the same content identity. Two full source builds of `ce220c
 290 Python checks and native DSP/decoder/session integrations, producing identical
 archives. Source export checks and temporary actual-package updates pass. Candidate
 identity: `4095e61737e873c8593a1cd4f87018f7b50e24ecaf34acece59b128332b69f3c`.
-The GR-2 remains on the installed EQ build; GPU comparison is the next gate.
+The GPU comparison below rejected font batching. Its candidate is superseded; the packaging fix remains, with the established renderer restored in source (286 Python checks pass).
 
-## Adjacent font batching — source completed 2026-12-13
+## Adjacent font batching — evaluated and withdrawn 2026-12-13
 
-Roadmap item 4: source implementation/software validation complete; physical GPU
-comparison and deployment pending while the owner verifies the installed EQ build.
-Adjacent text runs now share a bounded 8192-vertex font batch, keeping each run's
-positions/colors and painter order. Primitive, clip, render-target and presentation
-boundaries flush it. Oversized text bypasses the fixed buffer; a failed submission
-replays every queued run through the existing copy fallback. Audio, mappings and
-assets are unchanged. The full pinned native build/package and temporary installation checks now pass; physical comparison/deployment remain pending.
+Roadmap item 4: controlled physical evaluation complete. All 204 paired GPU
+frames matched exactly across monitor layouts/styles/opacity, Settings/help,
+SILVER/PAPER/CLUB themes and LIVE/FILE guide banks. Zero audio underruns occurred.
+However, alternating immediate/batched/batched/immediate runs showed 2.0–5.5%
+more UI-thread CPU and no useful FPS gain. The extra batching buffer/path was
+therefore removed; the established immediate renderer is restored. The four
+batch-specific checks were retired with it; all 286 remaining host checks pass.
+Packaging reproducibility improvements above are retained.
 
-All 288 host and native Debian 12 ARM64 Python checks pass; native application/
-file/session integration also passes. Pixel comparisons with immediate rendering
-match exactly through clipping, transparency and overlap. The representative EQ
-legend/readout check reduces font draws 26→1; software-renderer median CPU changed
-564.31→560.51 µs per draw, a small result rather than evidence of a physical FPS
-improvement. See [validation](VALIDATION.md#adjacent-font-batching--2026-12-13).
-Next: controlled GPU pixel/frame-cost comparison on the physical GR-2 once owner
-verification permits testing, then physical installation acceptance.
+The tested candidate was temporary. Original preferences/entry and the previously
+validated EQ installation were restored. Detailed numbers are in
+[validation](VALIDATION.md#physical-font-batching-evaluation--2026-12-13).
+Next: profile the actual moving/scratched scene and investigate measured hot
+paths rather than infer performance from fewer SDL submissions.
 
 ## Stereo DJ EQ and right bank — 2026-12-13
 
@@ -541,7 +541,7 @@ platter hand controls are implemented; manual mechanics tuning remains open.
 ## Remaining work index
 
 Stable item numbers are retained. Priorities describe remaining evidence/work,
-not permission to restart the paused audio agenda. Implemented parts above must
+not a claim that every gate is accepted. Unattended roadmap work is authorized. Implemented parts above must
 not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
@@ -549,7 +549,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 1 | P0 | Open deadline limitation; delivered-audio acceptance pending | Capture actual output and application timing under dual playback/scratching, source changes and loading. Reproduce remaining audible defects/underruns; resolve or explicitly bound extreme paired-rate and pickup-transition costs without silently reducing reconstruction quality or capping travel. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Prior-build capacity pass complete within scope; remaining memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
-| 4 | P1 | Rendering/startup and overlay fixes installed; font batching source validated, GPU comparison pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
+| 4 | P1 | Rendering fixes installed; font-batch experiment withdrawn after physical regression | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
 | 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |
 | 7 | P1 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete touch-to-output delay separately from PCM queue capacity; preserve the current scheduling policy until evidence supports a change. |

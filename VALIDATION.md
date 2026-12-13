@@ -1969,3 +1969,35 @@ will retain this same implementation/source lock.
 The next required rendering gate is a controlled pixel/frame-cost comparison on
 the physical GR-2 after the owner has finished checking the installed EQ build.
 Broader audio/fidelity/endurance work remains paused; no goal completion is claimed.
+
+## Physical font-batching evaluation — 2026-12-13
+
+The owner authorized controlled device use, then unattended continuation through
+remaining roadmap work. A reversible operational entry loaded the actual packaged
+renderer/session on the physical GR-2 (OpenGL ES 2, atlas surfaces, 60 Hz display).
+A generated stereo FILE fixture avoided personal captures. Each pixel pair used
+identical status and source-waveform snapshots, with immediate and batched font
+paths on the same renderer. All 204 pairs matched byte-for-byte: three themes,
+single/combined scenes, all six monitor layouts, both scope styles, opacity 0.5/1,
+all Settings pages with/without help, and LIVE/FILE guide banks. XRUNs stayed zero.
+
+Performance used the actual unmodified audio session with both motors playing,
+no screenshot readback during measurement, 90 warmup plus 240 measured frames per
+run, in immediate/batched/batched/immediate order. Per-path averages of two runs:
+
+| Scenario | Immediate UI CPU | Batched UI CPU | Immediate FPS | Batched FPS |
+| --- | ---: | ---: | ---: | ---: |
+| Combined moving decks | 12.448 ms | 12.811 ms | 46.592 | 45.608 |
+| Single moving view | 11.821 ms | 12.057 ms | 50.452 | 50.535 |
+| Mixer Settings | 2.928 ms | 3.090 ms | 59.936 | 59.950 |
+| Control guide | 9.922 ms | 10.424 ms | 54.702 | 54.239 |
+
+Every run reported unchanged zero XRUNs. UI CPU rose 2.0–5.5%; call-count reduction
+had not established a useful frame benefit. Font batching was withdrawn, restoring
+app/display.py byte-for-byte from `7a32789` and removing its four dedicated checks.
+All 286 remaining host checks pass. This supersedes earlier source/candidate
+statements about font batching; package metadata fixes remain implemented.
+The temporary test entry and preferences were restored and the prior validated
+EQ release reopened, stopped and ready, with original brightness retained.
+These are controlled rendering/transport results, not manual listening or feel
+acceptance. The next rendering work must target observed production hot paths.
