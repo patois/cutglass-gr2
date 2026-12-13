@@ -1219,3 +1219,37 @@ interaction and output underruns remained zero. The centered GPU screenshot
 was inspected. The accepted medium size/style is retained. The colored-vinyl
 rendering cost noted above remains open; no additional physical fidelity or
 manual pitch/finger-feel acceptance is claimed.
+
+
+### Larger physical help text
+
+After the medium version, the owner requested another increase because reading
+was still difficult on the physical display. The popup is now 520×286 with
+scale-2 main text (14 pixels) and a scale-1.5 footer. Its outline, HELP header,
+content-area centering, explicit-only opening and ? toggling are retained.
+Copy and wrapping remain brief; the larger box provides space for current and
+meaningful default values plus all choices without clipping. This supersedes
+the earlier 400×238 sizing preference.
+
+
+The larger layout passed the complete pinned Debian 12 ARM64 source build,
+including 228 Python checks, native tests and decoder/file/session integration.
+A final punctuation-only font correction added comma and semicolon glyphs so
+help copy does not render them as question marks. That source update was
+validated incrementally in the same pinned builder: all 229 Python checks and
+the two-deck application drawing/integration check passed, and rebuilding the
+unchanged native engine produced a byte-identical library to the full build.
+The final package's source lock and UI files match the checkout exactly.
+
+Final larger-help bundle identity:
+`bd5eaf7c73da5c230824d01d2884b5d0e9d9f754da1682038d4241af6904a3f6`.
+Archive SHA-256:
+`6104fe1b726c90effdf6bee2221d41c9fa4b1108d23537972ae3535edbb138c9`.
+
+This verified package was installed and reopened on the physical GR-2 with
+saved data unchanged by installation. Device screenshots confirm the larger
+14-pixel text, correct punctuation and 520×286 outlined content-centered box.
+Protocol-driven checks again passed ? open/close toggling, header dismissal,
+no reopening after eight idle seconds and unchanged deck parameter values.
+Output underruns remained zero. The popup is left open for later owner review;
+manual acceptance of this latest size remains separate from these checks.

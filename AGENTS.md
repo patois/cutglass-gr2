@@ -110,8 +110,9 @@ has a ? close target. Keep the existing edit
 mode when opening help for an already focused parameter.
 
 Keep the popup clearly distinct from menu cards: a contrasting outline on all
-four sides, a tinted HELP header and readable medium text. Current physical
-accepted size is 400×238 with scale-1.5 text. Center it within the Settings
+four sides, a tinted HELP header and readable text. Current layout is 520×286
+with scale-2 main text (14 pixels), plus a scale-1.5 footer. The owner found
+the 400×238 / scale-1.5 version still hard to read on the physical display. Center it within the Settings
 card/content area, not the full screen; covering other cards is allowed. Keep
 category navigation clear and show the current value in the popup itself. The earlier
 376×156 / scale-1 version was too small on the physical display.

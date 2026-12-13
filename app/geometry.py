@@ -152,8 +152,8 @@ def settings_rows(page):
 
 def settings_help_rect(page,key,picker=False):
     """Center help in the Settings card area, leaving category navigation clear."""
-    w,h=400,238
-    if picker:return (312,169,w,h)
+    w,h=520,286
+    if picker:return (252,145,w,h)
     rows=[rect for _,rect in settings_rows(page)]
     left=min(x for x,y,rw,rh in rows);right=max(x+rw for x,y,rw,rh in rows)
     top=min(y for x,y,rw,rh in rows);bottom=max(y+rh for x,y,rw,rh in rows)

@@ -108,11 +108,11 @@ def draw_settings_help(d,c,t):
     x,y,w,h=settings_help_rect(c.settings_page,key,c.marker_picker is not None)
     border=(23,98,153) if sum(t['ink'])>384 else (105,185,246)
     d.rect(x+4,y+4,w,h,t['ink']);d.rect(x,y,w,h,t['raised'])
-    d.rect(x,y,w,30,tint(t['raised'],border,.15))
+    d.rect(x,y,w,36,tint(t['raised'],border,.15))
     for rx,ry,rw,rh in ((x,y,w,2),(x,y+h-2,w,2),(x,y,2,h),(x+w-2,y,2,h)):
         d.rect(rx,ry,rw,rh,border)
-    d.text(x+14,y+11,'HELP / '+NAMES.get(key,'DISPLAY CALIBRATION'),border,1.5)
-    d.text(x+w-25,y+10,'?',border,1.5)
+    d.text(x+14,y+11,'HELP / '+NAMES.get(key,'DISPLAY CALIBRATION'),border,2)
+    d.text(x+w-25,y+10,'?',border,2)
     current='OPEN RULER' if key=='calibration' else value(c,key)
     if key=='marker_style' and c.marker_picker is not None:
         from scratch_markers import MARKER_STYLES
@@ -120,12 +120,12 @@ def draw_settings_help(d,c,t):
     default=help_default(c,key)
     summary='Now: '+current+(' / Default: '+default if default is not None else '')
     for row,line in enumerate(textwrap.wrap(summary,40)):
-        d.text(x+14,y+38+row*15,line,t['text'],1.5)
+        d.text(x+14,y+50+row*18,line,t['text'],2)
     for row,line in enumerate(textwrap.wrap(HINTS[key],40)):
-        d.text(x+14,y+78+row*15,line,t['text'],1.5)
+        d.text(x+14,y+98+row*18,line,t['text'],2)
     for row,line in enumerate(textwrap.wrap('Values: '+help_limits(c,key),40)):
-        d.text(x+14,y+164+row*15,line,border,1.5)
-    d.text(x+14,y+216,'Tap to close / ? toggles help',t['dim'],1)
+        d.text(x+14,y+200+row*18,line,border,2)
+    d.text(x+14,y+264,'Tap to close / ? toggles help',t['dim'],1.5)
 
 
 def value(c,key):

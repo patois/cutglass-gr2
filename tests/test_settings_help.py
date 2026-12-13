@@ -76,7 +76,7 @@ class Tests(unittest.TestCase):
                 self.assertTrue(any('Now:' in s for s in d.words),key)
                 self.assertTrue(any('Values:' in s for s in d.words),key)
                 self.assertEqual(any('Default:' in s for s in d.words),help_default(c,key) is not None,key)
-                self.assertTrue(all(scale in (1,1.5) for scale in d.scales))
+                self.assertTrue(all(scale in (1.5,2) for scale in d.scales))
     def test_marker_chooser_question_mark_shows_pending_style_without_applying_it(self):
         c=self.c;c.open_marker_picker();c.turn('OP',-2,10)
         self.assertIsNone(c.settings_help_key());self.tap((972,36))
@@ -95,7 +95,7 @@ class Tests(unittest.TestCase):
         for page,keys in enumerate(SETTINGS_KEYS):
             for key in keys:
                 x,y,w,h=settings_help_rect(page,key);cx,cy,cw,ch=dict(settings_rows(page))[key]
-                self.assertLess(w*h,120000);self.assertGreaterEqual(x,0);self.assertLessEqual(x+w,1024)
+                self.assertLess(w*h,180000);self.assertGreaterEqual(x,0);self.assertLessEqual(x+w,1024)
                 self.assertGreaterEqual(y,0);self.assertLessEqual(y+h,600)
                 rows=[rect for _,rect in settings_rows(page)]
                 left=min(rx for rx,ry,rw,rh in rows);right=max(rx+rw for rx,ry,rw,rh in rows)
@@ -116,3 +116,8 @@ class Tests(unittest.TestCase):
         quads=text_quads(10,20,'AB',1.5);self.assertEqual(quads[1][1].x-quads[0][1].x,9)
         vertices=text_vertices(10,20,'AB',1.5,(255,255,255))
         self.assertEqual(len(vertices),12);self.assertAlmostEqual(vertices[1].x,17.5)
+
+    def test_help_copy_has_supported_punctuation_in_the_bitmap_font(self):
+        from display import GLYPHS
+        for key,text in HINTS.items():
+            self.assertFalse(set(text.upper())-GLYPHS.keys(),key)

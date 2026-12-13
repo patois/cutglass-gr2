@@ -21,7 +21,7 @@ when its corners leave the viewport. Existing held-pad feedback remains live.
 
 The chassis pitch fader now accepts independent touch dragging. VINYL → PITCH RANGE saves ±8%/±10% per deck and rescales nonzero pitch proportionally to preserve fader position. DISPLAY → SCRATCH MARKER opens five actual record previews (Line, Stripe, Arrow, Dot, Tape); MARKER COUNT preserves the existing 0–8 repetitions.
 
-Settings help is now medium sized (400×238, scale-1.5 text, contrasting blue outline and HELP header) and opens only through ?. There are no automatic popups or idle timers; tapping ? again closes open help. Brief help shows function/current value/allowed values and meaningful factory defaults. It stays until interaction, centers within the Settings content area and stays out of performance and the browser. The scratch-marker chooser also has an explicit ? button. AGENTS.md requires this behavior and wording for future settings.
+Settings help is now medium sized (520×286, scale-2 main text, contrasting blue outline and HELP header) and opens only through ?. There are no automatic popups or idle timers; tapping ? again closes open help. Brief help shows function/current value/allowed values and meaningful factory defaults. It stays until interaction, centers within the Settings content area and stays out of performance and the browser. The scratch-marker chooser also has an explicit ? button. AGENTS.md requires this behavior and wording for future settings.
 
 See the latest VALIDATION.md entry for the final source build and checks.
 The owner subsequently authorized a physical instrument update and focused
