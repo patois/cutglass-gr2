@@ -181,7 +181,9 @@ void deck_metal(uint32_t *pixels,int width,int height){
   }
   const double screws[4][2]={{9,9},{444,9},{9,351},{444,351}};
   for(int i=0;i<4;i++){
-   double dx=wx-screws[i][0],dy=wy-screws[i][1],r=hypot(dx,dy);
+   double dx=wx-screws[i][0],dy=wy-screws[i][1];
+   if(fabs(dx)>=3.4 || fabs(dy)>=3.4)continue;
+   double r=hypot(dx,dy);
    if(r<3.4){double v=151-11*(dx+dy);color=artwork_rgba(v,v+5,v,255);if(fabs(dx+dy)<.45 && r<2.1)color=artwork_rgba(74,87,72,255);}
   }
   pixels[y*width+x]=color;
@@ -243,17 +245,40 @@ void deck_vinyl(uint32_t *pixels,int size,double radius){
   pixels[y*size+x]=artwork_rgba(value,value,value,alpha);
  }
 }
-/* Keep the original world and neutral pressing side by side in one texture.
- * Packing happens before playback; persistent GPU storage equals the two old
- * square textures. The temporary square is released before upload. */
+/* Prepare both halves together, reusing the groove value only when their
+ * original coordinate calculations agree exactly. Keep compatibility with
+ * deck_artwork/deck_vinyl, including their different floating-point mappings. */
 int deck_record_atlas(uint32_t *pixels,int size,double radius){
  if(!pixels || size<1 || size>2048 || !isfinite(radius) || radius<=3.6 || radius>166)return 0;
- uint32_t *square=malloc((size_t)size*size*sizeof(*square));if(!square)return 0;
- deck_artwork(square,size,size,2,size/360.,size/360.,180,180,radius);
- for(int y=0;y<size;y++)memcpy(pixels+(size_t)y*size*2,square+(size_t)y*size,(size_t)size*sizeof(*square));
- deck_vinyl(square,size,radius);
- for(int y=0;y<size;y++)memcpy(pixels+(size_t)y*size*2+size,square+(size_t)y*size,(size_t)size*sizeof(*square));
- free(square);return 1;
+ double scale=size/360.;
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  double dx=(x+.5)/scale-180,dy=(y+.5)/scale-180,r=hypot(dx,dy),record=0;int have_record=0;
+  uint32_t base=0,tint=0;
+  if(r<166){
+   if(r>153){
+    double shine=artwork_shine(dx,dy,r),directional=(cos(atan2(dy,dx)+2.25)+1)*.5;
+    double value=52+directional*63+shine*30+4*cos(r*3.14159265358979323846*3);
+    base=artwork_rgba(value,value+4,value+5,255);
+    double diffuse,specular;artwork_strobe_light(dx,dy,&diffuse,&specular);
+    base=artwork_red_reflection(base,fmin(1,diffuse*.5+specular*(r>163.5?.65:.21))*.86);
+   }else if(r>radius){
+    double value=19+(fmod(r,.9)<.2?5:0);base=artwork_rgba(value,value+1,value,255);
+   }else if(r<3.6)base=artwork_rgba(178,184,184,255);
+   else{
+    record=artwork_record_value(dx,dy,r,radius);have_record=1;
+    base=artwork_rgba(record,record+3,record+1,255);
+   }
+  }
+  double tx=(x+.5)*360./size-180,ty=(y+.5)*360./size-180;
+  double tr=dx==tx && dy==ty?r:hypot(tx,ty);
+  if(tr<radius && tr>=3.6){
+   double value=145+(have_record && dx==tx && dy==ty?record:artwork_record_value(tx,ty,tr,radius))*3.1;
+   int alpha=(int)fmin(255,(radius-tr)*size/360.*255);
+   tint=artwork_rgba(value,value,value,alpha);
+  }
+  size_t slot=(size_t)y*size*2+x;pixels[slot]=base;pixels[slot+size]=tint;
+ }
+ return 1;
 }
 static void record_surface_quad(DeckVertex *vertices,int *count,double cx,double cy,double sx,double sy,
                                 double left,double top,double right,double bottom,double half,int red,int green,int blue){

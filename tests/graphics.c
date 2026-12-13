@@ -6,6 +6,23 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../app/graphics.h"
+static void record_atlas_pixel_checks(void){
+ const struct {int size;double radius;} cases[]={
+  {1,87.3},{31,3.6000001},{63,166},{127,153},{127,87.3},{255,155},
+  {256,50},{511,125.4},{1023,150.8},{2048,87.3},{2048,125.4},{2048,150.8}
+ };
+ for(unsigned i=0;i<sizeof(cases)/sizeof(cases[0]);i++){
+  int size=cases[i].size;double radius=cases[i].radius;size_t bytes=(size_t)size*size*sizeof(uint32_t);
+  uint32_t *atlas=malloc(bytes*2),*base=malloc(bytes),*tint=malloc(bytes);assert(atlas && base && tint);
+  assert(deck_record_atlas(atlas,size,radius));
+  deck_artwork(base,size,size,2,size/360.,size/360.,180,180,radius);deck_vinyl(tint,size,radius);
+  for(int y=0;y<size;y++){
+   assert(!memcmp(atlas+(size_t)y*size*2,base+(size_t)y*size,size*sizeof(uint32_t)));
+   assert(!memcmp(atlas+(size_t)y*size*2+size,tint+(size_t)y*size,size*sizeof(uint32_t)));
+  }
+  free(atlas);free(base);free(tint);
+ }
+}
 static void record_atlas_checks(void){
  for(int ri=0;ri<3;ri++)for(int size=64;size<=128;size*=2){
   double radius=(double[]){87.3,125.4,150.8}[ri];size_t bytes=(size_t)size*size*sizeof(uint32_t);
@@ -64,6 +81,7 @@ static void record_atlas_checks(void){
  assert(deck_record_surface_vertices(v,54,0,0,1,1,5,16,255,255,255,1)==12);
 }
 int main(void){
+ record_atlas_pixel_checks();
  record_atlas_checks();
  uint32_t labels[5][216*216];
  for(int style=0;style<5;style++){

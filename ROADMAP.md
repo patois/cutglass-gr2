@@ -68,6 +68,22 @@ capture WAV checksums match the fresh pre-test backup. The app reopened ready,
 stopped, with no contacts and zero underruns. This backup does not recover the
 earlier overwritten recording described in the recovery entry.
 
+## Startup artwork preparation — source candidate, not installed
+
+Roadmap item 4: a pixel-preserving CPU preparation change combines world/tint
+atlas generation and reuses groove calculations only where their original
+floating-point coordinates match exactly. It removes the temporary 16 MiB square
+used for each production atlas. Chassis screws skip distance calculations outside
+their bounding squares. No rendering, camera, sound or texture-resolution change
+is intended. The installed control build above remains unchanged.
+
+All 320 Python tests, full-size host pixel comparisons and graphics ASan/UBSan
+checks pass. Three-run host comparisons retained all output hashes and reduced
+median atlas-generation CPU time by 32–43%, and chassis generation by 35%.
+These are software-only measurements, not GR-2 startup claims. A reproducible
+compute-only probe is documented in BUILDING.md. Full ARM64 validation is next;
+physical startup/display acceptance remains pending.
+
 ## Audio deadline follow-up and package installation — 2026-12-13
 
 Roadmap items 1/10 remain partially validated with explicit extreme-rate limits.

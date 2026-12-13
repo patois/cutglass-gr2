@@ -2502,3 +2502,23 @@ brightness, then rechecked both capture WAV checksums after reopening. The
 candidate reopened ready/stopped with no contacts and zero underruns. Synthetic
 fixture files were removed. The fresh backup preserves the current recordings;
 it does not recover the previously overwritten recording.
+
+## Startup artwork CPU preparation source checks — 2026-12-13
+
+A candidate combines atlas generation without changing the public standalone
+world/tint generators. Groove values are shared only for exactly equal source
+coordinates, preserving their distinct floating-point mappings otherwise.
+The atlas no longer allocates/copies a 2048² temporary RGBA square (16 MiB).
+Chassis screw shading avoids hypot outside each screw's bounding square.
+
+The graphics suite passes exact byte comparisons against the standalone world
+and tint for production 2048² textures at radii 87.3/125.4/150.8 mm, plus odd,
+small and boundary sizes/radii. The same suite passes ASan/UBSan. All 320 Python
+checks pass. Separate three-run host baseline/candidate probes had matching
+output hashes for chassis and all atlases. Median process CPU seconds were:
+chassis 0.028456 → 0.018444; atlases 0.228056 → 0.154696 (7-inch),
+0.320683 → 0.195259 (10-inch), 0.408668 → 0.231680 (12-inch).
+These software-only numbers exclude Python/GPU/audio readiness and establish
+no physical instrument performance. tests/artwork_benchmark.c provides the
+repeatable no-device probe. Full native ARM64 and physical acceptance remain
+pending; the installed runtime is unchanged.

@@ -257,3 +257,20 @@ patches or installs the launcher automatically. It leaves unsupported brightness
 cards unavailable and continues normal performance operation. The stock engine
 was inspected with IDA to establish these hardware semantics; no proprietary
 engine code or binaries are included in this source distribution.
+
+## Optional startup artwork benchmark
+
+The required graphics suite compares atlas pixels against the separate world
+and tint generators, including the production 2048-pixel textures for all three
+record sizes. To profile just procedural artwork CPU work without opening any
+instrument devices, run this in the builder:
+
+```sh
+cc -O2 tests/artwork_benchmark.c -lm -o /tmp/cutglass-artwork-benchmark
+/tmp/cutglass-artwork-benchmark --runs 3 --size 2048
+```
+
+Compare revisions using the same compiler/platform and options. The probe checks
+repeatable pixel hashes and reports mean/min/max process CPU time. It excludes
+Python label preparation, GPU upload, app readiness and audio initialization;
+its timing is not a measurement of complete startup or physical GR-2 behavior.
