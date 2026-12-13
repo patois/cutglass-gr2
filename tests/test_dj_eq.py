@@ -22,7 +22,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(c.encoder_overlay);self.assertEqual(self.a[0].calls,before)
         self.assertEqual(c.contacts[8],('disk',None));self.r.sync_shared(0)
         self.assertTrue(other.encoder_overlay)
-        c.visuals_linked=True;self.r.sync_shared(0);self.assertFalse(other.encoder_overlay)
+        c.visuals_linked=True;self.r.sync_shared(0);self.assertTrue(other.encoder_overlay)
         restored=Controls(Audio(),lambda _:None);restored.restore(dict(encoder_overlay=False,button_popups=False))
         self.assertFalse(restored.encoder_overlay);self.assertFalse(restored.button_popups)
         restored.restore(dict(encoder_overlay='off',button_popups=0))

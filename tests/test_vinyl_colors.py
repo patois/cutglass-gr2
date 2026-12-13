@@ -18,7 +18,7 @@ class Tests(unittest.TestCase):
         original=[(dict(c.values),dict(c.geometry.__dict__),c.source) for c in (a,b)]
         for c in (a,b):c.audio.calls.clear()
         for theme in THEMES:
-            a.theme=theme;a.visuals_linked=True;r.sync_shared(0)
+            a.theme=b.theme=theme;a.visuals_linked=True;r.sync_shared(0)
             self.assertEqual((a.vinyl_color,b.vinyl_color),PRESSINGS[theme][3])
             for i,c in enumerate((a,b)):
                 self.assertEqual((c.values,c.geometry.__dict__,c.source),original[i])

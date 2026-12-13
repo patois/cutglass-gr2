@@ -117,6 +117,16 @@ class Tests(unittest.TestCase):
                 self.assertLessEqual(len(textwrap.wrap(HINTS[key],40)),5,key)
                 self.assertLessEqual(len(textwrap.wrap('Values: '+help_limits(self.c,key),40)),3,key)
 
+    def test_view_link_card_explains_scope_and_exclusions_in_camera(self):
+        from settings_ui import draw_settings
+        self.assertNotIn('visuals_linked',SETTINGS_KEYS[3]);self.assertIn('visuals_linked',SETTINGS_KEYS[5])
+        c=self.c;c.settings_category(5);c.focus='visuals_linked';d=Drawing()
+        draw_settings(d,c,deck_palette(c.theme))
+        for label in ('VIEW LINK','ZOOM / PAN / MARKERS / BPM','SCOPE STYLE / GAIN / WINDOW'):
+            self.assertIn(label,d.words)
+        self.assertIn('PER DECK: PALETTE / MONITOR LAYOUT / OPACITY / ENCODER PANEL / BARS',d.words)
+        self.open_help('visuals_linked');self.assertEqual(c.settings_help_key(),'visuals_linked')
+
     def test_question_mark_toggles_open_help_closed_on_press_and_release(self):
         self.open_help('pitch_range');self.assertEqual(self.c.settings_help_key(),'pitch_range')
         self.open_help('pitch_range');self.assertIsNone(self.c.settings_help_key())

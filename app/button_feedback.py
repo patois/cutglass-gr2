@@ -13,7 +13,7 @@ def result(c,name,shifted,scene):
     if name=='ENV':return 'ENV / SPEED / '+deck,f'{c.values["rpm"]:.2f} RPM'
     if name=='MOD':return 'MOD / QUARTZ / '+deck,f'PITCH {c.values["pitch"]*100:+.2f}%'
     if name=='EFX':
-        return 'FX / VISUAL SCOPE','LINKED / ABSOLUTE' if c.visuals_linked else 'INDIVIDUAL'
+        return 'FX / VIEW LINK','LINKED / ABSOLUTE' if c.visuals_linked else 'INDIVIDUAL'
     if name=='PEQ':return 'EQ / ENCODER BANK',c.encoder_bank
     if name=='MAC':
         return ('MAC / HELP','OPEN' if c.help else 'CLOSED') if shifted else None

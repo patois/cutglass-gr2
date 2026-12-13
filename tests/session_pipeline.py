@@ -198,8 +198,8 @@ def application(library,decoder):
             assert any(word=='D2 / USB' for x,y,word in texts)
             c.change_view(2);texts.clear();draw(d,c,c.audio.status(),0)
             assert any(word=='SOURCE TO LIVE' for x,y,word in texts)
-            c.settings_category(3);texts.clear();draw(d,c,c.audio.status(),0)
-            assert any(word=='VISUAL SCOPE' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
+            c.settings_category(5);texts.clear();draw(d,c,c.audio.status(),0)
+            assert any(word=='VIEW LINK' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
             assert any(word=='DECK 2' for x,y,word in texts)
             assert not any(word in ('LIVE LEVEL','LIVE/VINYL MIX') for x,y,word in texts)
             # Shift+Play returns FILE to its start without replacing a saved cue.
@@ -280,6 +280,14 @@ def application(library,decoder):
             session.activate_source(1,'analog');assert session.controllers[1].source=='analog'
             assert session.action(0,'live') is True
             assert not session.files[0].snapshot()['mode']
+            # View Link must persist independent appearance/visibility choices.
+            for i,controller in enumerate(session.controllers):
+                controller.theme=('EMBER','PAPER')[i]
+                controller.monitor_layout=('VERTICAL LEFT','OFF')[i]
+                controller.encoder_overlay=controller.transport_bar=controller.fader_bar=bool(i)
+                controller.values['scope_opacity']=(.2,.9)[i]
+            session.controllers[0].visuals_linked=True;session.router.sync_shared(0)
+            view_link_saved=session.preference_value()
             # Reset uses the real shared route transaction and asynchronous file
             # policy workers, and must preserve every existing capture byte.
             before_paths=[list(file.snapshot()['paths']) for file in session.files]
@@ -292,6 +300,15 @@ def application(library,decoder):
             assert all(deck['vinyl_source']=='LIVE' and deck['repeat']=='OFF' and deck['order']=='FORWARD' for deck in reset['decks'])
             assert [list(file.snapshot()['paths']) for file in session.files]==before_paths
             assert sentinel.read_bytes()==b'preserved user capture'
+        finally:session.close()
+        session=make(view_link_saved)
+        try:
+            assert all(c.visuals_linked for c in session.controllers)
+            assert [c.theme for c in session.controllers]==['EMBER','PAPER']
+            assert [c.monitor_layout for c in session.controllers]==['VERTICAL LEFT','OFF']
+            for key in ('encoder_overlay','transport_bar','fader_bar'):
+                assert [getattr(c,key) for c in session.controllers]==[False,True]
+            assert [c.values['scope_opacity'] for c in session.controllers]==[.2,.9]
         finally:session.close()
     print('PASS: two-deck application migration, calibrated per-deck state, source encoder, feedback notice, persistent selection/playlists and software drawing in every monitor layout')
 

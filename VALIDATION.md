@@ -2795,3 +2795,12 @@ restored. Capture-file checksums match again after reopening the new build.
 The application reports ready/stopped, no contacts and zero underruns. Test
 audio inputs were removed. This preserves current recordings and does not
 recover the earlier overwritten capture documented above.
+
+## Narrow View Link and Settings clarification — 2026-12-13
+
+345 host checks pass. Regressions cover every removed link field during FX
+enable, subsequent edits and deck selection in single/combined views, including
+both focus directions. Camera/marker/scope/BPM propagation remains covered.
+The Settings check verifies Camera placement and visible included/excluded
+summaries; explicit ? help remains within five wrapped lines. Native build,
+physical installation and saved-preference/display verification are pending.

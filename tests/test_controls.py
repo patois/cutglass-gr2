@@ -425,7 +425,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(self.c.source_to_live)
         self.c.focus='source_to_live';self.c.turn('OP',1,10)
         self.assertFalse(self.c.source_to_live);self.assertIn((26,0),self.a.calls)
-        self.c.settings_category(3);self.tap_setting('visuals_linked')
+        self.c.settings_category(5);self.tap_setting('visuals_linked')
         self.assertTrue(self.c.visuals_linked)
         self.c.restore(dict(source_to_live=True,visuals_linked=True))
         self.assertTrue(self.c.source_to_live);self.assertTrue(self.c.visuals_linked)

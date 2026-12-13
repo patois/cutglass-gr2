@@ -69,7 +69,7 @@ Unless a page override below says otherwise:
 All three performance views use the same mappings. Combined view uses equal
 512-pixel halves with the divider fixed at screen center (x=512); meter docks
 overlay those halves and never move the split. In combined view camera
-edits use the focused table's saved combined framing. FX toggles VISUAL SCOPE:
+edits use the focused table's saved combined framing. FX toggles VIEW LINK:
 lit links absolute camera values to the other deck in the same view family;
 unlit allows independent edits. Combined and single-view cameras stay separate.
 Sound, sources, record size and scratch mapping remain independent.
@@ -102,7 +102,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | MIX | Show both tables; pressing again while already combined toggles encoder focus. | Same. |
 | ENV | Toggle 33⅓ / 45 RPM once on release. | Same toggle. |
 | MOD | Reset pitch to zero; lit when pitch is nonzero, off at zero. | Same. |
-| FX | Toggle VISUAL SCOPE linking; lit means linked absolute layout edits within this view family. | Same. |
+| FX | Toggle VIEW LINK linking; lit means linked absolute layout edits within this view family. | Same. |
 | EQ | Toggle DJ EQ / utility bank. Lit means EQ; startup default is lit. | Same. |
 | MAC | Open Settings. | Toggle the illustrated contextual control guide. |
 | Record | Set the focused deck's cue; capture continues. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
@@ -178,7 +178,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | TOUCH TRACK | Clockwise STABILIZED (default); counterclockwise DIRECT. STABILIZED accounts for the reported touch grid; DIRECT follows reported positions. Independent of the travel mapping below. |
 | RECORD MASS | Adjust 35–250 g. |
 | SLIPMAT | Adjust modeled friction, 0.01–0.35. |
-| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100%. FIXED 100% keeps source travel per screen arc equal to 100% zoom at the same radial fraction. For the same stroke length, inner rings move through more audio than outer rings; radial motion adds none. Default FIXED 100% for new settings, preserving saved modes. Per deck; independent of DIRECT/STABILIZED tracking and Visual Scope. |
+| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100%. FIXED 100% keeps source travel per screen arc equal to 100% zoom at the same radial fraction. For the same stroke length, inner rings move through more audio than outer rings; radial motion adds none. Default FIXED 100% for new settings, preserving saved modes. Per deck; independent of DIRECT/STABILIZED tracking and View Link. |
 | VINYL TRIM | Adjust 0–100%. Same parameter as TOP5. |
 | PITCH RANGE | Cycle ±8% / ±10%, per deck. Changing range preserves fader position and proportionally rescales nonzero pitch. |
 | VINYL CUT | Adjust 0–100% vinyl branch level without stopping the motor. |
@@ -209,17 +209,16 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 | ALWAYS BLACK VINYL | ON/OFF; global override for both records, retaining themed labels. |
 | TRANSPORT BAR | ON/OFF for the lower transport readout. |
 | FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
-| VISUAL SCOPE | Clockwise BOTH DECKS; counterclockwise INDIVIDUAL. Linked edits preserve distinct deck labels. |
 | MARKER COUNT | Tap to cycle 0–8 and wrap to 0; drag or turn Operator to adjust. Zero hides markers. |
 | SCRATCH MARKER | Push or tap opens the five-preview chooser. |
-| ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visual state per deck and linked by VISUAL SCOPE. Physical encoder assignments and EQ bank switching remain active when hidden. |
+| ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visibility stays per deck regardless of VIEW LINK. Physical encoder assignments and EQ bank switching remain active when hidden. |
 | BUTTON POPUPS | Clockwise ON; counterclockwise OFF. Tap toggles top-row result messages, shared across decks, default ON. |
 
 ### MONITORS
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| SCOPE STYLE | Clockwise SIMPLE; counterclockwise DETAILED. Touch toggles. SIMPLE uses solid panels and bold mono envelopes, retaining peaks from either channel. Whole-panel opacity remains active. Saved per deck and linked by VISUAL SCOPE. |
+| SCOPE STYLE | Clockwise SIMPLE; counterclockwise DETAILED. Touch toggles. SIMPLE uses solid panels and bold mono envelopes, retaining peaks from either channel. Whole-panel opacity remains active. Saved per deck and linked by VIEW LINK. |
 | MONITOR LAYOUT | Cycle HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. |
 | OVERLAY OPACITY | Adjust 0–100%; monitors, lower readouts and the EQ/utility panel fade together. At 100% the encoder panel has an opaque background; at 0% the panel disappears. |
 | SCOPE WINDOW | Adjust 128–65,536 frames. Tapping cycles preset windows; turning/dragging offers intermediate values. |
@@ -248,6 +247,21 @@ lower readouts span the full screen below the lanes, including in VERTICAL L/R.
 | RESET VIEW | Push/tap restores focused framing. Turning does nothing. |
 | ACTUAL SIZE | Push/tap selects 100%. Turning does nothing. |
 | INVERT PAN | ON/OFF, shared across decks; affects encoder panning direction. |
+| VIEW LINK | Clockwise LINKED; counterclockwise INDIVIDUAL. FX toggles the same shared switch and is lit when linked. |
+
+VIEW LINK lives in CAMERA. Its card lists zoom/pan, markers, BPM and scope
+style/gain/window; the ? help also describes view presets/contact regions and
+separate combined/single cameras. The selected-card footer lists the appearance
+and overlay choices that remain per deck. Enabling copies the selected deck's
+linked values to its peer, then applies future linked edits absolutely.
+
+Linked: zoom/pan (within the active view family), single-view preset/contact
+region, marker style/count, BPM visibility, scope style, gain and time window.
+Palette, monitor layout, overlay opacity, encoder-overlay visibility, transport
+bar and fader-bar visibility always stay per deck. Record size, scratch mapping,
+sound, sources and playlists remain independent. Existing linked preferences
+retain their enabled state with this narrower scope; there is no palette copy
+on reopening. Display calibration and existing global controls remain shared.
 
 ### FILES
 
@@ -282,7 +296,7 @@ Master/Phones remain active. Shift+Operator push returns to the parent; completi
 calibration returns to its Tools card. Leaving Settings resets a brightness
 focus to pitch. Performance Operator previews sources and cannot dim the screen.
 
-Both decks share brightness regardless of VISUAL SCOPE. Initial values come
+Both decks share brightness regardless of VIEW LINK. Initial values come
 from device readback; no factory level is invented. Explicit edits are saved
 for this app and restored only after capability discovery. The screen and LEDs
 cannot be switched fully off. NOT AVAILABLE means the launcher/output is not

@@ -12,8 +12,8 @@ from geometry import inside,SETTINGS_KEYS
 class SessionControls:
     SHARED=('button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag',*LIGHT_RANGES)
-    VISUAL=('scope_style','theme','marker_style','monitor_layout','transport_bar','fader_bar','encoder_overlay','beats')
-    VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
+    VISUAL=('scope_style','marker_style','beats')
+    VISUAL_VALUES=('record_lines','scope_gain','scope_time')
     CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
     def __init__(self,controllers,selected=0,scene_view=None):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')

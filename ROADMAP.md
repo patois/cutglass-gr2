@@ -50,6 +50,23 @@ The guide is available through Shift+MAC and defaults to preview-only.
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [current control validation](VALIDATION.md#cue-chooser-and-camera-control-physical-update--2026-12-13).
 
+## Narrow View Link — implemented, validation in progress
+
+The former VISUAL SCOPE is now VIEW LINK in CAMERA; FX retains its toggle and
+lamp. It links zoom/pan within the active view family, single-view preset/region,
+marker style/count, BPM visibility and scope style/gain/window. Palette, monitor
+layout, overlay opacity, encoder panel visibility and both lower-bar visibility
+choices always stay per deck. Enabling still copies current linked values to
+the peer absolutely. Saved link preferences retain their state and narrower scope.
+
+The card lists linked groups, its selected footer lists independent choices,
+and explicit ? help explains copying and camera families. Moving the switch to
+Camera reduces Display from nine dense cards to eight taller cards. 345 host
+checks pass, including the removed settings remaining independent on enable,
+subsequent edits and focus changes in both view families/directions. Native build,
+physical update and persistence/display checks are pending. The installed build
+above remains the last physically verified build.
+
 ## Settings, source BPM and camera update — installed and validated
 
 Shift+Operator turn fine-edits numeric Settings cards directly from Items and
@@ -926,7 +943,9 @@ RIGHT3 provides horizontal PAN (Shift: vertical); RIGHT4 zoom (Shift: opacity); 
 RIGHT6 SLIP grip; RIGHT7/8 waveform amplitude/time. Cameras and clipped
 hit geometry match, with separate combined framing per deck. Zoom 100% is
 calibrated actual size; REAL MM, legacy ANGLE and FIXED 100% scratch mappings are selectable. Visual linking does not link sound, record size, source or scratch
-mapping. SOURCE TO LIVE is per deck and defaults OFF.
+mapping. VIEW LINK is in CAMERA and links camera, markers, scope style/gain/window
+and BPM visibility only; palette, layout, opacity and panel/bar visibility stay
+per deck. SOURCE TO LIVE is per deck and defaults OFF.
 
 Deck 1/Deck 2 waveform lanes and the global fader overlay are read-only and
 pass touches through. The physical fader mixes the decks with pickup and
