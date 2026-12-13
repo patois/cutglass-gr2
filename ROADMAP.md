@@ -105,6 +105,22 @@ Original preferences/entry were restored. The short-wrap evidence remains
 applicable to the Help update's byte-identical native library. See
 [scaled physical checks](VALIDATION.md#scaled-physical-history-wrap--2026-12-13).
 
+## CPU budget diagnostic — source validated 2026-12-13
+
+Roadmap item 1: the compute-only shared-session probe now reports sampled CPU
+maximum and CPU over-budget counts alongside elapsed-time figures. This separates
+measured CPU cost from elapsed time that can also include preemption/waiting.
+Source review confirms both probe and running output worker render 128 frames;
+72-frame ALSA periods do not change that render size. The worker retains partial
+writes. BUILDING.md and the physical timing description now make this explicit.
+
+Host and native Debian 12 ARM64 checks preserve all 21 baseline PCM checksums
+across DIGITAL, PHONO and pickup-transition cases, validate the added metrics,
+and pass all 287 Python checks. Only the diagnostic source and documentation
+changed. The installed app and its bundle remain as identified above; no device
+access or installation was performed while the owner is trying the unit.
+Future target measurements can use the added counters after device testing resumes.
+
 ## Reproducible package metadata — 2026-12-13
 
 Roadmap item 11: source implemented and validated. Packaging identical runtime

@@ -57,7 +57,7 @@ int main(int argc,char **argv){
  printf("Shared two-deck %s; %d frames; budget %.3f ms; %d blocks/case\n",
         transition?"DIGITAL/PHONO midpoint":phono?"PHONO":"DIGITAL",BLOCK,BLOCK*1000./RATE,loops);
  for(unsigned r=0;r<sizeof(rates)/sizeof(rates[0]);r++){
-  double sum=0,cpu_sum=0,maximum=0;int over=0;uint64_t checksum=1469598103934665603ULL;
+  double sum=0,cpu_sum=0,maximum=0,cpu_maximum=0;int over=0,cpu_over=0;uint64_t checksum=1469598103934665603ULL;
   for(int n=-8;n<loops;n++){
    for(int i=0;i<2;i++){
     Engine *e=s->deck[i];double rate=rates[r][i];
@@ -78,11 +78,12 @@ int main(int argc,char **argv){
    session_core_commit(s,0,BLOCK);
    if(n>=0){
     sum+=elapsed;cpu_sum+=cpu;maximum=fmax(maximum,elapsed);over+=elapsed>BLOCK/(double)RATE;
+    cpu_maximum=fmax(cpu_maximum,cpu);cpu_over+=cpu>BLOCK/(double)RATE;
     for(int j=0;j<BLOCK*2;j++){checksum^=(uint16_t)out[j];checksum*=1099511628211ULL;}
    }
   }
-  printf("%+6.2fx / %+6.2fx: wall mean %.4f ms; CPU mean %.4f ms; sampled wall max %.4f ms; over budget %d/%d; PCM %016llx\n",
-         rates[r][0],rates[r][1],sum/loops*1000,cpu_sum/loops*1000,maximum*1000,over,loops,(unsigned long long)checksum);
+  printf("%+6.2fx / %+6.2fx: wall mean %.4f ms; CPU mean %.4f ms; sampled wall max %.4f ms; over budget %d/%d; PCM %016llx; sampled CPU max %.4f ms; CPU over budget %d/%d\n",
+         rates[r][0],rates[r][1],sum/loops*1000,cpu_sum/loops*1000,maximum*1000,over,loops,(unsigned long long)checksum,cpu_maximum*1000,cpu_over,loops);
  }
  session_core_close(s);return 0;
 }

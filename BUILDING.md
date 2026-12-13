@@ -104,8 +104,14 @@ cc -std=c11 -O2 -Wall -Wextra -Werror tests/session_benchmark.c -o build/session
 
 This compute-only probe uses the production session renderer, two synthetic
 histories, center-unity mixing and the shared output guard. It reports elapsed
-and thread-CPU means, sampled elapsed maxima and over-budget block counts for simultaneous signed rates,
+and thread-CPU means, sampled maxima and separate elapsed/CPU over-budget block counts for simultaneous signed rates,
 including one fast deck with a nominal-speed partner and two fast decks.
+The probe and current output worker both render 128 frames per call, a nominal
+2.667 ms of audio at 48 kHz. The worker retains the remaining frames across
+partial ALSA writes; its render size does not become the ALSA period size.
+For example, the observed 72-frame ALSA period is 1.5 ms, while render calls
+remain 128 frames. Buffer occupancy, write progress and scheduling still matter
+to underruns; neither nominal block duration nor period alone proves a deadline.
 Each case warms eight blocks before timing 160 blocks. `--transition` resets
 both decks to the pickup crossfade midpoint before each block to measure its
 sustained cost; an ordinary mode change does not stay there indefinitely.

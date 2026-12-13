@@ -2031,8 +2031,11 @@ Classic EQ and Deck 1 audible/Deck 2 faded out. Five 4.2-second injected dual
 trajectories requested opposite rates, with a 0.3-second ramp. The launcher feed
 retained timestamped precise positions. Diagnostic capture began after the
 pre-debug timing snapshot. The actual output worker used CPU 3, FIFO priority 10,
-48 kHz, period 72 frames (1.5 ms) and buffer 288 frames (6 ms). This actual period
-must not be confused with the compute-only probe's 128-frame budget above.
+48 kHz, period 72 frames (1.5 ms) and buffer 288 frames (6 ms). Source review
+confirms the worker still renders 128 frames per call and retains any unwritten
+remainder across partial ALSA writes. Its nominal render quantum is therefore
+2.667 ms, as in the compute-only probe; the ALSA period is not a different
+render-block size. Actual deadlines also depend on queued frames/write progress.
 
 | Requested speed magnitude | Mean worker CPU | Mean worker wall | Wrapped driver intervals | Full-gain target-speed frames in final 48,000-frame diagnostic window |
 | --- | ---: | ---: | ---: | ---: |
@@ -2150,3 +2153,26 @@ production histories on both decks, default DJ EQ bank, no held contacts and
 zero reported underruns. Shared brightness stayed at its original readback.
 This completes the modal-text correction; it does not close manual tactile,
 analog listening, full-memory or extreme-rate audio acceptance.
+
+
+## Shared-session CPU budget reporting — source checks 2026-12-13
+
+The shared-session compute-only probe retains its original 128-frame workload
+and now appends sampled thread-CPU maximum and CPU over-budget counts. Original
+elapsed maximum/counts and PCM checksums remain available. Comparing thread CPU
+with elapsed time helps separate measured compute cost from time spent waiting
+or descheduled; it does not identify a scheduler/lock cause or establish output
+quality. Source review confirms session_output_worker always requests BLOCK=128
+and retains unaccepted frames across partial ALSA writes. The observed 72-frame
+ALSA period is not its render-block size; the earlier physical description has
+been clarified. No application scheduling or audio code changed.
+
+Both host and pinned native Debian 12 ARM64 builds pass -O2 -Wall -Wextra -Werror.
+Before/after probes measured 16 blocks after eight warmups for each of seven
+paired-rate cases in DIGITAL, PHONO and transition modes. All 21 PCM checksums
+match the previous probe on each platform. Added CPU counts have the correct
+sample denominator/range and sampled CPU maxima are at least the printed means.
+All 287 host Python checks also pass. These are source/builder checks, not new
+instrument timing evidence. The owner is using the GR-2; no device connection,
+control event, audio probe or installation was made for this diagnostic update.
+The existing physical package remains installed and ready for owner verification.
