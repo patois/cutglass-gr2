@@ -337,3 +337,20 @@ post-DAC sound or missing time across an underrun. Record the output xrun
 counter delta and render timing before requesting a diagnostic dump, and keep
 that result even when the retained PCM passes. Mode changes require a separate
 pickup-model reference; the DIGITAL sine oracle does not validate PHONO.
+
+For a continuous variable-speed DIGITAL window, check every frame, including
+reversals and reduced-gain portions, against its source-position/gain tags:
+
+```sh
+python3 tests/output_probe.py /path/to/playback.frames --frequency 100 --maximum-rate 8 --channel 0
+```
+
+This mode requires full-gain moving samples in both directions by default.
+For ordinary forward playback, use `--maximum-rate 1.1 --directions positive`;
+`--directions negative` explicitly selects reverse-only evidence. The declared
+maximum must retain tone reconstruction headroom. Every adjacent source-position
+step must agree with the preceding velocity: split windows at cue, adoption or
+playlist discontinuities. No phase fitting or sample exclusion is performed.
+Use the same isolated-channel, flat-EQ fixture described above. Gain tags are
+included in the expected PCM; this does not remove the need for independently
+checked output counters or delivered-output/listening acceptance.

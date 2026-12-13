@@ -23,7 +23,7 @@ complete-renderer comparisons. Manual/reference listening remains open.
 - Package SHA-256: `6a7db92449898eb015874d850fe215fad4cddd73a8b4b4c06a2587587b68817b`.
 - Implementation: transition-only dual-ring reconstruction in this task,
   retaining the `65c4466` UI/control baseline. The 51-file package provenance
-  matches the final source lock and pinned Debian snapshot.
+  matches the source lock at `9d936ec` and pinned Debian snapshot.
 - Corrected physical protocol tests retain phase-correct DIGITAL PCM on both
   decks and zero added underruns at 1×/3.83×/11.73×/31.71× in those finite
   DIGITAL bursts. Near 64× DIGITAL and high-rate pickup changes still fail.
@@ -38,8 +38,16 @@ complete-renderer comparisons. Manual/reference listening remains open.
 The pickup harness now releases at the true final point. Older pickup figures
 using an `up` at (0,0) include unintended final motion and are superseded for
 controlled transition comparisons. DIGITAL release coordinates were already
-correct. Source/loading, sustained workloads, independent delivered-output
-capture and manual/reference acceptance remain open. See [current evidence](VALIDATION.md#transition-only-dual-reconstruction--2026-12-13).
+correct. A subsequent finite ordinary-workflow pass on this installed runtime
+has zero added output underruns across dual FILE playback, cueing, successful
+and failed replacement loads during peer scratching, valid-load recovery and
+FILE/other-deck LIVE/FILE switching. Eight four-second PCM windows pass their
+source/gain or isolated routing checks. The expanded source-only checker passes
+353 Python checks; no runtime change or new installed package is implied.
+Items 1 and 10 remain partially validated: sustained workloads, broader formats,
+independent delivered-output capture, listening and full acceptance remain open.
+See [ordinary workflow evidence](VALIDATION.md#ordinary-workflow-and-continuous-pcm-checks--2026-12-13).
+See [transition evidence](VALIDATION.md#transition-only-dual-reconstruction--2026-12-13).
 
 ## Prior UI installation context — historical package identity
 
@@ -1135,9 +1143,9 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Transition cost reduction installed; extreme deadline limit and delivered-audio acceptance open | Corrected dual-FILE bursts and independent PCM checks pass finitely at common rates; extreme DIGITAL and pickup-change underruns remain. Preserve full reconstruction/travel while extending sustained, source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. Establish a repeatable delivered-output/listening benchmark with recorded build/settings, known material, representative gestures and reference comparison; use it for reassessing earlier audible concerns. |
+| 1 | P0 | Transition cost reduction installed; finite ordinary-workflow/PCM pass; extreme deadline and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. Establish a repeatable delivered-output/listening benchmark with recorded build/settings, known material, representative gestures and reference comparison; use it for reassessing earlier audible concerns. |
 | 7 | P0 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
-| 10 | P0 | Playlist features, load-stop and rollback fixes complete; stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
+| 10 | P0 | Playlist/load-stop/rollback complete; finite scratch/load/source workflow pass; sustained stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |

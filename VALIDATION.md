@@ -3245,3 +3245,108 @@ material, further cost reduction or explicit accepted limits for extreme
 paired rates, independent delivered-output capture and manual/reference
 listening. This task improves a measured transition cost; it does not close
 the broader audio acceptance gate.
+
+## Ordinary workflow and continuous PCM checks — 2026-12-13
+
+Items 1 and 10 receive a finite ordinary-workflow pass on the installed
+`9d936ec` runtime/package identified above. Runtime, scheduling and mappings
+are unchanged. This task changes only the diagnostic checker and its tests.
+All 353 Python checks pass, including eight output-probe checks. The native
+build evidence remains the preceding complete 350-check source build; the
+installed package source lock belongs to that revision, not this checker update.
+
+### Fixture and protocol scope
+
+Testing uses the physical GR-2 through its normal application input feed and
+browser/Settings handlers. Generated events exercise application workflows;
+no physical finger, switch, encoder or sensor timing is validated. Existing
+application data/recordings, launcher entry/metadata and brightness were backed
+up before testing. Sources are generated 48-kHz stereo 16-bit WAVs, amplitude
+0.05 with the 32767 multiplier: Deck 1 has 120 seconds of left-only 100 Hz then
+180 seconds of left-only 181 Hz; Deck 2 initially has right-only 137 Hz and its
+replacement has 180 seconds of right-only 223 Hz. A deliberately invalid WAV
+exercises decode failure. DIGITAL, flat EQ/trim, tracking enabled, repeat ALL /
+FORWARD, horizontal stacked monitors and the existing 6-ms output request are
+used. Scratch motion is a 5-Hz sinusoid at 100-mm radius, source displacement
+amplitude 4,800 frames, with approximately 8-ms generated reports. Releases
+retain their actual last point. Maximum captured absolute speed is 3.20943×.
+
+The physical crossfader remains at Deck 1's endpoint. Each deck's FILE tone
+occupies a separate channel for source checks; the routing case intentionally
+makes Deck 1 the audible LIVE receiver of muted Deck 2's pre-fader FILE tap.
+The receiving deck's capture input gain is explicitly set to unity. Earlier
+routing attempts inherited its saved zero input gain and produced silence;
+they are rejected as signal evidence, not reported as a product routing defect.
+FILE playback bypasses that input gain, so the preceding FILE checks remain
+valid. A stale source-preview polling condition in the operational helper was
+also corrected before the final route checks; no runtime fix is claimed.
+
+### Measured workflow phases
+
+Every phase below adds zero output underruns and all sampled cache-boundary
+flags are zero. Counts are output-render blocks for each phase, including its
+UI operations and waits, rather than equal-duration throughput benchmarks.
+
+| Phase | Blocks | Mean render thread CPU, µs | Minimum sampled UI fps |
+| --- | ---: | ---: | ---: |
+| Dual FILE playback, 60-second observation | 22,779 | 361.7 | 43.1 |
+| Cue to file start, both transports remain playing | 2,650 | 354.3 | 43.3 |
+| Replacement load while peer scratches | 5,354 | 417.2 | 33.3 |
+| Failed load retains old playing file while peer scratches | 3,470 | 446.5 | 34.2 |
+| Valid reload clears decode error | 3,422 | 377.9 | 45.2 |
+| FILE to other-deck LIVE, upstream FILE muted | 4,517 | 541.6 | 57.1 |
+| Return to FILE retains playback | 3,009 | 547.3 | 57.5 |
+
+Replacement adoption stays pending while its record is held and completes
+stopped after release; the peer remains playing/held. Invalid loading leaves
+the old file and its playback intact with ERROR visible. A subsequent valid
+load recovers READY, adopts stopped, and is explicitly played before routing.
+The finite run's cumulative render maxima are 1.224 ms CPU / 1.228 ms wall;
+maximum observed write gap is 2.217 ms. These are cumulative session maxima,
+not exclusive per-phase costs or physical touch-to-output latency. UI minima
+show a loading dip; this is not evidence of sustained 60-fps operation.
+
+### PCM oracle and limits
+
+The new `analyze_motion` mode checks every frame of a continuous diagnostic
+window against the declared sine source position and gain, without phase
+fitting, rate-based exclusions or reduced-gain exclusions. Adjacent position
+travel must agree with the preceding velocity. It requires full-gain moving
+samples in both signs by default; forward-only ordinary playback must be
+explicitly requested. Cue/adoption/playlist jumps require separate windows.
+Tests reject corrupt PCM, inconsistent source travel, wrong gain, excessive
+speed and an undeclared single-direction scope. The previous steady-rate mode
+and its two-direction requirement remain available.
+
+Eight four-second windows contain 192,000 frames each: both original FILE
+signals, the scratching peer during replacement and failed loading, the new
+FILE, the retained old FILE after failure, corrected pre-fader LIVE routing,
+and the restored FILE. The two scratch windows each include over 95,000
+full-gain moving frames per sign and over 1,200 reduced-gain frames; every
+frame is checked. The restored FILE oracle selects 100/181 Hz from its declared
+position within the 120/180-second playlist, never by fitting the output.
+The routing oracle requires silent left raw/output channels, right-channel
+223-Hz energy at the declared amplitude, and agreement between the receiving
+raw signal, gain and mixed PCM despite the upstream deck being crossfader-muted.
+
+These retained diagnostics are PCM accepted by the output API. They establish
+neither DAC output, missing output time, audible crackle absence, PHONO fidelity,
+physical touch latency nor manual musical acceptance. Four-second windows do
+not provide continuous waveform coverage of every workload phase. Sustained
+sessions, broader formats/material, complete touch-to-output latency,
+independent delivered-output capture, listening/reference comparisons and
+extreme-rate failures remain open; items 1 and 10 are partially validated.
+
+Across the seven sine-oracle windows, worst peak PCM error is 0.000038669
+full scale (below the fixed 0.0001 gate). The corrected LIVE window has
+right-channel RMS 0.0353542, measured crossing frequency 223.001 Hz,
+raw-to-output peak error 0.000019826 and exactly silent left output. The
+restored FILE window falls in its declared 181-Hz segment and passes.
+
+After testing, all archived application data matched its original hashes
+before reopening. Original capture hashes, launcher entry/ownership/mode and
+brightness were rechecked afterward. Preferences were restored, synthetic
+WAV inputs removed, and the same installed runtime reopened ready/stopped
+with no held contacts and zero new-process output underruns. This restart
+does not erase historical failures. No personal recordings or operational
+helpers are included in source deliverables.

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 import math
 import unittest
-from output_probe import FRAME, analyze
+from output_probe import FRAME, analyze, analyze_motion
 
 
 def fixture(*, channel=0, position_error=0, gain=1, silent=False):
@@ -59,6 +59,40 @@ class Tests(unittest.TestCase):
                         for sign in (-1, 1) for _ in range(600))
         with self.assertRaisesRegex(ValueError, 'source travel'):
             self.check(data)
+
+    def test_continuous_variable_motion_checks_gain_and_both_directions(self):
+        data = bytearray()
+        position = 48000.
+        for sign in (-1, 1):
+            for n in range(600):
+                velocity = sign * (.5 + .2 * math.sin(n * .03))
+                gain = 1 if n < 500 else .2
+                pcm = round(.05 * 32767 * gain * math.sin(math.tau * 100 * position / 48000))
+                data.extend(FRAME.pack(position, velocity, gain, 0, 0, pcm, 0, 0))
+                position += velocity
+        result = analyze_motion(data, frequency=100, channel=0)
+        self.assertEqual(result['counts']['total'], 1200)
+        self.assertEqual(result['counts']['reduced_gain'], 200)
+        self.assertLess(result['pcm_peak_error'], 1 / 32768)
+
+    def test_continuous_playback_requires_an_explicit_one_way_scope(self):
+        data = fixture()[600 * FRAME.size:]
+        with self.assertRaisesRegex(ValueError, 'directions'):
+            analyze_motion(data, frequency=100, channel=0)
+        result = analyze_motion(data, frequency=100, channel=0, directions=(1,))
+        self.assertEqual(result['counts']['positive'], 600)
+
+    def test_continuous_window_rejects_jumps_wrong_gain_and_hidden_bad_frames(self):
+        data = bytearray(fixture()[600 * FRAME.size:])
+        # A bad frame cannot hide outside the requested steady rate/gain subset.
+        row = list(FRAME.unpack_from(data, 300 * FRAME.size))
+        for index, value in ((0, row[0] + 1), (2, .5), (5, 0)):
+            bad = data.copy();changed = row.copy();changed[index] = value
+            FRAME.pack_into(bad, 300 * FRAME.size, *changed)
+            with self.assertRaises(ValueError):
+                analyze_motion(bad, frequency=100, channel=0, directions=(1,))
+        with self.assertRaises(ValueError):
+            analyze_motion(data, frequency=100, channel=0, directions=(1,), maximum_rate=1)
 
 
 if __name__ == '__main__':
