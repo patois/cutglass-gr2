@@ -27,11 +27,11 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `bfe0efb` (FILE-aware reciprocal capture, overlay/button settings and fixed travel defaults; established renderer and DJ EQ retained); runtime and source lock match the tested source archive.
-- Bundle identity: `30e4d72fd9330627a5174a31a0a5561ec6c029cbf63b64dcc28bbc7257066d0d`.
-- Package SHA-256: `72b6693cebc7ae55df9a8dcf84f3a8924902e047b9291ada8c880cf343c783ef`.
+- Source implementation: `017755a` (OP inputs in FILE, shifted track confirmation, marker-count taps and bounded grip near-lock; established renderer and DJ EQ retained); runtime and source lock match the tested source archive.
+- Bundle identity: `ad8386386a83d6f867111787f844e34ad5bf4797e7955f76449f14d334f54af7`.
+- Package SHA-256: `eb1bd529a070c12a641f0a8092ecdb44a9a4d35e25b1adc1d2a3e1c5c5bc7f6a`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed, including all 297 Python checks.
+  decoder/file integration passed, including all 302 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -192,7 +192,7 @@ not reference-turntable matching or hand-feel acceptance. Mechanics coefficients
 remain unchanged; signed moving releases, inner-radius gestures and tactile
 reference comparison remain open.
 
-## Grip near-lock correction — source validated, not installed
+## Grip near-lock correction — installed; finite physical check passed
 
 Continuing roadmap items 7/8 found a reproducible mechanical defect near platter
 speed: the previous static-lock branch limited steady driving torque but omitted
@@ -213,10 +213,13 @@ all 297 host Python checks pass. The complete native build and integrations
 pass, including 76 controller releases. An additional native engine regression
 covers 12 signed/near-platter handoffs with bounded transfer and matched PCM
 phase; all 21 held-render PCM checksums match the prior source in DIGITAL,
-PHONO and transition cases. Physical comparison remains pending. The installed owner-verification build remains bfe0efb; no device
-access or installation was made for this correction.
+PHONO and transition cases. The correction is now installed with the Operator
+update. A physical output-worker capture measures peak near-lock inferred
+torque 0.0256171 N m against a 0.0256087 N m static limit; the 0.0000084 N m
+difference fits float diagnostic rounding. Zero reported underruns. This closes
+the demonstrated near-lock impulse defect, not reference grip/hand-feel acceptance.
 
-## Operator FILE input selection and marker-count taps — implementation checks
+## Operator FILE input selection and marker-count taps — installed and tested
 
 Performance OP now previews input sources in both LIVE and FILE, with push-only
 confirmation. FILE Shift+OP turn selects a track silently; the next push cues
@@ -228,9 +231,14 @@ The performance footer, popup, guide and control references match.
 
 MARKER COUNT taps now advance 0–8 and wrap; drag and Operator adjustment remain.
 A tap commits once on release inside the card; cancellation, Help and a drag
-do not add an extra step. All 302 host Python checks pass; required native
-integration and physical update remain pending. The installed package is still
-the owner-verification build listed above.
+do not add an extra step. All 302 host/native Python checks and required native
+integrations pass. Physical protocol checks on both decks confirm FILE input
+preview remains inactive until push and shifted tracks cue with Shift held or
+released. The marker card cycles through all nine values correctly. Actual
+display captures were inspected for input/track popup and footer fit. Two
+five-second paired scratch windows report zero underruns, finite stereo output
+and 0.319–0.322 ms mean render CPU per 128-frame block for this fixture. This is
+finite workload evidence; extreme-rate and manual/reference acceptance remain open.
 
 The earlier physical persistence probe mistakenly invoked Shift+SETTINGS, which
 exports deck audio, instead of relying on preference autosave. It replaced the
@@ -706,8 +714,9 @@ See the [Settings/pitch checks](VALIDATION.md#focused-checks-on-the-physical-gr-
 Overview has Deck 1, Deck 2 and combined views. WIN/FIL select Deck 1/Deck 2;
 MIX selects combined. Shift+WIN/FIL focus a deck while retaining combined view
 or Settings context; outside those contexts Shift+WIN/FIL select and reset the corresponding deck camera.
-MAC/Menu toggles Settings; Shift+MAC opens Help. FILE Operator turn selects a
-track and push cues it; LIVE Operator previews inputs and only push applies them. MOD retains quartz reset.
+MAC/Menu toggles Settings; Shift+MAC opens Help. Operator previews inputs in
+LIVE and FILE and push applies them. FILE Shift+Operator turn selects a track;
+the next push cues that candidate with Shift held or released. MOD retains quartz reset.
 Operator must not become a tempo-nudge control. Touching an inactive record
 retains encoder focus. Contacts/buttons keep independent press-time ownership.
 

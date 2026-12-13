@@ -2346,3 +2346,72 @@ recording was found in the available backups; the owner was informed. The
 probe now waits for preference autosave instead and subsequent device testing
 requires a complete application-data backup. No export is needed to verify
 persistence.
+
+
+## Operator/marker update and bounded grip — physical validation 2026-12-13
+
+The immutable 017755a source archive
+(a31486da2b871f12cb65b986a07191890645a562bd20e655afbd19536d7112cc)
+passes the complete pinned native Debian 12 ARM64 build: 302 Python checks,
+all required C DSP/graphics/routing/mechanics gates, 76 controller releases,
+decoding, file replacement and shared application integration. The new native
+application workflow confirms normal OP previews while FILE remains active,
+push leaves FILE for the selected input, FILE can be reselected, Shift+OP selects
+a different track without seeking, and the next push cues it while retaining
+FILE. The separate engine regression covers bounded signed/near-platter releases.
+
+Installed bundle identity:
+ad8386386a83d6f867111787f844e34ad5bf4797e7955f76449f14d334f54af7.
+Package SHA-256:
+eb1bd529a070c12a641f0a8092ecdb44a9a4d35e25b1adc1d2a3e1c5c5bc7f6a.
+Before temporary fixture changes, the controlled stop was followed by a full
+application-data archive, SHA-256 inventory and normal entry backup. This covers
+both existing capture WAVs, preferences and display/status files. A separate
+copy of the data archive is retained outside the source checkout.
+
+Physical GR-2 protocol checks pass on Deck 1 and Deck 2 in the default EQ bank.
+While FILE is active, OP turning previews analog without changing source mode
+after 1.6 seconds; push confirms. Returning to FILE then using Shift+OP selects
+the other of two tracks without moving the playhead. Push cues it and retains
+FILE/motor state, both with Shift released before push and with Shift captured
+at press then released before the button release. The full nine-value marker
+cycle wraps to its initial value. Actual input and track popup/footer captures
+were inspected for fit; the track preview explicitly says PUSH OP TO CUE.
+All these events use the launcher feed and bypass physical switches/touch.
+Reported underruns stay zero.
+
+A physical stopped-hold/release capture checks the corrected final catch-up
+through the actual output worker. The fixture retains the saved 0.129875356 kg
+record mass, uses a 12-inch record, grip 0.16, 33 1/3 RPM, startup 0.7 seconds
+and brake 0.3 seconds. The powered platter remains at 0.9999974 nominal during
+the hold. Over 70477 adjacent near-lock samples (velocities 0.98–1.02), the
+largest inferred record transfer is 0.025617069 N m against the configured
+static limit 0.025608698 N m. The 0.000008371 N m excess is below the
+0.0001 N m allowance for differences of adjacent float diagnostic velocities.
+The terminal record speed is 1.0001571 nominal, with zero reported underruns.
+This directly bounds the previously oversized near-lock step in this fixture;
+it does not identify a reference slipmat or establish tactile realism.
+
+Two subsequent five-second simultaneous dual-FILE scratch windows send
+572 / 571 updates per deck, with maximum intervals 13.24 / 12.03 ms. Both
+records remain held. Mean CPU render time is 319.47 / 321.95 us per 128-frame
+block; elapsed means are 324.57 / 327.12 us. Each captured window contains
+192000 frames, finite source/velocity/gain data, nonzero stereo output
+(RMS about 0.0295–0.0301 / 0.0234–0.0239), peak at most 0.074463 and zero
+reported underruns. Camera framing and this fixture differ from the earlier
+0.40-ms run, so no performance-improvement claim is inferred. An initial
+shortened test driver had a Python indentation error before input opened; it
+was corrected before the measured runs. No monitor anti-aliasing was added.
+
+Manual physical controls/touch, analog listening, reference releases, full
+capacity and extreme-rate deadlines remain separate acceptance work.
+
+The full data archive and normal entry were restored, with metadata retained;
+generated fixture WAVs were removed. Both capture-file hashes match the fresh
+pre-update backup after normal reopening. Screen/LED brightness readbacks also
+match. Final checks confirm active output, 2520-second histories on both decks,
+stopped transport, no contacts and zero reported underruns. The update is ready
+for owner verification. This preservation check does not recover the earlier
+recording overwritten by the prior export mistake, which remains unrecovered.
+The source-only export is refreshed from committed HEAD; runtime binaries,
+recordings, data archives and test captures remain outside source commits.
