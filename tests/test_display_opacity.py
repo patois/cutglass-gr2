@@ -73,6 +73,50 @@ class Tests(unittest.TestCase):
                 self.assertEqual(pixel(31,31),(200,200,200))
         finally:d.close()
 
+    def test_combined_overlays_reveal_each_deck_instead_of_empty_reserved_space(self):
+        from controls import Controls
+        from session_controls import SessionControls
+        from cutglass import draw
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        class Audio:
+            def set(self,*args):pass
+        colors=((190,120,60),(70,140,210));overlay=(30,50,70)
+        class Artwork:
+            def draw(self,d,g,*args,**kwargs):
+                index=int(kwargs['label'].rsplit('/',1)[1])-1
+                d.rect(0,64,1024,536,colors[index])
+        d=Display()
+        controllers=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        router=SessionControls(controllers);router.choose_view(2)
+        state=SimpleNamespace(rotation=0,platter_rotation=0)
+        d.artwork_cache={c.geometry.size:Artwork() for c in controllers}
+        try:
+            for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','OFF'):
+                for c in controllers:
+                    c.monitor_layout=layout;c.monitor_decks=controllers;c.deck_states=(state,state)
+                split=sum(controllers[0].content_bounds)/2
+                # The bottom readouts and side/horizontal monitor lanes are
+                # touch-through overlays, including at the former clip edges.
+                points=[(20,590),(990,590)]
+                if layout=='HORIZONTAL':points += [(20,500),(990,500)]
+                if layout.startswith('VERTICAL'):
+                    points += [(20 if layout.endswith('LEFT') else 990,300)]
+                for amount in (0,.5,1):
+                    with self.subTest(layout=layout,opacity=amount):
+                        controllers[0].values['scope_opacity']=amount
+                        with patch('cutglass.draw_readouts',side_effect=lambda d,*_:d.rect(0,64,1024,536,overlay)):
+                            draw(d,controllers[0],state,0)
+                        with tempfile.TemporaryDirectory() as root:
+                            path=Path(root)/'combined.ppm';d.screenshot(path)
+                            raw=path.read_bytes().split(b'\n255\n',1)[1]
+                        for x,y in points:
+                            actual=tuple(raw[(y*1024+x)*3:(y*1024+x)*3+3])
+                            base=colors[int(x>=split)]
+                            expected=tuple(round(a*(1-amount)+b*amount) for a,b in zip(base,overlay))
+                            self.assertTrue(all(abs(a-b)<=1 for a,b in zip(actual,expected)),(x,y,actual,expected))
+        finally:d.close()
+
     def test_group_opacity_is_uniform_and_restores_canvas_after_exception(self):
         d=Display()
         try:

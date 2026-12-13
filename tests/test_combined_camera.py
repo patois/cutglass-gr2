@@ -39,6 +39,26 @@ class Tests(unittest.TestCase):
         self.r.message(dict(type='touch_contact',event=['move',10,*point],timestamp=10.02))
         self.assertFalse(any(key==11 and abs(value)>1e-6 for key,value in self.c[0].audio.calls))
         self.r.reset_input()
+    def test_combined_record_contacts_pass_through_faded_monitor_and_lower_overlays(self):
+        for layout,owner,point in (('HORIZONTAL',0,(80,500)),('VERTICAL LEFT',0,(40,300)),
+                                  ('VERTICAL RIGHT',1,(980,300)),('OFF',1,(900,590))):
+            with self.subTest(layout=layout):
+                self.r.reset_input()
+                for c in self.c:c.monitor_layout=layout
+                self.c[owner].combined_pan_x=self.c[owner].combined_pan_y=0
+                scene=geometries(self.c,0);g=scene[owner]
+                x,y=g.overview_project(100,0)
+                self.c[owner].combined_pan_x+=(point[0]-x)/(g.px*g.overview_zoom)
+                self.c[owner].combined_pan_y+=(point[1]-y)/(g.py*g.overview_zoom)
+                scene=geometries(self.c,0)
+                self.assertTrue(record_hit(scene[owner],*point))
+                self.assertFalse(record_hit(scene[1-owner],*point))
+                self.r.message(dict(type='touch_contact',event=['down',10,*point],timestamp=10))
+                self.assertEqual(self.r.contact_owners,{10:owner})
+                self.assertEqual(self.r.selected,0)
+                self.r.message(dict(type='touch_contact',event=['up',10,*point],timestamp=10.02))
+                self.assertFalse(self.r.contacts)
+
     def test_combined_preferences_are_independent_and_reject_invalid_values(self):
         self.c[0].restore(dict(combined_camera=dict(zoom=.3,pan_x=20,pan_y=-15)))
         self.assertEqual((self.c[0].zoom_value,self.c[0].camera_pan('pan_x'),self.c[0].camera_pan('pan_y')),(.3,20,-15))

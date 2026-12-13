@@ -47,7 +47,7 @@ def draw(d,c,s,angle):
                 if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
                 status=states[index]
                 with d.opacity(1):
-                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range)
+                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range)
                 with d.opacity(1):
                     contacts=tuple(controllers[index].contacts.values())
                     pressure=getattr(status,'nudge_pressure',0)

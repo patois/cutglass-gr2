@@ -1331,3 +1331,36 @@ Archive SHA-256:
 `ea255f325a225642aa43e5afcc8e1da4204d79753275052d526a25045a9a1fcb`.
 Packaged UI files and the recorded source lock match the checkout exactly.
 The BRAKE label was inspected on the physical display after the final install.
+
+
+## Combined-view overlay transparency — 2026-12-13
+
+The owner reported fading toward black instead of seeing through the overlays.
+The combined deck scene was clipped to camera-fit space, excluding monitor
+lanes and lower readouts. SDL group opacity itself passed its existing numeric
+blend regression; the missing underlying artwork caused the dark result.
+
+The source now retains the original camera-fit slots but extends the matching
+draw/contact viewports beneath overlays to the display edges, keeping the same
+inter-deck boundary. Strobe drawing receives the full display bottom and pitch
+hit bounds match the extended viewport. Existing materials, compositing pass
+count, texture storage and audio code are unchanged. Extra visible draw area
+has not been profiled on the physical instrument.
+
+A software SDL pixel regression exercises the actual combined draw orchestration
+with synthetic deck backdrops and overlay content. It failed eight subcases
+before the fix (zero/half opacity in HORIZONTAL, VERTICAL LEFT, VERTICAL RIGHT
+and OFF layouts), exposing background rather than deck color. Afterward all
+12 layout/opacity combinations pass, including full opacity and both decks.
+The established group blend/exception restoration regression also passes.
+A separate contact regression pans actual record hit geometry under horizontal,
+left/right vertical and bottom overlays, checking the owning deck, unchanged
+encoder focus and release. Existing camera tests retain focus-only edits,
+inverse transforms, reanchoring and split clipping.
+
+The complete host Python suite passes 234 checks. This is software rendering and
+routing evidence, not physical touch, audio or instrument performance acceptance.
+No native ARM64 release build, package installation or physical test was run;
+the last installed build remains the one recorded in the preceding atlas entry.
+Source checksums and the committed source-only export are refreshed for this
+correction. Remaining physical acceptance and broader audio work stay open.

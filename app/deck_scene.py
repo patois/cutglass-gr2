@@ -34,7 +34,12 @@ def geometries(controllers,selected):
             cx,cy=g.overview_project(BASE[0]+BASE[2]/2,BASE[1]+BASE[3]/2)
             g.pan_x+=(x+w/2-cx)/(g.px*g.overview_zoom)+getattr(c,'combined_pan_x',0)
             g.pan_y+=(y+h/2+12-cy)/(g.py*g.overview_zoom)+getattr(c,'combined_pan_y',0)
-            g.scene_clip=(x,y,w,h);result.append(g)
+            # Keep camera fitting in its existing slot, but draw and route
+            # contacts beneath the read-only monitor and lower-bar overlays.
+            # Retain the same split so neither deck crosses into its neighbor.
+            left=0 if index==0 else x
+            right=x+w if index==0 else 1024
+            g.scene_clip=(left,y,right-left,600-y);result.append(g)
         return tuple(result)
     camera=owner.geometry
     return tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
@@ -120,6 +125,7 @@ def pitch_rect(g,c):
     if not visible(g):return None
     left,top=g.overview_project(195,70);right,bottom=g.overview_project(243,145)
     lo,hi=performance_bounds(c.monitor_layout);limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
+    if hasattr(g,'scene_clip'):lo,hi,limit=0,1024,600
     sx,sy,sw,sh=getattr(g,'scene_clip',(lo,OVERVIEW_TOP,hi-lo,limit-OVERVIEW_TOP))
     left,top=max(lo,sx,left),max(OVERVIEW_TOP,sy,top)
     right,bottom=min(hi,sx+sw,right),min(limit,sy+sh,bottom)

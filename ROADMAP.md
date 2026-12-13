@@ -33,6 +33,27 @@ installation, automatic help, corner SLOW pads or WIN toggling decks are
 superseded. Do not recover current instructions from those historical notes.
 See [the final build evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13).
 
+## Combined-view overlay transparency — source fix completed 2026-12-13
+
+The owner reported overlay opacity fading toward black in the two-deck view.
+Reproduced: combined scene clipping stopped deck rendering before the monitor
+lanes and lower readouts, so transparency exposed empty background. The source
+fix extends each deck's draw/contact viewport under those read-only overlays,
+while preserving camera fit/pan/zoom and the existing split between decks.
+Strobe rendering and pitch hit bounds use the extended viewport as well.
+No extra texture, compositing pass or audio-callback work is introduced; the
+larger visible draw area has not received a new physical performance comparison.
+
+Status: implemented and software-validated; not packaged or installed on the
+physical GR-2. The last verified installation above still predates this fix.
+The pixel regression reproduced eight failing layout/opacity cases before the
+fix, then passed all four monitor layouts at zero/half/full opacity. Touch
+regressions check covered record contact routing, independent deck ownership,
+unchanged focus and release. The complete host Python suite passes 234 checks.
+Native ARM64 packaging, physical rendering/feel/performance acceptance and
+broader audio testing were not performed for this source-only correction.
+[Evidence](VALIDATION.md#combined-view-overlay-transparency--2026-12-13).
+
 ## How to read status
 
 **Implemented** means the feature/fix exists. **Validated** names the actual
@@ -180,7 +201,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 1 | P0 | Open deadline limitation; delivered-audio acceptance pending | Capture actual output and application timing under dual playback/scratching, source changes and loading. Reproduce remaining audible defects/underruns; resolve or explicitly bound extreme paired-rate and pickup-transition costs without silently reducing reconstruction quality or capping travel. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Prior-build capacity pass complete within scope; remaining memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
-| 4 | P1 | Rendering/startup optimizations implemented; worst-case acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
+| 4 | P1 | Rendering/startup optimizations and overlay source fix implemented; worst-case acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier named owner checks accepted; later controls/safety pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
 | 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |
 | 7 | P1 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete touch-to-output delay separately from PCM queue capacity; preserve the current scheduling policy until evidence supports a change. |
