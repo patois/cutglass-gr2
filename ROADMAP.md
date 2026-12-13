@@ -10,10 +10,10 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-The latest source-only follow-up caches the guide's fixed knob geometry;
+The latest follow-up caches the guide's fixed knob geometry;
 see [validation and remaining work](#guide-geometry-cache--2026-12-13).
-It has not been built or installed on the instrument. The installation
-identities below still describe the preceding verified installation.
+It passed the complete native build and a focused physical rendering comparison
+and is installed on the instrument.
 
 The selected visual, Settings and guide/mapping tasks are implemented and
 installed. The owner authorized focused physical guide, mapping and overlay
@@ -23,11 +23,11 @@ investigations remain paused; these UI/control checks do not resume that agenda.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `6ad8cb7` (including the split layout and guide live-control gate); packaged Python files and source lock match the tested checkout.
-- Bundle identity: `252c977c0111bc8a36758b7cd337ae35a3b35bd6141a75531fa771adcc95fe0c`.
-- Package SHA-256: `407d36c4f9bf4d64840abf1e83a4c8589ddf94842d590e8287bcdb550cb7b9ea`.
+- Source implementation: `4903cfe` (guide geometry cache, following the stacked layout and guide live-control gate); packaged Python files and source lock match the tested checkout.
+- Bundle identity: `2dfd4a3bb578a460dba41aa553a1425d7a6569bc7580bafb04c7c804b9293c3b`.
+- Package SHA-256: `e9106e0cc8f48a123c94b630f3e93422207012d14bccf769116515d9c7a57627`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI checks passed 260 Python checks.
+  decoder/file integration passed; the final UI checks passed 261 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -140,8 +140,8 @@ These are protocol/display checks, not manual sensor/feel acceptance.
 
 ## Guide geometry cache — 2026-12-13
 
-Status: implemented and host-software validated; physical performance comparison
-and installation pending. Fixed cap rectangles, grip ticks, pointers and
+Status: implemented, host/native-builder validated, physically compared and
+installed. Fixed cap rectangles, grip ticks, pointers and
 selection rings now use a bounded cache of native drawing buffers. The normal
 renderer reuses its existing rectangle/line batch API instead of reconstructing
 roughly 1,500 rectangle objects and 180 tick-line buffers each guide frame.
@@ -154,12 +154,19 @@ encoder position, in all ten palettes, both deck accents and selected/unselected
 states. A local SDL dummy-video/software-renderer sample of 200 warm full-guide
 draws per version measured median draw+flush time of 6.880 ms before and
 3.391 ms after. This is host rendering cost without presentation, not an
-instrument FPS, touch, audio or deadline measurement. No physical test or native
-ARM64 release build was run for this change. Next: include this source in the
-next validated native build and compare settled guide timing on the instrument;
-the earlier 34.48-fps device sample remains the last physical guide evidence.
-Broader audio work stays paused. Control behavior and the controls reference
-remain unchanged.
+instrument FPS, touch, audio or deadline measurement.
+
+The subsequent complete pinned native Debian 12 ARM64 build passed all 261
+Python checks, native regressions and decoder/file/two-deck integration. The
+verified bundle was installed with saved data preserved and both playlists
+READY/stopped. A same-state DESERT/Deck 1 guide comparison on the physical GR-2
+measured 34.68 → 54.45 fps and 24.98 → 12.65 ms mean draw time. GPU captures
+were byte-identical; parameters and saved preferences were unchanged, the guide
+closed with zero held contacts and no added reported output underruns. This is
+finite application-protocol/display evidence, not manual sensor/feel, audio
+fidelity, continuous 60-fps or all-palette performance acceptance. Broader audio
+work stays paused. Control behavior and the controls reference remain unchanged.
+[Detailed evidence](VALIDATION.md#cached-guide-geometry--2026-12-13).
 
 ## Split vertical monitor lanes — source completed 2026-12-13
 

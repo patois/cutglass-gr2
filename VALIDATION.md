@@ -1609,3 +1609,54 @@ Final installed bundle identity:
 `252c977c0111bc8a36758b7cd337ae35a3b35bd6141a75531fa771adcc95fe0c`.
 Archive SHA-256:
 `407d36c4f9bf4d64840abf1e83a4c8589ddf94842d590e8287bcdb550cb7b9ea`.
+
+
+## Cached guide geometry — 2026-12-13
+
+Source `4903cfe` caches fixed knob cap rectangles, grip ticks, pointers and
+selection rings in bounded native buffers, using the existing SDL batch API.
+It preserves command order, integer coordinate conversion, palette colors and
+live guide state. No control mapping, input handler, texture or audio code changed.
+
+All 261 host and native-builder Python checks passed, including original-command
+comparison across every encoder position, ten palettes, both deck accents and
+selected/unselected states, for cached native and fallback paths. The complete
+pinned native Debian 12 ARM64 build passed native regressions, controller/release/
+beat checks, generated decoder/file checks and two-deck session integration.
+The initial build attempt could not resolve the source-download host; supplying
+the existing pinned decoder source archive allowed its normal checksum-verified
+source build to complete. Packaged Python and provenance source lock match the
+committed checkout. The native engine remains byte-identical to the preceding
+installation (SHA-256 `aa3a2d99baa4965dccf36ad4767c4a0493a0f5c56f2a44b0e5a58ba733ffdf45`).
+
+A local SDL dummy-video/software-renderer comparison measured 200 full-guide
+warm draw+flush calls per version, without presentation: median 6.880 ms before,
+3.391 ms after. This is host rendering cost, not instrument performance.
+
+The verified installer then preserved saved-file sizes/timestamps and the saved
+preferences digest on the physical GR-2. Both restored playlists reached READY
+with Play off. Same-state application-protocol/GPU checks measured:
+
+| Physical guide sample | Before | Cached geometry |
+| --- | --- | --- |
+| Mean reported frame rate | 34.68 fps | 54.45 fps |
+| Mean reported draw time | 24.98 ms | 12.65 ms |
+| Reported output underruns, start → end | 0 → 0 | 0 → 0 |
+
+Both samples used DESERT, Deck 1 focus, stopped decks and LIVE CONTROLS OFF.
+Each allowed seven seconds for frame-history settling, then collected seven
+published status samples over six seconds. The GPU captures were byte-identical
+(SHA-256 `1ce69429a661c0ee6d3375c0505fc0b406cb66b54fba6a2aa16246ed3f40f3ec`).
+Guide inspection left both decks' values, sources, mode, transport and cameras
+unchanged. The final state retains the original saved preferences byte for byte,
+with the guide closed, no held contacts and both decks stopped.
+
+This finite comparison establishes reduced rendering cost in the tested state.
+It does not establish sustained 60 fps, all-palette/all-selection performance,
+manual touch/encoder feel, audio fidelity or latency. Broader audio testing
+remains paused; no scratch, listening or endurance acceptance is claimed.
+
+Installed bundle identity:
+`2dfd4a3bb578a460dba41aa553a1425d7a6569bc7580bafb04c7c804b9293c3b`.
+Archive SHA-256:
+`e9106e0cc8f48a123c94b630f3e93422207012d14bccf769116515d9c7a57627`.
