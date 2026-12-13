@@ -2632,3 +2632,15 @@ Handles are explicitly started to establish the initial state; output auto-start
 thresholds and real device faults are not established by this null-plugin test.
 Final packaging with the additional required gate follows. No physical GR-2
 access or installation was performed.
+
+A build-runner audit found that --source/--ref extracted the selected revision
+but called the caller's build function, so a cached older runner could omit
+new validation gates. The earlier full-build results above cover its prior
+native list; the new recovery/null-plugin gates were then verified separately.
+The selection path now executes the selected source's build script. Compatible
+revisions share the caller's output/cache root; older scripts can produce their
+bundle in the extracted tree. Build failure removes partial output and restores
+the preceding bundle, and a successful child without a bundle cannot pass by
+reusing a stale archive. Four real child-process fixtures cover these cases,
+including source/output paths with spaces. All 325 Python checks pass.
+The corrected dispatcher and required gate are undergoing the final native run.

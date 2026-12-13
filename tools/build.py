@@ -6,10 +6,12 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 
-ROOT=Path(__file__).resolve().parents[1]
+SOURCE_ROOT=Path(__file__).resolve().parents[1]
+ROOT=Path(os.environ.get('CUTGLASS_BUILD_OUTPUT_ROOT') or SOURCE_ROOT).resolve()
 
 
 def build(source):
@@ -73,6 +75,28 @@ def build(source):
     subprocess.run(['python3',str(source/'tools/bundle.py'),'pack',str(out),str(ROOT/'dist/cutglass-gr2.tar.gz')],check=True)
 
 
+def build_selected(source):
+    """Use the selected revision's build rules and retain the caller's caches."""
+    destination=ROOT/'dist'/'cutglass-gr2.tar.gz'
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='.selected-build-',dir=destination.parent) as tmp:
+        previous=Path(tmp)/destination.name
+        if destination.exists():destination.replace(previous)
+        try:
+            subprocess.run([sys.executable,str(source/'tools/build.py')],
+                           env=dict(os.environ,CUTGLASS_BUILD_OUTPUT_ROOT=str(ROOT)),check=True)
+            # Older revisions predate the output-root override and build locally.
+            local=source/'dist'/destination.name
+            if local.is_file() and local.resolve()!=destination.resolve():
+                shutil.copy2(local,destination)
+            if not destination.is_file():
+                raise RuntimeError('Selected source produced no runtime bundle')
+        except BaseException:
+            destination.unlink(missing_ok=True)
+            if previous.exists():previous.replace(destination)
+            raise
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     group=parser.add_mutually_exclusive_group()
@@ -80,12 +104,12 @@ if __name__=='__main__':
     group.add_argument('--source',type=Path,help='Build a source-only export')
     parser.add_argument('--sha256',help='Required SHA256 for a supplied archive')
     args=parser.parse_args()
-    if not args.ref and not args.source:build(ROOT)
+    if not args.ref and not args.source:build(SOURCE_ROOT)
     else:
         with tempfile.TemporaryDirectory() as tmp:
             tmp=Path(tmp);archive=tmp/'source.tar'
             if args.ref:
-                subprocess.run(['git','-C',str(ROOT),'archive','--format=tar','--output',str(archive),args.ref],check=True)
+                subprocess.run(['git','-C',str(SOURCE_ROOT),'archive','--format=tar','--output',str(archive),args.ref],check=True)
             else:
                 if not args.sha256 or hashlib.sha256(args.source.read_bytes()).hexdigest()!=args.sha256:
                     raise ValueError('Supply the matching source archive --sha256')
@@ -100,4 +124,4 @@ if __name__=='__main__':
             candidates=[tree]+list(tree.iterdir())
             source=next((p for p in candidates if (p/'sources.sha256').is_file()),None)
             if source is None:raise ValueError('Not an Cutglass source archive')
-            build(source)
+            build_selected(source)

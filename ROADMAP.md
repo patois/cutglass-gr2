@@ -102,10 +102,16 @@ Failed preparation/start retain errors and the existing close/reopen path.
 All 321 Python checks, focused ARM64 session I/O/recovery tests and host
 ASan/UBSan recovery checks pass. The stateful tests cover all three streams,
 resume retry/interruption/fallback, failure telemetry and joined shutdown while
-all streams remain suspended. The initial candidate passed the complete native
-build. A further required check uses real ALSA null PCM handles: the old wrapper
+all streams remain suspended. The initial candidate passed the prior native
+build suite, with the new recovery fixture passing separately. A further
+required check uses real ALSA null PCM handles: the old wrapper
 fails the interrupted capture check and the corrected wrapper passes. The builder
-now declares libasound2 explicitly. Final packaging with that gate is next. This candidate
+now declares libasound2 explicitly. An audit found that the cached archive
+runner retained its older required-test list. Source selection now delegates
+to the selected revision’s own build rules, preserving prior bundles on failure
+and retaining older-revision compatibility. All 325 Python checks pass, including
+real child-process selection/failure fixtures. Final native packaging with the
+corrected selection path and recovery gate is next. This candidate
 is not installed; the centered-view build remains available for owner testing.
 Actual analog/USB interruption/recovery and delivered-audio acceptance remain
 open. Legacy standalone deck workers are outside this shared-session change.
@@ -876,7 +882,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 10 | P1 | Playlist features, load-stop and rollback fixes complete; stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. |
-| 11 | P2 | Package time/name/mode reproducibility fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. |
+| 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
 | 14 | P2 | Theme integration/Silver Heritage implemented and installed; final appearance acceptance pending | Address concrete owner findings; confirm latest help readability and both-deck appearance across all ten palettes. No pending theme migration/install task. |
 | 13 | P3 | Ten palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. |
