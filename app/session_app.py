@@ -242,7 +242,7 @@ class PerformanceSession:
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
-                repeat=c.repeat,order=c.order,shuffle_seed=c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
+                repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=info['seed'] if info['mode'] else c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
                 combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',

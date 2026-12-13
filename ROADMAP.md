@@ -58,6 +58,8 @@ EMBER vinyl now matches Deck 1 yellow / Deck 2 red. The BPM display follows
 original source audio and nominal RPM/pitch, independently of scratching.
 Single-deck switches ease over 240 ms into each destination's own saved camera;
 rapid switches retarget from the visible pose. Combined framing remains fixed.
+The obsolete performance size/zoom/travel legend is removed; Settings retains
+those controls.
 
 343 host Python tests and the focused native beat pipeline pass. Full pinned
 native build and physical application checks are pending. The installed bundle
