@@ -164,7 +164,7 @@ def monitor_rects(layout,fader_bar=True,transport_bar=True):
     if layout=='OFF':return ()
     if layout=='HORIZONTAL STACKED':
         y=406 if fader_bar else 445
-        return ((8,y,1008,77),(8,y+77,1008,77))
+        return ((8,y,496,77),(8,y+77,496,77))
     if layout=='HORIZONTAL':
         y=483 if fader_bar else 522
         return ((8,y,496,77),(520,y,496,77))

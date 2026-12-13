@@ -220,7 +220,8 @@ underruns occurred in the finite run.
 
 ## Stacked horizontal monitors and full-width footer — source completed 2026-12-13
 
-HORIZONTAL STACKED adds two full-width waveform lanes, Deck 1 above Deck 2.
+HORIZONTAL STACKED initially added two full-width waveform lanes, Deck 1 above
+Deck 2. The owner's half-width correction below supersedes that width.
 The original layout is displayed as HORIZONTAL L/R; saved HORIZONTAL values
 retain their meaning. All six choices are covered by Settings help, source
 persistence and the control reference. Monitor geometry reserves enabled
@@ -235,6 +236,21 @@ in VERTICAL L/R, plus stacked lane order and footer fit with the fader shown
 or hidden. Both single-deck reset paths were rechecked with preview/live modes.
 No added reported underruns occurred; owner preferences and VERTICAL L/R were
 restored. Manual touch/encoder feel and broader audio acceptance remain open.
+
+## Half-width stacked monitors — source correction 2026-12-13
+
+The owner requires HORIZONTAL STACKED to use half the screen width. Both lanes
+now occupy the left half, with the same 8-pixel outer inset and 496-pixel lane
+width as Deck 1 in HORIZONTAL L/R. Deck 1 remains above Deck 2. The right half
+is clear of monitor artwork; full-width lower bars and existing vertical bounds
+remain unchanged. Saved layout choices need no migration. Settings help,
+README, the control reference and maintenance instructions reflect the width.
+
+Status: implemented and host validated; native build, installation and physical
+display confirmation pending. All 261 host checks pass, including the updated
+stacked bounds regression, all bar-visibility combinations, Settings help text
+fit and existing opacity/touch-through checks. No new audio or physical-control
+behavior is introduced. Broader audio testing remains paused.
 
 ## How to read status
 

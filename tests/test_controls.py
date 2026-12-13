@@ -46,7 +46,10 @@ class Tests(unittest.TestCase):
         for fader in (False,True):
             for transport in (False,True):
                 top,bottom=monitor_rects('HORIZONTAL STACKED',fader,transport)
-                self.assertEqual((top[0],top[2],bottom[0],bottom[2]),(8,1008,8,1008))
+                # Stack in the left half, using the same width/insets as D1
+                # in the side-by-side layout. Leave the right half uncovered.
+                self.assertEqual((top[0],top[2],bottom[0],bottom[2]),(8,496,8,496))
+                self.assertEqual(top[0:3:2],monitor_rects('HORIZONTAL',fader,transport)[0][0:3:2])
                 self.assertEqual(top[1]+top[3],bottom[1])
                 self.assertLessEqual(bottom[1]+bottom[3],561 if fader else 600)
                 status=performance_bottom('HORIZONTAL STACKED',fader,transport)
