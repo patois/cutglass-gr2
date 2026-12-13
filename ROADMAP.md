@@ -192,6 +192,27 @@ not reference-turntable matching or hand-feel acceptance. Mechanics coefficients
 remain unchanged; signed moving releases, inner-radius gestures and tactile
 reference comparison remain open.
 
+## Grip near-lock correction — source validated, not installed
+
+Continuing roadmap items 7/8 found a reproducible mechanical defect near platter
+speed: the previous static-lock branch limited steady driving torque but omitted
+the torque needed to absorb the record/platter velocity difference in one sample.
+At a 0.019 rad/s difference, inferred record torque exceeded the configured
+static limit by 22.7–795.9 times across three grip values. The reported slip
+torque also omitted that impulse. This can create an artificial final catch-up
+step unrelated to the selected grip.
+
+The correction includes relative momentum in the static-lock decision and
+reports the complete transfer, including a dynamic crossing that becomes locked.
+It retains grip coefficients, motor/startup/brake settings, mass, contact travel
+and release estimation. A regression fails on the previous implementation and
+passes 2592 signed moving near-lock cases (256 samples each), bounding inferred
+record torque and equal/opposite platter reaction, reported transfer and
+unpowered energy. Existing mechanical checks, address/undefined sanitizers and
+all 297 host Python checks pass. The full native build and physical comparison
+are pending. The installed owner-verification build remains bfe0efb; no device
+access or installation was made for this correction.
+
 ## Reproducible package metadata — 2026-12-13
 
 Roadmap item 11: source implemented and validated. Packaging identical runtime

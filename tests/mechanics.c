@@ -8,7 +8,36 @@
 static void run(Mechanics *m,double seconds,int playing,int hand,double speed){
  for(int i=0;i<(int)(seconds*RATE);i++)mechanics_step(m,playing,1,hand,hand?speed:m->record_omega/MK2_OMEGA,.7,.3,1.0/RATE);
 }
+static void check_grip_bound(void){
+ const double dt=1.0/RATE;
+ const double grips[]={.01,.04,.16,.35},masses[]={.035,.14,.25},radii[]={.0873,.1254,.1508};
+ const double differences[]={-.021,-.019,-.001,-.00001,0,.00001,.001,.019,.021};
+ const double speeds[]={-1,-.25,.25,1};
+ for(unsigned g=0;g<sizeof(grips)/sizeof(*grips);g++)
+ for(unsigned m=0;m<sizeof(masses)/sizeof(*masses);m++)
+ for(unsigned r=0;r<sizeof(radii)/sizeof(*radii);r++)
+ for(unsigned d=0;d<sizeof(differences)/sizeof(*differences);d++)
+ for(unsigned v=0;v<sizeof(speeds)/sizeof(*speeds);v++)
+ for(int powered=0;powered<2;powered++){
+  Mechanics model;mechanics_init(&model);model.friction=grips[g];model.record_mass=masses[m];model.record_radius=radii[r];
+  model.was_playing=powered;model.platter_omega=speeds[v]*MK2_OMEGA;model.record_omega=model.platter_omega+differences[d];
+  const double limit=1.25*model.friction*model.record_mass*9.80665*(2.0/3)*model.record_radius;
+  for(int i=0;i<256;i++){
+   double before=model.record_omega,ip=MK2_PLATTER_INERTIA,ir=record_inertia(&model);
+   double wp=model.platter_omega,bearing=.0003*tanh(wp/.01)+.00005*wp;
+   double energy=.5*ip*wp*wp+.5*ir*before*before;
+   mechanics_step(&model,powered,1,0,before/MK2_OMEGA,.7,.3,dt);
+   double effective=(model.record_omega-before)*ir/dt;
+   assert(fabs(effective)<=limit+1e-10);
+   assert(fabs(effective-model.slip_torque)<1e-10);
+   double reaction=(model.platter_omega-wp)*ip/dt;
+   assert(fabs(reaction-(model.drive_torque-bearing-effective))<1e-10);
+   if(!powered)assert(.5*ip*model.platter_omega*model.platter_omega+.5*ir*model.record_omega*model.record_omega<=energy+1e-12);
+  }
+ }
+}
 int main(void){
+ check_grip_bound();
  Mechanics m;mechanics_init(&m);double reached=0;
  for(int i=0;i<RATE*2;i++){
   mechanics_step(&m,1,1,0,m.record_omega/MK2_OMEGA,.7,.3,1.0/RATE);
@@ -62,5 +91,5 @@ int main(void){
    assert(sign*m.platter_omega>=-1e-8 && sign*m.record_omega>=-1e-8);
   }
  }
- puts("PASS: torque bound, buildup, hand slip, signed release, braking, unpowered back-drive and progressive dissipative corner load");
+ puts("PASS: bounded near-lock friction/reaction across 2592 signed cases, buildup, hand slip, signed release, braking, unpowered back-drive and progressive dissipative corner load");
 }

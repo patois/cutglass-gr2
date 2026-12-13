@@ -55,20 +55,23 @@ static void mechanics_step(Mechanics *m,int playing,double set_speed,int hand,do
  double slip=wp-wr;
  double transfer=friction_limit*tanh(slip/.02);
  double locked_acceleration=(torque-bearing)/(ip+ir);
+ /* Joining two velocities needs an impulse as well as steady drive torque.
+  * Permit static lock only when the complete one-step transfer fits the mat. */
+ double locked_transfer=locked_acceleration*ir+slip*(ip*ir/(ip+ir))/dt;
  if(m->platter_held){
   if(!hand){
    wr+=transfer/ir*dt;
    if(slip*(wp-wr)<0)wr=wp;
   }
- }else if(!hand && fabs(slip)<.02 && fabs(locked_acceleration*ir)<=friction_limit*1.25){
+ }else if(!hand && fabs(slip)<.02 && fabs(locked_transfer)<=friction_limit*1.25){
   double shared=(wp*ip+wr*ir)/(ip+ir)+locked_acceleration*dt;
-  wp=wr=shared;transfer=locked_acceleration*ir;
+  wp=wr=shared;transfer=locked_transfer;
  }else{
   double before=slip;
   wp+=(torque-bearing-transfer)/ip*dt;
   if(!hand){
    wr+=transfer/ir*dt;
-   if(before*(wp-wr)<0 && fabs(locked_acceleration*ir)<=friction_limit*1.25)wp=wr=(wp*ip+wr*ir)/(ip+ir);
+   if(before*(wp-wr)<0 && fabs(locked_transfer)<=friction_limit*1.25){wp=wr=(wp*ip+wr*ir)/(ip+ir);transfer=locked_transfer;}
   }
  }
  if(!playing && !m->braking && fabs(wp)<.003 && fabs(wr)<.003)wp=wr=0;

@@ -2272,3 +2272,38 @@ production histories on both decks, active output, default DJ EQ bank, no held
 contacts, stopped transport and zero reported underruns. The app is ready for
 owner verification. Source-only export is refreshed from the committed revision;
 generated binaries and captures remain excluded from source commits.
+
+
+## Rolling grip near-lock regression — source checks 2026-12-13
+
+A standalone step probe reproduces an excessive impulse in the previous
+mechanics model. With a 140-g 12-inch record and a 0.019 rad/s speed difference
+from a nominal powered platter, the record receives about 1.3732 N m inferred
+from angular acceleration. Configured static limits at grip 0.01 / 0.16 / 0.35
+are 0.0017253 / 0.0276051 / 0.0603861 N m. The old branch compared only steady
+load with those limits and reported approximately -0.00002593 N m instead of
+the full momentum transfer. Both signs of the speed difference reproduce it.
+
+Static lock now requires the complete sample-step transfer
+`T = Irecord * (drive - bearing) / (Iplatter + Irecord) +
+(wplatter - wrecord) * Iplatter * Irecord / ((Iplatter + Irecord) * dt)`
+to fit the existing 1.25-times-kinetic static limit. If it does not fit, the
+existing smooth kinetic-friction path continues. A lock after a dynamic crossing
+also reports the complete transfer. No friction coefficient or motor/record
+parameter changes. The same probe now infers 0.0010211 / 0.0163374 / 0.0357381
+N m, equal to reported transfer and below the respective limits.
+
+The regression fails against the old source on the effective-torque bound.
+The corrected source passes 2592 cases spanning four grips, three masses,
+three record radii, nine signed near-lock speed differences, four signed platter
+speeds and powered/coasting states, with 256 samples per case. It independently
+infers record transfer and platter reaction from velocity changes, checks both
+against the reported torque, bounds transfer by static friction and checks
+coasting energy does not increase. This covers rolling near-lock motion, not
+the separate final zero-speed rest threshold or externally hand-constrained
+platter/record forces. Existing mechanical buildup, hand slip, signed release,
+braking, back-drive and dissipative-load checks pass, retaining 0.7111-second
+default model buildup. Address/undefined sanitizers and all 297 host Python
+checks pass. Required native integration and physical audio comparison remain
+pending. The instrument was not accessed or updated; the owner-verification
+package remains installed.
