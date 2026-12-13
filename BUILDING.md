@@ -39,6 +39,8 @@ checks. Compatible revisions share the caller's build/output directories and
 caches. Older scripts that build inside their source tree are supported by
 copying their completed bundle back. A failed build restores the preceding
 runtime archive; returning success without producing a bundle is rejected.
+A runtime archive embedded in an input source tree cannot substitute for fresh
+build output.
 
 For an update, review the new source, integration changes and licenses; update VERSION and `python3 tools/lock-source.py`, run the complete build and relevant checks, then commit the source. Use `--ref` to select the resulting commit/tag. To change dependency revisions explicitly, rebuild the builder with `DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ`; review the resulting package provenance and revalidate. Do not change dependencies on the instrument.
 

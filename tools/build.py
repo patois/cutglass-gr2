@@ -83,11 +83,12 @@ def build_selected(source):
         previous=Path(tmp)/destination.name
         if destination.exists():destination.replace(previous)
         try:
+            local=source/'dist'/destination.name
+            if local.resolve()!=destination.resolve():local.unlink(missing_ok=True)
             subprocess.run([sys.executable,str(source/'tools/build.py')],
                            env=dict(os.environ,CUTGLASS_BUILD_OUTPUT_ROOT=str(ROOT)),check=True)
             # Older revisions predate the output-root override and build locally.
-            local=source/'dist'/destination.name
-            if local.is_file() and local.resolve()!=destination.resolve():
+            if not destination.is_file() and local.is_file() and local.resolve()!=destination.resolve():
                 shutil.copy2(local,destination)
             if not destination.is_file():
                 raise RuntimeError('Selected source produced no runtime bundle')

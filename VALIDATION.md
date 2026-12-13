@@ -2644,3 +2644,10 @@ the preceding bundle, and a successful child without a bundle cannot pass by
 reusing a stale archive. Four real child-process fixtures cover these cases,
 including source/output paths with spaces. All 325 Python checks pass.
 The corrected dispatcher and required gate are undergoing the final native run.
+
+Source selection also discards a runtime archive already embedded in the
+extracted input tree before starting its build, and prefers the configured
+output directory when a child produces both output locations. It cannot use
+that embedded prebuilt as a substitute for source-build output. The additional
+regression passes; all 326 Python checks pass. The final package run includes
+these selection rules as well as the new recovery/ALSA gates.

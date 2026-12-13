@@ -109,8 +109,9 @@ fails the interrupted capture check and the corrected wrapper passes. The builde
 now declares libasound2 explicitly. An audit found that the cached archive
 runner retained its older required-test list. Source selection now delegates
 to the selected revision’s own build rules, preserving prior bundles on failure
-and retaining older-revision compatibility. All 325 Python checks pass, including
-real child-process selection/failure fixtures. Final native packaging with the
+and retaining older-revision compatibility. All 326 Python checks pass, including
+real child-process selection/failure fixtures and rejection of an embedded
+prebuilt archive as build output. Final native packaging with the
 corrected selection path and recovery gate is next. This candidate
 is not installed; the centered-view build remains available for owner testing.
 Actual analog/USB interruption/recovery and delivered-audio acceptance remain
