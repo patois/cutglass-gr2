@@ -27,11 +27,11 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `62ae53c` (established renderer and DJ EQ retained; reproducible package metadata fix); packaged runtime and source lock match the tested source archive.
-- Bundle identity: `77225028990a54c34f2bae7690e65a25f293177221e7326cb27d5e48dc493af3`.
-- Package SHA-256: `1f463966233e6120fdef532d7da0f83bf242eb1232df68ddf7a2ec1aa77cb695`.
+- Source implementation: `30b25cc` (EQ/utility-aware modal Help, established renderer and DJ EQ retained, reproducible package metadata); runtime and source lock match the tested source archive.
+- Bundle identity: `62fab0060f98548371ca3c1995c6f2e9ea1b725e5f7f7b5716e5d36527fa7993`.
+- Package SHA-256: `a849a686c7f14f68187c360c75ab4af1d93b6eedad7128a90f2a3a7e100a811e`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the restored-renderer build passed all 286 Python checks.
+  decoder/file integration passed; the modal-Help build passed all 287 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -70,18 +70,40 @@ fresh-session zero underruns. Package metadata is the only retained functional
 change since the installed DJ EQ implementation. Listening/tactile and overall
 roadmap acceptance remain open.
 
-## Modal panel-map correction — source validated, physical check pending
+## Modal panel-map correction — installed and validated 2026-12-13
 
 Roadmap item 5: Settings/browser Help still showed the obsolete GAIN/FREE bank
 and omitted the EQ toggle and FX return-to-LIVE behavior. Its compact map now
 tracks the active EQ/utility bank and lists paired deck rows, fine adjustment,
 curve selection and current FX function. This changes help text only. Physical
 control assignments, illustrated performance guide and audio remain unchanged.
-All 287 host checks pass, including actual EQ-button bank changes and help text
-fit over both modal pages. Full native build and physical display verification
-are the next gates; the currently installed package remains the one above.
-A separate known-USB dual-FILE/history observation is running and must finish
-before any installation clears its RAM histories. No full-wrap pass is claimed.
+All 287 host/native Python checks and required native integrations pass. Four
+physical display captures cover Settings/browser in EQ/utility banks; labels fit
+and were visually inspected. Protocol checks confirm opening/closing Help, bank
+switching and browser Back without changing sound parameters or transport, with
+zero reported underruns. Original saved state and normal capacities are restored;
+EQ is lit/default on return. See
+[physical Help verification](VALIDATION.md#modal-panel-map-physical-update--2026-12-13).
+
+## Scaled USB/history validation — 2026-12-13
+
+Roadmap items 2/3: a physical short-wrap gate passed. At the owner's request,
+the full-capacity observation was shortened to a test-only 30-second history
+per deck. Production capacities and file-cache budgets remain unchanged.
+The actual installed native library, capture/output workers and two playing
+FILE decks ran with shared known USB input. Over 113.52 seconds, each deck
+captured 4,367,280 new frames (more than three buffer lengths). All 28 valid
+retained-window comparisons were byte-identical; the observer rejected 56
+expired references, and all 24 sampled raw/groove windows contained the expected
+left/right tones. Sampled output/capture underrun counters remained zero.
+
+This completes finite scaled-wrap/retention evidence, not full installed-memory
+pressure, sustained USB endurance, independent-input isolation or analog audio
+acceptance. The original full-size observation stopped before wrap; it supplies
+451 seconds of sampled progress without reported underruns, not a capacity pass.
+Original preferences/entry were restored. The short-wrap evidence remains
+applicable to the Help update's byte-identical native library. See
+[scaled physical checks](VALIDATION.md#scaled-physical-history-wrap--2026-12-13).
 
 ## Reproducible package metadata — 2026-12-13
 
@@ -586,7 +608,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | --- | --- | --- | --- |
 | 1 | P0 | Open deadline limitation; delivered-audio acceptance pending | Capture actual output and application timing under dual playback/scratching, source changes and loading. Reproduce remaining audible defects/underruns; resolve or explicitly bound extreme paired-rate and pickup-transition costs without silently reducing reconstruction quality or capping travel. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
-| 3 | P0 | Prior-build capacity pass complete within scope; remaining memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
+| 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; font-batch experiment withdrawn after physical regression | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
 | 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |

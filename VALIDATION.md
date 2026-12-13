@@ -2067,3 +2067,86 @@ The exact original preferences bytes/ownership/mode were restored before reopeni
 the normal launcher entry remained in place, generated source was removed and the
 application reopened stopped/ready without contacts, with fresh-session zero XRUNs.
 Earlier finite stress limitations above remain recorded rather than reset away.
+
+
+## Scaled physical history wrap — 2026-12-13
+
+The owner requested scaling the long test. The full-size observation was stopped
+before either 2,520-second history wrapped. Sixteen samples through 451.34 seconds
+showed shared USB input, both FILE motors playing, receive counts advancing from
+1,948,272 to 23,608,992 on each deck and zero reported underruns. Peak sampled
+RSS was 1,421,300 KiB, minimum available memory 5,264,844 KiB. Known tones were
+confirmed early; continuous signal quality was not asserted throughout. This
+interrupted run is not a full-memory allocation/wrap or endurance pass.
+
+A reversible test bootstrap then selected 30-second histories per deck, retaining
+the actual installed native library, production FILE-cache policy, launcher input
+and shared volume ownership. No production capacity or system setting changed.
+A CoreAudio generator explicitly targeted the physical instrument's eight-channel
+USB output, using 397 + 101*n Hz on host channels n=0..7 at amplitude 0.035.
+Both decks subscribed to USB while playing generated FILE audio through separate
+caches.
+A first AudioQueue generator attempt had advanced frame counters but silent
+sampled history; that attempt aborted/restored and is not a known-signal pass.
+The direct CoreAudio generator produced measurable input without gadget, mixer
+or driver changes; the earlier generator's silence was not diagnosed as a driver
+fault.
+
+The physical short run completed in 113.516 seconds. Each history held 1,440,000
+frames and captured 4,367,280 new frames from the initial counter snapshot, more
+than three new buffer lengths. An external read-only observer used source-derived
+native field offsets and temporary startup pointer metadata; it never paused the
+application or opened PCM/input devices. Epoch bounds were checked before/after
+each 4,800-frame copy. No raw audio was saved in project deliverables.
+
+Across 24 raw/groove windows on the two decks, the strongest tested tone was
+397 Hz on left and 498 Hz on right. Raw stereo RMS ranged 0.0247072–0.0247906.
+All 28 comparisons of still-valid retained windows were byte-identical, including
+four post-wrap windows checked again after a 20-second wait. The observer rejected
+56 expired references; this tests observer epoch validation, not application
+expired-cue handling. Sampled output/capture counters stayed zero through the
+three-wrap checkpoint. The final retention wait did not add an independent final
+underrun-counter snapshot. Peak sampled RSS was 608,828 KiB and minimum available
+memory 6,073,492 KiB. These scaled figures do not represent full-size memory use.
+
+Original preference bytes/ownership/mode and normal launcher entry were restored;
+the generated FILE source was removed and normal capacities reinstated on reopen.
+The native library is SHA-256
+12e9ea72dbd20dfd5567bda9e906783b6ddba3f804c3093dae3736c5816116ea,
+byte-identical in the subsequent Help-only source build. This supplies finite
+physical shared-USB/cyclic-history evidence under simultaneous FILE playback.
+It does not establish full-size memory pressure, 2-GiB hardware behavior, independent
+capture-source isolation, interruption recovery, physical touch feel or analog
+output fidelity. Full-capacity endurance remains unverified for this build.
+
+
+## Modal panel-map physical update — 2026-12-13
+
+The pinned native Debian 12 ARM64 source build of 30b25cc passes all 287 Python
+checks and required native DSP/graphics/decoder/file/session integrations.
+The 47-file bundle verifies with identity
+62fab0060f98548371ca3c1995c6f2e9ea1b725e5f7f7b5716e5d36527fa7993
+and archive SHA-256
+a849a686c7f14f68187c360c75ab4af1d93b6eedad7128a90f2a3a7e100a811e.
+Compared with the preceding immediate-renderer package, only cutglass.py,
+control_guide.py, build provenance and manifest differ; the native audio library
+is byte-identical. Source export locks verify for all 183 tracked source/license/
+build files. Generated runtime binaries and captures remain outside source commits.
+
+The package was installed on the physical GR-2. Four actual display captures
+cover Settings and the FILE browser with EQ ON and UTILITY / EQ OFF. Their text
+was inspected for fit/readability; each names the current bank, paired EQ rows
+or utility assignments, Shift behavior, EQ toggle and FX return-to-LIVE. Generated
+FILE fixtures kept personal paths and audio out of the inspected captures.
+An initial navigation probe mistakenly used Preset as browser Back; Preset is
+Load, as documented. The corrected probe uses the on-screen Back control and
+passes opening/closing both Help overlays, both banks and the return to performance
+without changing audio values, source modes or transport. Reported underruns
+remain zero. These events bypass physical switches and the touch sensor.
+
+Original preference bytes/ownership/mode and normal launcher entry were restored;
+generated audio was removed. The final protocol check confirms 2,520-second
+production histories on both decks, default DJ EQ bank, no held contacts and
+zero reported underruns. Shared brightness stayed at its original readback.
+This completes the modal-text correction; it does not close manual tactile,
+analog listening, full-memory or extreme-rate audio acceptance.
