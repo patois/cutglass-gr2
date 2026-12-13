@@ -41,6 +41,7 @@ class Geometry:
     focus:str='OUTER'
     orientation:str='VERTICAL'
     overview_scale:bool=True
+    fixed_zoom_travel:bool=False
     zoom:float=1.0
     overview_zoom:float=None
     pan_x:float=0.0
@@ -50,6 +51,7 @@ class Geometry:
         if self.overview_zoom is None:self.overview_zoom=self.zoom*self.overview_fit
         if not (math.isfinite(self.overview_zoom) and .01<=self.overview_zoom<=16):raise ValueError('Invalid overview size')
         if not (math.isfinite(self.zoom) and .01<=self.zoom<=16 and math.isfinite(self.pan_x) and abs(self.pan_x)<=360 and math.isfinite(self.pan_y) and abs(self.pan_y)<=360):raise ValueError('Invalid vinyl camera')
+        if type(self.fixed_zoom_travel) is not bool:raise ValueError('Invalid fixed travel mode')
         if type(self.overview_scale) is not bool:raise ValueError('Invalid overview travel mode')
         if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
     @property
@@ -94,8 +96,16 @@ class Geometry:
     def polar(self,x,y):
         a,b=self.point(x,y)
         return math.atan2(b,a),math.hypot(a,b)
+    @property
+    def travel_mode(self):
+        return 'FIXED 100%' if self.fixed_zoom_travel else 'REAL MM' if self.overview_scale else 'ANGLE'
+    @travel_mode.setter
+    def travel_mode(self,value):
+        if value not in ('REAL MM','ANGLE','FIXED 100%'):raise ValueError('Invalid travel mode')
+        self.fixed_zoom_travel=value=='FIXED 100%';self.overview_scale=value!='ANGLE'
     def scratch_delta(self,previous,angle,view):
         delta=math.atan2(math.sin(angle-previous),math.cos(angle-previous))
+        if self.fixed_zoom_travel:return delta*(self.overview_zoom if view==0 else self.zoom)
         if view!=0 or self.overview_scale:return delta
         # Optional legacy pixel-angle response. REAL MM uses calibrated world
         # angles, so 100% produces identical travel in both performance views.
@@ -120,6 +130,7 @@ class Geometry:
         else:
             dx,dy=self.point(x,y);qx/=self.px*self.zoom;qy/=self.py*self.zoom;factor=1
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
+        if self.fixed_zoom_travel:factor=self.overview_zoom if view==0 else self.zoom
         sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
         bound=0
         for ox in (-quantum[0]/2,quantum[0]/2):

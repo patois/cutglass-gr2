@@ -91,6 +91,7 @@ class SessionControls:
         if index not in (0,1):raise ValueError('Invalid deck')
         if index==self.selected:return
         old=self.current
+        old.cancel_manual_source()
         old.settings_help_interaction();self.controllers[index].settings_help_interaction()
         if old.load_question is not None or old.marker_picker is not None:
             old.load_question=None;old.marker_picker=None;old.pressed={key:None for key in old.pressed}

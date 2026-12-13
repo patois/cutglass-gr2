@@ -84,7 +84,7 @@ class DualAudio:
         if not math.isfinite(value):return
         with self.lock:
             if key==19:self.mix=max(0.,min(1.,value))
-            elif key==23:self.sharp=bool(value)
+            elif key==23:self.sharp=int(value) if value in (0,1,2,3) else 0
             elif key==24:self.lag=max(0.,min(5.,value))
             else:raise ValueError('Invalid shared mixer parameter')
             self.lib.session_mix(self.handle,self.mix,self.sharp,self.lag)

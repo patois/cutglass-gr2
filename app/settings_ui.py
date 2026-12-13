@@ -7,12 +7,13 @@ from session import INPUT_CHOICES
 from vinyl_colors import VINYL_COLORS
 from controls import RANGES,DEFAULTS
 from device_lights import LIGHT_RANGES
+from crossfader import draw_curve
 from geometry import LOAD_CONFIRM_BUTTONS,SETTINGS_PAGES,SETTINGS_TABS,settings_rows,settings_help_rect,ORIENTATION_LABELS
 from palette import THEMES,tint
 from labels import label_key,vinyl_color
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
-NAMES=dict(screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='VISUAL SCOPE',source_to_live='SOURCE TO LIVE',reset_camera='RESET VIEW',actual_size='ACTUAL SIZE',record_source='VINYL SOURCE',playlist='PLAYLIST',track='SELECTED TRACK',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='FADER CONTOUR',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='OVERVIEW TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
+NAMES=dict(screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='VISUAL SCOPE',source_to_live='SOURCE TO LIVE',reset_camera='RESET VIEW',actual_size='ACTUAL SIZE',record_source='VINYL SOURCE',playlist='PLAYLIST',track='SELECTED TRACK',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='OVERVIEW TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
 HINTS={
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
@@ -40,7 +41,7 @@ HINTS={
     'scope_time':'Choose how much audio time the waveform shows. A shorter window reveals detail; a longer one shows more context. Audio is unchanged.',
     'tracking':'STABILIZED accounts for the reported touch-coordinate grid. DIRECT uses the unsmoothed position path.',
     'cartridge':'DIGITAL uses clean resampling. PHONO adds the modeled record/replay equalization and velocity response.',
-    'fader_curve':'BLEND keeps both decks at full fader gain in the center. SHARP opens each deck near its end of the fader for quick cuts.',
+    'fader_curve':'SHARP gives fast cuts; EQUAL POWER smooth power fades; LINEAR straight fades. BLEND keeps the legacy center-unity response. RIGHT2 selects; the line marks the active mix.',
     'cut_lag':'Choose the dead space at each end of the SHARP crossfader. A larger value means more travel before that deck opens.',
     'width_mm':'Enter the lit display width in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
     'height_mm':'Enter the lit display height in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
@@ -49,7 +50,7 @@ HINTS={
     'brake':'Choose how quickly the motor stops when Play is switched off. A shorter time stops sooner.',
     'mass':'Set the record mass used by the platter model. A heavier record changes how hand movement and motor force affect it.',
     'slip':'Set friction between record and platter. Higher values give more grip. RIGHT6 edits this directly; Shift gives fine adjustment.',
-    'travel':'REAL MM uses the calibrated record dimensions for scratch travel. ANGLE uses the original display-angle mapping.',
+    'travel':'FIXED 100% keeps scratch travel per screen arc as at actual size, regardless of zoom. REAL MM follows vinyl angle. ANGLE uses display angle. Tracking stays independent.',
     'input_gain':'Set the gain for newly recorded input. Existing history keeps its level. This does not change Master or Phones volume.',
     'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',
     'monitors':'Choose horizontal lanes or vertical edges. STACKED uses two short full-width lanes, Deck 1 above Deck 2. OFF hides them.',
@@ -68,9 +69,9 @@ HINTS={
 }
 CHOICES=dict(scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme=' / '.join(THEMES),cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
-    travel='REAL MM / ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
+    travel='REAL MM / ANGLE / FIXED 100%',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',record_source='LIVE / FILE',
-    fader_curve='BLEND / SHARP',monitors='HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
+    fader_curve='BLEND / SHARP / EQUAL POWER / LINEAR',monitors='HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
     size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM',
     visuals_linked='INDIVIDUAL / BOTH DECKS',reset_camera='RESTORE OVERVIEW',actual_size='100%',
     track='AVAILABLE PLAYLIST TRACKS',playlist='ORDERED FILE SELECTION',calibration='OPEN DISPLAY RULER')
@@ -163,7 +164,7 @@ def value(c,key):
     if key=='zoom':return f'{c.zoom_value*100:.0f}%'
     if key in ('pan_x','pan_y'):return f'{c.camera_pan(key):+.1f}MM'
     if key=='latency':return f'{c.output_latency_us/1000:g}MS'
-    if key=='travel':return 'REAL MM' if c.geometry.overview_scale else 'ANGLE'
+    if key=='travel':return c.geometry.travel_mode
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
     if key=='scope_style':return c.scope_style
     if key in LIGHT_RANGES:
@@ -216,6 +217,7 @@ def draw_settings(d,c,t):
             lines.append(tail)
         for line,text in enumerate(lines):d.text(x+18,y+(42 if h<128 else 52)+22*line,text,t['text'],scale)
         d.text(x+w-30,y+h-26,'?',t['accent'],2)
+        if key=='fader_curve':draw_curve(d,c,t,x+18,y+82,300,22)
         if key=='theme':draw_palette_preview(d,c,t,x+w-146,y+10)
         if key=='marker_style':draw_marker_preview(d,c,c.marker_style,x+w-72,y+28,52)
         hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO OPEN' if key=='calibration' else 'DRAG TO ADJUST / TAP TO FOCUS' if key in RANGES else 'TAP TO CHANGE'
@@ -246,16 +248,17 @@ def draw_encoder_popup(d,c,t):
     popup=c.encoder_popup
     if not popup or time.monotonic()>=popup[2]:return
     hardware,key,_=popup
-    left,right=c.content_bounds;w=420;h=148 if key in ('source','route_error') else 114;x=(left+right-w)/2;y=190
+    left,right=c.content_bounds;w=420;h=210 if key=='fader_curve' else 148 if key in ('source','route_error') else 114;x=(left+right-w)/2;y=190
     d.alpha_rect(x,y,w,h,t['ink'],210)
     d.alpha_rect(x,y,3,h,t['accent'],220)
     d.text(x+20,y+18,'INPUT ROUTE BLOCKED' if key=='route_error' else NAMES.get(key,key.upper()),t['dim'],2)
     label=value(c,key)
     d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
 
+    if key=='fader_curve':draw_curve(d,c,t,x+20,y+90,w-40,100)
     if key in ('source','route_error'):
         if c.source_pending is not None:
-            hint=c.source_preview_error+' / KEEP TURNING' if c.source_preview_error else 'PREVIEW / ACTIVE WHEN POPUP CLOSES'
+            hint=c.source_preview_error+' / KEEP TURNING' if c.source_preview_error else 'PREVIEW / PUSH OP TO APPLY' if c.source_manual else 'PREVIEW / ACTIVE WHEN POPUP CLOSES'
             d.text(x+20,y+85,hint,t['accent'] if not c.source_preview_error else (232,90,70),1)
         lights=input_lights(c);spacing=min(28,(w-100)/max(1,len(lights)))
         left=x+w/2-(len(lights)-1)*spacing/2

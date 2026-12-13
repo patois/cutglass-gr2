@@ -81,8 +81,9 @@ int session_core_capture(DeckSession *s,int deck,int capture){return session_cor
 void session_core_mix(DeckSession *s,double position,int sharp,double lag){
  if(!isfinite(position) || !isfinite(lag))return;
  pthread_mutex_lock(&s->lock);s->mix=clamp(position,0,1);s->lag=clamp(lag,0,5);
- if(s->sharp!=(sharp!=0))s->transition=1;
- s->sharp=sharp!=0;pthread_mutex_unlock(&s->lock);
+ int curve=sharp>=0 && sharp<=3?sharp:0;
+ if(s->sharp!=curve)s->transition=1;
+ s->sharp=curve;pthread_mutex_unlock(&s->lock);
 }
 int session_core_append(DeckSession *s,int input,const int16_t *samples,int frames){
  if(!samples || frames<1 || frames>BLOCK || (input!=DECK_INPUT_ANALOG && input!=DECK_INPUT_USB))return 0;

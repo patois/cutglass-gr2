@@ -14,7 +14,7 @@ The right encoders form four rows:
 
 | Physical row | Left encoder | Right encoder |
 | --- | --- | --- |
-| 1 | RIGHT1: input gain; Shift: input source | RIGHT2: unassigned |
+| 1 | RIGHT1: input gain; Shift: input source | RIGHT2: crossfader curve |
 | 2 | RIGHT3: PAN X; Shift: PAN Y | RIGHT4: zoom |
 | 3 | RIGHT5: overlay opacity | RIGHT6: SLIP |
 | 4 | RIGHT7: scope gain | RIGHT8: scope window |
@@ -41,7 +41,7 @@ Unless a page override below says otherwise:
   performance guide blocks crossfade edits while LIVE CONTROLS is OFF.
   Left favors Deck 1; right favors Deck 2. Pickup waits for the physical position
   to reach/cross the saved target before applying movement. BLEND has both
-  branches at full fader gain in the center; SHARP uses the configured cut lag.
+  branches at full fader gain in the center; SHARP uses the configured cut lag. EQUAL POWER has −3 dB per deck at center; LINEAR has −6 dB per deck. The graph shows both gains and current position.
 - Phones and Master remain shared listening-volume controls on every page.
   Phones changes level, not an independent headphone cue source.
 - PLAY+PRESET is reserved for launcher recovery; adding Shift returns to the
@@ -63,18 +63,18 @@ framing, sound, sources, record size or scratch mapping.
 | TOP3 | STARTUP: motor startup time, 0.1–2 seconds. |
 | TOP4 | BRAKE: stopping time, 0.05–2 seconds. |
 | TOP5 | LEVEL: vinyl trim, 0–100%, before the global mix. |
-| RIGHT1 | INPUT GAIN: 0–4× for newly captured audio. Shift selects INPUT SOURCE instead; use focused Operator + Shift for fine gain editing in LIVE or Settings. |
+| RIGHT1 | INPUT GAIN: 0–4× for newly captured audio. Shift selects INPUT SOURCE instead; use Settings value editing + Shift for fine gain editing. |
 | Shift+RIGHT1 | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
-| RIGHT2 | Unassigned; normal and Shift turns do nothing. |
+| RIGHT2 | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
 | RIGHT3 | PAN: horizontal normally; Shift pans vertically with half travel/no acceleration. INVERT PAN reverses both axes. |
 | RIGHT5 | OVERLAY OPACITY: waveform lanes and lower readouts together, 0–100%. |
 | RIGHT4 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. |
 | RIGHT6 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
 | RIGHT8 | SCOPE WINDOW: 128–65,536 frames; no audio-time or playback change. |
-| Operator turn, LIVE | Edit the last focused parameter. Record mass remains Settings-only; SLIP is also available on RIGHT6. |
+| Operator turn, LIVE | Preview analog / USB / other deck / FILE for this deck. Shift turns remain discrete. Waiting never applies it. |
 | Operator turn, FILE | Select a track silently; turning does not seek. |
-| Operator push, LIVE | QUARTZ: reset pitch to zero. |
+| Operator push, LIVE | Apply the input preview selected before the push. Without a preview, do nothing. MOD remains QUARTZ. |
 | Operator push, FILE | Cue the selected track's start, preserving Play state. |
 | Shift+Operator push | Toggle the focused deck between LIVE history and FILE; open the browser if FILE has no playlist. |
 
@@ -101,6 +101,8 @@ fader readout and waveform lanes are read-only: contacts pass through to the
 underlying deck. RESET restores focused camera framing. Drag a top parameter
 vertically to edit it; SPEED selects between its two RPM values. Tap a deck
 badge to select it without grabbing the vinyl.
+
+LIVE Operator previews persist until push. Deck changes, leaving performance, input loss and LIVE/FILE changes cancel them. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. Invalid feedback routes leave the active input unchanged. FX and Shift+RIGHT1 retain their timed preview workflow.
 
 ## Settings: shared navigation on all eight pages
 
@@ -153,7 +155,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | TOUCH TRACK | Clockwise STABILIZED; counterclockwise DIRECT. |
 | RECORD MASS | Adjust 35–250 g. |
 | SLIPMAT | Adjust modeled friction, 0.01–0.35. |
-| OVERVIEW TRAVEL | Clockwise REAL MM; counterclockwise ANGLE, the legacy display-angle mapping. |
+| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100%. FIXED 100% keeps source travel per screen arc equal to 100% zoom at the same radial fraction. Per deck; independent of DIRECT/STABILIZED tracking and Visual Scope. |
 | VINYL TRIM | Adjust 0–100%. Same parameter as TOP5 and MIXER → VINYL TRIM. |
 | PITCH RANGE | Cycle ±8% / ±10%, per deck. Changing range preserves fader position and proportionally rescales nonzero pitch. |
 
@@ -163,7 +165,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | --- | --- |
 | VINYL TRIM | Adjust focused deck trim, 0–100%. |
 | VINYL CUT | Adjust the focused vinyl branch level, 0–100%; does not stop the motor. |
-| FADER CONTOUR | Clockwise SHARP; counterclockwise BLEND. Shared across decks. |
+| X-FADER CURVE | Cycle BLEND / SHARP / EQUAL POWER / LINEAR. Shared across decks, with both deck gain curves displayed. |
 | CUT LAG | Adjust 0–5 nominal mm of SHARP endpoint dead space. Shared across decks. |
 
 ### DISPLAY
@@ -242,7 +244,7 @@ response, with Shift for fine adjustment; touch dragging edits directly. Other
 buttons and encoders retain ordinary Settings actions, and the fader and shared
 Master/Phones remain active. Shift+Operator returns to the parent; completing
 calibration returns to its Tools card. Leaving Settings resets a brightness
-focus to pitch, so LIVE Operator cannot accidentally dim the screen.
+focus to pitch. LIVE Operator previews sources and cannot dim the screen.
 
 Both decks share brightness regardless of VISUAL SCOPE. Initial values come
 from device readback; no factory level is invented. Explicit edits are saved

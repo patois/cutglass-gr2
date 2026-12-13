@@ -130,6 +130,8 @@ class Tests(unittest.TestCase):
         class Draw:
             def __init__(self):self.rects=[];self.texts=[];self.profile={}
             def rect(self,*args):self.rects.append(args)
+            def line(self,points,color):
+                assert all(0<=x<1024 and 0<=y<600 for x,y in points)
             def text(self,x,y,text,color,scale=2):
                 self.texts.append((x,y,text,scale));self.assert_bounds(x,y,text,scale)
             def assert_bounds(self,x,y,text,scale):

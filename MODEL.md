@@ -32,7 +32,7 @@ Tests bound drive torque, check buildup against the published approximate timing
 
 ## Screen geometry and sound quality
 
-Overview is the sole performance camera. It projects record coordinates using the selected real radius, calibrated X/Y pixel densities and actual-size zoom. At 100%, a 50 mm horizontal vector and 20 mm vertical vector project to the same ruler lengths on the calibrated display. Its default framing derives a smaller fit percentage from the geometric mean pixel density; it does not pretend that the default miniature is life-size. Pan uses record millimetres. Rendering and touch use inverse transforms of the same camera. REAL MM integrates signed world-space angular displacement directly, including release units; the prior extra miniature-distance factor has been removed. DISPLAY retains raw pixel-angle response. A smaller screen stroke therefore spans less record distance at higher zoom, radius dependence remains explicit, and radial motion produces no travel. The physical-coordinate projection remains an independent mathematical test reference, not a second application page. These kinematics do not measure pressure, fingertip deformation or slip.
+Overview is the sole performance camera. It projects record coordinates using the selected real radius, calibrated X/Y pixel densities and actual-size zoom. At 100%, a 50 mm horizontal vector and 20 mm vertical vector project to the same ruler lengths on the calibrated display. Its default framing derives a smaller fit percentage from the geometric mean pixel density; it does not pretend that the default miniature is life-size. Pan uses record millimetres. Rendering and touch use inverse transforms of the same camera. REAL MM integrates signed world-space angular displacement directly, including release units; the prior extra miniature-distance factor has been removed. ANGLE retains raw pixel-angle response. FIXED 100% multiplies signed angular travel and its encoded-cell uncertainty by effective actual-size zoom. For a fixed calibrated screen arc at the same radial fraction, this cancels display magnification and retains the 100% travel. It does not change hit/draw geometry or rim/platter mapping; DIRECT/STABILIZED estimation stays independent. A smaller screen stroke therefore spans less record distance at higher zoom, radius dependence remains explicit, and radial motion produces no travel. The physical-coordinate projection remains an independent mathematical test reference, not a second application page. These kinematics do not measure pressure, fingertip deformation or slip.
 
 Scratch trajectories use a bounded source-interval queue and cubic Hermite segments. Consistent estimated tangents are bounded by neighboring position secants; contradictory or excessive estimates fall back to a time-weighted harmonic mean following local monotone interpolation principles. This prevents a noisy derivative estimate from inventing a reversal inside a monotone run. It is not a complete identification of hand dynamics.
 
@@ -136,6 +136,15 @@ The existing normalized position slew is retained. SHARP additionally limits eac
 
 The input adapter still snaps ADC counts below 256 or above 65279 to their endpoints and applies its 96-count threshold relative to the last applied sample. On nominal 100 mm travel those are about 0.39 mm and 0.15 mm respectively, not measured fader tolerances. Pickup still compares the target with the previous sample for crossing detection. Actual cut-in travel, rapid cuts and touch/fader coordination require physical control and listening comparison; exact ADC linearity or professional mixer response is not established by the configured curve.
 
+
+EQUAL POWER (native ID 2) uses `g1=cos(pi*x/2)`, `g2=sin(pi*x/2)`,
+with exact muted endpoints; `g1²+g2²=1` and center gains are √0.5.
+LINEAR (ID 3) uses `g1=1-x`, `g2=x`, with center gains 0.5.
+BLEND/SHARP retain IDs 0/1 and saved names. Cut lag affects SHARP only.
+All curve transitions retain branch slew and the shared peak guard; equal
+power assumes uncorrelated signals and is not a coherent-sum headroom guarantee.
+The read-only gain graphs use the same Python laws as their textual gains;
+native PCM/status fixtures independently check the transfer functions.
 
 ## Collapsed tracked spans
 

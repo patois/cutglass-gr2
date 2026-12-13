@@ -84,7 +84,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.item('WIN').label,'DECK1')
                 self.assertEqual(self.item('FIL').label,'DECK2')
                 self.assertEqual(self.item('FADER').kind,'fader')
-                self.assertEqual(self.item('OP').label,'TRACK' if file else 'FOCUSED')
+                self.assertEqual(self.item('OP').label,'TRACK' if file else 'INPUT')
                 for item in items:
                     self.assertTrue(item.detail);self.assertTrue(item.shift_detail)
                     x,y,w,h=item.rect;self.assertTrue(0<=x<x+w<=1024 and 0<=y<y+h<=600)
@@ -97,7 +97,7 @@ class Tests(unittest.TestCase):
         for row in range(4):self.assertEqual(self.item('RIGHT'+str(row*2+1)).rect[1],self.item('RIGHT'+str(row*2+2)).rect[1])
     def test_encoder_labels_follow_the_actual_parameter_mapping(self):
         top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='LEVEL')
-        right_labels={None:'FREE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
+        right_labels={'fader_curve':'XFADE CURVE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
         self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
     def test_dismissal_cancels_pending_help_tap_without_navigation(self):

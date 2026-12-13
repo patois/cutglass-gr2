@@ -74,10 +74,10 @@ def controls(c):
     for i,(label,value,detail) in enumerate(top):
         result.append(Control('TOP'+str(i+1),'encoder',(28+i*146,121,139,84),label,'FINE' if i!=1 else 'SAME',value,detail,
                               'Half travel without acceleration; crossed neutral values land exactly.' if i!=1 else 'Still selects 33.33 or 45 RPM; no intermediate RPM.'))
-    source_value=(c.source_pending.upper()+' WAIT') if c.source_pending else ('FILE' if file else c.source.upper())
+    source_value=(c.source_pending.upper()+' PREVIEW') if c.source_pending else ('FILE' if file else c.source.upper())
     if c.source_preview_error:source_value=c.source_preview_error
     right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust gain of newly captured input, not material already recorded. Hold Shift to choose the input source.'),
-           ('FREE','UNASSIGNED','This encoder is currently unassigned. Turning it does not change parameters.'),
+           ('XFADE CURVE',c.fader_curve,'Choose the global crossfader curve: SHARP for cuts, EQUAL POWER for smooth mixing, LINEAR for straight fades, or legacy BLEND. The preview shows both deck gains.'),
            ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
            ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table. 100% is calibrated actual size; zoom does not move playback.'),
            ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade waveform monitors and lower readouts together. Their touches still pass to the deck.'),
@@ -86,17 +86,17 @@ def controls(c):
            ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
     for i,(label,value,detail) in enumerate(right):
         result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,
-                              'Choose analog, USB, other deck or FILE. The last preview applies after its popup expires. This does not change input gain.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Still unassigned; no parameters change.' if i==1 else 'Half travel without acceleration.'))
+                              'Choose analog, USB, other deck or FILE. The last preview applies after its popup expires. This does not change input gain.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 else 'Half travel without acceleration.'))
     for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume, always available even with LIVE CONTROLS off. This is not independent deck cueing.'),
                                            ('MASTER','MASTER','Shared main listening volume, always available even with LIVE CONTROLS off and independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
     result.append(Control('FADER','fader',(28,480,500,91),'DECK MIX','SAME',f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}',
-                          'Physical crossfader: left Deck 1, right Deck 2. Pickup waits for the saved target; BLEND and SHARP use the selected contour.','Same global crossfade; Shift does not change it.'))
+                          'Physical crossfader: left Deck 1, right Deck 2. Pickup waits for the saved target; The selected gain law is shown beside the fader.','Same global crossfade; Shift does not change it.'))
     track=c.file_info.get('selected',0)+1
     focus=c.focus.replace('_',' ').upper()
-    result.append(Control('OP','encoder',(537,480,89,91),'TRACK' if file else 'FOCUSED','LIVE/FILE',f'{track}' if file else focus,
-                          'Turn to select a track silently. Push to cue its start while preserving Play state.' if file else 'Turn to edit the last focused parameter. Push resets pitch to zero.',
-                          'Shift+turn gives fine continuous edits in LIVE; FILE track selection stays discrete. Shift+push toggles LIVE/FILE, opening files if needed.'))
+    result.append(Control('OP','encoder',(537,480,89,91),'TRACK' if file else 'INPUT','LIVE/FILE',f'{track}' if file else source_value,
+                          'Turn to select a track silently. Push to cue its start while preserving Play state.' if file else 'Turn to preview this deck input. Only push applies it; waiting never changes the source. MOD resets pitch.',
+                          'Shift+turn still selects discrete inputs in LIVE or tracks in FILE. Shift+push toggles LIVE/FILE, opening files if needed.'))
     bottom=(('SHIFT','SHIFT','FINE','Hold with another control for its alternate function or fine adjustment.','The on-screen Show Shift button previews labels without holding physical Shift.'),
             ('REC','CUE SET','CUE SET','Set the focused deck cue. Recording continues.','Same action: set the cue.'),
             ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',
@@ -219,7 +219,7 @@ def draw_panel(d,c):
         elif item.kind=='encoder':
             knob(d,x+w/2,y+23,active,p)
             centered(d,x,y+49,w,item.shifted if shifted and item.ident in ('OP','RIGHT1','RIGHT3') else item.label,INK,1.5 if len(item.label)<=10 else 1)
-            value=(item.shifted+' '+item.value) if shifted and item.ident.startswith(('TOP','RIGHT')) else item.value
+            value=(item.shifted+' '+item.value) if shifted and item.ident.startswith(('TOP','RIGHT')) and item.ident!='RIGHT2' else item.value
             if len(value)>14:value=value[:13]+'>'
             centered(d,x,y+67,w,value,ACCENT,1 if len(value)>11 else 1.5)
         else:

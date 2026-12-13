@@ -82,3 +82,34 @@ class Tests(unittest.TestCase):
         self.assertEqual((self.s.controllers[0].combined_pan_x,self.s.controllers[0].combined_pan_y),(0,0))
 
 if __name__=='__main__':unittest.main()
+
+class ManualOperatorTests(unittest.TestCase):
+    setUp=Tests.setUp
+    def push(self,c,shift=False):
+        c.shift=shift;c.button('OP_PUSH',True);c.shift=False;c.button('OP_PUSH',False)
+    def test_operator_waits_indefinitely_until_push_and_never_edits_focus(self):
+        c=self.s.controllers[1];before=dict(c.values)
+        c.turn('OP',-1,10)
+        self.assertEqual(c.source_pending,'usb');self.assertTrue(c.source_manual)
+        self.s.poll_sources(float('inf'));self.assertEqual(c.source,'analog')
+        self.assertEqual(c.values,before)
+        self.push(c);self.assertEqual(c.source,'usb');self.assertIsNone(c.source_pending)
+        self.push(c);self.assertEqual(c.source,'usb')
+    def test_deck_change_and_input_loss_cancel_manual_selection(self):
+        c=self.s.controllers[1]
+        for cancel in (lambda:self.s.router.select(0),c.reset_input,lambda:c.change_view(2)):
+            self.s.router.select(1);c.view=0;c.turn('OP',-1,10)
+            cancel();self.s.poll_sources(float('inf'));self.push(c)
+            self.assertEqual(c.source,'analog');self.assertIsNone(c.source_pending)
+    def test_press_owns_candidate_and_shift_state(self):
+        c=self.s.controllers[1];c.turn('OP',-1,10);c.button('OP_PUSH',True)
+        c.turn('OP',-1,11);c.button('OP_PUSH',False)
+        self.assertEqual(c.source,'analog');self.assertEqual(c.source_pending,'other')
+        self.push(c);self.assertEqual(c.source,'analog');self.assertEqual(c.source_preview_error,'FEEDBACK LOOP')
+        c.turn('OP',1,12);self.push(c,shift=True)
+        self.assertIsNone(c.source_pending);self.assertTrue(self.s.files[1].desired)
+    def test_timed_input_gesture_supersedes_manual_preview(self):
+        c=self.s.controllers[1];c.turn('OP',-1,10)
+        c.shift=True;c.turn('RIGHT1',-1,11);c.shift=False
+        self.assertFalse(c.source_manual);self.s.poll_sources(float('inf'))
+        self.assertEqual(c.source,'analog')

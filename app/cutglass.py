@@ -11,6 +11,7 @@ from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
+from crossfader import draw_curve
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects
 from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect,lower_bars_top
 
@@ -113,7 +114,7 @@ def draw_readouts(d,c,s,t):
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
     v=c.values;content_left,content_right=c.content_bounds;legend_left=content_right-274
     info_y=min(427,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)-22)
-    d.text(content_left+16,info_y,str(c.geometry.size)+' IN / '+f'{c.zoom_value*100:.0f}%'+(' / LIFE SIZE' if math.isclose(c.zoom_value,1,abs_tol=1e-9) else '')+' / '+('REAL MM' if c.geometry.overview_scale else 'PIXEL ANGLE'),DIM,1)
+    d.text(content_left+16,info_y,str(c.geometry.size)+' IN / '+f'{c.zoom_value*100:.0f}%'+(' / LIFE SIZE' if math.isclose(c.zoom_value,1,abs_tol=1e-9) else '')+' / '+c.geometry.travel_mode,DIM,1)
     # Monitor docks end above the global lower bars, so those bars must not
     # inherit the narrowed world-control bounds from a vertical layout.
     content_left,content_right=0,1024;legend_left=content_right-274
@@ -141,7 +142,7 @@ def draw_readouts(d,c,s,t):
         live_color=t['live']
         d.text(x0,fader_y+4,f'A / DECK 1 {live_gain*100:.0f}%',live_color,1)
         label=f'DECK 2 {vinyl_gain*100:.0f}% / B';d.text(x1-len(label)*6,fader_y+4,label,VINYL,1)
-        label=f'XFADE {mix*100:.0f}%'+(' / SHARP' if c.fader_curve=='SHARP' else '');d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
+        label=f'XFADE {mix*100:.0f}% / '+c.fader_curve;d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
         d.rect(x0,fader_y+21,x1-x0,3,(49,57,58))
         d.rect(x0,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in live_color));d.rect((x0+x1)/2,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in VINYL))
         for i in range(11):
@@ -155,14 +156,15 @@ def draw_readouts(d,c,s,t):
         thumb=x0+(x1-x0)*mix
         d.rect(thumb-6,fader_y+14,13,15,(170,179,174));d.rect(thumb-1,fader_y+15,2,13,INK)
         side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else 'PICKUP' if c.pickup else 'A D1 / B D2'
-        side_left=max(x1+16,legend_left);side_chars=max(1,int((content_right-side_left-8)//6))
+        curve_left=content_right-102;side_left=max(x1+16,legend_left);side_chars=max(1,int((curve_left-side_left-8)//6))
+        draw_curve(d,c,t,curve_left,fader_y+6,94,27)
         d.text(side_left,fader_y+4,side[:side_chars],(245,70,53) if s.clipping else DIM,1)
         message='IN '+active_source(c)+' / '+message
         for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,fader_y+16+i*11,line,VINYL if s.error else DIM,1)
     focus_value=parameter_value(c,c.focus) if c.focus in NAMES else ''
     if c.view in (0,1) and c.transport_bar:
         info=c.file_info
-        legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO CUE' if info['mode'] else 'OP / '+c.focus.upper().replace('_',' ')+' '+focus_value)
+        legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO CUE' if info['mode'] else 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY')
         d.text(legend_left,579,legend[:42],DIM,1)
 
 def active_source(c):

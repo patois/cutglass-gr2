@@ -10,6 +10,7 @@ from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
 from device_lights import LIGHT_RANGES
+from crossfader import FADER_CURVES,curve_code,crossfade_gains
 from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from labels import label_key,vinyl_color
@@ -26,18 +27,12 @@ if path:
     except (OSError,ImportError,AttributeError):pass
 
 TOP=['pitch','rpm','torque','brake','level']
-RIGHT=['input_gain',None,'pan_x','zoom','scope_opacity','slip','scope_gain','scope_time']
+RIGHT=['input_gain','fader_curve','pan_x','zoom','scope_opacity','slip','scope_gain','scope_time']
 RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 RANGES.update(LIGHT_RANGES)
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','INPUT','LIVE','HELP']
-
-def crossfade_gains(value,curve='BLEND',lag_mm=1):
-    value=max(0,min(1,float(value)))
-    if curve!='SHARP':return min(1,2*(1-value)),min(1,2*value)
-    lag=max(0,min(5,float(lag_mm)))/100
-    return max(0,min(1,(1-value-lag)/.01)),max(0,min(1,(value-lag)/.01))
 
 def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
     """Retain fine travel but land exactly on crossed neutral detents.
@@ -77,11 +72,12 @@ class Controls:
         self.marker_style='LINE';self.marker_picker=None
         self.pitch_range=8
         self.settings_help=None
-        self.source_cursor=None;self.source_pending=None;self.source_preview_error=''
+        self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     def set_guide_live(self,enabled):
         self.guide_live=bool(enabled);self.guide_fader_seen=self.previous
         if not enabled:
+            self.cancel_manual_source()
             self.source_pending=self.source_cursor=None;self.source_preview_error=''
             if self.encoder_popup and self.encoder_popup[1]=='source':self.encoder_popup=None
         # Never execute a button release that began in another guide mode.
@@ -144,7 +140,7 @@ class Controls:
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
         self.audio.set(20,self.cartridge=='PHONO')
-        self.fader_curve='SHARP' if preferences.get('fader_curve')=='SHARP' else 'BLEND';self.audio.set(23,self.fader_curve=='SHARP')
+        self.fader_curve=preferences.get('fader_curve') if preferences.get('fader_curve') in FADER_CURVES else 'BLEND';self.audio.set(23,curve_code(self.fader_curve))
         self.set('cut_lag',DEFAULTS['cut_lag'])
         tracking=preferences.get('tracking',True);self.tracking=tracking if type(tracking) is bool else True;self.audio.set(21,self.tracking)
         page=preferences.get('settings_page');self.settings_page=page if type(page) is int and 0<=page<len(SETTINGS_KEYS) else 0
@@ -176,6 +172,7 @@ class Controls:
         self.performance_view=0
         self.focus='pitch'
     def change_view(self,index=None):
+        self.cancel_manual_source()
         self.settings_help_interaction()
         self.load_question=None
         self.marker_picker=None
@@ -383,7 +380,7 @@ class Controls:
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+1)%len(MONITOR_LAYOUTS)])
         elif key=='scope_style':self.scope_style='SIMPLE' if self.scope_style=='DETAILED' else 'DETAILED'
         elif key=='fader_curve':
-            self.fader_curve='SHARP' if self.fader_curve=='BLEND' else 'BLEND';self.audio.set(23,self.fader_curve=='SHARP')
+            self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+1)%len(FADER_CURVES)];self.audio.set(23,curve_code(self.fader_curve))
         elif key=='tracking':
             if any(c[0]=='disk' for c in self.contacts.values()):
                 self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts}
@@ -391,7 +388,8 @@ class Controls:
         elif key=='cartridge':
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
-        elif key=='travel':self.geometry_change('overview_scale',not self.geometry.overview_scale)
+        elif key=='travel':
+            modes=('REAL MM','ANGLE','FIXED 100%');self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+1)%3])
         elif key=='black_vinyl':self.black_vinyl=not self.black_vinyl
         elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
         elif key=='source_to_live':
@@ -431,7 +429,14 @@ class Controls:
         elif name=='HELP':
             self.help=not self.help;self.guide_shift=False;self.set_guide_live(False)
         elif name=='SAVE':self.action('save')
+    def cancel_manual_source(self):
+        if self.source_manual:
+            self.source_pending=self.source_cursor=None;self.source_manual=False
+            self.source_preview_error=''
+            if self.encoder_popup and self.encoder_popup[1]=='source':self.encoder_popup=None
+        self.op_source_press=None
     def reset_input(self):
+        self.cancel_manual_source()
         self.settings_help_interaction()
         self.source_pending=self.source_cursor=None
         self.load_question=None
@@ -464,6 +469,8 @@ class Controls:
                 self.pressed={key:value for key,value in self.pressed.items() if value is not None}
             elif name in self.pressed:return
             self.pressed[name]=self.shift
+            if name=='OP_PUSH':
+                self.op_source_press=(self.source_pending if self.source_manual and not self.shift and self.view in (0,1) and not self.file_info['mode'] else None)
             if name in ('PLAY','PRESET') and all(k in self.pressed for k in ('PLAY','PRESET')):
                 self.pressed['PLAY']=self.pressed['PRESET']=None
             return
@@ -497,6 +504,11 @@ class Controls:
             if name=='PRESET':self.browser_action('LOAD');return
         if name=='OP_PUSH' and self.view in (0,1) and self.file_info['mode'] and self.file_deck:
             self.cancel_record_contacts();self.file_deck.seek_selected();return
+        if name=='OP_PUSH' and self.view in (0,1):
+            if self.op_source_press is not None and self.op_source_press==self.source_pending:
+                self.action('input_confirm')
+            self.op_source_press=None
+            return
         if name in ('WIN','MAC'):return
         if name=='SETTINGS':
             if fine:self.activate('SAVE')
@@ -530,6 +542,8 @@ class Controls:
             if self.view==3 and self.browser:self.browser.navigate(int(delta));return
             if self.view in (0,1) and self.file_info['mode'] and self.file_deck:
                 self.file_deck.select(delta);self.encoder_popup=('OP','track',time.monotonic()+1.4);return
+            if self.view in (0,1) and not self.calibrating:
+                self.op_source_press=None;self.source_steps=int(delta);self.action('input_manual');return
         top=TOP;right=RIGHT
         if self.calibrating and name.startswith('TOP'):
             keys=('width_mm','height_mm',None,None,None);key=keys[int(name[3:])-1]
@@ -566,9 +580,8 @@ class Controls:
         if key=='scope_style':
             self.scope_style='SIMPLE' if delta>0 else 'DETAILED';self.action('geometry');return
         if key=='fader_curve':
-            desired='SHARP' if delta>0 else 'BLEND'
-            if self.fader_curve!=desired:self.setting(key)
-            return
+            self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+int(delta))%len(FADER_CURVES)]
+            self.audio.set(23,curve_code(self.fader_curve));self.action('geometry');return
         if key=='tracking':
             if self.tracking!=(delta>0):self.setting(key)
             return
@@ -581,8 +594,7 @@ class Controls:
             self.output_latency_us=next((x for x in choices if x>current),current) if delta>0 else next((x for x in reversed(choices) if x<current),current)
             self.action('geometry');return
         if key=='travel':
-            desired=delta>0
-            if self.geometry.overview_scale!=desired:self.geometry_change('overview_scale',desired)
+            modes=('REAL MM','ANGLE','FIXED 100%');self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+int(delta))%3])
             return
         if key=='black_vinyl':
             if self.black_vinyl!=(delta>0):self.setting(key)

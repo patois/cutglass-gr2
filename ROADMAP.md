@@ -13,8 +13,7 @@ describe the signal and motion models. Historical detail also remains in Git.
 The last verified installation adds Tools calibration/brightness and SIMPLE
 scope style, retaining the compact full-width stack and bottom status strip.
 See [Tools and simplified scopes](#tools-and-simplified-scopes--source-work-2026-12-13).
-Further requested curve visualization/RIGHT2 mapping and fixed-100% scratch
-travel work is active in source and is not included in that installation.
+Crossfader curves/graphs, FIXED 100% scratch travel and LIVE Operator source confirmation are implemented in source; focused installation checks are pending below.
 
 The selected visual, Settings and guide/mapping tasks are implemented and
 installed. The owner authorized focused physical guide, mapping and overlay
@@ -41,6 +40,32 @@ The guide is available through Shift+MAC and defaults to preview-only.
 
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
+
+## Crossfader curves, fixed travel and LIVE input selection — 2026-12-13
+
+Implemented; 278 host and ARM64 Python checks plus the complete pinned native build, DSP/transfer/session and decoder/file integration checks pass. Physical update and focused checks are pending.
+RIGHT2 selects four shared gain laws: existing BLEND/SHARP plus EQUAL POWER
+(sine/cosine, −3 dB per deck at center) and LINEAR (−6 dB). Gain graphs appear
+in the setting, encoder popup and fader strip. Existing preset/API IDs are preserved;
+the native gain slew and linked peak protection remain active. Manufacturer
+terminology varies: [Allen & Heath](https://support.allen-heath.com/hc/en-gb/articles/39799443772689-Xone-24-User-Guide)
+describes constant-power/transition/fast-cut modes; [Steinberg](https://www.steinberg.help/r/wavelab-pro/13.0/en/wavelab/topics/offline_processing/creating_individual_crossfades_t.html)
+distinguishes linear equal-gain and sinus equal-power laws. These are explicit
+Cutglass laws, not a measured transfer function of the pictured switch.
+
+VINYL / OVERVIEW TRAVEL adds per-deck FIXED 100% independently of tracking.
+It scales angular vinyl motion and its touch-cell uncertainty by effective
+display zoom, preserving the 100% travel per screen arc at the same radial
+fraction. Draw/hit geometry, rim pushing and camera transforms remain unchanged.
+Changing the mode cancels that deck’s existing scratch captures safely.
+
+LIVE Operator now previews the selected deck input indefinitely; unshifted push
+confirms its candidate. Changing decks, leaving performance, input loss and
+LIVE/FILE changes cancel manual previews. A candidate changed during a held
+push requires a fresh push. FILE tracks, Settings hierarchy and Shift+push
+LIVE/FILE retain their roles. FX/Shift+RIGHT1 retain timed preview behavior.
+Controls/reference/guide/help and focused regression checks are updated.
+Physical interaction feel and owner acceptance remain open until verified.
 
 ## Combined-view overlay transparency — source fix completed 2026-12-13
 
@@ -120,9 +145,9 @@ at the owner's request. Drawn Shift previews modifiers, and physical Shift
 keeps the selected explanation visible.
 
 ENV toggles 33⅓/45 RPM. RIGHT1 is input gain; Shift+RIGHT1 selects input source.
-RIGHT2 is currently unassigned. RIGHT3 is PAN X, with Shift for PAN Y; RIGHT4
+RIGHT2 now selects the shared crossfader curve (see the current task below). RIGHT3 is PAN X, with Shift for PAN Y; RIGHT4
 is zoom. RIGHT5 remains opacity and RIGHT6 now edits SLIP, with Shift fine.
-Input gain can still be fine-edited with focused Operator in LIVE/Settings.
+Input gain can be fine-edited in Settings; LIVE Operator now previews inputs.
 The guide, controls reference, Settings hints and panel-map Help follow these
 mappings. They supersede the earlier separate source/PAN Y/zoom assignments
 and the Settings-only SLIP rule. All 250 host and native-builder Python checks, the complete native source
@@ -425,21 +450,20 @@ Overview has Deck 1, Deck 2 and combined views. WIN/FIL select Deck 1/Deck 2;
 MIX selects combined. Shift+WIN/FIL focus a deck while retaining combined view
 or Settings context; outside those contexts Shift+WIN/FIL select and reset the corresponding deck camera.
 MAC/Menu toggles Settings; Shift+MAC opens Help. FILE Operator turn selects a
-track and push cues it; LIVE retains focused editing and quartz reset on push.
+track and push cues it; LIVE Operator previews inputs and only push applies them. MOD retains quartz reset.
 Operator must not become a tempo-nudge control. Touching an inactive record
 retains encoder focus. Contacts/buttons keep independent press-time ownership.
 
-RIGHT1 provides input gain (Shift: input source); RIGHT2 is unassigned.
+RIGHT1 provides input gain (Shift: input source); RIGHT2 selects the shared crossfader curve.
 RIGHT3 provides horizontal PAN (Shift: vertical); RIGHT4 zoom; RIGHT5 opacity;
 RIGHT6 SLIP grip; RIGHT7/8 waveform amplitude/time. Cameras and clipped
 hit geometry match, with separate combined framing per deck. Zoom 100% is
-calibrated actual size; REAL MM and legacy DISPLAY scratch mappings remain
-selectable. Visual linking does not link sound, record size, source or scratch
+calibrated actual size; REAL MM, legacy ANGLE and FIXED 100% scratch mappings are selectable. Visual linking does not link sound, record size, source or scratch
 mapping. SOURCE TO LIVE is per deck and defaults OFF.
 
 Deck 1/Deck 2 waveform lanes and the global fader overlay are read-only and
 pass touches through. The physical fader mixes the decks with pickup and
-center-unity BLEND or optional SHARP. Settings uses full-screen grouped cards,
+BLEND, SHARP, EQUAL POWER or LINEAR, with read-only gain graphs. Settings uses full-screen grouped cards,
 hierarchical Operator navigation and explicit contextual help. Preserve shared
 Master/Phones, launcher input ownership and recovery behavior. Detailed controls
 are in README.md and AGENTS.md.

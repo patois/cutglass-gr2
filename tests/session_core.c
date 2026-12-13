@@ -44,6 +44,15 @@ int main(void){
  assert(session_core_render(s,output,BLOCK)==BLOCK);assert(s->gains.live==1 && s->gains.vinyl==1);assert(s->guard.lookahead+PHONO_PHASE_DELAY==64);
  assert(session_core_commit(s,0,BLOCK)==BLOCK);assert(s->deck[0]->played==BLOCK && s->deck[1]->played==BLOCK);
  for(int i=0;i<3;i++)check_mix(s,i*.5);
+ // The shared API must retain the new curve IDs instead of collapsing them
+ // to the old sharp boolean. Both laws reach their defined centre levels.
+ for(int curve=2;curve<=3;curve++){
+  session_core_mix(s,.5,curve,1);
+  for(int n=0;n<4;n++)assert(session_core_render(s,output,BLOCK)==BLOCK);
+  double expected=curve==2?sqrt(.5):.5;
+  assert(s->sharp==curve && fabs(s->gains.live-expected)<1e-12 && fabs(s->gains.vinyl-expected)<1e-12);
+ }
+ session_core_mix(s,.5,0,1);
  double first=s->deck[0]->position,second=s->deck[1]->position;deck_set(s->deck[0],10,1);
  for(int n=0;n<10;n++){input_block(s,400+n);session_core_render(s,output,BLOCK);}
  assert(s->deck[0]->position==first && s->deck[1]->position>second);

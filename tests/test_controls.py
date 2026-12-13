@@ -152,14 +152,18 @@ class Tests(unittest.TestCase):
         actions=[];self.c.action=actions.append;self.c.shift=True;self.c.turn('RIGHT1',1,14)
         self.assertEqual(self.c.values['input_gain'],gain);self.assertEqual(actions,['input_step'])
         self.assertEqual(self.c.source_steps,1)
-    def test_slip_is_live_and_fine_and_spare_encoder_is_inert(self):
+    def test_slip_is_live_and_fine_and_right2_selects_the_shared_curve(self):
         old=self.c.values['slip'];self.c.turn('RIGHT6',1,10)
         changed=self.c.values['slip'];self.assertGreater(changed,old)
         self.assertIn((17,changed),self.a.calls)
         self.c.set('slip',old);self.c.shift=True;self.c.turn('RIGHT6',1,11)
         self.assertAlmostEqual(self.c.values['slip']-old,(changed-old)/2)
-        before=dict(self.c.values);calls=list(self.a.calls);self.c.turn('RIGHT2',12,12)
-        self.assertEqual(self.c.values,before);self.assertEqual(self.a.calls,calls)
+        before=dict(self.c.values);self.c.turn('RIGHT2',1,12)
+        self.assertEqual(self.c.values,before);self.assertEqual(self.c.fader_curve,'SHARP')
+        self.assertEqual(self.a.calls[-1],(23,1))
+        self.c.turn('RIGHT2',1,13);self.assertEqual(self.c.fader_curve,'EQUAL POWER')
+        self.c.turn('RIGHT2',1,14);self.assertEqual(self.c.fader_curve,'LINEAR')
+        self.c.turn('RIGHT2',-1,15);self.assertEqual(self.c.fader_curve,'EQUAL POWER')
 
     def test_camera_encoders_preserve_grip_and_do_not_change_mass_slip_or_audio(self):
         self.c.change_view(0);g=self.c.geometry;point=g.overview_project(g.radius*.9,0)
@@ -327,12 +331,13 @@ class Tests(unittest.TestCase):
         for i in range(3):self.c.turn('TOP1',-1,12+i*.01)
         self.assertEqual(self.c.values['pitch'],grouped)
     def test_fine_unity_center_and_logarithmic_controls_are_reachable(self):
-        self.c.shift=True
+        self.c.shift=True;self.c.change_view(2);self.c.settings_level='EDIT'
         for key,encoder,value,direction,target in (('input_gain','OP',.99,-1,1),('mix','OP',.499,-1,.5),('scope_gain','RIGHT7',.99,1,1),('scope_time','RIGHT8',2040,1,2048),('level','TOP5',.0003,-1,0)):
             self.c.set(key,value);self.c.turn(encoder,direction,10)
             self.assertEqual(self.c.values[key],target)
         before=self.c.values['pitch'];self.c.turn('TOP1',0,11);self.assertEqual(self.c.values['pitch'],before)
     def test_operator_and_fine(self):
+        self.c.change_view(2);self.c.settings_level='EDIT'
         self.c.turn('OP',-1,1);self.assertGreater(self.c.values['pitch'],0)
         self.c.set('pitch',0);self.c.shift=True;self.c.turn('TOP1',1,2)
         self.assertAlmostEqual(self.c.values['pitch'],.0004)

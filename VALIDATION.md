@@ -1762,3 +1762,19 @@ Installed Cutglass bundle identity:
 `c5a8768d6642569331e40cc353ae460a85a0645ddb9736c865c1fc23a06de3f1`.
 Archive SHA-256:
 `208c160c691b8ce07ae85a6e8aa954fece7783c2904714ae37e4f10ef3e0263b`.
+
+## Crossfader laws, fixed scratch travel and LIVE input confirmation — 2026-12-13
+
+All 278 host and native Debian 12 ARM64 Python checks pass. New fixtures cover
+curve endpoints/center/symmetry/power, graph coordinates, shared RIGHT2 selection,
+per-deck fixed travel and touch uncertainty across calibration/record sizes/zoom,
+signed controller release, indefinite LIVE previews, press-time candidate safety
+and cancellation. Existing Settings, guide, touch ownership and file routing
+checks pass. Native PCM/status fixtures verify equal-power/linear transfers and
+curve-transition slew; session fixtures preserve distinct IDs 2/3. The complete
+native build and decoder/file/session integration pass.
+
+Package identity: `c299911d8abd9af242f3173688102aa461fa179c6ddee2294f897455940e9527`.
+Archive SHA-256: `de68270f3e422af3158f77e4682b20130b2b0bef75d06fdf662ac3bee78ebdd5`.
+Physical installation/checks are pending at this source checkpoint. Software
+fixtures do not establish physical encoder feel or scratch realism.

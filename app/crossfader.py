@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+"""Crossfader transfer laws and read-only previews of their actual gains."""
+from functools import lru_cache
+import math
+
+# Preserve the original BLEND=0 / SHARP=1 preset and native API meanings.
+FADER_CURVES=('BLEND','SHARP','EQUAL POWER','LINEAR')
+
+def curve_code(curve):return FADER_CURVES.index(curve) if curve in FADER_CURVES else 0
+
+def crossfade_gains(value,curve='BLEND',lag_mm=1):
+    value=max(0,min(1,float(value)))
+    if curve=='EQUAL POWER':
+        if value==0:return 1.,0.
+        if value==1:return 0.,1.
+        return math.cos(value*math.pi/2),math.sin(value*math.pi/2)
+    if curve=='LINEAR':return 1-value,value
+    if curve!='SHARP':return min(1,2*(1-value)),min(1,2*value)
+    lag=max(0,min(5,float(lag_mm)))/100
+    return max(0,min(1,(1-value-lag)/.01)),max(0,min(1,(value-lag)/.01))
+
+@lru_cache(maxsize=128)
+def curve_lines(curve,lag,x,y,w,h):
+    # Include the SHARP corners explicitly, even in a small preview.
+    positions={i/64 for i in range(65)}
+    if curve=='SHARP':
+        gap=max(0,min(5,lag))/100
+        positions.update((gap,gap+.01,1-gap-.01,1-gap))
+    gains=[crossfade_gains(p,curve,lag) for p in sorted(positions)]
+    return tuple(tuple((x+p*(w-1),y+(1-g[channel])*(h-1)) for p,g in zip(sorted(positions),gains)) for channel in (0,1))
+
+def draw_curve(d,c,t,x,y,w,h):
+    """Deck-colored gain curves and an active-mix marker, without touch capture."""
+    d.rect(x,y,w,h,t['ink'])
+    left,top=x+2,y+2;width,height=w-4,h-4
+    d.line(((left,top+height-1),(left+width-1,top+height-1)),t['dim'])
+    position=max(0,min(1,c.values['mix']));mark=left+position*(width-1)
+    d.line(((mark,top),(mark,top+height-1)),t['dim'])
+    for points,color in zip(curve_lines(c.fader_curve,c.values['cut_lag'],left,top,width,height),(t['live'],t['vinyl'])):
+        d.line(points,color)

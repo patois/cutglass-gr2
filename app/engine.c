@@ -632,7 +632,7 @@ void deck_set(Engine *e,int key,double value){
  case 20:e->cartridge=value!=0;break;
  case 21:e->tracking=value!=0;e->tracker.count=0;break;
  case 22:e->tracker.count=0;break;
- case 23:if(e->fader_curve!=(value!=0))e->fader_transition=1;e->fader_curve=value!=0;break;
+ case 23:{int curve=value>=0 && value<=3?(int)value:0;if(e->fader_curve!=curve)e->fader_transition=1;e->fader_curve=curve;break;}
  case 24:e->fader_lag=clamp(value,0,5);break;
  case 25:e->vinyl_pending=value!=0;break;
  case 26:if(!value)e->source_jump_pending=0;break;

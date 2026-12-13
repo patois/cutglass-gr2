@@ -79,7 +79,7 @@ class Tests(unittest.TestCase):
         for value,wanted in ((-1,0),(3.1,3),(100,8)):
             c.set('record_lines',value);self.assertEqual(c.values['record_lines'],wanted)
         c.restore(dict(values=dict(record_lines=5)));self.assertEqual(c.values['record_lines'],5)
-        c.focus='record_lines';c.turn('OP',-1,10);self.assertEqual(c.values['record_lines'],6)
+        c.change_view(2);c.settings_level='EDIT';c.focus='record_lines';c.turn('OP',-1,10);self.assertEqual(c.values['record_lines'],6)
         c.visuals_linked=True;self.r.sync_shared(0);self.assertEqual(self.c[1].values['record_lines'],6)
     def test_monitors_stop_before_bars_and_after_top_menu(self):
         for fader in (False,True):

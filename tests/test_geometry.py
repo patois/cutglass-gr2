@@ -184,7 +184,8 @@ class Tests(unittest.TestCase):
         c.touch(['down',1,700,300],10)
         c.setting('travel');self.assertFalse(c.geometry.overview_scale)
         self.assertEqual(c.contacts[1][0],'blocked');self.assertIn((10,0),a.calls)
-        c.turn('OP',-1,10.1);self.assertTrue(c.geometry.overview_scale)
+        c.change_view(2);c.settings_level='EDIT';c.focus='travel'
+        c.turn('OP',-1,10.1);self.assertEqual(c.geometry.travel_mode,'FIXED 100%')
         c.turn('OP',1,10.2);self.assertFalse(c.geometry.overview_scale)
         c.change_view(2);c.settings_category(1)
         from geometry import settings_rows

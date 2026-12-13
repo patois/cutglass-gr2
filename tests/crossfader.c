@@ -25,6 +25,7 @@ static void transition(Engine *e){
   assert(block[0]==block[1] && !e->clipped);
   live=e->fader_gains.live;vinyl=e->fader_gains.vinyl;previous=block[0];
  }
+
 }
 int main(void){
  assert(filters_prepare());
@@ -50,6 +51,30 @@ int main(void){
    assert(g.live>=0 && g.live<=1 && g.vinyl>=0 && g.vinyl<=1);
    assert(g.live<=old.live+1e-12 && g.vinyl>=old.vinyl-1e-12);old=g;
    if(n==5000)assert(g.live==1 && g.vinyl==1);
+  }
+ }
+ // Equal-power maintains sum of squared gains; linear maintains summed
+ // amplitude. Verify their actual PCM/status paths, not only helper values.
+ for(int curve=2;curve<=3;curve++){
+  CrossfaderGains old={1,0};
+  for(int n=0;n<=10000;n++){
+   CrossfaderGains g=crossfader_gains(n/10000.,curve,5);
+   assert(g.live>=0 && g.live<=1 && g.vinyl>=0 && g.vinyl<=1);
+   assert(g.live<=old.live+1e-12 && g.vinyl>=old.vinyl-1e-12);old=g;
+   double sum=curve==2?g.live*g.live+g.vinyl*g.vinyl:g.live+g.vinyl;
+   assert(fabs(sum-1)<1e-12);
+  }
+  for(int n=0;n<=4;n++){
+   double x=n*.25;
+   double a=curve==2?sqrt((1+cos(x*M_PI))*.5):1-x;
+   double b=curve==2?sqrt((1-cos(x*M_PI))*.5):x;
+   Engine *e=fixture(x);deck_set(e,23,curve);steady(e);
+   int16_t frame[2];deck_render(e,frame,1);
+   assert(abs(frame[0]-(int)lrint(32768*(.25*b-.5*a)))<=1 && frame[0]==frame[1]);
+   Status status;deck_status(e,&status,NULL);assert(status.fader_curve==curve);
+   assert(fabs(status.fader_live-a)<1e-12 && fabs(status.fader_vinyl-b)<1e-12);
+   for(int next=0;next<4;next++){deck_set(e,23,next);transition(e);}
+   destroy(e);
   }
  }
  Engine *e=fixture(.25);steady(e);assert(e->fader_gains.live==1 && e->fader_gains.vinyl==.5);
