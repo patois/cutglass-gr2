@@ -22,7 +22,7 @@ def colors(theme,index):
         return dict(background=background,text=text,dim=(65,81,69),
                     panel=t['panel'],detail_text=t['text'],detail_accent=t['accent'],
                     edge=(98,113,100),detail_edge=t['dim'],accent=accent,
-                    button=(219,222,210),active=tint(background,accent,.22),
+                    button=(219,222,210),active=tint(background,accent,.10),
                     shadow=(134,145,132),metal=(223,226,217),cap=(165,176,162),
                     track=(43,55,45),thumb=(229,232,219),pointer=text)
     return dict(background=t['ink'],text=t['text'],dim=t['dim'],panel=t['panel'],
@@ -162,7 +162,14 @@ def centered(d,x,y,width,text,color,scale=1.5):
 
 
 def draw(d,c):
+    previous=getattr(d,'deck_colors',None)
+    try:draw_panel(d,c)
+    finally:d.deck_colors=previous
+
+
+def draw_panel(d,c):
     p=colors(c.theme,getattr(c,'deck_index',0))
+    d.deck_colors=tuple(colors(c.theme,i)['accent'] for i in (0,1))
     BG,PANEL,EDGE=p['background'],p['panel'],p['edge']
     INK,DIM,ACCENT=p['text'],p['dim'],p['accent']
     d.rect(0,0,1024,600,BG)
@@ -182,10 +189,10 @@ def draw(d,c):
             d.rect(x,y+3,w,h-3,p['shadow']);d.rect(x,y,w,h-4,p['active'] if active else p['button'])
             outline(d,(x,y,w,h-4),ACCENT if active else EDGE)
             printed={'EFX':'FX','PEQ':'EQ','SETTINGS':'MENU'}.get(item.ident,item.ident)
-            centered(d,x,y+5,w,printed,DIM,1)
+            centered(d,x,y+5,w,printed,INK if active else DIM,1)
             label=item.shifted if shifted else item.label
             centered(d,x,y+20,w,label,INK,1.5 if len(label)<=9 else 1)
-            centered(d,x,y+41,w,'S:'+item.shifted,ACCENT,1)
+            centered(d,x,y+41,w,'S:'+item.shifted,INK if active else ACCENT,1)
         elif item.kind=='encoder':
             knob(d,x+w/2,y+23,active,p)
             centered(d,x,y+49,w,item.shifted if shifted and item.ident in ('OP','RIGHT1','RIGHT3') else item.label,INK,1.5 if len(item.label)<=10 else 1)
@@ -201,6 +208,9 @@ def draw(d,c):
             d.rect(xx-10,y+22,21,29,p['thumb']);d.rect(xx-1,y+24,2,25,p['track'])
             centered(d,x,y+62,w,'CROSSFADE / '+item.value,ACCENT,1.5)
             if active:outline(d,item.rect,ACCENT)
+    # The inset display needs the original brighter deck inks, while the
+    # light metal surround needs contrasting darker deck references.
+    d.deck_colors=tuple(colors(c.theme,i)['detail_accent'] for i in (0,1))
     # The central display is the readable detail pane, like the real panel.
     panel=(28,241,719,222);d.rect(*panel,PANEL);outline(d,panel,p['detail_edge'])
     d.text(44,253,selected.ident+' / '+(selected.shifted if shifted else selected.label),p['detail_text'],2)
@@ -214,4 +224,5 @@ def draw(d,c):
         blocked=selected.ident=='WIN' and shifted and getattr(c,'scene_view',0)!=2 and not c.guide_live
         d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'ENABLE LIVE FIRST' if blocked else 'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',PANEL,1.5)
     else:d.text(44,431,'LIVE ON: CONTROLS APPLY TO FOCUSED DECK' if c.guide_live else 'LIVE OFF: CONTROLS ONLY EXPLAIN',p['detail_accent'],1.5)
+    d.deck_colors=tuple(colors(c.theme,i)['accent'] for i in (0,1))
     d.text(28,582,'TAP CONTROLS FOR HELP / TAP SHIFT TO PREVIEW MODIFIERS / SHIFT+MAC CLOSES',DIM,1.5)

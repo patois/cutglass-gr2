@@ -147,7 +147,7 @@ class Tests(unittest.TestCase):
             for index in (0,1):
                 p=colors(theme,index)
                 self.assertEqual(p['detail_accent'],deck_palette(theme,index)['accent'])
-                for foreground,background in (('text','background'),('text','button'),('dim','button'),('accent','background'),('detail_text','panel'),('detail_accent','panel')):
+                for foreground,background in (('text','background'),('text','button'),('dim','button'),('accent','background'),('accent','active'),('text','active'),('detail_text','panel'),('detail_accent','panel')):
                     self.assertGreaterEqual(contrast(p[foreground],p[background]),4.5,(theme,index,foreground,background))
                 c=self.c[index];c.theme=theme
                 for shifted in (False,True):c.guide_shift=shifted;draw(Drawing(),c)
@@ -189,6 +189,18 @@ class Tests(unittest.TestCase):
         self.tap(self.item('WIN').rect);self.tap(SHIFT_LAYER)
         c.geometry.pan_x=20;self.tap(NAVIGATE);self.assertEqual(c.geometry.pan_x,20)
         self.tap(LIVE_CONTROLS);self.tap(NAVIGATE);self.assertNotEqual(c.geometry.pan_x,20)
+
+    def test_deck_label_inks_match_light_surround_and_dark_inset_and_restore_display(self):
+        c=self.c[0];c.theme='SILVER'
+        class Colored(Drawing):
+            def __init__(self):super().__init__();self.inks=[];self.deck_colors=((1,2,3),(4,5,6))
+            def text(self,x,y,text,color,scale=2):
+                super().text(x,y,text,color,scale)
+                self.inks.append((y,self.deck_colors))
+        d=Colored();original=d.deck_colors;draw(d,c)
+        self.assertIn((213,(colors('SILVER',0)['accent'],colors('SILVER',1)['accent'])),d.inks)
+        self.assertIn((253,(colors('SILVER',0)['detail_accent'],colors('SILVER',1)['detail_accent'])),d.inks)
+        self.assertEqual(d.deck_colors,original)
 
     def test_actual_encoders_fader_and_shift_mac_remain_live(self):
         self.open();c=self.r.current;self.tap(LIVE_CONTROLS);pitch=c.values['pitch']

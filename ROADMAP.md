@@ -139,8 +139,9 @@ choices and saved preferences remain valid; bar visibility, overlay opacity,
 clipped camera fitting, reset-button position and touch-through routing use the
 same layout geometry. The Settings help and control reference describe it.
 All 251 host Python checks pass, extending native-session drawing coverage and
-camera/opacity/contact regressions to the fifth layout. Native-builder and
-focused physical validation are pending for this latest source change.
+camera/opacity/contact regressions to the fifth layout. Native-builder and focused physical checks passed subsequently, including both
+deck focus states, lane placement/highlights and saved choices. The new split
+layout is selected on both decks for review; other owner preferences were restored.
 
 ## Guide live-control switch — source completed 2026-12-13
 
@@ -155,8 +156,12 @@ ON. This supersedes the earlier unconditional-live guide behavior.
 
 All 255 host checks pass, including default OFF, enabled active-deck ownership,
 reopen/input-loss reset, fader pickup/noise, pending-button cancellation and
-preview camera-reset blocking. Native-builder/instrument validation is pending
-for this final switch and the new split monitor layout.
+preview camera-reset blocking. All 255 native-builder checks and native decoder/session integration passed.
+The physical protocol pass confirmed default OFF gating, active-deck edits
+when ON, reopening OFF, correct left/right monitor order and focus feedback,
+and saved layout choices with no added reported underruns. A final Silver
+deck-label contrast correction adds a 256th source check and is being verified
+in the same builder/on-device display path.
 
 ## How to read status
 
