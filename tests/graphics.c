@@ -6,7 +6,65 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../app/graphics.h"
+static void record_atlas_checks(void){
+ for(int ri=0;ri<3;ri++)for(int size=64;size<=128;size*=2){
+  double radius=(double[]){87.3,125.4,150.8}[ri];size_t bytes=(size_t)size*size*sizeof(uint32_t);
+  uint32_t *atlas=malloc(bytes*2),*base=malloc(bytes),*tint=malloc(bytes);assert(atlas && base && tint);
+  assert(deck_record_atlas(atlas,size,radius));
+  deck_artwork(base,size,size,2,size/360.,size/360.,180,180,radius);deck_vinyl(tint,size,radius);
+  for(int y=0;y<size;y++){
+   assert(!memcmp(atlas+(size_t)y*size*2,base+(size_t)y*size,size*sizeof(uint32_t)));
+   assert(!memcmp(atlas+(size_t)y*size*2+size,tint+(size_t)y*size,size*sizeof(uint32_t)));
+  }
+  DeckVertex v[54];assert(deck_record_surface_vertices(v,54,0,0,1,1,radius,size,211,56,68,1)==54);
+  for(int i=0;i<54;i++){
+   assert(v[i].a==255 && v[i].u>=0 && v[i].u<=1 && v[i].v>=0 && v[i].v<=1);
+   assert(fabs(v[i].u-((i<30?0:.5)+(v[i].x+180)/720))<1e-6);
+   assert(fabs(v[i].v-(v[i].y+180)/360)<1e-6);
+   assert(v[i].r==(i<30?255:211) && v[i].g==(i<30?255:56) && v[i].b==(i<30?255:68));
+  }
+  for(int i=0;i<54;i+=3){
+   assert((v[i+1].x-v[i].x)*(v[i+2].y-v[i].y)-(v[i+1].y-v[i].y)*(v[i+2].x-v[i].x)>0);
+  }
+  /* Every sample touching a transparent/filtered pressing edge still has
+   * its original world pixel underneath. Only opaque interiors are omitted. */
+  for(int y=1;y<size-1;y++)for(int x=1;x<size-1;x++)for(int ox=0;ox<2;ox++)for(int oy=0;oy<2;oy++){
+   double px=x+ox*.49,py=y+oy*.49,wx=(px+.5)*360/size-180,wy=(py+.5)*360/size-180;
+   int filtered=(tint[y*size+x]>>24)<255 || (tint[y*size+x+1]>>24)<255 ||
+                (tint[(y+1)*size+x]>>24)<255 || (tint[(y+1)*size+x+1]>>24)<255;
+   int covered=0;
+   for(int q=0;q<30;q+=6)if(wx>=v[q].x-1e-4 && wx<=v[q+1].x+1e-4 && wy>=v[q].y-1e-4 && wy<=v[q+2].y+1e-4)covered=1;
+   int base_visible=(base[y*size+x]>>24)>0 || (base[y*size+x+1]>>24)>0 ||
+                    (base[(y+1)*size+x]>>24)>0 || (base[(y+1)*size+x+1]>>24)>0;
+   assert(!filtered || !base_visible || covered);
+   int overlay_visible=(tint[y*size+x]>>24)>0 || (tint[y*size+x+1]>>24)>0 ||
+                       (tint[(y+1)*size+x]>>24)>0 || (tint[(y+1)*size+x+1]>>24)>0;
+   if(overlay_visible){
+    int inside=0;
+    for(int q=30;q<54;q+=3){
+     double a=(v[q+1].x-v[q].x)*(wy-v[q].y)-(v[q+1].y-v[q].y)*(wx-v[q].x);
+     double b=(v[q+2].x-v[q+1].x)*(wy-v[q+1].y)-(v[q+2].y-v[q+1].y)*(wx-v[q+1].x);
+     double c=(v[q].x-v[q+2].x)*(wy-v[q+2].y)-(v[q].y-v[q+2].y)*(wx-v[q+2].x);
+     if(a>=-1e-4 && b>=-1e-4 && c>=-1e-4)inside=1;
+    }
+    assert(inside);
+   }
+  }
+  assert(deck_record_surface_vertices(v,54,100,200,.5,2,radius,size,0,0,0,0)==6);
+  for(int i=0;i<6;i++)assert(v[i].r==255 && v[i].g==255 && v[i].b==255 && v[i].u<=.5);
+  free(atlas);free(base);free(tint);
+ }
+ DeckVertex v[54];uint32_t pixel[2];
+ assert(!deck_record_atlas(pixel,0,150.8));assert(!deck_record_atlas(NULL,128,150.8));
+ assert(!deck_record_atlas(pixel,1,NAN));
+ assert(!deck_record_surface_vertices(v,53,0,0,1,1,150.8,2048,255,255,255,1));
+ assert(!deck_record_surface_vertices(v,54,0,0,0,1,150.8,2048,255,255,255,1));
+ assert(!deck_record_surface_vertices(v,54,0,0,1,1,NAN,2048,255,255,255,1));
+ assert(!deck_record_surface_vertices(v,54,0,0,1,1,150.8,2048,256,255,255,1));
+ assert(deck_record_surface_vertices(v,54,0,0,1,1,5,16,255,255,255,1)==12);
+}
 int main(void){
+ record_atlas_checks();
  uint32_t labels[5][216*216];
  for(int style=0;style<5;style++){
   deck_label_style(labels[style],216,style);

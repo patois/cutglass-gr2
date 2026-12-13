@@ -121,3 +121,13 @@ never performance or the file browser. Include ? in setting-specific choosers
 as needed; do not overlay help on calibration or confirmation dialogs. Cover
 new settings' help text, choices/defaults and fit, plus no automatic opening,
 dismissal and explicit reopening, in the existing Settings help checks.
+
+
+On accelerated renderers with 4096×2048 texture support, prepare each record's
+world artwork and neutral pressing side by side in one atlas before playback.
+Use the native UI-only surface batch to retain the original spindle/filtered
+edges while skipping opaque interiors and transparent corners. Preserve the
+requested texture-storage budget, palette colors, lighting, cameras and touch
+inverses. Retain the layered path for software/smaller-texture renderers and
+allocation failure; release a failed texture upload before falling back. Do not
+move material preparation into playback or add work to audio callbacks.

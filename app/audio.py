@@ -119,6 +119,25 @@ class Audio:
         self.prepare_scratch_markers()
         length=self.marker_native(self.marker_buffer,1024,cx,cy,sx,sy,radius,angle,int(count),MARKER_STYLES.index(style))
         return self.marker_buffer,length
+    def record_atlas(self,radius,size=2048):
+        if type(size) is not int or not 1<=size<=2048:raise ValueError('Invalid record texture size')
+        fn=self.lib.deck_record_atlas;fn.argtypes=[C.c_void_p,C.c_int,C.c_double];fn.restype=C.c_int
+        pixels=(C.c_uint32*(size*size*2))()
+        if not fn(pixels,size,radius):raise RuntimeError('Cannot prepare record surface')
+        return pixels
+    def prepare_record_surface(self):
+        if hasattr(self,'record_surface_buffer'):return
+        self.record_surface_buffer=C.create_string_buffer(54*20)
+        self.record_surface_native=self.lib.deck_record_surface_vertices
+        self.record_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int]*5
+        self.record_surface_native.restype=C.c_int
+    def record_surface_vertices(self,geometry,tint,overview=True):
+        self.prepare_record_surface()
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.record_surface_native(self.record_surface_buffer,54,cx,cy,geometry.px*zoom,geometry.py*zoom,
+                                         geometry.radius,2048,*(tint or (255,255,255)),int(tint is not None))
+        return self.record_surface_buffer,count
     def vinyl_artwork(self,radius,size=2048):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_vinyl(pixels,size,radius);return pixels
     def metal_artwork(self):

@@ -40,7 +40,7 @@ See [ROADMAP.md](ROADMAP.md) for the application roadmap.
 
 | Control | Action |
 | --- | --- |
-| Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BREAK / LEVEL deck trim |
+| Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |
 | Right row 1 | Selected deck input gain / analog, USB, other deck or FILE |
 | Right row 2 | Camera pan X / pan Y |
 | Right row 3 | Common overlay opacity / actual-size zoom |
@@ -137,10 +137,10 @@ share their colors; a filled badge and platter outline mark encoder focus.
 Both records retain full opacity. The corner SLOW pads have been removed;
 metal-rim dragging and the FWD/REV pads remain available.
 
-Settings > Display > Vinyl Lines selects 0–8 evenly spaced rotating lines.
+Settings > Display > MARKER COUNT selects 0–8 evenly spaced rotating scratch markers; SCRATCH MARKER chooses their style with previews.
 This setting follows the individual/both-decks visual scope and is saved.
 Vertical monitors stop below the top menu and above enabled lower bars.
-The top row reads PITCH, SPEED, STARTUP, BREAK, LEVEL; STARTUP is the former
+The top row reads PITCH, SPEED, STARTUP, BRAKE, LEVEL; STARTUP is the former
 STP label and controls motor start-up time.
 
 The launcher LED extension accepts named partial `leds` messages over the

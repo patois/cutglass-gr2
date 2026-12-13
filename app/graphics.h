@@ -243,6 +243,61 @@ void deck_vinyl(uint32_t *pixels,int size,double radius){
   pixels[y*size+x]=artwork_rgba(value,value,value,alpha);
  }
 }
+/* Keep the original world and neutral pressing side by side in one texture.
+ * Packing happens before playback; persistent GPU storage equals the two old
+ * square textures. The temporary square is released before upload. */
+int deck_record_atlas(uint32_t *pixels,int size,double radius){
+ if(!pixels || size<1 || size>2048 || !isfinite(radius) || radius<=3.6 || radius>166)return 0;
+ uint32_t *square=malloc((size_t)size*size*sizeof(*square));if(!square)return 0;
+ deck_artwork(square,size,size,2,size/360.,size/360.,180,180,radius);
+ for(int y=0;y<size;y++)memcpy(pixels+(size_t)y*size*2,square+(size_t)y*size,(size_t)size*sizeof(*square));
+ deck_vinyl(square,size,radius);
+ for(int y=0;y<size;y++)memcpy(pixels+(size_t)y*size*2+size,square+(size_t)y*size,(size_t)size*sizeof(*square));
+ free(square);return 1;
+}
+static void record_surface_quad(DeckVertex *vertices,int *count,double cx,double cy,double sx,double sy,
+                                double left,double top,double right,double bottom,double half,int red,int green,int blue){
+ const double points[4][2]={{left,top},{right,top},{right,bottom},{left,bottom}};
+ const int order[6]={0,1,2,0,2,3};
+ for(int i=0;i<6;i++){
+  double x=points[order[i]][0],y=points[order[i]][1];
+  vertices[(*count)++]=(DeckVertex){(float)(cx+x*sx),(float)(cy+y*sy),red,green,blue,255,(float)(half+(x+180)/720),(float)((y+180)/360)};
+ }
+}
+/* Omit only pixels covered by fully opaque vinyl. Two texels of margin keep
+ * the original base beneath both filtered edges; the spindle stays original. */
+int deck_record_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,
+                                int size,int red,int green,int blue,int colored){
+ if(!vertices || maximum<(colored?54:6) || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) ||
+    sx<=0 || sy<=0 || !isfinite(radius) || radius<=3.6 || radius>166 || size<1 || size>2048 ||
+    red<0 || red>255 || green<0 || green>255 || blue<0 || blue>255 || colored<0 || colored>1)return 0;
+ int count=0;
+ double inset=720./size,cut=radius/sqrt(2.)-inset,core=3.6+inset;
+ double rim=fmin(180,166+inset),edge=fmin(180,radius+inset);
+ if(!colored || cut<=core){
+  record_surface_quad(vertices,&count,cx,cy,sx,sy,-rim,-rim,rim,rim,0,255,255,255);
+ }else{
+  record_surface_quad(vertices,&count,cx,cy,sx,sy,-rim,-rim,-cut,rim,0,255,255,255);
+  record_surface_quad(vertices,&count,cx,cy,sx,sy,cut,-rim,rim,rim,0,255,255,255);
+  record_surface_quad(vertices,&count,cx,cy,sx,sy,-cut,-rim,cut,-cut,0,255,255,255);
+  record_surface_quad(vertices,&count,cx,cy,sx,sy,-cut,cut,cut,rim,0,255,255,255);
+  record_surface_quad(vertices,&count,cx,cy,sx,sy,-core,-core,core,core,0,255,255,255);
+ }
+ if(colored){
+  if(edge>=180 || cut<=core)record_surface_quad(vertices,&count,cx,cy,sx,sy,-180,-180,180,180,.5,red,green,blue);
+  else{
+   /* A circumscribed octagon retains the entire filtered circle while
+    * avoiding the transparent corners of its old full-square overlay. */
+   double q=(sqrt(2.)-1)*edge;
+   const double points[8][2]={{edge,q},{q,edge},{-q,edge},{-edge,q},{-edge,-q},{-q,-edge},{q,-edge},{edge,-q}};
+   for(int i=0;i<8;i++)for(int j=0;j<3;j++){
+    double x=j?points[(i+j-1)%8][0]:0,y=j?points[(i+j-1)%8][1]:0;
+    vertices[count++]=(DeckVertex){(float)(cx+x*sx),(float)(cy+y*sy),red,green,blue,255,(float)(.5+(x+180)/720),(float)((y+180)/360)};
+   }
+  }
+ }
+ return count;
+}
 void deck_label_style(uint32_t *pixels,int size,int style){
  if(!pixels || size<1)return;
  if(style<0 || style>4)style=0;

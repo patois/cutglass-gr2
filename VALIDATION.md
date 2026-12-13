@@ -1253,3 +1253,73 @@ Protocol-driven checks again passed ? open/close toggling, header dismissal,
 no reopening after eight idle seconds and unchanged deck parameter values.
 Output underruns remained zero. The popup is left open for later owner review;
 manual acceptance of this latest size remains separate from these checks.
+
+
+## Single-batch colored record surfaces — 2026-12-13
+
+Accelerated renderers now use one 4096×2048 atlas for each cached record size,
+containing byte-identical copies of the original world and neutral pressing.
+A preallocated native surface batch draws black records with six vertices and
+colored records with 54. An inscribed hole skips the hidden opaque interior;
+a small original-world patch retains the spindle. Two-texel margins retain
+the original base beneath filtered record edges. A circumscribed octagon and
+trimmed world bounds skip transparent corners without cutting visible pixels.
+
+Requested GPU texture storage stays 32 MiB per size / 96 MiB across the three
+cached sizes. The atlas and its temporary 16 MiB preparation square are built
+before audio starts. Only 54-vertex buffers (1080 bytes per deck) are added to
+the UI geometry cache. Palette changes use vertex colors; no textures are
+regenerated during playback and no audio callback code changes. Software and
+smaller-texture renderers keep the previous layered path. Texture-allocation
+failure also falls back; failed uploads release their partial texture first.
+The rendering status identifies atlas/layered/mixed operation.
+
+Validation:
+- 232 Python checks passed, including one surface draw for all vinyl colors,
+  equal requested texture storage, no render-time texture allocation, camera
+  preservation and software/allocation-failure fallback.
+- Native graphics checks compare every atlas pixel against both original
+  images for 7/10/12-inch records. They verify UVs, winding, tint/black paths,
+  bounds/invalid inputs and preservation of the original base for filtered
+  samples. All nontransparent pressing samples remain inside the new mesh.
+- The complete pinned Debian 12 ARM64 build passed native, Python and
+  decoder/file/session integration checks. A subsequent BRAKE label correction
+  and its existing integration expectation were validated incrementally in
+  the same builder: 232 Python checks and application drawing/integration
+  passed; rebuilding the unchanged engine produced a byte-identical library.
+- The verified package was installed on the physical GR-2 with saved data
+  unchanged by installation. The reported active surface path is atlas.
+
+The first exploratory samples were discarded because camera/motion state was
+not sufficiently controlled. The retained physical A/B trial used two PLUM
+colored records, stopped transport, identical combined-fit framing, interleaved
+old/new drawing intervals, and checks that the controls/cameras stayed fixed.
+The original layered path averaged 39.33 fps / 19.82 ms draw time; the new native
+batch averaged 51.75 fps / 17.00 ms (about 32% higher frame rate). Both drawing
+paths ran in the same process, with legacy and atlas textures retained solely
+for comparison. Requested production texture storage does not include that
+diagnostic duplication. Full-screen screenshot RMS difference was about 0.20
+8-bit channel levels; sampled texture bytes and color choices are unchanged.
+The small raster differences are consistent with GPU UV/sampling rounding;
+visual inspection found no change to palette, sleeves, spindle, lamp or rim.
+
+The installed production build was then exercised on the real instrument:
+- Two colored records stopped: 59.06 fps average / 14.84 ms draw time.
+- Both decks playing: 51.81 fps average / 16.51 ms draw time.
+- Black override, stopped: 56.86 fps average / 15.50 ms draw time.
+- Zero reported output underruns and no application errors during these finite
+  samples. Background decoding and scheduling affect comparisons; this is not
+  a universal or steady 60-fps guarantee or an audio-fidelity/latency result.
+- Protocol-driven held-record pan reanchored without native source travel.
+  400% zoom and panned groove crops rendered correctly with the existing
+  half-screen clip boundaries. These checks do not substitute for manual
+  finger/encoder-feel acceptance. Saved palettes, cameras and controls were
+  restored afterward; the broader fidelity/soak agenda stays paused.
+
+The stop-time header and documentation now say BRAKE rather than BREAK.
+Final bundle identity:
+`80273ec220437327ab394cce40f702a60d6d58e952b550e73cbe974e411d9978`.
+Archive SHA-256:
+`ea255f325a225642aa43e5afcc8e1da4204d79753275052d526a25045a9a1fcb`.
+Packaged UI files and the recorded source lock match the checkout exactly.
+The BRAKE label was inspected on the physical display after the final install.

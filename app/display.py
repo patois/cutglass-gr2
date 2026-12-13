@@ -152,6 +152,7 @@ class Display:
             self.geometry_text=self.s.SDL_RenderGeometry
             self.geometry_text.argtypes=[p,p,C.POINTER(Vertex),C.c_int,p,C.c_int];self.geometry_text.restype=C.c_int
         except AttributeError:self.geometry_text=None
+        self.record_atlas_supported=bool(self.geometry_text and self.renderer_info['name']!='software' and info.max_texture_width>=4096 and info.max_texture_height>=2048)
         self.s.SDL_RenderSetLogicalSize(self.renderer,1024,600)
         self.pending=[];self.pending_color=None
         self.textures=[];self.texture_sizes={};self.clip_region=None
@@ -172,7 +173,8 @@ class Display:
         if not texture:raise RuntimeError(self.s.SDL_GetError().decode())
         self.textures.append(texture)
         self.texture_sizes[texture]=(width,height)
-        if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):raise RuntimeError(self.s.SDL_GetError().decode())
+        if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):
+            error=self.s.SDL_GetError().decode();self.drop_texture(texture);raise RuntimeError(error)
         self.s.SDL_SetTextureBlendMode(texture,1)
         if linear:
             try:

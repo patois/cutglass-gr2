@@ -91,8 +91,15 @@ class PhysicalArtwork:
                 pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
                 display.chassis_textures[theme]=display.texture(1024,600,chassis_letters(pixels,theme),linear=True)
             display.metal_texture=display.chassis_textures['SILVER']
-        self.texture=display.texture(2048,2048,display.audio.world_artwork(geometry.radius),linear=True)
-        self.vinyl_texture=display.texture(2048,2048,display.audio.vinyl_artwork(geometry.radius),linear=True)
+        self.atlas=None
+        if getattr(display,'record_atlas_supported',False):
+            pixels=display.audio.record_atlas(geometry.radius)
+            try:self.atlas=display.texture(4096,2048,pixels,linear=True)
+            except RuntimeError:display.record_atlas_supported=False
+            del pixels
+        if self.atlas is None:
+            self.texture=display.texture(2048,2048,display.audio.world_artwork(geometry.radius),linear=True)
+            self.vinyl_texture=display.texture(2048,2048,display.audio.vinyl_artwork(geometry.radius),linear=True)
         if not hasattr(display,'vinyl_preview_base'):
             display.vinyl_preview_base=display.texture(128,128,display.audio.world_artwork(150.8,128),linear=True)
             display.vinyl_preview_tint=display.texture(128,128,display.audio.vinyl_artwork(150.8,128),linear=True)
@@ -117,13 +124,17 @@ class PhysicalArtwork:
             if not display.textured_chassis(chassis,vertices,count):display.blit(chassis,x,y,right-x,lower-y)
             display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
         else:display.blit(chassis,0,0,1024,600)
-        x,y=project(-180,-180);right,lower=project(180,180)
-        if not display.textured_quad(self.texture,record_quad(project,180)):
-            display.blit(self.texture,x,y,right-x,lower-y)
         tint=VINYL_COLORS.get(vinyl_color)
-        if tint is not None:
-            if not display.textured_quad(self.vinyl_texture,record_quad(project,180),tint):
-                display.blit(self.vinyl_texture,x,y,right-x,lower-y,color=tint)
+        if getattr(self,'atlas',None) is not None:
+            vertices,count=display.audio.record_surface_vertices(g,tint,overview)
+            if not display.textured_vertices(self.atlas,vertices,count):raise RuntimeError('Cannot draw record surface')
+        else:
+            x,y=project(-180,-180);right,lower=project(180,180)
+            if not display.textured_quad(self.texture,record_quad(project,180)):
+                display.blit(self.texture,x,y,right-x,lower-y)
+            if tint is not None:
+                if not display.textured_quad(self.vinyl_texture,record_quad(project,180),tint):
+                    display.blit(self.vinyl_texture,x,y,right-x,lower-y,color=tint)
         # Rotate all world-sized platter markers in one native/GPU batch.
         vertices,count=display.audio.strobe_vertices(g,platter_angle,bottom,overview)
         display.colored_vertices(vertices,count)

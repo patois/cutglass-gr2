@@ -30,6 +30,21 @@ preserved; explicit help and proportional pitch changes passed protocol-driven
 checks on the real GR-2. See VALIDATION.md for physical checks and the unresolved
 combined-view rendering cost. Remaining audio/fidelity and soak work stays paused.
 
+## Colored-record rendering optimization — 2026-12-13
+
+Accelerated record rendering now packs the existing world/neutral images into
+one 4096×2048 atlas per cached size. A preallocated native batch draws each
+surface once, omitting hidden opaque interiors and transparent corners while
+retaining the original filtered edges/spindle. Requested GPU texture storage
+stays 32 MiB per size (96 MiB across 7/10/12 inch); software/smaller-texture
+renderers retain the layered fallback. Status reports the active surface path.
+
+Controlled physical trials with two colored PLUM records averaged 39.33 fps
+before and 51.75 fps with the new native path. These finite samples do not
+establish a steady 60-fps guarantee or physical audio/scratch fidelity. See the
+latest VALIDATION.md for installed-build checks, comparisons and limits.
+The top stop-time parameter label is corrected from BREAK to BRAKE.
+
 ## Read first: current owner direction
 
 The owner selected theme integration as the next priority. The earlier pause

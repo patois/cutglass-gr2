@@ -237,12 +237,16 @@ def main():
     try:
         placement=ProcessingLayout()
         d=Display();d.audio=session.audio.decks[0]
-        for audio in session.audio.decks:audio.prepare_scratch_markers()
+        for audio in session.audio.decks:
+            audio.prepare_scratch_markers()
+            if d.record_atlas_supported:audio.prepare_record_surface()
         # Cache each record size before starting I/O; deck changes reuse textures.
         d.artwork_cache={}
         for size in (7,10,12):
             g=Geometry(**session.controllers[0].geometry.__dict__);g.size=size
             d.artwork_cache[size]=PhysicalArtwork(d,g)
+        atlas_count=sum(art.atlas is not None for art in d.artwork_cache.values())
+        d.renderer_info['record_surface']='atlas' if atlas_count==len(d.artwork_cache) else 'mixed' if atlas_count else 'layered'
         d.physical_artwork=d.artwork_cache[session.router.current.geometry.size]
         # Prepare the first complete scene, including renderer resources,
         # before audio starts. Subsequent label choices reuse cached textures.
