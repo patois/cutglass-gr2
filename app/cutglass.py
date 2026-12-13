@@ -26,6 +26,10 @@ def draw(d,c,s,angle):
     content_left,content_right=c.content_bounds
     legend_left=content_right-274
     v=c.values;d.palette['background']=INK;d.clear();draw_start=time.perf_counter()
+    if c.help and c.view==0:
+        from control_guide import draw as draw_control_guide
+        d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
+        draw_control_guide(d,c);return
     if c.view==3 and c.browser:
         d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
         draw_browser(d,c.browser,t);draw_overlays(d,c,t);return

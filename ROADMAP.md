@@ -72,6 +72,33 @@ No runtime code, package or physical installation changed; no new application
 or hardware test was needed or performed. Physical acceptance remains scoped
 to the existing validation log, and the overlay source fix remains uninstalled.
 
+## Contextual performance control guide — source completed 2026-12-13
+
+Shift+MAC now opens an illustrated interactive GR-2 control map in every
+performance view. All 30 physical controls have distinct button/encoder/fader
+shapes in panel order, printed and functional labels, Shift functions and
+contextual explanations. View, focused deck, LIVE/FILE mode and encoder/fader
+values update from current controls. Tap to inspect; SHOW SHIFT previews
+modifiers without sending input. View/menu buttons offer an explicit action
+through the same handlers as physical navigation. Physical controls remain
+live and existing record contacts can release safely. Pending guide actions
+retain press-time context and cancel on dismissal, slide-away or input loss.
+Scene/waveform rendering is skipped while the guide is shown; no new textures
+or audio-callback work is added. Settings/browser retain their existing panel
+Help behavior. AGENTS.md requires updates with future menu/mapping changes;
+CONTROLS.md and README.md describe the guide.
+
+Status: implemented and software-validated, not packaged or installed. Nine
+new guide checks cover all physical controls, three views and LIVE/FILE modes,
+Shift layers, source mapping coverage, every selected explanation's text fit,
+navigation, non-editing inspection, cancellation, live controls and independent
+held-record release. The complete host Python suite passes 243 checks. Normal
+and Shift-layer SDL software screenshots were inspected at 1024×600. No native
+ARM64 release build, physical readability/touch/performance test or installation
+was performed. The last verified physical installation still predates this
+and the overlay transparency source fix. Broader audio testing remains paused.
+[Evidence](VALIDATION.md#contextual-performance-control-guide--2026-12-13).
+
 ## How to read status
 
 **Implemented** means the feature/fix exists. **Validated** names the actual

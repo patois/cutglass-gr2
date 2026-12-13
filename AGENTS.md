@@ -25,6 +25,23 @@ the actual session router and input handlers rather than copying an older
 summary; distinguish source behavior from physical acceptance. Keep README.md
 summaries consistent and link the guide from the consolidated roadmap/handoff.
 
+## Contextual performance control guide
+
+Keep Shift+MAC's illustrated guide in app/control_guide.py accurate for every
+performance view and LIVE/FILE context. Changes to menus, navigation, button
+functions, encoder assignments, modifiers, focus/deck scope or fader behavior
+must update its labels, explanations, live values and navigation actions in
+the same commit as the behavior and CONTROLS.md. New controls must be represented.
+Preserve the GR-2 panel arrangement and distinct physical shapes for buttons,
+encoders and fader. Show printed labels plus useful functional names (WIN / DECK1),
+Shift alternatives and the current view/focused deck. Use readable selected-control
+explanations. Inspection and modifier preview must not change playback; deliberate
+navigation must reuse the real view/menu handlers. Keep independent contacts,
+press-time action/modifier ownership, cancellation and existing held record
+release safe. Preserve physical controls and shared volume while help is open.
+Cover all performance contexts, mapping coverage, text fit and interaction safety
+in the existing control-guide checks whenever this UI or its mappings change.
+
 ## Task completion records
 
 Whenever a task is completed, update ROADMAP.md before committing it. It is

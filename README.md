@@ -68,6 +68,12 @@ Continuous encoders use the canonical API 2 response with a complete licensed fa
 
 Shift + Menu saves stereo 48 kHz 16-bit WAV to `data/capture-deck1.wav` or `data/capture-deck2.wav`, using bounded reads while recording continues. Existing `data/capture.wav` is preserved. Installation preserves the data directory; saved/personal audio is excluded from source exports.
 
+Shift+MAC opens an interactive panel-shaped control guide in every performance
+view. Tap a drawn control for its function and Shift action, use SHOW SHIFT to
+preview modifiers, or select a view/menu button and USE THIS BUTTON to navigate.
+The guide shows encoder values, deck focus and LIVE/FILE context; physical
+controls remain active. CLOSE or Shift+MAC returns to the deck.
+
 ## Camera, monitors and Settings
 
 Overview is the sole performance view. RIGHT6 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3/RIGHT4 pan in record millimetres. Outside the combined view and Settings, Shift + WIN restores framing; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.

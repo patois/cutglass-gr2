@@ -61,6 +61,7 @@ class Controls:
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
         self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
+        self.guide_selected='WIN';self.guide_shift=False
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
@@ -386,16 +387,19 @@ class Controls:
         elif name=='MONITOR':self.set('monitor',0 if self.values['monitor'] else .5)
         elif name=='LIVE':self.cancel_record_contacts();self.action('live');self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
         elif name=='RECALL':self.audio.set(15,1);self.notice='CUE RECALLED' if s.cue_valid else 'CUE EXPIRED OR NOT SET'
-        elif name=='HELP':self.help=not self.help
+        elif name=='HELP':
+            self.help=not self.help;self.guide_shift=False
         elif name=='SAVE':self.action('save')
     def reset_input(self):
         self.settings_help_interaction()
         self.source_pending=self.source_cursor=None
         self.load_question=None
         self.marker_picker=None
+        self.guide_shift=False
         self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
+        if self.help and self.view==0 and down and name!='MAC':self.guide_selected='OP' if name=='OP_PUSH' else name
         self.settings_help_interaction()
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
         if self.load_question is not None and name not in ('OP_PUSH','PRESET','SETTINGS'):return
@@ -464,6 +468,7 @@ class Controls:
     def turn(self,name,delta,timestamp):
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
         self.settings_help_interaction()
+        if self.help and self.view==0:self.guide_selected=name
         if self.marker_picker is not None:
             if name=='OP':self.marker_picker=(self.marker_picker-int(delta))%len(MARKER_STYLES)
             return
@@ -602,6 +607,9 @@ class Controls:
                 else:self.close_marker_picker()
     def touch(self,event,timestamp=None,precise=None,quantum=None,*,geometry=None,record_only=False):
         phase,ident,x,y=event
+        if not record_only and ((self.help and self.view==0 and phase=='down') or self.contacts.get(ident,('',))[0]=='control_guide'):
+            from control_guide import touch as guide_touch
+            guide_touch(self,event);return
         if not record_only and self.view==2:
             showing=self.settings_help
             self.settings_help_interaction()

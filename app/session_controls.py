@@ -17,7 +17,7 @@ class SessionControls:
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
         for index,c in enumerate(self.controllers):
-            c.deck_index=index;c.theme_decks=self.controllers
+            c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
         self.scene_view=selected;self.view_buttons=set()
@@ -32,6 +32,18 @@ class SessionControls:
         if self.current.view!=0:self.current.change_view(0)
         self.current.help=False;self.current.preferences_dirty=True
         self.refresh_scene_contacts()
+    def view_button(self,name,shifted=False):
+        if name in ('WIN','FIL') and shifted and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
+        elif name in ('WIN','FIL') and shifted and self.scene_view==2:self.select(('WIN','FIL').index(name))
+        elif name=='WIN' and shifted:self.current.reset_camera()
+        else:self.choose_view(('WIN','FIL','MIX').index(name))
+    def guide_navigate(self,name,shifted=False):
+        if name=='MAC':
+            if shifted:self.current.help=False
+            else:self.current.toggle_settings()
+        elif name in ('WIN','FIL','MIX'):
+            self.view_button(name,shifted)
+        self.sync_shared(self.selected)
     def select_settings_deck(self,index):
         if index==self.selected:return
         old=self.current;page=old.settings_page;level=old.settings_level;cursor=old.settings_index;focus=old.focus
@@ -258,10 +270,7 @@ class SessionControls:
             if name in ('WIN','FIL','MIX'):
                 if down and name not in self.view_buttons:
                     self.view_buttons.add(name)
-                    if name in ('WIN','FIL') and self.current.shift and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
-                    elif name in ('WIN','FIL') and self.current.shift and self.scene_view==2:self.select(('WIN','FIL').index(name))
-                    elif name=='WIN' and self.current.shift:self.current.reset_camera()
-                    else:self.choose_view(('WIN','FIL','MIX').index(name))
+                    self.view_button(name,self.current.shift)
                 elif not down:self.view_buttons.discard(name)
                 self.sync_shared(self.selected);return
             if down:

@@ -1,0 +1,143 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from control_guide import controls,context,draw,CLOSE,SHIFT_LAYER,NAVIGATE
+from controls import Controls,TOP,RIGHT
+from session_controls import SessionControls
+from geometry import inside
+from test_controls import Audio
+
+class Drawing:
+    def __init__(self):self.words=[]
+    def rect(self,*args):pass
+    def line(self,*args):pass
+    def text(self,x,y,text,color,scale=2):
+        self.words.append(text)
+        assert 0<=x and x+len(text)*6*scale<=1024,(x,text,scale)
+        assert 0<=y and y+7*scale<=600,(y,text,scale)
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.c=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        self.r=SessionControls(self.c)
+    def button(self,name,down):self.r.message(dict(type='panel',event=['button',name,down],timestamp=10))
+    def open(self):
+        self.button('SHIFT',True);self.button('MAC',True)
+        self.button('SHIFT',False);self.button('MAC',False)
+        self.assertTrue(self.r.current.help)
+    def tap(self,rect,ident=1,cancel=False,end=None):
+        x,y,w,h=rect;point=x+w/2,y+h/2
+        for phase,p in (('down',point),('cancel' if cancel else 'up',end or point)):
+            self.r.message(dict(type='touch_contact',event=[phase,ident,*p],timestamp=10))
+    def item(self,ident):return next(item for item in controls(self.r.current) if item.ident==ident)
+    def test_all_physical_controls_have_typed_shapes_and_context_specific_labels(self):
+        expected={'WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC','SHIFT','REC','PLAY','PRESET','SETTINGS','PHONES','MASTER','FADER','OP'}
+        expected|={'TOP'+str(i) for i in range(1,6)}|{'RIGHT'+str(i) for i in range(1,9)}
+        for view in (0,1,2):
+            self.r.choose_view(view)
+            for file in (False,True):
+                self.r.current.file_info['mode']=file
+                items=controls(self.r.current)
+                self.assertEqual({item.ident for item in items},expected)
+                self.assertEqual(len(items),len(expected))
+                self.assertEqual(self.item('WIN').label,'DECK1')
+                self.assertEqual(self.item('FIL').label,'DECK2')
+                self.assertEqual(self.item('FADER').kind,'fader')
+                self.assertEqual(self.item('OP').label,'TRACK' if file else 'FOCUSED')
+                for item in items:
+                    self.assertTrue(item.detail);self.assertTrue(item.shift_detail)
+                    x,y,w,h=item.rect;self.assertTrue(0<=x<x+w<=1024 and 0<=y<y+h<=600)
+                self.assertIn('FILE' if file else 'LIVE',context(self.r.current))
+                self.assertEqual(self.item('WIN').shifted,'FOCUS D1' if view==2 else 'RESET')
+        # Preserve the horizontal row and two-column/four-row physical grouping.
+        self.assertEqual([self.item('TOP'+str(i)).kind for i in range(1,6)],['encoder']*len(TOP))
+        self.assertEqual([self.item('RIGHT'+str(i)).kind for i in range(1,9)],['encoder']*len(RIGHT))
+        for row in range(4):self.assertEqual(self.item('RIGHT'+str(row*2+1)).rect[1],self.item('RIGHT'+str(row*2+2)).rect[1])
+    def test_encoder_labels_follow_the_actual_parameter_mapping(self):
+        top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='LEVEL')
+        right_labels=dict(input_gain='IN GAIN',source='INPUT',pan_x='PAN X',pan_y='PAN Y',scope_opacity='OPACITY',zoom='ZOOM',scope_gain='SCOPE GAIN',scope_time='SCOPE TIME')
+        self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
+        self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
+    def test_closing_guide_cancels_pending_navigation_and_navigation_owns_its_press_context(self):
+        self.open();c=self.r.current
+        self.tap(self.item('FIL').rect)
+        x,y,w,h=NAVIGATE;point=x+w/2,y+h/2
+        self.r.message(dict(type='touch_contact',event=['down',10,*point],timestamp=10))
+        self.open_toggle_close()
+        self.r.message(dict(type='touch_contact',event=['up',10,*point],timestamp=11))
+        self.assertEqual(self.r.selected,0);self.assertFalse(self.r.contacts)
+        self.open();self.tap(self.item('FIL').rect)
+        self.r.message(dict(type='touch_contact',event=['down',10,*point],timestamp=12))
+        self.tap(self.item('MAC').rect,ident=11)
+        self.r.message(dict(type='touch_contact',event=['up',10,*point],timestamp=13))
+        self.assertEqual((self.r.selected,self.r.scene_view,self.r.current.view),(1,1,0))
+        self.assertFalse(self.r.contacts)
+    def test_every_control_and_modifier_detail_fits_the_display(self):
+        for view in (0,1,2):
+            self.r.choose_view(view)
+            for file in (False,True):
+                c=self.r.current;c.file_info['mode']=file
+                for item in controls(c):
+                    c.guide_selected=item.ident
+                    for shifted in (False,True):
+                        c.guide_shift=shifted;d=Drawing();draw(d,c)
+                        self.assertTrue(d.words)
+    def test_inspection_shift_preview_cancel_and_close_never_edit_underlying_deck(self):
+        self.open();c=self.r.current
+        before=dict(c.values);calls=list(c.audio.calls)
+        self.tap(self.item('TOP1').rect)
+        self.assertEqual(c.guide_selected,'TOP1');self.assertTrue(c.help)
+        self.tap(SHIFT_LAYER);self.assertTrue(c.guide_shift);self.assertFalse(c.shift)
+        self.tap(self.item('PLAY').rect,cancel=True);self.assertEqual(c.guide_selected,'TOP1')
+        self.tap(CLOSE,end=(400,400));self.assertTrue(c.help)
+        self.assertEqual(c.values,before);self.assertEqual(c.audio.calls,calls)
+        self.tap(CLOSE);self.assertFalse(c.help);self.assertFalse(c.contacts)
+    def test_navigation_uses_same_view_actions_and_preserves_shift_and_ownership(self):
+        self.r.choose_view(2);self.open();c=self.r.current
+        self.tap(self.item('FIL').rect)
+        self.assertEqual(self.r.selected,0) # Inspecting is harmless.
+        self.tap(SHIFT_LAYER);self.tap(NAVIGATE)
+        self.assertEqual((self.r.selected,self.r.scene_view),(1,2))
+        self.assertFalse(any(c.shift for c in self.c));self.assertFalse(self.r.contacts)
+        self.open() if not self.r.current.help else None
+        self.r.current.guide_shift=False
+        self.tap(self.item('MAC').rect);self.tap(NAVIGATE)
+        self.assertEqual(self.r.current.view,2);self.assertFalse(self.r.current.help)
+    def test_actual_encoders_fader_and_shift_mac_remain_live(self):
+        self.open();c=self.r.current;pitch=c.values['pitch']
+        self.r.message(dict(type='panel',event=['turn','TOP1',1],timestamp=11))
+        self.assertGreater(c.values['pitch'],pitch);self.assertEqual(c.guide_selected,'TOP1')
+        for value in (65535,0):self.r.message(dict(type='analog',values={'2':value}))
+        self.assertEqual(c.values['mix'],0);self.assertTrue(c.help)
+        self.open_toggle_close()
+    def open_toggle_close(self):
+        self.button('SHIFT',True);self.button('MAC',True)
+        self.assertFalse(self.r.current.help)
+        self.button('MAC',False);self.button('SHIFT',False)
+    def test_existing_record_hold_can_release_while_new_contacts_only_inspect_help(self):
+        from deck_scene import geometries
+        self.r.choose_view(2);g=geometries(self.c,0)[0];point=g.overview_project(90,0)
+        self.r.message(dict(type='touch_contact',event=['down',10,*point],timestamp=9))
+        self.assertEqual(self.r.contact_owners[10],0)
+        self.open();self.tap(self.item('TOP1').rect,ident=11)
+        self.assertIn(10,self.c[0].contacts)
+        self.r.message(dict(type='touch_contact',event=['up',10,*point],timestamp=11))
+        self.assertFalse(self.r.contacts)
+    def test_guide_render_skips_scene_and_waveform_work_and_input_loss_cancels_touches(self):
+        from cutglass import draw as draw_app
+        self.open();c=self.r.current
+        d=SimpleNamespace(deck_colors=None,palette={},profile={},clear=lambda:None)
+        with patch('control_guide.draw') as guide,patch('cutglass.PhysicalArtwork',side_effect=AssertionError('Artwork should not render')):
+            draw_app(d,c,None,0)
+            guide.assert_called_once_with(d,c)
+        rect=self.item('PLAY').rect;x,y,w,h=rect
+        self.r.message(dict(type='touch_contact',event=['down',1,x+w/2,y+h/2],timestamp=11))
+        self.r.reset_input();self.assertFalse(self.r.contacts);self.assertFalse(c.guide_shift)
+        self.r.message(dict(type='touch_contact',event=['up',1,x+w/2,y+h/2],timestamp=12))
+        self.assertTrue(c.help)
+
+if __name__=='__main__':unittest.main()

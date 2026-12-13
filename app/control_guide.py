@@ -1,0 +1,188 @@
+# SPDX-License-Identifier: MIT
+"""Interactive performance control map; inspecting controls never edits audio."""
+from dataclasses import dataclass
+from functools import lru_cache
+import math
+import textwrap
+from geometry import inside
+
+CLOSE=(944,8,66,32)
+SHIFT_LAYER=(714,8,216,32)
+NAVIGATE=(504,410,222,38)
+BG=(17,23,30);PANEL=(28,37,47);EDGE=(80,103,124)
+INK=(231,236,238);DIM=(161,180,195);ACCENT=(102,214,224)
+
+@dataclass(frozen=True)
+class Control:
+    ident:str
+    kind:str
+    rect:tuple
+    label:str
+    shifted:str
+    value:str
+    detail:str
+    shift_detail:str=''
+
+
+def controls(c):
+    """Labels reflect current performance context, not a generic panel legend."""
+    combined=getattr(c,'scene_view',getattr(c,'deck_index',0))==2
+    file=bool(c.file_info['mode']);v=c.values
+    selected=getattr(c,'deck_index',0)+1
+    button_data=(
+        ('WIN','DECK1','FOCUS D1' if combined else 'RESET','Show Deck 1 and select it for encoders.',
+         'Focus Deck 1 while keeping both tables visible.' if combined else 'Reset the focused deck camera without changing playback.'),
+        ('FIL','DECK2','FOCUS D2' if combined else 'DECK2','Show Deck 2 and select it for encoders.',
+         'Focus Deck 2 while keeping both tables visible.' if combined else 'Show Deck 2 and select it for encoders.'),
+        ('MIX','BOTH','BOTH','Show both tables. Keep the currently focused deck.','Same action: show both tables.'),
+        ('ENV','45 RPM','45 RPM','Set the focused deck to 45 RPM. Pitch remains relative to that speed.','Same action: select 45 RPM.'),
+        ('MOD','QUARTZ','QUARTZ','Reset the focused deck pitch to exactly zero.','Same action: reset pitch.'),
+        ('EFX','INPUT','INPUT','Cycle analog, USB, other deck and FILE. The last preview applies when its popup expires.','Same action: cycle the input preview.'),
+        ('PEQ','GO LIVE','GO LIVE','Leave FILE if needed and return this deck to fresh LIVE history. Preserve motor state.','Same action: return live.'),
+        ('MAC','SETTINGS','HELP','Open the grouped Settings pages.','Close this control guide. Shift+MAC toggles help.'),
+    )
+    result=[]
+    for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):
+        result.append(Control(ident,'button',(28+i*91,53,85,58),label,shifted,'',detail,shift_detail))
+    top=(('PITCH',f'{v["pitch"]*100:+.2f}%',f'Adjust Deck {selected} pitch within +/-{c.pitch_range}%. Changing range preserves fader position.'),
+         ('SPEED','45 RPM' if v['rpm']>40 else '33.33 RPM','Clockwise selects 45 RPM; counterclockwise selects 33.33 RPM.'),
+         ('STARTUP',f'{v["torque"]:.2f} S','Adjust motor startup time. A shorter time starts the platter sooner.'),
+         ('BRAKE',f'{v["brake"]:.2f} S','Adjust motor stopping time. A shorter time brakes sooner.'),
+         ('LEVEL',f'{v["level"]*100:.0f}%','Adjust focused-deck vinyl trim before the global crossfade.'))
+    for i,(label,value,detail) in enumerate(top):
+        result.append(Control('TOP'+str(i+1),'encoder',(28+i*146,121,139,84),label,'FINE' if i!=1 else 'SAME',value,detail,
+                              'Half travel without acceleration; crossed neutral values land exactly.' if i!=1 else 'Still selects 33.33 or 45 RPM; no intermediate RPM.'))
+    source_value=(c.source_pending.upper()+' WAIT') if c.source_pending else ('FILE' if file else c.source.upper())
+    if c.source_preview_error:source_value=c.source_preview_error
+    right=(('IN GAIN',f'{v["input_gain"]:.2f}X','Adjust gain of newly captured input, not material already recorded.'),
+           ('INPUT',source_value,'Preview analog, USB, other deck or FILE. The last choice applies after the source popup expires; invalid feedback routes are rejected.'),
+           ('PAN X',f'{c.camera_pan("pan_x"):+.0f} MM','Pan the focused table horizontally. INVERT PAN reverses encoder direction.'),
+           ('PAN Y',f'{c.camera_pan("pan_y"):+.0f} MM','Pan the focused table vertically. INVERT PAN reverses encoder direction.'),
+           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Fade waveform monitors and lower readouts together. Their touches still pass to the deck.'),
+           ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table. 100% is calibrated actual size; zoom does not move playback.'),
+           ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height without changing audio gain.'),
+           ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
+    for i,(label,value,detail) in enumerate(right):
+        result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'SAME' if i==1 else 'FINE',value,detail,
+                              'Still selects discrete sources.' if i==1 else 'Half travel without acceleration.'))
+    for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume. This is a level control, not independent deck cueing.'),
+                                           ('MASTER','MASTER','Shared main listening volume, independent of focused deck.'))):
+        result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
+    result.append(Control('FADER','fader',(28,480,500,91),'DECK MIX','SAME',f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}',
+                          'Physical crossfader: left Deck 1, right Deck 2. Pickup waits for the saved target; BLEND and SHARP use the selected contour.','Same global crossfade; Shift does not change it.'))
+    track=c.file_info.get('selected',0)+1
+    focus=c.focus.replace('_',' ').upper()
+    result.append(Control('OP','encoder',(537,480,89,91),'TRACK' if file else 'FOCUSED','LIVE/FILE',f'{track}' if file else focus,
+                          'Turn to select a track silently. Push to cue its start while preserving Play state.' if file else 'Turn to edit the last focused parameter. Push resets pitch to zero.',
+                          'Shift+turn gives fine continuous edits in LIVE; FILE track selection stays discrete. Shift+push toggles LIVE/FILE, opening files if needed.'))
+    bottom=(('SHIFT','SHIFT','FINE','Hold with another control for its alternate function or fine adjustment.','The on-screen Show Shift button previews labels without holding physical Shift.'),
+            ('REC','CUE SET','CUE SET','Set the focused deck cue. Recording continues.','Same action: set the cue.'),
+            ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',
+             'Return the FILE record to its start without replacing the cue; preserve motor state.' if file else 'Jump to fresh LIVE history; preserve motor state.'),
+            ('PRESET','CUE','FILES','Recall the focused deck cue if still valid.','Open the ordered file browser.'),
+            ('SETTINGS','MENU','EXPORT','Open or close Settings.','Save up to the latest 30 seconds of this deck history to its capture WAV.'))
+    for i,(ident,label,shifted,detail,shift_detail) in enumerate(bottom):
+        result.append(Control(ident,'button',(638+i*74,511,69,60),label,shifted,'',detail,shift_detail))
+    return tuple(result)
+
+
+def context(c):
+    view=getattr(c,'scene_view',getattr(c,'deck_index',0))
+    return ('BOTH DECKS' if view==2 else 'DECK '+str(view+1))+' / FOCUS D'+str(getattr(c,'deck_index',0)+1)+' / '+('FILE' if c.file_info['mode'] else 'LIVE')
+
+
+def touch(c,event):
+    phase,ident,x,y=event
+    old=c.contacts.get(ident)
+    if phase=='down':
+        target=next(((item.ident,item.rect) for item in controls(c) if inside(item.rect,x,y)),None)
+        for name,rect in (('CLOSE',CLOSE),('SHIFT_LAYER',SHIFT_LAYER),('NAVIGATE',NAVIGATE)):
+            if inside(rect,x,y):target=(name,rect);break
+        c.contacts[ident]=('control_guide',*(target or ('BACKGROUND',(0,0,1024,600))),c.guide_selected,bool(c.shift or c.guide_shift))
+    elif phase in ('up','cancel'):
+        c.contacts.pop(ident,None)
+        if phase!='up' or not c.help or c.view!=0 or not old or old[0]!='control_guide' or not inside(old[2],x,y):return
+        target=old[1]
+        if target=='CLOSE':c.help=False
+        elif target=='SHIFT_LAYER':c.guide_shift=not c.guide_shift
+        elif target=='NAVIGATE':
+            if old[3] in ('WIN','FIL','MIX','MAC'):
+                navigate=getattr(c,'guide_navigate',None)
+                if navigate:navigate(old[3],old[4])
+        elif target!='BACKGROUND':c.guide_selected=target
+
+
+@lru_cache(maxsize=8)
+def ring(radius):
+    return tuple((math.cos(i*math.tau/40)*radius,math.sin(i*math.tau/40)*radius) for i in range(41))
+
+
+def outline(d,rect,color):
+    x,y,w,h=rect;d.line(((x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)),color)
+
+
+def knob(d,x,y,selected):
+    # Stepped circular cap, radial grip ticks and a physical pointer.
+    for radius,color in ((19,EDGE),(16,(70,82,94)),(12,(39,49,60))):
+        for yy in range(-radius,radius+1):
+            width=int(math.sqrt(max(0,radius*radius-yy*yy)))
+            d.rect(x-width,y+yy,width*2+1,1,color)
+    for i in range(12):
+        a=i*math.tau/12
+        d.line(((x+16*math.cos(a),y+16*math.sin(a)),(x+19*math.cos(a),y+19*math.sin(a))),BG)
+    d.line(((x,y-6),(x,y-15)),ACCENT if selected else INK)
+    if selected:d.line(tuple((x+xx,y+yy) for xx,yy in ring(22)),ACCENT)
+
+
+def centered(d,x,y,width,text,color,scale=1.5):
+    d.text(x+(width-len(text)*6*scale)/2,y,text,color,scale)
+
+
+def draw(d,c):
+    d.rect(0,0,1024,600,BG)
+    d.text(28,16,'CONTROL GUIDE',INK,2)
+    d.text(28,213,context(c),ACCENT,2)
+    shifted=bool(c.shift or c.guide_shift)
+    d.rect(*SHIFT_LAYER,ACCENT if shifted else PANEL)
+    centered(d,SHIFT_LAYER[0],17,SHIFT_LAYER[2],'SHIFT SHOWN' if shifted else 'SHOW SHIFT',BG if shifted else INK)
+    d.rect(*CLOSE,PANEL);centered(d,CLOSE[0],17,CLOSE[2],'CLOSE',INK)
+    items=controls(c)
+    selected=next((item for item in items if item.ident==c.guide_selected),items[0])
+    for item in items:
+        x,y,w,h=item.rect;active=item.ident==selected.ident
+        if item.kind=='button':
+            d.rect(x,y+3,w,h-3,(8,13,18));d.rect(x,y,w,h-4,(47,64,78) if active else PANEL)
+            outline(d,(x,y,w,h-4),ACCENT if active else EDGE)
+            printed={'EFX':'FX','PEQ':'EQ','SETTINGS':'MENU'}.get(item.ident,item.ident)
+            centered(d,x,y+5,w,printed,DIM,1)
+            label=item.shifted if shifted else item.label
+            centered(d,x,y+20,w,label,INK,1.5 if len(label)<=9 else 1)
+            centered(d,x,y+41,w,'S:'+item.shifted,ACCENT,1)
+        elif item.kind=='encoder':
+            knob(d,x+w/2,y+23,active)
+            centered(d,x,y+49,w,item.shifted if shifted and item.ident=='OP' else item.label,INK,1.5 if len(item.label)<=10 else 1)
+            value=(item.shifted+' '+item.value) if shifted and item.ident.startswith(('TOP','RIGHT')) else item.value
+            if len(value)>14:value=value[:13]+'>'
+            centered(d,x,y+67,w,value,ACCENT,1 if len(value)>11 else 1.5)
+        else:
+            d.text(x,y+3,'DECK 1',INK,1.5);d.text(x+w-54,y+3,'DECK 2',INK,1.5)
+            d.rect(x+8,y+32,w-16,9,(6,10,14))
+            for i in range(11):
+                xx=x+8+(w-16)*i/10;d.rect(xx,y+26,1,21,EDGE)
+            xx=x+8+(w-16)*c.values['mix']
+            d.rect(xx-10,y+22,21,29,(124,143,156));d.rect(xx-1,y+24,2,25,INK)
+            centered(d,x,y+62,w,'CROSSFADE / '+item.value,ACCENT,1.5)
+            if active:outline(d,item.rect,ACCENT)
+    # The central display is the readable detail pane, like the real panel.
+    panel=(28,241,719,222);d.rect(*panel,PANEL);outline(d,panel,EDGE)
+    d.text(44,253,selected.ident+' / '+(selected.shifted if shifted else selected.label),INK,2)
+    detail=selected.shift_detail if shifted else selected.detail
+    lines=textwrap.wrap(detail,56)
+    for i,line in enumerate(lines[:4]):d.text(44,282+i*21,line,INK,2)
+    if not shifted:
+        shift_lines=textwrap.wrap('SHIFT: '+selected.shift_detail,73)
+        for i,line in enumerate(shift_lines[:2]):d.text(44,369+i*16,line,ACCENT,1.5)
+    if selected.ident in ('WIN','FIL','MIX','MAC'):
+        d.rect(*NAVIGATE,ACCENT);centered(d,NAVIGATE[0],422,NAVIGATE[2],'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',BG,1.5)
+    else:d.text(44,431,'PHYSICAL CONTROLS REMAIN LIVE',DIM,1.5)
+    d.text(28,582,'TAP A CONTROL TO EXPLAIN / SHOW SHIFT PREVIEWS MODIFIERS / SHIFT+MAC CLOSES',DIM,1.5)

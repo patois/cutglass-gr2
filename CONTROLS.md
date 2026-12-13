@@ -84,7 +84,7 @@ framing, sound, sources, record size or scratch mapping.
 | MOD | Reset pitch to zero. | Same. |
 | FX | Cycle the input-source preview, like RIGHT2 forward. | Same. |
 | EQ | Return to LIVE playback/jump live; leave FILE if active. | Same. |
-| MAC | Open Settings. | Toggle the panel-map Help overlay. |
+| MAC | Open Settings. | Toggle the illustrated contextual control guide. |
 | Record | Set the focused deck's cue; capture continues. | Same. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
 | Preset | Recall the focused deck's cue if valid. | Open the file browser. |
@@ -309,25 +309,52 @@ Cancel keeps the current record/transport. YES requests preparation, then
 returns to performance; successful adoption starts the new record stopped at
 zero. Input loss or a deck change cancels pending confirmation safely.
 
-## Panel-map Help and transient feedback
+## Contextual performance control guide
 
-Shift+MAC toggles the large panel-map Help overlay. On performance/Settings,
-touching it dismisses it without operating the covered control; the underlying
-physical encoder, fader and button mappings remain active. Browser touch remains
-browser input, so use Shift+MAC to close panel Help there. With the marker chooser
-open, touching panel Help closes it before choosing a marker. Load confirmation
-suppresses MAC, so panel Help is not opened from that dialog.
+Shift+MAC opens/closes the illustrated guide in Deck 1, Deck 2 and combined
+performance views. Its header identifies view, focused deck and LIVE/FILE mode.
+All 30 physical controls are arranged like the panel: eight top buttons, five
+top encoders, Phones/Master, the right two-column/four-row encoder bank, the
+horizontal fader, Operator and five bottom buttons. Encoders have circular caps
+and pointers; buttons have distinct faces; the fader has a track and movable
+thumb. Functional labels accompany printed button names: WIN is DECK1, FIL is
+DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
+
+| Guide interaction | Result |
+| --- | --- |
+| Tap any drawn control | Select/highlight it and read its function and Shift action in the central explanation panel. Inspection never operates transport, edits audio or grabs vinyl. |
+| SHOW SHIFT | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
+| Hold physical Shift | Show actual Shift-layer functions while it is held. |
+| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN resets the focused single-view camera. Shift+MAC's action closes help. |
+| CLOSE or physical Shift+MAC | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
+| Touch elsewhere | Leave the guide open. New guide contacts do not operate the deck beneath it. |
+| Physical encoders, buttons and fader | Retain their normal performance mappings. Encoder/button input highlights the corresponding guide control where applicable. Navigation follows its normal view/menu behavior. |
+
+An existing held record contact can still move/release independently while the
+guide is open; new contacts inspect help. Cancelled or slid-away guide taps do
+not activate. Physical fader pickup and shared Master/Phones remain active.
+The guide replaces scene/waveform drawing while visible; it adds no artwork
+textures or audio processing. When closed it is not drawn.
+
+On Settings/browser pages, Shift+MAC retains the simpler panel-map Help overlay.
+Touch closes it in Settings; browser touch remains browser input, so use
+Shift+MAC to close it there. With the marker chooser open, touching panel Help
+closes it before choosing a marker. Load confirmation suppresses MAC, so panel
+Help cannot be opened from that dialog. Physical controls retain the enclosing
+page's documented mappings.
 
 Right-encoder label/value popups are brief, read-only feedback and do not capture
 touch or change mappings. The source popup is special: its expiry applies the
-previewed input as described above. File-loading/warning/error messages likewise
-add no alternative button, fader or encoder page; retain the enclosing page's
-mappings unless a listed modal dialog is open.
+previewed input as described above; the performance guide shows pending source
+selection rather than drawing a popup over its map. File-loading/warning/error
+messages add no alternative button, fader or encoder page; retain the enclosing
+page's mappings unless a listed modal dialog is open.
 
 ## Evidence and maintenance
 
 This reference was checked against `app/session_controls.py`, `app/controls.py`,
-`app/file_browser.py`, `app/geometry.py`, `app/session_app.py` and the Settings
+`app/file_browser.py`, `app/geometry.py`, `app/session_app.py`,
+`app/control_guide.py` and the Settings
 labels. Source behavior can be more permissive than a modal-looking screen;
 retain the documented global controls unless implementing an explicit change.
 Manual physical confirmation remains scoped to the observations in

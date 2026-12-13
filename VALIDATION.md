@@ -1364,3 +1364,32 @@ No native ARM64 release build, package installation or physical test was run;
 the last installed build remains the one recorded in the preceding atlas entry.
 Source checksums and the committed source-only export are refreshed for this
 correction. Remaining physical acceptance and broader audio work stay open.
+
+
+## Contextual performance control guide — 2026-12-13
+
+Implemented app/control_guide.py and connected it to Shift+MAC in the three
+performance views. The guide models all 30 physical controls with printed and
+functional labels, distinct physical shapes, current view/focus/LIVE-FILE context,
+live values, Shift alternatives and a readable selected-control explanation.
+SHOW SHIFT is a preview only. Inspection cannot operate transport or the record;
+explicit navigation reuses the physical view/menu handlers. Physical controls
+remain live. Guide contacts retain press-time action/modifier ownership, and
+close/cancel/input loss prevents stale navigation. Existing held record contacts
+can continue and release independently. Settings/browser panel Help is retained.
+
+Nine guide checks pass. They exercise every view in both source modes, exact
+physical-control coverage, top/right assignment consistency, both Shift layers,
+all selected descriptions' text bounds, live physical control paths, fader,
+shared navigation, cancellation, independent contacts and input-loss handling.
+The complete host Python suite passes 243 checks. Software SDL normal/Shift
+screenshots at 1024×600 were inspected for layout, distinct control shapes,
+labels, readable explanation and the two-column/four-row bank arrangement.
+
+The guide replaces scene/waveform rendering while visible and adds no artwork
+texture or audio-callback work. These are source/design observations, not a
+physical performance measurement. No native ARM64 package build or physical
+instrument update/testing was performed for this source change. Device reading
+comfort, touch feel and performance remain unverified. The installed bundle
+remains the previously documented atlas build; the overlay and guide source
+fixes are not installed. Source checksums and source export are refreshed.
