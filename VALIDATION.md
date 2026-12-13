@@ -2459,3 +2459,46 @@ and FILE-engine checks pass with the extended size-checked WaveInfo snapshot,
 mode-specific cue clearing and FILE epoch matching. Host SDL screenshots were
 inspected for chooser/Settings graph fit; these are software rendering checks.
 Native package validation and physical checks of this batch are pending.
+
+## Cue, chooser and camera control physical update — 2026-12-13
+
+Committed implementation `cc53d41`; immutable source archive SHA-256
+`766347745c92bd9a5a00b06cc20134c75555e71b082aa2b05d0b4a717b8a66b1`.
+The pinned native Debian 12 ARM64 build passed 320 Python tests and every
+required graphics/native-engine/session/decoder/file-integration gate. Runtime
+identity `bc1bbd988f29c19c3a6d1c00e0f2976c40b115b10085425e7fd3d0df92829710`;
+package SHA-256 `53a40ae6ab24fcf1f6cfe68f506e84983e95dec02c74598f5bb79437f98ac04c`.
+
+Protocol-driven checks through the launcher's supported feed on the physical
+GR-2 verified repeated MIX focus, Shift+utility ZOOM opacity without zoom,
+RIGHT5 unassigned, linked absolute combined/single camera edits with unchanged
+other-family stores, pitch editing/MOD reset, eight consecutive normalized
+Operator input-preview steps without application, MAC/Menu no Settings popup,
+and Shift+REC clearing without moving/starting the stopped FILE head. A FILE
+input confirmation followed by another preview retained the newer preview after
+the mode report. On-device screenshots were inspected for ACTIVE FILE versus
+PREVIEW ANALOG cards, all four proportional curve thumbnails, cue present/cleared,
+and horizontal/vertical SIMPLE/DETAILED landmarks. A running repeated two-track
+fixture showed dashed T1/T2 boundaries. Vinyl marker artwork was not changed.
+
+Two five-second simultaneous dual-FILE scratch fixtures used opposed strokes,
+reversed signs and a centered SHARP crossfade. Both decks stayed held until
+release; 577/578 move reports per deck were delivered with maximum intervals
+13.42/11.00 ms. Mean audio CPU cost per 128-frame block was 312.83/315.42 µs;
+mean wall cost 317.66/320.40 µs. Output underruns stayed zero. Each diagnostic
+contained 192,000 finite stereo frames; RMS was 0.0433/0.0363 and 0.0429/0.0315,
+peaks 0.1314/0.1431. These are bounded synthetic physical-runtime checks, not
+manual touch/encoder-detent, subjective listening or extreme-speed acceptance.
+
+The operational check harness initially compared the status-derived display zoom
+to the saved single-view store and sampled before queued turns were applied;
+those checks were corrected to compare saved fields after the changed value
+arrived. A discarded setup attempt assumed a Settings mix card; the final audio
+fixture used the saved centered mix instead. No product fixes were required by
+these harness corrections. All app data, capture WAVs, launcher entry/metadata
+and brightness values were backed up before testing. Restoration verified every
+backed-up data file before opening, restored entry/preferences metadata and
+brightness, then rechecked both capture WAV checksums after reopening. The
+candidate reopened ready/stopped with no contacts and zero underruns. Synthetic
+fixture files were removed. The fresh backup preserves the current recordings;
+it does not recover the previously overwritten recording.

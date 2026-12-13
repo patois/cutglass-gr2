@@ -339,7 +339,8 @@ without a prepared playlist. The browser belongs to the focused deck.
 | Operator push on a file | Add/remove it from the ordered selection. |
 | Operator push on a bottom action | Execute that action. |
 | Shift+Operator push | Go to parent directory; at filesystem root, return to the page that opened the browser. |
-| Record, with or without Shift | Add/remove the highlighted file; no cue is set here. Does nothing on directories/bottom actions. |
+| Record | Add/remove the highlighted file; no cue is set here. Does nothing on directories/bottom actions. |
+| Shift+Record | Clear the owning deck’s current LIVE/FILE cue without changing the browser selection or playback. |
 | Preset | Request LOAD of the selected files; may open confirmation. |
 | Shift+Preset | Close browser and return to its opening page. |
 | Menu / MAC | Open Settings. Shift+Menu exports capture; Shift+MAC toggles panel Help. |

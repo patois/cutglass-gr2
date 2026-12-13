@@ -45,7 +45,7 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | --- | --- |
 | Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |
 | Right row 1 | EQ bank: Deck 1 High / Deck 2 High; utility: input gain / crossfader curve |
-| Right row 2 | EQ: Deck 1 Mid / Deck 2 Mid; utility: PAN (Shift: vertical) / zoom |
+| Right row 2 | EQ: Deck 1 Mid / Deck 2 Mid; utility: PAN (Shift: vertical) / zoom (Shift: opacity) |
 | Right row 3 | EQ: Deck 1 Low / Deck 2 Low; utility: free / SLIP grip |
 | Right row 4 | EQ: Deck 1 Trim / Deck 2 Trim; utility: monitor amplitude / time |
 | Fader | Left: Deck 1; right: Deck 2; pickup after a saved target change |
@@ -58,14 +58,15 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Shift + WIN / FIL in combined view or Settings | Focus Deck 1 / Deck 2 while keeping the current view/menu |
 | Shift + WIN / FIL outside combined view/Settings | Select and reset Deck 1 / Deck 2 camera |
 | Shift + MAC | Contextual control guide |
+| Shift + Record | Clear the current mode cue without moving playback |
 | Shift + Play / Preset | LIVE: jump live; FILE: reset to start / Open files |
 | Shift + Operator push | Settings/browser: parent; performance: confirm a pending FILE track; otherwise LIVE/FILE |
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
-| Shift + continuous encoder | Half travel, no acceleration; exact crossed neutral detents |
+| Shift + continuous encoder | Half travel, no acceleration; crossed neutral snaps. Utility PAN selects vertical with moderate acceleration; utility ZOOM selects opacity. |
 
 EQ starts lit, with a stereo DJ EQ per deck on the right bank: Deck 1 left,
 Deck 2 right, High / Mid / Low / Trim from top to bottom. Press EQ to restore
-the utility bank with EQ unlit. Its existing Shift functions are unchanged;
+the utility bank with EQ unlit. Utility Shift functions follow the table;
 Shift gives fine adjustment on every DJ EQ control. Each band snaps exactly to 0 dB when crossing neutral, in normal or fine mode; the next detent moves away normally. The bank legend and guide
 show the active assignments. FX toggles visual linking (lit means linked); Operator
 turn previews its source and only push confirms.

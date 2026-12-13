@@ -11,7 +11,7 @@ describe the signal and motion models. Historical detail also remains in Git.
 ## Current direction and last verified installation
 
 The last verified installation includes stereo DJ EQ, its default lit EQ bank,
-Classic/Isolator type and utility toggle, plus FX return-to-LIVE and confirmed
+Classic/Isolator type and utility toggle, plus FX visual linking and confirmed
 Operator input selection. It also retains curve graphs, FIXED 100% scratch
 travel, Tools/brightness, SIMPLE scopes, compact full-width stack and bottom
 status. Focused physical checks are recorded in the current task below; owner
@@ -27,15 +27,17 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `017755a` (OP inputs in FILE, shifted track confirmation, marker-count taps and bounded grip near-lock; established renderer and DJ EQ retained); runtime and source lock match the tested source archive.
-- Bundle identity: `ad8386386a83d6f867111787f844e34ad5bf4797e7955f76449f14d334f54af7`.
-- Package SHA-256: `eb1bd529a070c12a641f0a8092ecdb44a9a4d35e25b1adc1d2a3e1c5c5bc7f6a`.
-- Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed, including all 302 Python checks.
-- Installation preserved saved data. Finite display/protocol checks reported
-  zero output underruns; edited palettes, cameras and controls were restored.
-  The physical checks for the updated guide/mappings are recorded in the latest
-  validation entry; saved-data preservation was checked during installation.
+- Source implementation: `cc53d41` (cue/playlist landmarks, cue clear, chooser
+  graphs, input-preview race fix and revised performance/camera controls).
+- Bundle identity: `bc1bbd988f29c19c3a6d1c00e0f2976c40b115b10085425e7fd3d0df92829710`.
+- Package SHA-256: `53a40ae6ab24fcf1f6cfe68f506e84983e95dec02c74598f5bb79437f98ac04c`.
+- Pinned native Debian 12 ARM64 build passed all 320 Python tests and required
+  graphics, engine, session, decoder and file-integration gates.
+- Protocol/display checks on the physical GR-2 passed the changed mappings and
+  camera-family isolation. Two five-second simultaneous dual-FILE scratch
+  trajectories had zero underruns and finite, non-silent stereo output.
+- Manual encoder feel, physical detent counts and listening acceptance remain
+  open. See the latest [validation](VALIDATION.md#cue-chooser-and-camera-control-physical-update--2026-12-13).
 
 Older references to the installed `e5f2d2d` build, nine palettes, pending theme
 installation, automatic help, corner SLOW pads or WIN toggling decks are
@@ -43,9 +45,9 @@ superseded. Do not recover current instructions from those historical notes.
 The guide is available through Shift+MAC and defaults to preview-only.
 
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
-and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
+and [current control validation](VALIDATION.md#cue-chooser-and-camera-control-physical-update--2026-12-13).
 
-## Current control and monitor update — implemented, installation pending
+## Current control and monitor update — installed and validated
 
 The source now includes Shift+REC cue clearing, cue/playlist monitor landmarks,
 proportional curve graphs and matching input/curve choice cards, the delayed
@@ -57,9 +59,14 @@ RIGHT5 is free; assigning Record Mass was proposed but not accepted. Vinyl cue
 artwork remains postponed. Pan/zoom use smaller direct steps and moderate
 acceleration; shifted vertical pan is faster. There is no queued animation.
 
-All 320 Python tests pass. Focused native waveform/file-engine checks pass.
-Full native packaging and physical checks of this batch remain pending. The
-installed build listed above remains authoritative until those finish.
+All 320 Python tests and required native packaging gates pass. Protocol-driven
+checks on the physical GR-2 verified the controls, view-family isolation and
+landmark rendering. Dual-deck scratching measured 313–315 µs CPU per 128-frame
+block with zero underruns in two five-second fixtures. Physical detent feel,
+finger-operated pan/zoom and listening acceptance remain open. Saved data, launcher entry/metadata and brightness were restored; both current
+capture WAV checksums match the fresh pre-test backup. The app reopened ready,
+stopped, with no contacts and zero underruns. This backup does not recover the
+earlier overwritten recording described in the recovery entry.
 
 ## Audio deadline follow-up and package installation — 2026-12-13
 
