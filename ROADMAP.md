@@ -11,7 +11,7 @@ describe the signal and motion models. Historical detail also remains in Git.
 ## Current direction and last verified installation
 
 The last verified installation includes stereo DJ EQ, its default lit EQ bank,
-Classic/Isolator type and utility toggle, plus FX visual linking and confirmed
+Classic/Isolator type and utility toggle, plus FX View Link and confirmed
 Operator input selection. It also retains curve graphs, FIXED 100% scratch
 travel, Tools/brightness, SIMPLE scopes, compact full-width stack and bottom
 status. Focused physical checks are recorded in the current task below; owner
@@ -27,20 +27,21 @@ acceptance still require evidence; authorization is not acceptance.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `4025af0` (fine Settings edits, confirmed reset, original-source BPM,
-  Ember material correction, individual-camera slides and obsolete legend removal;
-  includes the shared PCM recovery and build-selection fixes).
-- Bundle identity: `03630586f2fd682e6abbc7e3b22a058d7cc5f40396ecbbbe1d5211eecfff5869`.
-- Package SHA-256: `1e6be981982e53b85c07eb7ac01b12f4261d09e360f9e9924c90ce9be0c7180d`.
-- Pinned native Debian 12 ARM64 build passed all 343 Python tests and required
+- Source implementation: `65c4466` (narrow View Link and clearer Camera/Display
+  settings, retaining the preceding fine-edit/reset/source-BPM/camera-slide update).
+- Bundle identity: `f30b9f9db4e94693c4f13a2914d95898c4052b03ade4c3995258498d1bec87d0`.
+- Package SHA-256: `578fb3f082b131684922f8b077070814161e13e42262d02365e2f5c13352eb83`.
+- Pinned native Debian 12 ARM64 build passed all 345 Python tests and required
   graphics, engine, session, decoder and file-integration gates.
-- Protocol checks on the physical GR-2 confirm fine editing, reset/cancel,
-  original-source BPM through scratching and nominal pitch/RPM changes, separate
-  camera endpoints and held-contact ownership. Two five-second dual-scratch
-  fixtures measured 310.7–320.6 µs CPU per 128-frame block with zero underruns.
-- Reset survives reopening and retains loaded playlists and capture checksums.
-  Owner-operated feel, listening and reference fidelity acceptance remain open.
-  See [current validation](VALIDATION.md#fine-settings-reset-source-tempo-and-camera-slides--2026-12-13).
+- Protocol checks on the physical GR-2 confirm that all removed link fields stay
+  independent through FX enable, edits, focus changes and reopening. Retained
+  camera linking preserves held contacts and single/combined family isolation.
+  Physical display captures confirm the new card/help and taller Display cards.
+- The preceding source-BPM batch measured 310.7–320.6 µs CPU per 128-frame block
+  in two five-second dual-scratch fixtures with zero underruns. This UI/link-only
+  update does not establish a new audio-cost benchmark or close audio acceptance.
+- Owner-operated feel, listening and reference fidelity acceptance remain open.
+  See [current validation](VALIDATION.md#narrow-view-link-and-settings-clarification--2026-12-13).
 
 Older references to the installed `e5f2d2d` build, nine palettes, pending theme
 installation, automatic help, corner SLOW pads or WIN toggling decks are
@@ -50,7 +51,7 @@ The guide is available through Shift+MAC and defaults to preview-only.
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [current control validation](VALIDATION.md#cue-chooser-and-camera-control-physical-update--2026-12-13).
 
-## Narrow View Link — implemented, validation in progress
+## Narrow View Link — installed and validated
 
 The former VISUAL SCOPE is now VIEW LINK in CAMERA; FX retains its toggle and
 lamp. It links zoom/pan within the active view family, single-view preset/region,
@@ -61,11 +62,18 @@ the peer absolutely. Saved link preferences retain their state and narrower scop
 
 The card lists linked groups, its selected footer lists independent choices,
 and explicit ? help explains copying and camera families. Moving the switch to
-Camera reduces Display from nine dense cards to eight taller cards. 345 host
-checks pass, including the removed settings remaining independent on enable,
-subsequent edits and focus changes in both view families/directions. Native build,
-physical update and persistence/display checks are pending. The installed build
-above remains the last physically verified build.
+Camera reduces Display from nine dense cards to eight taller cards. All 345
+Python checks and required pinned native gates pass, including a real-session
+save/reopen regression with different linked-deck appearance/visibility choices.
+Physical input-feed checks confirm both-deck local edits of every removed field,
+FX re-enable copying the active camera while both records remain held/stationary,
+separate releases, view-family isolation and persistence with linking enabled.
+Inspected physical captures show the Camera summary/help and taller Display cards.
+Output underruns remain zero. These are protocol/display checks, not manual
+encoder/touch feel or a new sound-quality measurement. A fresh complete data
+backup and launcher entry/metadata were restored, with capture hashes and
+brightness verified after reopening. The updated app is ready/stopped with no
+contacts and zero underruns.
 
 ## Settings, source BPM and camera update — installed and validated
 

@@ -2802,5 +2802,47 @@ recover the earlier overwritten capture documented above.
 enable, subsequent edits and deck selection in single/combined views, including
 both focus directions. Camera/marker/scope/BPM propagation remains covered.
 The Settings check verifies Camera placement and visible included/excluded
-summaries; explicit ? help remains within five wrapped lines. Native build,
-physical installation and saved-preference/display verification are pending.
+summaries; explicit ? help remains within five wrapped lines. All required
+pinned native Debian 12 ARM64 gates pass, including the actual shared-session
+save/reopen check with different palette/layout/opacity/visibility preferences
+on decks whose link remains enabled.
+
+Implementation: `65c4466`; source archive SHA-256:
+`30f5ad7c23c95b838acc96d7f4a9f9b84de160de0e6e0e301d2cb2d035a0d9d6`.
+Installed runtime identity:
+`f30b9f9db4e94693c4f13a2914d95898c4052b03ade4c3995258498d1bec87d0`.
+Package SHA-256:
+`578fb3f082b131684922f8b077070814161e13e42262d02365e2f5c13352eb83`.
+Runtime provenance source lock matches the committed implementation.
+
+Supported input-feed checks on the physical GR-2 confirm that enabling FX
+preserves different per-deck palettes, monitor layouts, overlay opacity,
+encoder-overlay visibility and transport/fader-bar visibility. Touch/Operator
+edits of each excluded field remain local with FX enabled on either focused
+deck. Retained marker/scope settings and the active combined camera still copy.
+The FX popup now says VIEW LINK. The Camera card lists linked groups, its
+selected footer lists independent choices, and explicit help explains absolute
+copying and camera families. Display has eight 104-pixel cards instead of nine
+82-pixel cards. Physical display captures of Camera, help and Display were
+inspected for fit; manual readability acceptance remains separate.
+
+With two stationary record contacts held, FX off permits separate pan; FX on
+copies the current deck camera to its peer without source-position movement.
+Releasing one contact retains the other. Linking single-deck cameras leaves
+combined cameras unchanged. Different excluded values survive a controlled
+reopen with View Link enabled. The output remains active with zero underruns.
+These are protocol-driven UI/hold checks, not manually operated encoders/touch
+sensors, delivered-audio quality, or a new scratch-cost benchmark.
+
+The first physical helper accidentally toggled View Link by tapping its card
+while trying to focus it. The helper now uses Operator navigation without
+changing the switch; the linked edit/hold checks were repeated successfully.
+No product change was required for that fixture correction.
+
+Before installation, a fresh complete application-data backup plus launcher
+entry/metadata and brightness was taken; a second data backup copy was checked
+against every file hash. After the checks, original data, preferences, entry
+metadata and brightness were restored. Existing capture checksums match again
+after reopening. Synthetic input files were removed. The candidate is retained
+and reports ready/stopped, no contacts and zero underruns. This preservation
+does not recover the earlier overwritten capture documented above.
