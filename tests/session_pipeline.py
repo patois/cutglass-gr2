@@ -117,6 +117,8 @@ def application(library,decoder):
                 session.router.message(dict(type='panel',event=['turn','RIGHT1',delta],timestamp=stamp))
                 button('SHIFT',False)
             button('FIL',True);button('FIL',False);assert session.router.selected==1
+            # This fixture has no render loop to advance the view transition.
+            session.router.advance_view_slide(time.monotonic()+1)
             c=session.router.current
             assert c.encoder_bank=='DJ EQ' and session.router.led_state()['PEQ']
             for number in (1,2):session.router.message(dict(type='panel',event=['turn','RIGHT'+str(number),1],timestamp=9))
