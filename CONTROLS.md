@@ -36,8 +36,9 @@ Unless a page override below says otherwise:
 - WIN/FIL/MIX/MAC and Record act on press. Other button actions act on release
   using the Shift state and owning deck captured at press time. Shift+Record
   has the same cue/selection action as Record.
-- The physical fader always controls the global Deck 1/Deck 2 crossfade, including
-  Settings, browser, help, marker chooser, calibration and load confirmation.
+- The physical fader normally controls the global Deck 1/Deck 2 crossfade, including
+  Settings, browser, marker chooser, calibration and load confirmation. The
+  performance guide blocks crossfade edits while LIVE CONTROLS is OFF.
   Left favors Deck 1; right favors Deck 2. Pickup waits for the physical position
   to reach/cross the saved target before applying movement. BLEND has both
   branches at full fader gain in the center; SHARP uses the configured cut lag.
@@ -332,14 +333,21 @@ DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
 | Tap any drawn control | Select/highlight it and read its function and Shift action in the central explanation panel. Inspection never operates transport, edits audio or grabs vinyl. |
 | SHOW SHIFT or the drawn SHIFT button | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
 | Hold physical Shift | Show actual Shift-layer functions while keeping the selected explanation visible. |
+| LIVE CONTROLS OFF/ON, beside SHOW SHIFT | Default OFF each time the guide opens. OFF makes app buttons, encoders and fader inspect only; ON restores their normal actions. The crossfader remains global; Master/Phones volume always remains available. |
 | Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN resets the focused single-view camera. Shift+MAC's action closes help. |
 | CLOSE or physical Shift+MAC | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
 | Touch elsewhere | Leave the guide open. New guide contacts do not operate the deck beneath it. |
-| Physical encoders, buttons and fader | Retain their normal performance mappings. Encoder/button input highlights the corresponding guide control where applicable. Navigation follows its normal view/menu behavior. |
+| Physical encoders, buttons and fader | With LIVE OFF, select their explanation without editing values, cues, transport, sources or camera. With LIVE ON, normal actions apply to the active deck (crossfader global). Shift+MAC always closes the guide. |
 
-An existing held record contact can still move/release independently while the
-guide is open; new contacts inspect help. Cancelled or slid-away guide taps do
-not activate. Physical fader pickup and shared Master/Phones remain active.
+An existing held record contact can still release safely while the guide is
+open. With LIVE OFF, existing record/rim/pitch motion is ignored and release
+cancels safely; with LIVE ON the original interaction continues. New contacts
+always inspect help. Cancelled or slid-away guide taps do
+not activate. Enabling LIVE re-arms fader pickup, so its physical position cannot suddenly
+overwrite the mix. Changing modes cancels pending button actions. Shared
+Master/Phones always remain available. Preview mode blocks Shift+WIN camera
+reset even through USE THIS BUTTON; enable LIVE to apply that reset. Explicit
+view/Settings navigation through USE THIS BUTTON remains available.
 The guide replaces scene/waveform drawing while visible; it adds no artwork
 textures or audio processing. When closed it is not drawn.
 

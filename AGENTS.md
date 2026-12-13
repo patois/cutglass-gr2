@@ -44,7 +44,13 @@ modifiers without sending a real Shift event; holding physical Shift retains
 the selected explanation. Deliberate
 navigation must reuse the real view/menu handlers. Keep independent contacts,
 press-time action/modifier ownership, cancellation and existing held record
-release safe. Preserve physical controls and shared volume while help is open.
+release safe. The performance guide must open with LIVE CONTROLS OFF; gate app buttons,
+encoders and fader to inspection until explicitly enabled. Shift+MAC and CLOSE
+always exit, while shared Master/Phones remain available. Enabling must re-arm
+fader pickup; mode changes cancel pending button actions. Preserve safe release
+of existing record/rim/pitch contacts without applying ignored motion. Explicit
+view/Settings navigation stays separate from control inspection; preview must
+not apply parameter/camera resets.
 Cover all performance contexts, mapping coverage, text fit and interaction safety
 in the existing control-guide checks whenever this UI or its mappings change.
 

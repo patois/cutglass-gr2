@@ -61,7 +61,7 @@ class Controls:
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS)
         self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
-        self.guide_selected='WIN';self.guide_shift=False
+        self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
@@ -76,6 +76,37 @@ class Controls:
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error=''
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
+    def set_guide_live(self,enabled):
+        self.guide_live=bool(enabled);self.guide_fader_seen=self.previous
+        if not enabled:
+            self.source_pending=self.source_cursor=None;self.source_preview_error=''
+            if self.encoder_popup and self.encoder_popup[1]=='source':self.encoder_popup=None
+        # Never execute a button release that began in another guide mode.
+        self.pressed={key:None for key in self.pressed}
+        for c in getattr(self,'theme_decks',(self,)):
+            c.pickup=True;c.applied=None
+    def guide_preview(self,event):
+        if not (self.help and self.view==0 and not self.guide_live):return False
+        kind,name=event[:2]
+        if kind=='turn':
+            if event[2]:self.guide_selected=name
+            return True
+        if kind!='button' or name=='SHIFT':return False
+        if name=='MAC' and self.shift:return False
+        if event[2]:self.guide_selected='OP' if name=='OP_PUSH' else name
+        else:self.pressed.pop(name,None)
+        return True
+    def guide_analog(self,values):
+        if not (self.help and self.view==0 and not self.guide_live):return False
+        if '2' in values:
+            v=max(0,min(65535,int(values['2'])))
+            if v<256:v=0
+            elif v>65279:v=65535
+            if self.guide_fader_seen is None:self.guide_fader_seen=v
+            elif abs(v-self.guide_fader_seen)>=96:self.guide_selected='FADER';self.guide_fader_seen=v
+            for c in getattr(self,'theme_decks',(self,)):
+                c.previous=v;c.applied=None;c.pickup=True
+        return True
     def settings_help_interaction(self):
         self.settings_help=None
     def settings_help_key(self):
@@ -389,17 +420,18 @@ class Controls:
         elif name=='LIVE':self.cancel_record_contacts();self.action('live');self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
         elif name=='RECALL':self.audio.set(15,1);self.notice='CUE RECALLED' if s.cue_valid else 'CUE EXPIRED OR NOT SET'
         elif name=='HELP':
-            self.help=not self.help;self.guide_shift=False
+            self.help=not self.help;self.guide_shift=False;self.set_guide_live(False)
         elif name=='SAVE':self.action('save')
     def reset_input(self):
         self.settings_help_interaction()
         self.source_pending=self.source_cursor=None
         self.load_question=None
         self.marker_picker=None
-        self.guide_shift=False
+        self.guide_shift=False;self.guide_live=False
         self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
+        if self.guide_preview(('button',name,down)):return
         if self.help and self.view==0 and down and name not in ('MAC','SHIFT'):self.guide_selected='OP' if name=='OP_PUSH' else name
         self.settings_help_interaction()
         if name=='SHIFT':self.shift=bool(down);self.acceleration.history.clear();return
@@ -468,6 +500,7 @@ class Controls:
             if action:self.activate(action)
     def turn(self,name,delta,timestamp):
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
+        if self.guide_preview(('turn',name,delta)):return
         self.settings_help_interaction()
         if self.help and self.view==0:self.guide_selected=name
         if self.marker_picker is not None:
@@ -611,6 +644,9 @@ class Controls:
                 else:self.close_marker_picker()
     def touch(self,event,timestamp=None,precise=None,quantum=None,*,geometry=None,record_only=False):
         phase,ident,x,y=event
+        if self.help and self.view==0 and not self.guide_live and self.contacts.get(ident,('',))[0]=='disk':
+            if phase=='move':return
+            if phase=='up':phase='cancel'
         if not record_only and ((self.help and self.view==0 and phase=='down') or self.contacts.get(ident,('',))[0]=='control_guide'):
             from control_guide import touch as guide_touch
             guide_touch(self,event);return
@@ -746,6 +782,7 @@ class Controls:
             if 'timestamp' not in msg:self.notice='TOUCH TIMING FALLBACK / UPDATE LAUNCHER'
             self.touch(msg['event'],msg.get('timestamp'),msg.get('precise'),msg.get('quantum'),geometry=geometry,record_only=record_only)
         elif kind=='analog' and '2' in msg.get('values',{}):
+            if self.guide_analog(msg['values']):return
             v=max(0,min(65535,int(msg['values']['2'])))
             if v<256:v=0
             elif v>65279:v=65535

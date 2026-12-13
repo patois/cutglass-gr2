@@ -223,6 +223,7 @@ def deck_state(c,s):
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
         contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,load_question=c.load_question is not None,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
+        control_guide=dict(open=bool(c.help and c.view==0),live=bool(c.help and c.view==0 and c.guide_live),selection=c.guide_selected,shift=bool(c.shift or c.guide_shift)),
         pitch_range=c.pitch_range,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
 def main():

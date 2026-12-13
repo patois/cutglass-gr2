@@ -5,7 +5,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from control_guide import controls,context,draw,CLOSE,SHIFT_LAYER,NAVIGATE,colors
+from control_guide import controls,context,draw,CLOSE,SHIFT_LAYER,NAVIGATE,LIVE_CONTROLS,colors
 from controls import Controls,TOP,RIGHT
 from session_controls import SessionControls
 from geometry import inside
@@ -152,8 +152,46 @@ class Tests(unittest.TestCase):
                 c=self.c[index];c.theme=theme
                 for shifted in (False,True):c.guide_shift=shifted;draw(Drawing(),c)
         self.assertNotEqual(colors('SILVER',0)['background'],colors('PLUM',0)['background'])
+    def test_default_off_previews_all_panel_controls_without_editing_or_navigating(self):
+        for view in (0,1,2):
+            self.r.choose_view(view);self.open();c=self.r.current;selected=self.r.selected
+            self.assertFalse(c.guide_live)
+            before=[dict(c.values) for c in self.c];calls=[list(c.audio.calls) for c in self.c]
+            for i in range(1,6):self.r.message(dict(type='panel',event=['turn','TOP'+str(i),1],timestamp=10))
+            for i in range(1,9):self.r.message(dict(type='panel',event=['turn','RIGHT'+str(i),1],timestamp=10))
+            for name in ('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','REC','PLAY','PRESET','SETTINGS','MAC','OP_PUSH'):
+                self.button(name,True);self.button(name,False)
+            for value in (10000,30000,65000):self.r.message(dict(type='analog',values={'2':value}))
+            self.assertEqual([c.values for c in self.c],before);self.assertEqual([c.audio.calls for c in self.c],calls)
+            self.assertEqual(self.r.scene_view,view);self.assertEqual(self.r.selected,selected)
+            self.assertTrue(c.help);self.assertIsNone(c.source_pending)
+            self.tap(CLOSE)
+    def test_enabled_mode_targets_only_focused_deck_and_reopening_defaults_off(self):
+        self.r.choose_view(2);self.r.select(1);self.open();c=self.r.current
+        self.tap(LIVE_CONTROLS);self.assertTrue(c.guide_live)
+        pitch=self.c[0].values['pitch'];self.r.message(dict(type='panel',event=['turn','TOP1',1],timestamp=10))
+        self.assertEqual(self.c[0].values['pitch'],pitch);self.assertGreater(c.values['pitch'],0)
+        self.tap(CLOSE);self.open();self.assertFalse(c.guide_live)
+        self.r.reset_input();self.assertFalse(c.guide_live)
+    def test_enabling_rearms_fader_pickup_and_adc_noise_does_not_steal_inspection(self):
+        self.open();c=self.r.current;self.tap(self.item('TOP1').rect)
+        for value in (10000,10001,10002):self.r.message(dict(type='analog',values={'2':value}))
+        self.assertEqual(c.guide_selected,'TOP1')
+        self.r.message(dict(type='analog',values={'2':12000}));self.assertEqual(c.guide_selected,'FADER')
+        mix=c.values['mix'];self.tap(LIVE_CONTROLS)
+        self.r.message(dict(type='analog',values={'2':14000}));self.assertEqual(c.values['mix'],mix)
+        self.r.message(dict(type='analog',values={'2':65535}));self.assertFalse(c.pickup)
+        self.r.message(dict(type='analog',values={'2':0}));self.assertEqual(c.values['mix'],0)
+    def test_mode_switch_cancels_pending_button_and_preview_cannot_reset_camera(self):
+        self.open();c=self.r.current;self.tap(LIVE_CONTROLS)
+        self.button('PLAY',True);self.tap(LIVE_CONTROLS);self.button('PLAY',False)
+        self.assertNotIn((0,True),c.audio.calls);self.assertFalse(self.r.button_owners)
+        self.tap(self.item('WIN').rect);self.tap(SHIFT_LAYER)
+        c.geometry.pan_x=20;self.tap(NAVIGATE);self.assertEqual(c.geometry.pan_x,20)
+        self.tap(LIVE_CONTROLS);self.tap(NAVIGATE);self.assertNotEqual(c.geometry.pan_x,20)
+
     def test_actual_encoders_fader_and_shift_mac_remain_live(self):
-        self.open();c=self.r.current;pitch=c.values['pitch']
+        self.open();c=self.r.current;self.tap(LIVE_CONTROLS);pitch=c.values['pitch']
         self.r.message(dict(type='panel',event=['turn','TOP1',1],timestamp=11))
         self.assertGreater(c.values['pitch'],pitch);self.assertEqual(c.guide_selected,'TOP1')
         for value in (65535,0):self.r.message(dict(type='analog',values={'2':value}))

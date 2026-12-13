@@ -42,6 +42,7 @@ class SessionControls:
             if shifted:self.current.help=False
             else:self.current.toggle_settings()
         elif name in ('WIN','FIL','MIX'):
+            if name=='WIN' and shifted and self.scene_view!=2 and not self.current.guide_live:return
             self.view_button(name,shifted)
         self.sync_shared(self.selected)
     def select_settings_deck(self,index):
@@ -193,8 +194,17 @@ class SessionControls:
         if kind in ('panel','touch_contact'):
             self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         index=self.selected
+        if kind=='panel' and self.current.guide_preview(msg['event']):
+            if msg['event'][0]=='button' and not msg['event'][2]:
+                self.button_owners.pop(msg['event'][1],None);self.view_buttons.discard(msg['event'][1]);self.recovery.discard(msg['event'][1])
+            return
+        if kind=='analog' and self.current.guide_analog(msg.get('values',{})):return
         if kind=='touch_contact':
             phase,ident,x,y=msg['event']
+            guarded=self.current.help and self.current.view==0 and not self.current.guide_live
+            if guarded and ident in (set(self.scene_contacts)|set(self.pitch_contacts)|set(self.rim_contacts)|set(self.nudge_contacts)):
+                if phase=='move':return
+                if phase=='up':phase='cancel';msg=dict(msg,event=[phase,ident,x,y])
             if ident in self.pitch_contacts:
                 self.pitch_touch('cancel' if phase=='down' else phase,ident,x,y)
                 if phase!='down':self.sync_shared(self.selected);return

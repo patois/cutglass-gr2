@@ -9,6 +9,7 @@ from palette import deck_palette,tint
 
 CLOSE=(944,8,66,32)
 SHIFT_LAYER=(714,8,216,32)
+LIVE_CONTROLS=(520,8,180,32)
 NAVIGATE=(504,410,222,38)
 
 @lru_cache(maxsize=20)
@@ -85,8 +86,8 @@ def controls(c):
     for i,(label,value,detail) in enumerate(right):
         result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,
                               'Choose analog, USB, other deck or FILE. The last preview applies after its popup expires. This does not change input gain.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Still unassigned; no parameters change.' if i==1 else 'Half travel without acceleration.'))
-    for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume. This is a level control, not independent deck cueing.'),
-                                           ('MASTER','MASTER','Shared main listening volume, independent of focused deck.'))):
+    for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume, always available even with LIVE CONTROLS off. This is not independent deck cueing.'),
+                                           ('MASTER','MASTER','Shared main listening volume, always available even with LIVE CONTROLS off and independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
     result.append(Control('FADER','fader',(28,480,500,91),'DECK MIX','SAME',f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}',
                           'Physical crossfader: left Deck 1, right Deck 2. Pickup waits for the saved target; BLEND and SHARP use the selected contour.','Same global crossfade; Shift does not change it.'))
@@ -116,7 +117,7 @@ def touch(c,event):
     old=c.contacts.get(ident)
     if phase=='down':
         target=next(((item.ident,item.rect) for item in controls(c) if inside(item.rect,x,y)),None)
-        for name,rect in (('CLOSE',CLOSE),('SHIFT_LAYER',SHIFT_LAYER),('NAVIGATE',NAVIGATE)):
+        for name,rect in (('CLOSE',CLOSE),('SHIFT_LAYER',SHIFT_LAYER),('LIVE_CONTROLS',LIVE_CONTROLS),('NAVIGATE',NAVIGATE)):
             if inside(rect,x,y):target=(name,rect);break
         c.contacts[ident]=('control_guide',*(target or ('BACKGROUND',(0,0,1024,600))),c.guide_selected,bool(c.shift or c.guide_shift))
     elif phase in ('up','cancel'):
@@ -125,6 +126,7 @@ def touch(c,event):
         target=old[1]
         if target=='CLOSE':c.help=False
         elif target=='SHIFT_LAYER':c.guide_shift=not c.guide_shift
+        elif target=='LIVE_CONTROLS':c.set_guide_live(not c.guide_live)
         elif target=='SHIFT':c.guide_selected='SHIFT';c.guide_shift=not c.guide_shift
         elif target=='NAVIGATE':
             if old[3] in ('WIN','FIL','MIX','MAC'):
@@ -169,6 +171,8 @@ def draw(d,c):
     shifted=bool(c.shift or c.guide_shift)
     d.rect(*SHIFT_LAYER,ACCENT if shifted else p['button'])
     centered(d,SHIFT_LAYER[0],17,SHIFT_LAYER[2],'SHIFT SHOWN' if shifted else 'SHOW SHIFT',BG if shifted else INK)
+    d.rect(*LIVE_CONTROLS,ACCENT if c.guide_live else p['button'])
+    centered(d,LIVE_CONTROLS[0],17,LIVE_CONTROLS[2],'LIVE CONTROLS ON' if c.guide_live else 'LIVE CONTROLS OFF',BG if c.guide_live else INK,1.5)
     d.rect(*CLOSE,p['button']);centered(d,CLOSE[0],17,CLOSE[2],'CLOSE',INK)
     items=controls(c)
     selected=next((item for item in items if item.ident==c.guide_selected),items[0])
@@ -207,6 +211,7 @@ def draw(d,c):
         shift_lines=textwrap.wrap('SHIFT: '+selected.shift_detail,73)
         for i,line in enumerate(shift_lines[:2]):d.text(44,369+i*16,line,p['detail_accent'],1.5)
     if selected.ident in ('WIN','FIL','MIX','MAC'):
-        d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',PANEL,1.5)
-    else:d.text(44,431,'TAP TO INSPECT / PHYSICAL CONTROLS STAY LIVE',p['detail_accent'],1.5)
+        blocked=selected.ident=='WIN' and shifted and getattr(c,'scene_view',0)!=2 and not c.guide_live
+        d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'ENABLE LIVE FIRST' if blocked else 'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',PANEL,1.5)
+    else:d.text(44,431,'LIVE ON: CONTROLS APPLY TO FOCUSED DECK' if c.guide_live else 'LIVE OFF: CONTROLS ONLY EXPLAIN',p['detail_accent'],1.5)
     d.text(28,582,'TAP CONTROLS FOR HELP / TAP SHIFT TO PREVIEW MODIFIERS / SHIFT+MAC CLOSES',DIM,1.5)

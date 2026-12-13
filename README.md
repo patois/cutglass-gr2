@@ -71,8 +71,9 @@ Shift + Menu saves stereo 48 kHz 16-bit WAV to `data/capture-deck1.wav` or `data
 Shift+MAC opens an interactive panel-shaped control guide in every performance
 view. Tap a drawn control for its function and Shift action, use SHOW SHIFT to
 preview modifiers, or select a view/menu button and USE THIS BUTTON to navigate.
-The guide shows encoder values, deck focus and LIVE/FILE context; physical
-controls remain active. CLOSE or Shift+MAC returns to the deck.
+The guide shows encoder values, deck focus and LIVE/FILE context. LIVE CONTROLS
+defaults OFF: app controls only select explanations. Enable it to edit the active
+deck; the crossfader remains global and shared Master/Phones always work. CLOSE or Shift+MAC returns to the deck.
 
 ## Camera, monitors and Settings
 

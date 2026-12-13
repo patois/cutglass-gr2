@@ -142,6 +142,22 @@ All 251 host Python checks pass, extending native-session drawing coverage and
 camera/opacity/contact regressions to the fifth layout. Native-builder and
 focused physical validation are pending for this latest source change.
 
+## Guide live-control switch — source completed 2026-12-13
+
+A top-bar LIVE CONTROLS OFF/ON switch sits beside SHOW SHIFT. Every guide opening
+starts OFF; app buttons/encoders/fader then select explanations without changing
+parameters, cues, transport, source or camera. ON restores normal active-deck
+actions and the global crossfade. Shared Master/Phones and Shift+MAC remain
+available. Fader pickup re-arms on mode changes, stale button releases cancel,
+and existing gesture releases are safe without applying ignored motion. The
+separate explicit view/Settings navigation remains; camera reset requires LIVE
+ON. This supersedes the earlier unconditional-live guide behavior.
+
+All 255 host checks pass, including default OFF, enabled active-deck ownership,
+reopen/input-loss reset, fader pickup/noise, pending-button cancellation and
+preview camera-reset blocking. Native-builder/instrument validation is pending
+for this final switch and the new split monitor layout.
+
 ## How to read status
 
 **Implemented** means the feature/fix exists. **Validated** names the actual
