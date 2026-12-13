@@ -115,12 +115,16 @@ to the parent directory (or previous menu from the filesystem root). Preserve
 press-time modifiers, deck ownership, independent gestures and unchanged audio
 while browsing. Color explicit deck references consistently in every menu.
 
-Combined-view zoom/pan edits only the focused table, using separate per-deck
-saved framing and a matching clipped draw/touch half-screen viewport. Never
-copy those cameras through visual linking. Reset restores the focused fit.
+Combined view always splits the full 1024-pixel screen at x=512, with equal
+512-pixel draw/touch viewports even when meter docks are visible. Meter overlays
+never move the divider or recenter those halves. Combined zoom/pan uses separate
+per-deck framing: FX off edits the focused table; FX on copies absolute camera
+values to its peer within the combined family. Single-view cameras stay separate.
+Settings Reset restores the focused fit.
 File-load confirmation defaults to Yes and freezes the ordered draft paths;
 No, input loss and deck changes cancel safely. ASK BEFORE LOAD is app-wide.
-Input-source popup lights derive from the same choices as the source selector.
+Input-source popup cards derive from the same choices as the source selector,
+with separate ACTIVE and PREVIEW indicators.
 
 Fade a neighboring deck smoothly as it leaves the
 viewport; avoid permanent inactive-deck dimming and abrupt chassis culling.

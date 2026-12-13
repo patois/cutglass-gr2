@@ -4,6 +4,7 @@ from geometry import Geometry,OVERVIEW_TOP,inside,performance_bounds,performance
 
 # Presentation spacing, not a measured physical mounting distance.
 DECK_SPACING=500.0
+COMBINED_SPLIT=512
 BASE=(-190.,-170.,453.,360.)
 
 def projection(camera,record,offset=0):
@@ -16,8 +17,8 @@ def projection(camera,record,offset=0):
     return g
 
 def combined_slot(c,index):
-    left,right=performance_bounds(c.monitor_layout);width=(right-left)/2
-    return left+index*width,OVERVIEW_TOP,width,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)-OVERVIEW_TOP
+    # Read-only meter docks overlay equal screen halves; they never move the split.
+    return index*COMBINED_SPLIT,OVERVIEW_TOP,COMBINED_SPLIT,performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)-OVERVIEW_TOP
 
 def combined_fit(c,layout=None):
     _,_,width,height=combined_slot(layout or c,0)

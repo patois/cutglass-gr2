@@ -13,6 +13,21 @@ class Tests(unittest.TestCase):
     def setUp(self):
         self.c=[Controls(Audio(),lambda _:None) for _ in range(2)];self.r=SessionControls(self.c);self.c[0].encoder_bank=self.c[1].encoder_bank='UTILITY';self.r.choose_view(2)
     def turn(self,name,delta):self.r.message(dict(type='panel',event=['turn',name,delta],timestamp=10))
+    def test_combined_halves_remain_centered_for_every_monitor_and_footer_layout(self):
+        layouts=('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF')
+        for layout in layouts:
+            for fader,transport in ((False,False),(False,True),(True,False),(True,True)):
+                for c in self.c:c.monitor_layout=layout;c.fader_bar=fader;c.transport_bar=transport
+                for selected in (0,1):
+                    with self.subTest(layout=layout,fader=fader,transport=transport,selected=selected):
+                        slots=[combined_slot(self.c[selected],i) for i in (0,1)]
+                        self.assertEqual([(x,w) for x,y,w,h in slots],[(0,512),(512,512)])
+                        scene=geometries(self.c,selected)
+                        self.assertEqual([(g.scene_clip[0],g.scene_clip[2]) for g in scene],[(0,512),(512,512)])
+                        for i,g in enumerate(scene):
+                            # Default chassis centers follow screen halves, not meter docks.
+                            x,y=g.overview_project(36.5,10)
+                            self.assertAlmostEqual(x,(256,768)[i])
     def test_combined_link_is_absolute_and_never_changes_single_cameras(self):
         first,other=self.c
         first.geometry.pan_x=80;other.geometry.pan_x=-70

@@ -13,7 +13,7 @@ from artwork import PhysicalArtwork
 from capture_health import waiting_source
 from crossfader import draw_curve
 from dj_eq import draw_bank
-from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects
+from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects,COMBINED_SPLIT
 from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
 
 VINYL=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93,211,183)
@@ -79,8 +79,7 @@ def draw(d,c,s,angle):
                 if index==selected:
                     d.line([scene[index].overview_project(167*math.cos(a*math.tau/128),167*math.sin(a*math.tau/128)) for a in range(129)],t['live'] if index==0 else t['vinyl'])
         if getattr(c,'scene_view',selected)==2:
-            left,right=c.content_bounds
-            d.alpha_rect((left+right)/2,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
+            d.alpha_rect(COMBINED_SPLIT,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
     else:
         camera=Geometry(**c.geometry.__dict__)
         d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range)

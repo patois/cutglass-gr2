@@ -241,7 +241,9 @@ FILE or DECK1/DECK2 throughout the preview. Camera > INVERT PAN reverses both
 pan encoders and Operator pan edits; direct numeric touch edits stay literal.
 
 The combined view retains separate half-screen viewports, marked by a subtle
-one-pixel vertical divider. Focused zoom/pan stays inside its deck's half.
+one-pixel vertical divider fixed at x=512, the center of the whole display.
+Meter layouts never shift this divider or the equal 512-pixel viewports.
+Focused zoom/pan stays inside its deck's half.
 
 Vinyl color is a per-deck Settings choice with a preview: Black, Ivory, Ruby, Cobalt, Jade, Amber and Violet. It remains independent of the record label.
 

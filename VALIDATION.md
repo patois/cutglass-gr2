@@ -2540,3 +2540,14 @@ package SHA-256 `2c65febe138c1dd52e212db7278f6bd5546dbba4389f76572f7f189d5ead9bc
 No physical device was accessed or restarted in this follow-up. Physical startup,
 GPU output and end-to-end readiness acceptance remain pending; the installed
 control build stays unchanged while the owner tests it.
+
+## Fixed screen-center combined view source checks — 2026-12-13
+
+A new regression fails before the fix with asymmetric side docks: combined
+slots and draw/touch clips followed the meter-free midpoint. The fix uses equal
+full-screen halves and a shared x=512 divider constant. All 321 Python checks
+pass, including six layouts × four footer combinations × both focused decks,
+default chassis centers, independent/linked cameras and existing inverse touch.
+The software SDL compositing check now samples x=511 and x=513 at all tested
+overlay opacities, and checks that the actual divider draw occurs at x=512.
+These are software-only checks; native build and physical verification follow.

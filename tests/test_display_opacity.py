@@ -95,10 +95,10 @@ class Tests(unittest.TestCase):
             for layout in ('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
                 for c in controllers:
                     c.monitor_layout=layout;c.monitor_decks=controllers;c.deck_states=(state,state)
-                split=sum(controllers[0].content_bounds)/2
+                split=512
                 # The bottom readouts and side/horizontal monitor lanes are
                 # touch-through overlays, including at the former clip edges.
-                points=[(20,590),(990,590)]
+                points=[(20,590),(990,590),(511,300),(513,300)]
                 if layout.startswith('HORIZONTAL'):points += [(20,500),(990,500)]
                 if layout=='VERTICAL L/R':points += [(20,300),(990,300)]
                 elif layout.startswith('VERTICAL'):
@@ -106,8 +106,10 @@ class Tests(unittest.TestCase):
                 for amount in (0,.5,1):
                     with self.subTest(layout=layout,opacity=amount):
                         controllers[0].values['scope_opacity']=amount
-                        with patch('cutglass.draw_readouts',side_effect=lambda d,*_:d.rect(0,64,1024,536,overlay)):
+                        with patch('cutglass.draw_readouts',side_effect=lambda d,*_:d.rect(0,64,1024,536,overlay)), patch.object(d,'alpha_rect',wraps=d.alpha_rect) as alpha:
                             draw(d,controllers[0],state,0)
+                        dividers=[call.args for call in alpha.call_args_list if call.args[2]==1]
+                        self.assertTrue(any(args[0]==512 for args in dividers),dividers)
                         with tempfile.TemporaryDirectory() as root:
                             path=Path(root)/'combined.ppm';d.screenshot(path)
                             raw=path.read_bytes().split(b'\n255\n',1)[1]

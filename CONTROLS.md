@@ -66,7 +66,9 @@ Unless a page override below says otherwise:
 
 ## Performance: Deck 1, Deck 2 and combined view
 
-All three performance views use the same mappings. In combined view camera
+All three performance views use the same mappings. Combined view uses equal
+512-pixel halves with the divider fixed at screen center (x=512); meter docks
+overlay those halves and never move the split. In combined view camera
 edits use the focused table's saved combined framing. FX toggles VISUAL SCOPE:
 lit links absolute camera values to the other deck in the same view family;
 unlit allows independent edits. Combined and single-view cameras stay separate.

@@ -68,6 +68,21 @@ capture WAV checksums match the fresh pre-test backup. The app reopened ready,
 stopped, with no contacts and zero underruns. This backup does not recover the
 earlier overwritten recording described in the recovery entry.
 
+## Fixed screen-center combined view — implemented, installation pending
+
+The owner reported that side meter docks moved the Deck 1+2 split. Combined
+framing, draw clips and touch geometry now use equal 512-pixel screen halves;
+the divider is fixed at x=512 rather than the center of the meter-free region.
+Read-only monitor lanes overlay these halves. Footer visibility and all six
+meter layouts cannot move the split. Single-deck cameras remain separate.
+
+All 321 Python checks pass. The new regression reproduced the old side-dock
+failure, then passed all six layouts, four footer combinations and both focused
+decks. Existing software SDL compositing checks now inspect pixels immediately
+on either side of x=512 and assert the rendered one-pixel divider is centered.
+Full native packaging and physical checks are next. The incomplete audio
+recovery investigation is parked outside source while this owner fix is tested.
+
 ## Startup artwork preparation — source candidate, not installed
 
 Roadmap item 4: a pixel-preserving CPU preparation change combines world/tint

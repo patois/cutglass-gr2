@@ -63,9 +63,10 @@ class Tests(unittest.TestCase):
                 self.r.select(selected);c=self.r.current;c.monitor_layout=layout
                 for sizes in ((7,12),(12,7),(10,10)):
                     for ctrl,size in zip(self.c,sizes):ctrl.geometry.size=size
-                    scene=geometries(self.c,selected);left,right=performance_bounds(layout)
+                    scene=geometries(self.c,selected)
                     self.assertLess(scene[0].overview_project(0,0)[0],scene[1].overview_project(0,0)[0])
-                    for g in scene:
+                    for index,g in enumerate(scene):
+                        left,right=index*512,(index+1)*512
                         corners=[g.overview_project(x,y) for x in (BASE[0],BASE[0]+BASE[2]) for y in (BASE[1],BASE[1]+BASE[3])]
                         self.assertGreaterEqual(min(x for x,y in corners),left)
                         self.assertLessEqual(max(x for x,y in corners),right)
