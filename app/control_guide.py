@@ -118,11 +118,9 @@ def controls(c):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
     result.append(Control('FADER','fader',(28,480,500,91),'DECK MIX','SAME',f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}',
                           'Physical crossfader: left Deck 1, right Deck 2. Pickup waits for the saved target; The selected gain law is shown beside the fader.','Same global crossfade; Shift does not change it.'))
-    track=c.file_info.get('selected',0)+1
-    focus=c.focus.replace('_',' ').upper()
-    result.append(Control('OP','encoder',(537,480,89,91),'TRACK' if file else 'INPUT','LIVE/FILE',f'{track}' if file else source_value,
-                          'Turn to select a track silently. Push to cue its start while preserving Play state.' if file else 'Turn to preview this deck input. Only push applies it; waiting never changes the source. MOD resets pitch.',
-                          'Shift+turn still selects discrete inputs in LIVE or tracks in FILE. Shift+push toggles LIVE/FILE, opening files if needed.'))
+    result.append(Control('OP','encoder',(537,480,89,91),'INPUT','TRACK' if file else 'LIVE/FILE',str(c.file_info.get('selected',0)+1) if file and (c.shift or c.guide_shift or c.op_track_pending is not None) else source_value,
+                          'Turn to preview input in LIVE or FILE. Only push applies it. After Shift+turn selects a FILE track, push cues that track instead.',
+                          'In FILE, Shift+turn selects a track; the next push cues it, even after releasing Shift. Without a pending track, Shift+push toggles LIVE/FILE.'))
     bottom=(('SHIFT','SHIFT','FINE','Hold with another control for its alternate function or fine adjustment.','The on-screen Show Shift button previews labels without holding physical Shift.'),
             ('REC','CUE SET','CUE SET','Set the focused deck cue. Recording continues.','Same action: set the cue.'),
             ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',

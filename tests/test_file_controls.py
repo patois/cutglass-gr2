@@ -13,9 +13,12 @@ class Audio:
     def set(self,key,value):self.calls.append((key,value))
     def status(self):return SimpleNamespace(playing=True,recording=True)
 class Deck:
-    def __init__(self):self.turns=[];self.seeks=0
-    def select(self,delta):self.turns.append(delta)
-    def seek_selected(self):self.seeks+=1
+    def __init__(self):self.turns=[];self.seeks=0;self.sequence=0;self.selected=0
+    def select(self,delta):
+        self.turns.append(delta);self.selected+=int(delta);return self.sequence,self.selected
+    def seek_selected(self,expected=None):
+        if expected is not None and expected!=(self.sequence,self.selected):return False
+        self.seeks+=1;return True
 class Tests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
@@ -47,12 +50,36 @@ class Tests(unittest.TestCase):
         self.assertEqual([call for call in self.audio.calls if call[0]==10],[(10,1),(10,0)])
     def test_operator_direction_and_no_acceleration_for_file_choices(self):
         self.c.file_deck=Deck();self.c.file_info.update(mode=True,names=('a','b'))
+        self.c.shift=True
         self.c.turn('OP',-1,10);self.c.turn('OP',-1,10.01);self.c.turn('OP',1,10.02)
-        self.c.shift=True;self.c.turn('OP',-3,10.03);self.c.shift=False
+        self.c.turn('OP',-3,10.03);self.c.shift=False
         self.assertEqual(self.c.file_deck.turns,[1,1,-1,3]);self.assertEqual(self.c.values['pitch'],0)
         self.c.touch(['down',3,512,200],11);self.release('OP_PUSH')
         self.assertEqual(self.c.file_deck.seeks,1);self.assertEqual(self.c.contacts[3][0],'blocked')
         self.assertIn((10,0),self.audio.calls)
+    def test_file_operator_previews_inputs_without_seeking_or_releasing(self):
+        self.c.file_deck=Deck();self.c.file_info['mode']=True
+        self.c.touch(['down',3,512,200],11)
+        self.c.turn('OP',-1,11.01);self.release('OP_PUSH')
+        self.assertIn('input_manual',self.actions);self.assertEqual(self.c.file_deck.turns,[])
+        self.assertEqual(self.c.file_deck.seeks,0);self.assertEqual(self.c.contacts[3][0],'disk')
+    def test_track_push_works_with_shift_held_or_released(self):
+        for held in (False,True):
+            self.c.file_deck=Deck();self.c.file_info['mode']=True
+            self.c.shift=True;self.c.turn('OP',-1,11)
+            self.c.shift=held;self.release('OP_PUSH');self.c.shift=False
+            self.assertEqual(self.c.file_deck.seeks,1);self.assertNotIn('file_mode',self.actions)
+    def test_track_candidate_invalidates_after_press_changes_or_replacement(self):
+        self.c.file_deck=Deck();self.c.file_info['mode']=True
+        for change in ('turn','replace','input','view','loss'):
+            self.c.view=0;self.c.shift=True;self.c.turn('OP',-1,11);self.c.button('OP_PUSH',True)
+            if change=='turn':self.c.turn('OP',-1,11.01)
+            elif change=='replace':self.c.file_deck.sequence+=1
+            elif change=='input':self.c.shift=False;self.c.turn('OP',-1,11.01)
+            elif change=='view':self.c.change_view(2)
+            else:self.c.reset_input()
+            self.c.shift=False;self.c.button('OP_PUSH',False)
+            self.assertEqual(self.c.file_deck.seeks,0);self.assertNotIn('file_mode',self.actions)
     def test_browser_navigation_and_recovery_chord_do_not_load(self):
         self.shifted_preset();self.loaded();self.c.turn('OP',-1,10)
         self.release('OP_PUSH');self.assertEqual(self.browser.snapshot()['selected'],(self.root/'a.wav',))

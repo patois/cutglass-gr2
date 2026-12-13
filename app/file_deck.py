@@ -146,7 +146,9 @@ class FileDeck:
         self.load_event.set()
     def select(self,delta):
         with self.lock:
-            if self.playlist:self.selected=max(0,min(len(self.playlist.tracks)-1,self.selected+int(delta)))
+            if self.playlist:
+                self.selected=max(0,min(len(self.playlist.tracks)-1,self.selected+int(delta)))
+                return self.sequence,self.selected
     def seek_start(self):
         if not self.source.status().mode:return False
         with self.lock:
@@ -155,10 +157,11 @@ class FileDeck:
             target=playlist.seek_position(index,self.source.status().position)
             self.seek_request=(playlist,target);self.error=''
         self.cache_event.set();return True
-    def seek_selected(self):
+    def seek_selected(self,expected=None):
         if not self.source.status().mode:return False
         with self.lock:
             if not self.playlist:return False
+            if expected is not None and expected!=(self.sequence,self.selected):return False
             playlist=self.playlist;selected=self.selected;pending=self.phase=='LOADING'
             if pending and self.request is not None and self.request.paths!=playlist.paths:return False
             target=playlist.seek_position(selected,self.source.status().position)

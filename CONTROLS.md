@@ -87,11 +87,10 @@ framing, sound, sources, record size or scratch mapping.
 | RIGHT6 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
 | RIGHT8 | SCOPE WINDOW: 128–65,536 frames; no audio-time or playback change. |
-| Operator turn, LIVE | Preview analog / USB / other deck / FILE for this deck. Shift turns remain discrete. Waiting never applies it. |
-| Operator turn, FILE | Select a track silently; turning does not seek. |
-| Operator push, LIVE | Apply the input preview selected before the push. Without a preview, do nothing. MOD remains QUARTZ. |
-| Operator push, FILE | Cue the selected track's start, preserving Play state. |
-| Shift+Operator push | Toggle the focused deck between LIVE history and FILE; open the browser if FILE has no playlist. |
+| Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Shift turns remain discrete. Waiting never applies it. |
+| Shift+Operator turn, FILE | Select a track silently; turning does not seek. The preview waits indefinitely for push. |
+| Operator push, LIVE or FILE | Confirm the input or FILE-track preview selected before the push. With no preview, do nothing. Track confirmation preserves Play state and works after releasing Shift. |
+| Shift+Operator push | Confirm a pending FILE track; otherwise toggle LIVE/FILE and open the browser if needed. |
 
 | Button | Normal | With Shift |
 | --- | --- | --- |
@@ -202,7 +201,7 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 | TRANSPORT BAR | ON/OFF for the lower transport readout. |
 | FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
 | VISUAL SCOPE | Clockwise BOTH DECKS; counterclockwise INDIVIDUAL. Linked edits preserve distinct deck labels. |
-| MARKER COUNT | Integer count, 0–8; zero hides markers. |
+| MARKER COUNT | Tap to cycle 0–8 and wrap to 0; drag or turn Operator to adjust. Zero hides markers. |
 | SCRATCH MARKER | Push or tap opens the five-preview chooser. |
 | ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visual state per deck and linked by VISUAL SCOPE. Physical encoder assignments and EQ bank switching remain active when hidden. |
 | BUTTON POPUPS | Clockwise ON; counterclockwise OFF. Tap toggles top-row result messages, shared across decks, default ON. |
@@ -271,7 +270,7 @@ response, with Shift for fine adjustment; touch dragging edits directly. Other
 buttons and encoders retain ordinary Settings actions, and the fader and shared
 Master/Phones remain active. Shift+Operator returns to the parent; completing
 calibration returns to its Tools card. Leaving Settings resets a brightness
-focus to pitch. LIVE Operator previews sources and cannot dim the screen.
+focus to pitch. Performance Operator previews sources and cannot dim the screen.
 
 Both decks share brightness regardless of VISUAL SCOPE. Initial values come
 from device readback; no factory level is invented. Explicit edits are saved

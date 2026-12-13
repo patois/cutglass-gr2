@@ -110,7 +110,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.item('WIN').label,'DECK1')
                 self.assertEqual(self.item('FIL').label,'DECK2')
                 self.assertEqual(self.item('FADER').kind,'fader')
-                self.assertEqual(self.item('OP').label,'TRACK' if file else 'INPUT')
+                self.assertEqual(self.item('OP').label,'INPUT')
                 for item in items:
                     self.assertTrue(item.detail);self.assertTrue(item.shift_detail)
                     x,y,w,h=item.rect;self.assertTrue(0<=x<x+w<=1024 and 0<=y<y+h<=600)

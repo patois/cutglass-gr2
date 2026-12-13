@@ -104,6 +104,7 @@ class PerformanceSession:
     def preview_source(self,index,direction,manual=False):
         with self.source_lock:
             c=self.controllers[index];info=self.files[index].snapshot()
+            if c.op_track_pending is not None:c.cancel_manual_source()
             current=c.source_cursor or ('file' if info['desired'] else self.audio.decks[index].source)
             choice=INPUT_CHOICES[(INPUT_CHOICES.index(current)+int(direction))%len(INPUT_CHOICES)]
             c.source_cursor=c.source_pending=choice;c.source_manual=manual;c.op_source_press=None
@@ -253,7 +254,7 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,

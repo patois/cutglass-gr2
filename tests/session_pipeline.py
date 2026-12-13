@@ -260,6 +260,21 @@ def application(library,decoder):
             session.action(0,'live')
             assert session.files[0].snapshot()['mode'] and session.files[0].snapshot()['desired']
             assert 'FEEDBACK LOOP' in session.controllers[0].notice
+            session.router.choose_view(0);c=session.controllers[0]
+            c.turn('OP',-1,20);session.poll_sources(float('inf'))
+            assert c.source_pending=='analog' and session.files[0].snapshot()['mode']
+            c.button('OP_PUSH',True);c.button('OP_PUSH',False);session.poll_files()
+            assert c.source=='analog' and not session.files[0].snapshot()['mode']
+            c.turn('OP',-3,21);c.button('OP_PUSH',True);c.button('OP_PUSH',False)
+            wait(lambda:session.files[0].snapshot()['mode']);session.poll_files()
+            selected=session.files[0].snapshot()['selected'];before_position=c.audio.status().position
+            c.shift=True;c.turn('OP',1 if selected else -1,22);c.shift=False
+            assert session.files[0].snapshot()['selected']!=selected and c.audio.status().position==before_position
+            assert c.op_track_pending is not None
+            c.button('OP_PUSH',True);c.button('OP_PUSH',False)
+            assert c.op_track_pending is None
+            wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
+            assert session.files[0].snapshot()['mode'] and c.source=='analog'
             session.activate_source(1,'analog');assert session.controllers[1].source=='analog'
             assert session.action(0,'live') is True
             assert not session.files[0].snapshot()['mode']

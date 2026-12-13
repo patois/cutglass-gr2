@@ -77,6 +77,7 @@ class Controls:
         self.encoder_overlay=True;self.button_popups=True;self.button_popup=None
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
+        self.op_track_pending=None;self.op_track_press=None
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     def set_guide_live(self,enabled):
         self.guide_live=bool(enabled);self.guide_fader_seen=self.previous
@@ -445,6 +446,9 @@ class Controls:
             self.help=not self.help;self.guide_shift=False;self.set_guide_live(False)
         elif name=='SAVE':self.action('save')
     def cancel_manual_source(self):
+        if (self.op_track_pending is not None or self.op_track_press is not None) and 'OP_PUSH' in self.pressed:self.pressed['OP_PUSH']=None
+        self.op_track_pending=self.op_track_press=None
+        if self.encoder_popup and self.encoder_popup[1]=='track':self.encoder_popup=None
         if self.source_manual:
             self.source_pending=self.source_cursor=None;self.source_manual=False
             self.source_preview_error=''
@@ -485,7 +489,8 @@ class Controls:
             elif name in self.pressed:return
             self.pressed[name]=self.shift
             if name=='OP_PUSH':
-                self.op_source_press=(self.source_pending if self.source_manual and not self.shift and self.view in (0,1) and not self.file_info['mode'] else None)
+                self.op_source_press=(self.source_pending if self.source_manual and not self.shift and self.view in (0,1) else None)
+                self.op_track_press=self.op_track_pending if self.view in (0,1) and self.file_info['mode'] else None
             if name in ('PLAY','PRESET') and all(k in self.pressed for k in ('PLAY','PRESET')):
                 self.pressed['PLAY']=self.pressed['PRESET']=None
             return
@@ -512,13 +517,17 @@ class Controls:
             if self.file_info['mode'] and self.file_deck:self.cancel_record_contacts();self.action('file_start')
             else:self.activate('LIVE')
             return
+        if name=='OP_PUSH' and self.view in (0,1) and self.op_track_pending is not None:
+            expected=self.op_track_press;self.op_track_press=None
+            if expected==self.op_track_pending and self.file_info['mode'] and self.file_deck and self.file_deck.seek_selected(expected=expected):
+                self.cancel_record_contacts();self.op_track_pending=None
+                if self.encoder_popup and self.encoder_popup[1]=='track':self.encoder_popup=None
+            return
         if name=='OP_PUSH' and fine:self.cancel_record_contacts();self.action('file_mode');return
         if name=='PRESET' and fine:self.open_browser();return
         if self.view==3:
             if name=='OP_PUSH':self.browser.activate();return
             if name=='PRESET':self.browser_action('LOAD');return
-        if name=='OP_PUSH' and self.view in (0,1) and self.file_info['mode'] and self.file_deck:
-            self.cancel_record_contacts();self.file_deck.seek_selected();return
         if name=='OP_PUSH' and self.view in (0,1):
             if self.op_source_press is not None and self.op_source_press==self.source_pending:
                 self.action('input_confirm')
@@ -555,9 +564,13 @@ class Controls:
                     self.settings_index=(self.settings_index+int(delta))%len(keys);self.focus=keys[self.settings_index]
                 return
             if self.view==3 and self.browser:self.browser.navigate(int(delta));return
-            if self.view in (0,1) and self.file_info['mode'] and self.file_deck:
-                self.file_deck.select(delta);self.encoder_popup=('OP','track',time.monotonic()+1.4);return
             if self.view in (0,1) and not self.calibrating:
+                if 'OP_PUSH' in self.pressed:self.pressed['OP_PUSH']=None
+                if self.shift and self.file_info['mode'] and self.file_deck:
+                    self.cancel_manual_source();self.source_pending=self.source_cursor=None;self.source_preview_error=''
+                    self.op_track_pending=self.file_deck.select(delta)
+                    self.encoder_popup=('OP','track',float('inf'));return
+                if self.op_track_pending is not None:self.cancel_manual_source()
                 self.op_source_press=None;self.source_steps=int(delta);self.action('input_manual');return
         top=TOP;right=RIGHT
         if self.calibrating and name.startswith('TOP'):
@@ -764,6 +777,8 @@ class Controls:
                 elif kind=='reset_camera':self.reset_camera()
                 elif kind=='setting':self.setting(value)
                 elif kind=='settings_back':self.toggle_settings()
+            elif old and old[0]=='setting_param' and old[1]=='record_lines' and phase=='up':
+                if not old[6] and inside(old[5],x,y):self.set('record_lines',(self.values['record_lines']+1)%9)
             return
         if phase=='down':
             if record_only:
@@ -790,7 +805,9 @@ class Controls:
                 for key,rect in rows:
                     if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
-                        self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
+                        contact=('setting_param',key,x,value)
+                        if key=='record_lines':contact+=((x,y),rect,False)
+                        self.contacts[ident]=contact;self.focus=key;return
             for rect,action in regions:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
@@ -811,6 +828,7 @@ class Controls:
                 self.contacts[ident]=('disk',c[1],sx,sy)
             elif c[0]=='setting_param':
                 key=c[1];lo,hi=self.parameter_range(key)
+                if key=='record_lines' and math.hypot(x-c[4][0],y-c[4][1])>6:self.contacts[ident]=(*c[:6],True)
                 if key in ('scope_gain','scope_time','zoom'):self.set(key,c[3]*math.exp((x-c[2])/420*math.log(hi/lo)))
                 else:self.set(key,c[3]+(x-c[2])/420*(hi-lo))
             elif c[0]=='param':

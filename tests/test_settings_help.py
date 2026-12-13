@@ -26,6 +26,18 @@ class Tests(unittest.TestCase):
         self.c.touch(['cancel' if cancel else 'up',ident,*p],10.1)
     def open_help(self,key):
         x,y,w,h=dict(settings_rows(self.c.settings_page))[key];self.tap((x+w-24,y+h-18))
+    def test_marker_count_tap_cycles_once_and_preserves_drag_and_help(self):
+        c=self.c;c.settings_category(3);x,y,w,h=dict(settings_rows(3))['record_lines'];point=(x+80,y+40)
+        for start in range(9):
+            c.set('record_lines',start);self.tap(point);self.assertEqual(c.values['record_lines'],(start+1)%9)
+        old=c.values['record_lines'];self.tap(point,cancel=True);self.assertEqual(c.values['record_lines'],old)
+        self.open_help('record_lines');self.assertEqual(c.values['record_lines'],old)
+        self.assertEqual(c.settings_help_key(),'record_lines');c.reset_input()
+        c.touch(['down',1,*point],10);c.touch(['move',1,point[0]+105,point[1]],10.1)
+        changed=c.values['record_lines'];c.touch(['up',1,point[0]+105,point[1]],10.2)
+        self.assertEqual(changed,old+2);self.assertEqual(c.values['record_lines'],changed)
+        c.touch(['down',1,*point],11);c.touch(['up',1,x+w+10,y+40],11.1)
+        self.assertEqual(c.values['record_lines'],changed)
     def test_idle_never_opens_help_for_any_setting(self):
         c=self.c
         for page,keys in enumerate(SETTINGS_KEYS):

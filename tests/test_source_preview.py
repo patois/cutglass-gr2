@@ -103,6 +103,12 @@ class ManualOperatorTests(unittest.TestCase):
         self.assertEqual(c.values,before)
         self.push(c);self.assertEqual(c.source,'usb');self.assertIsNone(c.source_pending)
         self.push(c);self.assertEqual(c.source,'usb')
+    def test_file_mode_operator_previews_and_requires_push_to_leave_file(self):
+        c=self.s.controllers[1];self.s.files[1].mode=self.s.files[1].desired=True;c.file_info['mode']=True
+        c.turn('OP',-1,10)
+        self.assertEqual(c.source_pending,'analog');self.assertTrue(c.source_manual)
+        self.s.poll_sources(float('inf'));self.assertTrue(self.s.files[1].mode)
+        self.push(c);self.assertFalse(self.s.files[1].mode);self.assertEqual(c.source,'analog')
     def test_deck_change_and_input_loss_cancel_manual_selection(self):
         c=self.s.controllers[1]
         for cancel in (lambda:self.s.router.select(0),c.reset_input,lambda:c.change_view(2)):

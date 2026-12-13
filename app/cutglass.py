@@ -166,7 +166,7 @@ def draw_readouts(d,c,s,t):
     focus_value=parameter_value(c,c.focus) if c.focus in NAMES else ''
     if c.view in (0,1) and c.transport_bar:
         info=c.file_info
-        legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO CUE' if info['mode'] else 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY')
+        legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO CUE' if c.op_track_pending is not None else 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY')
         d.text(legend_left,579,legend[:42],DIM,1)
 
 def active_source(c):

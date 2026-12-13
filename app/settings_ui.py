@@ -22,7 +22,7 @@ HINTS={
     "pitch_range":"Set this deck's pitch range. The fader stays put: changing 8% to 10% turns +4% into +5%, and -4% into -5%.",
     'black_vinyl':"Make both records black while keeping their labels. Turn off to restore each palette's vinyl colors.",
     'theme':'Choose the deck finish, vinyl color and label artwork together. Visual Scope decides whether this changes one deck or both.',
-    'record_lines':'Set how many scratch markers appear around the record. Use one to follow a revolution easily, or zero to hide them.',
+    'record_lines':'Tap to cycle through 0-8 scratch markers, or drag/turn Operator to adjust. One follows a revolution easily; zero hides markers.',
     'marker_style':"Choose the scratch marker's shape. Previews show one marker; Marker Count sets how many appear. This does not move your cue.",
     'repeat':'OFF stops at the record end. SINGLE repeats one track; ALL repeats the playlist. A held record waits until release to apply the change.',
     'order':"Choose the playlist's playing order. RANDOM keeps one shuffled order; REVERSE changes track order, not the direction of the audio.",
@@ -233,7 +233,7 @@ def draw_settings(d,c,t):
         if key=='fader_curve':draw_curve(d,c,t,x+18,y+(70 if h<128 else 82),300,16 if h<128 else 22)
         if key=='theme':draw_palette_preview(d,c,t,x+w-146,y+10,36 if h<90 else 54)
         if key=='marker_style':draw_marker_preview(d,c,c.marker_style,x+w-72,y+28,36 if h<90 else 52)
-        hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO OPEN' if key=='calibration' else 'DRAG TO ADJUST / TAP TO FOCUS' if key in RANGES else 'TAP TO CHANGE'
+        hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO OPEN' if key=='calibration' else 'TAP TO CYCLE / DRAG TO ADJUST' if key=='record_lines' else 'DRAG TO ADJUST / TAP TO FOCUS' if key in RANGES else 'TAP TO CHANGE'
         d.text(x+18,y+h-20,hint,t['dim'],1)
     legend='OP: CATEGORY / PUSH: ENTER / SHIFT+PUSH: CLOSE' if c.settings_level=='CATEGORIES' else 'OP: SETTING / PUSH: EDIT / SHIFT+PUSH: CATEGORIES' if c.settings_level=='ITEMS' else 'OP: EDIT / PUSH: DONE / SHIFT+PUSH: SETTINGS'
     if c.settings_level=='EDIT' and c.focus=='track':legend='OP: TRACK / PUSH: CUE / SHIFT+PUSH: SETTINGS'
@@ -272,6 +272,7 @@ def draw_encoder_popup(d,c,t):
     label=value(target,key)
     d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
 
+    if key=='track' and c.op_track_pending is not None:d.text(x+20,y+89,'PREVIEW / PUSH OP TO CUE',t['accent'],1)
     if key=='fader_curve':draw_curve(d,c,t,x+20,y+90,w-40,100)
     if key in ('source','route_error'):
         if c.source_pending is not None:

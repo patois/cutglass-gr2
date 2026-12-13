@@ -2320,3 +2320,29 @@ held two-deck probe preserves all 21 PCM checksums across DIGITAL, PHONO and
 transition cases, at seven rate pairs with 160 blocks per case. These synthetic
 compute timings do not establish GR-2 cost or deadline safety. No device access
 or installation occurred. Physical release comparison remains pending.
+
+
+## Operator FILE inputs and marker-count tap correction — source checks
+
+Normal performance Operator now selects inputs in FILE as well as LIVE. Shift
+turns in FILE retain discrete track selection; the next push confirms the
+press-owned candidate with Shift held or released. Track confirmation checks
+load generation and selected index under the file controller lock. Normal
+turning supersedes a track draft with input preview. Shift+push without a track
+draft keeps the existing LIVE/FILE toggle. Guides and the performance footer
+show the revised roles. Marker-count taps cycle 0–8 on release, retaining drag
+and Operator changes; cancelled/outside releases, Help taps and drags do not
+add a tap increment. All 302 host checks pass, including stale press/candidate
+changes, load replacement, view/input loss, both track-push modifier states,
+FILE input preview requiring push, marker wrap and continued drag/help behavior.
+Native integration and physical update are pending.
+
+Correction to the preceding physical persistence procedure: Shift+SETTINGS
+invokes deck-audio export, not preference save. The probe erroneously invoked it
+and replaced the existing capture-deck2.wav. The fresh backup contained only
+preferences and launcher entry, so the prior data-preservation statement must
+not be read as preservation of all application data. No copy of the old
+recording was found in the available backups; the owner was informed. The
+probe now waits for preference autosave instead and subsequent device testing
+requires a complete application-data backup. No export is needed to verify
+persistence.

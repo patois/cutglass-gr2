@@ -216,6 +216,29 @@ phase; all 21 held-render PCM checksums match the prior source in DIGITAL,
 PHONO and transition cases. Physical comparison remains pending. The installed owner-verification build remains bfe0efb; no device
 access or installation was made for this correction.
 
+## Operator FILE input selection and marker-count taps — implementation checks
+
+Performance OP now previews input sources in both LIVE and FILE, with push-only
+confirmation. FILE Shift+OP turn selects a track silently; the next push cues
+that candidate with Shift held or released. Normal OP turns return to source
+preview. With no pending track, Shift+OP push retains the LIVE/FILE toggle.
+Track confirmation validates its load generation and selected index; a changed
+candidate, replacement, deck/view change or input loss cannot cue a stale track.
+The performance footer, popup, guide and control references match.
+
+MARKER COUNT taps now advance 0–8 and wrap; drag and Operator adjustment remain.
+A tap commits once on release inside the card; cancellation, Help and a drag
+do not add an extra step. All 302 host Python checks pass; required native
+integration and physical update remain pending. The installed package is still
+the owner-verification build listed above.
+
+The earlier physical persistence probe mistakenly invoked Shift+SETTINGS, which
+exports deck audio, instead of relying on preference autosave. It replaced the
+existing Deck 2 capture WAV. Preferences/entry were restored, but the backup
+excluded recordings and no other copy has been found in available backups.
+The owner was informed. The probe now uses autosave; future physical sessions
+must back up all application data, not only preferences, before any test.
+
 ## Reproducible package metadata — 2026-12-13
 
 Roadmap item 11: source implemented and validated. Packaging identical runtime
