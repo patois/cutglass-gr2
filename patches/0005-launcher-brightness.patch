@@ -1,19 +1,3 @@
-From c33a1f26feff49e098e3061caa84b2f16c9397e7 Mon Sep 17 00:00:00 2001
-From: GR-2 Project <noreply@localhost>
-Date: Sun, 13 Dec 2026 14:04:53 +0100
-Subject: [PATCH] Expose shared screen and panel brightness through launcher
- IPC
-
----
- APP_FORMAT.txt            | 26 +++++++++++++++++++++
- VALIDATION.txt            | 11 +++++++++
- gr2launcher/brightness.py | 49 +++++++++++++++++++++++++++++++++++++++
- gr2launcher/supervisor.py |  5 ++++
- tests/test_brightness.py  | 42 +++++++++++++++++++++++++++++++++
- 5 files changed, 133 insertions(+)
- create mode 100644 gr2launcher/brightness.py
- create mode 100644 tests/test_brightness.py
-
 diff --git a/APP_FORMAT.txt b/APP_FORMAT.txt
 index 879bec0..e2c5a8d 100644
 --- a/APP_FORMAT.txt
@@ -49,10 +33,10 @@ index 879bec0..e2c5a8d 100644
 +brightness controls unavailable until a valid reply arrives. Coalesce pending
 +edits, retain unsent socket bytes and ignore superseded replies.
 diff --git a/VALIDATION.txt b/VALIDATION.txt
-index 555a836..dd34203 100644
+index 555a836..e7c19db 100644
 --- a/VALIDATION.txt
 +++ b/VALIDATION.txt
-@@ -511,3 +511,14 @@ saved USB source. Sampler integration checks with injected grid metadata ran
+@@ -511,3 +511,24 @@ saved USB source. Sampler integration checks with injected grid metadata ran
  near 59.94 fps with zero reported xruns/clips and exercised native tracking.
  These injected messages bypassed the physical touch sensor; receipt of grid
  metadata from a real contact and manual gesture feel remain unverified.
@@ -67,6 +51,16 @@ index 555a836..dd34203 100644
 +period/polarity/enable, malformed-request rejection before writing and refusal
 +of an unsupported PWM configuration. No physical brightness writes, illumination
 +acceptance or updated-launcher installation is claimed at this checkpoint.
++
++2026-12-13: Linux lifecycle fixtures and brightness roundtrip
++Native Debian 12 ARM64 exposed an outdated Reader test double missing the
++existing lamp methods. The double now follows the Reader interface, and a
++process-level app test exercises the brightness request/reply through the
++supervisor without opening any real hardware. All 154 ARM64 checks pass with
++one platform skip; all 154 host checks pass with 14 Linux/platform skips.
++The host and ARM64 source-only runtime bundle hashes agree:
++14637751881eb93455860479a20401d9a4766e2882268acfd61cbe5eadf490bf.
++No physical brightness write or launcher installation has occurred yet.
 diff --git a/gr2launcher/brightness.py b/gr2launcher/brightness.py
 new file mode 100644
 index 0000000..c96936e
@@ -131,8 +125,8 @@ index 02f3fa4..a8b6cff 100644
  from .touch import Touch
  from .volume import SessionVolume
 +from .brightness import Brightness
- 
- 
+
+
  class Channel:
 @@ -248,6 +249,7 @@ def run(config,root):
                  adc=PanelADC()
@@ -200,6 +194,74 @@ index 0000000..8514843
 +        result=self.lights.request(dict(values=dict(led_brightness=.9)))
 +        self.assertIn('led_brightness',result['errors']);self.assertNotIn('led_brightness',result['values'])
 +        self.assertEqual(self.files(),before)
--- 
-2.54.0 (Apple Git-157)
+diff --git a/tests/test_sessions.py b/tests/test_sessions.py
+index 9524da1..a1b9384 100644
+--- a/tests/test_sessions.py
++++ b/tests/test_sessions.py
+@@ -67,6 +67,15 @@ Path('app-started').touch()
+ if os.environ['TEST_CASE']=='shared-volume':
+  assert os.environ.get('GR2_TEST_VOLUME')=='ready'
+  Path('volume-environment').touch()
++if os.environ['TEST_CASE']=='brightness':
++ import json,socket
++ s=socket.socket(fileno=int(os.environ['GR2_LAUNCHER_INPUT_FD']))
++ s.sendall(b'{"type":"brightness","id":7,"values":{"screen_brightness":0.6}}\\n')
++ data=b''
++ while b'\\n' not in data:data+=s.recv(65536)
++ msg=json.loads(data.split(b'\\n')[0])
++ assert msg['type']=='brightness' and msg['id']==7 and msg['values']['screen_brightness']==0.6
++ Path('brightness-received').touch()
+ if os.environ['TEST_CASE']=='analog':
+  import json,socket
+  s=socket.socket(fileno=int(os.environ['GR2_LAUNCHER_INPUT_FD']))
+@@ -102,7 +111,13 @@ class Reader:
+  def read(self):
+   held=os.environ['TEST_CASE'] in ('recovery','recover-menu') and (root/'app-started').exists()
+   return ((1<<64)-1) ^ ((22 if os.environ['TEST_CASE']=='recovery' else 6) if held else 0)
++ def clear_leds(self):pass
++ def set_leds(self,values):pass
+  def close(self):(root/'reader-closed').touch()
++class Brightness:
++ def request(self,message):
++  assert message['values']=={'screen_brightness':.6}
++  return dict(type='brightness',id=message['id'],values={'screen_brightness':.6},errors={})
+ class Bridge:
+  def __init__(self,*args):pass
+  def event(self,*args):pass
+@@ -126,13 +141,14 @@ class Volume:
+  def close(self):(root/'volume-closed').touch()
+ app=App('demo','Demo','','Test',root,[sys.executable,str(root/'app.py')],{},root)
+ if os.environ['TEST_CASE']=='analog':app.input_events=app.input_analog=True
++if os.environ['TEST_CASE']=='brightness':app.input_events=True
+ if os.environ['TEST_CASE']=='shared-volume':app.volume='alsa'
+ apps=[app]
+ if os.environ['TEST_CASE'] in ('arrange','arrange-confirm','arrange-cancel'):apps.append(App('extra','Extra','','Test',root,[sys.executable,str(root/'app.py')],{},root))
+ config=dict(DEFAULTS,platform='hardware',countdown_seconds=8,recovery_seconds=1)
+ r,w=os.pipe()
+ os.environ.update(GR2_BOOT_STATUS_FD=str(w),GR2_BOOT_PROTOCOL='1')
+-with patch.object(s,'Reader',Reader),patch.object(s,'Bridge',Bridge),patch.object(s,'Touch',Touch),patch.object(s,'PanelADC',ADC),patch.object(s,'SessionVolume',Volume),\
++with patch.object(s,'Brightness',Brightness),patch.object(s,'Reader',Reader),patch.object(s,'Bridge',Bridge),patch.object(s,'Touch',Touch),patch.object(s,'PanelADC',ADC),patch.object(s,'SessionVolume',Volume),\
+      patch.object(s,'storage_roots',lambda _:[]),patch.object(s,'discover',lambda _ :(apps,[])),\
+      patch.object(s.subprocess,'run',lambda *a,**k:None):
+  try:result=s.run(config,root)
+@@ -142,6 +158,7 @@ print(json.dumps({'preferences':json.loads((root/'favourites.json').read_text())
+                  'bridge_closed':(root/'bridge-closed').exists(),
+                  'adc_closed':(root/'adc-closed').exists(),
+                  'analog_received':(root/'analog-received').exists(),
++                 'brightness_received':(root/'brightness-received').exists(),
+                  'volume_closed':(root/'volume-closed').exists(),
+                  'volume_environment':(root/'volume-environment').exists(),
+                  'countdowns':(root/'countdowns').read_text().splitlines() if (root/'countdowns').exists() else [],
+@@ -167,6 +184,12 @@ print(json.dumps({'preferences':json.loads((root/'favourites.json').read_text())
+         self.assertTrue(state['volume_environment']);self.assertTrue(state['volume_closed'])
+         self.assertTrue(state['adc_closed'])
 
++    def test_app_brightness_request_roundtrip_uses_the_hardware_owner(self):
++        state=self.session('brightness')
++        self.assertEqual(state['result'],0)
++        self.assertTrue(state['brightness_received'])
++        self.assertEqual(state['countdowns'],['8','0'])
++
+     def test_native_analog_feed_and_restore(self):
+         state=self.session('analog')
+         self.assertEqual(state['result'],0)

@@ -290,13 +290,16 @@ blocks, with source, playhead, time, BPM and warning feedback. It supports all
 six layouts, the compact full-width stack, touch-through and Visual Scope
 linking/persistence. Global overlay opacity still fades the whole panel.
 
-Status: implemented and host validated; native build, installation and physical
-brightness/style checks pending. All 268 Cutglass host checks pass, including
+Status: implemented and host/native validated; installation and physical
+brightness/style checks pending. The complete pinned native build and decoder/
+file/two-deck integration pass. All 268 Cutglass host checks pass, including
 Tools entry/exit, help fit, unavailable hardware, shared brightness, initial
 readback, saved-choice restoration, superseded/error replies, actual socket
 messages and opaque simple-waveform primitives in all layouts. The launcher
-source passes 153 host checks with 13 platform skips, including three brightness
-filesystem fixtures. Its source-only runtime bundle and revisioned source export
+source passes 154 host checks with 14 platform skips and 154 native-builder
+checks with one skip, including three brightness filesystem fixtures and a
+process-level brightness roundtrip. Linux testing also corrected the existing
+Reader lifecycle double to implement its lamp methods. Its source-only runtime bundle and revisioned source export
 are built. Checked integration patch 0005 and its separate base/revision are
 included for independent rebuilding. No new brightness output or Tools build has
 yet been applied to the physical GR-2; the owner is verifying the preceding
