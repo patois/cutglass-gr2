@@ -6,6 +6,7 @@ import textwrap
 from session import INPUT_CHOICES
 from vinyl_colors import VINYL_COLORS
 from controls import RANGES,DEFAULTS
+from dj_eq import gain_label
 from device_lights import LIGHT_RANGES
 from crossfader import draw_curve
 from geometry import LOAD_CONFIRM_BUTTONS,SETTINGS_PAGES,SETTINGS_TABS,settings_rows,settings_help_rect,ORIENTATION_LABELS
@@ -13,7 +14,7 @@ from palette import THEMES,tint
 from labels import label_key,vinyl_color
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
-NAMES=dict(screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='VISUAL SCOPE',source_to_live='SOURCE TO LIVE',reset_camera='RESET VIEW',actual_size='ACTUAL SIZE',record_source='VINYL SOURCE',playlist='PLAYLIST',track='SELECTED TRACK',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='OVERVIEW TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
+NAMES=dict(eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='VISUAL SCOPE',source_to_live='SOURCE TO LIVE',reset_camera='RESET VIEW',actual_size='ACTUAL SIZE',record_source='VINYL SOURCE',playlist='PLAYLIST',track='SELECTED TRACK',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='OVERVIEW TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
 HINTS={
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
@@ -40,8 +41,13 @@ HINTS={
     'scope_gain':'Make the displayed waveform taller or shorter. This changes the display only, not the recorded or listening level.',
     'scope_time':'Choose how much audio time the waveform shows. A shorter window reveals detail; a longer one shows more context. Audio is unchanged.',
     'tracking':'STABILIZED accounts for the reported touch-coordinate grid. DIRECT uses the unsmoothed position path.',
+    'eq_type':'CLASSIC uses shelves and a mid bell, with -26 to +6 dB. ISOLATOR splits three bands with full kill and +6 dB boost. Shared type; positions stay fixed and changes fade smoothly.',
+    'eq_high':'Adjust this deck high frequencies. Classic uses a 2.5 kHz shelf. Isolator uses the band above 2.5 kHz. Zero is flat; full left kills the Isolator band.',
+    'eq_mid':'Adjust this deck middle frequencies. Classic uses a 1 kHz bell. Isolator covers 250 Hz to 2.5 kHz. Zero is flat; full left kills the Isolator band.',
+    'eq_low':'Adjust this deck low frequencies. Classic uses a 250 Hz shelf. Isolator uses the band below 250 Hz. Zero is flat; full left kills the Isolator band.',
+    'eq_trim':'Adjust this deck stereo level after DJ EQ, before crossfade and other-deck recording. Unity is 100%; zero mutes. This trim is independent of vinyl trim.',
     'cartridge':'DIGITAL uses clean resampling. PHONO adds the modeled record/replay equalization and velocity response.',
-    'fader_curve':'SHARP gives fast cuts; EQUAL POWER smooth power fades; LINEAR straight fades. BLEND keeps the legacy center-unity response. RIGHT2 selects; the line marks the active mix.',
+    'fader_curve':'SHARP gives fast cuts; EQUAL POWER smooth power fades; LINEAR straight fades. BLEND keeps the legacy center-unity response. Utility RIGHT2 selects; the line marks the active mix.',
     'cut_lag':'Choose the dead space at each end of the SHARP crossfader. A larger value means more travel before that deck opens.',
     'width_mm':'Enter the lit display width in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
     'height_mm':'Enter the lit display height in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
@@ -49,7 +55,7 @@ HINTS={
     'torque':'Choose how quickly the motor reaches its speed. A shorter time gives a faster start; a longer time gives a gentler start.',
     'brake':'Choose how quickly the motor stops when Play is switched off. A shorter time stops sooner.',
     'mass':'Set the record mass used by the platter model. A heavier record changes how hand movement and motor force affect it.',
-    'slip':'Set friction between record and platter. Higher values give more grip. RIGHT6 edits this directly; Shift gives fine adjustment.',
+    'slip':'Set friction between record and platter. Higher values give more grip. Utility RIGHT6 edits this directly; Shift gives fine adjustment.',
     'travel':'FIXED 100% keeps scratch travel per screen arc as at actual size, regardless of zoom. REAL MM follows vinyl angle. ANGLE uses display angle. Tracking stays independent.',
     'input_gain':'Set the gain for newly recorded input. Existing history keeps its level. This does not change Master or Phones volume.',
     'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',
@@ -69,6 +75,7 @@ HINTS={
 }
 CHOICES=dict(scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme=' / '.join(THEMES),cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
+    eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100%',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',record_source='LIVE / FILE',
     fader_curve='BLEND / SHARP / EQUAL POWER / LINEAR',monitors='HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
@@ -79,12 +86,13 @@ for _key in ('black_vinyl','transport_bar','fader_bar','beats','source_to_live',
     CHOICES[_key]='OFF / ON'
 
 def help_limits(c,key):
+    if key in ('eq_low','eq_mid','eq_high'):return 'KILL TO +6 DB' if c.eq_type=='ISOLATOR' else '-26 TO +6 DB'
     if key in CHOICES:return CHOICES[key]
     if key not in RANGES:return ''
     low,high=c.parameter_range(key)
     def unit(v):
         if key=='pitch':return f'{v*100:+g}%'
-        if key in ('level','cut','scope_opacity','screen_brightness','led_brightness'):return f'{v*100:g}%'
+        if key in ('level','cut','scope_opacity','screen_brightness','led_brightness','eq_trim'):return f'{v*100:g}%'
         if key=='zoom':return f'{v*100:g}%'
         if key=='mass':return f'{v*1000:g}G'
         if key=='scope_time':return f'{v/48:g}MS'
@@ -96,11 +104,12 @@ def help_limits(c,key):
 
 def help_default(c,key):
     """Factory defaults belong to parameters, not browser/actions or saved choices."""
+    if key in ('eq_low','eq_mid','eq_high'):return '+0.0DB'
     if key in DEFAULTS:return numeric_value(key,DEFAULTS[key])
     if key=='source':return 'USB' if getattr(c,'deck_index',0)==1 else 'ANALOG'
     return dict(scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
         black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='REAL MM',
-        latency='6MS',record_source='LIVE',fader_curve='BLEND',monitors='HORIZONTAL L/R',
+        eq_type='CLASSIC',latency='6MS',record_source='LIVE',fader_curve='BLEND',monitors='HORIZONTAL L/R',
         transport_bar='ON',fader_bar='ON',beats='ON',source_to_live='OFF',
         end_warning='ON',ask_load='ON',invert_pan='OFF',visuals_linked='INDIVIDUAL',
         size='12 IN',repeat='OFF',order='FORWARD',zoom='FIT TO VIEW',
@@ -164,6 +173,8 @@ def value(c,key):
     if key=='zoom':return f'{c.zoom_value*100:.0f}%'
     if key in ('pan_x','pan_y'):return f'{c.camera_pan(key):+.1f}MM'
     if key=='latency':return f'{c.output_latency_us/1000:g}MS'
+    if key=='eq_type':return c.eq_type
+    if key in ('eq_high','eq_mid','eq_low'):return gain_label(c.values[key],c.eq_type)
     if key=='travel':return c.geometry.travel_mode
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
     if key=='scope_style':return c.scope_style
@@ -185,7 +196,7 @@ def numeric_value(key,v):
     if key=='pitch':return f'{v*100:+.2f}%'
     if key=='rpm':return '33.33' if v<40 else '45.00'
     if key in ('torque','brake'):return f'{v:.2f}S'
-    if key in ('monitor','level','cut','scope_opacity'):return f'{v*100:.0f}%'
+    if key in ('monitor','level','cut','scope_opacity','eq_trim'):return f'{v*100:.0f}%'
     if key=='scope_time':return f'{v/48:.1f}MS'
     if key in ('scope_gain','input_gain'):return f'{v:.2f}X'
     if key=='mass':return f'{v*1000:.1f}G'
@@ -217,7 +228,7 @@ def draw_settings(d,c,t):
             lines.append(tail)
         for line,text in enumerate(lines):d.text(x+18,y+(42 if h<128 else 52)+22*line,text,t['text'],scale)
         d.text(x+w-30,y+h-26,'?',t['accent'],2)
-        if key=='fader_curve':draw_curve(d,c,t,x+18,y+82,300,22)
+        if key=='fader_curve':draw_curve(d,c,t,x+18,y+(70 if h<128 else 82),300,16 if h<128 else 22)
         if key=='theme':draw_palette_preview(d,c,t,x+w-146,y+10)
         if key=='marker_style':draw_marker_preview(d,c,c.marker_style,x+w-72,y+28,52)
         hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO OPEN' if key=='calibration' else 'DRAG TO ADJUST / TAP TO FOCUS' if key in RANGES else 'TAP TO CHANGE'
@@ -252,7 +263,11 @@ def draw_encoder_popup(d,c,t):
     d.alpha_rect(x,y,w,h,t['ink'],210)
     d.alpha_rect(x,y,3,h,t['accent'],220)
     d.text(x+20,y+18,'INPUT ROUTE BLOCKED' if key=='route_error' else NAMES.get(key,key.upper()),t['dim'],2)
-    label=value(c,key)
+    target=c
+    if hardware and hardware.startswith('DECK'):
+        target=getattr(c,'theme_decks',(c,c))[int(hardware[-1])-1]
+        d.text(x+w-45,y+22,hardware[:1]+hardware[-1],t['accent'],1)
+    label=value(target,key)
     d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
 
     if key=='fader_curve':draw_curve(d,c,t,x+20,y+90,w-40,100)

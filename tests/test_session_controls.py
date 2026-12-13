@@ -11,7 +11,7 @@ class Tests(unittest.TestCase):
     def setUp(self):
         self.audio=[Audio(),Audio()];self.actions=[[],[]]
         self.c=[Controls(a,actions.append) for a,actions in zip(self.audio,self.actions)]
-        self.router=SessionControls(self.c)
+        self.router=SessionControls(self.c);self.c[0].encoder_bank=self.c[1].encoder_bank='UTILITY'
     def button(self,name,down):self.router.message(dict(type='panel',event=['button',name,down],timestamp=10))
     def touch(self,phase,ident):self.router.message(dict(type='touch_contact',event=[phase,ident,600,300],timestamp=10))
     def switch(self):

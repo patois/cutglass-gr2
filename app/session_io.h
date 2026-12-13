@@ -209,6 +209,7 @@ int session_capture_source_flags(SessionIO *s,int deck,int capture,int jump_live
 int session_routes(SessionIO *s,DeckRouting *routes){return session_core_routes(s->core,routes);}
 int session_restore(SessionIO *s,const DeckRouting *routes){return session_core_restore(s->core,routes);}
 void session_mix(SessionIO *s,double position,int sharp,double lag){session_core_mix(s->core,position,sharp,lag);}
+void session_eq(SessionIO *s,int deck,int parameter,double value){session_core_eq(s->core,deck,parameter,value);}
 unsigned session_status_size(void){return sizeof(SessionStatus);}
 unsigned session_timing_size(void){return sizeof(SessionTiming);}
 void session_timing(SessionIO *s,SessionTiming *value){pthread_mutex_lock(&s->lock);*value=s->timing;pthread_mutex_unlock(&s->lock);}

@@ -11,7 +11,7 @@ from test_controls import Audio
 
 class Tests(unittest.TestCase):
     def setUp(self):
-        self.c=[Controls(Audio(),lambda _:None) for _ in range(2)];self.r=SessionControls(self.c);self.r.choose_view(2)
+        self.c=[Controls(Audio(),lambda _:None) for _ in range(2)];self.r=SessionControls(self.c);self.c[0].encoder_bank=self.c[1].encoder_bank='UTILITY';self.r.choose_view(2)
     def turn(self,name,delta):self.r.message(dict(type='panel',event=['turn',name,delta],timestamp=10))
     def test_zoom_and_pan_change_only_focused_combined_camera_even_when_visuals_linked(self):
         self.c[0].visuals_linked=True;self.r.sync_shared(0)

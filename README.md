@@ -8,11 +8,11 @@ The target is the Technics SL-1200MK2. Published constraints inform an averaged 
 
 WIN selects Deck 1, FIL selects Deck 2, and MIX shows both decks. Its number appears at the far left of the compact top strip, and the corresponding monitor lane is highlighted. Controls act on the selected deck. A finger already holding a record remains attached to that deck when selection changes; releasing another deck's contact does not release it. Operator never applies tempo nudge.
 
-In LIVE, turn Operator to preview this deck’s input and push to apply it; waiting never changes the source. Shift+RIGHT1, FX or Settings → INPUT → INPUT SOURCE also selects analog, USB, the other deck or FILE. Choosing FILE opens the browser if no playlist exists; leaving FILE returns to the chosen live source. FILE retains the last valid hardware/deck background recording route. Shift + Operator push switches the selected deck between LIVE and FILE. A deck can record the other deck's individual signal before the global crossfader and peak protection. Only one direction is allowed: Deck 1→Deck 2 or Deck 2→Deck 1. Reciprocal routes are rejected with a popup and leave the valid routes unchanged, including when both decks play files. Background capture continues in FILE mode, so its dependencies remain subject to the same rule. The combined output is never a recording source.
+In LIVE, turn Operator to preview this deck’s input and push to apply it; waiting never changes the source. Utility Shift+RIGHT1 or Settings → INPUT → INPUT SOURCE also selects analog, USB, the other deck or FILE. Choosing FILE opens the browser if no playlist exists; leaving FILE returns to the chosen live source. FILE retains the last valid hardware/deck background recording route. Shift + Operator push switches the selected deck between LIVE and FILE. A deck can record the other deck's individual signal before the global crossfader and peak protection. Only one direction is allowed: Deck 1→Deck 2 or Deck 2→Deck 1. Reciprocal routes are rejected with a popup and leave the valid routes unchanged, including when both decks play files. Background capture continues in FILE mode, so its dependencies remain subject to the same rule. The combined output is never a recording source.
 
 **Settings → INPUT → SOURCE TO LIVE** is a per-deck toggle, default OFF. OFF preserves the playhead when changing recording input. ON moves LIVE playback to the newest captured position once enough samples from the new input exist for reconstruction; a held record waits for release. Turning it off cancels a delayed jump. FILE playback keeps its position; a source change updates its saved LIVE bookmark instead. Unavailable inputs do not trigger a jump into old-source samples.
 
-Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. EQ returns to LIVE. These actions preserve motor state.
+Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. FX returns to LIVE. These actions preserve motor state.
 
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 
@@ -44,15 +44,15 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Control | Action |
 | --- | --- |
 | Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |
-| Right row 1 | Input gain (Shift: input source) / crossfader curve |
-| Right row 2 | PAN (Shift: vertical) / zoom |
-| Right row 3 | Common overlay opacity / SLIP grip |
-| Right row 4 | Monitor amplitude / time window |
+| Right row 1 | EQ bank: Deck 1 High / Deck 2 High; utility: input gain / crossfader curve |
+| Right row 2 | EQ: Deck 1 Mid / Deck 2 Mid; utility: PAN (Shift: vertical) / zoom |
+| Right row 3 | EQ: Deck 1 Low / Deck 2 Low; utility: opacity / SLIP grip |
+| Right row 4 | EQ: Deck 1 Trim / Deck 2 Trim; utility: monitor amplitude / time |
 | Fader | Left: Deck 1; right: Deck 2; pickup after a saved target change |
 | Operator turn | FILE: select track; LIVE: preview input source; Settings/browser: navigate or edit |
 | Operator push | FILE: cue selected track; LIVE: apply input preview; Settings/browser: enter/activate |
 | WIN / FIL / MIX / ENV | Deck 1 / Deck 2 / Both decks / 33⅓–45 RPM toggle |
-| MOD / FX / EQ / MAC | Quartz / Recording input / Jump live / Settings |
+| MOD / FX / EQ / MAC | Quartz / Return LIVE / EQ–utility bank / Settings |
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
 | Shift + WIN / FIL in combined view or Settings | Focus Deck 1 / Deck 2 while keeping the current view/menu |
@@ -62,6 +62,22 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Shift + Operator push | Settings/browser: parent; performance: selected deck LIVE/FILE |
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
 | Shift + continuous encoder | Half travel, no acceleration; exact crossed neutral detents |
+
+EQ starts lit, with a stereo DJ EQ per deck on the right bank: Deck 1 left,
+Deck 2 right, High / Mid / Low / Trim from top to bottom. Press EQ to restore
+the utility bank with EQ unlit. Its existing Shift functions are unchanged;
+Shift gives fine adjustment on every DJ EQ control. Each band snaps exactly to 0 dB when crossing neutral, in normal or fine mode; the next detent moves away normally. The bank legend and guide
+show the active assignments. FX returns the selected deck to LIVE; Operator
+turn previews its source and only push confirms.
+
+MIXER → EQ TYPE is shared: CLASSIC uses 250 Hz/2.5 kHz shelves and a 1 kHz bell
+(−26 to +6 dB); ISOLATOR uses three overlapping bands split at 250 Hz/2.5 kHz,
+with full kill and +6 dB boost. All kills mute the deck. Positions are saved per
+deck and preserved across types; adjustments and type changes smooth over 20 ms.
+DJ TRIM is a separate 0–200% post-EQ level, unity 100%. Processing precedes
+crossfade and other-deck recording; source history stays unchanged. The isolator
+has a flat-magnitude neutral sum with crossover phase response. The bank starts
+on EQ when reopening, while type and sound parameters retain saved choices.
 
 Record, WIN, FIL, MIX and MAC act once on press; held duplicate view/menu presses do not retrigger. Other panel actions fire on release with press-time Shift and deck ownership retained. The transport recovery chord suppresses conflicting Play/Preset actions even across deck selection changes. The launcher retains exclusive panel/touch/ADC ownership and shared Master/Phones operation. No other encoder push actions are assumed. Logical control positions follow the measured instrument reference; changed mappings still need their own physical step/fine/gesture acceptance.
 
@@ -78,7 +94,7 @@ deck; the crossfader remains global and shared Master/Phones always work. CLOSE 
 
 ## Camera, monitors and Settings
 
-Overview is the sole performance view. RIGHT4 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3 pans horizontally in record millimetres; Shift+RIGHT3 pans vertically. Outside the combined view and Settings, Shift + WIN/FIL selects and resets the corresponding deck camera; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
+Overview is the sole performance view. In the utility bank, RIGHT4 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3 pans horizontally in record millimetres; Shift+RIGHT3 pans vertically. Outside the combined view and Settings, Shift + WIN/FIL selects and resets the corresponding deck camera; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
@@ -131,7 +147,7 @@ Optional BPM estimates appear compactly on both deck lanes. The toggle is in MON
 
 Settings → VINYL → PICKUP selects DIGITAL or PHONO with a 50 ms transition. DIGITAL uses band-limited variable-rate reconstruction. PHONO adds a linear signed velocity pickup and record/replay equalization: slow strokes change level/tone, reversal changes pickup polarity, and a stopped record supplies no new pickup signal. This is a linear RIAA-based approximation, not a measured cartridge model. Optional surface noise, needle effects and wear remain future work; they must never mask unintended playback crackles.
 
-Settings → MIXER → X-FADER CURVE or RIGHT2 selects BLEND, SHARP, EQUAL POWER or LINEAR. The popup, setting and fader strip show both gain curves plus the active position. BLEND preserves the existing center-unity overlap. SHARP is the fast-cut overlap with 0–5 mm nominal cut lag. EQUAL POWER uses sine/cosine gains (−3 dB per deck at center); LINEAR uses straight fades (−6 dB per deck). Equal-power mixing assumes unrelated signals; identical in-phase material can still sum above unity. SHARP opens each branch close to its end, with short gain ramps to bound transitions. The global linked sample-peak guard can reduce the sum when necessary to prevent digital overload. Its fixed transport budget remains four alignment frames plus 60 guard frames, not a measurement of total latency. Configured cut-lag millimetres describe nominal 100 mm fader travel, not measured cut-in calibration.
+Settings → MIXER → X-FADER CURVE or utility RIGHT2 selects BLEND, SHARP, EQUAL POWER or LINEAR. The popup, setting and fader strip show both gain curves plus the active position. BLEND preserves the existing center-unity overlap. SHARP is the fast-cut overlap with 0–5 mm nominal cut lag. EQUAL POWER uses sine/cosine gains (−3 dB per deck at center); LINEAR uses straight fades (−6 dB per deck). Equal-power mixing assumes unrelated signals; identical in-phase material can still sum above unity. SHARP opens each branch close to its end, with short gain ramps to bound transitions. The global linked sample-peak guard can reduce the sum when necessary to prevent digital overload. Its fixed transport budget remains four alignment frames plus 60 guard frames, not a measurement of total latency. Configured cut-lag millimetres describe nominal 100 mm fader travel, not measured cut-in calibration.
 
 The source-clock trajectory queue, sensor-aware STABILIZED tracking and DIRECT alternative are described in [MODEL.md](MODEL.md). Reference recordings, fine near-spindle gestures, high-frequency material, complete latency and manual release/scratch acceptance remain unverified. Sampled near-60-fps rendering and narrow numerical checks do not establish authentic turntable behavior under every workload.
 

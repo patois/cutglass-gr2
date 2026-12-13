@@ -30,9 +30,12 @@ TOP=['pitch','rpm','torque','brake','level']
 RIGHT=['input_gain','fader_curve','pan_x','zoom','scope_opacity','slip','scope_gain','scope_time']
 RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,4),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 RANGES.update(LIGHT_RANGES)
+RANGES.update(eq_low=(-1,1),eq_mid=(-1,1),eq_high=(-1,1),eq_trim=(0,2))
 KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor=8,cut=9,mass=16,slip=17,mix=19)
 DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
-ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','INPUT','LIVE','HELP']
+DEFAULTS.update(eq_low=0,eq_mid=0,eq_high=0,eq_trim=1)
+KEYS.update(eq_low=32,eq_mid=33,eq_high=34,eq_trim=35)
+ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','LIVE','BANK','HELP']
 
 def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
     """Retain fine travel but land exactly on crossed neutral detents.
@@ -70,7 +73,7 @@ class Controls:
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_style='LINE';self.marker_picker=None
-        self.pitch_range=8
+        self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
@@ -140,6 +143,7 @@ class Controls:
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
         self.audio.set(20,self.cartridge=='PHONO')
+        self.eq_type='ISOLATOR' if preferences.get('eq_type')=='ISOLATOR' else 'CLASSIC';self.audio.set(36,self.eq_type=='ISOLATOR')
         self.fader_curve=preferences.get('fader_curve') if preferences.get('fader_curve') in FADER_CURVES else 'BLEND';self.audio.set(23,curve_code(self.fader_curve))
         self.set('cut_lag',DEFAULTS['cut_lag'])
         tracking=preferences.get('tracking',True);self.tracking=tracking if type(tracking) is bool else True;self.audio.set(21,self.tracking)
@@ -360,6 +364,8 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
     def setting(self,key):
+        if key=='eq_type':
+            self.eq_type='ISOLATOR' if self.eq_type=='CLASSIC' else 'CLASSIC';self.audio.set(36,self.eq_type=='ISOLATOR');self.action('geometry');return
         if self.view==2:self.settings_level="EDIT"
         if key=='marker_style':self.open_marker_picker();return
         if key=='pitch_range':self.set_pitch_range(10 if self.pitch_range==8 else 8);return
@@ -411,6 +417,8 @@ class Controls:
         if key=='order' and self.order=='RANDOM':self.shuffle_seed=secrets.randbits(32)
         self.focus=key;self.action('playlist_policy');self.preferences_dirty=True
     def activate(self,name):
+        if name=='BANK':
+            self.encoder_bank='UTILITY' if self.encoder_bank=='DJ EQ' else 'DJ EQ';self.acceleration.history.clear();self.encoder_popup=None;self.action('geometry');return
         s=self.audio.status()
         if name=='VIEW':
             if self.view!=0:self.change_view(0)
@@ -519,7 +527,7 @@ class Controls:
         else:
             action=dict(PLAY='START',REC='RECORD',PRESET='RECALL',SETTINGS='SAVE',OP_PUSH='QUARTZ').get(name)
             if action:self.activate(action)
-    def turn(self,name,delta,timestamp):
+    def turn(self,name,delta,timestamp,*,key_override=None):
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
         if self.guide_preview(('turn',name,delta)):return
         self.settings_help_interaction()
@@ -549,7 +557,8 @@ class Controls:
             keys=('width_mm','height_mm',None,None,None);key=keys[int(name[3:])-1]
             if key is None:return
         else:key=top[int(name[3:])-1] if name.startswith('TOP') else right[int(name[5:])-1] if name.startswith('RIGHT') else self.focus
-        if name=='RIGHT1' and self.shift:key='source'
+        if key_override is not None:key=key_override
+        elif name=='RIGHT1' and self.shift:key='source'
         elif name=='RIGHT3' and self.shift:key='pan_y'
         if key is None:return
         if key in LIGHT_RANGES and (self.view!=2 or self.lights is None or key not in self.lights.values):return
@@ -579,6 +588,10 @@ class Controls:
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+(1 if delta>0 else -1))%len(MONITOR_LAYOUTS)]);return
         if key=='scope_style':
             self.scope_style='SIMPLE' if delta>0 else 'DETAILED';self.action('geometry');return
+        if key=='eq_type':
+            desired='ISOLATOR' if delta>0 else 'CLASSIC'
+            if self.eq_type!=desired:self.setting(key)
+            return
         if key=='fader_curve':
             self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+int(delta))%len(FADER_CURVES)]
             self.audio.set(23,curve_code(self.fader_curve));self.action('geometry');return
@@ -630,12 +643,12 @@ class Controls:
                 _,_,width,height=combined_slot(self,0)
             extent=(width/self.geometry.px if key=='pan_x' else height/self.geometry.py)/self.zoom_value
             travel=.02*extent*gain*(.5 if self.shift else 1);current=self.camera_pan(key)
-            self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift else current+delta*travel);return
+            self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift or key.startswith('eq_') else current+delta*travel);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
         current=getattr(self.geometry,key) if key in ('width_mm','height_mm','zoom','pan_x','pan_y') else self.values[key]
         travel=step*(hi-lo)*gain*(.5 if self.shift else 1)
-        self.set(key,fine_adjust(current,delta,travel,anchors) if self.shift else current+delta*travel)
+        self.set(key,fine_adjust(current,delta,travel,anchors) if self.shift or key.startswith('eq_') else current+delta*travel)
     def drag(self,motion,delta,noise):
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)
@@ -762,9 +775,9 @@ class Controls:
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         self.contacts[ident]=('setting_param',key,x,value);self.focus=key;return
             for rect,action in regions:

@@ -43,7 +43,7 @@ class DualAudio:
             ('session_deck',[ptr,i],ptr),('session_capture_source',[ptr,i,i],i),('session_route',[ptr,i,i,i],i),
             ('session_capture_source_flags',[ptr,i,i,i],i),
             ('session_restore',[ptr,C.POINTER(Routes)],i),('session_routes',[ptr,C.POINTER(Routes)],i),
-            ('session_mix',[ptr,d,i,d],None),('session_status_size',[],C.c_uint),
+            ('session_eq',[ptr,i,i,d],None),('session_mix',[ptr,d,i,d],None),('session_status_size',[],C.c_uint),
             ('session_timing_size',[],C.c_uint),('session_timing',[ptr,C.POINTER(SessionTiming)],None),
             ('session_status',[ptr,C.POINTER(SessionStatus)],None),('session_error',[ptr,i,ptr,i],None)):
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
@@ -80,6 +80,8 @@ class DualAudio:
         with self.lock:
             if not self.lib.session_restore(self.handle,C.byref(value)):raise ValueError('Unsafe or unavailable deck routes')
             for deck,source in zip(self.decks,sources):deck.source=source
+    def set_eq_key(self,index,key,value):
+        if math.isfinite(value):self.lib.session_eq(self.handle,index,key-32,value)
     def set_mix_key(self,key,value):
         if not math.isfinite(value):return
         with self.lock:

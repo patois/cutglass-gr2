@@ -6,8 +6,9 @@
 #ifndef CUTGLASS_SESSION_CORE_H
 #define CUTGLASS_SESSION_CORE_H
 #include "deck_routing.h"
+#include "dj_eq.h"
 typedef struct {
- pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;
+ pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;DJEQ eq[2];
  PeakGuard guard;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
  double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
  uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
@@ -16,6 +17,7 @@ void *session_core_open(int capacity){
  DeckSession *s=calloc(1,sizeof(*s));if(!s)return NULL;
  audio_mutex_init(&s->lock);s->deck[0]=deck_core_open(capacity,1,0);s->deck[1]=deck_core_open(capacity,0,0);
  if(!s->deck[0] || !s->deck[1]){deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);return NULL;}
+ for(int i=0;i<2;i++)dj_eq_init(&s->eq[i]);
  s->routing=(DeckRouting){{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,0}};s->lag=1;
  s->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;return s;
 }
@@ -85,6 +87,14 @@ void session_core_mix(DeckSession *s,double position,int sharp,double lag){
  if(s->sharp!=curve)s->transition=1;
  s->sharp=curve;pthread_mutex_unlock(&s->lock);
 }
+/* Prepare targets under the same lock as render, never in the sample loop. */
+void session_core_eq(DeckSession *s,int deck,int parameter,double value){
+ if(deck<0 || deck>1 || parameter<0 || parameter>4 || !isfinite(value))return;
+ pthread_mutex_lock(&s->lock);
+ if(parameter==4){for(int i=0;i<2;i++)dj_eq_set(&s->eq[i],parameter,value);}
+ else dj_eq_set(&s->eq[deck],parameter,value);
+ pthread_mutex_unlock(&s->lock);
+}
 int session_core_append(DeckSession *s,int input,const int16_t *samples,int frames){
  if(!samples || frames<1 || frames>BLOCK || (input!=DECK_INPUT_ANALOG && input!=DECK_INPUT_USB))return 0;
  pthread_mutex_lock(&s->lock);unsigned mask=deck_routing_subscribers(&s->routing,input);
@@ -102,7 +112,7 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
   int deck=order[k];Engine *e=s->deck[deck];wait_start=audio_clock_ns(CLOCK_MONOTONIC);pthread_mutex_lock(&e->lock);
   s->render_lock_ns+=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;
   if(s->routing.capture[deck]==DECK_INPUT_OTHER){deck_append_float(e,s->stem[1-deck],frames);e->recording=1;}
-  deck_render_stem(e,s->stem[deck],frames);s->routing.file[deck]=e->file_mode;pthread_mutex_unlock(&e->lock);
+  deck_render_stem(e,s->stem[deck],frames);dj_eq_process(&s->eq[deck],s->stem[deck],frames);s->routing.file[deck]=e->file_mode;pthread_mutex_unlock(&e->lock);
  }
  for(int i=0;i<frames;i++){
   s->mix_current+=clamp(s->mix-s->mix_current,-1./128,1./128);

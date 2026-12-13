@@ -29,7 +29,7 @@ class Tests(unittest.TestCase):
         self.decks=[Deck(0),Deck(1)];self.s.audio=SimpleNamespace(decks=self.decks)
         self.s.files=[File(),File()]
         self.s.controllers=[Controls(a,lambda name,i=i:self.s.action(i,name)) for i,a in enumerate(self.decks)]
-        self.s.router=SessionControls(self.s.controllers,1)
+        self.s.router=SessionControls(self.s.controllers,1);self.s.router.current.encoder_bank='UTILITY'
         for c,a in zip(self.s.controllers,self.decks):c.source=a.source
     def test_feedback_choice_is_browsable_and_never_activates_before_popup_closes(self):
         c=self.s.controllers[1]

@@ -10,7 +10,22 @@ pages, focus rules, modifiers or dialogs change.
 
 TOP1–TOP5 are the five encoders above the display, from left to right. The
 eight top buttons are a separate group: WIN, FIL, MIX, ENV, MOD, FX, EQ, MAC.
-The right encoders form four rows:
+The right encoders form four rows. EQ starts lit: the DJ EQ bank is active.
+
+| Row | Deck 1, left column | Deck 2, right column |
+| --- | --- | --- |
+| 1 | RIGHT1: High | RIGHT2: High |
+| 2 | RIGHT3: Mid | RIGHT4: Mid |
+| 3 | RIGHT5: Low | RIGHT6: Low |
+| 4 | RIGHT7: Trim | RIGHT8: Trim |
+
+Shift gives fine adjustment on all eight EQ controls, with acceleration disabled. All six band controls land exactly at 0 dB when a turn crosses neutral, in normal or fine mode. The next detent moves away normally; trim similarly lands at unity. Deck ownership follows
+the columns, independent of selected deck/view. EQ toggles to the utility
+bank below and turns its lamp off; normal and Shift utility assignments return
+unchanged. A touch-through legend shows the active bank, labels and EQ values.
+The active bank resets to DJ EQ on reopening; parameter positions persist.
+
+Utility bank:
 
 | Physical row | Left encoder | Right encoder |
 | --- | --- | --- |
@@ -63,9 +78,9 @@ framing, sound, sources, record size or scratch mapping.
 | TOP3 | STARTUP: motor startup time, 0.1–2 seconds. |
 | TOP4 | BRAKE: stopping time, 0.05–2 seconds. |
 | TOP5 | LEVEL: vinyl trim, 0–100%, before the global mix. |
-| RIGHT1 | INPUT GAIN: 0–4× for newly captured audio. Shift selects INPUT SOURCE instead; use Settings value editing + Shift for fine gain editing. |
-| Shift+RIGHT1 | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
-| RIGHT2 | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
+| RIGHT1 (utility) | INPUT GAIN: 0–4× for newly captured audio. Shift selects INPUT SOURCE instead; use Settings value editing + Shift for fine gain editing. |
+| Shift+RIGHT1 (utility) | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
+| RIGHT2 (utility) | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
 | RIGHT3 | PAN: horizontal normally; Shift pans vertically with half travel/no acceleration. INVERT PAN reverses both axes. |
 | RIGHT5 | OVERLAY OPACITY: waveform lanes and lower readouts together, 0–100%. |
 | RIGHT4 | VINYL ZOOM: 5–400%; 100% is calibrated actual size. |
@@ -85,8 +100,8 @@ framing, sound, sources, record size or scratch mapping.
 | MIX | Show both tables, preserving encoder focus. | Same. |
 | ENV | Toggle 33⅓ / 45 RPM once on release. | Same toggle. |
 | MOD | Reset pitch to zero. | Same. |
-| FX | Cycle the input-source preview, like Shift+RIGHT1 forward. | Same. |
-| EQ | Return to LIVE playback/jump live; leave FILE if active. | Same. |
+| FX | Return the selected deck to fresh LIVE input, preserving motor state. | Same. |
+| EQ | Toggle DJ EQ / utility bank. Lit means EQ; startup default is lit. | Same. |
 | MAC | Open Settings. | Toggle the illustrated contextual control guide. |
 | Record | Set the focused deck's cue; capture continues. | Same. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
@@ -102,7 +117,7 @@ underlying deck. RESET restores focused camera framing. Drag a top parameter
 vertically to edit it; SPEED selects between its two RPM values. Tap a deck
 badge to select it without grabbing the vinyl.
 
-LIVE Operator previews persist until push. Deck changes, leaving performance, input loss and LIVE/FILE changes cancel them. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. Invalid feedback routes leave the active input unchanged. FX and Shift+RIGHT1 retain their timed preview workflow.
+LIVE Operator previews persist until push. Deck changes, leaving performance, input loss and LIVE/FILE changes cancel them. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. Invalid feedback routes leave the active input unchanged. Utility Shift+RIGHT1 retains its timed preview workflow; FX now returns to LIVE.
 
 ## Settings: shared navigation on all eight pages
 
@@ -156,17 +171,27 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | RECORD MASS | Adjust 35–250 g. |
 | SLIPMAT | Adjust modeled friction, 0.01–0.35. |
 | OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100%. FIXED 100% keeps source travel per screen arc equal to 100% zoom at the same radial fraction. Per deck; independent of DIRECT/STABILIZED tracking and Visual Scope. |
-| VINYL TRIM | Adjust 0–100%. Same parameter as TOP5 and MIXER → VINYL TRIM. |
+| VINYL TRIM | Adjust 0–100%. Same parameter as TOP5. |
 | PITCH RANGE | Cycle ±8% / ±10%, per deck. Changing range preserves fader position and proportionally rescales nonzero pitch. |
+| VINYL CUT | Adjust 0–100% vinyl branch level without stopping the motor. |
 
 ### MIXER
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| VINYL TRIM | Adjust focused deck trim, 0–100%. |
-| VINYL CUT | Adjust the focused vinyl branch level, 0–100%; does not stop the motor. |
+| EQ TYPE | CLASSIC / ISOLATOR, shared across both decks. Positions stay fixed; switching crossfades smoothly over 20 ms. |
+| DJ HIGH / MID / LOW | Focused deck positions: Classic −26 to +6 dB; Isolator full kill to +6 dB. Zero position is flat. |
+| DJ TRIM | Focused deck 0–200% post-EQ trim, unity 100%. Independent of TOP5 vinyl trim. |
 | X-FADER CURVE | Cycle BLEND / SHARP / EQUAL POWER / LINEAR. Shared across decks, with both deck gain curves displayed. |
 | CUT LAG | Adjust 0–5 nominal mm of SHARP endpoint dead space. Shared across decks. |
+
+Classic uses 250 Hz/2.5 kHz shelves and a 1 kHz bell. Isolator uses 24 dB/octave
+Linkwitz–Riley splits at 250 Hz/2.5 kHz with phase compensation for a flat-magnitude
+neutral sum. Band tails overlap; full kill mutes that band's contribution.
+All three kills mute the deck. Both stereo channels share coefficients/positions
+and retain independent filter state. EQ and trim precede crossfade and other-deck
+recording; source recordings remain unchanged. Encoder targets and type transitions
+use 20 ms smoothing; the shared peak guard still protects summed output.
 
 ### DISPLAY
 
@@ -315,7 +340,7 @@ without a prepared playlist. The browser belongs to the focused deck.
 | Shift+Preset | Close browser and return to its opening page. |
 | Menu / MAC | Open Settings. Shift+Menu exports capture; Shift+MAC toggles panel Help. |
 | WIN / FIL / MIX | Return to the respective performance view. |
-| ENV / MOD / FX / EQ / Play | Retain the normal RPM/quartz/source/live/motor functions; Shift+Play retains its LIVE/FILE start action. |
+| ENV / MOD / FX / EQ / Play | Retain the normal RPM/quartz/live/bank/motor functions; Shift+Play retains its LIVE/FILE start action. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 | Retain their normal parameter assignments. |
 | Physical fader / Phones / Master | Remain active. |
 | Touch a directory/file | Enter / add-remove on release; selection numbers show load order. |

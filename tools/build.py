@@ -37,7 +37,7 @@ def build(source):
                     '--output',str(out/'decoder')],check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],
                    env=dict(os.environ),check=True)
-    for name in ('engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','resampler_pair','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','deck_routing','render_stem','session_core','session_io','source_jump','cross_deck_boundary'):
+    for name in ('dj_eq','dj_eq_session','engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','resampler','resampler_bandwidth','resampler_pair','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','deck_routing','render_stem','session_core','session_io','source_jump','cross_deck_boundary'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)

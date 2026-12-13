@@ -34,7 +34,8 @@ class Audio:
     def drag(self,frames,seconds,velocity,sigma=0,half=0):self.lib.deck_stream_motion(self.handle,frames,seconds,velocity,sigma,half)
     def platter_drag(self,radians,seconds,velocity):self.lib.deck_platter_drag(self.handle,radians,seconds,velocity)
     def set(self,key,value):
-        if self.owner and key in (19,23,24):self.owner.set_mix_key(key,value)
+        if self.owner and key in (32,33,34,35,36):self.owner.set_eq_key(self.deck_index,key,value)
+        elif self.owner and key in (19,23,24):self.owner.set_mix_key(key,value)
         else:self.lib.deck_set(self.handle,key,value)
     def status(self,history=False):
         state=Status();self.lib.deck_status(self.handle,C.byref(state),self.history if history else None)

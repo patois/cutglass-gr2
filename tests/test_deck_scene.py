@@ -43,7 +43,7 @@ class Tests(unittest.TestCase):
     def setup_scene(self):
         self.a=[Audio(),Audio()];self.c=[Controls(a,lambda _:None) for a in self.a]
         self.c[0].geometry.overview_zoom=.08;self.c[1].geometry.overview_zoom=.8
-        self.r=SessionControls(self.c);return geometries(self.c,0)
+        self.r=SessionControls(self.c);self.c[0].encoder_bank=self.c[1].encoder_bank='UTILITY';return geometries(self.c,0)
     def touch(self,phase,ident,point,timestamp):
         self.r.message(dict(type='touch_contact',event=[phase,ident,*point],precise=list(point),quantum=[1.28,1.25],timestamp=timestamp))
     def test_both_visible_records_scratch_without_changing_encoder_focus(self):

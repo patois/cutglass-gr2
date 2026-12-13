@@ -10,24 +10,26 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-The last verified installation adds Tools calibration/brightness and SIMPLE
-scope style, retaining the compact full-width stack and bottom status strip.
-See [Tools and simplified scopes](#tools-and-simplified-scopes--source-work-2026-12-13).
-Crossfader curves/graphs, FIXED 100% scratch travel and LIVE Operator source confirmation are implemented in source; focused installation checks are pending below.
+The last verified installation includes stereo DJ EQ, its default lit EQ bank,
+Classic/Isolator type and utility toggle, plus FX return-to-LIVE and confirmed
+Operator input selection. It also retains curve graphs, FIXED 100% scratch
+travel, Tools/brightness, SIMPLE scopes, compact full-width stack and bottom
+status. Focused physical checks are recorded in the current task below; owner
+listening/tactile acceptance remains open.
 
 The selected visual, Settings and guide/mapping tasks are implemented and
 installed. The owner authorized focused physical guide, mapping and overlay
 checks, recorded below. Broader audio/fidelity tests, soak runs and compute
-investigations remain paused; these UI/control checks do not resume that agenda.
+investigations remain paused; these focused feature/control/EQ checks do not resume that broader agenda.
 
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `2b35bc2` (Tools and SIMPLE scopes, retaining compact monitors and bottom status); packaged Python files and source lock match the tested checkout.
-- Bundle identity: `c5a8768d6642569331e40cc353ae460a85a0645ddb9736c865c1fc23a06de3f1`.
-- Package SHA-256: `208c160c691b8ce07ae85a6e8aa954fece7783c2904714ae37e4f10ef3e0263b`.
+- Source implementation: the DJ EQ task commit (including all preceding requested controls/layout changes); packaged Python files and source lock match the tested checkout.
+- Bundle identity: `baf84bfb6355c3e8002f0143f3f2a5835fe91b8957cd067ca0c554c430082319`.
+- Package SHA-256: `abbb665339011c08630e5c2950af41a0f82b6d9171d37cc1a90f73c3210f156f`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI checks passed 268 Python checks.
+  decoder/file integration passed; the final UI/control checks passed 284 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -41,9 +43,33 @@ The guide is available through Shift+MAC and defaults to preview-only.
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
 
+## Stereo DJ EQ and right bank — 2026-12-13
+
+Implemented and installed; 284 host/native Python checks, the complete pinned
+native build and EQ transfer/session fixtures pass. Physical controls, stereo
+PCM and simultaneous-scratch checks pass, including 400 active EQ/trim edits with no underruns. Band encoders support Shift fine adjustment and exact zero-crossing detents.
+EQ toggles the right bank and its lamp; startup is DJ EQ/lit. Columns belong to
+Deck 1/Deck 2, with High/Mid/Low/Trim rows. Shift is fine adjustment throughout
+EQ; the utility bank retains its existing modifiers. The active bank/labels and
+values appear in a touch-through performance legend and contextual guide.
+FX now returns the selected deck to LIVE; Operator remains source preview/push
+confirmation. Shared Classic/Isolator type preserves positions; both stereo
+EQs and trims smooth changes over 20 ms, before crossfade and cross-deck taps.
+Classic is −26/+6 dB shelves/bell; Isolator is full kill/+6 dB with compensated
+250 Hz/2.5 kHz LR4 splits. Existing saved audio/settings remain supported.
+
+Matching protocol-driven two-deck scratching runs on the physical GR-2 with
+synthetic stereo material reported 0→0 xruns before and after DJ EQ. Mean render
+CPU increased from 337.03 to 400.12 µs per 128-frame block (63.09 µs, 2.37% of
+the nominal block budget). Combined-view UI averaged 32.27/29.26 fps in these
+runs. Stereo output diagnostics verify neutral response, Classic limited cuts,
+Isolator kill and trim mute. Source/control/Settings/guide changes are documented
+in CONTROLS.md and [physical validation](VALIDATION.md#stereo-dj-eq-bank-controls-and-processing-cost--2026-12-13).
+All 24 physical neutral-crossing cases passed (six band encoders, both sides, coarse/fine), including the next detent leaving zero normally. The heavier 400-edit stress run averaged 498.68 µs render CPU with zero underruns; its combined-view UI averaged 17.16 fps. Owner listening/tactile acceptance and broader audio/soak work remain open.
+
 ## Crossfader curves, fixed travel and LIVE input selection — 2026-12-13
 
-Implemented; 278 host and ARM64 Python checks plus the complete pinned native build, DSP/transfer/session and decoder/file integration checks pass. Physical update and focused checks are pending.
+Implemented; 278 host and ARM64 Python checks plus the complete pinned native build, DSP/transfer/session and decoder/file integration checks pass. The curve/fixed-travel/operator build was installed and focused physical protocol checks passed; see VALIDATION.md. The new EQ build above is installed and validated.
 RIGHT2 selects four shared gain laws: existing BLEND/SHARP plus EQUAL POWER
 (sine/cosine, −3 dB per deck at center) and LINEAR (−6 dB). Gain graphs appear
 in the setting, encoder popup and fader strip. Existing preset/API IDs are preserved;
@@ -144,7 +170,7 @@ only inspects it; the separate USE THIS BUTTON navigation action is retained
 at the owner's request. Drawn Shift previews modifiers, and physical Shift
 keeps the selected explanation visible.
 
-ENV toggles 33⅓/45 RPM. RIGHT1 is input gain; Shift+RIGHT1 selects input source.
+ENV toggles 33⅓/45 RPM. In the utility bank, RIGHT1 is input gain; Shift+RIGHT1 selects input source.
 RIGHT2 now selects the shared crossfader curve (see the current task below). RIGHT3 is PAN X, with Shift for PAN Y; RIGHT4
 is zoom. RIGHT5 remains opacity and RIGHT6 now edits SLIP, with Shift fine.
 Input gain can be fine-edited in Settings; LIVE Operator now previews inputs.
@@ -454,7 +480,7 @@ track and push cues it; LIVE Operator previews inputs and only push applies them
 Operator must not become a tempo-nudge control. Touching an inactive record
 retains encoder focus. Contacts/buttons keep independent press-time ownership.
 
-RIGHT1 provides input gain (Shift: input source); RIGHT2 selects the shared crossfader curve.
+EQ defaults lit with High/Mid/Low/Trim rows for Deck 1 left and Deck 2 right. EQ unlit selects utility: RIGHT1 input gain (Shift: input source); RIGHT2 crossfader curve.
 RIGHT3 provides horizontal PAN (Shift: vertical); RIGHT4 zoom; RIGHT5 opacity;
 RIGHT6 SLIP grip; RIGHT7/8 waveform amplitude/time. Cameras and clipped
 hit geometry match, with separate combined framing per deck. Zoom 100% is

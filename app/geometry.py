@@ -151,8 +151,8 @@ class Geometry:
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS')
 SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))
 SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','source_to_live'),
-               ('cartridge','tracking','mass','slip','travel','level','pitch_range'),
-               ('level','cut','fader_curve','cut_lag'),
+               ('cartridge','tracking','mass','slip','travel','level','pitch_range','cut'),
+               ('fader_curve','cut_lag','eq_type','eq_high','eq_mid','eq_low','eq_trim'),
                ('theme','black_vinyl','transport_bar','fader_bar','visuals_linked','record_lines','marker_style'),
                ('monitors','scope_style','scope_opacity','scope_time','scope_gain','beats'),
                ('zoom','pan_x','pan_y','size','reset_camera','actual_size','invert_pan'),

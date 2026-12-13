@@ -96,6 +96,7 @@ class Tests(unittest.TestCase):
         self.assertEqual([self.item('RIGHT'+str(i)).kind for i in range(1,9)],['encoder']*len(RIGHT))
         for row in range(4):self.assertEqual(self.item('RIGHT'+str(row*2+1)).rect[1],self.item('RIGHT'+str(row*2+2)).rect[1])
     def test_encoder_labels_follow_the_actual_parameter_mapping(self):
+        self.r.current.encoder_bank='UTILITY'
         top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='LEVEL')
         right_labels={'fader_curve':'XFADE CURVE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])

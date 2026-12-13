@@ -50,7 +50,7 @@ The visual design references the [SL-1200MK2 silver chassis and platter](https:/
 
 In physical millimetres, the instantaneous angular mapping is `dθ = (x·dy − y·dx)/(x²+y²)` about the spindle, integrated using wrapped endpoint angles. Tangential motion rotates the record, radial motion contributes no rotation, and the same tangential distance causes a larger angle at smaller radius. Global hand angle therefore matters without an arbitrary sensitivity preset for each side. The physical-size view uses the calibrated 1:1 mapping; the miniature overview offers the REAL MM distance conversion described above, alongside its original DISPLAY mode.
 
-The fader uses a centre-unity DJ mixing curve: live gain is `min(1, 2(1−x))`, vinyl gain is `min(1, 2x)`. Both are one at the midpoint. This is separate from branch level controls and is not an equal-power or constant-sum law. The mixed output passes through linked-stereo sample-peak protection, without changing that fader curve. Ordinary signals remain at unity; peaks above 0.999 receive gain reduction. A 64-frame (1.333 ms at 48 kHz) delay gives each future sample an attack deadline; the smallest permitted gain step wins over a 50 ms exponential recovery. Both stereo channels share gain. This is sample-peak protection, not an oversampled true-peak or post-DAC guarantee. Sustained overload necessarily reduces output level and can audibly compress it. LIMIT indicates gain reduction; CLIP counts actual post-protection overflow. A separate live read clock follows recorded input with a reserve and a slowly adjusted rate bounded to ±0.2% for capture/output clock mismatch. It never follows scratch or cue movement. Vinyl remains under its own play head and mechanics. Crossfading and live-level changes slew over short gain ramps; capture records the unmixed source. This mixer is an application control, not a claim about a stock SL-1200MK2 mixer. POD/Operator retains focused parameter editing; the requested spindle-nudge mapping was withdrawn.
+The default BLEND fader uses a centre-unity DJ mixing curve: live gain is `min(1, 2(1−x))`, vinyl gain is `min(1, 2x)`. Both are one at the midpoint. This is separate from branch level controls and is not an equal-power or constant-sum law. The mixed output passes through linked-stereo sample-peak protection, without changing that fader curve. Ordinary signals remain at unity; peaks above 0.999 receive gain reduction. A 64-frame (1.333 ms at 48 kHz) delay gives each future sample an attack deadline; the smallest permitted gain step wins over a 50 ms exponential recovery. Both stereo channels share gain. This is sample-peak protection, not an oversampled true-peak or post-DAC guarantee. Sustained overload necessarily reduces output level and can audibly compress it. LIMIT indicates gain reduction; CLIP counts actual post-protection overflow. A separate live read clock follows recorded input with a reserve and a slowly adjusted rate bounded to ±0.2% for capture/output clock mismatch. It never follows scratch or cue movement. Vinyl remains under its own play head and mechanics. Crossfading and live-level changes slew over short gain ramps; capture records the unmixed source. This mixer is an application control, not a claim about a stock SL-1200MK2 mixer. LIVE Operator previews source choices and only push confirms; FILE selects/cues tracks. Operator does not apply tempo nudge.
 
 Touch pressure is unavailable, so downforce, finger friction, stylus skipping and detailed cartridge response are not identified by this model. Their absence must not be hidden behind authenticity claims.
 
@@ -215,3 +215,22 @@ Input-flow status observes actual received-frame counters independently of alloc
 On Linux with at least four allowed CPUs, startup keeps the first available CPU out of the application's display/audio placement. The display uses the third allowed CPU, both capture workers use the second, and output uses the fourth. On the tested GR-2 these are display 2, capture 1 and output 3, with USB interrupts observed on CPU 0. Placement applies before display asset preparation; named native workers are assigned after startup, and background/input workers that inherited the display's narrow mask regain the original allowed CPUs. Existing FIFO priority requests remain separate and unchanged.
 
 This policy addresses an observed capture-endpoint stall following a missed-transfer error and a gap in USB completions. It is not a kernel-driver replacement or proof that every host/device interruption has the same cause. Smaller allowed CPU sets and affinity/name-discovery failures fall back to OS placement. `GR2_CPU_SEPARATION=0` disables placement independently of `GR2_AUDIO_REALTIME`. Runtime status reports whether placement succeeded and the selected CPUs; a failed policy never prevents audio startup.
+
+## Stereo DJ EQ
+
+Each deck stem passes through a stereo DJ EQ and 0–2× trim before cross-deck
+capture taps and the global crossfade/peak guard. Classic cascades RBJ low/high
+shelves at 250/2500 Hz and a 1000 Hz bell, Q = 1/√2, using −26/+6 dB position
+ranges. Isolator uses fourth-order Linkwitz–Riley splits at 250/2500 Hz; the low
+branch receives the upper split's allpass compensation so the unity-band sum
+is flat in magnitude. Low/mid/high have independent gains: `(1+p)^2` for negative
+positions, `10^(6*p/20)` for nonnegative positions. At p=−1 the band is exactly
+zero; all three kills give zero output. Finite crossover slopes retain tails
+from neighboring bands. Stereo filter states are independent.
+
+Both designs run continuously to keep states warm. UI-side setters design target
+coefficients; rendering interpolates stable second-order coefficients, band/trim
+gains and the design crossfade over 960 samples (20 ms). Type changes retain all
+three positions and trim. No allocations or coefficient design occur per sample.
+Native transfer/stereo/kill/transition and session tap-order fixtures cover these
+invariants. Cost and instrument checks belong in VALIDATION.md.

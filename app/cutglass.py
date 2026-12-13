@@ -12,6 +12,7 @@ from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,valu
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
 from crossfader import draw_curve
+from dj_eq import draw_bank
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects
 from geometry import Geometry,TOP_CENTERS,CAMERA_RESET_BUTTON,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,physical_control_rect,lower_bars_top
 
@@ -83,6 +84,7 @@ def draw(d,c,s,angle):
     else:
         camera=Geometry(**c.geometry.__dict__)
         d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range)
+    draw_bank(d,c,t)
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)

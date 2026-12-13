@@ -59,8 +59,8 @@ def controls(c):
         ('MIX','BOTH','BOTH','Show both tables. Keep the currently focused deck.','Same action: show both tables.'),
         ('ENV','33/45 RPM','33/45 RPM',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.','Same action: toggle 33.33 / 45 RPM.'),
         ('MOD','QUARTZ','QUARTZ','Reset the focused deck pitch to exactly zero.','Same action: reset pitch.'),
-        ('EFX','INPUT','INPUT','Cycle analog, USB, other deck and FILE. The last preview applies when its popup expires.','Same action: cycle the input preview.'),
-        ('PEQ','GO LIVE','GO LIVE','Leave FILE if needed and return this deck to fresh LIVE history. Preserve motor state.','Same action: return live.'),
+        ('EFX','GO LIVE','GO LIVE','Return the focused deck to fresh LIVE input while preserving motor state. Operator selects the input source.','Same action: return live.'),
+        ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
         ('MAC','SETTINGS','HELP','Open grouped Settings. TOOLS contains shared display calibration, screen brightness and LED brightness.','Close this control guide. Shift+MAC toggles help.'),
     )
     result=[]
@@ -84,9 +84,15 @@ def controls(c):
            ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
            ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Settings / MONITORS.'),
            ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
+    if c.encoder_bank=='DJ EQ':
+        from dj_eq import EQ_KEYS,gain_label
+        decks=getattr(c,'theme_decks',(c,c))
+        right=tuple(('D'+str(i%2+1)+' '+('TRIM' if i//2==3 else EQ_KEYS[i//2][3:].upper()),
+                     f'{decks[i%2].values[EQ_KEYS[i//2]]*100:.0f}%' if i//2==3 else gain_label(decks[i%2].values[EQ_KEYS[i//2]],c.eq_type),
+                     'Adjust Deck '+str(i%2+1)+' stereo '+('trim after EQ.' if i//2==3 else EQ_KEYS[i//2][3:]+' band. Shared type: '+c.eq_type+'. Positions stay fixed when the type changes.')) for i in range(8))
     for i,(label,value,detail) in enumerate(right):
-        result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,
-                              'Choose analog, USB, other deck or FILE. The last preview applies after its popup expires. This does not change input gain.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 else 'Half travel without acceleration.'))
+        result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'FINE' if c.encoder_bank=='DJ EQ' else 'INPUT' if i==0 else 'PAN Y' if i==2 else 'SAME' if i==1 else 'FINE',value,detail,
+                              'Fine adjustment of this deck EQ or trim: half travel, no acceleration.' if c.encoder_bank=='DJ EQ' else 'Choose analog, USB, other deck or FILE. The last preview applies after its popup expires. This does not change input gain.' if i==0 else 'Pan vertically with half travel and no acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 and c.encoder_bank=='UTILITY' else 'Half travel without acceleration.'))
     for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume, always available even with LIVE CONTROLS off. This is not independent deck cueing.'),
                                            ('MASTER','MASTER','Shared main listening volume, always available even with LIVE CONTROLS off and independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
@@ -110,7 +116,7 @@ def controls(c):
 
 def context(c):
     view=getattr(c,'scene_view',getattr(c,'deck_index',0))
-    return ('BOTH DECKS' if view==2 else 'DECK '+str(view+1))+' / FOCUS D'+str(getattr(c,'deck_index',0)+1)+' / '+('FILE' if c.file_info['mode'] else 'LIVE')
+    return ('BOTH DECKS' if view==2 else 'DECK '+str(view+1))+' / FOCUS D'+str(getattr(c,'deck_index',0)+1)+' / '+('FILE' if c.file_info['mode'] else 'LIVE')+' / '+c.encoder_bank
 
 
 def touch(c,event):

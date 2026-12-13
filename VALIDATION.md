@@ -1778,3 +1778,106 @@ Package identity: `c299911d8abd9af242f3173688102aa461fa179c6ddee2294f897455940e9
 Archive SHA-256: `de68270f3e422af3158f77e4682b20130b2b0bef75d06fdf662ac3bee78ebdd5`.
 Physical installation/checks are pending at this source checkpoint. Software
 fixtures do not establish physical encoder feel or scratch realism.
+
+## Curve/operator physical update — 2026-12-13
+
+Installed the `c299911d8abd9af242f3173688102aa461fa179c6ddee2294f897455940e9527`
+bundle from implementation `cefdbda`, preserving saved data and stopped playlist
+restore. Protocol-driven checks on the physical GR-2 passed RIGHT2 cycling in
+both directions with/without Shift, shared curve selection and displayed graphs,
+indefinite LIVE Operator preview followed by push confirmation, cancellation
+on deck/menu changes, unchanged FILE selection/cue roles, and the FIXED 100%
+setting. Output xruns stayed 0→0. Test preferences were restored and Cutglass
+reopened. These checks do not establish tactile scratch/encoder feel.
+
+## Stereo DJ EQ, bank controls and processing cost — 2026-12-13
+
+All 284 host and native Debian 12 ARM64 Python checks pass. The complete pinned
+native build, existing engine/session/decoder/file integrations and new EQ
+transfer/session fixtures pass. Fixtures verify Classic shelf/bell transfers,
+stereo independence, flat-magnitude Isolator neutral response, exact full kill,
++6 dB boost, trim mute, continuous retarget/type transitions, shared type and
+preserved positions. Session fixtures verify processing before crossfade and
+cross-deck recording, unchanged source history and independent deck parameters.
+The application integration explicitly switches to utility before exercising
+its legacy source selection; default EQ and two-column ownership are checked.
+
+Tested package identity:
+`dda02cdc4a9b2ba0a36f252650ce8fc8d5e894717f6cb824fd454f84a127df2c`.
+Archive SHA-256:
+`c38274c9dd3a818c6dd4fcde0e5829d8d252fc077d21a2b23e0bcf089ab48d32`.
+Verified installation preserved saved data; the application reopened with EQ
+active and playlists stopped. No launcher update was needed for this package.
+
+Physical processing comparison used generated stereo material and two concurrent
+protocol-driven scratch contacts, about 1100 movement samples per deck over
+12 seconds per run. Both contacts remained held. The same source/camera setup
+was used before/after, with no owner input during the repeated comparison:
+
+| Physical run | Render blocks | Mean CPU/block | Mean wall/block | XRUNs |
+| --- | ---: | ---: | ---: | ---: |
+| Before DJ EQ | 4573 | 337.03 µs | 342.40 µs | 0→0 |
+| DJ EQ enabled | 4695 | 400.12 µs | 405.46 µs | 0→0 |
+
+Observed mean CPU increase was 63.09 µs, about 2.37% of the nominal 2666.67 µs
+128-frame budget. Maximum sampled render CPU was 917.78/917.02 µs respectively.
+This is a finite workload comparison, not a latency or long-run stability claim.
+Combined-view rendering averaged 32.27/29.26 fps in these runs; this is a measured
+UI limit, separate from audio underruns. A standalone physical EQ fixture measured
+212.70 CPU µs for two stereo EQs per 128-frame block (7.98% of that budget); its
+synthetic processing loop differs from the integrated application workload.
+
+Protocol-driven physical checks passed all eight encoder deck/parameter targets,
+both directions, Shift fine adjustment, focus preservation, bank switching,
+restored utility behavior, FX return to LIVE and indefinite Operator source
+preview/push confirmation. The EQ lamp follows bank state in the source/protocol
+mapping; owner visual confirmation and tactile adjustment feel remain open.
+The read-only legend/Settings screenshots fit the 1024×600 display.
+
+With the physical application's ALSA output active, generated three-tone stereo
+files exercised both deck EQs separately. Native output diagnostic PCM is the
+measurement point; this is not an external analog recording or listening test.
+Deck 1 neutral amplitudes were approximately 0.035 left / 0.025 right at all
+three channel-specific frequencies. Classic full low cut reduced the 80 Hz left
+component from 0.03500 to 0.001929, leaving 8 kHz at 0.03500. Isolator neutral
+magnitudes matched Classic within 0.003%; all three Isolator kills and zero DJ
+trim produced exact zero PCM in both channels after smoothing. The same knob
+positions in Classic gave nonzero limited-cut output. Type changes preserved
+positions. Detailed second-deck and active-adjustment results follow below.
+Original preference bytes were restored before reopening; temporary synthetic
+inputs/diagnostic captures were removed. Manual listening/feel acceptance remains
+with the owner.
+
+Second-deck isolation passed the same stereo checks: neutral three-tone amplitudes
+approximately 0.035/0.025, 80 Hz Classic low cut to 0.001928, matched neutral
+Isolator magnitudes, exact zero PCM for all kills/trim mute, nonzero Classic
+limited cuts and unchanged positions on type changes. XRUNs stayed 0→0.
+
+A final physical stress run kept both scratch contacts held for 12 seconds
+while applying 400 EQ/trim encoder edits (1137 motion samples per deck).
+Across 4753 blocks, XRUNs stayed 0→0; mean render CPU/wall was 498.68/502.16 µs,
+with maxima 2006.96/2047.04 µs. Combined-view UI averaged 17.16 fps under this
+heavier workload. Both contacts remained independently held; preferences were
+restored and the app reopened stopped. This is finite injected-control evidence,
+not manual touch feel or a soak result.
+
+The added neutral-crossing regression covers all six band encoders, both
+sides, coarse/fine modes and both EQ types. Crossings land on exact 0.0 (0 dB),
+and the next detent leaves neutral at the ordinary or half-travel fine step.
+
+On the physical GR-2, all 24 explicit crossing checks passed: RIGHT1–RIGHT6,
+both directions, normal and Shift fine. Each started from a non-detent ±0.013
+position, landed at exact 0.0, then left neutral at 0.04 normal / 0.02 fine
+normalized travel on the next detent. XRUNs stayed unchanged. Test preferences
+were restored and the application reopened.
+
+The final 284-check native rebuild passed; its audio library is byte-identical
+to the physically tested library. All 32 Python application modules also match.
+Only bundle/test provenance changed in the refreshed package:
+identity `baf84bfb6355c3e8002f0143f3f2a5835fe91b8957cd067ca0c554c430082319`,
+SHA-256 `abbb665339011c08630e5c2950af41a0f82b6d9171d37cc1a90f73c3210f156f`.
+The refreshed package was installed and reopened successfully on the physical
+GR-2. Final readback: DJ EQ/CLASSIC, both playlists ready/stopped, zero contacts
+and zero xruns. Saved sources, playlist paths, record cameras, session mix and
+brightness preferences matched the restored owner state. Screen/LED raw levels
+remained 71/62745. Owner listening/tactile acceptance remains the next step.

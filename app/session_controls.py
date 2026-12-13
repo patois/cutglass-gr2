@@ -3,13 +3,14 @@
 from collections import deque
 import time
 import math
+import time
 from motion import Motion
 from device_lights import DeviceLights,LIGHT_RANGES
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
+    SHARED=('eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag',*LIGHT_RANGES)
     VISUAL=('scope_style','theme','marker_style','monitor_layout','transport_bar','fader_bar','beats')
     VISUAL_VALUES=('record_lines','scope_opacity','scope_gain','scope_time')
@@ -67,6 +68,7 @@ class SessionControls:
     def contacts(self):return {ident:contact for c in self.controllers for ident,contact in c.contacts.items()}
     def sync_shared(self,index):
         source=self.controllers[index];other=self.controllers[1-index]
+        if source.encoder_bank!=other.encoder_bank:other.acceleration.history.clear()
         for name in self.SHARED:setattr(other,name,getattr(source,name))
         for key in self.SHARED_VALUES:other.values[key]=source.values[key]
         # The physical fader has one pickup state regardless of selected deck.
@@ -192,7 +194,7 @@ class SessionControls:
             SETTINGS=c.view==2,MAC=c.view==2 or c.help,PRESET=c.view==3,
             PLAY=bool(s.playing),REC=bool(s.cue_valid),SHIFT=c.shift,
             ENV=c.values['rpm']>40,MOD=c.values['pitch']==0,
-            EFX=c.file_info['mode'],PEQ=not c.file_info['mode'])
+            EFX=c.file_info['mode'],PEQ=c.encoder_bank=='DJ EQ')
     def reset_input(self):
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
@@ -310,5 +312,15 @@ class SessionControls:
                 self.recovery={'PLAY','PRESET'}
                 for button in self.recovery:self.controllers[self.button_owners[button]].pressed[button]=None
             if not down:self.recovery.discard(name)
+        elif kind=='panel' and msg['event'][0]=='turn' and msg['event'][1].startswith('RIGHT') and self.current.encoder_bank=='DJ EQ' and self.current.marker_picker is None and self.current.load_question is None:
+            self.current.settings_help_interaction()
+            name=msg['event'][1];number=int(name[5:])-1
+            if number not in range(8):return
+            if self.current.help and self.current.view==0:self.current.guide_selected=name
+            target=self.controllers[number%2];key=('eq_high','eq_mid','eq_low','eq_trim')[number//2]
+            shifted=target.shift;target.shift=self.current.shift
+            try:target.turn(name,msg['event'][2],msg.get('timestamp'),key_override=key)
+            finally:target.shift=shifted
+            self.current.encoder_popup=('DECK'+str(number%2+1),key,time.monotonic()+1.4)
         else:self.current.message(msg)
         self.sync_shared(index)

@@ -106,6 +106,12 @@ def application(library,decoder):
                 button('SHIFT',False)
             button('FIL',True);button('FIL',False);assert session.router.selected==1
             c=session.router.current
+            assert c.encoder_bank=='DJ EQ' and session.router.led_state()['PEQ']
+            for number in (1,2):session.router.message(dict(type='panel',event=['turn','RIGHT'+str(number),1],timestamp=9))
+            assert all(abs(deck.values['eq_high']-.04)<1e-12 for deck in session.controllers)
+            assert session.router.selected==1
+            button('PEQ',True);button('PEQ',False)
+            assert c.encoder_bank=='UTILITY' and not session.router.led_state()['PEQ']
             source_turn(1,10)
             assert c.source=='analog' and c.source_pending=='usb'
             session.poll_sources(c.encoder_popup[2]-.01);assert c.source=='analog'
