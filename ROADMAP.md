@@ -1031,6 +1031,69 @@ checks. Corner SLOW pads, Operator nudge, the separate 1:1 page and standalone
 label/material selectors are retired, not backlog items. Direct rim and FWD/REV
 platter hand controls are implemented; manual mechanics tuning remains open.
 
+## Product assessment and revised priorities — 2026-12-13
+
+Planning assessment recorded at the owner's request. Cutglass has a strong
+identity as a dedicated scratch instrument; its engineering is ahead of its
+demonstrated musical reliability. This is a judgment from source and recorded
+checks, not a new hands-on playing/listening result or an acceptance claim.
+
+**Strengths to preserve**
+
+- Application-specific GR-2 controls, independent touch/deck ownership and
+  visible feedback form a coherent instrument design.
+- Reconstruction, scratch trajectories, pickup behavior and platter mechanics
+  have substantial engineering and regression coverage.
+- Independent two-deck recordings/files, routing, EQ and crossfading provide
+  useful musical scope.
+- The distinctive visual identity is worth retaining.
+- Source builds, data-preservation checks and comprehensive control references
+  provide a strong maintenance foundation.
+
+**Weaknesses and risks**
+
+- Sound and feel remain insufficiently accepted. Numerical checks do not settle
+  convincing scratch sound, natural response or the owner's earlier listening
+  concerns; a repeatable reference reassessment is needed.
+- Extreme paired-rate and pickup-change workloads still exceed processing
+  headroom. Finite common-rate passes do not establish sustained reliability.
+- Tracking, travel, camera, mechanics, pickup and file-policy options create
+  substantial learning and diagnostic complexity.
+- Complete touch-to-output delay and its variation under load remain unmeasured;
+  reduced PCM queue capacity alone does not establish responsiveness.
+- The missing independent headphone cue feed limits conventional two-deck DJ
+  use and must be clear in product positioning and onboarding.
+- Visual polish has progressed faster than core sound/feel acceptance. The next
+  phase should establish dependable musical behavior.
+
+**Improvement order**
+
+1. Establish a repeatable listening benchmark: a recorded build/settings
+   baseline, known material, representative gestures, captured delivered output
+   and a reference-turntable comparison (items 1, 6, 7 and 8).
+2. Measure complete physical touch-to-output latency and variation under load
+   (item 7, promoted to P0).
+3. Resolve or clearly bound measured performance limits while preserving
+   reconstruction quality and uncapped travel (item 1).
+4. Stress ordinary musical workflows alongside extreme fixtures: scratching
+   during loading, source changes, cueing and mixing (items 1, 2, 9 and 10;
+   item 10 promoted to P0).
+5. Establish an evidence-based recommended default profile and simplify the
+   normal learning/diagnostic path while retaining advanced options (new item 17).
+6. Defer discretionary musical features and cosmetic polish until core clean
+   output, latency and representative listening/feel gates are accepted.
+   Correctness, legibility, accessibility and diagnostics remain eligible work.
+7. Add a short “first five minutes” guide alongside [CONTROLS.md](CONTROLS.md) and the existing
+   illustrated guide (new item 18), using the accepted default profile and
+   stating the headphone-cue limitation clearly.
+
+The [remaining work index](#remaining-work-index) incorporates these priorities
+without renumbering existing items. Defaults and guide work are planned;
+existing implementation and physical acceptance statuses remain distinct.
+Validation for this documentation update: checked item numbers, priority order,
+internal references and whitespace. No new runtime or physical test evidence
+is claimed by this assessment.
+
 ## Remaining work index
 
 Stable item numbers are retained. Priorities describe remaining evidence/work,
@@ -1039,28 +1102,36 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Output-worker extreme-rate/pickup failures reproduced; resolution and delivered-audio acceptance pending | Valid short dual-FILE bursts reproduce underruns at 63.83× DIGITAL and at 31.71× with pickup changes; retained known-tone PCM passes. Resolve the measured cost or bound remaining workloads, including sustained strokes, source changes/loading and external output/listening. Preserve reconstruction quality and uncapped travel. See current deadline evidence above. |
+| 1 | P0 | Output-worker extreme-rate/pickup failures reproduced; resolution and delivered-audio acceptance pending | Valid short dual-FILE bursts reproduce underruns at 63.83× DIGITAL and at 31.71× with pickup changes; retained known-tone PCM passes. Resolve the measured cost or bound remaining workloads, including sustained strokes, source changes/loading and external output/listening. Preserve reconstruction quality and uncapped travel. See current deadline evidence above. Establish a repeatable delivered-output/listening benchmark with recorded build/settings, known material, representative gestures and reference comparison; use it for reassessing earlier audible concerns. |
+| 7 | P0 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
+| 10 | P0 | Playlist features, load-stop and rollback fixes complete; stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
-| 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. |
+| 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
 | 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |
-| 7 | P1 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete touch-to-output delay separately from PCM queue capacity; preserve the current scheduling policy until evidence supports a change. |
-| 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. |
+| 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
-| 10 | P1 | Playlist features, load-stop and rollback fixes complete; stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. |
-| 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. |
+| 17 | P1 | Planned; recommended default profile and simplicity audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
+| 18 | P1 | Planned; first-five-minutes guide pending | Add a concise start-to-first-scratch/two-deck workflow using the accepted default profile (17), including loading or live input, cue/play, crossfade, Settings/Help and the stereo/headphone-cue limitation. Link CONTROLS.md and the existing illustrated guide; validate the walkthrough on the physical instrument. |
+| 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, onboarding guide and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
-| 14 | P2 | Theme integration/Silver Heritage implemented and installed; final appearance acceptance pending | Address concrete owner findings; confirm latest help readability and both-deck appearance across all ten palettes. No pending theme migration/install task. |
-| 13 | P3 | Ten palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. |
+| 14 | P3 | Theme integration/Silver Heritage implemented; final cosmetic acceptance deferred behind core gates | Address concrete owner findings; confirm latest help readability and both-deck appearance across all ten palettes. No pending theme migration/install task. Defer discretionary appearance work behind clean sound, latency and representative feel/listening acceptance; address concrete legibility/accessibility defects when found. |
+| 13 | P3 | Ten palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
-| 16 | Future | Independent headphone cueing unsupported; deferred | The current onboard stereo path does not provide an independent deck feed to Phones. A separate output path would need routing implementation and physical validation; no compatibility or delivery promise is made. See README.md. |
+| 16 | Future | Independent headphone cueing unsupported; deferred | The current onboard stereo path does not provide an independent deck feed to Phones. A separate output path would need routing implementation and physical validation; no compatibility or delivery promise is made. See README.md. State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
 
 For continuing audio work, first establish delivered-output cleanliness with
 known material and synchronized timing; then assess scratch reversals/releases,
 physical distance and delay, and reference platter feel. Endurance/source/
 cache-pressure checks remain separate gates. This is the recommended agenda,
 not a claim that every possible investigation needs another implementation.
+
+P0 now also includes end-to-end latency and ordinary musical workflow stress.
+Use the listening/reference baseline to guide default-profile decisions (17)
+and the short onboarding guide (18). Discretionary feature/cosmetic work waits
+for core sound, latency and representative feel acceptance, with correctness,
+legibility and accessibility fixes still eligible. See the [product assessment](#product-assessment-and-revised-priorities--2026-12-13).
 
 ## Documentation audit completed — 2026-12-13
 
