@@ -590,6 +590,10 @@ int deck_file_mode(Engine *e,int enabled){
  if(ok){ok=source_mode_locked(e,mode);if(ok)e->vinyl_pending=0;}
  pthread_mutex_unlock(&e->lock);return ok;
 }
+void deck_file_error(Engine *e,char *error,int maximum){
+ if(!error || maximum<1)return;
+ pthread_mutex_lock(&e->lock);snprintf(error,(size_t)maximum,"%s",e->error);pthread_mutex_unlock(&e->lock);
+}
 int deck_file_seek(Engine *e,double position){
  if(!isfinite(position))return 0;
  pthread_mutex_lock(&e->lock);int ok=e->file_mode && !e->held;

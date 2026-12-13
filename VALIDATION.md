@@ -2176,3 +2176,18 @@ All 287 host Python checks also pass. These are source/builder checks, not new
 instrument timing evidence. The owner is using the GR-2; no device connection,
 control event, audio probe or installation was made for this diagnostic update.
 The existing physical package remains installed and ready for owner verification.
+
+
+## FILE routing binding integration — 2026-12-13
+
+The full native build passed 297 Python checks, the routing regression with 200
+concurrent transitions and earlier DSP/controller gates, then caught a standalone
+file binding compatibility failure: error reporting incorrectly required the
+borrowed audio status interface. A mutex-protected native error accessor now
+supplies the same feedback rejection without that assumption. The application
+integration also retained an obsolete preview-rejection assertion; it now checks
+that reciprocal capture is available with the actual FILE head ready. Native
+standalone file loading, held adoption, replacement isolation and shared-session
+application integrations pass, including safe reciprocal saved-route restoration.
+The host C routing regression and all 297 Python checks pass again. Full package
+rebuild and physical verification remain pending; no installation claim is made.

@@ -45,7 +45,7 @@ class NativeFileSource:
             ('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
             ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
-            ('deck_file_mode',[p,i],i),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i))
+            ('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_file_status_size()!=C.sizeof(FileStatus):raise RuntimeError('File source ABI mismatch')
@@ -59,8 +59,9 @@ class NativeFileSource:
     def discard(self,stage):self.lib.deck_file_discard(stage)
     def checked_mode(self,result):
         if not result:
-            error=self.audio.status().error.decode(errors='replace')
-            if error.startswith('FEEDBACK LOOP'):raise DecodeError(error)
+            error=C.create_string_buffer(256);self.lib.deck_file_error(self.handle,error,len(error))
+            message=error.value.decode(errors='replace')
+            if message.startswith('FEEDBACK LOOP'):raise DecodeError(message)
         return result
     def adopt(self,stage,activate,position,replace,*,stop=False):return self.checked_mode(self.lib.deck_file_adopt(self.handle,stage,int(activate),position,int(replace)|(2 if stop else 0)))
     def mode(self,enabled):return bool(self.checked_mode(self.lib.deck_file_mode(self.handle,int(enabled))))

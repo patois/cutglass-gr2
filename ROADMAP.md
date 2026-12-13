@@ -170,8 +170,11 @@ The host regression reproduces the old rejection and passes the new route in
 both directions, verifies current-block stereo captures/background histories,
 rejects unsafe LIVE/prepare/inactive adoption, accepts active FILE replacement,
 and passes 200 concurrent transition cases. Address/undefined sanitizers pass;
-all 297 host Python checks pass. Native required-suite and physical audio/control
-validation remain pending, including persistence/reopen and held transitions.
+all 297 host Python checks pass. Focused native decoder/load/replacement and
+application integrations also pass, including persistence/reopen and held
+transitions. The full required-suite rebuild and physical audio/control validation
+remain pending. A dedicated native error accessor preserves feedback reporting
+for both borrowed and standalone file-source bindings.
 The earlier UI-only source build passed native gates but is not yet installed.
 Grip/release validation remains next, ahead of optional new slipmat modes.
 

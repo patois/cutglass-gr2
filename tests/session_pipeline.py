@@ -132,9 +132,9 @@ def application(library,decoder):
             assert not session.files[0].snapshot()['desired']
             session.action(0,'file_on');assert session.files[0].snapshot()['desired']
             source_turn(1,11)
-            assert c.source=='usb' and c.source_pending=='other' and c.source_preview_error=='FEEDBACK LOOP'
-            session.poll_sources(float('inf'));assert c.source=='usb' and c.source_cursor=='other'
-            source_turn(1,11.1)
+            assert c.source=='usb' and c.source_pending=='other' and not c.source_preview_error
+            session.cancel_source_preview(1)
+            source_turn(2,11.1)
             assert c.source_pending=='file' and not c.source_preview_error
             session.cancel_source_preview(1)
             session.controllers[0].end_warning=False;session.controllers[0].set('warning_lead',30)

@@ -32,6 +32,7 @@ static void paired_file_capture(int source){
  assert(power>1);for(int deck=0;deck<2;deck++)assert(s->deck[deck]->written==before[deck]+40*BLOCK);
  Engine *file=s->deck[source];double position=file->position;float *old=file->files.raw;
  assert(!deck_file_mode(file,0));assert(file->file_mode && file->position==position);
+ char error[256];deck_file_error(file,error,sizeof(error));assert(strstr(error,"FEEDBACK LOOP"));
  deck_set(file,14,1);assert(file->file_mode && file->position==position);
  assert(!deck_file_prepare(file,65536,32768));assert(file->files.raw==old);
  FileCache *rejected=program(.071);assert(!deck_file_adopt(file,rejected,0,8192,1));assert(file->files.raw==old);deck_file_discard(rejected);
@@ -39,6 +40,7 @@ static void paired_file_capture(int source){
  load(file,.071);assert(file->file_mode && deck_routing_valid(&(DeckRouting){.capture={2,2},.file={1,1}}));
  assert(session_core_render(s,out,BLOCK)==BLOCK);
  assert(session_core_capture(s,source,DECK_INPUT_ANALOG));assert(deck_file_mode(file,0));
+ deck_file_error(file,error,sizeof(error));assert(!error[0]);
  r=routes(s);assert(!r.file[0] && !r.file[1] && deck_routing_valid(&r));
  session_core_close(s);
 }
