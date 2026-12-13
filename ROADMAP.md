@@ -111,11 +111,20 @@ runner retained its older required-test list. Source selection now delegates
 to the selected revision’s own build rules, preserving prior bundles on failure
 and retaining older-revision compatibility. All 326 Python checks pass, including
 real child-process selection/failure fixtures and rejection of an embedded
-prebuilt archive as build output. Final native packaging with the
-corrected selection path and recovery gate is next. This candidate
+prebuilt archive as build output. The complete native build now passes all 326 Python checks and required native
+gates, including the recovery and real-ALSA checks executed automatically by the
+selected source’s build rules. The 49-file bundle verifies and its provenance
+matches the source lock. This candidate
 is not installed; the centered-view build remains available for owner testing.
 Actual analog/USB interruption/recovery and delivered-audio acceptance remain
 open. Legacy standalone deck workers are outside this shared-session change.
+
+Candidate implementation: `0a90328` (recovery implementation `b67a04f`);
+source archive SHA-256 `c37d2fb9d17ee9d89afb798b361756b6c2c3b7a9156aedc0e4bb6b7110745332`.
+Runtime identity `c9d44ad136984d57517db674e53e3873589433cbed3f3d24b50cdd623b39da7f`;
+package SHA-256 `3177638a848292455d19db6e2e54d56535ace9de995cdf62b4ec760eb2f56899`.
+No physical device was accessed or updated in this follow-up. Next: verify this
+candidate on the instrument when the owner finishes testing the centered build.
 
 ## Startup artwork preparation — installed with the centered-view update
 

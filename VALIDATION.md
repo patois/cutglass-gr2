@@ -2651,3 +2651,19 @@ output directory when a child produces both output locations. It cannot use
 that embedded prebuilt as a substitute for source-build output. The additional
 regression passes; all 326 Python checks pass. The final package run includes
 these selection rules as well as the new recovery/ALSA gates.
+
+Final source `0a90328` was built from immutable archive SHA-256
+`c37d2fb9d17ee9d89afb798b361756b6c2c3b7a9156aedc0e4bb6b7110745332`.
+The selected-source dispatcher executed all 326 Python checks and all required
+native/controller/decoder/file gates successfully. The build log explicitly
+includes both the real-ALSA null state check and suspended-worker shutdown
+suite. The compiled audio library is byte-identical across the older and
+corrected build runners for this unchanged audio source. The verified 49-file
+bundle's source-lock provenance matches the committed lock exactly.
+
+Candidate runtime identity:
+`c9d44ad136984d57517db674e53e3873589433cbed3f3d24b50cdd623b39da7f`;
+package SHA-256 `3177638a848292455d19db6e2e54d56535ace9de995cdf62b4ec760eb2f56899`.
+No physical GR-2 was accessed or updated during this source follow-up. The
+installed centered-view build remains the last hardware-validated installation.
+Actual analog/USB interruption recovery and delivered-audio checks are pending.
