@@ -956,6 +956,19 @@ int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl
  return 1;
 }
 
+double deck_pcm_tempo(const float *samples,int frames,double *confidence){
+ if(!confidence)return 0;
+ *confidence=0;if(!samples || frames<1 || frames>RATE*8)return 0;
+ BeatFeatures beats={0};
+ for(int i=0;i<frames;i++){
+  double left=samples[i*2],right=samples[i*2+1];
+  if(!isfinite(left) || !isfinite(right))return 0;
+  beat_sample(&beats,left,right);
+ }
+ float features[800];int count=(int)fmin(beats.ticks,800);
+ for(int i=0;i<count;i++)features[i]=beats.onset[(beats.ticks-count+i)%BEAT_HISTORY];
+ return tempo_estimate(features,count,confidence);
+}
 double deck_tempo(Engine *e,int vinyl,double *confidence){
  float features[800];int count=deck_beat_features(e,vinyl,features,800);
  return tempo_estimate(features,count,confidence);

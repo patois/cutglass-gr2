@@ -48,6 +48,23 @@ The guide is available through Shift+MAC and defaults to preview-only.
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [current control validation](VALIDATION.md#cue-chooser-and-camera-control-physical-update--2026-12-13).
 
+## Settings, source BPM and camera update — implemented, validation in progress
+
+Shift+Operator turn fine-edits numeric Settings cards directly from Items and
+in value editing; Shift+push retains Back. Tools now offers RESET ALL SETTINGS
+with confirmation initially NO. Reset restores both decks and shared controls,
+calibration and brightness, while retaining recordings and loaded playlists.
+EMBER vinyl now matches Deck 1 yellow / Deck 2 red. The BPM display follows
+original source audio and nominal RPM/pitch, independently of scratching.
+Single-deck switches ease over 240 ms into each destination's own saved camera;
+rapid switches retarget from the visible pose. Combined framing remains fixed.
+
+343 host Python tests and the focused native beat pipeline pass. Full pinned
+native build and physical application checks are pending. The installed bundle
+above remains the last physically verified build. Owner listening/tactile
+acceptance remains open. This batch also includes the previously validated
+shared PCM recovery and build-selection fixes described below.
+
 ## Current control and monitor update — installed and validated
 
 The source now includes Shift+REC cue clearing, cue/playlist monitor landmarks,
@@ -58,7 +75,7 @@ FX VISUAL SCOPE linking. Linked cameras copy absolute values within the active
 view family; combined cameras never overwrite single-view framing. Utility
 RIGHT5 is free; assigning Record Mass was proposed but not accepted. Vinyl cue
 artwork remains postponed. Pan/zoom use smaller direct steps and moderate
-acceleration; shifted vertical pan is faster. There is no queued animation.
+acceleration; shifted vertical pan is faster. Direct pan/zoom edits have no queued animation; single-deck view switches now have the separate transition described above.
 
 All 320 Python tests and required native packaging gates pass. Protocol-driven
 checks on the physical GR-2 verified the controls, view-family isolation and

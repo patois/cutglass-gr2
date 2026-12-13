@@ -3,7 +3,7 @@
 from collections import deque
 import time
 import math
-import time
+from view_transition import ViewSlide
 from motion import Motion
 from device_lights import DeviceLights,LIGHT_RANGES
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
@@ -24,14 +24,23 @@ class SessionControls:
             c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=deque(maxlen=4096)
-        self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set()
+        self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set();self.view_slide=None
+        for c in self.controllers:c.view_slide=None
         self.pitch_contacts={}
         self.publish_view()
         self.sync_shared(selected)
     def publish_view(self):
         for c in self.controllers:c.scene_view=self.scene_view
-    def choose_view(self,view):
-        if view in (0,1):self.select(view)
+    def cancel_view_slide(self):
+        self.view_slide=None
+        for c in self.controllers:c.view_slide=None
+    def advance_view_slide(self,now):
+        if self.view_slide is None:return
+        if self.scene_view==2 or self.current.view!=0 or self.current.help or self.view_slide.advance(now):self.cancel_view_slide()
+        self.refresh_scene_contacts()
+    def choose_view(self,view,*,animate=False):
+        if view==2 or not animate:self.cancel_view_slide()
+        if view in (0,1):self.select(view,animate=animate)
         self.scene_view=view;self.publish_view()
         if self.current.view!=0:self.current.change_view(0)
         self.current.help=False;self.current.preferences_dirty=True
@@ -42,9 +51,9 @@ class SessionControls:
         elif name in ('WIN','FIL') and shifted and self.scene_view==2:self.select(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted:
             target=('WIN','FIL').index(name)
-            if self.scene_view!=target or self.selected!=target:self.choose_view(target)
+            if self.scene_view!=target or self.selected!=target:self.choose_view(target,animate=True)
             self.current.reset_camera()
-        else:self.choose_view(('WIN','FIL','MIX').index(name))
+        else:self.choose_view(('WIN','FIL','MIX').index(name),animate=True)
     def guide_navigate(self,name,shifted=False):
         if name=='MAC':
             if shifted:self.current.help=False
@@ -102,10 +111,14 @@ class SessionControls:
                 setattr(other_camera,name,value);camera_changed=True
         if camera_changed:other.reanchor_camera_contacts()
         if changed or camera_changed:other.preferences_dirty=True
-    def select(self,index):
+    def select(self,index,*,animate=False):
         if index not in (0,1):raise ValueError('Invalid deck')
         if index==self.selected:return
         old=self.current
+        if animate and self.scene_view!=2 and old.view==0 and not old.help:
+            self.view_slide=ViewSlide(geometries(self.controllers,self.selected),time.monotonic())
+            for c in self.controllers:c.view_slide=self.view_slide
+        else:self.cancel_view_slide()
         old.cancel_manual_source()
         old.settings_help_interaction();self.controllers[index].settings_help_interaction()
         if old.load_question is not None or old.marker_picker is not None:
@@ -209,6 +222,7 @@ class SessionControls:
             ENV=c.values['rpm']>40,MOD=c.values['pitch']!=0,
             EFX=c.visuals_linked,PEQ=c.encoder_bank=='DJ EQ')
     def reset_input(self):
+        self.cancel_view_slide()
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
@@ -252,7 +266,7 @@ class SessionControls:
                 owner,rect=self.badge_contacts[ident]
                 if phase in ('up','cancel','down'):
                     self.controllers[owner].contacts.pop(ident,None);self.badge_contacts.pop(ident,None)
-                    if phase=='up' and inside(rect,x,y):self.select(owner)
+                    if phase=='up' and inside(rect,x,y):self.select(owner,animate=True)
                 if phase!='down':return
             if phase=='down':
                 # A replacement tracking ID cancels its old capture first.

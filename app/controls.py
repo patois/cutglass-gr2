@@ -70,7 +70,7 @@ class Controls:
         self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
-        self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None
+        self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load'
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_style='LINE';self.marker_picker=None
         self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
@@ -209,7 +209,7 @@ class Controls:
             selected=self.browser.snapshot()['selected']
             if not selected:self.notice='CHOOSE AT LEAST ONE AUDIO FILE';return
             if self.ask_load:
-                self.load_question=tuple(selected);self.load_yes=True
+                self.load_question=tuple(selected);self.load_yes=True;self.question_kind='load'
                 self.contacts={ident:('blocked',) for ident in self.contacts}
                 self.pressed={key:None for key in self.pressed}
             else:self.load_files(tuple(selected))
@@ -220,10 +220,12 @@ class Controls:
         finally:self.load_paths=None
         self.change_view(self.performance_view)
     def answer_load(self,yes):
-        paths=self.load_question;self.load_question=None
+        paths=self.load_question;kind=self.question_kind;self.load_question=None;self.question_kind='load'
         self.contacts={ident:('blocked',) for ident in self.contacts}
         self.pressed={key:None for key in self.pressed}
-        if yes and paths is not None:self.load_files(paths)
+        if yes and paths is not None:
+            if kind=='reset':self.action('reset_all')
+            else:self.load_files(paths)
     def load_question_touch(self,phase,ident,x,y):
         if phase=='down':
             for choice,rect in zip((True,False),LOAD_CONFIRM_BUTTONS):
@@ -343,7 +345,7 @@ class Controls:
             self.focus=SETTINGS_KEYS[self.settings_page][self.settings_index]
             if self.focus=='calibration':self.calibrating=True;self.focus='width_mm'
             elif self.focus=='marker_style':self.open_marker_picker()
-            elif self.focus in ('playlist','reset_camera','actual_size'):
+            elif self.focus in ('playlist','reset_camera','actual_size','reset_all'):
                 self.setting(self.focus)
                 self.settings_level='ITEMS'
             else:self.settings_level='EDIT'
@@ -376,6 +378,10 @@ class Controls:
             self.playlist_choice(key,1);return
         if key=='track':self.focus='track';return
         if key=='playlist':self.open_browser();return
+        if key=='reset_all':
+            self.load_question=();self.load_yes=False;self.question_kind='reset'
+            self.contacts={ident:('blocked',) for ident in self.contacts};self.pressed={key:None for key in self.pressed}
+            return
         if key=='reset_camera':self.reset_camera();return
         if key=='actual_size':self.set('zoom',1);return
         if key=='record_source':self.cancel_record_contacts();self.action('file_mode');return
@@ -550,6 +556,11 @@ class Controls:
             action=dict(PLAY='START',REC='RECORD',PRESET='RECALL',SETTINGS='SAVE',OP_PUSH='QUARTZ').get(name)
             if action:self.activate(action)
     def turn(self,name,delta,timestamp,*,key_override=None):
+        quick_fine=name=='OP' and self.shift and self.view==2 and self.settings_level=='ITEMS' and self.focus in RANGES
+        try:return self._turn(name,delta,timestamp,key_override=key_override)
+        finally:
+            if quick_fine and self.view==2 and self.load_question is None:self.settings_level='ITEMS'
+    def _turn(self,name,delta,timestamp,*,key_override=None):
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
         if self.guide_preview(('turn',name,delta)):return
         self.settings_help_interaction()
@@ -562,7 +573,7 @@ class Controls:
             return
         if name=='OP':
             delta=-delta
-            if self.view==2 and not self.calibrating and self.settings_level!='EDIT':
+            if self.view==2 and not self.calibrating and self.settings_level!='EDIT' and not (self.shift and self.settings_level=='ITEMS' and self.focus in RANGES):
                 if self.settings_level=='CATEGORIES':
                     self.settings_category((self.settings_page+int(delta))%len(SETTINGS_KEYS),level='CATEGORIES')
                 else:
@@ -603,7 +614,7 @@ class Controls:
             self.set_pitch_range((8,10)[((0 if self.pitch_range==8 else 1)+int(delta))%2]);return
         if key=='warning_lead':
             self.set(key,self.values[key]+delta*(.5 if self.shift else 1));return
-        if key in ('record_source','playlist','reset_camera','actual_size'):
+        if key in ('record_source','playlist','reset_camera','actual_size','reset_all'):
             if key=='record_source':self.cancel_record_contacts();self.action('file_on' if delta>0 else 'file_off')
             return
         if key=='mass' and self.view!=2:return
@@ -807,9 +818,9 @@ class Controls:
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

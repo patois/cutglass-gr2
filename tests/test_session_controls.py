@@ -17,6 +17,7 @@ class Tests(unittest.TestCase):
     def switch(self):
         name='FIL' if self.router.selected==0 else 'WIN'
         self.button(name,True);self.button(name,False)
+        if self.router.view_slide:self.router.advance_view_slide(self.router.view_slide.started+1)
     def test_independent_held_contacts_survive_switch_and_release(self):
         self.touch('down',1);self.touch('down',2);self.switch()
         for ident in (3,4,5):self.touch('down',ident)

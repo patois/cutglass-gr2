@@ -163,7 +163,7 @@ SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','sour
                ('monitors','scope_style','scope_opacity','scope_time','scope_gain','beats'),
                ('zoom','pan_x','pan_y','size','reset_camera','actual_size','invert_pan'),
                ('playlist','track','end_warning','warning_lead','repeat','order','ask_load'),
-               ('calibration','screen_brightness','led_brightness'))
+               ('calibration','screen_brightness','led_brightness','reset_all'))
 def settings_rows(page):
     count=len(SETTINGS_KEYS[page]);step,height=(88,82) if count>8 else (110,104) if count>6 else (150,128)
     return tuple((key,(224+(i%2)*396,90+(i//2)*step,376,height)) for i,key in enumerate(SETTINGS_KEYS[page]))

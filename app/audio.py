@@ -84,6 +84,12 @@ class Audio:
     def tempo(self,vinyl):
         confidence=C.c_double();bpm=self.lib.deck_tempo(self.handle,int(vinyl),C.byref(confidence))
         return (bpm if bpm>0 else None),confidence.value
+    def estimate_tempo(self,samples):
+        if len(samples)%2:raise ValueError('Expected stereo source samples')
+        pcm=(C.c_float*len(samples)).from_buffer(samples);confidence=C.c_double()
+        fn=self.lib.deck_pcm_tempo;fn.argtypes=[C.c_void_p,C.c_int,C.POINTER(C.c_double)];fn.restype=C.c_double
+        bpm=fn(pcm,len(samples)//2,C.byref(confidence))
+        return (bpm if bpm>0 else None),confidence.value
     def artwork(self,geometry=None):
         pixels=(C.c_uint32*(1024*600))()
         px,py,cx,cy,radius=(geometry.px,geometry.py,*geometry.center,geometry.radius) if geometry else (1,1,0,0,0)

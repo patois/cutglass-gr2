@@ -18,6 +18,15 @@ int main(void){
  e->head_ready=e->playing=1;e->position=e->target=RATE*2;e->rpm=45;e->velocity=1.35;
  e->mechanics.platter_omega=e->mechanics.record_omega=1.35*MK2_OMEGA;
  for(int frame=0;frame<RATE*8;frame+=BLOCK){deck_render(e,block,BLOCK);output_diagnostics(e,0,BLOCK);}
+ float *original=calloc(RATE*8*2,sizeof(float));assert(original);
+ for(int frame=0;frame<RATE*8;frame++){
+  int phase=frame%24000;float sample=phase<600?.5f*(float)sin(2*M_PI*100*phase/RATE):0;
+  original[frame*2]=original[frame*2+1]=sample;
+ }
+ double source_confidence=0,source_bpm=deck_pcm_tempo(original,RATE*8,&source_confidence);
+ assert(fabs(source_bpm-120)<1 && source_confidence>.32);
+ original[0]=NAN;assert(deck_pcm_tempo(original,RATE*8,&source_confidence)==0 && source_confidence==0);
+ free(original);
  float features[800];
  for(int stream=0;stream<2;stream++){
   assert(deck_beat_features(e,stream,features,800)==800);

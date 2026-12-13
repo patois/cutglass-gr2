@@ -2725,3 +2725,15 @@ provenance and bundle manifest. No physical device was accessed or updated;
 the owner retains the centered-view build for testing. The measured high-rate
 CPU limitation is unchanged; hardware timing and valid delivered-output windows
 remain the next step after the instrument is available.
+
+## Fine Settings, reset, source tempo and camera slides — 2026-12-13
+
+Host Python discovery passes 343 checks. New regressions cover Shift+Operator
+fine edits from Items, reset confirmation initially NO, both-deck defaults with
+content objects preserved, original-source tempo routing/cache and individual
+camera endpoints, rapid retargeting and stationary held-contact reanchoring.
+The focused native beat pipeline also passes its existing 90/121.5 BPM cases,
+plus an original-PCM 120 BPM estimate and rejection of nonfinite samples.
+
+These are software checks. Full pinned native build, physical installation and
+application protocol checks are pending; no new physical acceptance is claimed.

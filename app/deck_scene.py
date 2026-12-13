@@ -43,7 +43,9 @@ def geometries(controllers,selected):
             g.scene_clip=(left,y,right-left,600-y);result.append(g)
         return tuple(result)
     camera=owner.geometry
-    return tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
+    target=tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
+    slide=getattr(owner,'view_slide',None)
+    return slide.project(target,DECK_SPACING) if slide else target
 
 def scene_contains(g,x,y):
     return not hasattr(g,'scene_clip') or inside(g.scene_clip,x,y)

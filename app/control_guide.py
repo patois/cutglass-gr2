@@ -73,15 +73,15 @@ def controls(c):
     selected=getattr(c,'deck_index',0)+1
     button_data=(
         ('WIN','DECK1','FOCUS D1' if combined else 'RESET D1','Show Deck 1 and select it for encoders.',
-         'Focus Deck 1 while keeping both tables visible.' if combined else 'Show Deck 1 and reset its camera without changing playback.'),
+         'Focus Deck 1 while keeping both tables visible.' if combined else 'Slide to Deck 1 and reset its camera without changing playback.'),
         ('FIL','DECK2','FOCUS D2' if combined else 'RESET D2','Show Deck 2 and select it for encoders.',
-         'Focus Deck 2 while keeping both tables visible.' if combined else 'Show Deck 2 and reset its camera without changing playback.'),
+         'Focus Deck 2 while keeping both tables visible.' if combined else 'Slide to Deck 2 and reset its camera without changing playback.'),
         ('MIX','BOTH','BOTH','Show both tables. When already in the combined view, switch the active deck without releasing held records.','Same action: open both tables or switch the active deck.'),
         ('ENV','33/45 RPM','33/45 RPM',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.','Same action: toggle 33.33 / 45 RPM.'),
         ('MOD','QUARTZ','QUARTZ','Reset pitch to exactly zero. MOD is lit while pitch is nonzero and off at neutral.','Same action: reset pitch.'),
         ('EFX','VIS LINK','VIS LINK','Toggle VISUAL SCOPE linking. Lit: copy absolute layout values between decks in this view family. Combined cameras stay separate from the single-deck views.','Same action: toggle visual linking; no input or transport change.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
-        ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking and travel. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration and screen/LED brightness.','Close this control guide. Shift+MAC toggles help.'),
+        ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking and travel. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration, screen/LED brightness and confirmed reset of all settings. Shift+Operator turn fine-edits a numeric Settings item; Shift+push goes back.','Close this control guide. Shift+MAC toggles help.'),
     )
     result=[]
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):

@@ -16,9 +16,10 @@ from geometry import Geometry
 from session import DualAudio,SOURCES,INPUT_CHOICES
 from session_controls import SessionControls
 from capture_health import CaptureHealth
-from device_lights import LIGHT_RANGES
+from device_lights import LIGHT_RANGES,LIGHT_DEFAULTS
 from crossfader import curve_code
 from processing_layout import ProcessingLayout
+from source_tempo import SourceBeatCounters as DeckBeatCounters
 
 def paths_from(value):
     paths=value.get('playlist_paths',[])
@@ -48,6 +49,7 @@ class PerformanceSession:
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
         self.controllers=[];self.files=[];self.browsers=[];self.router=None;self.source_lock=threading.RLock()
+        self.event_lock=threading.RLock();self.pending_reset=False
         self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False];self.deferred_routes=None
         self.selected_restore=[d.get('selected_track',0) for d in saved]
         try:
@@ -88,6 +90,30 @@ class PerformanceSession:
                 if paths:self.files[i].load(paths,activate=pending,restore=True)
             self.poll_files()
         except BaseException:self.close();raise
+    def reset_settings(self):
+        """Restore app parameters in place; keep captured audio and playlists."""
+        self.router.reset_input()
+        for a in self.audio.decks:a.set(0,0);a.set(26,0)
+        self.audio.restore_routes(('analog','usb'),(False,False))
+        self.deferred_routes=None;self.preferences={};self.selected_restore=[0,0];self.selection_restored=[True,True]
+        for index,(c,a,file,browser) in enumerate(zip(self.controllers,self.audio.decks,self.files,self.browsers)):
+            file.set_mode(False)
+            fresh=Controls(a,c.action,Geometry())
+            c.__dict__.clear();c.__dict__.update(fresh.__dict__)
+            c.deck_index=index;c.file_deck=file;c.browser=browser;c.theme_decks=self.controllers
+            c.guide_navigate=self.router.guide_navigate;c.lights=self.router.lights;c.beat_values=((None,0),(None,0))
+            c.apply_record_model()
+            c.restore(dict(output_latency_us=6000,mix_schema=1,values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES and k!='mix'}))
+            c.source=a.source;file.configure(c.repeat,c.order,c.shuffle_seed)
+            file.select(-file.snapshot()['selected']);c.file_info=file.snapshot()
+            c.notice='ALL SETTINGS RESET / DEFAULTS RESTORED';c.preferences_dirty=True
+        self.router.selected=0;self.router.scene_view=0;self.router.publish_view()
+        self.controllers[0].set('mix',0);self.router.sync_shared(0)
+        self.router.lights.saved.clear()
+        for key,value in LIGHT_DEFAULTS.items():self.router.lights.change(key,value)
+        for c in self.controllers:c.values.update(self.router.lights.values)
+        self.file_markers=[None,None];self.pending_reset=False
+        self.save_preferences()
     def copy_calibration(self,index):
         c=self.controllers[index]
         for other in self.controllers:
@@ -171,6 +197,8 @@ class PerformanceSession:
                 file=self.files[index];enabled=not file.snapshot()['desired'] if name=='file_mode' else name=='file_on'
                 if enabled and file.playlist is None:c.open_browser();return
                 file.set_mode(enabled);c.preferences_dirty=True;c.notice='VINYL SOURCE / '+('FILE' if enabled else 'LIVE');return True
+            elif name=='reset_all':
+                self.pending_reset=True
             elif name=='geometry':
                 c.preferences_dirty=True
                 if self.router:self.copy_calibration(index)
@@ -214,7 +242,7 @@ class PerformanceSession:
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
-                repeat=info['repeat'],order=info['order'],shuffle_seed=info['seed'],repeat_identity=info.get('repeat_identity',0),
+                repeat=c.repeat,order=c.order,shuffle_seed=c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
                 combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry=dict(c.geometry.__dict__),performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
@@ -233,15 +261,6 @@ class PerformanceSession:
         for browser in self.browsers:browser.close()
         self.audio.close()
 
-class DeckBeatCounters:
-    def __init__(self,session):
-        self.session=session;self.values=((None,0),(None,0));self.stop=threading.Event()
-        self.worker=threading.Thread(target=self.run,daemon=True);self.worker.start()
-    def run(self):
-        while not self.stop.is_set():
-            self.values=tuple(a.tempo(True) for a in self.session.audio.decks) if self.session.router.current.beats else ((None,0),(None,0))
-            self.stop.wait(.5)
-    def close(self):self.stop.set();self.worker.join()
 
 def file_state(info):
     value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next','repeat','order','seed','repeat_identity','requested_repeat','requested_order','logical_position')}
@@ -299,7 +318,8 @@ def main():
             import select
             try:
                 while session.running:
-                    select.select([feed.socket],[],[],.02);feed.poll()
+                    select.select([feed.socket],[],[],.02)
+                    with session.event_lock:feed.poll()
             except (OSError,RuntimeError) as error:
                 session.router.current.notice=str(error);session.router.reset_input();session.running=False
         worker=threading.Thread(target=input_loop,daemon=True) if feed else None
@@ -317,7 +337,9 @@ def main():
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
         report=0;capture_health=CaptureHealth()
         while session.running and d.events():
-            frame_start=time.perf_counter();now=time.monotonic();session.poll_sources(now);session.poll_files()
+            if session.pending_reset:
+                with session.event_lock:session.reset_settings()
+            frame_start=time.perf_counter();now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             states=tuple(deck.status() for deck in session.audio.decks);s=states[index]
             for controller in session.controllers:controller.beat_values=beats.values;controller.monitor_decks=session.controllers;controller.deck_states=states

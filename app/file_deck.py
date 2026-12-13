@@ -115,6 +115,13 @@ class FileDeck:
                     requested_repeat=policy[0],requested_order=policy[1],requested_seed=policy[2],repeat_identity=playlist.indices[playlist.single] if playlist and playlist.repeat=='SINGLE' else policy[3],
                     logical_position=playlist.logical_position(s.position) if playlist else 0,
                     position=s.position,last_position=s.last_position,mode=bool(s.mode),loading=bool(s.loading),first=s.first,end=s.end,capacity=s.capacity)
+    def tempo_track(self):
+        with self.lock:
+            status=self.source.status();playlist=self.playlist
+            if not status.mode or playlist is None:return bool(status.mode),None,False
+            index=playlist.track_at(status.position)
+            looped=playlist.repeat=='SINGLE' or playlist.repeat=='ALL' and len(playlist.tracks)==1
+            return True,playlist.tracks[index],looped
     def load(self,paths,activate=True,*,restore=False):
         paths=tuple(str(path) for path in paths)
         if not paths:raise DecodeError('Choose at least one audio file')

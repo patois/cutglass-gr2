@@ -139,8 +139,12 @@ confirmation below. The physical fader and shared volumes remain active.
 | Settings level | Operator turn | Operator push | Shift+Operator push |
 | --- | --- | --- | --- |
 | Categories | Select INPUT / VINYL / MIXER / DISPLAY / MONITORS / CAMERA / FILES / TOOLS. | Enter the selected category's item list. | Close Settings. |
-| Items | Select a card in on-screen reading order. | Enter value editing, or open/execute an action card. | Return to category selection. |
+| Items | Select a card in on-screen reading order. Shift+turn fine-edits the focused numeric card without entering value editing. | Enter value editing, or open/execute an action card. | Return to category selection. |
 | Value editing | Edit the focused card as listed below. | Finish editing and return to Items; SELECTED TRACK instead cues its selected track and stays editable. | Return to Items. |
+
+Shift+Operator turn halves numeric travel and disables acceleration in Items
+and Value editing. In Categories and on nonnumeric Items, it retains navigation.
+Shift+Operator push always retains its parent/back action.
 
 Entering an ordinary value editor does not itself toggle the value. Turn
 Operator to change it. Values apply as edited; leaving editing is not a
@@ -269,11 +273,12 @@ Failed loading keeps the previous record and transport.
 | DISPLAY CALIBRATION | Push or tap opens the shared ruler; see Calibration below. |
 | SCREEN BRIGHTNESS | Adjust shared backlight, nominal 6–100%, with byte-step rounding. |
 | LED BRIGHTNESS | Adjust shared panel lamp brightness, nominal 1–100%, without changing the lamp on/off pattern. |
+| RESET ALL SETTINGS | Open confirmation, initially NO. YES restores both decks and shared settings; NO cancels. |
 
 Brightness is editable only in Settings. Operator uses the shared continuous
 response, with Shift for fine adjustment; touch dragging edits directly. Other
 buttons and encoders retain ordinary Settings actions, and the fader and shared
-Master/Phones remain active. Shift+Operator returns to the parent; completing
+Master/Phones remain active. Shift+Operator push returns to the parent; completing
 calibration returns to its Tools card. Leaving Settings resets a brightness
 focus to pitch. Performance Operator previews sources and cannot dim the screen.
 
@@ -284,6 +289,15 @@ cannot be switched fully off. NOT AVAILABLE means the launcher/output is not
 supported; NOT APPLIED reports a failed write. Earlier valid readback is retained
 and failed choices are not saved as successful edits. Changes remain on return
 to the launcher; they do not modify stock-synth preferences.
+
+RESET ALL SETTINGS stops both decks, restores default analog/USB inputs, mixer,
+EQ bank, views, display calibration and settings, and requests 100% screen/LED
+brightness. Loaded playlists and captured recordings remain; FILE playback is
+disabled. The default 6 ms buffer request takes effect after reopening, as with
+ordinary buffering changes. Operator turn selects YES/NO, push answers; touch
+answers directly. Shift+push, input loss or a deck/view change cancels. Other
+performance actions are blocked while confirmation is open; shared volumes
+remain available. Preferences autosave after reset.
 
 ## Settings contextual help
 
@@ -456,3 +470,22 @@ retain the documented global controls unless implementing an explicit change.
 Manual physical confirmation remains scoped to the observations in
 [VALIDATION.md](VALIDATION.md). Page and mapping changes must update this
 reference and the consolidated [roadmap/handoff](ROADMAP.md) in the same commit.
+
+## View switching and source BPM
+
+WIN/FIL slide between single-deck views over 240 ms, easing both world position
+and zoom into the destination deck's saved camera. Saved per-deck zoom/pan stays
+unchanged. A second switch starts at the currently visible pose. Touch geometry
+follows the displayed pose; stationary held contacts are reanchored without
+adding scratch travel. Combined-view entry/focus stays immediate, with its
+fixed x=512 split and independent camera settings.
+
+BEAT COUNTER uses original input/source tempo, scaled by nominal RPM and pitch.
+Scratching, reverse gestures, holding and braking do not alter this estimate or
+synchronize playback. FILE analysis uses up to the first eight seconds of the
+original current track and caches the result; a silent or beatless intro can
+remain unknown. Other-deck input follows that deck's original source tempo and
+nominal pitch/RPM. The counter is informational.
+
+EMBER uses yellow vinyl for Deck 1 and red vinyl for Deck 2, matching their
+accents. ALWAYS BLACK VINYL still overrides both surfaces.

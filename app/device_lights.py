@@ -2,6 +2,7 @@
 """Brightness requests over the launcher's existing hardware-owner channel."""
 import math
 
+LIGHT_DEFAULTS={'screen_brightness':1.,'led_brightness':1.}
 LIGHT_RANGES={'screen_brightness':(.06,1.),'led_brightness':(.01,1.)}
 
 class DeviceLights:
