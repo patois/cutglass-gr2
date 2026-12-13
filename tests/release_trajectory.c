@@ -15,8 +15,25 @@ static void audio_frame(Engine *e){
  double expected=.4*sin(2*3.14159265358979323846*1000*tag.position/RATE)*tag.gain;
  assert(fabs(out[0]/32768.-expected)<.00006);assert(out[0]==out[1]);
 }
+static void check_release_grip(void){
+ const double grips[]={.01,.16,.35},speeds[]={-.995,.995,1.005,2};
+ for(unsigned g=0;g<sizeof(grips)/sizeof(*grips);g++)
+ for(unsigned v=0;v<sizeof(speeds)/sizeof(*speeds);v++){
+  Engine *e=fixture();deck_set(e,17,grips[g]);deck_set(e,13,speeds[v]);
+  assert(!e->held && e->velocity==speeds[v]);
+  const double limit=1.25*e->mechanics.friction*e->mechanics.record_mass*9.80665*(2.0/3)*e->mechanics.record_radius;
+  for(int n=0;n<256;n++){
+   double before=e->velocity;audio_frame(e);
+   double effective=(e->velocity-before)*MK2_OMEGA*record_inertia(&e->mechanics)*RATE;
+   assert(fabs(effective)<=limit+1e-10);
+   assert(fabs(effective-e->mechanics.slip_torque)<1e-10);
+  }
+  assert(!e->clipped);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
+ }
+ puts("PASS: native signed and near-platter releases retain bounded grip transfer and matched stereo PCM phase");
+}
 int main(void){
- assert(filters_prepare());double ratios[]={0,.1,.5,1,2,3,4,8,12,24,64,10000};int selected=0;
+ assert(filters_prepare());check_release_grip();double ratios[]={0,.1,.5,1,2,3,4,8,12,24,64,10000};int selected=0;
  for(int sign=-1;sign<=1;sign+=2)for(unsigned a=0;a<sizeof(ratios)/sizeof(ratios[0]);a++)for(unsigned b=0;b<sizeof(ratios)/sizeof(ratios[0]);b++){
   double distance=sign*48.,frames=576,slope=distance/frames,v0=ratios[a]*slope,v1=ratios[b]*slope;
   TrajectoryShape shape=trajectory_shape(distance,frames,v0,v1);selected+=shape.rational;

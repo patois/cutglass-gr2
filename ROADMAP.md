@@ -209,8 +209,11 @@ and release estimation. A regression fails on the previous implementation and
 passes 2592 signed moving near-lock cases (256 samples each), bounding inferred
 record torque and equal/opposite platter reaction, reported transfer and
 unpowered energy. Existing mechanical checks, address/undefined sanitizers and
-all 297 host Python checks pass. The full native build and physical comparison
-are pending. The installed owner-verification build remains bfe0efb; no device
+all 297 host Python checks pass. The complete native build and integrations
+pass, including 76 controller releases. An additional native engine regression
+covers 12 signed/near-platter handoffs with bounded transfer and matched PCM
+phase; all 21 held-render PCM checksums match the prior source in DIGITAL,
+PHONO and transition cases. Physical comparison remains pending. The installed owner-verification build remains bfe0efb; no device
 access or installation was made for this correction.
 
 ## Reproducible package metadata — 2026-12-13

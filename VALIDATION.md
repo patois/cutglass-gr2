@@ -2307,3 +2307,16 @@ default model buildup. Address/undefined sanitizers and all 297 host Python
 checks pass. Required native integration and physical audio comparison remain
 pending. The instrument was not accessed or updated; the owner-verification
 package remains installed.
+
+
+The full immutable-source native build of 26e0a57 subsequently passes all
+required gates, including 297 Python checks, decoder/file/session integration
+and 76 full-controller releases (worst PCM RMS 0.000008491). Bundle identity
+5c88169ffa133dc5cb4a473cfc57fcb80931367bf56642e7298e1c1dc03ff3a6 is staged only.
+An added engine-level regression passes on host and native ARM64: 12 signed
+and near-platter releases retain bounded inferred torque, accurate reported
+transfer and matched stereo PCM phase for 256 output samples each. The native
+held two-deck probe preserves all 21 PCM checksums across DIGITAL, PHONO and
+transition cases, at seven rate pairs with 160 blocks per case. These synthetic
+compute timings do not establish GR-2 cost or deadline safety. No device access
+or installation occurred. Physical release comparison remains pending.
