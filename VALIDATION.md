@@ -1709,3 +1709,56 @@ Installed bundle identity:
 `815d480cf6ecf388a5e71ea7b025ee46f0c6175eb26719c7215ff3efa62e31c8`.
 Archive SHA-256:
 `2e05bdaf848fde96baac88f3ea70290e235bc8148355a990b90ca551814e6af9`.
+
+
+## Tools, brightness and SIMPLE scopes — 2026-12-13
+
+Tools/calibration/brightness and the optional SIMPLE waveform style were
+implemented in `2b1506e`; `2b35bc2` pins the final launcher integration patch.
+All 268 host/native-builder Python checks pass. The complete pinned native
+Debian 12 ARM64 build and native decoder/file/session integration passed.
+After the launcher lifecycle-fixture correction, the patch/provenance/source
+lock refresh reran all 268 native-builder checks and real decoder/session
+integration before repackaging. Packaged Python and provenance lock match source.
+
+The launcher source revisions `c33a1f2` / `40b6553` add owner-managed brightness
+and Linux process-level coverage. All 154 host checks pass with 14 platform
+skips; ARM64 passes 154 with one skip. Its host and ARM64 source-only runtime
+bundles agree (SHA-256 `14637751881eb93455860479a20401d9a4766e2882268acfd61cbe5eadf490bf`).
+The shared hardware reference records direct IDA analysis of matching unpacked
+stock 1.8.4 plus read-only physical sysfs observations. Proprietary engine code
+is not included in the port.
+
+The owner explicitly authorized updating/testing after finishing the preceding
+layout verification. Verified installation preserved saved app files, launcher
+configuration and favourites. Both playlists reopened READY/stopped. Initial
+brightness discovery reported actual levels without changing either output.
+A first test attempt stopped at its playing-deck precondition before any test
+edit. The subsequent pass used the app transport to stop that deck for stable
+visual captures. Physical application-protocol/GPU checks passed:
+
+- Tools calibration opened and closed through Operator, with both decks' saved
+  physical display dimensions unchanged; no ruler value was edited.
+- Screen brightness readback: 20% → raw 51, 80% → 204, minimum 16, maximum 255;
+  restored the initial raw 71. Panel PWM: 20% → 200000, 80% → 800000,
+  minimum 11765, maximum 1000000; restored initial duty 62745.
+- PWM period/polarity/enable stayed byte-identical. No PWM export, GPIO/pinmux or
+  lamp-pattern write was used to emulate brightness. Leaving Settings restored
+  pitch focus, preventing LIVE Operator from editing brightness accidentally.
+- SIMPLE/SILVER panel background pixels matched the opaque palette panel in all
+  six monitor layouts (OFF has no lanes). The compact stack retained full width
+  and half height. Zero/half/full common opacity matched the underlying/full
+  blend within two channel levels, without changing its touch-through contract.
+- Reported output underruns remained 0 → 0. Original brightness was restored,
+  test preference edits were restored and both playlists reopened READY/stopped
+  with zero held contacts. The final state returned to DETAILED, as saved.
+
+These readback/display checks bypass physical switches and touch sensing.
+Backlight illumination, LED visibility/flicker, manual encoder feel and final
+scope appearance remain for manual acceptance. No audio fidelity, latency or
+endurance acceptance is claimed; broader audio work remains paused.
+
+Installed Cutglass bundle identity:
+`c5a8768d6642569331e40cc353ae460a85a0645ddb9736c865c1fc23a06de3f1`.
+Archive SHA-256:
+`208c160c691b8ce07ae85a6e8aa954fece7783c2904714ae37e4f10ef3e0263b`.

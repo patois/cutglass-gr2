@@ -10,11 +10,11 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-The latest follow-up restores full-width stacked monitors at half their original
-height and keeps the motor/status strip at the very bottom. See
-[the compact-layout correction](#compact-stacked-monitors-and-bottom-status--correction-2026-12-13).
-It passed the complete native build and focused physical display checks and is
-installed on the instrument.
+The last verified installation adds Tools calibration/brightness and SIMPLE
+scope style, retaining the compact full-width stack and bottom status strip.
+See [Tools and simplified scopes](#tools-and-simplified-scopes--source-work-2026-12-13).
+Further requested curve visualization/RIGHT2 mapping and fixed-100% scratch
+travel work is active in source and is not included in that installation.
 
 The selected visual, Settings and guide/mapping tasks are implemented and
 installed. The owner authorized focused physical guide, mapping and overlay
@@ -24,11 +24,11 @@ investigations remain paused; these UI/control checks do not resume that agenda.
 The last recorded physical installation includes the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
-- Source implementation: `e6589d0` (compact full-width stack and bottom status, retaining the guide geometry cache); packaged Python files and source lock match the tested checkout.
-- Bundle identity: `815d480cf6ecf388a5e71ea7b025ee46f0c6175eb26719c7215ff3efa62e31c8`.
-- Package SHA-256: `2e05bdaf848fde96baac88f3ea70290e235bc8148355a990b90ca551814e6af9`.
+- Source implementation: `2b35bc2` (Tools and SIMPLE scopes, retaining compact monitors and bottom status); packaged Python files and source lock match the tested checkout.
+- Bundle identity: `c5a8768d6642569331e40cc353ae460a85a0645ddb9736c865c1fc23a06de3f1`.
+- Package SHA-256: `208c160c691b8ce07ae85a6e8aa954fece7783c2904714ae37e4f10ef3e0263b`.
 - Pinned native Debian 12 ARM64 build and native graphics/engine/session and
-  decoder/file integration passed; the final UI checks passed 262 Python checks.
+  decoder/file integration passed; the final UI checks passed 268 Python checks.
 - Installation preserved saved data. Finite display/protocol checks reported
   zero output underruns; edited palettes, cameras and controls were restored.
   The physical checks for the updated guide/mappings are recorded in the latest
@@ -290,20 +290,29 @@ blocks, with source, playhead, time, BPM and warning feedback. It supports all
 six layouts, the compact full-width stack, touch-through and Visual Scope
 linking/persistence. Global overlay opacity still fades the whole panel.
 
-Status: implemented and host/native validated; installation and physical
-brightness/style checks pending. The complete pinned native build and decoder/
-file/two-deck integration pass. All 268 Cutglass host checks pass, including
-Tools entry/exit, help fit, unavailable hardware, shared brightness, initial
-readback, saved-choice restoration, superseded/error replies, actual socket
-messages and opaque simple-waveform primitives in all layouts. The launcher
-source passes 154 host checks with 14 platform skips and 154 native-builder
-checks with one skip, including three brightness filesystem fixtures and a
-process-level brightness roundtrip. Linux testing also corrected the existing
-Reader lifecycle double to implement its lamp methods. Its source-only runtime bundle and revisioned source export
-are built. Checked integration patch 0005 and its separate base/revision are
-included for independent rebuilding. No new brightness output or Tools build has
-yet been applied to the physical GR-2; the owner is verifying the preceding
-compact-monitor installation. Broader audio testing remains paused.
+Status: implemented, host/native validated, installed and physically checked.
+The complete pinned native build and decoder/file/two-deck integration pass.
+All 268 host/native-builder checks pass. The final patch/provenance refresh
+reran all 268 native-builder checks and real decoder/session integration before
+packaging; packaged Python and source lock match source. The launcher passes
+154 host checks (14 platform skips) and 154 ARM64 checks (one skip), including
+filesystem fixtures and a process-level brightness roundtrip. Its host/ARM64
+source runtime bundles are byte-identical. The checked patch and its base/final
+revision are retained for independent rebuilding.
+
+The owner authorized installation/testing after finishing prior verification.
+The installers preserved saved app data and launcher configuration/favourites;
+startup queried brightness without changing outputs. Physical protocol checks
+opened/closed Tools calibration without changing dimensions, exercised both
+brightness controls and endpoints with actual readback, preserved PWM setup,
+and restored initial brightness. SIMPLE/SILVER opaque panels rendered in all
+six layouts; zero/half/full global opacity agreed with the underlying/full blend.
+No added reported output underruns occurred; test settings were restored and
+playlists reopened READY/stopped with zero held contacts. A first precondition
+failure while a deck was playing made no test edits; the subsequent pass stopped
+the motor through the app for stable visual checks. Manual illumination/control
+feel and appearance acceptance remain separate. Broader audio testing stays
+paused. [Evidence](VALIDATION.md#tools-brightness-and-simple-scopes--2026-12-13).
 
 ## How to read status
 
