@@ -10,20 +10,40 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-Item 1 now has a valid reproduction in the installed output worker: finite
-dual-FILE DIGITAL bursts at 63.83× add underruns despite phase-correct retained
-PCM. Pickup changes before bursts also reproduce failures at 31.71×. The
-reconstruction and travel limits are unchanged; this is diagnosis, not a fix
-or sound acceptance. See [the current measurements](VALIDATION.md#item-1-output-worker-reproduction--2026-12-13).
-The runtime remains the installation identified below.
+Item 1's transition-only reconstruction optimization is implemented, validated
+in source and installed. It shares a kernel between raw/groove reconstruction
+during pickup crossfades, retaining full support and the original settled,
+unity/below and boundary/seam paths. Numerical rounding changes during the
+crossfade; the full-renderer fixture observes at most one 16-bit step of PCM
+difference with exact transport/gain/model state. All 350 Python checks and
+required pinned native gates pass, including the new dual-input/spectral and
+complete-renderer comparisons. Manual/reference listening remains open.
 
-A subsequent compute comparison ruled out load/unroll/compiler-only changes
-as fixes. A combined-kernel experiment reduces measured pickup-transition CPU
-cost by 18–28% while retaining the full kernels, but extreme cases remain over
-budget. It is not integrated or installed; broader numerical/full-build and
-application-output comparisons are still required. See [the experiment record](VALIDATION.md#item-1-convolution-cost-experiments--2026-12-13).
+- Installed runtime identity: `9d3b4e034afae192f1376023d73093a41db9300d7e857f2847a55ec90a4e3eaf`.
+- Package SHA-256: `6a7db92449898eb015874d850fe215fad4cddd73a8b4b4c06a2587587b68817b`.
+- Implementation: transition-only dual-ring reconstruction in this task,
+  retaining the `65c4466` UI/control baseline. The 51-file package provenance
+  matches the final source lock and pinned Debian snapshot.
+- Corrected physical protocol tests retain phase-correct DIGITAL PCM on both
+  decks and zero added underruns at 1×/3.83×/11.73×/31.71× in those finite
+  DIGITAL bursts. Near 64× DIGITAL and high-rate pickup changes still fail.
+  Compute-only midpoint CPU means fall about 21–24%; the actual output-worker
+  peak falls in the finite pickup workload, but its underrun counts do not
+  improve uniformly. This is a cost reduction, not a deadline/fidelity fix.
+- Original data/capture hashes, launcher entry/metadata and brightness are
+  restored and verified. The new runtime reopened ready/stopped, with no
+  contacts and zero new-process underruns. Earlier measured failures remain
+  evidence; restarting does not erase them.
 
-The last verified installation includes stereo DJ EQ, its default lit EQ bank,
+The pickup harness now releases at the true final point. Older pickup figures
+using an `up` at (0,0) include unintended final motion and are superseded for
+controlled transition comparisons. DIGITAL release coordinates were already
+correct. Source/loading, sustained workloads, independent delivered-output
+capture and manual/reference acceptance remain open. See [current evidence](VALIDATION.md#transition-only-dual-reconstruction--2026-12-13).
+
+## Prior UI installation context — historical package identity
+
+The preceding UI baseline includes stereo DJ EQ, its default lit EQ bank,
 Classic/Isolator type and utility toggle, plus FX View Link and confirmed
 Operator input selection. It also retains curve graphs, FIXED 100% scratch
 travel, Tools/brightness, SIMPLE scopes, compact full-width stack and bottom
@@ -37,7 +57,7 @@ without questions while away. Earlier broad-work pauses no longer gate that
 requested continuation. Manual listening, reference comparisons and tactile
 acceptance still require evidence; authorization is not acceptance.
 
-The last recorded physical installation includes the themed contextual guide,
+That earlier physical installation included the themed contextual guide,
 revised performance mappings, overlay transparency fix and atlas renderer:
 
 - Source implementation: `65c4466` (narrow View Link and clearer Camera/Display
@@ -890,20 +910,32 @@ that every historical defect is still present or that audio is now accepted.
 
 ## Current deadline evidence and open limitations
 
-The installed application's output-worker rerun now confirms the limitation
+Latest installed-build checks use corrected final release coordinates and a
+fresh known-tone fixture for each phase. Corrected pickup bursts add 0/0/12/15
+underruns on the baseline and 0/0/7/20 on the candidate at 1×/11.73×/31.71×/
+63.83×. Observed cumulative pickup render CPU maxima fall from 5.085 to
+4.144 ms at the end of 31.71× and from 7.043 to 5.833 ms after 63.83×, while
+the highest-rate underrun count rises. These finite results establish reduced
+cost without proving fewer underruns for all workloads. Both extreme compute
+midpoint cases still exceed the 2.667-ms block budget. Twenty DIGITAL dumps
+(ten per build) pass the independent phase/source-travel checker; both builds
+add no underruns at 1× through 31.71× in those short bursts and still fail at
+63.83×. See [current validation](VALIDATION.md#transition-only-dual-reconstruction--2026-12-13).
+
+The preceding installed application's initial output-worker rerun confirmed the limitation
 with finite, preflight-valid dual-deck bursts. At a saved 6-ms output request,
 eight 48-ms DIGITAL strokes per pass added no underruns at 1×, 3.83×, 11.73×
 or 31.71×; two 63.83× passes added 11 and 17. Each channel has more than 3,000
 phase-correct, full-gain samples in each direction. The highest observed
-DIGITAL render CPU time was 4.044 ms per 128-frame call. Pickup changes just
-before strokes added eight underruns at 31.71× and eleven at 63.83×, with a
-6.913-ms render CPU maximum in the latter run. Late event delivery means these
+DIGITAL render CPU time was 4.044 ms per 128-frame call. The accompanying pickup
+counts used incorrect release coordinates and are superseded by the corrected
+comparison above. Late event delivery means these
 are application workloads, not isolated midpoint-cost measurements or proof
 that every commanded stroke completed on schedule. Retained PCM cannot show
 the output gaps across ALSA recovery. Detailed counts, limits and restoration
 are in [validation](VALIDATION.md#item-1-output-worker-reproduction--2026-12-13).
 No runtime change, quality reduction, travel cap or buffer-default change was
-made. The reusable committed-PCM checker is implemented and documented; its
+made in that initial reproduction task. The reusable committed-PCM checker is implemented and documented; its
 five regressions and the complete 350-test Python suite pass, and it validates
 all ten original DIGITAL captures, including consecutive source travel.
 Original app data, capture checksums, launcher metadata and brightness are
@@ -945,10 +977,11 @@ differences below 0.00000072 full scale and passing focused spectral/trajectory
 checks. Both remain experiments. The combined approach still takes about
 3.29 ms at paired 31.71× and 5.92 ms at paired 63.83× in the finite compute
 comparison, exceeding the 2.667-ms block duration even before output-worker
-integration. No production kernel, default, build flag or installation changed.
-Next: retain the original reconstruction oracle, extend combined-kernel
-numerical/transition checks, run the complete pinned build, and compare the
-actual output-worker workloads before deciding whether to integrate it.
+integration in that experiment. The later transition-only adaptation is now
+installed and passes extended numerical, complete pinned build and actual
+output-worker checks described above. The whole-renderer combined-kernel
+variant remains unintegrated; settled reconstruction retains its exact path.
+No default, build flag or travel limit changed.
 Source/loading and independent delivered-output acceptance remain open.
 See [detailed methods and limitations](VALIDATION.md#item-1-convolution-cost-experiments--2026-12-13).
 
@@ -1102,7 +1135,7 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Output-worker extreme-rate/pickup failures reproduced; resolution and delivered-audio acceptance pending | Valid short dual-FILE bursts reproduce underruns at 63.83× DIGITAL and at 31.71× with pickup changes; retained known-tone PCM passes. Resolve the measured cost or bound remaining workloads, including sustained strokes, source changes/loading and external output/listening. Preserve reconstruction quality and uncapped travel. See current deadline evidence above. Establish a repeatable delivered-output/listening benchmark with recorded build/settings, known material, representative gestures and reference comparison; use it for reassessing earlier audible concerns. |
+| 1 | P0 | Transition cost reduction installed; extreme deadline limit and delivered-audio acceptance open | Corrected dual-FILE bursts and independent PCM checks pass finitely at common rates; extreme DIGITAL and pickup-change underruns remain. Preserve full reconstruction/travel while extending sustained, source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. Establish a repeatable delivered-output/listening benchmark with recorded build/settings, known material, representative gestures and reference comparison; use it for reassessing earlier audible concerns. |
 | 7 | P0 | Specific trajectory fixes complete; scratch fidelity/latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Playlist features, load-stop and rollback fixes complete; stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |

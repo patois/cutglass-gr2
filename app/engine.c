@@ -300,21 +300,28 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   double speed_gain=smoothstep(fabs(e->velocity)/.02);
   double amplitude=valid && filter_range && !e->vinyl_pending?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
-  float filtered[2]={0,0};
-  if(e->head_ready && record_end(e)>2 && e->gain>0 && (!e->cartridge || e->phono_wet<1)){
-   if(filter_range && available){filter_stereo(record_raw(e),record_capacity(e),record_cached_first(e),record_cached_end(e)-1,e->position,e->velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
+  // A pickup change briefly needs raw and encoded reconstruction together.
+  // Share their kernels when both windows are retained; otherwise use the
+  // original independent paths, including their edge/seam handling.
+  int phono_active=record_groove(e) && (e->cartridge || e->phono_wet>0 || aligned.wet>0);
+  uint64_t groove_end=phono_active?record_groove_end(e):0;double groove_hi=groove_end?(double)groove_end-1:0;
+  int groove_valid=phono_active && valid && groove_end>record_cached_first(e) && e->position>=lo && e->position<=groove_hi;
+  float filtered[2]={0,0},encoded[2]={0,0};int paired=0;
+  int digital_active=e->head_ready && record_end(e)>2 && e->gain>0 && (!e->cartridge || e->phono_wet<1);
+  #if defined(__aarch64__)
+  if(digital_active && filter_range && available && phono_active && groove_valid && e->velocity!=0)
+   paired=filter_stereo_dual(record_raw(e),record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,e->position,e->velocity,filtered,encoded);
+  #endif
+  if(digital_active){
+   if(filter_range && available){if(!paired)filter_stereo(record_raw(e),record_capacity(e),record_cached_first(e),record_cached_end(e)-1,e->position,e->velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
    else{filtered[0]=e->last_filtered[0];filtered[1]=e->last_filtered[1];}
   }
-  // The groove ring is capture-time pre-emphasized. A velocity pickup
-  // changes polarity with direction and becomes silent at rest. The replay
-  // equalizer runs in output time, including its decay while the disc stops.
+  // Groove encoding is capture-time pre-emphasis. The signed velocity pickup
+  // and replay equalizer still run independently in output time, including
+  // their decay when the record stops.
   double physical[2]={0,0};
-  int phono_active=record_groove(e) && (e->cartridge || e->phono_wet>0 || aligned.wet>0);
   if(phono_active){
-   float encoded[2]={0,0};
-   uint64_t groove_end=record_groove_end(e);double groove_hi=groove_end?(double)groove_end-1:0;
-   int groove_valid=valid && groove_end>record_cached_first(e) && e->position>=lo && e->position<=groove_hi;
-   if(groove_valid && filter_range && e->velocity!=0)
+   if(groove_valid && filter_range && e->velocity!=0 && !paired)
     filter_stereo(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,e->position,e->velocity,encoded);
    double groove_edge=smoothstep((groove_hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
    double wanted=groove_valid && filter_range && !e->vinyl_pending?e->level*e->cut*groove_edge:0;

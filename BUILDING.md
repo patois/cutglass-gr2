@@ -151,6 +151,20 @@ partial vector overlap and scalar tails. Kernel coefficients, tap counts and
 phase grids are unchanged; ring seams and unavailable support use the existing
 separate-bank path. This optimization allocates no additional filter tables.
 
+Pickup transitions on ARM64 can share a combined phase kernel between the
+raw and groove rings when both retained windows are contiguous. Settled
+DIGITAL/PHONO, unity and below, cache edges and ring seams retain the original
+paths. The coefficients, tap support, phase grids and speed blend are retained;
+combining before convolution changes float rounding during the transition.
+The original exact-equality gate remains unchanged. New required checks are
+`tests/resampler_dual.c` (independent/scaled inputs, blend endpoints, small
+kernels and untouched fallback outputs, normalized error below 2e-6) and
+`tests/pickup_transition.c` (complete shared-renderer comparison with the
+original reconstruction, exact transport/gain/model state, PCM difference at
+most two 16-bit steps and RMS below 0.25 steps). The build also reruns the
+unchanged spectral bounds with `-DTEST_DUAL_FILTER`, requiring actual optimized
+path coverage on ARM64. These are numerical gates, not listening acceptance.
+
 ## Audio scheduling and timing diagnostics
 
 On Linux, the shared session requests FIFO priority 10 for playback and 9 for its two capture workers. The UI, decoder and other workers retain their existing scheduling. Audio/session mutexes request priority inheritance to reduce inversion when a lower-priority thread owns a lock needed by an audio worker. Scheduling permission failure leaves playback available under the existing policy; `audio_io` in the status JSON reports each worker's actual policy, priority and scheduling error. The application does not change system scheduling limits or install capabilities. Set `GR2_AUDIO_REALTIME=0` when launching for a normal-policy comparison. Linux scheduling semantics and permissions are described in [sched(7)](https://man7.org/linux/man-pages/man7/sched.7.html).

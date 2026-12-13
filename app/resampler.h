@@ -170,6 +170,64 @@ static int filter_banks_pair(const FilterBank *lo,const FilterBank *hi,const flo
  }
  low[0]=(float)l[0];low[1]=(float)l[1];high[0]=(float)h[0];high[1]=(float)h[1];return 1;
 }
+/* During pickup crossfades, both rings use the same source position and
+ * kernels. Combine the four weighted phase kernels once, then convolve both
+ * stereo rings. Full support/response are retained; float operation order
+ * differs from separate-bank sums (checked against that independent oracle).
+ * Return zero, leaving outputs untouched, at retained edges or ring seams. */
+static int filter_banks_dual(const FilterBank *lo,const FilterBank *hi,const float *ring,const float *groove,
+ int capacity,uint64_t first,uint64_t last,double position,double blend,float result[2],float other_result[2]){
+ int64_t center=(int64_t)floor(position),start=center-(hi->taps/2-1);
+ if(start<(int64_t)first || start+hi->taps-1>(int64_t)last)return 0;
+ int offset=(int)((uint64_t)start%(uint64_t)capacity);if(hi->taps>capacity-offset)return 0;
+ int edge=(hi->taps-lo->taps)/2,nhi=hi->taps/4*4;
+ double phase0=(position-floor(position))*lo->phases,phase1=(position-floor(position))*hi->phases;
+ int p=(int)phase0,q=(int)phase1;double f=phase0-p,g=phase1-q;
+ float wa=(float)((1-blend)*(1-f)),wb=(float)((1-blend)*f),wc=(float)(blend*(1-g)),wd=(float)(blend*g);
+ const float *a=lo->coeff+p*lo->taps,*b=a+lo->taps;
+ const float *c=hi->coeff+q*hi->taps,*d=c+hi->taps,*samples=ring+(size_t)offset*2;
+ const float *other_samples=groove+(size_t)offset*2;
+ float32x4_t left=vdupq_n_f32(0),right=left,other_left=left,other_right=left;
+ for(int i=0;i<nhi;i+=4){
+  float32x4_t weight=vmulq_n_f32(vld1q_f32(c+i),wc);
+  weight=vfmaq_n_f32(weight,vld1q_f32(d+i),wd);
+  int index=i-edge;
+  if(index<lo->taps && index+4>0){
+   float32x4_t av,bv;
+   if(index>=0 && index+4<=lo->taps){av=vld1q_f32(a+index);bv=vld1q_f32(b+index);}
+   else{
+    float aa[4]={0,0,0,0},bb[4]={0,0,0,0};
+    for(int lane=0;lane<4;lane++)if(index+lane>=0 && index+lane<lo->taps){aa[lane]=a[index+lane];bb[lane]=b[index+lane];}
+    av=vld1q_f32(aa);bv=vld1q_f32(bb);
+   }
+   weight=vfmaq_n_f32(weight,av,wa);weight=vfmaq_n_f32(weight,bv,wb);
+  }
+  float32x4x2_t audio=vld2q_f32(samples+i*2);
+  left=vfmaq_f32(left,audio.val[0],weight);right=vfmaq_f32(right,audio.val[1],weight);
+  {
+   float32x4x2_t extra=vld2q_f32(other_samples+i*2);
+   other_left=vfmaq_f32(other_left,extra.val[0],weight);other_right=vfmaq_f32(other_right,extra.val[1],weight);
+  }
+ }
+ double l=filter_sum4(left),rr=filter_sum4(right),ol=filter_sum4(other_left),orr=filter_sum4(other_right);
+ for(int i=nhi;i<hi->taps;i++){
+  double w=c[i]*wc+d[i]*wd;int index=i-edge;
+  if(index>=0 && index<lo->taps)w+=a[index]*wa+b[index]*wb;
+  l+=samples[i*2]*w;rr+=samples[i*2+1]*w;
+  ol+=other_samples[i*2]*w;orr+=other_samples[i*2+1]*w;
+ }
+ result[0]=(float)l;result[1]=(float)rr;
+ other_result[0]=(float)ol;other_result[1]=(float)orr;
+ return 1;
+}
+static inline int filter_stereo_dual(const float *raw,const float *groove,int capacity,
+ uint64_t first,uint64_t last,double position,double velocity,float out[2],float encoded[2]){
+ double speed=fabs(velocity);if(!isfinite(speed) || speed<=1 || speed>FILTER_MAX_SPEED)return 0;
+ double band=log(speed)/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
+ int low=(int)floor(band);if(low>=FILTER_BANDS-1)low=FILTER_BANDS-2;
+ return filter_banks_dual(&filter_banks[low],&filter_banks[low+1],raw,groove,capacity,first,last,position,band-low,out,encoded);
+}
+
 #endif
 
 static void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t last,

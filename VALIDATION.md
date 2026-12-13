@@ -2918,7 +2918,13 @@ before each stroke, alternating DIGITAL/PHONO eight times per case. It returns
 to performance before creating record contacts: opening Settings deliberately
 cancels that deck's record hold. An initial helper that attempted to retain
 both holds across menu changes failed this invariant and was discarded, with
-no acceptance claim. The corrected run produced the following finite results:
+no acceptance claim. The menu-corrected run produced the following historical
+results. **Later correction:** this version still released contacts at (0,0),
+which adds unintended final movement. Its pickup counts/peaks do not establish
+the declared controlled transition workload; use the corrected comparison in
+[the transition-only update](#transition-only-dual-reconstruction--2026-12-13).
+The preceding DIGITAL fixture already used the true final release point and
+remains separate valid evidence.
 
 | Absolute paired rate | Added output underruns | Deck 2 full-gain steady-rate frames (− / +) |
 | --- | --- | --- |
@@ -3097,3 +3103,145 @@ source-lock hashes and Markdown diff/anchors separately. Next: extend the
 combined approach's numerical/session coverage, validate the complete pinned
 build and compare actual output-worker failures before integration; retain
 source/loading and independent delivered-output/listening gates.
+
+## Transition-only dual reconstruction — 2026-12-13
+
+**Implemented, source-validated and installed; extreme deadline limitation and
+delivered-audio acceptance remain open.** The combined-kernel experiment is
+now applied only when a pickup transition needs both raw and groove
+reconstruction. Both windows must have complete, contiguous retained support.
+Settled DIGITAL/PHONO, unity and below, retained boundaries and ring seams
+keep the original paths. No coefficients, tap support, phase grids, travel
+limits, buffer defaults, scheduling policy or physical mappings changed.
+No additional filter tables/history allocation or audio helper thread is used.
+Float evaluation order changes within the optimized crossfade path; it is not
+an exact-PCM-equivalence claim.
+
+Required numerical/build evidence:
+
+- The original 3,780 signed reconstruction checks still require exact equality
+  and pass unchanged. The new dual fixture passes 2,268 optimized and 9,072
+  untouched-output fallback cases against the original independent filters,
+  with distinct stereo DC/noise/impulse inputs and groove scales 1, 32 and 1/32.
+  Small kernels, phase/blend endpoints, both directions, 64× and unsupported
+  inputs are included. Worst observed normalized error is `7.15255737e-7`
+  full scale, below the `2e-6` bound.
+- The complete shared-renderer A/B fixture disables only the optimization for
+  its reference session. Across signed motion and repeated pickup switches,
+  it exercises 65,536 optimized calls; 13 of 98,304 PCM samples differ by one
+  16-bit step (maximum 1, RMS 0.011500 steps). Position, velocity, target,
+  remaining frames, boundary, gain and pickup state remain exactly equal.
+  The required limits are at most two PCM steps and RMS below 0.25 steps.
+- Both original and optimized spectral runs pass the unchanged 732 signed
+  passband and 312 alias cases: worst absolute gain error 0.1325 dB, residual
+  −89.11 dBr and rejection −89.71 dB. The optimized run confirms 517,120 actual
+  dual-filter samples. Exact settled-path tests are retained separately from
+  bounded-roundoff transition tests; no previous quality gate was relaxed.
+- New dual/replay fixtures pass ARM64 ASan/UBSan checks. The complete pinned
+  native Debian 12 ARM64 build passes all 350 Python checks and required
+  graphics, motor, engine, session, recovery, decoder and file-integration
+  gates, including the three newly required dual/transition/spectral runs.
+  A header-only cache fixture initially caught an unused static wrapper; the
+  wrapper is now inline and the complete source build was repeated successfully
+  using the selected source's own rules. A stale cached runner's earlier run
+  omitted the new checks and is not the final build evidence.
+
+Installed runtime identity:
+`9d3b4e034afae192f1376023d73093a41db9300d7e857f2847a55ec90a4e3eaf`.
+Package SHA-256:
+`6a7db92449898eb015874d850fe215fad4cddd73a8b4b4c06a2587587b68817b`.
+The 51-file package verifies; its provenance source lock matches the final
+source and its snapshot is `20261201T000000Z`. The preceding UI/control baseline
+is retained. Numerical/build checks do not establish post-DAC fidelity or
+manual playing/listening acceptance.
+
+### Corrected physical protocol workload
+
+A fresh full-data/recording backup and launcher entry/metadata/brightness
+backup preceded testing; an independent archive copy matches every original
+file hash. The baseline uses the existing `f30b9f9…` runtime on the physical
+8-GiB GR-2. Both builds use the same channel-isolated 100/137-Hz, 48-kHz FILE
+sources and 6-ms output request (actual 288-frame buffer / 72-frame period),
+CPU-3 FIFO output worker and preflight-valid 48-ms/four-ms-source-interval
+strokes described above. No physical finger or encoder was operated for these
+checks; generated input bypasses sensor timing/precision.
+
+The previous pickup helper released contacts at (0,0). Source inspection shows
+Cutglass consumes a release's final position, and the launcher normally retains
+the contact's last integer/precise point for `up`. The placeholder created an
+unintended final stroke/release; one preliminary reuse of that helper also
+ended with a FILE-cache boundary indication and was rejected. Older pickup
+counts/peaks are historical application-workload evidence, not a valid
+controlled transition comparison. No cache defect is claimed fixed here.
+The DIGITAL helper already used correct release points.
+
+The corrected pickup helper sends the actual last point and its matching
+source timestamp/precise coordinates on release. Each pickup phase starts
+from a fresh fixture restart, warms both files, stops them, and checks both
+cache margins before the workload. It toggles pickup through real Settings
+handlers before creating the performance contacts, with eight alternating
+signed strokes per rate. Final boundary flags are zero on both decks; all
+pickup cases retain at least 3,000 full-gain steady-rate samples in each
+direction on the sampled deck. The DIGITAL sine oracle is not applied to
+PHONO/mid-transition PCM because its transfer function differs.
+
+| Absolute paired rate | Baseline / candidate added pickup underruns | Baseline / candidate cumulative render CPU maximum, ms |
+| --- | --- | --- |
+| 1× | 0 / 0 | 0.864 / 1.056 |
+| 11.73× | 0 / 0 | 2.458 / 2.457 |
+| 31.71× | 12 / 7 | 5.085 / 4.144 |
+| 63.83× | 15 / 20 | 7.043 / 5.833 |
+
+Maxima are cumulative through each ascending rate sequence, not isolated
+per-rate cost. Event delivery can still be late: worst submission intervals
+reach 127.34 ms in the corrected baseline and 46.09 ms in the candidate run.
+These are finite application workloads, not ideal exact-midpoint measurements
+or proof that every commanded stroke completed on its intended wall clock.
+The highest-rate underrun count rises despite the lower observed render peak;
+do not claim a uniform underrun improvement or general deadline fix. Both
+extreme pickup workloads remain failures.
+
+Each build also ran ten DIGITAL passes, separately sampling both channels at
+1×, 3.83×, 11.73×, 31.71× and 63.83×. All twenty dumps pass the independent
+source-phase, consecutive-travel and full-gain checker with at least 3,000
+samples per direction. Both builds add zero underruns in the first four
+rates. Near 64×, the baseline adds 12/13 and the candidate 9/10 underruns in
+its two passes. These counts establish continuing failure, not a statistically
+established improvement. Retained PCM cannot contain the missing output time
+across recovery; passing it does not prove continuous delivered sound.
+
+### Integrated compute comparison and restoration
+
+The integrated source was also compared with the original compute executable
+on the instrument, using CPU 3, normal priority 0, two reversed-order runs of
+120 blocks per case and eight warmups. The app stayed stopped and its existing
+output xrun count remained 27 before/after this separate comparison. As in
+earlier compute probes, it shares CPU 3 with the idle FIFO output worker;
+elapsed and thread-CPU values are not output-thread or end-to-end timings.
+
+| Paired midpoint rates | Baseline / integrated mean CPU, ms | Baseline / integrated mean elapsed, ms |
+| --- | --- | --- |
+| +3.83× / −3.83× | 0.9583 / 0.7408 | 1.2043 / 0.9390 |
+| +11.73× / −11.73× | 2.0841 / 1.5780 | 2.6357 / 1.9946 |
+| +31.71× / −31.71× | 4.6404 / 3.6083 | 5.8829 / 4.5640 |
+| +63.83× / −63.83× | 8.4136 / 6.6658 | 10.7321 / 8.4115 |
+
+This finite comparison reduces midpoint CPU cost about 21–24%. Paired 31.71×
+and 63.83× remain above the 2.667-ms duration in every measured midpoint
+block. No conclusion about complete physical audio fidelity, latency, motor
+feel, sustained source/loading pressure or lower-memory hardware follows.
+
+After testing, original data/preferences, launcher entry/metadata and
+brightness were restored while retaining the validated candidate. Every
+restored archive member matched before reopening; existing capture WAV hashes
+and brightness were rechecked afterward. Synthetic input WAVs were removed.
+The new runtime reopened ready/stopped with no contacts and zero new-process
+underruns. This does not erase the measured failures or recover the earlier
+overwritten recording. Operational helpers, raw captures and personal data
+remain outside source deliverables.
+
+Remaining item 1 work: sustained/source-change/loading workloads with known
+material, further cost reduction or explicit accepted limits for extreme
+paired rates, independent delivered-output capture and manual/reference
+listening. This task improves a measured transition cost; it does not close
+the broader audio acceptance gate.

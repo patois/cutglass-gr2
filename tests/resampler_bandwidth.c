@@ -1,6 +1,16 @@
 /* SPDX-License-Identifier: MIT */
 #include "../app/engine.c"
 #include <assert.h>
+static unsigned dual_uses;
+static void checked_filter(const float *ring,int capacity,double position,double speed,float result[2]){
+ #if defined(TEST_DUAL_FILTER) && defined(__aarch64__)
+ float other[2];
+ if(filter_stereo_dual(ring,ring,capacity,0,capacity-1,position,speed,result,other)){
+  assert(result[0]==other[0] && result[1]==other[1]);dual_uses++;return;
+ }
+ #endif
+ filter_stereo(ring,capacity,0,capacity-1,position,speed,result);
+}
 static void reference(const FilterBank *bank,const float *ring,int capacity,uint64_t first,uint64_t last,double position,float result[2]){
  int64_t center=(int64_t)floor(position);double phase=(position-floor(position))*bank->phases;
  int p=(int)phase;double f=phase-p,left=0,right=0;
@@ -18,7 +28,7 @@ static void response(float *ring,int capacity,double speed,double frequency,doub
  for(int i=0;i<capacity;i++)ring[2*i]=ring[2*i+1]=(float)(.5*sin(omega*i));
  double ss=0,cc=0,sc=0,ys=0,yc=0,total=0;float actual[512];
  for(int i=0;i<512;i++){
-  double position=capacity/2.+i*speed+.333;float y[2];filter_stereo(ring,capacity,0,capacity-1,position,speed,y);
+  double position=capacity/2.+i*speed+.333;float y[2];checked_filter(ring,capacity,position,speed,y);
   double s=sin(omega*position),c=cos(omega*position);ss+=s*s;cc+=c*c;sc+=s*c;ys+=y[0]*s;yc+=y[0]*c;
   actual[i]=y[0];total+=(double)y[0]*y[0];assert(fabs(y[0]-y[1])<1e-7);
  }
@@ -79,5 +89,9 @@ int main(void){
   for(int ch=0;ch<2;ch++)assert(fabs(a[ch]-reference_value[ch])<1e-7);
  }
  printf("PASS: %d signed passband cases (worst |gain| %.4f dB; residual %.2f dBr), %d alias cases (worst %.2f dB), contiguous/wrapped/clamped convolution equivalence\n",passes,worst_gain,worst_residual,stops,worst_alias);
+ #if defined(TEST_DUAL_FILTER) && defined(__aarch64__)
+ assert(dual_uses>100000);
+ #endif
+ printf("Dual optimized spectral samples: %u\n",dual_uses);
  free(ring);
 }
