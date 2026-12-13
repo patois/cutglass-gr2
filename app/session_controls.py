@@ -55,7 +55,9 @@ class SessionControls:
     def button_feedback(self,name,owner,shifted=False):
         from button_feedback import result
         if not self.current.button_popups:return
-        title,label=result(self.controllers[owner],name,shifted,self.scene_view)
+        feedback=result(self.controllers[owner],name,shifted,self.scene_view)
+        if feedback is None:return
+        title,label=feedback
         popup=(title,label,time.monotonic()+1.4)
         for controller in self.controllers:controller.button_popup=popup
     def select_settings_deck(self,index):

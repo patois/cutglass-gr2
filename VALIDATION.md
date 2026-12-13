@@ -2415,3 +2415,35 @@ for owner verification. This preservation check does not recover the earlier
 recording overwritten by the prior export mistake, which remains unrecovered.
 The source-only export is refreshed from committed HEAD; runtime binaries,
 recordings, data archives and test captures remain outside source commits.
+
+
+## Earlier capture recovery — read-only investigation 2026-12-13
+
+The prior Deck 2 recording was located in historical filesystem metadata with
+its original 03:29 local timestamp and size 5760044 bytes, matching the
+pre-mistake observation. The inode refers to one uncompressed 5763072-byte
+allocated extent (5760044 file bytes), in a DATA|single chunk. The chunk map
+predates both the recording and overwrite. A direct read of the current file's
+mapped extent matches its live header, validating device/offset translation.
+All 5760044 bytes in the old file extent read 0xFF; no WAV header or audio
+payload survives there. No recording was recovered. This does not claim that
+metadata presence establishes intact content or prove the causal erasure
+mechanism; async discard is enabled in the observed mount configuration.
+
+The root scan and metadata inspection ran read-only at idle I/O/CPU priority.
+The restore utility explicitly refused the mounted filesystem and was not
+forced or patched. Supported metadata inspection plus O_RDONLY block reads
+located and checked only the target file's extents. No source filesystem
+repair/remount/discard operation, input event, app stop or install was issued
+for recovery. Sampled reported underruns remained zero. Operational metadata
+and logs stay outside source commits and deliverables. Reusable storage facts
+are recorded in the shared hardware reference, without recording-specific data.
+
+## Settings button popup exception — source checks 2026-12-13
+
+Opening and closing Settings through MAC or bottom Menu clears any previous
+button message and emits no new result popup. Shift+MAC Help result feedback
+is retained. Existing display-toggle and other performance notifications stay
+unchanged. All 303 host Python checks pass, including both Settings buttons,
+both directions and clearing messages across decks. Contextual help and control
+references describe the exception. Native build and physical update are pending.

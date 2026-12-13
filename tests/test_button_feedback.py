@@ -24,8 +24,15 @@ class Tests(unittest.TestCase):
         self.c[0].source='usb';self.press('EFX');self.assertEqual(self.popup(),('FX / RETURN LIVE / DECK 1','USB'))
         self.press('PEQ');self.assertEqual(self.popup()[1],'UTILITY')
         self.press('PEQ');self.assertEqual(self.popup()[1],'DJ EQ')
-        self.press('MAC');self.assertEqual(self.popup(),('MAC / SETTINGS','OPEN'))
-        self.press('MAC');self.assertEqual(self.popup()[1],'CLOSED')
+        self.press('MAC');self.assertIsNone(self.r.current.button_popup)
+        self.press('MAC');self.assertIsNone(self.r.current.button_popup)
+    def test_settings_buttons_clear_prior_messages_without_new_feedback(self):
+        for name in ('MAC','SETTINGS'):
+            self.press('ENV');self.assertIsNotNone(self.r.current.button_popup)
+            self.press(name);self.assertEqual(self.r.current.view,2)
+            self.assertTrue(all(c.button_popup is None for c in self.c))
+            self.press(name);self.assertEqual(self.r.current.view,0)
+            self.assertTrue(all(c.button_popup is None for c in self.c))
     def test_delayed_release_reports_press_time_deck(self):
         self.edge('ENV',True);self.press('FIL');self.edge('ENV',False)
         self.assertEqual(self.r.selected,1);self.assertEqual(self.c[1].values['rpm'],100/3)

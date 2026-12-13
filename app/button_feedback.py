@@ -17,7 +17,7 @@ def result(c,name,shifted,scene):
         return 'FX / RETURN LIVE / '+deck,'DECK '+str(2-c.deck_index) if c.source=='other' else c.source.upper()
     if name=='PEQ':return 'EQ / ENCODER BANK',c.encoder_bank
     if name=='MAC':
-        return ('MAC / HELP','OPEN' if c.help else 'CLOSED') if shifted else ('MAC / SETTINGS','OPEN' if c.view==2 else 'CLOSED')
+        return ('MAC / HELP','OPEN' if c.help else 'CLOSED') if shifted else None
     raise ValueError('Not a top-row button')
 
 def draw(d,c,t):

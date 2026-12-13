@@ -61,7 +61,7 @@ HINTS={
     'cut':'Set the vinyl signal level before the deck mix. Zero silences it without stopping the record.',
     'monitors':'Choose horizontal lanes or vertical edges. STACKED uses two short full-width lanes, Deck 1 above Deck 2. OFF hides them.',
     'beats':'Show or hide the beat counters on the monitors. This does not change playback or synchronize the decks.',
-    'button_popups':'Show brief result messages for top-row buttons, including selected deck, speed and EQ bank. Shared across decks. Turning messages off leaves all button actions active.',
+    'button_popups':'Show brief result messages for performance buttons. Settings has no popup. Shared across decks; turning this off leaves button actions active.',
     'encoder_overlay':'Show or hide the right-hand EQ/utility encoder panel. When visible it follows OVERLAY OPACITY. Physical encoders and the EQ bank button keep working when hidden.',
     'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',
     'fader_bar':'Show or hide the Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',

@@ -247,6 +247,30 @@ excluded recordings and no other copy has been found in available backups.
 The owner was informed. The probe now uses autosave; future physical sessions
 must back up all application data, not only preferences, before any test.
 
+## Settings button feedback — source checked, physical update pending
+
+Normal MAC and Menu Settings opening/closing now clear prior button messages
+and produce no result popup. Shift+MAC Help feedback remains available. The
+BUTTON POPUPS description and control reference identify this exception. All
+303 host Python checks pass; required native build and physical checks remain
+pending. The installed package is still 017755a as listed above.
+
+## Earlier capture recovery — read-only extent check completed
+
+A read-only filesystem metadata scan found the pre-overwrite capture with its
+original size/timestamp and a single uncompressed extent. Its complete 5760044
+bytes now read 0xFF, including the WAV header. The logical-to-physical mapping
+was independently checked against the current file header. No audio could be
+recovered from that extent. The configured filesystem uses async discard; these
+observations do not establish which mechanism erased those bytes.
+
+The restoration utility refused the mounted filesystem. It was not bypassed
+or unmounted: supported read-only metadata inspection and narrowly targeted
+O_RDONLY block reads were used instead. No repair, discard or remount operation
+was issued, and the app/control session was left untouched. Complete app-data
+backups remain mandatory before future tests. The earlier recording remains
+unrecovered; the owner has been informed.
+
 ## Reproducible package metadata — 2026-12-13
 
 Roadmap item 11: source implemented and validated. Packaging identical runtime

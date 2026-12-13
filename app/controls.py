@@ -254,6 +254,7 @@ class Controls:
                 if old[0]=='file_row' and not old[4]:self.browser.activate(old[1])
                 elif old[0]=='file_action':self.browser_action(old[1])
     def toggle_settings(self):
+        for controller in getattr(self,'theme_decks',(self,)):controller.button_popup=None
         self.change_view(self.performance_view if self.view==2 else 2)
     def reanchor_camera_contacts(self):
         active=False

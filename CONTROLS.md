@@ -380,9 +380,10 @@ zero. Input loss or a deck change cancels pending confirmation safely.
 DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
 WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
 camera reset. ENV reports the resulting RPM and affected deck; MOD reports reset
-pitch; FX identifies the return-to-LIVE input; EQ reports DJ EQ or UTILITY; MAC
-reports Settings or shifted Help state. View/MAC feedback follows their press
-actions; the other top buttons report after their release actions. Delayed
+pitch; FX identifies the return-to-LIVE input; EQ reports DJ EQ or UTILITY.
+Opening/closing Settings with MAC or Menu clears any previous button message
+and never creates a popup. Shift+MAC still reports Help state. View/Help feedback
+follows their press actions; the other top buttons report after their release actions. Delayed
 releases retain their press-time deck and modifier. Disabled messages do not
 suppress the actions. Inspection-only guide input and rejected modal actions
 do not produce applied-action feedback. Messages expire, take no touch, and
