@@ -1938,3 +1938,34 @@ and install to check resulting modes. Repacking the actual 47-file font runtime
 at two different times/names also produces identical bytes and preserves its
 content identity. Full source-build/export validation for this packaging revision
 is pending at this checkpoint. No instrument or installed application was changed.
+
+## Full source-build reproducibility and installer checks — 2026-12-13
+
+Committed `ce220cd` was exported and checksum-selected through the native Debian 12
+ARM64 `--source` workflow twice, in the same pinned builder with verified dependency
+caches. Both full builds passed all 290 Python checks plus native DSP/controller,
+decoder/file/session/application integration. The second used umask 077; generated
+libcutglass.so/build-provenance.json were 0700/0600 before packaging and correctly
+0755/0644 inside the bundle. This is a builder permission check, not an installer
+umask/ownership claim.
+
+The complete compressed archives from both builds compare byte-for-byte equal:
+SHA-256 `59f59a083e72b59c559d4a40b65dc36de2abe785e3252fb264760881afe04c87`.
+Content identity:
+`4095e61737e873c8593a1cd4f87018f7b50e24ecaf34acece59b128332b69f3c`.
+Both use the exact audio library from the installed EQ implementation. Only display.py
+and build provenance differ in runtime file contents. The locally staged candidate is
+`dist/cutglass-gr2.tar.gz`; no physical installation or GPU gain is claimed.
+
+The actual restrictive-build package passed verification, update and idempotent
+installation into a temporary filesystem tree, preserving fixture data bytes,
+modes, mtimes and customized entry title. The previous `7a32789` installer also
+accepts the new package and preserves its fixture/custom entry during upgrade.
+The source export repeated byte-identically for the same commit, contained all
+184 required source/license/build files, excluded generated binaries/caches/user
+data, and passed every locked-input checksum. The final documentation-only export
+will retain this same implementation/source lock.
+
+The next required rendering gate is a controlled pixel/frame-cost comparison on
+the physical GR-2 after the owner has finished checking the installed EQ build.
+Broader audio/fidelity/endurance work remains paused; no goal completion is claimed.

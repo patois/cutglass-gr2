@@ -55,8 +55,11 @@ Manifest format/app identity and saved-data paths stay compatible.
 All 290 host/native Python checks pass, including time/name reproducibility,
 permission normalization, archive validation and saved-data preservation. Repacking
 the actual 47-file font-batching runtime at two artificial times/names produces
-identical bytes and the same content identity. The full clean source build/export
-check for this packaging revision is next; no physical update is implied.
+identical bytes and the same content identity. Two full source builds of `ce220cd` under normal and restrictive umasks passed all
+290 Python checks and native DSP/decoder/session integrations, producing identical
+archives. Source export checks and temporary actual-package updates pass. Candidate
+identity: `4095e61737e873c8593a1cd4f87018f7b50e24ecaf34acece59b128332b69f3c`.
+The GR-2 remains on the installed EQ build; GPU comparison is the next gate.
 
 ## Adjacent font batching — source completed 2026-12-13
 
