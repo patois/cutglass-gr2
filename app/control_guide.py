@@ -51,10 +51,10 @@ def controls(c):
     file=bool(c.file_info['mode']);v=c.values
     selected=getattr(c,'deck_index',0)+1
     button_data=(
-        ('WIN','DECK1','FOCUS D1' if combined else 'RESET','Show Deck 1 and select it for encoders.',
-         'Focus Deck 1 while keeping both tables visible.' if combined else 'Reset the focused deck camera without changing playback.'),
-        ('FIL','DECK2','FOCUS D2' if combined else 'DECK2','Show Deck 2 and select it for encoders.',
-         'Focus Deck 2 while keeping both tables visible.' if combined else 'Show Deck 2 and select it for encoders.'),
+        ('WIN','DECK1','FOCUS D1' if combined else 'RESET D1','Show Deck 1 and select it for encoders.',
+         'Focus Deck 1 while keeping both tables visible.' if combined else 'Show Deck 1 and reset its camera without changing playback.'),
+        ('FIL','DECK2','FOCUS D2' if combined else 'RESET D2','Show Deck 2 and select it for encoders.',
+         'Focus Deck 2 while keeping both tables visible.' if combined else 'Show Deck 2 and reset its camera without changing playback.'),
         ('MIX','BOTH','BOTH','Show both tables. Keep the currently focused deck.','Same action: show both tables.'),
         ('ENV','33/45 RPM','33/45 RPM',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.','Same action: toggle 33.33 / 45 RPM.'),
         ('MOD','QUARTZ','QUARTZ','Reset the focused deck pitch to exactly zero.','Same action: reset pitch.'),
@@ -221,7 +221,7 @@ def draw_panel(d,c):
         shift_lines=textwrap.wrap('SHIFT: '+selected.shift_detail,73)
         for i,line in enumerate(shift_lines[:2]):d.text(44,369+i*16,line,p['detail_accent'],1.5)
     if selected.ident in ('WIN','FIL','MIX','MAC'):
-        blocked=selected.ident=='WIN' and shifted and getattr(c,'scene_view',0)!=2 and not c.guide_live
+        blocked=selected.ident in ('WIN','FIL') and shifted and getattr(c,'scene_view',0)!=2 and not c.guide_live
         d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'ENABLE LIVE FIRST' if blocked else 'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',PANEL,1.5)
     else:d.text(44,431,'LIVE ON: CONTROLS APPLY TO FOCUSED DECK' if c.guide_live else 'LIVE OFF: CONTROLS ONLY EXPLAIN',p['detail_accent'],1.5)
     d.deck_colors=tuple(colors(c.theme,i)['accent'] for i in (0,1))

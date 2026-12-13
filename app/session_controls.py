@@ -35,14 +35,17 @@ class SessionControls:
     def view_button(self,name,shifted=False):
         if name in ('WIN','FIL') and shifted and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted and self.scene_view==2:self.select(('WIN','FIL').index(name))
-        elif name=='WIN' and shifted:self.current.reset_camera()
+        elif name in ('WIN','FIL') and shifted:
+            target=('WIN','FIL').index(name)
+            if self.scene_view!=target or self.selected!=target:self.choose_view(target)
+            self.current.reset_camera()
         else:self.choose_view(('WIN','FIL','MIX').index(name))
     def guide_navigate(self,name,shifted=False):
         if name=='MAC':
             if shifted:self.current.help=False
             else:self.current.toggle_settings()
         elif name in ('WIN','FIL','MIX'):
-            if name=='WIN' and shifted and self.scene_view!=2 and not self.current.guide_live:return
+            if name in ('WIN','FIL') and shifted and self.scene_view!=2 and not self.current.guide_live:return
             self.view_button(name,shifted)
         self.sync_shared(self.selected)
     def select_settings_deck(self,index):

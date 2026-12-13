@@ -167,6 +167,17 @@ native session integration. Physical GPU pixels confirmed darker deck inks on
 the metal surround and brighter deck inks inside the display. This final build
 is installed, with LIVE CONTROLS OFF and the split layout saved on both decks.
 
+## Symmetric single-deck reset shortcuts — source completed 2026-12-13
+
+The owner found that Shift showed RESET for WIN but not FIL. This reflected an
+actual mapping asymmetry. Single-view Shift+WIN/FIL now select and reset Deck
+1/Deck 2 respectively; the guide shows RESET D1 / RESET D2 in both single views.
+Resetting the already displayed deck retains that view and an open guide.
+Combined view and Settings retain focus-only shortcuts. Both reset actions are
+blocked by guide preview mode and enabled by LIVE CONTROLS. Control reference
+and maintenance instructions were updated. Host checks cover all source/target
+view combinations and the Deck 2 guide reset guard; native/device checks pending.
+
 ## How to read status
 
 **Implemented** means the feature/fix exists. **Validated** names the actual
@@ -276,7 +287,7 @@ See the [Settings/pitch checks](VALIDATION.md#focused-checks-on-the-physical-gr-
 
 Overview has Deck 1, Deck 2 and combined views. WIN/FIL select Deck 1/Deck 2;
 MIX selects combined. Shift+WIN/FIL focus a deck while retaining combined view
-or Settings context; outside those contexts Shift+WIN resets its camera.
+or Settings context; outside those contexts Shift+WIN/FIL select and reset the corresponding deck camera.
 MAC/Menu toggles Settings; Shift+MAC opens Help. FILE Operator turn selects a
 track and push cues it; LIVE retains focused editing and quartz reset on push.
 Operator must not become a tempo-nudge control. Touching an inactive record

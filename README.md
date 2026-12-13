@@ -56,7 +56,8 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
 | Shift + WIN / FIL in combined view or Settings | Focus Deck 1 / Deck 2 while keeping the current view/menu |
-| Shift + WIN outside combined view/Settings / MAC | Reset selected camera / Help |
+| Shift + WIN / FIL outside combined view/Settings | Select and reset Deck 1 / Deck 2 camera |
+| Shift + MAC | Contextual control guide |
 | Shift + Play / Preset | LIVE: jump live; FILE: reset to start / Open files |
 | Shift + Operator push | Settings/browser: parent; performance: selected deck LIVE/FILE |
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
@@ -77,7 +78,7 @@ deck; the crossfader remains global and shared Master/Phones always work. CLOSE 
 
 ## Camera, monitors and Settings
 
-Overview is the sole performance view. RIGHT4 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3 pans horizontally in record millimetres; Shift+RIGHT3 pans vertically. Outside the combined view and Settings, Shift + WIN restores framing; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
+Overview is the sole performance view. RIGHT4 zooms from 5% to 400%; **100% is the selected record at real size**, using saved X/Y display calibration. RIGHT3 pans horizontally in record millimetres; Shift+RIGHT3 pans vertically. Outside the combined view and Settings, Shift + WIN/FIL selects and resets the corresponding deck camera; the on-screen RESET and Settings → CAMERA → RESET VIEW also restore framing. ACTUAL SIZE selects 100%. Settings also selects 7/10/12-inch records. Labels remain centered beneath the five top encoders.
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 

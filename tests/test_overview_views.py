@@ -24,6 +24,18 @@ class Tests(unittest.TestCase):
         self.press('SETTINGS');self.assertTrue(self.r.led_state()['SETTINGS'])
         self.press('WIN');self.assertEqual((self.r.selected,self.r.scene_view,self.r.current.view),(0,0,0))
         self.assertFalse(self.r.led_state()['SETTINGS'])
+    def test_shift_view_buttons_select_and_reset_their_own_deck_in_single_views(self):
+        for start in (0,1):
+            for name,index in (('WIN',0),('FIL',1)):
+                self.r.choose_view(start)
+                self.c[0].geometry.pan_x=20;self.c[1].geometry.pan_x=-30
+                self.r.message(dict(type='panel',event=['button','SHIFT',True]))
+                self.press(name)
+                self.r.message(dict(type='panel',event=['button','SHIFT',False]))
+                self.assertEqual((self.r.selected,self.r.scene_view),(index,index))
+                self.assertEqual(self.c[index].geometry.pan_x,0)
+                self.assertEqual(self.c[1-index].geometry.pan_x,20 if index==1 else -30)
+
     def test_shift_deck_focus_preserves_combined_view_camera_and_held_contacts(self):
         self.press('MIX');self.c[0].geometry.pan_x=20;self.c[1].geometry.pan_x=-30
         scene=geometries(self.c,0);points=[g.overview_project(100,0) for g in scene]

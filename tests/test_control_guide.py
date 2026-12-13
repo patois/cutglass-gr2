@@ -52,7 +52,8 @@ class Tests(unittest.TestCase):
                     self.assertTrue(item.detail);self.assertTrue(item.shift_detail)
                     x,y,w,h=item.rect;self.assertTrue(0<=x<x+w<=1024 and 0<=y<y+h<=600)
                 self.assertIn('FILE' if file else 'LIVE',context(self.r.current))
-                self.assertEqual(self.item('WIN').shifted,'FOCUS D1' if view==2 else 'RESET')
+                self.assertEqual(self.item('WIN').shifted,'FOCUS D1' if view==2 else 'RESET D1')
+                self.assertEqual(self.item('FIL').shifted,'FOCUS D2' if view==2 else 'RESET D2')
         # Preserve the horizontal row and two-column/four-row physical grouping.
         self.assertEqual([self.item('TOP'+str(i)).kind for i in range(1,6)],['encoder']*len(TOP))
         self.assertEqual([self.item('RIGHT'+str(i)).kind for i in range(1,9)],['encoder']*len(RIGHT))
@@ -201,6 +202,15 @@ class Tests(unittest.TestCase):
         self.assertIn((213,(colors('SILVER',0)['accent'],colors('SILVER',1)['accent'])),d.inks)
         self.assertIn((253,(colors('SILVER',0)['detail_accent'],colors('SILVER',1)['detail_accent'])),d.inks)
         self.assertEqual(d.deck_colors,original)
+
+    def test_deck2_reset_navigation_also_requires_live_and_resets_only_deck2(self):
+        self.open();c=self.r.current;self.c[0].geometry.pan_x=20;self.c[1].geometry.pan_x=-30
+        self.tap(self.item('FIL').rect);self.tap(SHIFT_LAYER)
+        self.tap(NAVIGATE)
+        self.assertEqual(self.r.selected,0);self.assertEqual(self.c[1].geometry.pan_x,-30)
+        self.tap(LIVE_CONTROLS);self.tap(NAVIGATE)
+        self.assertEqual((self.r.selected,self.r.scene_view),(1,1))
+        self.assertEqual(self.c[1].geometry.pan_x,0);self.assertEqual(self.c[0].geometry.pan_x,20)
 
     def test_actual_encoders_fader_and_shift_mac_remain_live(self):
         self.open();c=self.r.current;self.tap(LIVE_CONTROLS);pitch=c.values['pitch']

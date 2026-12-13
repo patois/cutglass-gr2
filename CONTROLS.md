@@ -80,8 +80,8 @@ framing, sound, sources, record size or scratch mapping.
 
 | Button | Normal | With Shift |
 | --- | --- | --- |
-| WIN | Select Deck 1 view/focus. | Combined: focus Deck 1, retain both tables. Single view: reset focused camera. |
-| FIL | Select Deck 2 view/focus. | Combined: focus Deck 2, retain both tables. Single view: select Deck 2 view. |
+| WIN | Select Deck 1 view/focus. | Combined: focus Deck 1, retain both tables. Single view: select Deck 1 and reset its camera. |
+| FIL | Select Deck 2 view/focus. | Combined: focus Deck 2, retain both tables. Single view: select Deck 2 and reset its camera. |
 | MIX | Show both tables, preserving encoder focus. | Same. |
 | ENV | Toggle 33⅓ / 45 RPM once on release. | Same toggle. |
 | MOD | Reset pitch to zero. | Same. |
@@ -334,7 +334,7 @@ DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
 | SHOW SHIFT or the drawn SHIFT button | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
 | Hold physical Shift | Show actual Shift-layer functions while keeping the selected explanation visible. |
 | LIVE CONTROLS OFF/ON, beside SHOW SHIFT | Default OFF each time the guide opens. OFF makes app buttons, encoders and fader inspect only; ON restores their normal actions. The crossfader remains global; Master/Phones volume always remains available. |
-| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN resets the focused single-view camera. Shift+MAC's action closes help. |
+| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN/FIL select and reset Deck 1/Deck 2 in single views. Shift+MAC's action closes help. |
 | CLOSE or physical Shift+MAC | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
 | Touch elsewhere | Leave the guide open. New guide contacts do not operate the deck beneath it. |
 | Physical encoders, buttons and fader | With LIVE OFF, select their explanation without editing values, cues, transport, sources or camera. With LIVE ON, normal actions apply to the active deck (crossfader global). Shift+MAC always closes the guide. |
@@ -345,8 +345,8 @@ cancels safely; with LIVE ON the original interaction continues. New contacts
 always inspect help. Cancelled or slid-away guide taps do
 not activate. Enabling LIVE re-arms fader pickup, so its physical position cannot suddenly
 overwrite the mix. Changing modes cancels pending button actions. Shared
-Master/Phones always remain available. Preview mode blocks Shift+WIN camera
-reset even through USE THIS BUTTON; enable LIVE to apply that reset. Explicit
+Master/Phones always remain available. Preview mode blocks Shift+WIN/FIL camera
+resets even through USE THIS BUTTON; enable LIVE to apply that reset. Explicit
 view/Settings navigation through USE THIS BUTTON remains available.
 The guide replaces scene/waveform drawing while visible; it adds no artwork
 textures or audio processing. When closed it is not drawn.
