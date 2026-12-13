@@ -43,6 +43,21 @@ The guide is available through Shift+MAC and defaults to preview-only.
 See [atlas evidence](VALIDATION.md#single-batch-colored-record-surfaces--2026-12-13)
 and [the latest guide/mapping physical evidence](VALIDATION.md#themed-guide-revised-encoders-and-physical-update--2026-12-13).
 
+## Reproducible package metadata — 2026-12-13
+
+Roadmap item 11: source implemented and validated. Packaging identical runtime
+inputs previously embedded current gzip time, changing archive checksums while
+keeping the content identity equal. Gzip metadata is now stable across time and
+output filenames. Canonical 0644/0755 file modes also prevent restrictive builder
+umasks from making installed runtime modules unreadable to the app user.
+Manifest format/app identity and saved-data paths stay compatible.
+
+All 290 host/native Python checks pass, including time/name reproducibility,
+permission normalization, archive validation and saved-data preservation. Repacking
+the actual 47-file font-batching runtime at two artificial times/names produces
+identical bytes and the same content identity. The full clean source build/export
+check for this packaging revision is next; no physical update is implied.
+
 ## Adjacent font batching — source completed 2026-12-13
 
 Roadmap item 4: source implementation/software validation complete; physical GPU
@@ -51,7 +66,7 @@ Adjacent text runs now share a bounded 8192-vertex font batch, keeping each run'
 positions/colors and painter order. Primitive, clip, render-target and presentation
 boundaries flush it. Oversized text bypasses the fixed buffer; a failed submission
 replays every queued run through the existing copy fallback. Audio, mappings and
-assets are unchanged. No runtime package or physical installation was made.
+assets are unchanged. The full pinned native build/package and temporary installation checks now pass; physical comparison/deployment remain pending.
 
 All 288 host and native Debian 12 ARM64 Python checks pass; native application/
 file/session integration also passes. Pixel comparisons with immediate rendering
@@ -60,7 +75,7 @@ legend/readout check reduces font draws 26→1; software-renderer median CPU cha
 564.31→560.51 µs per draw, a small result rather than evidence of a physical FPS
 improvement. See [validation](VALIDATION.md#adjacent-font-batching--2026-12-13).
 Next: controlled GPU pixel/frame-cost comparison on the physical GR-2 once owner
-verification permits testing, then the required build/package/install checks.
+verification permits testing, then physical installation acceptance.
 
 ## Stereo DJ EQ and right bank — 2026-12-13
 
@@ -538,7 +553,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 10 | P1 | Playlist features, load-stop and rollback fixes complete; stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. |
-| 11 | P2 | Current build/install/export checks complete; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. |
+| 11 | P2 | Package time/name/mode reproducibility fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
 | 14 | P2 | Theme integration/Silver Heritage implemented and installed; final appearance acceptance pending | Address concrete owner findings; confirm latest help readability and both-deck appearance across all ten palettes. No pending theme migration/install task. |
 | 13 | P3 | Ten palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. |

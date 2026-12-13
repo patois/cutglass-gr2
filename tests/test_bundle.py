@@ -6,6 +6,7 @@ import unittest
 import json
 import io
 import tarfile
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import bundle
 class Tests(unittest.TestCase):
@@ -25,6 +26,29 @@ class Tests(unittest.TestCase):
             self.assertEqual((prefix/'data/loop.wav').read_bytes(),b'saved-user-audio')
             self.assertEqual(json.loads(entry.read_text())['name'],'My Deck')
             self.assertEqual((prefix/'current/cutglass.py').read_text(),'new version')
+    def test_same_runtime_is_byte_reproducible_across_times_and_output_names(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src);archives=[];identities=[]
+            for filename,stamp in (('first.tar.gz',1700000000),('different-name.tar.gz',1800000000)):
+                path=root/filename
+                with patch('gzip.time.time',return_value=stamp):identities.append(bundle.pack(src,path))
+                archives.append(path.read_bytes())
+                self.assertEqual(bundle.verify(path)['identity'],identities[-1])
+            self.assertEqual(identities[0],identities[1]);self.assertEqual(archives[0],archives[1])
+            self.assertEqual(archives[0][4:8],b'\0'*4)
+    def test_runtime_permissions_are_independent_of_restrictive_builder_umask(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            scripts=('launch.sh','entry/launch.sh','libcutglass.so')
+            for path in src.rglob('*'):
+                if path.is_file():path.chmod(0o755 if path.relative_to(src).as_posix() in scripts else 0o644)
+            first=root/'first.tar.gz';second=root/'second.tar.gz';bundle.pack(src,first)
+            for path in src.rglob('*'):
+                if path.is_file():path.chmod(0o700 if path.relative_to(src).as_posix() in scripts else 0o600)
+            bundle.pack(src,second);self.assertEqual(first.read_bytes(),second.read_bytes())
+            prefix=root/'install';bundle.install(second,prefix)
+            for path in (prefix/'current').rglob('*'):
+                if path.is_file():self.assertEqual(path.stat().st_mode&0o777,0o755 if path.relative_to(prefix/'current').as_posix() in scripts else 0o644)
     def test_corruption_and_link_refused(self):
         with tempfile.TemporaryDirectory() as name:
             t=Path(name);src=t/'src';self.source(src);archive=t/'app.tar.gz';bundle.pack(src,archive)

@@ -1909,3 +1909,32 @@ This establishes call reduction and near-neutral software CPU cost for that fixt
 it does not establish a GR-2 GPU/frame-rate/audio benefit. The physical instrument
 was left on the installed `7a32789` EQ implementation for owner verification.
 Controlled physical GPU pixel/cost checks and subsequent packaging remain pending.
+
+## Font batch full source-build/package checkpoint — 2026-12-13
+
+The committed `eab894f` source export was checksum-verified and built through the
+native Debian 12 ARM64 `--source` workflow. All 288 Python checks and the complete
+native engine/DSP/controller/decoder/file/session/application integrations pass.
+Bundle identity `9ce3f5b27c72550493dd5fcb4c680626720db4cf90513da20d57db85a691d0e7`,
+SHA-256 `e3b42aa755577458817f50be6f14e64e29837165c6ccc05d23a5ea4d8e948388`.
+Relative to the installed EQ runtime, only display.py and build provenance differ;
+the audio library is byte-identical. An actual-package temporary update and repeat
+installation preserved fixture data bytes, modes, mtimes and customized entry
+fields. This was a filesystem test, not a physical installation; GPU validation
+remains pending while the owner verifies the installed EQ build.
+
+## Reproducible package metadata — 2026-12-13
+
+A controlled unchanged-input fixture packed at two artificial times kept the
+same content identity but changed archive byte offset 4 (gzip timestamp). The
+packer now writes a timestamp-free, filename-free gzip stream and canonical
+0644/0755 regular-file modes. The latter preserves executable intent while making
+modules/data readable after installation even when the builder used umask 077.
+The existing format-1 content manifest and installer remain compatible.
+
+All 290 host/native Python checks pass. Added cases vary time/output name and
+normal/private permission masks, compare full archive bytes, verify manifests
+and install to check resulting modes. Repacking the actual 47-file font runtime
+at two different times/names also produces identical bytes and preserves its
+content identity. Full source-build/export validation for this packaging revision
+is pending at this checkpoint. No instrument or installed application was changed.

@@ -3,6 +3,7 @@
 """Checksummed standalone app bundles; preserve user data across installation."""
 import argparse
 import hashlib
+import gzip
 import io
 import json
 import os
@@ -24,7 +25,9 @@ def pack(source,output):
         if path.is_symlink():raise ValueError('Bundle must contain dereferenced regular files: '+str(path))
         if path.is_file():
             name=path.relative_to(source).as_posix()
-            files[name]=path.read_bytes();modes[name]=path.stat().st_mode&0o755
+            files[name]=path.read_bytes()
+            # Builder umask must not make installed runtime files unreadable.
+            modes[name]=0o755 if path.stat().st_mode&0o111 else 0o644
     manifest=dict(format=1,app=APP_ID,files={n:digest(d) for n,d in files.items()})
     identity=digest(json.dumps(manifest,sort_keys=True).encode())
     manifest['identity']=identity
@@ -32,10 +35,13 @@ def pack(source,output):
     output.parent.mkdir(parents=True,exist_ok=True)
     temporary=output.with_suffix(output.suffix+'.tmp')
     try:
-        with tarfile.open(temporary,'w:gz',compresslevel=3) as archive:
-            for name,data in files.items():
-                info=tarfile.TarInfo(name);info.size=len(data);info.mode=modes.get(name,0o644)
-                archive.addfile(info,io.BytesIO(data))
+        # Stable gzip metadata makes equal runtime inputs byte-reproducible,
+        # independently of packaging time and output archive filename.
+        with temporary.open('wb') as raw, gzip.GzipFile(filename='',mode='wb',fileobj=raw,mtime=0,compresslevel=3) as compressed:
+            with tarfile.open(fileobj=compressed,mode='w') as archive:
+                for name,data in files.items():
+                    info=tarfile.TarInfo(name);info.size=len(data);info.mode=modes.get(name,0o644)
+                    archive.addfile(info,io.BytesIO(data))
         verify(temporary)
         temporary.replace(output)
     finally:temporary.unlink(missing_ok=True)
