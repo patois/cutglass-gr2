@@ -409,6 +409,9 @@ The guide replaces scene/waveform drawing while visible; it adds no artwork
 textures or audio processing. When closed it is not drawn.
 
 On Settings/browser pages, Shift+MAC retains the simpler panel-map Help overlay.
+Its right-bank summary follows EQ ON or UTILITY / EQ OFF, including Deck 1/2
+High/Mid/Low/Trim rows and Shift fine tuning, or the utility assignments.
+It also identifies EQ bank switching and FX return to LIVE.
 Touch closes it in Settings; browser touch remains browser input, so use
 Shift+MAC to close it there. With the marker chooser open, touching panel Help
 closes it before choosing a marker. Load confirmation suppresses MAC, so panel

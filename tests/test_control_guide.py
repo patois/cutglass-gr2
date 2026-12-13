@@ -58,6 +58,31 @@ class Tests(unittest.TestCase):
                         self.assertIs(knob_geometry(x,y),knob_geometry(x,y))
         self.assertLessEqual(knob_geometry.cache_info().currsize,32)
 
+    def test_modal_panel_map_tracks_the_actual_right_bank(self):
+        from control_guide import panel_help
+        from cutglass import draw_overlays
+        from palette import deck_palette
+        c=self.r.current
+        for bank in ('DJ EQ','UTILITY'):
+            if c.encoder_bank!=bank:
+                self.button('PEQ',True);self.button('PEQ',False)
+            self.assertEqual(c.encoder_bank,bank)
+            for view in (2,3):
+                c.change_view(view);c.help=True
+                d=Drawing();draw_overlays(d,c,deck_palette(c.theme,0))
+                words=' '.join(d.words)
+                self.assertIn('FX: RETURN LIVE',words)
+                self.assertIn('EQ: TOGGLE EQ / UTILITY',words)
+                self.assertNotIn('GAIN/FREE',words)
+                if bank=='DJ EQ':
+                    self.assertIn('D1 LEFT / D2 RIGHT',words)
+                    self.assertIn('HIGH MID LOW TRIM / SHIFT: FINE',words)
+                else:
+                    self.assertIn('GAIN/CURVE PAN/ZOOM OPACITY/SLIP SCOPE',words)
+                    self.assertIn('INPUT / PAN Y / FINE CONTINUOUS',words)
+                self.assertEqual(len(panel_help(c)),12)
+                self.assertTrue(all(104+len(line)*12<=946 for line in panel_help(c)))
+
     def setUp(self):
         self.c=[Controls(Audio(),lambda _:None) for _ in range(2)]
         self.r=SessionControls(self.c)

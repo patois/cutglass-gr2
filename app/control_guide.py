@@ -46,6 +46,26 @@ class Control:
     shift_detail:str=''
 
 
+
+def panel_help(c):
+    """Compact map used over Settings and the file browser."""
+    eq=c.encoder_bank=='DJ EQ'
+    return (
+        'CUTGLASS / PANEL MAP / '+('EQ ON' if eq else 'UTILITY / EQ OFF'),
+        'TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL',
+        'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: GAIN/CURVE PAN/ZOOM OPACITY/SLIP SCOPE',
+        'ROWS: HIGH MID LOW TRIM / SHIFT: FINE' if eq else 'SHIFT: INPUT / PAN Y / FINE CONTINUOUS',
+        'FADER: DECK 1 <-> DECK 2 CROSSFADE',
+        'OP: SELECT / EDIT; PUSH: CONFIRM / CUE',
+        'PLAY: MOTOR / SHIFT+PLAY: START/LIVE / REC: CUE',
+        'PRESET: CUE / SHIFT: FILES; MENU: SETTINGS',
+        'WIN/FIL/MIX: DECK 1/2/BOTH; SHIFT: FOCUS/RESET',
+        'ENV: 33/45 / MOD: QUARTZ / FX: RETURN LIVE',
+        'EQ: TOGGLE EQ / UTILITY; MAC: SETTINGS',
+        'SHIFT+MAC: CLOSE HELP / TOUCH CLOSE IN SETTINGS',
+    )
+
+
 def controls(c):
     """Labels reflect current performance context, not a generic panel legend."""
     combined=getattr(c,'scene_view',getattr(c,'deck_index',0))==2

@@ -70,6 +70,19 @@ fresh-session zero underruns. Package metadata is the only retained functional
 change since the installed DJ EQ implementation. Listening/tactile and overall
 roadmap acceptance remain open.
 
+## Modal panel-map correction — source validated, physical check pending
+
+Roadmap item 5: Settings/browser Help still showed the obsolete GAIN/FREE bank
+and omitted the EQ toggle and FX return-to-LIVE behavior. Its compact map now
+tracks the active EQ/utility bank and lists paired deck rows, fine adjustment,
+curve selection and current FX function. This changes help text only. Physical
+control assignments, illustrated performance guide and audio remain unchanged.
+All 287 host checks pass, including actual EQ-button bank changes and help text
+fit over both modal pages. Full native build and physical display verification
+are the next gates; the currently installed package remains the one above.
+A separate known-USB dual-FILE/history observation is running and must finish
+before any installation clears its RAM histories. No full-wrap pass is claimed.
+
 ## Reproducible package metadata — 2026-12-13
 
 Roadmap item 11: source implemented and validated. Packaging identical runtime
