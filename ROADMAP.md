@@ -100,14 +100,14 @@ Preflight compensates FIXED 100% camera zoom and rejects wrapped angular steps,
 hidden contacts and rates lacking reconstruction headroom. It supports both
 combined-view touch halves without crossing the divider.
 
-All 330 Python checks and ten host/native-ARM64 signed rate cases pass. The worst
+All 332 Python checks and ten host/native-ARM64 signed rate cases pass. The worst
 observed source-position error is 0.00000131 frames, output gain remains 1 and
 PCM RMS error is below 0.00001. These are software-only correctness checks with
 ideal precise coordinates; they establish no sensor behavior, CPU deadline,
 FILE-cache pressure or delivered GR-2 audio. The fixture is a required native
 source-build gate and the complete pinned ARM64 build passed it automatically.
-The later checksum-handling follow-up passes all 332 Python checks; its final
-package run is next. No reconstruction quality or
+The checksum-handling follow-up also passes the complete pinned native build,
+including all 332 Python checks and required native/decoder integrations. No reconstruction quality or
 travel cap was changed. Next physical cost comparison must use preflight-valid
 inputs and reject muted/boundary windows rather than interpreting them as passes.
 
@@ -118,6 +118,14 @@ restores an archive already moved aside. First-build failures leave no partial
 archive/checksum. The regression fixtures cover these cases. No runtime source
 changed in the rate-fixture or checksum work; the previous rate package differs
 from the recovery candidate only in provenance and its manifest.
+
+Latest validated source candidate: `ec43020` (rate fixture `ca4d47f`, recovery
+implementation `b67a04f`). Runtime identity
+`ef91f096dcee68973290e946dd97bc92a40538a7531f1d938b9670d9967ab27c`;
+package SHA-256 `435426d2dd61f91bbfd964fee3e12f1f4a3569f23a2bb24606b9cc6eb8274386`.
+The 49-file bundle, source-lock provenance and canonical checksum verify. It is
+not installed; the owner is using the centered-view build. No physical device
+was accessed or updated in this source follow-up.
 
 ## Shared audio recovery — source candidate, physical interruption checks pending
 
@@ -149,7 +157,7 @@ is not installed; the centered-view build remains available for owner testing.
 Actual analog/USB interruption/recovery and delivered-audio acceptance remain
 open. Legacy standalone deck workers are outside this shared-session change.
 
-Candidate implementation: `0a90328` (recovery implementation `b67a04f`);
+Earlier validated candidate: `0a90328` (recovery implementation `b67a04f`);
 source archive SHA-256 `c37d2fb9d17ee9d89afb798b361756b6c2c3b7a9156aedc0e4bb6b7110745332`.
 Runtime identity `c9d44ad136984d57517db674e53e3873589433cbed3f3d24b50cdd623b39da7f`;
 package SHA-256 `3177638a848292455d19db6e2e54d56535ace9de995cdf62b4ec760eb2f56899`.

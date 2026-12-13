@@ -2710,3 +2710,18 @@ failure restores both prior files, including failure while backing up the
 checksum after moving the archive. Failed first builds remove both partial
 files. All 332 Python tests pass with these regression cases. Final packaging
 with that follow-up is pending. No physical GR-2 was accessed or updated.
+
+Final source `ec43020`, immutable archive SHA-256
+`3486f6e1bde181e3551c11323b33012e0f27f844f21d911c3bc1c417dc019fbb`,
+passes the complete pinned ARM64 build: all 332 Python checks, the ten valid
+constant-rate probes, actual null-PCM recovery, suspended-worker shutdown and
+all native/controller/decoder/file gates. The 49-file bundle verifies; its
+canonical SHA-256 file matches the archive and source-lock provenance matches
+the committed lock. Runtime identity:
+`ef91f096dcee68973290e946dd97bc92a40538a7531f1d938b9670d9967ab27c`;
+package SHA-256 `435426d2dd61f91bbfd964fee3e12f1f4a3569f23a2bb24606b9cc6eb8274386`.
+Every runtime file matches the preceding recovery candidate apart from build
+provenance and bundle manifest. No physical device was accessed or updated;
+the owner retains the centered-view build for testing. The measured high-rate
+CPU limitation is unchanged; hardware timing and valid delivered-output windows
+remain the next step after the instrument is available.
