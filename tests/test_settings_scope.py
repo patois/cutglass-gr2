@@ -34,7 +34,7 @@ class Tests(unittest.TestCase):
         for page,keys in enumerate(SETTINGS_KEYS):
             for key in keys:self.assertEqual(key in GLOBAL_KEYS,page in GLOBAL_PAGES,(page,key))
             self.assertEqual([p for p,rect in settings_tabs(page)],list(GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES))
-        self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','mass','slip','travel','pitch_range','copy_vinyl'})
+        self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','copy_vinyl'})
         self.assertIn('cut',SETTINGS_KEYS[2]);self.assertIn('scratch_interpolation',SETTINGS_KEYS[8])
     def test_display_preferences_follow_both_decks_without_linking_vinyl(self):
         s=self.make();a,b=s.controllers
@@ -97,7 +97,7 @@ class Tests(unittest.TestCase):
                     if key not in ('pitch','mass','slip'):self.assertEqual(b.values[key],before[key],key)
                 self.assertAlmostEqual(b.values['pitch'],.05)
                 for key in camera:
-                    if key not in ('overview_scale','fixed_zoom_travel','record_angle'):self.assertEqual(getattr(b.geometry,key),camera[key],key)
+                    if key not in ('overview_scale','fixed_zoom_travel','record_angle','zoom_compensation'):self.assertEqual(getattr(b.geometry,key),camera[key],key)
                 self.assertFalse(any(k in (0,1,6,7,9,10,14,15,18,38) for k,v in b.audio.calls[len(native):]))
     def test_review_is_frozen_defaults_cancel_and_blocks_held_destination(self):
         s=self.make();a,b=s.controllers;a.geometry.travel_mode='ANGLE';a.values['mass']=.2

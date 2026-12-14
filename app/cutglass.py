@@ -13,7 +13,7 @@ from artwork import PhysicalArtwork
 from capture_health import waiting_source
 from crossfader import draw_curve,draw_position
 from dj_eq import draw_bank
-from record_angle import draw_guide as draw_record_angle_guide
+from record_angle import draw_guide as draw_record_angle_guide,draw_hint as draw_scratch_hint
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects,COMBINED_SPLIT
 from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
 
@@ -73,7 +73,6 @@ def draw(d,c,s,angle):
                             d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,INK if held else DIM,scale)
                         amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
                         if amount>0 and not themed:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
-                draw_record_angle_guide(d,controllers[index],scene[index],t['live'] if index==0 else t['vinyl'])
                 if any(contact[0]=='rim' for contact in contacts):
                     with d.opacity(1):
                         d.line([scene[index].overview_project(165*math.cos(a*math.tau/96),165*math.sin(a*math.tau/96)) for a in range(97)],t['live'] if index==0 else t['vinyl'])
@@ -87,6 +86,10 @@ def draw(d,c,s,angle):
                     d.line([scene[index].overview_project(167*math.cos(a*math.tau/128),167*math.sin(a*math.tau/128)) for a in range(129)],t['live'] if index==0 else t['vinyl'])
         if getattr(c,'scene_view',selected)==2:
             d.alpha_rect(COMBINED_SPLIT,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
+        # Captured fingers keep their deck even beyond the rim or scene split.
+        # Draw feedback after both decks so the neighboring chassis cannot hide it.
+        for index in (1-selected,selected):
+            draw_record_angle_guide(d,controllers[index],scene[index],t['live'] if index==0 else t['vinyl'])
     else:
         camera=Geometry(**c.geometry.__dict__)
         d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range)
@@ -116,6 +119,7 @@ def draw(d,c,s,angle):
     if waiting:
         w=238;x=(content_left+content_right-w)/2;y=bottom-29
         d.alpha_rect(x,y,w,23,INK,220);d.text(x+10,y+8,waiting+' / WAITING FOR AUDIO',TEAL,1)
+    draw_scratch_hint(d,c,t)
     draw_overlays(d,c,t)
 
 def draw_readouts(d,c,s,t):

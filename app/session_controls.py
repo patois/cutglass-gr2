@@ -343,6 +343,10 @@ class SessionControls:
                             return
                     for target in (index,1-index):
                         if record_hit(scene[target],x,y):index=target;self.scene_contacts[ident]=scene[target];break
+                    else:
+                        # Only a down on a visible record starts a scratch.
+                        # Captured moves retain their owner outside its bounds.
+                        return
                 self.contact_owners[ident]=index
             else:
                 index=self.contact_owners.get(ident)

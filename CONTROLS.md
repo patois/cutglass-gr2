@@ -171,7 +171,7 @@ Settings-only. Shared preferences are independent of Camera Link.
 | Category | Cards and actions |
 | --- | --- |
 | INPUT | INPUT SOURCE previews analog/USB/other deck/FILE, applying after the transient popup as before. INPUT GAIN adjusts 0–4× for new capture. VINYL SOURCE selects LIVE/FILE, opening the browser if needed. PLAYLIST opens the ordered browser. SOURCE TO LIVE toggles the fresh-source LIVE return policy, default OFF. |
-| VINYL | PICKUP selects DIGITAL / PHONO. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH TRAVEL retains REAL MM / ANGLE / FIXED 100% / RECORD ANGLE, factory FIXED 100%, with every saved meaning retained. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. COPY VINYL SETUP opens the review described below. |
+| VINYL | PICKUP selects DIGITAL / PHONO. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH RESPONSE selects STANDARD (default), SPINDLE GUARD or LEGACY ANGLE; independent ZOOM COMPENSATION defaults ON. Saved travel behavior is preserved; see the mapping below. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. COPY VINYL SETUP opens the review described below. |
 | MIXER | VINYL TRIM adjusts 0–100%, also TOP5. VINYL CUT is a second 0–100% gain multiplied by VINYL TRIM: 0% mutes the vinyl signal while motor/capture continue; 100% adds no attenuation. DJ HIGH/MID/LOW adjust Classic −26..+6 dB or Isolator full kill..+6 dB. DJ TRIM adjusts 0–200%, default unity. EQ/trim precede crossfade and other-deck recording; source recordings remain unchanged. |
 | MONITORS | SCOPE WINDOW adjusts 128–65,536 frames (tap cycles presets; drag/Operator supports intermediate values). SCOPE GAIN adjusts 0.25–8× waveform height. Both remain independently editable unless their respective global link switch is ON. These controls affect display only. |
 | CAMERA | VINYL ZOOM adjusts 5–400%; PAN X/Y adjusts ±360 record mm. RECORD SIZE cycles 7/10/12 inches and updates the record model. RESET VIEW restores focused framing; ACTUAL SIZE selects 100%; turning either action does nothing. Single/combined cameras remain separate. Presets/contact regions/record size are not linked by FX. |
@@ -184,9 +184,9 @@ mixer values and camera state remain independent.
 
 ### Copy vinyl setup
 
-COPY VINYL SETUP reviews the six setup choices from the explicitly selected
-deck to the other deck: pickup, tracking, mass, slipmat, scratch travel and
-pitch range. The review shows the recipient's current value and the proposed
+COPY VINYL SETUP reviews the seven setup choices from the explicitly selected
+deck to the other deck: pickup, tracking, mass, slipmat, scratch response,
+zoom compensation and pitch range. The review shows the recipient's current value and the proposed
 value for each. The source values and recipient are frozen when opening it.
 APPLY/CANCEL use touch or Operator selection/push; Cancel is initially selected.
 Shift+push or SETTINGS cancels. Selecting the other deck, leaving the view or
@@ -419,12 +419,64 @@ normal crossing/near-target pickup and noise filtering remain active. Until
 position is received the handle is hidden and the readout says FADER --.
 
 
-### Scratch travel modes
+### Scratch response and zoom compensation
 
-REAL MM / ANGLE / FIXED 100% retain their existing behavior. RECORD ANGLE
-is an additional experimental option. Both interpolation choices remain available
-with every travel mode. Selecting the experiment does not select an interpolation
-policy or change the factory travel default.
+Each deck has independent VINYL settings for **SCRATCH RESPONSE** and
+**ZOOM COMPENSATION**. Tap a card to cycle/toggle, or push Operator to enter
+value editing and turn it to choose. Shift retains the same discrete choices;
+push finishes editing and Shift+push goes back. Each card has explicit ? help.
+These settings apply in Deck 1, Deck 2 and combined views, independently of
+Camera Link, TOUCH TRACK and shared SCRATCH INTERPOLATION.
+
+| Scratch response | Behavior |
+| --- | --- |
+| STANDARD (default) | Calibrated angular motion, with the existing basic center dead zone. |
+| SPINDLE GUARD | The same angular law, with touch-cell-aware center protection, crossing rejection and safe reanchoring. |
+| LEGACY ANGLE | Retains the older screen-pixel angular law for existing users. Unequal X/Y display calibration can make this differ from calibrated angles. |
+
+**ZOOM COMPENSATION ON (default)** preserves audio travel for the same calibrated
+screen arc at the same relative record radius across zoom levels. A smaller
+record circle therefore produces less than one revolution. **OFF** follows the
+displayed record: one complete circle outside the center hold produces one
+revolution, and the same short screen stroke produces more travel when zoomed
+out. In both cases, shorter-radius tangential strokes turn farther and purely
+radial movement adds no rotation. These statements describe geometric travel,
+not measured touch accuracy, latency or scratch authenticity.
+
+Existing saved choices retain their behavior without overwriting preferences:
+
+| Previous choice | Scratch response | Zoom compensation |
+| --- | --- | --- |
+| FIXED 100% | STANDARD | ON |
+| REAL MM | STANDARD | OFF |
+| ANGLE | LEGACY ANGLE | OFF |
+| RECORD ANGLE | SPINDLE GUARD | OFF |
+
+Changing response preserves compensation; changing compensation preserves
+response. Edits cancel affected deck scratch captures safely, requiring a fresh
+grab. They do not change audio interpolation, buffering, sources, mixer, mass
+or slipmat. COPY VINYL SETUP includes both choices in its frozen review.
+
+A scratch must start on a visible record. Once captured, it continues beyond
+the rim, across the combined-view divider and over other controls until that
+finger releases or cancels; it stays owned by the original deck. Starting
+outside the record does not grab it. Input loss cancels captures safely.
+
+GLOBAL → DISPLAY → DYNAMIC MARKER (default ON) controls read-only feedback for
+both decks. Held fingers show contact squares, spindle spokes and center holds,
+including beyond the rim. With compensation OFF, a faint circular arc at each
+active contact's radius illustrates its rotational path. With compensation ON,
+the circular arc is omitted. After changing compensation, a 2.5-second hint in
+the next performance view says ZOOM COMPENSATED or FOLLOWS RECORD / 1 TURN =
+1 REV. Hiding DYNAMIC MARKER hides both feedback and the hint without changing
+input or audio. These overlays never capture touch.
+
+SPINDLE GUARD starts with a 4 mm hold radius, enlarged to cover a reported
+touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
+the first outside sample reanchors without travel. An observed chord crossing
+the hold region suspends motion rather than inferring a half-turn. Lift from
+hold has zero release momentum. Tracking, interpolation and the multi-contact
+grip remain independent. Physical acceptance of the new combinations is pending.
 
 Settings → GLOBAL → AUDIO → SCRATCH INTERPOLATION is a saved, shared CURRENT / PREVIOUS
 A/B choice for both decks, independent of Camera Link. CURRENT is the unchanged
@@ -437,52 +489,7 @@ Keep the same source, zoom, touch tracking, pickup and mix while comparing.
 Neither choice is labelled more authentic; preference and physical feel remain
 for live evaluation. Each card’s ? explains its scope and timing.
 
-
-Illustrated FWD/REV controls retain their original per-theme finish and corrected
-FWD lettering. The pressed face uses the same lettering and fixed outer border,
-with a shallow inset shadow; text stays at the same pixel position. Holding both controls still
-tracks independent contacts; artwork does not change their mechanical action.
-
-
-**Experimental RECORD ANGLE** is an additional per-deck choice in Settings →
-VINYL → SCRATCH TRAVEL. REAL MM, ANGLE and FIXED 100% remain available; the
-factory default and existing saved selections remain unchanged. RECORD ANGLE
-requests one record revolution for one complete angular turn outside its hold
-region, independent of zoom, size and single/combined framing. Its basic angular
-law agrees with REAL MM; the additions are spindle hold/crossing protection.
-DIRECT/STABILIZED tracking and CURRENT/PREVIOUS interpolation remain independent.
-
-DISPLAY → DYNAMIC MARKER is a saved global ON/OFF switch, default ON,
-independent of Camera Link and the rotating marker style/count. In every travel
-mode and in Deck 1, Deck 2 or Deck 1+2, touched records show a small contact
-marker, radial guide and central hold ring. It changes feedback only; switching
-it off does not change tracking, grip protection, travel or interpolation.
-
-In RECORD ANGLE, the hold radius starts at 4 mm and conservatively covers a
-larger reported touch-cell half-diagonal when needed. Leaving hold requires 25%
-extra radius, and the first outside sample reanchors without travel. An observed
-straight chord through that region holds instead of inferring a half-turn.
-Lift from hold has zero release momentum. Existing angular release fitting is
-used elsewhere. The label and scratch markers continue following the audio
-playhead; the contact guide follows touch and captures no input. Feedback ends
-when the contact is released.
-
-The opt-in is saved separately from the legacy geometry fields so an older
-geometry reader can still restore the prior mode and camera. No audio buffer,
-resampler, interpolation default, source, mixer or mechanical parameter changes
-are made by selecting the mode. Physical scratch feel, touch resolution, frame
-timing and end-to-end latency still require instrument validation.
-
-
-SCRATCH TRAVEL is the clearer name for the former OVERVIEW TRAVEL card. It is
-per deck and follows that record in Deck 1, Deck 2 and Deck 1+2; selecting a
-view does not select a different travel law. All four choices and saved settings
-are retained. DYNAMIC MARKER is global and separate from that per-deck choice.
-
-SETTINGS lights only while Settings is open. MAC lights only while the contextual
-control guide is visible; opening Settings does not illuminate MAC. MAC/Shift+MAC
-still opens/closes the guide, and SETTINGS still opens/closes Settings.
-
+SETTINGS lights while Settings is open; MAC independently lights while the guide is visible.
 
 ### Multiple fingers on one record
 

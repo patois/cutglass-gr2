@@ -79,16 +79,19 @@ class Tests(unittest.TestCase):
         for phase,x,y,t in (('down',20,0,10),('move',3,0,10.008),('up',-20,0,10.016)):
             p=g.overview_project(x,y);c.touch([phase,8,*p],t,precise=p,geometry=g,record_only=True)
         self.assertEqual([v for k,v in a.calls if k==13],[0]);self.assertFalse(c.contacts)
-    def test_setting_touch_and_operator_keep_all_four_choices(self):
+    def test_response_touch_and_operator_keep_compensation_independent(self):
         c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(1)
-        c.set('mass',.22);c.set('slip',.11);c.set('pitch',.03);before=dict(c.values);c.audio.calls.clear()
-        x,y,w,h=dict(settings_rows(1))['travel']
+        before=dict(c.values);c.audio.calls.clear()
+        x,y,w,h=dict(settings_rows(1))['scratch_response']
         c.touch(['down',8,x+30,y+30],10);c.touch(['up',8,x+30,y+30],10.01)
-        self.assertEqual(c.geometry.travel_mode,'RECORD ANGLE')
-        c.focus='travel';c.settings_level='EDIT';c.turn('OP',-1,10.02)
-        self.assertEqual(c.geometry.travel_mode,'REAL MM')
-        c.shift=True;c.turn('OP',1,10.03);self.assertEqual(c.geometry.travel_mode,'RECORD ANGLE')
-        self.assertEqual(value(c,'travel'),'RECORD ANGLE');self.assertEqual(help_default(c,'travel'),'FIXED 100%')
+        self.assertEqual(c.geometry.scratch_response,'SPINDLE GUARD')
+        self.assertTrue(c.geometry.compensates_zoom)
+        c.focus='scratch_response';c.settings_level='EDIT';c.turn('OP',-1,10.02)
+        self.assertEqual(c.geometry.scratch_response,'LEGACY ANGLE')
+        c.shift=True;c.turn('OP',1,10.03)
+        self.assertEqual(value(c,'scratch_response'),'SPINDLE GUARD')
+        self.assertEqual(help_default(c,'scratch_response'),'STANDARD')
+        self.assertTrue(c.geometry.compensates_zoom)
         self.assertEqual(c.values,before);self.assertFalse(any(k in (16,17,18,20,21,38) for k,v in c.audio.calls))
     def test_guide_is_transient_and_does_not_change_audio_or_artwork(self):
         g=Geometry(record_angle=True,overview_zoom=.3);a=Audio();c=Controls(a,lambda _:None,g)
@@ -96,7 +99,7 @@ class Tests(unittest.TestCase):
         before=dict(g.__dict__);draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
         p=g.overview_project(20,0);c.touch(['down',7,*p],10,geometry=g,record_only=True)
         audio_before=list(a.calls);draw_guide(d,c,g,(150,200,150))
-        self.assertEqual([x[0] for x in calls],['line','line','rect']);self.assertEqual(a.calls,audio_before);self.assertEqual(g.__dict__,before)
+        self.assertEqual([x[0] for x in calls],['line','line','line','rect']);self.assertEqual(a.calls,audio_before);self.assertEqual(g.__dict__,before)
         calls.clear();c.scratch_guide=False;draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
     def test_dynamic_marker_covers_all_travel_modes_and_single_combined_views(self):
         for mode in TRAVEL_MODES:
@@ -111,7 +114,7 @@ class Tests(unittest.TestCase):
                         c.touch(['down',8,*p],10,geometry=g,record_only=True)
                         before=list(c.audio.calls);contact=c.contacts[8];geometry=dict(g.__dict__);calls=[]
                         d=SimpleNamespace(line=lambda *args:calls.append(('line',args)),rect=lambda *args:calls.append(('rect',args)))
-                        draw_guide(d,c,g,(150,200,150));self.assertEqual([x[0] for x in calls],['line','line','rect'])
+                        draw_guide(d,c,g,(150,200,150));self.assertEqual([x[0] for x in calls],['line']*(2 if g.compensates_zoom else 3)+['rect'])
                         c.scratch_guide=False;calls.clear();draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
                         self.assertEqual(c.audio.calls,before);self.assertIs(c.contacts[8],contact);self.assertEqual(g.__dict__,geometry)
     def test_dynamic_marker_global_toggle_keeps_held_contact_and_help_is_explicit(self):

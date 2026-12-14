@@ -18,7 +18,7 @@ from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
 from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
-from geometry import LOAD_CONFIRM_BUTTONS,Geometry,TRAVEL_MODES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,settings_pages,settings_tabs,GLOBAL_PAGES,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
+from geometry import LOAD_CONFIRM_BUTTONS,Geometry,TRAVEL_MODES,SCRATCH_RESPONSES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,settings_pages,settings_tabs,GLOBAL_PAGES,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -80,7 +80,7 @@ class Controls:
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.op_track_pending=None;self.op_track_press=None
-        self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
+        self.scratch_hint=None;self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     def set_guide_live(self,enabled):
         self.guide_live=bool(enabled);self.guide_fader_seen=self.previous
         if not enabled:
@@ -427,6 +427,11 @@ class Controls:
         elif key=='cartridge':
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
+        elif key=='scratch_response':
+            modes=SCRATCH_RESPONSES;self.geometry_change('scratch_response',modes[(modes.index(self.geometry.scratch_response)+1)%len(modes)])
+        elif key=='zoom_compensation':
+            self.geometry_change('zoom_compensation',not self.geometry.compensates_zoom)
+            self.scratch_hint=('ZOOM COMPENSATED' if self.geometry.compensates_zoom else 'FOLLOWS RECORD / 1 TURN = 1 REV',None)
         elif key=='travel':
             modes=TRAVEL_MODES;self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+1)%len(modes)])
         elif key=='black_vinyl':self.black_vinyl=not self.black_vinyl
@@ -675,6 +680,12 @@ class Controls:
             choices=(6000,12000,20000);current=self.output_latency_us
             self.output_latency_us=next((x for x in choices if x>current),current) if delta>0 else next((x for x in reversed(choices) if x<current),current)
             self.action('geometry');return
+        if key=='scratch_response':
+            modes=SCRATCH_RESPONSES;self.geometry_change('scratch_response',modes[(modes.index(self.geometry.scratch_response)+int(delta))%len(modes)])
+            return
+        if key=='zoom_compensation':
+            if self.geometry.compensates_zoom!=(delta>0):self.setting(key)
+            return
         if key=='travel':
             modes=TRAVEL_MODES;self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+int(delta))%len(modes)])
             return
@@ -913,9 +924,9 @@ class Controls:
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

@@ -46,6 +46,7 @@ class Geometry:
     pan_x:float=0.0
     pan_y:float=0.0
     record_angle:bool=False
+    zoom_compensation:bool=None
     @classmethod
     def from_preferences(cls,value):
         saved=dict(value) if isinstance(value,dict) else {}
@@ -59,6 +60,7 @@ class Geometry:
         if not (math.isfinite(self.overview_zoom) and .01<=self.overview_zoom<=16):raise ValueError('Invalid overview size')
         if not (math.isfinite(self.zoom) and .01<=self.zoom<=16 and math.isfinite(self.pan_x) and abs(self.pan_x)<=360 and math.isfinite(self.pan_y) and abs(self.pan_y)<=360):raise ValueError('Invalid vinyl camera')
         if type(self.record_angle) is not bool:raise ValueError('Invalid record-angle mode')
+        if self.zoom_compensation is not None and type(self.zoom_compensation) is not bool:raise ValueError('Invalid zoom compensation')
         if type(self.fixed_zoom_travel) is not bool:raise ValueError('Invalid fixed travel mode')
         if type(self.overview_scale) is not bool:raise ValueError('Invalid overview travel mode')
         if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
@@ -105,24 +107,39 @@ class Geometry:
         a,b=self.point(x,y)
         return math.atan2(b,a),math.hypot(a,b)
     @property
+    def compensates_zoom(self):
+        # None retains the exact meaning of every legacy saved travel choice.
+        return self.zoom_compensation if self.zoom_compensation is not None else self.fixed_zoom_travel and not self.record_angle
+    @property
+    def scratch_response(self):
+        return 'SPINDLE GUARD' if self.record_angle else 'LEGACY ANGLE' if not self.overview_scale and not self.fixed_zoom_travel else 'STANDARD'
+    @scratch_response.setter
+    def scratch_response(self,value):
+        if value not in SCRATCH_RESPONSES:raise ValueError('Invalid scratch response')
+        compensation=self.compensates_zoom
+        self.record_angle=value=='SPINDLE GUARD'
+        self.overview_scale=value!='LEGACY ANGLE'
+        self.fixed_zoom_travel=False
+        self.zoom_compensation=compensation
+    @property
     def travel_mode(self):
         return 'RECORD ANGLE' if self.record_angle else 'FIXED 100%' if self.fixed_zoom_travel else 'REAL MM' if self.overview_scale else 'ANGLE'
     @travel_mode.setter
     def travel_mode(self,value):
         if value not in TRAVEL_MODES:raise ValueError('Invalid travel mode')
+        self.zoom_compensation=None
         self.record_angle=value=='RECORD ANGLE'
         if self.record_angle:return  # Preserve the old mode's flags while trying the new mode.
         self.fixed_zoom_travel=value=='FIXED 100%';self.overview_scale=value!='ANGLE'
     def scratch_delta(self,previous,angle,view):
         delta=math.atan2(math.sin(angle-previous),math.cos(angle-previous))
-        if self.record_angle:return delta
-        if self.fixed_zoom_travel:return delta*(self.overview_zoom if view==0 else self.zoom)
-        if view!=0 or self.overview_scale:return delta
+        factor=self.actual_zoom(view) if self.compensates_zoom else 1
+        if self.record_angle or view!=0 or self.overview_scale or self.fixed_zoom_travel:return delta*factor
         # Optional legacy pixel-angle response. REAL MM uses calibrated world
         # angles, so 100% produces identical travel in both performance views.
         a=math.atan2(self.py*math.sin(previous),self.px*math.cos(previous))
         b=math.atan2(self.py*math.sin(previous+delta),self.px*math.cos(previous+delta))
-        return math.atan2(math.sin(b-a),math.cos(b-a))
+        return math.atan2(math.sin(b-a),math.cos(b-a))*factor
     def touch_noise(self,x,y,view,quantum):
         """Source-frame variance scale and bound from an encoded touch cell.
 
@@ -149,10 +166,10 @@ class Geometry:
         qx,qy=quantum
         if view==0:
             qx*=metric/(px*lens);qy*=metric/(py*lens)
-            factor=1 if self.record_angle or self.overview_scale else px*py/((px*math.cos(angle))**2+(py*math.sin(angle))**2)
+            factor=1 if self.record_angle or self.overview_scale or self.fixed_zoom_travel else px*py/((px*math.cos(angle))**2+(py*math.sin(angle))**2)
         else:qx/=px*zoom;qy/=py*zoom;factor=1
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
-        if self.fixed_zoom_travel and not self.record_angle:factor=self.overview_zoom if view==0 else self.zoom
+        if self.compensates_zoom:factor*=self.actual_zoom(view)
         sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
         bound=0
         for ox in (-quantum[0]/2,quantum[0]/2):
@@ -171,6 +188,7 @@ class Geometry:
         return angle,radius,4,self.radius
 
 TRAVEL_MODES=('REAL MM','ANGLE','FIXED 100%','RECORD ANGLE')
+SCRATCH_RESPONSES=('STANDARD','SPINDLE GUARD','LEGACY ANGLE')
 
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS')
 SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(6))
@@ -178,7 +196,7 @@ SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
 GLOBAL_PAGES=(3,4,8,9,7)
 DECK_PAGES=(0,1,2,10,5,6)
 SETTINGS_KEYS=(('source','input_gain','record_source','playlist','source_to_live'),
-               ('cartridge','tracking','mass','slip','travel','pitch_range','copy_vinyl'),
+               ('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','copy_vinyl'),
                ('level','cut','eq_high','eq_mid','eq_low','eq_trim'),
                ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups'),
                ('monitors','scope_style','scope_opacity','beats','link_scope_gain','link_scope_window'),

@@ -5359,3 +5359,27 @@ were independently checked against the original. No vinyl choice/default was
 migrated or globalized. The final runtime is ready on that review screen.
 The stock OS remained read-only; operational helpers, fixtures, logs and user
 data are excluded from source commits and exports.
+
+
+## Scratch response and zoom compensation — 2026-12-14
+
+Implemented separate per-deck scratch response and zoom compensation settings.
+Existing FIXED 100%, REAL MM, ANGLE and RECORD ANGLE behavior is preserved as
+STANDARD/ON, STANDARD/OFF, LEGACY ANGLE/OFF and SPINDLE GUARD/OFF respectively.
+The factory remains STANDARD/ON. New combinations retain independent tracking,
+interpolation and audio buffering. Configuration copying reviews seven choices.
+
+Software checks: prepared artwork using the documented source tool, then ran
+`CUTGLASS_THEME_ART_PATH=/tmp/cutglass-scratch-art python3 -m unittest discover -s tests`:
+446 passed. The nine new checks cover same-screen-arc compensation, full turns,
+radius dependence, legacy restoration, guard/compensation round trips and copying,
+uncertainty scaling, capture beyond the rim/other deck area, outside-down rejection,
+read-only arc feedback, and hint visibility/lifetime. Existing help fit, control
+guide, multi-contact, camera and independent-deck tests also passed.
+
+The current native source compiled on the host for application rendering.
+Synthetic-state screenshots exercise the real Settings/help/performance renderer.
+These are layout checks only. The physical instrument and installed runtime were
+not accessed or changed; no owner scratch/listening, touch, hardware performance,
+latency or fidelity acceptance is established by this task. A pinned Debian ARM64
+build and authorized physical checks remain required before deployment.

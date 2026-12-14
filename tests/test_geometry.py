@@ -189,7 +189,7 @@ class Tests(unittest.TestCase):
         c.turn('OP',1,10.2);self.assertFalse(c.geometry.overview_scale)
         c.change_view(2);c.settings_category(1)
         from geometry import settings_rows
-        _,(x,y,w,h)=next(row for row in settings_rows(1) if row[0]=='travel')
+        _,(x,y,w,h)=next(row for row in settings_rows(1) if row[0]=='scratch_response')
         c.touch(['down',2,x+w/2,y+h/2],10.3);c.touch(['up',2,x+w/2,y+h/2],10.31)
         self.assertTrue(c.geometry.overview_scale)
     def test_encoded_cell_uncertainty_tracks_radius_and_calibration(self):

@@ -8,6 +8,33 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Scratch response, compensation and captured-touch feedback — 2026-12-14
+
+**Implemented and software validated; awaiting physical and owner acceptance.**
+VINYL now separates SCRATCH RESPONSE (STANDARD / SPINDLE GUARD / LEGACY ANGLE)
+from per-deck ZOOM COMPENSATION (OFF / ON). Default STANDARD/ON preserves
+FIXED 100%; all four earlier saved laws map without changing their response.
+Changing response retains compensation. Both choices persist and are included
+in the seven-item frozen COPY VINYL SETUP review, with explicit card help.
+Tracking, interpolation, buffering and native audio code are unchanged.
+
+Held scratches continue beyond the rim and into the other deck's screen area
+until release/cancel, retaining original ownership. Outside-down routing now
+rejects accidental grabs against an unprojected record. DYNAMIC MARKER retains
+contact/spindle feedback, adds a faint circular path only with compensation OFF,
+and gates a brief compensation hint on returning to performance. Contact guides
+are drawn after both decks so the adjacent chassis cannot hide a captured finger.
+
+446 host Python checks pass, including nine new numerical/migration/copy/routing/
+feedback checks and existing controller, multi-grip, settings help and guide tests.
+Actual application rendering is checked with synthetic state; this establishes
+layout only. No physical deployment/testing or audio-fidelity, latency or
+scratch-feel acceptance is claimed. The installed runtime described below is
+unchanged. Next: review the updated Settings/overlay appearance, then perform
+the pinned native build and authorized instrument validation before installation.
+See [controls](CONTROLS.md#scratch-response-and-zoom-compensation) and
+[validation](VALIDATION.md#scratch-response-and-zoom-compensation--2026-12-14).
+
 ## Explicit settings areas and deck vinyl setup copying — 2026-12-14
 
 **Implemented, validated within the stated workloads and installed.** Settings separates GLOBAL,

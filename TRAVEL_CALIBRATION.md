@@ -7,23 +7,24 @@ software consistency; it does not establish sensor accuracy or turntable feel.
 See [validation](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14)
 and the [roadmap](ROADMAP.md#remaining-work-index) for acceptance status.
 
-## What each travel mode means
+## Scratch response and compensation
 
-Settings → VINYL → OVERVIEW TRAVEL is per deck. Existing settings are retained.
-The new-settings default is FIXED 100%; this audit does not change it.
+Settings → DECK 1/2 → VINYL separates SCRATCH RESPONSE from ZOOM
+COMPENSATION. STANDARD uses calibrated angles; SPINDLE GUARD adds safe center
+handling. LEGACY ANGLE retains screen-pixel angles for compatibility. Default
+is STANDARD with compensation ON, preserving FIXED 100% behavior.
 
-| Mode | Reference for a circular finger stroke |
-| --- | --- |
-| REAL MM | Follow the displayed record's calibrated angle. At twice the zoom, an equal screen arc at the same relative record radius gives half the source travel. |
-| FIXED 100% | Multiply that angle by actual-size zoom. Equal screen arcs at the same relative radius give the same source travel across zoom levels. |
-| ANGLE | Follow the angle measured in screen pixels. Unequal horizontal/vertical pixel densities can make this differ from calibrated millimetre angles. |
-
-For REAL MM, a circular screen arc of `s` calibrated millimetres at record
-radius `r` millimetres and zoom `z` gives `s / (z × r)` radians. FIXED 100%
-gives `s / r`. These formulas describe an arc, not a straight chord. Equal
-strokes nearer the spindle therefore traverse more source audio. Pure radial
-movement contributes no rotation. Use REAL MM at 100% for a literal physical
+For STANDARD/SPINDLE GUARD, a circular screen arc of `s` calibrated millimetres
+at record radius `r` millimetres and zoom `z` gives `s / (z × r)` radians when
+compensation is OFF, or `s / r` when ON. These describe arcs, not straight chords.
+Equal strokes nearer the spindle traverse more source audio. Pure radial motion
+adds none. Use STANDARD with compensation OFF at 100% for a literal physical
 distance comparison; 100% can show only part of a large record on this screen.
+
+Legacy saved FIXED 100% becomes STANDARD/ON; REAL MM becomes STANDARD/OFF;
+ANGLE becomes LEGACY ANGLE/OFF; RECORD ANGLE becomes SPINDLE GUARD/OFF. Existing
+preferences retain their original numerical law. Changing response keeps the
+compensation choice. See [controls](CONTROLS.md#scratch-response-and-zoom-compensation).
 
 The controller converts mapped radians to source frames using
 `48,000 × 1.8 / (2π)` frames per radian. Its release rate uses the same units.
@@ -40,6 +41,7 @@ Run the numerical audit from the source directory:
 
 ```sh
 python3 -m unittest discover -s tests -p test_travel_calibration.py -v
+python3 -m unittest discover -s tests -p test_scratch_response.py -v
 ```
 
 It checks signed source displacement and release against independently generated
@@ -80,7 +82,7 @@ afterwards; preferences save automatically. The normal application provides the
 1. In Settings → TOOLS → DISPLAY CALIBRATION, measure the horizontal 50 mm
    and vertical 20 mm rulers. Correct width and height independently if needed.
    The calibration is shared by both decks.
-2. With REAL MM and 100% zoom, check touch alignment and equal measured strokes
+2. With STANDARD, compensation OFF and 100% zoom, check touch alignment and equal measured strokes
    at identified inner/outer radii, in both directions. Repeat for 7/10/12-inch
    records and both deck views. Record the actual contact radius and path;
    an equal stroke at an equal *fraction* of different records has a different

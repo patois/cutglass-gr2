@@ -1,13 +1,14 @@
 # SPDX-License-Identifier: MIT
 """Opt-in angular grip protection and shared, read-only scratch feedback."""
 import math
+import time
 
 CIRCLE=tuple((math.cos(i*math.tau/24),math.sin(i*math.tau/24)) for i in range(25))
 
 def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_width,quantum=None):
     """Reject an ambiguous spindle-crossing chord and reanchor on leaving hold.
 
-    This is only used by RECORD ANGLE. Report intervals and release fitting
+    This is only used by SPINDLE GUARD. Report intervals and release fitting
     remain owned by Motion; no audio buffering or interpolation is added.
     """
     motion=contact[1]
@@ -44,9 +45,32 @@ def draw_guide(display,controller,geometry,color):
     # the same pixels. Batch equal-color contact squares after the lines.
     spokes=[center]
     for contact in contacts:
-        if not contact[1].suspended:spokes.extend((contact[2:4],center))
+        if not contact[1].suspended:
+            spokes.extend((contact[2:4],center))
+            if not geometry.compensates_zoom:
+                # A short path around the actual current radius, including
+                # beyond the record rim. It never captures or changes input.
+                angle,radius,_,limit=geometry.contact(*contact[2:4],0)
+                radius=radius/limit*geometry.radius
+                arc=[project(radius*math.cos(angle+i*math.pi/48),radius*math.sin(angle+i*math.pi/48)) for i in range(-8,9)]
+                display.line(arc,quiet)
     if len(spokes)>1:display.line(spokes,quiet)
     for suspended,ink in ((True,quiet),(False,color)):
         for contact in contacts:
             if contact[1].suspended==suspended:
                 x,y=contact[2:4];display.rect(x-2,y-2,4,4,ink)
+
+def draw_hint(display,controller,palette):
+    hint=controller.scratch_hint
+    if hint is None:return
+    message,until=hint
+    if until is None:
+        until=time.monotonic()+2.5;controller.scratch_hint=(message,until)
+    if time.monotonic()>=until:
+        controller.scratch_hint=None;return
+    if not controller.scratch_guide:return
+    left,right=controller.content_bounds
+    width=len(message)*9+24
+    x=(left+right-width)/2
+    display.alpha_rect(x,44,width,31,palette['ink'],220)
+    display.text(x+12,54,message,palette['accent'],1.5)
