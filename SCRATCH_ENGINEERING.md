@@ -187,3 +187,23 @@ travel and no added recovery time at the unchanged 3.5× rate bound. Separate
 checks retain opposing derivatives, preserve each sample’s actual displacement,
 join a fresh endpoint with its true tangent, and clear that tangent after an
 idle sample.
+
+
+## Cue seams during peer scratching
+
+An ordinary cue recall can click even when source reconstruction matches its
+tag and the output reports zero underruns. Resetting incoming gain alone drops
+the outgoing waveform abruptly. Explicit head/source changes now retain a
+64-sample outgoing continuation and blend it into the incoming reconstruction
+before EQ and cross-deck taps. This is separate from the motion planner: source
+travel, cue destination, transport, reconstruction support and the existing
+output delay are preserved. No noise or wear effect masks the seam.
+
+The required source-transition fixture checks every sample across all 48-by-48
+phases of a 1 kHz half-scale source, repeated/unrendered commands, a cue during
+an active fade, and FILE replacement after freeing its prior cache. Frozen
+source references include nested fades and reject overwritten history. The
+full-stream DIGITAL tone checker uses those references to predict both branches;
+it includes transition frames rather than splitting them out. See
+[validation](VALIDATION.md#cue-recall-seams-during-peer-scratching--2026-12-14)
+for the finite instrument workload and remaining analog/listening limits.

@@ -16,6 +16,9 @@ class WaveInfo(C.Structure):
 class DiagnosticFrame(C.Structure):
     _fields_=[('position',C.c_double)]+[(k,C.c_float) for k in ('velocity','gain','raw_left','raw_right')]+[('left',C.c_int16),('right',C.c_int16),('reserved',C.c_uint32)]
 
+class SourceTransition(C.Structure):
+    _fields_=[('id',C.c_uint64),('old',DiagnosticFrame*64)]
+
 def input_motion_functions(library):
     # These bounded enqueue calls never call Python. Retain the GIL so input
     # does not yield to rendering between submitting consecutive source nodes.
@@ -35,6 +38,9 @@ class Audio:
         self.lib.deck_wave_info_size.restype=C.c_uint;self.lib.deck_wave_info_size.argtypes=[]
         if self.lib.deck_wave_info_size()!=C.sizeof(WaveInfo):raise RuntimeError('Waveform info ABI mismatch')
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
+        self.lib.deck_transition_size.argtypes=[];self.lib.deck_transition_size.restype=C.c_uint
+        self.lib.deck_transition_snapshot.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_void_p,C.c_int];self.lib.deck_transition_snapshot.restype=C.c_int
+        if self.lib.deck_transition_size()!=C.sizeof(SourceTransition):raise RuntimeError('Source transition ABI mismatch')
         self.handle=self.lib.session_deck(_session.handle,_deck) if _session else self.lib.deck_open_flags(self.device(source),self.policy['frames'],int(file_pending))
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
         self._input_motion,self._input_platter=input_motion_functions(self.lib)
@@ -82,9 +88,15 @@ class Audio:
         count=self.lib.deck_diagnostics_range(self.handle,data,48000*4,C.byref(first))
         if count==-2:raise ValueError('Diagnostic history overwritten during snapshot; retry capture')
         if count<=0:raise ValueError('No diagnostic output available')
+        transitions=(SourceTransition*64)()
+        events=self.lib.deck_transition_snapshot(self.handle,data,count,transitions,64)
+        if events<0:raise ValueError('Source transition history missing or overwritten; retry a shorter capture')
         directory.mkdir(parents=True,exist_ok=False)
         (directory/'playback.frames').write_bytes(C.string_at(data,count*C.sizeof(DiagnosticFrame)))
-        return dict(frames=count,frame_bytes=C.sizeof(DiagnosticFrame),sample_rate=48000,first_output_frame=first.value,end_output_frame=first.value+count)
+        import json
+        history=dict(format=1,frames=64,id_bits=25,events=[dict(id=t.id,old=[(f.position,f.velocity,f.gain,f.reserved) for f in t.old]) for t in transitions[:events]])
+        (directory/'transitions.json').write_text(json.dumps(history)+'\n')
+        return dict(frames=count,frame_bytes=C.sizeof(DiagnosticFrame),sample_rate=48000,first_output_frame=first.value,end_output_frame=first.value+count,diagnostic_format=2,source_transitions=events)
 
     def beat_features(self,vinyl):
         data=(C.c_float*800)();count=self.lib.deck_beat_features(self.handle,int(vinyl),data,800)

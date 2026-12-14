@@ -116,6 +116,54 @@ class Tests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 analyze_multitone_motion(data, tones=declaration, channel=1)
 
+    def transition_fixture(self):
+        old=[[48000+n,1,1,0] for n in range(64)]
+        metadata=dict(format=1,frames=64,id_bits=25,events=[dict(id=1,old=old)])
+        rows=bytearray()
+        for n in range(700):
+            position=48000+n if n<4 else 49013+n-4
+            gain=1 if n<4 else min(1,(n-3)/128)
+            value=.05*gain*math.sin(math.tau*1000*position/48000)
+            token=0
+            if n<64:
+                token=128+n+1
+                value=.05*math.sin(math.tau*1000*(48000+n)/48000)*(1-n/63)+value*n/63
+            rows.extend(FRAME.pack(position,1,gain,0,0,round(value*32767),0,token))
+        return rows,metadata
+
+    def test_cue_crossfade_checks_every_frame_and_outgoing_reference(self):
+        data,metadata=self.transition_fixture()
+        options=dict(tones=((1000,.05),),channel=0,maximum_rate=3.5,directions=(1,))
+        result=analyze_multitone_motion(data,transition_metadata=metadata,**options)
+        self.assertEqual(result['counts']['total'],700)
+        self.assertEqual(result['counts']['transition_frames'],64)
+        self.assertEqual(result['source_transitions'],1)
+        self.assertLess(result['pcm_peak_error'],1/32768)
+        for n in (0,4,32,63,64,699):
+            changed=data.copy();row=list(FRAME.unpack_from(changed,n*FRAME.size));row[5]+=100
+            FRAME.pack_into(changed,n*FRAME.size,*row)
+            with self.assertRaises(ValueError):
+                analyze_multitone_motion(changed,transition_metadata=metadata,**options)
+        with self.assertRaisesRegex(ValueError,'Missing'):
+            analyze_multitone_motion(data,**options)
+        metadata['events'][0]['old'][0][1]=4
+        with self.assertRaisesRegex(ValueError,'range'):
+            analyze_multitone_motion(data,transition_metadata=metadata,**options)
+
+    def test_transition_metadata_rejects_missing_cyclic_and_malformed_references(self):
+        from output_probe import SourceTransitions
+        for metadata in ([],dict(),dict(format=1,frames=64,id_bits=25,events=[None])):
+            with self.assertRaises(ValueError):SourceTransitions(metadata,((1000,.05),),3.5)
+        for change in (None,[0,1,1,129],[0,1,1,0]*2,[0,1,1,128],[0,1,1,257]):
+            _,metadata=self.transition_fixture();metadata['events'][0]['old'][0]=change
+            with self.assertRaises(ValueError):SourceTransitions(metadata,((1000,.05),),3.5)
+        # A newer event can contain an older fade, but never itself or a cycle.
+        _,metadata=self.transition_fixture()
+        metadata['events'].append(dict(id=2,old=[[49000+n,1,1,129+n] for n in range(64)]))
+        model=SourceTransitions(metadata,((1000,.05),),3.5)
+        self.assertTrue(math.isfinite(model.value((50000,1,1,257))))
+        self.assertEqual(model.used,{1,2})
+
 
 if __name__ == '__main__':
     unittest.main()

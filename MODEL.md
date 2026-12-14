@@ -246,3 +246,29 @@ instantaneous tangent could bypass the onset profile after backlog/history
 reset. Idle/waiting samples, free motion and resets clear the node-join state.
 Genuine opposing endpoint tangents and their existing trajectory policy remain
 intact. No new scheduling reserve is introduced; timely endpoint deadlines stay unchanged. Late-recovery feasibility uses the corrected starting tangent and can therefore choose different durations.
+
+
+### Explicit source-head transitions
+
+Cue recall, seek, LIVE/FILE changes and adopted FILE replacements blend 64
+samples of the actual outgoing continuation into the incoming source, with
+linear incoming weight `n/63` for `n=0..63`. The outgoing continuation is
+materialized before its cache/bookmark changes, under the deck lock, using
+preallocated playback state and the same reconstruction paths. Repeated
+commands before rendering retain the original tail and use the final target;
+a command during a fade continues the existing audible blend. Transport and
+cue positions change immediately. The blend adds no output buffering: the
+existing four-frame phase alignment plus 60-frame guard remain unchanged.
+The blend precedes deck EQ and pre-crossfader recording taps. Preparing it adds
+64 reconstruction samples of work per audible jump; it is not a solution to
+extreme-rate compute limits or a physical latency measurement.
+
+The 32-byte playback-frame ABI now uses its reserved word for a transition
+reference: upper 25 bits identify an event, lower seven bits contain its
+one-based sample index (zero word means no transition). Diagnostic exports
+include `transitions.json` with immutable outgoing source positions, velocities,
+gains and nested references. Missing/overwritten history fails the snapshot.
+No captured PCM serves as its own expected-waveform reference. The DIGITAL
+known-tone checker reconstructs both branches independently and includes every
+fade sample. Different source profiles or PHONO require an appropriate
+independent reference; this tone model does not establish their fidelity.

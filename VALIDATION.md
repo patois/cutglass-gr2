@@ -4310,3 +4310,100 @@ this final installation. All saved-data hashes (except live status), exact
 preference/entry/manifest bytes and ownership/mode, brightness and installed
 runtime hashes verify after reopening, ready/stopped with no contacts and
 zero new-process output underruns.
+
+
+## Cue recall seams during peer scratching — 2026-12-14
+
+Status: cue seam correction implemented, validated within the declared DIGITAL
+fixture and installed. Combined workflow/scratch acceptance remains partial
+and fails the unchanged rate gate. No analog listening or physical touch
+latency result is claimed.
+
+The preceding normal runtime was tested on the physical GR-2 with two
+channel-isolated 0.05-amplitude 1 kHz stereo FILE sources, DIGITAL, flat EQ,
+full levels, centered BLEND and repeat ALL. Deck 1 received a paced generated
+scratch gesture while Deck 2 received 32 ordinary PRESET recalls. These are
+protocol-driven application actions on the instrument, bypassing touch/panel
+sensors. Every output frame was retained through overlapping immutable
+snapshots with exact output-frame ranges.
+
+Before correction, both streams cover 435,360 frames (9.070 seconds). Deck 1
+passes the continuous waveform/rate check, maximum 3.234848×. Deck 2 matches
+its declared positions/gains (peak PCM error 0.0000323661), but 17 of 32 source
+jumps exceed the fixture-specific 0.008 adjacent-sample seam bound; peak step
+is 0.0469360352. Resetting incoming gain alone abruptly discards the outgoing
+waveform. Output underruns and sampled cache boundaries remain zero, so those
+counters alone miss the defect.
+
+The correction precomputes 64 actual outgoing reconstruction samples before
+changing a source/cache/bookmark and blends with incoming weight n/63. Repeated
+unrendered jumps retain the original tail; a nested jump continues the current
+blend. Storage is allocated at construction; emission adds no allocation or
+output buffer. Materialization adds bounded per-jump reconstruction work. The
+existing four-frame phase alignment plus 60-frame guard and immediate cue
+position/transport remain. Crossfading precedes EQ and recording taps. No source
+rate clamp, reduced filter support, noise or optional wear masks the seam.
+
+The pinned Debian 12 ARM64 build passes all 369 Python checks and required
+native/controller/decoder/file gates, including the 40 controller-quality cases,
+72 whole-gesture delivery cases and 76 releases. The new required native test
+covers all 2,304 old/new 1 kHz phase pairs at half scale: peak step 0.0712891
+against 0.08, every-frame PCM error below 0.000015456. It also checks unchanged
+cue/guard timing, unrendered coalescing, a recall during a fade, FILE adoption
+with freed old cache, immutable nested source references and overwritten-history
+rejection. Python checks reject missing/cyclic/malformed references and excess
+outgoing rate; damaged PCM fails even inside a fade.
+
+Diagnostic frames retain their 32-byte ABI. Their reserved word references
+immutable outgoing source coordinates/velocities/gains, exported separately in
+transitions.json. The reference predicts both branches from the known source,
+never measured output PCM. Missing metadata fails instead of excluding samples.
+This oracle applies to the declared same-profile DIGITAL fixture; arbitrary
+material, different profiles and PHONO require separate references.
+
+Normal candidate installation:
+
+- Runtime `78421ab56d23f53efff66bba74f099ea1172bf03799859eba6d32bf1a84e38bc`.
+- Package SHA-256 `6eb39cb89c0afc7479c381617c3f7cadc5999e6a81836f2455b89f3409cdb43a`.
+- Native library SHA-256 `98111d3865d0cd2a66094d10170f7e8a1d8b857acba7a05ca0c1aec3bdfbd523`.
+- All 52 package files verify and provenance matches the committed source lock.
+
+The same 32-recall workload retains 438,536 frames per deck (9.136167 seconds),
+output range 836,680..1,275,216. Nine windows per deck have 729,904 / 729,752
+byte-identical overlapping frames, no gaps. Stream SHA-256 values are
+`0b0dd3a1d5eb6d766dfefb73a8c547dff8d812df8f8c94d01dda468f524e03c1`
+and `56887defe1693a54b599a141d26981e07b15e7f707108a53afeb99396341d18a`.
+Every Deck 2 frame passes the source/gain reference, peak error 0.0000299218,
+including 2,048 crossfade samples and all 32 head jumps. Peak adjacent step is
+0.00662231445; none exceeds 0.008. No fades or gain-ramp frames are omitted.
+
+Deck 1 does **not** pass the original 3.5× rate gate: maximum 3.88316298×,
+156 excess-rate frames. Its every-frame waveform separately matches actual
+source motion under the diagnostic 8× range, without phase/gain fitting. This
+is not a relaxed acceptance pass. The paced producer's maximum interval is
+13.154 ms; application arrival age reaches 40.573 ms. There are zero added
+output underruns or sampled cache boundaries. Mean output CPU is 469.484 µs,
+sampled maxima CPU/wall 1.257/1.277 ms, write gap 2.684 ms; minimum sampled UI
+rate 33.11 fps. Counters do not close the remaining motion failure.
+
+A subsequent instrumented application run retains a bounded native command
+trace, keeping instrumentation outside project deliverables. Its 1,086 motion
+commands reproduce all recorded positions, velocities, remaining durations and
+deadlines with zero mismatches on both the preceding and current native source.
+Both replays produce the identical 3.96412325× maximum and 409 excess-rate
+frames. Source inspection shows timely refinements replacing an initial plateau
+onset with the ordinary cubic path. Preserve that onset shape through refinement,
+add a regression and repeat normal application-output validation next. This
+comparison isolates an existing motion defect; it does not excuse either failed
+workflow run or establish physical gesture fidelity.
+
+Before each run, the stopped application, full saved data including recordings,
+launcher entry/manifest and brightness were backed up, with an independently
+transferred and checksum-verified host copy before driving input. After each
+run, all original saved-data/capture hashes except live status, exact preference
+and launcher bytes plus ownership/mode, brightness and installed runtime hashes
+verify. The normal application reopens ready/stopped with no contacts and zero
+new-process output underruns. Personal recordings and operational helpers are
+excluded from source. Item 1 and P0 items 7/10 remain partially complete; complete
+physical touch-to-output measurement, analog/reference listening, broader
+ordinary musical workflows and extreme paired-rate deadlines remain open.

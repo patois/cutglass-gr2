@@ -16,6 +16,57 @@ FRAME = struct.Struct('<dffffhhI')
 RATE = 48000
 
 
+class SourceTransitions:
+    """Independent linear-crossfade reference for one declared DIGITAL profile.
+
+    Only source positions, velocities, gains and reference tokens are used.
+    Recorded output samples are never used to fit the expected waveform.
+    """
+    def __init__(self,metadata,tones,maximum_rate):
+        self.tones=tones;self.limit=maximum_rate;self.events={};self.cache={};self.used=set();self.maximum_rate=0
+        if metadata is None:return
+        if not isinstance(metadata,dict) or metadata.get('format')!=1 or metadata.get('frames')!=64 or metadata.get('id_bits')!=25:
+            raise ValueError('Unsupported source transition metadata')
+        if not isinstance(metadata.get('events'),list):raise ValueError('Invalid source transition events')
+        for event in metadata['events']:
+            if not isinstance(event,dict):raise ValueError('Invalid source transition event')
+            ident=event.get('id');old=event.get('old',())
+            if type(ident) is not int or not 0<ident<2**64 or not isinstance(old,(list,tuple)) or len(old)!=64 or ident&0x1ffffff in self.events:
+                raise ValueError('Invalid or ambiguous source transition metadata')
+            self.events[ident&0x1ffffff]=(ident,old)
+        for ident,old in self.events.values():
+            for frame in old:
+                self.validate(frame)
+                if frame[3]:
+                    parent,_=self.event(frame[3])
+                    if parent>=ident:raise ValueError('Cyclic source transition reference')
+
+    @staticmethod
+    def validate(frame):
+        if (not isinstance(frame,(list,tuple)) or len(frame)!=4 or not all(type(v) in (float,int) and math.isfinite(v) for v in frame[:3])
+                or not 0<=frame[0]<2**52 or not 0<=frame[2]<=1.00001
+                or type(frame[3]) is not int or not 0<=frame[3]<2**32):
+            raise ValueError('Invalid source transition frame')
+
+    def event(self,token):
+        offset=(token&127)-1
+        if not 0<=offset<64 or token>>7 not in self.events:
+            raise ValueError('Missing source transition reference')
+        return self.events[token>>7]
+
+    def value(self,frame):
+        self.validate(frame);position,velocity,gain,token=frame
+        if abs(velocity)>self.limit:raise ValueError('Outgoing source motion exceeds declared range')
+        self.maximum_rate=max(self.maximum_rate,abs(velocity))
+        result=32767/32768*gain*sum(level*math.sin(math.tau*frequency*position/RATE) for frequency,level in self.tones)
+        if token:
+            ident,old=self.event(token);offset=(token&127)-1;key=(ident,offset);self.used.add(ident)
+            if key not in self.cache:self.cache[key]=self.value(old[offset])
+            weight=offset/63
+            result=self.cache[key]*(1-weight)+result*weight
+        return result
+
+
 def analyze(data, *, frequency, rate, channel, amplitude=.05,
             minimum_per_direction=500, error_limit=.0001):
     if (not all(math.isfinite(x) for x in (frequency, rate, amplitude, error_limit))
@@ -85,7 +136,8 @@ def analyze_motion(data, *, frequency, channel, maximum_rate=8, amplitude=.05,
 
 
 def analyze_multitone_motion(data, *, tones, channel, maximum_rate=8,
-                             minimum_per_direction=500, directions=(-1, 1), error_limit=.0001):
+                             minimum_per_direction=500, directions=(-1, 1), error_limit=.0001,
+                             transition_metadata=None):
     """Use declared zero-phase sine components; never fit output phase or gain."""
     tones = tuple(tones)
     if (not 1 <= len(tones) <= 16
@@ -100,10 +152,11 @@ def analyze_multitone_motion(data, *, tones, channel, maximum_rate=8,
             or channel not in (0, 1) or type(minimum_per_direction) is not int
             or minimum_per_direction < 1 or directions not in ((-1, 1), (-1,), (1,))):
         raise ValueError('Invalid motion fixture or insufficient reconstruction headroom')
+    model = SourceTransitions(transition_metadata, tones, maximum_rate)
     amplitude = sum(amplitude for _, amplitude in tones)
     if not data or len(data) % FRAME.size:
         raise ValueError('Incomplete 32-byte playback diagnostic frames')
-    counts = dict(total=0, positive=0, negative=0, reduced_gain=0)
+    counts = dict(total=0, positive=0, negative=0, reduced_gain=0, transition_frames=0)
     previous = None
     squared_error = power = peak_error = maximum_seen = 0.
     for row in FRAME.iter_unpack(data):
@@ -112,7 +165,11 @@ def analyze_multitone_motion(data, *, tones, channel, maximum_rate=8,
                 or not 0 <= gain <= 1.00001 or abs(velocity) > maximum_rate):
             raise ValueError('Invalid tag or motion exceeds declared range')
         counts['total'] += 1
-        if previous is not None and abs(position - previous[0] - previous[1]) > max(.0001, maximum_rate * .000001):
+        counts['transition_frames'] += bool(row[7])
+        # Source coordinates switch after the existing four-frame phase delay.
+        # Only that explicitly referenced frame may jump; waveform and rate
+        # checks still include it and every outgoing branch.
+        if previous is not None and (row[7]&127)!=5 and abs(position - previous[0] - previous[1]) > max(.0001, maximum_rate * .000001):
             raise ValueError('Inconsistent source travel in continuous motion window')
         previous = position, velocity
         maximum_seen = max(maximum_seen, abs(velocity))
@@ -121,8 +178,7 @@ def analyze_multitone_motion(data, *, tones, channel, maximum_rate=8,
         elif gain <= .999:
             counts['reduced_gain'] += 1
         actual = row[5 + channel] / 32768
-        expected = 32767 / 32768 * gain * sum(level * math.sin(math.tau * frequency * position / RATE)
-                                              for frequency, level in tones)
+        expected = model.value((position,velocity,gain,row[7]))
         error = actual - expected
         squared_error += error * error
         power += actual * actual
@@ -132,7 +188,8 @@ def analyze_multitone_motion(data, *, tones, channel, maximum_rate=8,
             raise ValueError('Insufficient full-gain moving samples in declared directions')
     if peak_error > error_limit or math.sqrt(power / counts['total']) < amplitude * .1:
         raise ValueError('Continuous PCM does not match the declared source/gain')
-    return dict(counts=counts, maximum_rate=maximum_seen,
+    return dict(counts=counts, maximum_rate=max(maximum_seen,model.maximum_rate),
+                source_transitions=len(model.used),
                 pcm_rms=math.sqrt(power / counts['total']),
                 pcm_rms_error=math.sqrt(squared_error / counts['total']),
                 pcm_peak_error=peak_error, checks='all continuous-window PCM frames')
@@ -157,6 +214,7 @@ def main():
     rates = parser.add_mutually_exclusive_group(required=True)
     rates.add_argument('--rate', type=float)
     rates.add_argument('--maximum-rate', type=float)
+    parser.add_argument('--transitions',type=Path,help='Outgoing-source references from transitions.json')
     parser.add_argument('--channel', type=int, choices=(0, 1), required=True)
     parser.add_argument('--minimum-per-direction', type=int, default=500)
     parser.add_argument('--directions', choices=('both', 'positive', 'negative'), default='both')
@@ -166,10 +224,13 @@ def main():
     if args.maximum_rate is not None:
         signs = dict(both=(-1, 1), positive=(1,), negative=(-1,))
         tones = args.tone if args.tone is not None else ((args.frequency, .05),)
-        result = analyze_multitone_motion(args.frames.read_bytes(), tones=tones,
+        sidecar=args.transitions or args.frames.parent/'transitions.json'
+        metadata=json.loads(sidecar.read_text()) if sidecar.exists() else None
+        result = analyze_multitone_motion(args.frames.read_bytes(), tones=tones, transition_metadata=metadata,
                                           maximum_rate=args.maximum_rate,
                                           directions=signs[args.directions], **options)
     else:
+        if args.transitions is not None:parser.error('--transitions requires --maximum-rate')
         if args.tone is not None:
             parser.error('--tone requires --maximum-rate continuous windows')
         if args.directions != 'both':

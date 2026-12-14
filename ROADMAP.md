@@ -10,6 +10,40 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
+Item 1's explicit cue/source-head seam correction is **implemented, validated
+for the known-tone cue workload and installed; combined workflow acceptance
+still fails the separate scratch-rate gate**. Source changes retain a 64-sample
+outgoing continuation and crossfade into the incoming reconstruction before EQ
+and cross-deck taps. Cue position/transport and existing output buffering stay
+unchanged. All 369 Python checks and required pinned native gates pass, including
+2,304 cue-phase pairs, nested recalls and FILE cache replacement.
+
+The physical normal-runtime 32-recall comparison reduces the quiet-tone peak
+step from 0.046936 to 0.006622 full scale: 17 seam-limit failures become zero.
+Every cueing-deck frame, including all 2,048 fade samples, passes the independent
+source/gain reference. Both full streams cover 438,536 frames (9.136 seconds),
+with exact overlaps and no gaps; no output underruns or sampled cache boundaries
+are added. The peer scratch stream nevertheless reaches 3.883163×, with 156
+frames above the unchanged 3.5× gate. Its waveform matches its actual source
+motion, but that does not make the rate failure acceptable. No combined pass
+is claimed.
+
+A separate bounded native trace reproduces a 3.964123× onset overshoot. All
+1,086 commands replay with zero position/velocity/duration/deadline mismatches
+on both the preceding and current native code, with identical 409-frame rate
+failures. Source inspection identifies timely refinement replacing the first
+span's plateau onset with a cubic curve. **Next: preserve the onset profile
+through refinement and validate the captured replay before another normal
+instrument workload.** This remains ahead of discretionary features and
+extreme-rate tuning. Saved data/capture hashes, exact preferences and launcher
+metadata, brightness, installed hashes and ready/stopped state are restored and
+verified after both runs. Analog/reference listening and complete physical
+touch-to-output latency remain open. See [cue seam and remaining motion evidence](VALIDATION.md#cue-recall-seams-during-peer-scratching--2026-12-14).
+
+The preceding node-join correction and its finite three-minute pass remain
+historical evidence below; the newer failed ordinary workload limits current
+acceptance.
+
 Item 1's analytic node-join correction is **implemented, validated and
 installed; broader sound/latency acceptance remains partial**. A freshly
 completed curve supplies its true endpoint derivative to the next span, while
@@ -66,9 +100,9 @@ difference with exact transport/gain/model state. Its preceding 350 Python check
 and required pinned native gates pass, including the dual-input/spectral and
 complete-renderer comparisons. Manual/reference listening remains open.
 
-- Installed runtime identity: `2aa8a10cb1cd1b159bd424bd6a52728cdbaee7152475be870f45102c2f7e490c`.
-- Package SHA-256: `0362188a0cc3a78ebcdd6be790eee5e3e525a49f4d7dc460a2af01fbbc7c4485`.
-- Implementation: analytic curve-node joins, delivery-aware native motion, exact diagnostic output ranges, touch-cell transform, cache publication, input-cost/binding and allocation/recorder updates above, retaining the
+- Installed runtime identity: `78421ab56d23f53efff66bba74f099ea1172bf03799859eba6d32bf1a84e38bc`.
+- Package SHA-256: `6eb39cb89c0afc7479c381617c3f7cadc5999e6a81836f2455b89f3409cdb43a`.
+- Implementation: explicit source-head crossfades and immutable outgoing references, analytic curve-node joins, delivery-aware native motion, exact diagnostic output ranges, touch-cell transform, cache publication, input-cost/binding and allocation/recorder updates above, retaining the
   `9d936ec` reconstruction and `65c4466` UI/control baseline. The 52-file
   package provenance matches the current source lock and pinned Debian snapshot.
 - Transition-build (`9d936ec`) physical protocol tests retain phase-correct

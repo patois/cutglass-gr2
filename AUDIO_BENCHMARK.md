@@ -58,7 +58,10 @@ at a time for comparison. PHONO needs its own transfer reference.
    cannot establish manual feel or the accuracy of physical gestures.
 
 Collect counters before diagnostic dumps. Retain four-second windows wholly
-inside each continuous source segment; split at cue/adoption jumps. Longer
+inside each continuous source segment. For explicit cue/adoption fades,
+include the exported `transitions.json` references and check both branches
+through every sample; legacy captures without those references need separate
+transition analysis and cannot establish a waveform pass across a jump. Longer
 analog recordings must cover transitions and the entire workload as well.
 Do not treat four-second retained PCM as continuous coverage of a minute.
 
@@ -149,3 +152,16 @@ phase, including reduced-gain portions; selected passing windows cannot replace
 that coverage. These diagnostics remain application-accepted PCM evidence.
 Independent analog delivery, reference listening and physical touch onset still
 need their separate acceptance measurements.
+
+
+For same-profile DIGITAL cue comparisons, keep the declared tone and gain
+fixed, preserve the unedited full accepted-output stream, and merge transition
+metadata from all contributing snapshots. Require identical overlapping frames
+and identical records for repeated event IDs. Pass `--transitions FILE` with
+`--maximum-rate`; the checker includes outgoing motion and gain, rejects
+missing/cyclic references and never fits phase to measured PCM. The four-frame
+source-tag alignment is the only explicit coordinate-jump allowance. This is
+application-output evidence, separate from analog listening and physical touch
+latency. A quiet 0.05-amplitude 1 kHz fixture additionally uses a declared 0.008
+adjacent-sample seam bound; that fixture-specific bound is not a general music
+quality metric.
