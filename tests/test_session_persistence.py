@@ -20,7 +20,7 @@ class Tests(unittest.TestCase):
                 c.set(key,lo+(hi-lo)*(.3 if i==0 else .7))
             c.encoder_bank='UTILITY';c.theme='RISOGRAPH';c.scope_style='SIMPLE'
             c.marker_style=('ARROW','TAPE')[i];c.pitch_range=(8,10)[i]
-            c.cartridge='PHONO';c.tracking=False;c.eq_type='ISOLATOR';c.fader_curve='EQUAL POWER'
+            c.scratch_interpolation='PREVIOUS';c.cartridge='PHONO';c.tracking=False;c.eq_type='ISOLATOR';c.fader_curve='EQUAL POWER'
             c.black_vinyl=True;c.ask_load=False;c.invert_pan=True;c.end_warning=False
             c.encoder_overlay=False;c.button_popups=False;c.transport_bar=False;c.fader_bar=False
             c.beats=False;c.source_to_live=True;c.monitor_layout=('VERTICAL LEFT','OFF')[i]
@@ -40,7 +40,7 @@ class Tests(unittest.TestCase):
         for prefs in decks:
             c=Controls(Audio(),lambda _:None,Geometry.from_preferences(prefs['geometry']));c.restore(prefs);restored.append(c)
         SessionControls(restored,selected)
-        fields=('encoder_bank','theme','scope_style','marker_style','pitch_range','cartridge','tracking','eq_type','fader_curve','black_vinyl','ask_load','invert_pan','end_warning','encoder_overlay','button_popups','transport_bar','fader_bar','beats','source_to_live','monitor_layout','visuals_linked','link_scope_gain','link_scope_layout','link_scope_window','output_latency_us','settings_page')
+        fields=('scratch_interpolation','encoder_bank','theme','scope_style','marker_style','pitch_range','cartridge','tracking','eq_type','fader_curve','black_vinyl','ask_load','invert_pan','end_warning','encoder_overlay','button_popups','transport_bar','fader_bar','beats','source_to_live','monitor_layout','visuals_linked','link_scope_gain','link_scope_layout','link_scope_window','output_latency_us','settings_page')
         for a,b in zip(cs,restored):
             for key in fields:self.assertEqual(getattr(a,key),getattr(b,key),key)
             for key in DEFAULTS:

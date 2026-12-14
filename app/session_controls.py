@@ -10,7 +10,7 @@ from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
+    SHARED=('scratch_interpolation','theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
     SHARED_VALUES=('mix','cut_lag','scope_opacity',*LIGHT_RANGES)
     CAMERA=('zoom','overview_zoom','pan_x','pan_y')
     def __init__(self,controllers,selected=0,scene_view=None):
@@ -85,6 +85,8 @@ class SessionControls:
     def sync_shared(self,index):
         source=self.controllers[index];other=self.controllers[1-index]
         if source.encoder_bank!=other.encoder_bank:other.acceleration.history.clear()
+        if source.scratch_interpolation!=other.scratch_interpolation:
+            other.audio.set(38,source.scratch_interpolation=='PREVIOUS')
         for name in self.SHARED:setattr(other,name,getattr(source,name))
         if not source.button_popups:source.button_popup=other.button_popup=None
         for key in self.SHARED_VALUES:other.values[key]=source.values[key]

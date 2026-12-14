@@ -18,7 +18,7 @@ class Tests(unittest.TestCase):
         c.settings_index=SETTINGS_KEYS[1].index('mass');c.focus='mass';c.shift=True
         before=c.values['mass'];c.turn('OP',-1,10)
         self.assertAlmostEqual(c.values['mass']-before,.00215)
-        self.assertEqual((c.settings_level,c.settings_index),('ITEMS',2))
+        self.assertEqual((c.settings_level,c.settings_index),('ITEMS',SETTINGS_KEYS[1].index('mass')))
         c.shift=False;c.turn('OP',-1,11);self.assertEqual(c.focus,'slip')
     def test_reset_confirmation_defaults_to_no_and_cancel_never_resets(self):
         calls=[];c=Controls(Audio(),calls.append);c.change_view(2);c.settings_category(7)

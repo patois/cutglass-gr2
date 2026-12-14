@@ -67,7 +67,7 @@ class Controls:
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
-        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
+        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.scratch_interpolation='CURRENT';self.tracking=True;self.touch_quantum=None
         self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load'
@@ -143,6 +143,8 @@ class Controls:
                 if type(value) in (float,int) and math.isfinite(value) and RANGES[key][0]<=value<=RANGES[key][1]:setattr(self,'combined_'+key,float(value))
         latency=preferences.get('output_latency_us')
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
+        self.scratch_interpolation='PREVIOUS' if preferences.get('scratch_interpolation')=='PREVIOUS' else 'CURRENT'
+        self.audio.set(38,self.scratch_interpolation=='PREVIOUS')
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
         self.audio.set(20,self.cartridge=='PHONO')
         self.encoder_bank='UTILITY' if preferences.get('encoder_bank')=='UTILITY' else 'DJ EQ'
@@ -406,6 +408,9 @@ class Controls:
         elif key=='scope_style':self.scope_style='SIMPLE' if self.scope_style=='DETAILED' else 'DETAILED'
         elif key=='fader_curve':
             self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+1)%len(FADER_CURVES)];self.audio.set(23,curve_code(self.fader_curve))
+        elif key=='scratch_interpolation':
+            self.scratch_interpolation='PREVIOUS' if self.scratch_interpolation=='CURRENT' else 'CURRENT'
+            self.audio.set(38,self.scratch_interpolation=='PREVIOUS')
         elif key=='tracking':
             if any(c[0]=='disk' for c in self.contacts.values()):
                 self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts}
@@ -644,6 +649,10 @@ class Controls:
         if key=='fader_curve':
             self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+int(delta))%len(FADER_CURVES)]
             self.audio.set(23,curve_code(self.fader_curve));self.action('geometry');return
+        if key=='scratch_interpolation':
+            desired='PREVIOUS' if delta>0 else 'CURRENT'
+            if self.scratch_interpolation!=desired:self.setting(key)
+            return
         if key=='tracking':
             if self.tracking!=(delta>0):self.setting(key)
             return
@@ -825,9 +834,9 @@ class Controls:
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

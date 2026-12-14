@@ -4930,3 +4930,51 @@ All application data including recordings and launcher entry/metadata were backe
 up. Original data was restored and recording hashes verified after reopening.
 Physical restart/readback testing remains pending. Later artwork/geometry and
 angular-touch candidates are not represented by these measurements.
+
+
+## Live scratch interpolation A/B — source validation, 2026-12-14
+
+The isolated candidate adds a shared persisted CURRENT / PREVIOUS selector to
+VINYL. PREVIOUS reproduces the immediate predecessor of e52326b, rather than
+disabling interpolation wholesale. Earlier source-queue/tangent/recovery/release
+fixes, resampling, buffer timing, geometry, touch tracking and calibration are
+unchanged. Selected policy is latched at grab; mid-stroke edits leave all
+queued motion, positions, velocity and delivered PCM unchanged.
+
+389 Python tests passed on the installed-source candidate; 391 passed with the
+separate pending geometry/UI source. Native switch checks cover both directions
+and both policies, ongoing sample-identical strokes, release and next-grab
+adoption. An independent archive comparison checked 36 complete diagnostic PCM/
+position/velocity traces (six gestures, three timing/delivery conditions, two
+policies); each matched its archived version byte for byte. This verifies version
+identity, not authenticity. Physical checks and final identity follow below.
+
+
+## Live A/B physical verification — 2026-12-14
+
+Native Debian 12 ARM64 build passed all required checks: 389 Python tests,
+native motion/PCM/release/mixer/graphics/decoder tests and the real two-deck
+application pipeline. Installed runtime:
+`1037a231fbbeccbade76fabf337904c67ea23c16f4b066b29469288fdb4765ca`.
+
+Protocol-driven checks on the physical GR-2 verified the shared selector from
+either deck, touch and explicit Operator directions, deferred adoption while
+the other deck remained held, and the changed policy on its next grab. The
+full settings roundtrip restored PREVIOUS on both native engines. Physical
+fader position readback, saved mix preservation and pickup passed on reopening.
+
+Matched two-deck SILVER playback with synthetic stereo FILE input measured:
+CURRENT 59.9434 fps / 13.031 ms mean draw;
+PREVIOUS 59.9442 fps / 13.052 ms mean draw.
+There were zero output underruns in both modes. Initial single-deck checks
+measured 50.36–52.22 fps across both policies, also with zero output underruns;
+these use different scene geometry and are not compared to the combined-view
+baseline. No motion scheduling constants, buffers or resampling were changed.
+These finite playback/interaction checks do not measure end-to-end touch
+latency or establish preferred sound, authentic articulation or manual feel.
+
+All application data including recordings and launcher entry/metadata were
+backed up before testing. Original session data was restored, with recording
+hashes verified after reopening. The restored session defaults to CURRENT;
+the new selector is available for the owner's live comparison. Pending artwork,
+angular-only touch mapping and direct MAC guide changes were not installed.

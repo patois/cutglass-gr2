@@ -81,7 +81,7 @@ def controls(c):
         ('MOD','QUARTZ','QUARTZ','Reset pitch to exactly zero. MOD is lit while pitch is nonzero and off at neutral.','Same action: reset pitch.'),
         ('EFX','CAMERA LINK','CAMERA LINK','Link only camera zoom and pan. Enabling copies this deck to its peer within the active single or combined camera. Preset, contact region, markers and BPM visibility remain independent. Monitor links have separate switches.','Same action: toggle Camera Link; no input or transport change.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
-        ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking and travel. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration, screen/LED brightness and confirmed reset of all settings. Shift+Operator turn fine-edits a numeric Settings item; Shift+push goes back.','Close this control guide. Shift+MAC toggles help.'),
+        ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking, travel and shared scratch interpolation A/B. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration, screen/LED brightness and confirmed reset of all settings. Shift+Operator turn fine-edits a numeric Settings item; Shift+push goes back.','Close this control guide. Shift+MAC toggles help.'),
     )
     result=[]
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):

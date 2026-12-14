@@ -537,3 +537,15 @@ legacy saved flags remain readable but do not change the mapping. DIRECT and
 STABILIZED touch tracking still select reconstruction independently. The 4 mm
 spindle hold-only zone and contact ownership are unchanged. At small displayed
 radii the finite reported touch grid still limits angular precision.
+
+
+Settings → VINYL → SCRATCH INTERPOLATION is a saved, shared CURRENT / PREVIOUS
+A/B choice for both decks, independent of Camera Link. CURRENT is the unchanged
+default; PREVIOUS uses the version immediately before the latest motion-profile
+revision, retaining the earlier fixes. Tap to toggle, or enter value editing
+and turn Operator clockwise for PREVIOUS / counterclockwise for CURRENT; Shift
+does not change these discrete choices. If held, a record keeps its current
+interpolation until the next grab. Playback continues; no restart is needed.
+Keep the same source, zoom, touch tracking, pickup and mix while comparing.
+Neither choice is labelled more authentic; preference and physical feel remain
+for live evaluation. Each card’s ? explains its scope and timing.

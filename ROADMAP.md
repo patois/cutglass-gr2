@@ -8,6 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Live scratch interpolation A/B — validated, owner comparison pending
+
+Settings → VINYL → SCRATCH INTERPOLATION offers CURRENT (default) / PREVIOUS.
+The saved choice applies to both decks independently of Camera Link. PREVIOUS
+selects the motion-profile behavior immediately before e52326b; CURRENT retains
+that revision. Both preserve earlier queue, tangent, recovery and release fixes.
+The native engine latches the choice on the next record grab, so edits do not
+reshape held/queued strokes. No restart, sample replacement, resampler change or
+audio-buffer change is needed. Direct/stabilized tracking remains independent.
+
+An isolated candidate based on the installed theme/settings source keeps the
+existing geometry, travel choices, calibration and MAC mapping for this A/B;
+pending artwork, direct MAC guide and angular-only travel changes stay separate.
+Host tests: 389 Python cases passed for this candidate; 391 passed in the later
+working-tree candidate. A native switch test verifies sample-identical active
+strokes despite edits, safe release and next-grab adoption. Thirty-six complete
+PCM/position/velocity traces match the respective archived versions byte for byte.
+Physical feel and preferred sound remain awaiting the owner’s live comparison. Physical protocol checks passed both-deck
+editing, held-stroke deferral, next-grab adoption and restart persistence. The
+physical fader readback/pickup/settings roundtrip also passed. Matched combined
+playback was 59.94 fps for each policy, with zero output underruns. Runtime
+`1037a231fbbeccbade76fabf337904c67ea23c16f4b066b29469288fdb4765ca`
+is installed; original data and recordings are restored. See the latest dated
+[validation record](VALIDATION.md).
+
 ## Illustrated themes and independent monitor links — implementation validated, appearance acceptance pending
 
 Six illustrated additions and camera-only linking are implemented. Monitor layout,

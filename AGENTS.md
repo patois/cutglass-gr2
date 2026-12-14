@@ -225,3 +225,11 @@ Brightness edits are Settings-only and shared independently of View Link.
 SCOPE STYLE keeps DETAILED as the default and offers SIMPLE opaque primitives;
 global overlay opacity still applies. Preserve peaks from either channel, all
 layouts, playhead/source feedback, touch-through and visual-scope persistence.
+
+
+The owner authorized a saved global SCRATCH INTERPOLATION A/B selector:
+CURRENT retains e52326b motion-profile behavior, PREVIOUS uses its immediate
+predecessor while preserving earlier fixes. Latch on the next record grab;
+never reshape a held/queued stroke or reset playback to change this choice.
+Keep geometry, tracking, pickup, buffering and calibration fixed within the A/B.
+Do not call either choice more authentic without owner-operated acceptance.
