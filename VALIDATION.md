@@ -4565,3 +4565,70 @@ physical touch-to-output measurement and its load variation remain next. Extreme
 paired-rate/output-worker limits remain documented behind core acceptance;
 no measured physical latency or reference-turntable equivalence is inferred
 from these finite waveform passes.
+
+
+## Input-delay attribution and diagnostic-load comparison — 2026-12-14
+
+Status: timing investigation progressed; the retained 1,278.647-ms replacement
+spike remains unresolved. No application source or installed package changes
+in this follow-up. All runs use the preceding 52-file runtime
+`2fb91896d0d5a8044a098774b6ae0692e4260a2470a300021fb19f0edb46ac60`.
+Temporary profiling hooks and generated traces remain outside source deliverables.
+
+Two instrumented, protocol-driven physical GR-2 workloads repeat forward
+playback, dual scratching and held file replacement. One includes continuous
+and selected diagnostic captures; the other omits those writes, retaining the
+same focus/navigation sequence and approximately corresponding waits. Both
+include the same call/lock/GC timing hooks, so the second is an instrumented
+no-capture comparison, not an uninstrumented normal-runtime latency result.
+Neither reproduces the original long spike:
+
+| Condition | Dual-phase arrival-age maximum | Replacement-phase maximum | Producer maximum gaps, Deck 1 / 2 |
+| --- | --- | --- | --- |
+| Profiling plus diagnostics | 82.760 ms | 53.689 ms | 16.334 / 13.034 ms |
+| Profiling without captures | 54.192 ms | 25.833 ms | 16.505 / 16.545 ms |
+
+Both add zero output underruns and sampled cache boundaries and observe stopped
+held adoption with the peer still scratching. These finite component maxima
+do not establish a causal diagnostic penalty or physical touch-to-output delay.
+There are no recorded waits of 20 ms or more on the monitored Python audio,
+source or input locks in these two runs. That does not rule out such a wait in
+the earlier uninstrumented spike. Native adoption takes about 60–65 ms; one
+metadata snapshot waits 51.739 ms. The background file-window/encoding calls
+can take roughly a second while other threads continue; their duration alone
+is not an input-freeze measurement.
+
+A full generation-2 collection occurs on the rendering thread in each run:
+41.907 ms wall / 34.511 ms thread CPU with diagnostics, and 37.409 / 35.293 ms
+without. The diagnostic run retains a 42.615-ms gap between processed input
+events around its collection and a following event age of 43.737 ms, with a
+correctly paced producer. The observed collection starts while constructing a
+line's ctypes points. This identifies a smaller allocation/collection latency
+component, not the cause of the earlier 1.279-second gap. No GC suppression,
+threshold change or rendering/source behavior change was introduced.
+
+A lower-overhead follow-up retains GC, per-capture timing and input-gap evidence
+without the broad call wrappers. Its maxima are 139.485 ms during dual
+scratching and 24.538 ms during replacement, with producer maxima 16.894 /
+14.475 ms. It adds zero output underruns or sampled cache boundaries. No recorded ordinary-input
+handler exceeds 50 ms and no single active-phase processed-input gap
+exceeds 100 ms; the larger arrival-age peak can include accumulated service
+delay. It also does not reproduce or explain the retained long spike.
+
+Diagnostic-harness attempts that failed before a completed workload are
+excluded from timing conclusions. A native-watchdog attempt provides no
+completed acceptance result; partial stacks do not resolve the original delay.
+Saved application data, capture hashes, exact preference/launcher bytes and
+metadata, brightness and all 52 installed hashes are restored and verified.
+The supervised launcher and normal application reopen ready/stopped, with no
+contacts and zero new-process output underruns. No runtime source build was
+needed for this documentation-only record; the existing source lock and package
+provenance still match.
+
+Next: use an external, nonblocking sampler for the rare long gap, keeping
+observation overhead and process lifetime explicit. Separately quantify
+per-frame allocation and collection costs before choosing a remedy. Keep the
+1,278.647-ms observation open until directly attributed and revalidated; do not
+substitute the smaller profiled maxima or the earlier waveform passes for
+complete timing acceptance. Physical sensor-to-analog-output measurement and
+reference listening remain separate requirements.

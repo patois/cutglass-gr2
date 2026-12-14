@@ -48,10 +48,14 @@ accepted PCM; they do not establish physical touch/control feel, post-DAC sound,
 reference listening or complete touch-to-output latency. Continuous diagnostic
 writing lowers the sampled dual-phase UI minimum to 8.43 fps and arrival age
 reaches 97.327 ms under that load. The targeted replacement repeat also logs
-an unresolved 1,278.647-ms application input-age spike with correctly paced
-producers. Neither is a measured physical touch-to-output result, and waveform
-agreement does not close timing acceptance. Earlier failed runs remain in
-VALIDATION.md.
+a retained 1,278.647-ms application input-age spike with correctly paced
+producers. Three valid timing follow-ups have not reproduced it: profiled
+replacement maxima are 53.689 ms with diagnostics and 25.833 ms without;
+a lower-overhead run reaches 24.538 ms. Rendering-thread generation-2 collections
+also take 37–42 ms and coincide with a smaller processed-input pause. The long
+spike remains unresolved. These are application/component observations, not
+physical touch-to-output results; waveform agreement does not close timing
+acceptance. Earlier failed runs remain in VALIDATION.md.
 
 - Installed runtime: `2fb91896d0d5a8044a098774b6ae0692e4260a2470a300021fb19f0edb46ac60`.
 - Package SHA-256: `28b34bb22a7ac2e8636121bbdc41a1eb2c132e980e0d4b0820b5d2f145c0c84b`.
@@ -60,8 +64,11 @@ VALIDATION.md.
   prepend, input-cost/binding, allocation/recorder and reconstruction corrections
   remain included. The selected UI/control contract below is retained.
 
-Next: isolate the replacement-phase input delay by tracing loading/lock work
-and comparing continuous diagnostics with the normal workload. Then broaden
+Next: attribute the rare long input gap with external, nonblocking sampling;
+quantify the observed allocation/collection component before changing it. The
+instrumented diagnostic/no-capture comparison is recorded in
+[the timing follow-up](VALIDATION.md#input-delay-attribution-and-diagnostic-load-comparison--2026-12-14).
+Then broaden
 ordinary source/mixing and material checks, independent analog/reference listening and complete physical touch-to-output measurement
 under load. Clearly bounded extreme paired-rate/output-worker limits remain
 open behind those core checks. Items 1, 7 and 10 stay partially complete; no

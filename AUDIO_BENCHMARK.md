@@ -165,3 +165,13 @@ application-output evidence, separate from analog listening and physical touch
 latency. A quiet 0.05-amplitude 1 kHz fixture additionally uses a declared 0.008
 adjacent-sample seam bound; that fixture-specific bound is not a general music
 quality metric.
+
+
+Timing runs must state which diagnostic collectors are active. Compare an
+instrumented capture workload with a no-capture workload before attributing
+input-age peaks to loading. Never hold a Python mixer/source-control lock across
+diagnostic filesystem writes. Native snapshots protect their reads internally;
+a collector using borrowed handles must stop and join before the owning audio
+session closes. Preserve exact frame ranges and reject overwritten history.
+Instrumentation failures and incomplete captures do not establish acceptance;
+retain them separately from completed workload results.
