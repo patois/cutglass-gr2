@@ -8,6 +8,36 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Refined appearance family — source implemented and validated 2026-12-14
+
+SILVER implements the refined brushed-metal/cream-and-sage direction; NOIR
+implements satin charcoal with steel-blue/copper accents and black pressings.
+The other dark themes share satin chassis, dark machined caps, restrained
+lowercase sleeve printing and muted colored pressings while retaining their
+own color families. All palette changes still apply to both decks together.
+
+PAPER is preserved: its original palette, native chassis path, sleeve artwork,
+typography and black/ruby pressing colors remain unchanged. A controlled
+before/after software render of its complete 1024×600 combined frame matched
+byte for byte. PAPER II is implemented as a separate warm-ivory candidate,
+with petrol/terracotta accents and black pressings. Existing saved PAPER
+preferences are never migrated to PAPER II. Owner inclusion/appearance approval
+of PAPER II is pending; do not install this candidate on the physical instrument
+until that decision is received.
+
+Validation: full pinned native Debian 12 ARM64 build and required checks passed,
+including 375 Python tests, native graphics/material checks and the two-deck
+application pipeline. Cached labels/Settings previews cover all eleven themes;
+control-guide text/contrast checks pass. Materials are generated before audio
+starts, using the existing texture sizes, record atlas/fallback and draw/hit
+geometry. No appearance generation was added to playback or audio callbacks.
+Candidate runtime identity:
+`5fc1672925d1727421d1401500ee8ba75cc57b9c5678971648c240b1ca498e06`.
+The physical instrument still has the preceding shared-theme fix described
+below. Next: owner decides on PAPER II, then physical install/validation of the
+refined family with a fresh data/recording backup. See
+[VALIDATION.md](VALIDATION.md#refined-theme-family--2026-12-14) for evidence limits.
+
 ## Shared color theme — implemented, installed and validated 2026-12-14
 
 DISPLAY → PALETTE always changes both decks through touch or Operator,
@@ -31,8 +61,8 @@ recording hashes also matched after reopening. This is protocol-driven physical
 validation, not owner-operated touch/encoder or aesthetic acceptance. See
 [VALIDATION.md](VALIDATION.md#shared-color-theme--2026-12-14).
 
-Theme appearance refinements await owner selection of a visual proposal.
-No palette/material/artwork refinements have been applied.
+The source appearance refinements are recorded above; this installed build
+predates them.
 
 ## Current direction and last verified installation
 

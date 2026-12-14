@@ -4861,3 +4861,30 @@ These are protocol-driven application checks on physical hardware. They do
 not establish owner-operated physical touch/encoder acceptance, aesthetic
 approval, audio fidelity or new latency claims. Appearance proposals remain
 unimplemented pending owner selection.
+
+
+## Refined theme family — 2026-12-14
+
+Implemented startup-baked brushed SILVER, satin NOIR and matching dark-theme
+finishes, shared lowercase sleeve typography and muted pressings. PAPER II is
+a separate warm-ivory candidate; original PAPER remains unchanged.
+
+- Full native Debian 12 ARM64 source build passed with the pinned decoder and
+  source lock. All 375 Python tests and required native/application-pipeline
+  checks passed. Candidate runtime identity:
+  `5fc1672925d1727421d1401500ee8ba75cc57b9c5678971648c240b1ca498e06`.
+- Native graphics checks preserve the legacy material path byte for byte,
+  verify opaque new surfaces, retained lamp/screws, distinct cap treatment
+  and shading. Existing spindle/atlas/fallback/geometry checks pass.
+- Software-rendered complete before/after PAPER frames matched byte for byte
+  (SHA-256 `6f6b8ba738c9185e6d11ff026df82b48232f60451e1355c87092789a7d1a2612`).
+  Original PAPER label hashes and black/ruby materials have regression checks.
+- Actual source renders were inspected for SILVER, NOIR and PAPER II and made
+  available alongside before/after views of all eleven candidates. Existing
+  Settings help, actual cached pressing previews, guide fit/contrast and
+  shared-theme/persistence checks pass with the additional palette.
+
+This is source/build/software-render validation. No physical installation or
+validation of this refined family has occurred. PAPER II inclusion and final
+appearance approval await the owner; existing physical audio/touch/latency
+acceptance claims do not extend to this build.

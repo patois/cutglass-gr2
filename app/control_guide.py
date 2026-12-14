@@ -13,12 +13,12 @@ SHIFT_LAYER=(714,8,216,32)
 LIVE_CONTROLS=(520,8,180,32)
 NAVIGATE=(504,410,222,38)
 
-@lru_cache(maxsize=20)
+@lru_cache(maxsize=32)
 def colors(theme,index):
     t=deck_palette(theme,index)
-    if theme=='SILVER':
+    if theme in ('SILVER','PAPER II'):
         # Match the light metal chassis and its inset, warm dark display.
-        background=(190,195,187);text=(30,43,35)
+        background=(190,195,187) if theme=='SILVER' else (226,219,202);text=(30,43,35)
         accent=tint(t['ink'],t['accent'],.30)
         return dict(background=background,text=text,dim=(65,81,69),
                     panel=t['panel'],detail_text=t['text'],detail_accent=t['accent'],

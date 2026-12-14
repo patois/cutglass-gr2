@@ -121,6 +121,22 @@ int main(void){
  /* Palette variants retain the same red lamp and machined cap pixels. */
  int lamp=310*360+25,cap=120*360+322;
  assert(colored[lamp]==pixels[lamp]);assert(colored[cap]==pixels[cap]);
+ /* Retained PAPER uses the original material byte for byte. */
+ deck_chassis_palette(colored,pixels,360,360,226,223,215);
+ uint32_t *finished=calloc(360*360,sizeof(uint32_t));assert(finished);
+ deck_chassis_finish(finished,pixels,360,360,226,223,215,0);
+ assert(!memcmp(colored,finished,360*360*sizeof(uint32_t)));
+ /* Satin and brushed variants keep the lamp, screws and surface opacity;
+  * dark cap faces remain separate from the panel finish. */
+ for(int finish=1;finish<=2;finish++){
+  deck_chassis_finish(finished,pixels,360,360,35,39,44,finish);
+  assert(finished[lamp]==pixels[lamp]);
+  assert(finished[9*360+7]==pixels[9*360+7]);
+  assert(finished[cap]!=pixels[cap]);
+  assert(finished[60*360+180]!=finished[300*360+180]);
+  for(int i=0;i<360*360;i++)assert(finished[i]>>24==255);
+ }
+ free(finished);
  free(colored);
 
  int16_t peaks[8]={-32768,32767,0,0,-100,100,0,0};int32_t points[8];

@@ -6,21 +6,34 @@ import math
 # Paper, print, ornament, two pressing materials, and two catalogue titles.
 # Colors are art-directed for the whole palette, independently of UI deck colors.
 PRESSINGS={
- 'SILVER':((226,203,148),(75,67,44),(172,91,56),('BLACK','BLACK'),('DEEP GROOVE','SLOW CURRENT')),
- 'CLUB':((235,220,192),(43,27,64),(211,81,75),('VIOLET','BLACK'),('PRISM','AFTERIMAGE')),
- 'CLASSIC':((216,186,141),(53,38,27),(125,73,43),('BLACK','IVORY'),('ARCHIVE','LONG PLAYER')),
- 'EMBER':((246,211,154),(78,35,29),(176,65,41),('AMBER','RUBY'),('SOLSTICE','CINDER')),
- 'ARCTIC':((222,233,226),(32,64,76),(86,135,143),('IVORY','COBALT'),('ISOBAR','POLAR NIGHT')),
- 'PLUM':((227,199,191),(61,36,72),(151,86,113),('VIOLET','IVORY'),('BOTANICA','PETAL STUDY')),
- 'SIGNAL':((229,224,182),(36,50,43),(119,130,62),('JADE','BLACK'),('TRANSMISSION','RELAY')),
- 'DESERT':((235,199,157),(88,46,37),(181,112,69),('AMBER','IVORY'),('DUNE','MIRAGE')),
+ 'SILVER':((232,220,186),(65,61,46),(151,96,63),('BLACK','BLACK'),('DEEP GROOVE','SLOW CURRENT')),
+ 'CLUB':((235,220,192),(43,27,64),(211,81,75),('AMETHYST','BLACK'),('PRISM','AFTERIMAGE')),
+ 'CLASSIC':((216,186,141),(53,38,27),(125,73,43),('BLACK','BONE'),('ARCHIVE','LONG PLAYER')),
+ 'EMBER':((246,211,154),(78,35,29),(176,65,41),('HONEY','GARNET'),('SOLSTICE','CINDER')),
+ 'ARCTIC':((222,233,226),(32,64,76),(86,135,143),('BONE','SAPPHIRE'),('ISOBAR','POLAR NIGHT')),
+ 'PLUM':((227,199,191),(61,36,72),(151,86,113),('AMETHYST','BONE'),('BOTANICA','PETAL STUDY')),
+ 'SIGNAL':((229,224,182),(36,50,43),(119,130,62),('MOSS','BLACK'),('TRANSMISSION','RELAY')),
+ 'DESERT':((235,199,157),(88,46,37),(181,112,69),('HONEY','BONE'),('DUNE','MIRAGE')),
  'PAPER':((238,231,211),(49,57,65),(151,91,61),('BLACK','RUBY'),('EDITION','MARGINALIA')),
- 'NOIR':((44,47,56),(233,219,182),(153,131,88),('BLACK','VIOLET'),('NIGHT TRAIN','MOON DIAL')),
+ 'NOIR':((234,228,210),(44,49,53),(112,145,163),('BLACK','BLACK'),('NIGHT TRAIN','MOON DIAL')),
+ 'PAPER II':((240,232,212),(45,57,58),(57,104,107),('BLACK','BLACK'),('WARM EDITION','TERRACOTTA')),
 }
 LABELS=tuple(f'{theme}/{deck}' for theme in PRESSINGS for deck in (1,2))
 
 def label_key(theme,index=0):return f'{theme}/{index+1}'
 def vinyl_color(theme,index=0):return PRESSINGS[theme][3][index]
+
+def pressing_colors(theme,index=0):
+    paper,ink,ornament=PRESSINGS[theme][:3]
+    if theme=='PAPER':return paper,ink,ornament
+    if theme=='SILVER' and index==1:return (193,208,195),(37,63,56),(66,101,87)
+    if theme=='NOIR' and index==1:return (236,223,203),ink,(167,112,80)
+    if theme=='PAPER II' and index==1:return (241,227,207),ink,(157,84,59)
+    if theme=='SILVER':return paper,ink,ornament
+    # Warm paper stock unifies the family; the edge print retains each theme.
+    paper=tuple(round(v*.42+base*.58) for v,base in zip(paper,(239,231,212)))
+    if index:paper=tuple(v-3 for v in paper)
+    return paper,ink,ornament
 
 def label_pixels(theme,index,size=216):
     """Distinct graphic languages, with different A/B compositions.
@@ -28,8 +41,7 @@ def label_pixels(theme,index,size=216):
     Use the original 216-unit spindle, hole and printed radius so the existing
     rotation and calibrated world geometry remain unchanged.
     """
-    paper,ink,ornament,_,_=PRESSINGS[theme]
-    if theme=='SILVER' and index==1:paper=(174,191,180);ink=(37,63,60);ornament=(63,99,89)
+    paper,ink,ornament=pressing_colors(theme,index)
     pixels=(C.c_uint32*(size*size))()
     for y in range(size):
         yy=(y+.5)*216/size-108
@@ -59,8 +71,12 @@ def label_pixels(theme,index,size=216):
                 mark=(edge and (abs(xx)>92 or abs(yy)>92)) if index==0 else ((top or foot) and (abs(xx%24-12)<1 or abs(yy%24-12)<1))
             elif theme=='NOIR':
                 mark=(edge and (96<r<98 or (abs(math.sin(12*a))<.08 and r>89))) if index==0 else ((top or foot) and abs((xx-yy)%22-11)<2)
+            if theme!='PAPER':
+                # Restrained edge ornaments and fine rules leave the type clear.
+                mark=(mark and edge) or 95<r<96 or 100<r<101 or (18<yy<19 and abs(xx)<78)
+                if theme=='SILVER':mark=mark or -48<yy< -4
             color=ornament if mark else paper
-            grain=(x*13+y*19)%5-2
+            grain=(x*13+y*19)%5-2 if theme=='PAPER' else (x*13+y*19)%3-1
             alpha=round(min(255,(104-r)*size/216*255))
             rgb=[max(0,min(255,v+grain)) for v in color]
             pixels[y*size+x]=(alpha<<24)|(rgb[0]<<16)|(rgb[1]<<8)|rgb[2]

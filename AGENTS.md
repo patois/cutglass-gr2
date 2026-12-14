@@ -151,19 +151,22 @@ actual cached Settings previews.
 
 Theme integration supersedes the older standalone label/material instructions above. Theme selection owns unique per-deck label artwork and coordinated vinyl material; remove label and label-target pickers. Palette selection is app-wide for both decks regardless of View Link, while preserving distinct deck artwork. Keep cached Settings previews representative of both actual records and preserve spindle geometry, rotation/audio linkage and nonvisual state.
 
-Deck chassis surfaces match the unselected Palette card background (panel). Preserve existing theme-specific vinyl colors. ALWAYS BLACK VINYL is an app-wide saved override affecting both vinyl surfaces, independent of VIEW LINK; keep themed label artwork and chassis colors intact. Settings previews must honor the override.
+Refined chassis surfaces use the coordinated startup-baked finishes in palette.CHASSIS. Preserve theme-specific pressing color families; PAPER retains its original material path and black/ruby pressings. ALWAYS BLACK VINYL is an app-wide saved override affecting both vinyl surfaces, independent of VIEW LINK; keep themed label artwork and chassis colors intact. Settings previews must honor the override.
 
-Latest appearance selection, 2026-12-13: SILVER uses the original Silver
-Reference brushed-metal chassis, with the more realistic Silver Heritage
-pressing material and paper sleeves. Its light chassis is an intentional
-exception to the palette-card background rule; other themes retain that rule.
+Latest appearance selection, 2026-12-14: SILVER uses refined brushed silver
+with cream/sage sleeves; NOIR uses satin charcoal, steel-blue/copper accents
+and black pressings. Other dark themes share satin finishes, restrained sleeve
+printing and muted pressings with their own colors. PAPER must remain visually
+unchanged, including its palette, chassis, labels and black/ruby materials.
+PAPER II is a separate warm-ivory candidate with petrol/terracotta accents and
+black records; never silently migrate PAPER to it. Keep current saved names.
 SILVER is the default for new/invalid preferences; retain valid saved themes.
 Keep the fixed red strobe illumination attached to the lamp and rim in world
 space while dots and records rotate. Prepare materials and lighting lookup
 tables before playback; do not add per-frame texture generation or audio work.
 The chassis mesh omits the opaque platter area to limit overdraw. Keep the
 camera, record sizes, spindle, inverse touch transforms and existing mappings.
-All palettes now share this chassis detail with theme-colored panels and preserved metal caps/red lamp. The chassis pitch fader is touchable, with saved per-deck ±8%/±10% range. Range changes preserve fader position by proportionally rescaling that deck’s pitch, including negative values; zero stays zero. Retain the current deck focus when touching another deck’s fader: the top bar and menu describe the selected deck. The global crossfade overlay remains read-only. Keep pitch capture independent per deck/contact and cancel its application after camera/range changes until a fresh gesture. Scratch marker style has five cached-preview choices; preserve the saved 0–8 marker count and unchanged phase.
+All palettes share the chassis geometry and fixed red lamp. Refined dark finishes have dark machined caps with light lettering; PAPER retains its original caps and ink. The chassis pitch fader is touchable, with saved per-deck ±8%/±10% range. Range changes preserve fader position by proportionally rescaling that deck’s pitch, including negative values; zero stays zero. Retain the current deck focus when touching another deck’s fader: the top bar and menu describe the selected deck. The global crossfade overlay remains read-only. Keep pitch capture independent per deck/contact and cancel its application after camera/range changes until a fresh gesture. Scratch marker style has five cached-preview choices; preserve the saved 0–8 marker count and unchanged phase.
 
 
 Every Settings item, including every newly added setting, must have useful,

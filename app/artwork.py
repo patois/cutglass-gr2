@@ -4,10 +4,10 @@ import ctypes as C
 import math
 from display import glyph_rectangles
 from deck_scene import BASE
-from labels import PRESSINGS,label_key,label_pixels
+from labels import PRESSINGS,label_key,label_pixels,pressing_colors
 from vinyl_colors import VINYL_COLORS
 from scratch_markers import draw_scratch_markers
-from palette import PALETTES
+from palette import PALETTES,CHASSIS
 
 INK=(11,15,18)
 
@@ -29,8 +29,8 @@ def centered_lettering(pixels,width,height,y,text,color,scale=1):
         left=round((width-1-min(occupied)-max(occupied)-(scale-1))/2)
         lettering(pixels,width,height,left,y,text,color,scale)
 
-def silver_wordmark(pixels,size=216):
-    """Original continuous lowercase strokes, baked only into silver sleeves."""
+def silver_wordmark(pixels,size=216,color=(241,228,196)):
+    """Original continuous lowercase strokes, baked into the refined sleeves."""
     def arc(x,y,rx,ry,start=0,end=math.tau):
         return [(x+rx*math.cos(start+(end-start)*i/28),y+ry*math.sin(start+(end-start)*i/28)) for i in range(29)]
     glyphs={
@@ -43,7 +43,7 @@ def silver_wordmark(pixels,size=216):
         's':(8,[[ (6.4,3.7),(5.2,3.1),(3,3),(1.3,3.8),(1,4.7),(1.8,5.7),(5.5,7.2),(6.5,8.1),(6.1,9.2),(4.5,10),(2.3,9.9),(1,9.1) ]]),
     }
     scale=2.35*size/216;offset=(size-sum(glyphs[ch][0] for ch in 'cutglass')*scale)/2
-    ink=(241,228,196);radius=scale*.48
+    ink=color;radius=scale*.38
     for ch in 'cutglass':
         width,paths=glyphs[ch]
         for path in paths:
@@ -67,7 +67,7 @@ def record_quad(project,extent,angle=0):
 
 def chassis_letters(pixels,theme):
     """Stamp fixed lettering once, using readable ink for each chassis."""
-    ink=(40,48,47) if theme=='SILVER' else PALETTES[theme]['text']
+    ink=CHASSIS[theme]['ink']
     def word(x,y,text,scale=1,center=False,color=None):
         left=round(x*1024/453)-(len(text)*6*scale//2 if center else 0)
         lettering(pixels,1024,600,left,round(y*600/360),text,color or ink,scale)
@@ -75,7 +75,7 @@ def chassis_letters(pixels,theme):
     word(405,45,'DIRECT DRIVE',1,True)
     word(405,54,'TURNTABLE SYSTEM',1,True)
     for y,name in ((117,'FWD'),(172,'REV')):
-        word(405,y,name,2,True,(40,48,47));word(405,y+16,'HOLD',1,True,(40,48,47))
+        word(405,y,name,2,True,CHASSIS[theme]['cap_ink']);word(405,y+16,'HOLD',1,True,CHASSIS[theme]['cap_ink'])
     word(405,215,'PITCH',1,True)
     word(14,294,'STROBE')
     word(405,327,'QUARTZ',1,True)
@@ -88,7 +88,8 @@ class PhysicalArtwork:
         if not hasattr(display,'chassis_textures'):
             master=display.audio.metal_artwork();display.chassis_textures={}
             for theme,palette in PALETTES.items():
-                pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
+                style=CHASSIS[theme]
+                pixels=display.audio.chassis_finish(master,style['color'],style['finish'])
                 display.chassis_textures[theme]=display.texture(1024,600,chassis_letters(pixels,theme),linear=True)
             display.metal_texture=display.chassis_textures['SILVER']
         self.atlas=None
@@ -108,9 +109,11 @@ class PhysicalArtwork:
             for theme,(paper,ink,ornament,materials,titles) in PRESSINGS.items():
                 for index,title in enumerate(titles):
                     pixels=label_pixels(theme,index,size)
+                    paper,ink,ornament=pressing_colors(theme,index)
                     centered_lettering(pixels,size,size,43,title,ink)
                     if theme=='SILVER':silver_wordmark(pixels,size)
-                    else:centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
+                    elif theme=='PAPER':centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
+                    else:silver_wordmark(pixels,size,ink)
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
@@ -150,7 +153,7 @@ class PhysicalArtwork:
         for dx,dy,w,h,color in ((212,y-170-5,18,11,(91,107,82)),(212,y-170-5,18,8,(190,204,177)),(214,y-170-3,14,1,(235,239,221))):
             x0,y0=project(dx,dy);x1,y1=project(dx+w,dy+h)
             display.rect(x0,y0,x1-x0,y1-y0,color)
-        ink=(40,48,47) if theme=='SILVER' else PALETTES.get(theme,PALETTES['SILVER'])['text']
+        ink=CHASSIS.get(theme,CHASSIS['SILVER'])['ink']
         scale=max(1,round(abs(project(0,4.2)[1]-project(0,0)[1])/7))
         for text,wy in (('+'+str(pitch_range),82),('0',108),('-'+str(pitch_range),134)):
             x,y=project(201,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)

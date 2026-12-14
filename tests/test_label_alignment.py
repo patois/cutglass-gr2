@@ -33,6 +33,17 @@ class Tests(unittest.TestCase):
                 self.assertNotIn(digest,hashes);hashes.add(digest)
         self.assertEqual(len(hashes),2*len(PRESSINGS))
 
+    def test_original_paper_sleeves_are_retained_beside_the_new_version(self):
+        import hashlib
+        from labels import label_pixels,vinyl_color
+        expected=('a2fd56ce3644f579a408644b60d4b6fb5587e97ca21c25e8c7a0309ebdd8f28d',
+                  'e5bea7f9fbad12a93b62bafe860cf286608415c0cc3043ba35276a6ae53816c5')
+        for index,digest in enumerate(expected):
+            self.assertEqual(hashlib.sha256(bytes(label_pixels('PAPER',index))).hexdigest(),digest)
+            self.assertNotEqual(bytes(label_pixels('PAPER',index)),bytes(label_pixels('PAPER II',index)))
+            self.assertEqual(vinyl_color('PAPER',index),('BLACK','RUBY')[index])
+            self.assertEqual(vinyl_color('PAPER II',index),'BLACK')
+
     def test_lettering_uses_visible_ink_bounds(self):
         for text,scale in (('CUTGLASS',2),('DIRECT DRIVE',1),('MIDNIGHT CUTS',1),('WHITE / 004',1),('CONTINUOUS',1)):
             pixels=(C.c_uint32*(216*40))()

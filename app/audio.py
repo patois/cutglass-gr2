@@ -185,6 +185,11 @@ class Audio:
             self._chassis_palette.restype=None
         pixels=(C.c_uint32*(1024*600))()
         self._chassis_palette(pixels,master,1024,600,*color);return pixels
+    def chassis_finish(self,master,color,finish):
+        fn=self.lib.deck_chassis_finish
+        fn.argtypes=[C.c_void_p,C.c_void_p]+[C.c_int]*6;fn.restype=None
+        pixels=(C.c_uint32*(1024*600))()
+        fn(pixels,master,1024,600,*color,finish);return pixels
     def label(self,size,style=0):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_label_style(pixels,size,style);return pixels
     def scope_points(self,peaks,channel,left,baseline,gain,minimum,maximum,vertical=False):

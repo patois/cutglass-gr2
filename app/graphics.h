@@ -208,6 +208,48 @@ void deck_chassis_palette(uint32_t *out,const uint32_t *master,int width,int hei
   out[y*width+x]=color;
  }
 }
+/* The original palette path remains available for retained finishes. New
+ * materials are prepared before playback, without changing draw geometry. */
+void deck_chassis_finish(uint32_t *out,const uint32_t *master,int width,int height,int red,int green,int blue,int finish){
+ deck_chassis_palette(out,master,width,height,red,green,blue);
+ if(!out || !master || width<1 || height<1 || finish<1 || finish>2)return;
+ int dark=red+green+blue<384;
+ for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+  double wx=(x+.5)*453/width,wy=(y+.5)*360/height;
+  int fixed=0,cap=0;
+  for(int pad=0;pad<2;pad++){
+   double top=100+pad*55;
+   if(wx>=374 && wx<=436 && wy>=top-1 && wy<=top+46){
+    fixed=1;cap=1;
+    if(dark){
+     double v=94-30*(wy-top)/45;
+     if(wx<375 || wx>435 || wy<top || wy>top+45)v=24;
+     else if(wy<top+2)v=128;
+     else if(wy>top+43)v=42;
+     out[y*width+x]=artwork_rgba(v,v+4,v+5,255);
+    }
+   }
+  }
+  double ux=(wx-26)*.759-(wy-311)*.651,uy=(wx-26)*.651+(wy-311)*.759;
+  if(fabs(ux)<11 && fabs(uy)<7)fixed=1;
+  const double screws[4][2]={{9,9},{444,9},{9,351},{444,351}};
+  for(int i=0;i<4;i++){double dx=wx-screws[i][0],dy=wy-screws[i][1];if(dx*dx+dy*dy<3.4*3.4)fixed=1;}
+  if(wx>398 && wx<414 && wy>250 && wy<306)fixed=1;
+  if(fixed || cap)continue;
+  double vertical=1-wy/360,diagonal=wx/453+wy/360;
+  double grain=((x*13+y*7)%7-3)*.22+sin(y*.93)*.5;
+  double sheen=exp(-pow((diagonal-.70)/.62,2));
+  double light=(finish==1?24:dark?10:17)*(vertical-.5)+(finish==1?7:3)*sheen+grain;
+  if(wx<1.1 || wy<1.1)light+=dark?18:22;
+  if(wx>451 || wy>358)light-=dark?13:45;
+  if(wy>355 && wy<358)light-=dark?3:12;
+  double r=fmin(255,fmax(0,red+light)),g=fmin(255,fmax(0,green+light)),b=fmin(255,fmax(0,blue+light));
+  uint32_t color=artwork_rgba(r,g,b,255);
+  double beam=exp(-pow((wx-43)/26,2)-pow((wy-297)/13,2))*.065;
+  out[y*width+x]=artwork_red_reflection(color,beam);
+ }
+}
+
 void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,double py,double cx,double cy,double record_radius){
  double sample_center=physical==2?.5:0;
  for(int y=0;y<height;y++)for(int x=0;x<width;x++){
