@@ -151,6 +151,43 @@ int main(void){
   assert(fabs(e->position-(anchor+sign*2090))<1e-6 && e->drag_deadline==deadline && e->motion_extensions==extensions);
   coalesced_peak=fmax(coalesced_peak,peak);coalesced++;
  }
+ /* A timely successor refines an already playing onset. Retain its C1
+  * profile, current position/velocity and remaining time; both directions
+  * keep the original deadline and measured endpoint rather than a rate cap. */
+ int refined_onsets=0;double refined_peak=0;
+ for(int sign=-1;sign<=1;sign+=2){
+  deck_set(e,10,1);e->tracking=1;double anchor=e->position;uint64_t extensions=e->motion_extensions;
+  deck_stream_motion_delivery(e,sign*2224.184804735202,736.130686942488/RATE,sign*3.0214537230791625,53.59091290570075,122.28400658881965,.0014719809987582266);
+  int count=0;
+  while(!e->remaining && count++<2000)deck_render(e,one,1);
+  render(e,31);assert(e->drag_stop==2 && e->drag_elapsed==32);
+  double position=e->position,velocity=e->velocity,remaining=e->remaining;
+  deck_stream_motion_delivery(e,sign*1127.6388841495054,444.9492967687547/RATE,sign*2.3644408077083843,53.346830816935615,125.06740598124753,.006196500005898997);
+  assert(e->drag_stop==2 && e->position==position && e->velocity==velocity && e->remaining==remaining);
+  double deadline=e->drag_deadline,peak=0;
+  while(e->render_clock<(uint64_t)deadline){deck_render(e,one,1);peak=fmax(peak,fabs(e->velocity));}
+  assert(peak<3.5 && !e->drag_count && e->remaining==0 && e->drag_deadline==deadline && e->motion_extensions==extensions);
+  assert(fabs(e->position-(anchor+sign*(2224.184804735202+1127.6388841495054)))<=125.06740598124753);
+  refined_peak=fmax(refined_peak,peak);refined_onsets++;
+ }
+ /* A known flat successor owns a zero endpoint derivative. A full-span
+  * cubic stop used to accelerate beyond 3.9x before resting; use the known
+  * fixed-time C1 finish from the start, preserving travel and source time. */
+ int known_stops=0;double known_stop_peak=0;
+ for(int sign=-1;sign<=1;sign+=2){
+  deck_set(e,10,1);e->tracking=0;double anchor=e->position;uint64_t extensions=e->motion_extensions;
+  for(int n=0;n<3;n++)deck_stream_motion_delivery(e,sign*3.1483288073792077*384,.008,sign*3.1483288073792077,0,0,0);
+  deck_stream_motion_delivery(e,sign*1167.31120672822,393.19732692092657/RATE,sign*3.052154222215946,0,0,0);
+  deck_stream_motion_delivery(e,0,325.7626569829881/RATE,sign*.9205320719218015,0,0,0);
+  double deadline=e->drag_deadline,peak=0;int selected=0;
+  while(e->render_clock<(uint64_t)deadline){
+   deck_render(e,one,1);peak=fmax(peak,fabs(e->velocity));
+   if(e->active_sequence==4){assert(e->drag_stop==1 && e->drag_v1==0);selected++;}
+  }
+  assert(selected==393 && peak<3.5 && !e->drag_count && e->remaining==0 && e->motion_extensions==extensions && e->drag_deadline==deadline);
+  assert(fabs(e->position-(anchor+sign*(3*3.1483288073792077*384+1167.31120672822)))<1e-6 && e->velocity==0);
+  known_stop_peak=fmax(known_stop_peak,peak);known_stops++;
+ }
  /* The completed curve's endpoint derivative owns an immediate C1 join,
   * while diagnostic velocity must remain its actual last-sample travel.
   * A real opposite endpoint tangent survives; an idle sample clears it. */
@@ -176,6 +213,7 @@ int main(void){
   assert(!e->held && fabs(e->position-(anchor+speed*384))<1e-6 && e->velocity==(moving?speed:0));
   assert(e->render_clock-clock0==DRAG_MIN_TIMELINE_DELAY && peak<1.10*fabs(speed));quick++;
  }
+ printf("PASS: %d timely onset refinements (peak %.9g), %d known stationary successors (peak %.9g), unchanged endpoints/deadlines and no added recovery time\n",refined_onsets,refined_peak,known_stops,known_stop_peak);
  free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
  printf("PASS: 20000 signed recovery curves (rate/envelope %.9g, max duration/source %.9g), %d fixed-deadline finishes, %d cell-constrained finishes, %d onsets and %d onset boundary-derivative checks, fresh analytic joins, actual sample travel and idle resets, timed sparse deadlines, age rejection, exact late anchor, late active-cell refinement (peak %.9g), %d fixed-deadline coalesced reversals (peak %.9g), recovery metrics/reset and %d quick releases\n",worst,stretch,stops,projections,onsets,turns,refinement_peak,coalesced,coalesced_peak,quick);
 }

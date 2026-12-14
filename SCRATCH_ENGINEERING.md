@@ -207,3 +207,25 @@ full-stream DIGITAL tone checker uses those references to predict both branches;
 it includes transition frames rather than splitting them out. See
 [validation](VALIDATION.md#cue-recall-seams-during-peer-scratching--2026-12-14)
 for the finite instrument workload and remaining analog/listening limits.
+
+
+## Refinement and known stationary successors
+
+A timely continuation can refine a playing first span after its plateau onset
+has started. Rebuilding that remainder as an ordinary Hermite curve loses the
+chosen profile and adds a compensating speed hump. Timely refinement now
+retains the piecewise C1 onset/finish when its tangents remain compatible.
+Late recovery keeps its existing feasibility calculation. If an already queued
+successor has identical raw and estimated position and the fitted derivative
+is zero, the preceding moving span uses its fixed-time finish from the start;
+it need not wait for the missing-continuation terminal-stop path. Both branches
+retain endpoints, source time and current boundary velocity. Genuine opposing
+tangents and rational monotone paths remain available; no rendered-speed cap
+or scheduling reserve is added.
+
+The required native delivery test covers signed timely onset refinement and
+known stationary successors through the real queue, checking every rendered
+speed, exact endpoint/time, unchanged current position/velocity at refinement
+and no added recovery time. All earlier recovery, analytic-join, coalescing,
+release and derivative checks remain required. Captured command replay and
+normal instrument validation are recorded in VALIDATION.md.

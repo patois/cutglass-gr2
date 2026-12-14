@@ -4407,3 +4407,161 @@ new-process output underruns. Personal recordings and operational helpers are
 excluded from source. Item 1 and P0 items 7/10 remain partially complete; complete
 physical touch-to-output measurement, analog/reference listening, broader
 ordinary musical workflows and extreme paired-rate deadlines remain open.
+
+
+## Preserving refined onsets and known stops — 2026-12-14
+
+The preceding cue-workload failure has two distinct motion causes. Timely
+endpoint refinement replaced the first span's plateau onset with a whole-span
+cubic. A queued stationary successor also left the preceding moving span on a
+whole-span cubic stop, creating a second compensating hump even though the
+zero endpoint derivative was already known. The correction retains compatible
+piecewise C1 profiles through timely refinement and selects the existing
+fixed-time finish when the queued raw/estimated positions are identical and
+the fitted endpoint derivative is zero. Opposing tangents and rational monotone
+curves retain their prior policy. Source travel, endpoint times, scheduling
+reserve, filter support and output buffering remain unchanged; played velocity
+is not capped.
+
+The pinned native Debian 12 ARM64 build passes all 369 Python checks and the
+complete required native/decoder/file/controller gates. New real-queue tests
+cover both signs of a timely onset refinement (maximum 3.196447×) and known
+stationary-successor gestures (maximum 3.455483×, including their onset prefix),
+with exact endpoints/deadlines, current-state continuity and no added recovery
+time. The existing 20,000 recovery curves, 64 fixed-time finishes, 64 projected
+finishes, 64 onsets, 16 boundary-derivative checks, coalescing/analytic joins,
+72 whole-gesture cases, 40 controller-quality cases and 76 releases still pass.
+No bound or waveform gate was relaxed.
+
+The retained 1,086-command trace replays on native ARM64 with maximum 3.38499451×
+and zero frames above 3.5×, rather than 3.96412325× and 409 excess-rate frames.
+All recorded remaining-time/deadline values are unchanged. Two intermediate
+position/velocity states differ as intended from the changed onset profile
+(maximum differences 89.663073 source frames / 0.638862×); subsequent states
+converge, with zero final queued points or remaining duration. This is a
+software replay of captured application commands, not physical sensor evidence.
+
+Installed normal runtime:
+
+- Identity `2fb91896d0d5a8044a098774b6ae0692e4260a2470a300021fb19f0edb46ac60`.
+- Package SHA-256 `28b34bb22a7ac2e8636121bbdc41a1eb2c132e980e0d4b0820b5d2f145c0c84b`.
+- Native library SHA-256 `49a4315ccd807ef0cfc16da2cd90059331f40c08cbf892a0412f45daa7459498`.
+- All 52 package files verify; pinned provenance matches the source lock.
+
+The normal physical GR-2 repeats the same 32-recall / peer-scratch workload.
+Both complete streams now pass the original continuous PCM and 3.5× rate gates:
+436,152 frames per deck (9.0865 seconds), output range 834,120..1,270,272.
+Nine windows per deck have 725,832 / 720,808 byte-identical overlapping frames,
+no gaps. Stream hashes are
+`4a04ba75ece55ec4d27c89d109ee8afd99b77d823f664f1cd381811ee1619241`
+and `a02a259b560e7ea376da6c453231ccc797034620bf5cb4566386b7daba04f6fe`.
+Maximum rates are 3.40086770× / 1×; peak independent source/gain PCM errors
+0.0000341072 / 0.0000299123. All 32 recalls and 2,048 fade samples are checked;
+peak cue-deck step remains 0.00662231445, with zero 0.008 seam-bound failures.
+Reduced-gain frames are included, without phase or amplitude fitting.
+
+There are zero added output underruns and sampled cache boundaries. Mean output
+CPU is 455.453 µs, sampled maximum CPU/wall 1.059/1.077 ms and write gap 2.137 ms;
+minimum sampled UI rate is 32.42 fps. Producer maximum interval is 12.550 ms;
+application arrival age reaches 30.443 ms. These are finite component/workload
+measurements, not complete physical touch-to-output latency. Full saved data,
+capture hashes, exact preferences and launcher entry/manifest metadata,
+brightness, installed runtime hashes and normal ready/stopped state are
+restored and verified after the test. The reopened process has zero underruns.
+
+
+The follow-up normal-runtime workload uses two channel-isolated four-tone
+profiles, 0.0125 per component, DIGITAL/flat EQ/centered BLEND, REAL MM tracking
+and stacked monitors. Each deck's 8/12-second files share that deck's profile
+and repeat ALL, permitting continuous source-reference checks across repeat
+and replacement joins. The workflow includes forward playback, 180 seconds of
+dual scratching, held Deck 2 replacement during continued Deck 1 scratching,
+stopped adoption, then playback of the new file. The six selected four-second
+windows all pass their original waveform/rate gates. Held adoption is observed;
+Deck 1 stays held/playing, Deck 2 adopts one 576,000-frame file stopped.
+Output underruns and sampled cache boundaries remain zero in all phases.
+
+Complete dual-scratch phase coverage independently passes every frame:
+
+| Deck | Output range | Frames / seconds | Exact overlapping frames | Peak rate | Peak PCM error |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1,555,672..10,632,520 | 9,076,848 / 189.101 | 15,073,728 | 3.388997× | 0.0000394838 |
+| 2 | 1,555,672..10,632,576 | 9,076,904 / 189.102167 | 15,063,576 | 3.383113× | 0.0000375111 |
+
+Each stream combines 129 immutable snapshots with no gaps. SHA-256 values are
+`57fefa01327d6621602c1181c0493c42df0bff5a94c6391771d3ebe3a1b9ebb0`
+and `dc68f17ea20f18b72d73b3068bab445d8f6c68c8f966702bae777bee66b13a39`.
+Their common output-frame intersection has identical actual stereo PCM in both
+deck diagnostics; an unedited accepted-output WAV is retained outside source.
+All gain states and onset/held-stop frames are included; no phase/gain fitting
+or rate-limit relaxation is used. Producer maximum intervals are 15.766 ms /
+16.674 ms, within the 20-ms cadence gate. The source scheduler's missing/late
+continuation policy remains unchanged.
+
+Mean output CPU is 362.403 / 530.588 / 420.486 µs in forward/dual/replacement
+phases; cumulative maximum CPU/wall is 1.630/1.649 ms and write gap 4.796 ms.
+Minimum sampled dual-phase UI rate is 8.43 fps with continuous diagnostic
+writing; sampled application arrival age reaches 97.327 ms under that load.
+These are stress/component observations, not a matched normal-runtime latency
+comparison or physical touch-to-output measurement.
+
+The initial attempt to merge the replacement interval correctly refuses a
+missing tail: its sampler had stopped after the dual phase. The intact dual
+phase is analyzed separately above; the six selected windows do not establish
+continuous replacement coverage. A targeted replacement repeat with the
+sampler continuing through that interval supplies the separate transition
+acceptance check below. Original saved data/capture hashes, exact preference
+and launcher metadata, brightness, installed runtime hashes and normal
+ready/stopped state are restored and verified after the first workload.
+
+
+The targeted repeat keeps sampling through the end of held replacement. Both
+complete streams cover 1,687,680 frames (35.16 seconds), range
+1,616,384..3,304,064, including dual scratching, the held load, release/adoption
+and stopped Deck 2 while Deck 1 continues. Each combines 26 snapshots, with
+2,777,232 / 2,776,248 byte-identical overlapping frames and no gaps. All frames
+pass the original continuous waveform and 3.5× rate gates:
+
+| Deck | Peak rate | Peak PCM error | Source-transition frames |
+| --- | --- | --- | --- |
+| 1 | 3.425791× | 0.0000378861 | 0 |
+| 2 | 3.384835× | 0.0000380791 | 64 |
+
+Stream hashes are
+`1d1712b1d11525d0bc5bcfefc8eb65c8cc354a2bc7fc77157fac64e506d86fad`
+and `3ac8c0f102899c98b45284c9cef777f54970213a202d6cf109e4fc4815eb67b2`.
+The immutable outgoing reference independently checks all 64 adoption-fade
+samples. All 716,522 reduced-gain Deck 2 frames remain included; stopped silence
+cannot replace the required positive/negative moving evidence. Both deck
+snapshots agree on actual shared stereo PCM throughout their common range.
+The six selected windows also pass. Held adoption is observed; the replacement
+has one 576,000-frame file and Play off, while the peer remains held/playing.
+All phases add zero output underruns or sampled cache boundaries and both
+producers meet the 20-ms cadence gate. The original source/rate/error limits
+are unchanged; the declared same-profile fixtures permit this transition oracle.
+
+All original saved data/capture checksums except live status, exact preference
+and launcher entry/manifest bytes and ownership/mode, brightness and the 52-file
+runtime hashes verify after restoration. The normal application reopens
+ready/stopped, without contacts and with zero new-process output underruns.
+These are protocol-driven application/accepted-PCM checks on the physical
+instrument, separate from manual panel/touch behavior and post-DAC output.
+The earlier failed traces and missing-coverage attempt remain historical
+evidence; neither is presented as an accepted complete workload.
+
+The targeted repeat also exposes a separate timing problem: application
+arrival age reaches 1,278.647 ms during the replacement phase, with 181 events
+above 50 ms, despite producer gaps bounded to 14.341 / 15.380 ms. The recorded
+input evidence retains that backlog. Waveform/rate agreement and zero underruns
+do not make this responsive or establish timing acceptance. Loading versus
+continuous-diagnostic/thread contention is not yet isolated. Next, trace Python
+lock hold/wait times and thread work around adoption in a matched workload
+with and without continuous diagnostic writes. No physical touch-sensor or
+post-DAC latency is inferred from this application-age observation.
+
+Items 1, 7 and 10 remain partially complete. Broader ordinary source/mixing
+and material comparisons, independent analog/reference listening, complete
+physical touch-to-output measurement and its load variation remain next. Extreme
+paired-rate/output-worker limits remain documented behind core acceptance;
+no measured physical latency or reference-turntable equivalence is inferred
+from these finite waveform passes.

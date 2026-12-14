@@ -10,138 +10,65 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-Item 1's explicit cue/source-head seam correction is **implemented, validated
-for the known-tone cue workload and installed; combined workflow acceptance
-still fails the separate scratch-rate gate**. Source changes retain a 64-sample
-outgoing continuation and crossfade into the incoming reconstruction before EQ
-and cross-deck taps. Cue position/transport and existing output buffering stay
-unchanged. All 369 Python checks and required pinned native gates pass, including
-2,304 cue-phase pairs, nested recalls and FILE cache replacement.
+Item 1's cue/source-head seams and scratch-profile corrections are
+**implemented, validated within the declared workloads and installed; broader
+sound/latency acceptance remains partial**. Source jumps blend 64 outgoing
+samples into the incoming reconstruction. Timely refinement retains the chosen
+C1 onset/finish, and an already known stationary successor uses the fixed-time
+finish from the preceding span's start. Endpoints, source deadlines, uncapped
+travel, reconstruction support and output buffering remain unchanged. Genuine
+opposing tangents and rational monotone curves retain their existing policy.
 
-The physical normal-runtime 32-recall comparison reduces the quiet-tone peak
-step from 0.046936 to 0.006622 full scale: 17 seam-limit failures become zero.
-Every cueing-deck frame, including all 2,048 fade samples, passes the independent
-source/gain reference. Both full streams cover 438,536 frames (9.136 seconds),
-with exact overlaps and no gaps; no output underruns or sampled cache boundaries
-are added. The peer scratch stream nevertheless reaches 3.883163×, with 156
-frames above the unchanged 3.5× gate. Its waveform matches its actual source
-motion, but that does not make the rate failure acceptable. No combined pass
-is claimed.
+All 369 Python checks and the complete pinned native build pass. New signed
+real-queue regressions retain exact endpoint/time/current-state continuity and
+add no recovery time; all earlier recovery, analytic-join, coalescing, controller,
+72 whole-gesture and 76 release gates remain required and pass. The captured
+1,086-command ARM64 replay removes all 409 excess-rate frames, reducing the
+peak from 3.964123× to 3.384995× with unchanged remaining times/deadlines.
 
-A separate bounded native trace reproduces a 3.964123× onset overshoot. All
-1,086 commands replay with zero position/velocity/duration/deadline mismatches
-on both the preceding and current native code, with identical 409-frame rate
-failures. Source inspection identifies timely refinement replacing the first
-span's plateau onset with a cubic curve. **Next: preserve the onset profile
-through refinement and validate the captured replay before another normal
-instrument workload.** This remains ahead of discretionary features and
-extreme-rate tuning. Saved data/capture hashes, exact preferences and launcher
-metadata, brightness, installed hashes and ready/stopped state are restored and
-verified after both runs. Analog/reference listening and complete physical
-touch-to-output latency remain open. See [cue seam and remaining motion evidence](VALIDATION.md#cue-recall-seams-during-peer-scratching--2026-12-14).
+Normal-runtime checks on the physical GR-2 now pass the original continuous
+waveform and 3.5× rate gates:
 
-The preceding node-join correction and its finite three-minute pass remain
-historical evidence below; the newer failed ordinary workload limits current
-acceptance.
+- All 32 cue recalls during peer scratching: 436,152 frames per deck, including
+  every fade/gain-ramp frame. The former 17 cue seam failures become zero;
+  scratch peak is 3.400868× and cue-deck peak step 0.006622 full scale.
+- Three-minute dual scratching: both full 189.10-second streams, 9,076,848 /
+  9,076,904 frames, peak rates 3.388997× / 3.383113×. Every frame passes, with
+  exact overlaps and no gaps; all six selected workflow windows also pass.
+- Separate held-replacement repeat: both complete 35.16-second streams,
+  1,687,680 frames each, including the 64-sample adoption fade and stopped Deck 2
+  while its peer scratches. Peaks are 3.425791× / 3.384835×, with no gaps or
+  waived transition/silence frames. Adoption stays stopped and preserves the peer.
 
-Item 1's analytic node-join correction is **implemented, validated and
-installed; broader sound/latency acceptance remains partial**. A freshly
-completed curve supplies its true endpoint derivative to the next span, while
-diagnostics retain actual per-sample travel. This prevents a final sample's
-tiny opposite average velocity from bypassing the onset profile after backlog/
-history reset. Idle/waiting samples, free motion and resets clear the join state;
-genuine opposing endpoint tangents retain their existing policy. Timely endpoint
-deadlines and scheduling reserves remain unchanged. Existing late-recovery
-feasibility uses the corrected starting tangent and can select different durations.
+All these finite workloads add zero output underruns and sampled cache
+boundaries. Original saved data/capture hashes, exact preference/launcher bytes
+and ownership/mode, brightness, installed hashes and ready/stopped state are
+restored and verified. Checks use protocol-driven gestures and application-
+accepted PCM; they do not establish physical touch/control feel, post-DAC sound,
+reference listening or complete touch-to-output latency. Continuous diagnostic
+writing lowers the sampled dual-phase UI minimum to 8.43 fps and arrival age
+reaches 97.327 ms under that load. The targeted replacement repeat also logs
+an unresolved 1,278.647-ms application input-age spike with correctly paced
+producers. Neither is a measured physical touch-to-output result, and waveform
+agreement does not close timing acceptance. Earlier failed runs remain in
+VALIDATION.md.
 
-All 367 Python checks and the complete pinned native build pass. The 72 required
-whole-gesture delivery cases retain the 3.5× rate bound. The 40 controller-quality
-cases, 76 releases, 20,000 recovery curves and new coalescing/node-join checks pass.
-Exact instrument-command replay supports the diagnosis; a controlled 90-ms stall
-reproduces a 3.777584× spike that falls to 3.299781× on native ARM64. A 224-case
-host timing sweep passes. See [current validation](VALIDATION.md#analytic-node-joins-and-replayable-backlog-spikes--2026-12-14).
+- Installed runtime: `2fb91896d0d5a8044a098774b6ae0692e4260a2470a300021fb19f0edb46ac60`.
+- Package SHA-256: `28b34bb22a7ac2e8636121bbdc41a1eb2c132e980e0d4b0820b5d2f145c0c84b`.
+- All 52 package files verify and pinned provenance matches the source lock.
+  Earlier analytic joins, delivery-aware recovery, touch-cell transform, cache
+  prepend, input-cost/binding, allocation/recorder and reconstruction corrections
+  remain included. The selected UI/control contract below is retained.
 
-On the physical GR-2, the normal-runtime three-minute dual-scratch/replacement
-workload adds zero output underruns. All six selected windows and **both complete
-188.733-second streams pass** the unchanged PCM/rate gates: 9,059,160 frames per
-deck, maximum rates 3.370109× / 3.406387×, no gaps and byte-identical overlaps.
-Reduced-gain frames are included; no phase/gain fitting is used. Both producers
-meet the 20-ms cadence gate. The original saved data/capture hashes, exact
-preferences and launcher metadata, brightness, and ready/stopped state are
-restored and verified. This is finite application-accepted PCM evidence, not
-independent analog/reference-listening or physical touch-latency acceptance.
-
-Minimum sampled dual-phase UI rate remains 8.38 fps under continuous diagnostic
-writing. Software arrival age reaches 60.913 ms under that extra load; different
-stalls prevent treating this as a matched normal-runtime latency comparison.
-The preceding delivery-age recovery, encoded-cell finish, exact output-range
-diagnostics, touch-cell transform, cache prepend, input-cost/binding, recorder
-and reconstruction updates remain included. Historical failed runs remain in
-VALIDATION.md. Next: broader ordinary musical/source/loading workflows,
-independent analog/reference listening and complete physical touch-to-output
-measurement. Extreme paired-rate/output-worker deadlines remain an open
-technical limit behind those core acceptance checks. Items 1, 7 and 10 stay
-partially complete; the finite waveform pass closes no separate acceptance gate.
-
-The preceding input-cost/binding update remains included: captured record
-movement skips redundant shared synchronization, unused full-window derivatives
-are fitted on demand, and two bounded native enqueue calls retain Python
-execution across submission. The required pointer/double/GIL probe passes.
-The allocation/recorder fixes also remain: packed text storage, all 4,096 encoded
-input events, and full four-second snapshot retention/overwrite checks.
-Items 1, 7 and 10 remain partially complete / awaiting acceptance.
-
-The preceding transition-only reconstruction optimization remains implemented,
-validated in source and installed. It shares a kernel between raw/groove reconstruction
-during pickup crossfades, retaining full support and the original settled,
-unity/below and boundary/seam paths. Numerical rounding changes during the
-crossfade; the full-renderer fixture observes at most one 16-bit step of PCM
-difference with exact transport/gain/model state. Its preceding 350 Python checks
-and required pinned native gates pass, including the dual-input/spectral and
-complete-renderer comparisons. Manual/reference listening remains open.
-
-- Installed runtime identity: `78421ab56d23f53efff66bba74f099ea1172bf03799859eba6d32bf1a84e38bc`.
-- Package SHA-256: `6eb39cb89c0afc7479c381617c3f7cadc5999e6a81836f2455b89f3409cdb43a`.
-- Implementation: explicit source-head crossfades and immutable outgoing references, analytic curve-node joins, delivery-aware native motion, exact diagnostic output ranges, touch-cell transform, cache publication, input-cost/binding and allocation/recorder updates above, retaining the
-  `9d936ec` reconstruction and `65c4466` UI/control baseline. The 52-file
-  package provenance matches the current source lock and pinned Debian snapshot.
-- Transition-build (`9d936ec`) physical protocol tests retain phase-correct
-  DIGITAL PCM on both
-  decks and zero added underruns at 1×/3.83×/11.73×/31.71× in those finite
-  DIGITAL bursts. Near 64× DIGITAL and high-rate pickup changes still fail.
-  Compute-only midpoint CPU means fall about 21–24%; the actual output-worker
-  peak falls in the finite pickup workload, but its underrun counts do not
-  improve uniformly. This is a cost reduction, not a deadline/fidelity fix.
-- Original data/capture hashes, launcher entry/metadata and brightness are
-  restored and verified. The new runtime reopened ready/stopped, with no
-  contacts and zero new-process underruns. Earlier measured failures remain
-  evidence; restarting does not erase them.
-
-The pickup harness now releases at the true final point. Older pickup figures
-using an `up` at (0,0) include unintended final motion and are superseded for
-controlled transition comparisons. DIGITAL release coordinates were already
-correct. The preceding finite ordinary-workflow pass on `9d936ec`
-has zero added output underruns across dual FILE playback, cueing, successful
-and failed replacement loads during peer scratching, valid-load recovery and
-FILE/other-deck LIVE/FILE switching. Eight four-second PCM windows pass their
-source/gain or isolated routing checks. That source-only checker step passed
-353 Python checks and made no runtime change; the newer installation above
-has its own 365-check build and extended wider-band retest.
-Items 1 and 10 remain partially validated: sustained workloads, broader formats,
-independent delivered-output capture, listening and full acceptance remain open.
-See [ordinary workflow evidence](VALIDATION.md#ordinary-workflow-and-continuous-pcm-checks--2026-12-13).
-See [transition evidence](VALIDATION.md#transition-only-dual-reconstruction--2026-12-13).
-
-The preceding allocation/recorder wider-band retest adds zero output underruns across the entire
-run, including captures, and all six full four-second snapshots succeed.
-Four windows pass the unchanged waveform oracle. Both dual-scratch windows
-still fail the declared range, reaching 18.434× / 14.658× against a commanded
-peak near 3.142×. Retained arrival-delay outliers reach 186 ms; the preceding
-baseline reached about 354 ms. These are finite component observations, not
-an accepted motion fix or complete physical touch latency. Investigate the
-remaining input delivery/queue behavior before closing items 1, 7 or 10.
-The [benchmark recipe](AUDIO_BENCHMARK.md) and full historical failures remain
-in [validation](VALIDATION.md#multitone-benchmark-and-delayed-input-reproduction--2026-12-14).
+Next: isolate the replacement-phase input delay by tracing loading/lock work
+and comparing continuous diagnostics with the normal workload. Then broaden
+ordinary source/mixing and material checks, independent analog/reference listening and complete physical touch-to-output measurement
+under load. Clearly bounded extreme paired-rate/output-worker limits remain
+open behind those core checks. Items 1, 7 and 10 stay partially complete; no
+finite PCM pass closes their separate acceptance gates. See
+[current motion/workflow validation](VALIDATION.md#preserving-refined-onsets-and-known-stops--2026-12-14),
+[cue seam evidence](VALIDATION.md#cue-recall-seams-during-peer-scratching--2026-12-14)
+and [the benchmark protocol](AUDIO_BENCHMARK.md).
 
 ## Prior UI installation context — historical package identity
 
@@ -1237,9 +1164,9 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Analytic node joins, delivery recovery and earlier optimizations installed; finite complete-phase physical PCM pass; broader acceptance open | All source gates pass. The normal three-minute dual-scratch/replacement workload adds zero underruns; all six selected windows and both complete 188.733-second streams pass the unchanged waveform/rate limits. Prioritize broader ordinary musical/source/load, independent analog/reference-listening and complete physical touch-to-output checks. Extreme paired-rate/output-worker pressure remains a separate open limit behind those core acceptance checks. Preserve reconstruction, raw travel, source timing and existing limits. See current evidence above and AUDIO_BENCHMARK.md; general sound/underrun/latency acceptance is not established by this finite pass. |
-| 7 | P0 | Delivery recovery/node joins implemented; finite whole-phase PCM pass; physical latency/reference feel pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
-| 10 | P0 | Playlist/load-stop/rollback complete; finite scratch/load/source workflow pass; sustained stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
+| 1 | P0 | Cue seams, retained C1 profiles and known stops installed; finite full-stream cue/dual-scratch/replacement passes; broader acceptance open | All source gates pass. Normal physical protocol runs pass every frame of 32 recalls, both three-minute dual-scratch streams and both 35.16-second held-replacement streams at unchanged waveform/rate limits, with zero added underruns. First isolate the retained 1.279-second application input-age spike during replacement; waveform passes do not establish responsiveness. Then prioritize broader ordinary musical/source/mixing, independent analog/reference listening and complete physical touch-to-output checks. Extreme paired-rate/output-worker pressure remains bounded separately behind core acceptance. Preserve reconstruction, raw travel, source timing and existing limits. See current evidence above and AUDIO_BENCHMARK.md; finite application PCM does not establish overall sound/latency acceptance. |
+| 7 | P0 | Retained onset/finish profiles, delivery recovery and analytic joins implemented; physical latency/reference feel pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Resolve the observed application input-age spike during replacement. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
+| 10 | P0 | Cue seams, load-stop/rollback and held adoption validated finitely; broader source/mixing/listening acceptance pending | All 32 cue transitions and continuous held-replacement PCM pass the original gates during peer scratching; new loads remain stopped. Isolate the 1.279-second input-age spike during replacement/diagnostic load before accepting timing. Broaden material, bidirectional joins, source/mixing changes and rapid policy/cue work under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader coverage. Record audible results and timing/counters together; protocol/application PCM passes do not establish manual or analog acceptance. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |

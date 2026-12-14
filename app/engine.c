@@ -231,6 +231,21 @@ static void begin_drag(Engine *e,double target,double frames,double velocity){
  e->remaining=frames;e->curved_drag=1;e->drag_boundary=0;
  e->drag_shape=(e->streamed || (e->pending_release && !e->drag_count))?trajectory_shape(target-e->position,frames,e->drag_v0,velocity):(TrajectoryShape){0};
 }
+/* Keep a piecewise C1 profile through timely endpoint refinement. A
+ * stationary successor makes its zero-speed finish known before rendering;
+ * neither case needs the compensating hump of a whole-span cubic. Genuine
+ * opposing tangents and rational monotone curves retain their own policy. */
+static void drag_profile(Engine *e,int profile){
+ if(!profile || e->drag_shape.rational)return;
+ double distance=e->drag_end-e->drag_start,plateau;
+ if(e->drag_v0*distance<0 || e->drag_v1*distance<0)return;
+ if(profile==1 && e->drag_v1!=0)profile=2;
+ if(profile==1){
+  double ramp=fmin(1./8,12/e->drag_length),brake=fmin(1./6,16/e->drag_length);
+  plateau=(distance/e->drag_length-ramp*e->drag_v0/2)/(1-(ramp+brake)/2);
+ }else plateau=onset_plateau(distance,e->drag_length,e->drag_v0,e->drag_v1);
+ if(plateau*distance>=0)e->drag_stop=profile;
+}
 static double smoothstep(double x){x=clamp(x,0,1);return x*x*(3-2*x);}
 
 /* Differentiate the local nonuniform cubic at this measured node using
@@ -325,9 +340,11 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
      e->node_older_delta=e->prior_delta;e->node_older_frames=e->prior_frames;
      e->node_older_valid=e->prior_valid && fabs(e->position-e->prior_target)<1e-6;
      e->node_velocity=point.velocity;e->drag_waiting_tangent=!e->drag_count && !e->pending_release;
+     int flat_following=0;
      double tangent=e->pending_release?e->release_velocity:provisional;
      if(e->drag_count){
       DragPoint following=e->drag_queue[e->drag_first];
+      flat_following=following.raw_target==point.raw_target && following.target==point.target;
       double slope=(point.target-e->position)/point.source_frames;
       double next_slope=(following.target-point.target)/following.source_frames;
       tangent=0;
@@ -346,10 +363,8 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
       extend_motion(e,duration,point.frames);point.frames=duration;e->recovery_span=0;
      }
      begin_drag(e,point.target,point.frames,tangent);
-     if(initial && !e->active_late && !e->drag_shape.rational){
-      double distance=e->drag_end-e->drag_start,plateau=onset_plateau(distance,e->drag_length,e->drag_v0,e->drag_v1);
-      if(e->drag_v0*distance>=0 && e->drag_v1*distance>=0 && plateau*distance>=0)e->drag_stop=2;
-     }
+     if(flat_following && tangent==0)drag_profile(e,1);
+     else if(initial && !e->active_late)drag_profile(e,2);
     }
    }
    // An unseen continuation must not force a full-span stop in advance.
@@ -359,8 +374,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
     double endpoint=e->tracking?stop_target(e->position,e->drag_end,e->remaining,e->velocity,e->active_rate_bound,e->active_raw_target,e->active_half):e->drag_end;
     if(endpoint!=e->drag_end){e->prior_delta+=endpoint-e->prior_target;e->prior_target=endpoint;e->tracking_last_target=endpoint;}
     begin_drag(e,endpoint,e->remaining,0);
-    double distance=e->drag_end-e->drag_start,ramp=fmin(1./8,12/e->drag_length),brake=fmin(1./6,16/e->drag_length),plateau=(distance/e->drag_length-ramp*e->drag_v0/2)/(1-(ramp+brake)/2);
-    e->drag_stop=!e->drag_shape.rational && e->drag_v0*distance>=0 && plateau*distance>=0;
+    drag_profile(e,1);
     e->terminal_braked=1;e->terminal_brakes++;
    }
    if(e->remaining>0){
@@ -973,6 +987,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    if(e->drag_waiting_tangent)e->trajectory_replans++;
    if(e->tracking_replan_needed)e->tracking_replans++;
    e->drag_waiting_tangent=e->tracking_replan_needed=0;
+   int profile=e->drag_stop;
    double duration=e->remaining;
    if(e->active_late || delayed){
     e->active_late=1;
@@ -983,6 +998,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
     extend_motion(e,duration,e->remaining);
    }
    begin_drag(e,e->prior_target,duration,tangent);
+   if(!e->active_late)drag_profile(e,profile);
   }
  }
  pthread_mutex_unlock(&e->lock);
