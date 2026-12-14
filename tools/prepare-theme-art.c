@@ -209,7 +209,7 @@ int main(int argc,char **argv){
   for(int y=0;y<dh;y++)for(int x=0;x<dw;x++){
    uint32_t color=button_cache[(size_t)y*dw+x];
    if(pressed && x>=ix && x<right && y>=iy && y<bottom){
-    int sy=y-2<iy?iy:y-2;color=(button_cache[(size_t)y*dw+x]&0xff000000u)|(button_cache[(size_t)sy*dw+x]&0xffffffu);
+    color=button_cache[(size_t)y*dw+x];
     if(y<iy+2){unsigned a=color>>24,rr=(color>>16)&255,g=(color>>8)&255,b=color&255;color=(a<<24)|((rr*2/3)<<16)|((g*2/3)<<8)|(b*2/3);}
    }
    unsigned char bytes[4]={(unsigned char)color,(unsigned char)(color>>8),(unsigned char)(color>>16),(unsigned char)(color>>24)};

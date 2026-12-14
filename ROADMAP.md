@@ -28,11 +28,11 @@ themes and display calibration are preserved. MAC's direct guide action is
 implemented in this candidate; SETTINGS remains the settings entry.
 
 Host validation: 394 Python tests and native graphics checks pass, including
-per-deck shape/hit alignment, unchanged pressed alpha/border, exact translated
+per-deck shape/hit alignment, unchanged pressed alpha/border, exact unchanged
 font pixels and identical control-quad geometry for both states. The native
 Debian 12 ARM64 build passed all required native, decoder, controller/audio and
 actual application-pipeline checks. Candidate runtime
-`bed9f4afc1eed3a177c97bd894337fa20b273e68ed1c6c542f7588b3fbda7994`
+`f2b7f717b971a0d0252da9f094dab6c88cb3735cb2ebc6e72f6a3f851dfca95f`
 is built for review and has not been installed.
 Appearance acceptance and final matched physical playback/control checks are
 pending. A fresh physical baseline ran all six themes plus SILVER at about

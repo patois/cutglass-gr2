@@ -4995,7 +4995,7 @@ No additional GPU texture or draw pass is introduced.
 394 host Python tests passed. Native graphics checks passed, including prepared
 control UVs, bounded vertex output, unchanged positions/colors/border geometry
 for both states, and source-derived per-deck hit targets. Pixel checks verify
-identical outer borders/alpha plus exact translated text-region RGB. Total
+identical outer borders/alpha plus exact unchanged text-region RGB. Total
 added texture bytes: 49,966,080. Native Debian validation and final physical
 acceptance are tracked separately; no subjective fidelity or latency claim is
 inferred from software rendering.
@@ -5017,3 +5017,21 @@ This final shared-texture/font-consistent candidate is not installed. The owner
 is reviewing its normal/pressed browser proposal; physical performance and
 manual appearance acceptance remain pending. The scratch-engine source is
 unchanged from the validated live-interpolation A/B build.
+
+
+### Fixed text position in the pressed state
+
+The final control refinement removes the face-text translation as well as
+re-rasterization: letter pixels stay at the same position; only the inset
+shadow changes. Outer border/alpha and shared-quad geometry stay fixed.
+394 host and 394 native ARM64 Python checks passed after regenerating the
+assets with the source-built helper. A controlled software-frame comparison
+found byte-identical normal/pressed text-region RGB in twelve control closeups
+(Deck 1 FWD and Deck 2 REV for all six themes). This is software pixel evidence,
+not physical display or feel acceptance. Compiled native application/audio
+code is unchanged from the preceding full validated source build.
+
+Updated packaged candidate:
+`f2b7f717b971a0d0252da9f094dab6c88cb3735cb2ebc6e72f6a3f851dfca95f`.
+Prepared pixels/provenance and bundle verification passed. It remains
+uninstalled for visual review; the unit retains the validated live A/B build.

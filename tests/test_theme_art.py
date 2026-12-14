@@ -72,7 +72,7 @@ class Tests(unittest.TestCase):
                             if x<6 or x>=106 or y<6 or y>=66:self.assertEqual(normal[y*112+x],down[y*112+x])
                     rgb=lambda v:sum((v>>k)&255 for k in (0,8,16))
                     for y in range(18,50):
-                        for x in range(36,76):self.assertEqual(down[(y+2)*112+x]&0xffffff,normal[y*112+x]&0xffffff)
+                        for x in range(36,76):self.assertEqual(down[y*112+x]&0xffffff,normal[y*112+x]&0xffffff)
     def test_invalid_or_oversized_startup_cache_is_rejected(self):
         with tempfile.TemporaryDirectory() as td,patch.dict('os.environ',CUTGLASS_THEME_ART_PATH=td):
             target=Path(td)/'dub-a.argb.z'

@@ -12,7 +12,7 @@ ORBITAL has no baked UI panel and is not reconstructed there.
 
 controls/ contains corrected FWD/REV artwork retaining the original DUB,
 BAUHAUS and RISOGRAPH finishes. The other three themes use their reference
-buttons directly. Pressed faces are translated from the same cached pixels;
+buttons directly. Pressed faces reuse the same cached pixels without moving the lettering;
 the type is never regenerated, rescaled or reweighted. The outer border and
 alpha footprint are unchanged. Only the shallow inner shadow/depth changes.
 

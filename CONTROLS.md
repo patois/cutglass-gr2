@@ -543,5 +543,5 @@ for live evaluation. Each card’s ? explains its scope and timing.
 
 Illustrated FWD/REV controls retain their original per-theme finish and corrected
 FWD lettering. The pressed face uses the same lettering and fixed outer border,
-with a shallow inward displacement and shadow. Holding both controls still
+with a shallow inset shadow; text stays at the same pixel position. Holding both controls still
 tracks independent contacts; artwork does not change their mechanical action.
