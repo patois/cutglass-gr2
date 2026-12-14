@@ -205,7 +205,7 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| PALETTE | Cycle the ten palettes; coordinated deck artwork/material changes together. |
+| PALETTE | Cycle the ten palettes for both decks, regardless of VIEW LINK; each retains distinct artwork and coordinated material. No individual selection. |
 | ALWAYS BLACK VINYL | ON/OFF; global override for both records, retaining themed labels. |
 | TRANSPORT BAR | ON/OFF for the lower transport readout. |
 | FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
@@ -257,11 +257,10 @@ linked values to its peer, then applies future linked edits absolutely.
 
 Linked: zoom/pan (within the active view family), single-view preset/contact
 region, marker style/count, BPM visibility, scope style, gain and time window.
-Palette, monitor layout, overlay opacity, encoder-overlay visibility, transport
+Monitor layout, overlay opacity, encoder-overlay visibility, transport
 bar and fader-bar visibility always stay per deck. Record size, scratch mapping,
 sound, sources and playlists remain independent. Existing linked preferences
-retain their enabled state with this narrower scope; there is no palette copy
-on reopening. Display calibration and existing global controls remain shared.
+retain their enabled state. Palette is always shared. When older saved palettes differ, reopening uses the selected deck’s valid palette for both, then the other deck’s valid palette or SILVER as fallback. Display calibration and existing global controls remain shared.
 
 ### FILES
 

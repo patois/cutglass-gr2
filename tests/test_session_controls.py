@@ -110,8 +110,8 @@ class Tests(unittest.TestCase):
         first.source_to_live=True;self.audio[1].calls.clear()
         first.visuals_linked=True
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=10))
-        self.assertTrue(other.visuals_linked);self.assertEqual(other.theme,'SILVER')
-        self.assertEqual(other.label,'SILVER/2')
+        self.assertTrue(other.visuals_linked);self.assertEqual(other.theme,'EMBER')
+        self.assertEqual(other.label,'EMBER/2')
         self.assertEqual(other.geometry.pan_x,first.geometry.pan_x)
         self.assertEqual(other.geometry.overview_zoom,.8);self.assertEqual(other.values['scope_gain'],2)
         self.assertEqual(other.monitor_layout,'HORIZONTAL');self.assertIn(9,other.contacts)
@@ -123,15 +123,35 @@ class Tests(unittest.TestCase):
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=11))
         self.assertFalse(other.visuals_linked);self.assertEqual(other.geometry.pan_x,old_pan)
         self.assertNotEqual(first.geometry.pan_x,old_pan)
-    def test_view_link_leaves_each_deck_palette_independent(self):
-        first,other=self.c;first.theme='EMBER';other.theme='PAPER'
-        first.visuals_linked=True;self.router.sync_shared(0)
-        self.assertEqual((first.label,other.label),('EMBER/1','PAPER/2'))
-        first.setting('theme');self.router.sync_shared(0)
-        self.assertEqual((first.label,other.label),('ARCTIC/1','PAPER/2'))
+    def test_palette_is_shared_with_or_without_view_link(self):
+        from palette import THEMES
+        from geometry import settings_rows
+        x,y,w,h=dict(settings_rows(3))['theme']
+        for linked in (False,True):
+            for selected in (0,1):
+                self.router.select(selected)
+                first,other=self.c[selected],self.c[1-selected]
+                first.visuals_linked=linked
+                first.change_view(2);first.settings_category(3)
+                first.focus='theme';first.settings_level='EDIT'
+                for theme in THEMES:
+                    first.set_theme(theme)
+                    before=[dict(c.values) for c in self.c]
+                    for phase in ('down','up'):
+                        self.router.message(dict(type='touch_contact',event=[phase,90,x+20,y+h/2],timestamp=10))
+                    self.assertEqual(self.c[0].theme,self.c[1].theme)
+                    self.assertNotEqual(first.theme,theme)
+                    self.router.message(dict(type='panel',event=['turn','OP',1],timestamp=10))
+                    self.assertEqual([c.theme for c in self.c],[theme,theme])
+                    self.assertEqual([c.label for c in self.c],[theme+'/1',theme+'/2'])
+                    self.assertEqual([c.values for c in self.c],before)
+                    self.router.sync_shared(selected)
+                self.router.select(1-selected)
+                self.assertEqual(self.c[0].theme,self.c[1].theme)
+
 
     def test_fx_link_preserves_all_excluded_settings_in_each_view_and_direction(self):
-        excluded=('theme','monitor_layout','encoder_overlay','transport_bar','fader_bar')
+        excluded=('monitor_layout','encoder_overlay','transport_bar','fader_bar')
         for scene in (0,1,2):
             for selected in (0,1) if scene==2 else (scene,):
                 with self.subTest(scene=scene,selected=selected):
@@ -152,19 +172,19 @@ class Tests(unittest.TestCase):
                     self.assertEqual(tuple(b.values[k] for k in ('record_lines','scope_gain','scope_time')),(5,2,4096))
                     self.assertEqual(b.combined_pan_x if scene==2 else b.geometry.pan_x,35 if scene==2 else 25)
                     # Subsequent excluded edits and focus changes must also stay local.
-                    for key in ('theme','monitors','encoder_overlay','transport_bar','fader_bar'):a.setting(key)
+                    for key in ('monitors','encoder_overlay','transport_bar','fader_bar'):a.setting(key)
                     a.set('scope_opacity',.5);r.sync_shared(selected)
                     self.assertEqual(tuple(getattr(b,key) for key in excluded)+(b.values['scope_opacity'],),before)
                     r.select(1-selected);r.sync_shared(1-selected)
-                    self.assertNotEqual(a.theme,b.theme);self.assertEqual(a.values['scope_opacity'],.5)
+                    self.assertEqual(a.theme,b.theme);self.assertEqual(a.values['scope_opacity'],.5)
 
     def test_individual_visual_preferences_survive_deck_selection(self):
         first,other=self.c;first.theme='EMBER';other.theme='CLASSIC'
         first.values['scope_gain']=2;other.values['scope_gain']=.5
         first.monitor_layout='VERTICAL LEFT';other.monitor_layout='OFF'
         self.switch();self.switch()
-        self.assertEqual((first.theme,other.theme),('EMBER','CLASSIC'))
-        self.assertEqual((first.label,other.label),('EMBER/1','CLASSIC/2'))
+        self.assertEqual((first.theme,other.theme),('CLASSIC','CLASSIC'))
+        self.assertEqual((first.label,other.label),('CLASSIC/1','CLASSIC/2'))
         self.assertEqual((first.values['scope_gain'],other.values['scope_gain']),(2,.5))
         self.assertEqual((first.monitor_layout,other.monitor_layout),('VERTICAL LEFT','OFF'))
     def test_legacy_label_and_material_preferences_cannot_override_theme(self):

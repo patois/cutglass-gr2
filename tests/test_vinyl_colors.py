@@ -26,7 +26,7 @@ class Tests(unittest.TestCase):
         self.assertFalse({'label','label_target','vinyl_color'}&set(sum(SETTINGS_KEYS,())))
     def test_black_override_is_app_wide_and_survives_theme_and_scope_changes(self):
         a,b=[Controls(Audio(),lambda _:None) for _ in range(2)];r=SessionControls((a,b))
-        a.theme='PAPER';b.theme='NOIR';a.visuals_linked=False
+        a.set_theme('PAPER');a.visuals_linked=False
         labels=(a.label,b.label);values=[dict(c.values) for c in (a,b)]
         for c in (a,b):c.audio.calls.clear()
         a.setting('black_vinyl');r.sync_shared(0)

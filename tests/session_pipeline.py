@@ -304,7 +304,7 @@ def application(library,decoder):
         session=make(view_link_saved)
         try:
             assert all(c.visuals_linked for c in session.controllers)
-            assert [c.theme for c in session.controllers]==['EMBER','PAPER']
+            assert [c.theme for c in session.controllers]==['EMBER','EMBER']
             assert [c.monitor_layout for c in session.controllers]==['VERTICAL LEFT','OFF']
             for key in ('encoder_overlay','transport_bar','fader_bar'):
                 assert [getattr(c,key) for c in session.controllers]==[False,True]

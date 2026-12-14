@@ -41,6 +41,27 @@ class Tests(unittest.TestCase):
             self.assertEqual([c.label for c in controllers],[theme+'/1',theme+'/2'])
             self.assertEqual(tuple(c.vinyl_color for c in controllers),PRESSINGS[theme][3])
 
+    def test_old_individual_palettes_migrate_to_one_saved_selection(self):
+        from controls import Controls
+        from session_controls import SessionControls
+        from test_controls import Audio
+        for selected in (0,1):
+            for themes,expected in ((('EMBER','PAPER'),('EMBER','PAPER')[selected]),
+                                    (('bad','PAPER'),'PAPER'),(('bad',None),'SILVER')):
+                saved=dict(session_schema=2,selected_deck=selected,
+                           decks=[dict(theme=t) for t in themes])
+                before=deepcopy(saved)
+                _,decks,focus,_=normalize_preferences(saved)
+                self.assertEqual(saved,before)
+                self.assertEqual([d['theme'] for d in decks],[expected,expected])
+                cs=[Controls(Audio(),lambda _:None) for _ in range(2)]
+                for c,prefs in zip(cs,decks):c.restore(prefs)
+                router=SessionControls(cs,focus)
+                router.select(1-focus)
+                self.assertEqual([c.theme for c in cs],[expected,expected])
+                _,again,_,_=normalize_preferences(dict(session_schema=2,decks=decks))
+                self.assertEqual([d['theme'] for d in again],[expected,expected])
+
     def test_invalid_feedback_is_retained_for_native_atomic_rejection(self):
         _,decks,_,_=normalize_preferences(dict(session_schema=2,decks=[dict(source='other'),dict(source='other')]))
         self.assertEqual([d['source'] for d in decks],['other','other'])

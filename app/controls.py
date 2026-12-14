@@ -328,6 +328,9 @@ class Controls:
         self.settings_page=page;self.focus=SETTINGS_KEYS[page][0];self.acceleration=Acceleration()
         self.contacts={key:('blocked',) for key in self.contacts}
         self.action('geometry')
+    def set_theme(self,theme):
+        for c in getattr(self,'theme_decks',(self,)):
+            c.theme=theme;c.preferences_dirty=True
     @property
     def label(self):return label_key(self.theme,getattr(self,'deck_index',0))
     @property
@@ -409,7 +412,7 @@ class Controls:
         elif key=='travel':
             modes=('REAL MM','ANGLE','FIXED 100%');self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+1)%3])
         elif key=='black_vinyl':self.black_vinyl=not self.black_vinyl
-        elif key=='theme':self.theme=THEMES[(THEMES.index(self.theme)+1)%len(THEMES)]
+        elif key=='theme':self.set_theme(THEMES[(THEMES.index(self.theme)+1)%len(THEMES)])
         elif key=='source_to_live':
             self.source_to_live=not self.source_to_live
             if not self.source_to_live:self.audio.set(26,0)
@@ -655,7 +658,7 @@ class Controls:
             if self.black_vinyl!=(delta>0):self.setting(key)
             return
         if key=='theme':
-            self.theme=THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)];self.action('geometry');return
+            self.set_theme(THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)]);self.action('geometry');return
         if key=='source':
             self.source_steps=int(delta);self.action('input_step');return
         if key in ('beats','source_to_live','end_warning','ask_load','invert_pan','visuals_linked'):

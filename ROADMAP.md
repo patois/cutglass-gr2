@@ -8,6 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shared color theme — implemented and software validated 2026-12-14
+
+DISPLAY → PALETTE now always changes both decks through touch or Operator,
+independently of VIEW LINK and focused deck. Individual theme selection is
+removed; distinct deck artwork/materials and the black-vinyl override remain.
+Older differing saved palettes migrate to the selected deck's valid theme,
+falling back to the other valid theme or SILVER. Settings help, View Link footer,
+illustrated guide and [CONTROLS.md](CONTROLS.md) describe the shared scope.
+
+Validation: all 374 Python tests passed, including routed touch/Operator edits
+across all ten themes, both deck selections and both View Link states; legacy
+preference migration, deck artwork/previews, nonvisual-state preservation and
+help/guide fit checks pass. `git diff --check` passes. This source change has
+not been installed or physically validated; existing installation claims below
+refer to the preceding build. Native audio checks were not rerun for this
+appearance-only change. Earlier per-deck-palette descriptions are superseded.
+
 ## Current direction and last verified installation
 
 Item 6's **numerical audit and selected physical ruler/finger checks pass**;
@@ -1234,8 +1251,8 @@ RIGHT6 SLIP grip; RIGHT7/8 waveform amplitude/time. Cameras and clipped
 hit geometry match, with separate combined framing per deck. Zoom 100% is
 calibrated actual size; REAL MM, legacy ANGLE and FIXED 100% scratch mappings are selectable. Visual linking does not link sound, record size, source or scratch
 mapping. VIEW LINK is in CAMERA and links camera, markers, scope style/gain/window
-and BPM visibility only; palette, layout, opacity and panel/bar visibility stay
-per deck. SOURCE TO LIVE is per deck and defaults OFF.
+and BPM visibility only; layout, opacity and panel/bar visibility stay
+per deck. Palette is shared across both decks independently of VIEW LINK. SOURCE TO LIVE is per deck and defaults OFF.
 
 Deck 1/Deck 2 waveform lanes and the global fader overlay are read-only and
 pass touches through. The physical fader mixes the decks with pickup and

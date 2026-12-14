@@ -124,7 +124,7 @@ class Tests(unittest.TestCase):
         draw_settings(d,c,deck_palette(c.theme))
         for label in ('VIEW LINK','ZOOM / PAN / MARKERS / BPM','SCOPE STYLE / GAIN / WINDOW'):
             self.assertIn(label,d.words)
-        self.assertIn('PER DECK: PALETTE / MONITOR LAYOUT / OPACITY / ENCODER PANEL / BARS',d.words)
+        self.assertIn('PER DECK: MONITOR LAYOUT / OPACITY / ENCODER PANEL / BARS',d.words)
         self.open_help('visuals_linked');self.assertEqual(c.settings_help_key(),'visuals_linked')
 
     def test_question_mark_toggles_open_help_closed_on_press_and_release(self):

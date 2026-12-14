@@ -51,16 +51,16 @@ class SettingsTests(unittest.TestCase):
         from settings_ui import draw_settings
         from palette import deck_palette
         other=Controls(Audio(),lambda _:None);router=SessionControls((self.c,other))
-        self.c.settings_category(3);other.theme='PAPER'
+        self.c.settings_category(3);self.c.set_theme('PAPER')
         class Drawing:
-            record_labels={'SILVER/1':object(),'PAPER/2':object()}
+            record_labels={'PAPER/1':object(),'PAPER/2':object()}
             def __init__(self):self.previews=[]
             def text(self,*args):pass
             def rect(self,*args):pass
             def blit(self,*args):self.previews.append(args)
         d=Drawing();draw_settings(d,self.c,deck_palette(self.c.theme))
         self.assertEqual([call[0] for call in d.previews[:2]],list(d.record_labels.values()))
-        self.assertIs(d.previews[-1][0],d.record_labels['SILVER/1']) # Current scratch-marker card.
+        self.assertIs(d.previews[-1][0],d.record_labels['PAPER/1']) # Current scratch-marker card.
 
     def test_physical_fader_does_not_steal_menu_navigation(self):
         focus=self.c.focus

@@ -18,6 +18,7 @@ from session_controls import SessionControls
 from capture_health import CaptureHealth
 from device_lights import LIGHT_RANGES,LIGHT_DEFAULTS
 from crossfader import curve_code
+from palette import THEMES
 from processing_layout import ProcessingLayout
 from source_tempo import SourceBeatCounters as DeckBeatCounters
 from input_trace import write_metadata
@@ -41,6 +42,8 @@ def normalize_preferences(value):
         deck['mix_schema']=1
     selected=value.get('selected_deck',0) if modern else 0
     selected=selected if type(selected) is int and selected in (0,1) else 0
+    theme=next((decks[i].get('theme') for i in (selected,1-selected) if decks[i].get('theme') in THEMES),'SILVER')
+    for deck in decks:deck['theme']=theme
     mix=value.get('session_mix',0) if modern else 0
     mix=mix if type(mix) in (float,int) and math.isfinite(mix) else 0
     return value,decks,selected,max(0,min(1,mix))

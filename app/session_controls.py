@@ -10,7 +10,7 @@ from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
+    SHARED=('theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
     SHARED_VALUES=('mix','cut_lag',*LIGHT_RANGES)
     VISUAL=('scope_style','marker_style','beats')
     VISUAL_VALUES=('record_lines','scope_gain','scope_time')

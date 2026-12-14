@@ -22,7 +22,7 @@ HINTS={
     'scope_style':'SIMPLE uses solid panels and bold mono shapes. DETAILED shows stereo detail and a grid. Overlay Opacity still fades the whole panel.',
     "pitch_range":"Set this deck's pitch range. The fader stays put: changing 8% to 10% turns +4% into +5%, and -4% into -5%.",
     'black_vinyl':"Make both records black while keeping their labels. Turn off to restore each palette's vinyl colors.",
-    'theme':'Choose this deck finish, vinyl color and label artwork together. Each deck keeps its own palette, including when VIEW LINK is enabled.',
+    'theme':'Choose the finish and coordinated vinyl colors for both decks. Each keeps distinct label artwork. Shared regardless of VIEW LINK.',
     'record_lines':'Tap to cycle through 0-8 scratch markers, or drag/turn Operator to adjust. One follows a revolution easily; zero hides markers.',
     'marker_style':"Choose the scratch marker's shape. Previews show one marker; Marker Count sets how many appear. This does not move your cue.",
     'repeat':'OFF stops at the record end. SINGLE repeats one track; ALL repeats the playlist. A held record waits until release to apply the change.',
@@ -244,7 +244,7 @@ def draw_settings(d,c,t):
     if c.settings_level=='EDIT' and c.focus=='track':legend='OP: TRACK / PUSH: CUE / SHIFT+PUSH: SETTINGS'
     d.text(224,548,legend,t['accent'],1)
     if c.focus in NAMES and c.settings_level!='CATEGORIES':
-        detail='PER DECK: PALETTE / MONITOR LAYOUT / OPACITY / ENCODER PANEL / BARS' if c.focus=='visuals_linked' else NAMES[c.focus]+' / '+value(c,c.focus)
+        detail='PER DECK: MONITOR LAYOUT / OPACITY / ENCODER PANEL / BARS' if c.focus=='visuals_linked' else NAMES[c.focus]+' / '+value(c,c.focus)
         d.text(224,568,detail,t['dim'],1)
     draw_settings_help(d,c,t)
 
