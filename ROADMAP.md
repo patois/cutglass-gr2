@@ -43,10 +43,11 @@ stalls prevent treating this as a matched normal-runtime latency comparison.
 The preceding delivery-age recovery, encoded-cell finish, exact output-range
 diagnostics, touch-cell transform, cache prepend, input-cost/binding, recorder
 and reconstruction updates remain included. Historical failed runs remain in
-VALIDATION.md. Next: extreme paired-rate/output-worker deadlines, broader ordinary
-musical/source/loading workflows, independent analog/reference listening and
-complete physical touch-to-output measurement. Items 1, 7 and 10 stay partially
-complete; the successful finite waveform run closes no separate acceptance gate.
+VALIDATION.md. Next: broader ordinary musical/source/loading workflows,
+independent analog/reference listening and complete physical touch-to-output
+measurement. Extreme paired-rate/output-worker deadlines remain an open
+technical limit behind those core acceptance checks. Items 1, 7 and 10 stay
+partially complete; the finite waveform pass closes no separate acceptance gate.
 
 The preceding input-cost/binding update remains included: captured record
 movement skips redundant shared synchronization, unused full-window derivatives
@@ -1202,7 +1203,7 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Analytic node joins, delivery recovery and earlier optimizations installed; finite complete-phase physical PCM pass; broader acceptance open | All source gates pass. The normal three-minute dual-scratch/replacement workload adds zero underruns; all six selected windows and both complete 188.733-second streams pass the unchanged waveform/rate limits. Extend extreme paired-rate/output-worker, broader ordinary musical/source/load, independent analog and reference-listening checks. Preserve reconstruction, raw travel, source timing and existing limits. See current evidence above and AUDIO_BENCHMARK.md; general sound/underrun/latency acceptance is not established by this finite pass. |
+| 1 | P0 | Analytic node joins, delivery recovery and earlier optimizations installed; finite complete-phase physical PCM pass; broader acceptance open | All source gates pass. The normal three-minute dual-scratch/replacement workload adds zero underruns; all six selected windows and both complete 188.733-second streams pass the unchanged waveform/rate limits. Prioritize broader ordinary musical/source/load, independent analog/reference-listening and complete physical touch-to-output checks. Extreme paired-rate/output-worker pressure remains a separate open limit behind those core acceptance checks. Preserve reconstruction, raw travel, source timing and existing limits. See current evidence above and AUDIO_BENCHMARK.md; general sound/underrun/latency acceptance is not established by this finite pass. |
 | 7 | P0 | Delivery recovery/node joins implemented; finite whole-phase PCM pass; physical latency/reference feel pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Playlist/load-stop/rollback complete; finite scratch/load/source workflow pass; sustained stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
