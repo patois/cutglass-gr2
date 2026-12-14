@@ -18,6 +18,16 @@ in one traversal. Full four-second diagnostic reads now have retention headroom
 and a required overwrite/wrap regression. All 363 Python checks and the complete
 pinned native build pass. See [current validation](VALIDATION.md#input-allocation-and-diagnostic-snapshot-work--2026-12-14).
 
+Follow-up short-enqueue and lamp-feedback trials are **completed investigations,
+rejected as fixes**. Both feedback variants pass their complete 364-check source
+builds but still fail the physical protocol dual-motion rate gate; moving
+feedback does not demonstrate lower input delay. All experimental runtime edits
+were removed, preserving the allocation/recorder installation below and its
+363-check source baseline. Items 1, 7 and 10 remain **partially complete / awaiting
+acceptance**. Next: profile the complete input worker, including analog
+synchronization and native-call waits, before changing another delivery path.
+See [rejected trials](VALIDATION.md#rejected-input-enqueue-and-lamp-feedback-trials--2026-12-14).
+
 The preceding transition-only reconstruction optimization remains implemented,
 validated in source and installed. It shares a kernel between raw/groove reconstruction
 during pickup crossfades, retaining full support and the original settled,

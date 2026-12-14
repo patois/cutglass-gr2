@@ -3610,3 +3610,71 @@ Items 1, 7 and 10 remain partially complete. The recorder and allocation fixes
 are implemented and validated within the stated scope; source-arrival delay,
 velocity bursts, complete physical touch latency, delivered analog capture,
 reference listening and extreme paired-rate deadline failures remain open.
+
+
+## Rejected input enqueue and lamp feedback trials — 2026-12-14
+
+A repeat of the short native-enqueue wrapper experiment on the allocation/
+recorder build still fails both dual-scratch windows: maximum rates 8.75588× /
+4.93077×, with 993 / 184 frames above the unchanged 3.5× gate. Four other
+192,000-frame multitone windows pass; output underruns remain zero throughout
+the entire workload and sampled cache boundaries remain zero. Native producer
+maximum source gaps are 13.007 / 13.733 ms. Retained dual-window arrival medians
+are about 2.3 ms, 95th percentiles 64.6 / 75.1 ms, maximum 137.850 ms. These are
+finite protocol-delivery observations, not physical touch-to-output latency.
+The wrapper experiment is not integrated; the normal installation, original
+data/captures, launcher entry/manifest and brightness were restored and checked.
+
+The input worker calls lamp feedback before draining each input batch. Session
+lamp state obtains audio status, causing extra native reads on input wake-ups.
+Two temporary candidates move feedback to the UI frame and reuse its existing
+selected-deck status. The first takes the event lock normally; the second skips
+feedback until the lock is immediately available. Neither changes source travel,
+reconstruction, audio buffers or OS scheduling policy. Both complete selected
+source builds pass 364 Python checks and all required pinned Debian 12 ARM64
+native/controller/spectral/session/decoder/file gates. A socket-pair regression
+also checks input dispatch without a status read or feedback write, cached
+PLAY/REC/SHIFT lamps, brightness query/reply, unchanged-state suppression and
+input reset on disconnection. Software correctness does not establish a timing
+improvement.
+
+Both candidates then run the same frozen multitone material/settings and native
+protocol producers on the physical instrument. Each completes all six full
+192,000-frame snapshots and the entire workload with zero added output underruns,
+zero sampled cache boundaries and held replacement adoption observed. Both
+forward windows, scratch during peer replacement and replacement playback pass
+the unchanged all-frame oracle, with worst peak error 0.000039453 full scale.
+Both dual-scratch windows still fail the declared range in each trial:
+
+| Candidate | Maximum rate, Deck 1 / 2 | Frames above 3.5×, Deck 1 / 2 | Retained arrival p95 / max | Minimum dual-scratch UI fps |
+| --- | --- | --- | --- | ---: |
+| Frame feedback with blocking lock | 24.2961× / 24.8766× | 5,308 / 6,937 | 479–616 ms / 752.733 ms | 12.35 |
+| Frame feedback with immediate-lock-only update | 23.0785× / 9.09604× | 1,430 / 608 | 190.622 ms / 303.766 ms | 23.05 |
+
+Producer maximum source gaps remain below 15 ms in both trials, within the
+unchanged 20-ms cadence gate. The second trial has arrival medians 2.7–2.8 ms;
+its three phase means are 360.6 / 537.2 / 429.8 µs render CPU, cumulative maximum
+1.570 ms CPU / 1.590 ms wall and 2.339-ms write gap. These finite observations
+do not demonstrate an input-delay improvement. No waveform error is claimed
+for out-of-range windows; no failing frames or gates were omitted.
+
+Temporary runtimes, not retained installations:
+
+- Blocking feedback: `039fe4332f91313d7c039fa1955677d2c0ce65b08af1d003157d6f397d9adb24`.
+- Immediate-lock-only feedback: `4089c67590412f4d6d30cb43e598a58c7f671f9cde56bfe7011d89c88cdea39f`;
+  package SHA-256 `e10613e97dc6081b9f123e1a27e0a7bceaf13a7f4aa66b97f69b142fffe8ab41`.
+
+Both feedback implementations and their temporary API regression were removed.
+The normal allocation/recorder sources remain unchanged; all 363 baseline Python
+checks pass after removing the experiments. The last trial was restored to
+runtime `8e8c3e50b74d7c0221244032b6665e4a094c1e30afce8bc3772fbb3995238472`.
+Independent backup hashes matched every original data file. Restoration checked
+all saved data before reopening, original capture hashes afterward, launcher
+entry/manifest bytes and ownership/mode, original brightness and ready/stopped
+state without contacts. New-process output underruns remain zero; restarting
+does not erase the failed trial evidence. Generated WAV inputs were removed.
+The next investigation must measure the complete input worker, including analog synchronization and
+native-call waits, rather than infer a scheduling fix from fewer status reads.
+Items 1, 7 and 10 remain partially complete: delayed dual motion, delivered
+analog sound/reference listening and complete physical touch latency remain
+open alongside the previously recorded extreme-rate deadline failures.
