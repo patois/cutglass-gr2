@@ -125,23 +125,34 @@ class Geometry:
         Corner angles bound the mapped convex cell when it excludes spindle.
         """
         if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):return 0,0
-        angle,radius,_,_=self.contact(x,y,view)
+        # Reuse the same camera constants for the center and all four cell
+        # corners. Preserve the inverse transform's operation order: these
+        # bounds describe the original encoded cell, without approximation.
+        px,py=self.px,self.py
+        if view==0:
+            metric=math.sqrt(px*py);fit=self.overview_fit;lens=self.overview_zoom/fit
+            pan_x=self.pan_x*px*fit;pan_y=self.pan_y*py*fit
+            def point(x,y):
+                bx=512+(x-512)/lens-pan_x;by=300+(y-300)/lens-pan_y
+                return (bx-OVERVIEW_CENTER[0])*metric/px,(by-OVERVIEW_CENTER[1])*metric/py
+        else:
+            cx,cy=self.center;zoom=self.zoom
+            pan_x=self.pan_x*px;pan_y=self.pan_y*py
+            def point(x,y):
+                return (512+(x-512)/zoom-pan_x)/px-cx,(300+(y-300)/zoom-pan_y)/py-cy
+        dx,dy=point(x,y);angle=math.atan2(dy,dx);radius=math.hypot(dx,dy)
         qx,qy=quantum
         if view==0:
-            bx,by=self.unproject_pixel(x,y,0);metric=math.sqrt(self.px*self.py)
-            lens=self.overview_zoom/self.overview_fit
-            dx=(bx-OVERVIEW_CENTER[0])*metric/self.px;dy=(by-OVERVIEW_CENTER[1])*metric/self.py
-            qx*=metric/(self.px*lens);qy*=metric/(self.py*lens)
-            factor=1 if self.overview_scale else self.px*self.py/((self.px*math.cos(angle))**2+(self.py*math.sin(angle))**2)
-        else:
-            dx,dy=self.point(x,y);qx/=self.px*self.zoom;qy/=self.py*self.zoom;factor=1
+            qx*=metric/(px*lens);qy*=metric/(py*lens)
+            factor=1 if self.overview_scale else px*py/((px*math.cos(angle))**2+(py*math.sin(angle))**2)
+        else:qx/=px*zoom;qy/=py*zoom;factor=1
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
         if self.fixed_zoom_travel:factor=self.overview_zoom if view==0 else self.zoom
         sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
         bound=0
         for ox in (-quantum[0]/2,quantum[0]/2):
             for oy in (-quantum[1]/2,quantum[1]/2):
-                corner=self.contact(x+ox,y+oy,view)[0]
+                corner_x,corner_y=point(x+ox,y+oy);corner=math.atan2(corner_y,corner_x)
                 bound=max(bound,abs(self.scratch_delta(angle,corner,view)))
         scale=48000*1.8/math.tau
         return sigma*scale,bound*scale

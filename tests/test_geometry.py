@@ -224,4 +224,50 @@ class Tests(unittest.TestCase):
                     expected=g.project_pixel(512+x*g.px*fit,390+y*g.py*fit,0)
                     for actual,wanted in zip(g.overview_project(x,y),expected):self.assertAlmostEqual(actual,wanted,places=9)
 
+    def test_noise_transform_reuse_is_exact_across_cameras_and_cell_bounds(self):
+        import random
+        rng=random.Random(48319)
+        def reference(self,x,y,view,quantum):
+            """Source-frame variance scale and bound from an encoded touch cell.
+
+            Uniform independent axis rounding is a model, not sensor accuracy.
+            Corner angles bound the mapped convex cell when it excludes spindle.
+            """
+            if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):return 0,0
+            angle,radius,_,_=self.contact(x,y,view)
+            qx,qy=quantum
+            if view==0:
+                bx,by=self.unproject_pixel(x,y,0);metric=math.sqrt(self.px*self.py)
+                lens=self.overview_zoom/self.overview_fit
+                dx=(bx-OVERVIEW_CENTER[0])*metric/self.px;dy=(by-OVERVIEW_CENTER[1])*metric/self.py
+                qx*=metric/(self.px*lens);qy*=metric/(self.py*lens)
+                factor=1 if self.overview_scale else self.px*self.py/((self.px*math.cos(angle))**2+(self.py*math.sin(angle))**2)
+            else:
+                dx,dy=self.point(x,y);qx/=self.px*self.zoom;qy/=self.py*self.zoom;factor=1
+            if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
+            if self.fixed_zoom_travel:factor=self.overview_zoom if view==0 else self.zoom
+            sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
+            bound=0
+            for ox in (-quantum[0]/2,quantum[0]/2):
+                for oy in (-quantum[1]/2,quantum[1]/2):
+                    corner=self.contact(x+ox,y+oy,view)[0]
+                    bound=max(bound,abs(self.scratch_delta(angle,corner,view)))
+            scale=48000*1.8/math.tau
+            return sigma*scale,bound*scale
+        for i in range(1200):
+            g=Geometry(width_mm=rng.uniform(100,220),height_mm=rng.uniform(50,150),
+                size=(7,10,12)[i%3],focus=('INNER','MIDDLE','OUTER')[i%3],
+                orientation=('VERTICAL','HORIZONTAL','LEFT','TOP')[i%4],
+                zoom=rng.uniform(.01,16),overview_zoom=rng.uniform(.01,16),
+                pan_x=rng.uniform(-360,360),pan_y=rng.uniform(-360,360),
+                overview_scale=bool(i%2),fixed_zoom_travel=bool((i//2)%2))
+            for view in (0,1):
+                for x,y in ((rng.uniform(-100,1124),rng.uniform(-100,700)),
+                            g.overview_project(0,0) if view==0 else g.project(0,0)):
+                    quantum=(rng.uniform(.01,64),rng.uniform(.01,64))
+                    self.assertEqual(g.touch_noise(x,y,view,quantum),reference(g,x,y,view,quantum))
+            # Reuse the instance after every transform/travel field changes.
+            g.pan_x=-g.pan_x;g.pan_y=-g.pan_y;g.zoom=.01;g.overview_zoom=16
+            for view in (0,1):self.assertEqual(g.touch_noise(512,390,view,(1.28,1.25)),reference(g,512,390,view,(1.28,1.25)))
+
 if __name__=='__main__':unittest.main()

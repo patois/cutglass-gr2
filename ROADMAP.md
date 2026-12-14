@@ -10,24 +10,34 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-Item 1's chunked file-cache prepend fix is **implemented, validated and
-installed; sound/latency acceptance remains partial**. The previous publisher
-sent a prepend's lowest chunk first, which the native contiguous cache rejected;
-the worker repeatedly decoded/encoded that same range. Tail-first chunk
-publication fixes the ordering while preserving every raw/groove sample,
-epoch/cancellation checks, cache capacity and short lock spans. Required native
-publication and worker-idling regressions pass, along with all 365 Python checks
-and the complete pinned build. See [current validation](VALIDATION.md#chunked-file-cache-prepend-and-delivery-delay-investigation--2026-12-14).
+Item 1's touch-cell transform reuse is **implemented, validated and installed;
+sound/latency acceptance remains partial**. It reuses inverse camera constants
+within each event, retaining exact noise/bound results in 7,200 comparisons.
+The calculation uses 55.1% less CPU in the instrument component replay.
+All 366 Python checks and the complete pinned native build pass. The native
+audio library is unchanged. See [current validation](VALIDATION.md#touch-cell-transform-reuse-and-handler-profile--2026-12-14).
 
-The matched three-minute instrument retest removes the observed long background
-encoding work, but **does not fix input delay or sound acceptance**. The whole
-workload adds zero output underruns; both selected dual-scratch windows still
-fail (18.67381× / 18.67714×), while four other full waveform windows pass. Input
-processing becomes more occupied; full-phase arrival outliers reach 227.123 ms.
-Next: measure cache-complete input message counts and per-handler user/system
-CPU, separating submission, geometry/fitting, tracing and analog synchronization.
-The new device-free delivery probe also still fails at 20–60-ms delays under the
-unchanged rate limit; no native retiming or GC-policy experiment is integrated.
+A normal-runtime 60-second dual-scratch workload passes all six complete
+four-second waveform windows with correctly paced producers and zero added
+output underruns. **The matched three-minute follow-up still fails both
+selected dual-scratch windows** (15.398677× / 18.214218×); four other windows
+pass. Both producers meet the cadence gate, replacement waits for release,
+and the entire workload adds zero output underruns. Full-phase router arrival
+outliers above 20 ms fall from 35,611 to 258, none exceed 50 ms, and maximum age
+is 44.004 ms versus 227.123 ms before. This is measured software arrival age,
+not physical touch-to-output latency. Minimum sampled dual-phase UI rate remains
+9.00 fps. No sustained sound or smooth-UI acceptance is claimed.
+
+The chunked file-cache prepend fix remains installed and its required
+publication/worker-idling gates pass. No long decode/encode/publication/window
+work appears in the new dual phase. The preceding full per-handler profile was
+diagnostic only: a producer socket-write failure prevented cadence/workflow
+acceptance. No native retiming or GC-policy experiment is integrated.
+Next: fix native queue/trajectory recovery for the remaining delivery stalls,
+using the existing device-free 20–60-ms delayed-input failure and unchanged rate
+limits; then repeat sustained/whole-phase waveform, extreme paired-rate and
+independent analog/reference listening checks. Items 1, 7 and 10 stay partially
+complete; physical touch-to-output measurement remains open.
 
 The preceding input-cost/binding update remains included: captured record
 movement skips redundant shared synchronization, unused full-window derivatives
@@ -46,9 +56,9 @@ difference with exact transport/gain/model state. Its preceding 350 Python check
 and required pinned native gates pass, including the dual-input/spectral and
 complete-renderer comparisons. Manual/reference listening remains open.
 
-- Installed runtime identity: `1a203cb915a897eb8a8112f0323c634be95b7d51e2976405e3c483931bc79013`.
-- Package SHA-256: `572d6ce53157e4c69def172aef026ef228b873e23b1e6561371e3f180c75697c`.
-- Implementation: cache publication, input-cost/binding and allocation/recorder updates above, retaining the
+- Installed runtime identity: `af84da7f770518e24ed322dbc0167908a127a4d17eea59f9787a753d99eb34d2`.
+- Package SHA-256: `9facfa45d56cd982d2e122f8082328e59b75c301640f3869f1c2a060d43d7510`.
+- Implementation: touch-cell transform, cache publication, input-cost/binding and allocation/recorder updates above, retaining the
   `9d936ec` reconstruction and `65c4466` UI/control baseline. The 52-file
   package provenance matches the current source lock and pinned Debian snapshot.
 - Transition-build (`9d936ec`) physical protocol tests retain phase-correct
@@ -1183,8 +1193,8 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Cache publication, input-cost/binding, transition and recorder updates installed; dual-motion and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. The final three-minute retest still fails both selected dual-scratch rate windows despite zero underruns; replay delayed input/queue continuations next. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. The reproducible source/checker and delivered-output/listening recipe are implemented in AUDIO_BENCHMARK.md; execute its independent analog/reference gates to reassess earlier audible concerns. |
-| 7 | P0 | Source-arrival delay measured; scratch fidelity/physical latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
+| 1 | P0 | Touch-cell transform, cache publication, input-cost/binding, transition and recorder updates installed; sustained dual-motion and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. The new 60-second run passes six windows, but the matched three-minute retest still fails both selected dual-scratch rate windows despite zero underruns and lower input arrival age; fix delayed input/queue continuations next. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. The reproducible source/checker and delivered-output/listening recipe are implemented in AUDIO_BENCHMARK.md; execute its independent analog/reference gates to reassess earlier audible concerns. |
+| 7 | P0 | Software arrival delay reduced; sustained scratch fidelity/physical latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Playlist/load-stop/rollback complete; finite scratch/load/source workflow pass; sustained stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |

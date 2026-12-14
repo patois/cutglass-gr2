@@ -3942,3 +3942,113 @@ new-process output underruns. Generated WAV inputs were removed. The failed
 motion/latency evidence remains recorded. Items 1, 7 and 10 remain partially
 complete; delivered analog/reference listening, complete physical touch latency,
 whole-phase waveform coverage and extreme paired-rate deadlines remain open.
+
+
+## Touch-cell transform reuse and handler profile — 2026-12-14
+
+A diagnostic run on the physical instrument, with temporary per-handler
+instrumentation and protocol-generated gestures, recorded 18,130 input
+messages during its dual-scratch profile phase: 11,031 touch, 7,091 analog and
+eight panel messages. Input polling accumulated 33.725 seconds user and
+4.186 seconds system CPU over an 83.069-second profile span. Nested measured
+CPU includes 7.969 seconds in touch-cell noise/bound geometry, 2.658 seconds in
+motion fitting, 1.652 seconds in native motion submission, 2.491 seconds in
+input tracing and 3.668 seconds in JSON decoding. These timings include
+instrumentation and contention; nested totals must not be added together.
+
+The dual-scratch observation added zero output underruns and sampled no cache
+boundary failures. A gesture producer then failed on a socket write before
+the replacement phase; the run lacks a valid completed producer cadence report
+and complete workflow. It is diagnostic evidence only, not an acceptance pass
+or a latency comparison. The normal application was restored ready/stopped;
+original data/capture checksums, launcher entry/manifest bytes and metadata,
+brightness, installed runtime hashes and zero new-process output underruns
+were verified.
+
+`Geometry.touch_noise` now computes the inverse camera constants once per
+encoded cell and reuses them for its center and four corners. It retains the
+same floating-point operation order, corner bounds, travel modes, spindle
+rejection and variance formula. No transform survives an event, so camera or
+calibration changes require no cache invalidation. The independent pre-change
+calculation is retained in the geometry regression: 7,200 exact result
+comparisons cover both views, all record sizes/orientations/travel modes,
+random cameras/calibrations/cell widths, spindle points and mutations.
+
+A native Debian 12 ARM64 component replay of 12,000 identical Overview points
+produced identical result digests; thread CPU was 130.421 ms before and
+56.554 ms after (56.6% less for this calculation). This is a software component
+measurement, not physical touch-to-output latency or evidence of improved
+sound. Physical sensor, analog/reference listening, whole-phase waveform and
+extreme paired-rate acceptance remain open.
+
+
+The selected-source pinned build passes all 366 Python checks and the complete
+required native audio/controller, graphics, routing, decoder, file-publication
+and worker-idling gates. Native library SHA-256 remains
+`c2419beb72211e8e77e46b0f060562a92b909d9ec7dbd67cba00c94d308cf50b`.
+The packaged provenance contains the exact current source lock, and all 52
+runtime file hashes were verified. Runtime identity:
+`af84da7f770518e24ed322dbc0167908a127a4d17eea59f9787a753d99eb34d2`;
+package SHA-256:
+`9facfa45d56cd982d2e122f8082328e59b75c301640f3869f1c2a060d43d7510`.
+
+The same 12,000-point component replay on the physical instrument, before
+starting the workload, uses 6.372 seconds thread CPU for the old calculation
+and 2.859 seconds for the new calculation (55.1% less), with identical result
+digests. This remains a component measurement, not delivered-output latency.
+
+A normal-runtime instrument run, without per-handler instrumentation, completes
+60 seconds of dual scratching plus forward playback and replacement during
+peer scratching. All six four-second, 192,000-frame multitone windows pass the
+unchanged continuous-window PCM/direction/gain/rate checks, including reduced
+gain. Dual-scratch maxima are 3.216970× / 3.246780× under the existing 3.5× bound;
+replacement-time scratch peaks at 3.219938×. Worst PCM peak error across the six
+windows is 0.000039453. Both producers complete, with maximum source gaps
+16.487 / 14.319 ms, within the unchanged 20-ms cadence gate. The entire workload
+adds zero output underruns, all three phases sample only zero cache boundaries,
+and held replacement adoption is observed. Phase native render means are
+364.3 / 539.6 / 424.8 µs CPU; maximum render CPU/wall is 1.275 / 1.299 ms,
+maximum write gap 2.182 ms. Minimum sampled UI frame rates are 43.15 / 9.23 /
+39.15 fps; this does not establish smooth UI performance throughout the run.
+
+The retained dual-capture traces contain 4,092 / 4,088 move events. Source-to-
+handler arrival age medians are 5.461 / 5.546 ms, p95 11.424 / 12.254 ms and
+maxima 29.098 / 32.924 ms. These bounded traces cover selected portions of the
+run, not its complete duration or physical sensor-to-analog-output latency.
+Original data/capture hashes, launcher entry/manifest bytes and ownership/mode,
+brightness, ready/stopped state and all installed runtime hashes were restored
+and verified, with zero new-process output underruns.
+
+
+The matched three-minute follow-up uses the same lightweight diagnostics as the
+preceding cache-complete baseline. Both source producers complete, with maximum
+gaps 15.648 / 15.798 ms. The whole workload adds zero output underruns; all
+three phases sample zero cache boundaries, and replacement stays deferred until
+release. Four waveform windows pass, but **both dual-scratch windows fail**:
+15.398677× / 18.214218×, with 2,158 / 1,189 frames exceeding the unchanged 3.5×
+limit. No frames or reduced-gain portions are omitted. The shorter run's six
+passes therefore do not establish sustained sound acceptance.
+
+The full dual phase records 258 touch messages arriving more than 20 ms after
+source timestamp, zero above 50 ms, and maximum 44.004 ms at router entry
+(previous matched cache-complete baseline: 35,611 / 22,592 / 227.123 ms).
+The retained final dual-capture traces have medians 6.806 / 6.741 ms, p95
+16.426 / 15.527 ms and maximum 44.631 ms at the later trace append point.
+These are software arrival ages on the instrument, not complete physical
+latency. Slow input-poll batches total 157.900 seconds thread CPU; the longest
+is 488.374 ms wall / 420.458 ms CPU and includes an entire drained batch.
+The reduction in this thresholded batch total is not an overall CPU benchmark.
+No decode/encode/publication/file-window call exceeds 10 ms in the dual phase.
+The largest recorded GC pause is 23.787 ms; the largest late-input group has
+no nearby GC event. No GC-policy change is included.
+
+Phase render means are 357.4 / 506.4 / 421.8 µs CPU; cumulative maximum render
+CPU/wall is 2.165 / 2.169 ms and maximum write gap 2.992 ms. Minimum sampled UI
+frame rates are 55.96 / 9.00 / 39.05 fps. Original data/capture checksums,
+launcher entry/manifest bytes and metadata, brightness, ready/stopped state,
+all installed runtime hashes and zero new-process output underruns were again
+verified after restoration. The validated transform optimization remains
+installed. The remaining queue/trajectory failure now reproduces with much
+smaller delivery stalls; the device-free 20-ms-delay failure remains relevant.
+Whole-phase waveform, extreme paired-rate deadlines, independent analog/
+reference listening and physical touch-to-output measurement remain open.
