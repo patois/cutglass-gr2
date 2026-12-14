@@ -3461,3 +3461,152 @@ claiming physical latency from queue depth. Independent analog capture,
 reference listening, full physical latency and extreme-rate acceptance remain
 open. The new benchmark defines their evidence requirements; it does not
 establish that they have passed.
+
+## Input allocation and diagnostic snapshot work — 2026-12-14
+
+The follow-up investigates the delayed-input failures above while retaining
+full source displacement, reconstruction support, PCM buffering and scheduling
+policy. No travel cap, weaker waveform gate or optional masking noise is used.
+
+### Rejected candidates and profiling
+
+A temporary 1-ms Python thread-switch interval retains zero added underruns
+in the three measured phases and passes five of six multitone windows, but
+Deck 2 still reaches 7.966× (613 frames above 3.5×). Retained input-arrival
+outliers remain about 238 ms. A separate experiment retaining Python execution
+around the short native enqueue calls also passes five windows, but Deck 2
+reaches 18.757× (992 out-of-range frames). Neither experiment is integrated.
+The distinction between foreign-call wrappers is documented by the pinned
+[Python 3.11 ctypes API](https://docs.python.org/3.11/library/ctypes.html#ctypes.PYFUNCTYPE);
+these trials do not establish an accepted scheduling change.
+
+Device-free replay of the retained source/arrival timings reproduces peaks
+13.113× / 17.877× from measured source secants below 3.138×. Freezing active
+endpoint refinements leaves those peaks unchanged and fails the existing
+stabilized high-frequency controller-quality gate. Giving an empty-queue
+resume at least its full source interval reduces the largest peaks to
+4.906× / 4.226×, but widens some smaller deviations and fails an existing
+sparse inner-radius motion gate. Both trajectory candidates are rejected;
+their quality bounds were not relaxed.
+
+A temporary timing profile on the physical instrument reports 18,661 input
+messages: mean 2.241 ms elapsed / 1.355 ms thread CPU. Motion enqueue averages
+0.728 ms elapsed / 0.151 ms CPU, and motion estimation 0.657 / 0.511 ms.
+The longest enqueue return is 92.999 ms elapsed / 1.519 ms CPU. These timings
+include instrumentation overhead and do not isolate every source of waiting.
+Garbage-collection pauses reach 62.073 ms, including pauses outside diagnostics
+and input callbacks. This is application timing, not physical touch latency.
+
+A preliminary build optimizing motion fit and reusing/streaming diagnostic
+storage passes its complete 360-check source build, but its physical dual
+windows reach 22.633× / 8.585×. It does not establish a fix and was rolled back.
+Its runtime was `8418ec2329324fa9f8758688c7da4dd034a4723c062167a26d11c00b16652ea6`;
+the normal launcher entry, manifest, original data and brightness were restored.
+The speculative reusable Python buffer and whole-object `json.dump` strategy are not in the final source.
+
+### Retained source changes and correctness gates
+
+Cached scalar text meshes previously assigned a temporary ctypes structure
+for every vertex. A 1,024-label fixture retains 79,356 per-vertex ownership
+entries, although the vertices contain no Python pointers. Packing the same
+owned C storage directly eliminates that graph. A 120-case digest from the
+preceding implementation verifies identical vertex bytes across all glyphs,
+unknown characters, fractional scales, off-screen positions and colors;
+unsigned color wrapping and the existing layout/texture checks remain covered.
+The ownership regression permits a backing-buffer reference but forbids a
+reference graph proportional to vertex count.
+
+The input trace retains the same complete 4,096-event JSON history, encoding
+one small event on arrival and retaining immutable bytes. Snapshot metadata
+joins those already encoded records rather than reformatting all historical
+floats at once. Tests verify event order, exact retained capacity, immutable
+history, release of the original mutable event graph, and full metadata
+round trips including Unicode and all 4,096 events. The external metadata
+schema is unchanged.
+
+Motion fitting forms the same centered normalized normal equations and
+curvature regularizer in one traversal. A 6,480-case comparison with the
+preceding fit observes maximum absolute differences 2.20e-13 in normalized
+velocity and 1.30e-11 in acceleration. The finite host probe takes 176.8 versus
+65.7 ms for 10,000 eight-point fits; this is compute evidence, not measured
+instrument latency. Independent polynomial-derivative and residual-equation
+checks and all existing controller-quality bounds pass.
+
+An isolated renderer trial then hits a diagnostic-read error before reaching
+scratching. The native recorder selected exactly its whole four-second ring,
+leaving no retention margin for output arriving before the first copy. The
+new recorder retains half a second of additional history while preserving the
+full 192,000-frame public maximum. It copies in at most 128-frame lock spans
+and rejects an actually overwritten range. The extra storage is 1,536,000
+bytes across two decks (about 1.46 MiB), independent of PCM/touch buffering.
+The required native regression freezes a selected four-second range, advances
+output through wrap up to its retention boundary, verifies every PCM/tag byte,
+and checks genuine-overwrite rejection. It passes host and pinned ARM64
+AddressSanitizer/UndefinedBehaviorSanitizer checks. An overwritten snapshot
+now reports its actual condition rather than "no output available."
+
+All 363 Python checks and the complete selected source's pinned Debian 12
+ARM64 build pass, including the newly required diagnostic recorder gate,
+existing reconstruction/spectral/controller, shared-session, recovery,
+decoder and file-workflow gates. No previous gate was removed or weakened.
+The verified 52-file candidate is:
+
+- Runtime: `8e8c3e50b74d7c0221244032b6665e4a094c1e30afce8bc3772fbb3995238472`.
+- Package SHA-256: `29160712e59f49fa13ab4c3bbcda9c314b8db79e3024f983ba01460e7e6d3cc6`.
+- Provenance source lock matches this source; Debian snapshot `20261201T000000Z`.
+
+### Physical protocol retest and remaining failure
+
+The complete candidate ran on the physical CM4 Rev 1.1 instrument with
+7,997,324 KiB reported RAM, kernel `6.6.78-v8-fastgoodix+`, Python 3.11.2,
+performance governor and 1,500,000-kHz observed CPU frequency. The frozen
+multitone material/settings and native source producers above were retained.
+This run additionally records the output counter across the entire workload,
+including every diagnostic operation: start 0, end 0, delta 0.
+
+| Phase | Blocks | Mean render thread CPU, µs | Minimum sampled UI fps |
+| --- | ---: | ---: | ---: |
+| Dual forward observation | 3,410 | 359.4 | 43.7 |
+| Dual scratching, 60-second observation | 23,554 | 536.3 | 23.6 |
+| Replacement while peer scratches | 5,344 | 426.6 | 34.2 |
+
+Every phase has zero added output underruns and sampled cache boundaries zero.
+Held adoption is observed. Cumulative render maxima are 1.554 ms CPU /
+1.579 ms wall, with maximum write gap 2.225 ms. Status is sampled at its report
+cadence; block totals include operation/wait boundaries and are not equal-length
+throughput comparisons. These numbers do not establish end-to-end latency.
+The two native producers deliver 10,646 / 8,234 moving reports with maximum
+source gaps 13.278 / 16.378 ms, within the declared 20-ms source-cadence gate.
+
+All six snapshots successfully retain 192,000 frames each. Both forward
+signals, the peer scratching during replacement, and the playing replacement
+pass the unchanged all-frame multitone oracle. Worst peak error among those
+four is 0.000039453 full scale; the passing peer-scratch window reaches
+3.19902×, with 95,378 / 95,392 full-gain moving frames and 1,222 reduced-gain
+frames included. The two dual-scratch windows still fail the declared range:
+18.43369× / 14.65753×, with 1,114 / 1,280 frames above 3.5×. This remains a
+failed audio/motion acceptance result despite the zero output-underrun count.
+No waveform error is claimed for the out-of-range windows.
+
+Each retained dual-case input trace contains all 4,096 events. Router-arrival
+medians are about 3.5–3.8 ms, 95th percentiles 90–95 ms, and the largest retained
+outlier 186.175 ms. The earlier finite baseline showed 151–153-ms 95th
+percentiles and maxima near 354 ms. These observations show continuing input
+delivery trouble; the finite runs do not establish a uniform improvement or
+explain every rate burst. Neither generated-source arrival age nor UI fps is
+physical sensor latency. The source changes reduce known allocation/encoding
+work and repair recorder consistency; they do not close musical acceptance.
+
+After the retest, the validated allocation/recorder build was retained as the
+current installation, with the original data/preferences, launcher entry and
+manifest bytes/ownership/mode, recordings and brightness restored. Independent
+backup contents matched every original data-file hash. Capture hashes and
+brightness were rechecked after reopening; the application returned
+ready/stopped with no contacts and zero new-process output underruns. Generated
+WAV inputs were removed. The measured dual-motion failures remain recorded;
+this restoration and restart do not erase them or establish sound acceptance.
+
+Items 1, 7 and 10 remain partially complete. The recorder and allocation fixes
+are implemented and validated within the stated scope; source-arrival delay,
+velocity bursts, complete physical touch latency, delivered analog capture,
+reference listening and extreme paired-rate deadline failures remain open.

@@ -364,3 +364,23 @@ and component declaration. Continuous `output_probe.py` checks accept repeated
 phase or amplitude fitting. Tone amplitudes must sum below 0.5 and every
 component must retain headroom at the declared maximum rate. The default
 single-sine workflow remains unchanged.
+
+The required native `tests/diagnostics.c` gate checks full four-second snapshots
+at startup, across storage wrap and after output advances between range
+selection and copying. Diagnostic retention includes half a second of read
+headroom (1,536,000 additional bytes across two decks); the exported maximum
+remains 192,000 frames. Copies hold the engine lock for at most 128 frames at
+a time and reject a genuinely overwritten range. This storage does not change
+the PCM buffer or source scheduling reserve. An overwrite error means the
+snapshot must be retried; it is not an empty-output result.
+
+Input evidence retains the same 4,096-event JSON history and metadata schema.
+Events are encoded individually on arrival and kept as immutable bytes, so
+saving a snapshot does not re-encode the whole history in one long call.
+Scalar text vertices are packed directly into owned C storage; a 120-case
+baseline byte digest and an ownership bound protect their appearance and
+prevent a per-vertex Python reference graph from accumulating in the cache.
+Motion fitting accumulates the existing centered normal equations in one
+pass; independent derivative/residual checks retain the curvature regularizer,
+and the complete controller-quality suite remains required. These software
+gates do not establish physical touch latency or listening acceptance.

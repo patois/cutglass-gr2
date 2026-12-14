@@ -57,10 +57,19 @@ class Motion:
         # Local quadratic least squares estimates end velocity and acceleration.
         # Normalize time to avoid ill-conditioning in sub-second touch windows.
         # A small curvature prior prevents pixel noise becoming a release flick.
-        rows=[((t-end)/span,y-samples[-1][1]) for t,y in samples]
-        degree=3 if len(rows)>=minimum_curve_samples else 2
-        matrix=[[sum(x**(i+j) for x,_ in rows) for j in range(degree)]+[sum(y*x**i for x,y in rows)] for i in range(degree)]
-        if degree==3:matrix[2][2]+=curvature_prior
+        degree=3 if len(samples)>=minimum_curve_samples else 2
+        # Form the same normalized normal equations in one source traversal.
+        # Avoid repeated powers, generators and temporary sample tuples on
+        # the input thread; retain the intercept and curvature regularizer.
+        sx=sxx=sxxx=sxxxx=sy=sxy=sxxy=0.
+        last=samples[-1][1]
+        for t,y in samples:
+            x=(t-end)/span;y-=last;xx=x*x
+            sx+=x;sxx+=xx;sy+=y;sxy+=x*y
+            if degree==3:sxxx+=xx*x;sxxxx+=xx*xx;sxxy+=xx*y
+        matrix=([[float(len(samples)),sx,sxx,sy],[sx,sxx,sxxx,sxy],
+                 [sxx,sxxx,sxxxx+curvature_prior,sxxy]] if degree==3 else
+                [[float(len(samples)),sx,sy],[sx,sxx,sxy]])
         for i in range(degree):
             pivot=max(range(i,degree),key=lambda j:abs(matrix[j][i]));matrix[i],matrix[pivot]=matrix[pivot],matrix[i]
             scale=matrix[i][i]

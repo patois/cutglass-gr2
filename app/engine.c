@@ -50,6 +50,9 @@ static int audio_mutex_init(pthread_mutex_t *mutex){
 #define LIVE_DELAY 1024
 #define MAX_FRAMES (RATE*84*60)
 #define DIAGNOSTIC_FRAMES (RATE*4)
+/* A full four-second read needs room for output arriving during its copy.
+ * This is retained diagnostic storage, independent of PCM/touch buffering. */
+#define DIAGNOSTIC_STORAGE_FRAMES (DIAGNOSTIC_FRAMES+RATE/2)
 #define DRAG_QUEUE 64
 #ifndef DRAG_LEAD
 #define DRAG_LEAD (RATE*12/1000)
@@ -475,7 +478,7 @@ static void output_diagnostics(Engine *e,int offset,int count){
   e->playback_history[e->playback_hpos*2]=frame.left;e->playback_history[e->playback_hpos*2+1]=frame.right;
   beat_sample(&e->vinyl_beats,e->rendered_vinyl[(offset+i)*2],e->rendered_vinyl[(offset+i)*2+1]);
   e->playback_hpos=(e->playback_hpos+1)%HIST;
-  if(e->diagnostics)e->diagnostics[(e->diagnostics_written++)%DIAGNOSTIC_FRAMES]=frame;
+  if(e->diagnostics)e->diagnostics[(e->diagnostics_written++)%DIAGNOSTIC_STORAGE_FRAMES]=frame;
  }
 }
 static void *output(void *v){
@@ -501,7 +504,7 @@ void *deck_core_open(int capacity,int playing,int file_pending){
  e->capacity=capacity;e->ring=calloc((size_t)capacity*2,sizeof(float));
  e->groove=calloc((size_t)capacity*2,sizeof(float));
  if(!e->ring || !e->groove){free(e->groove);free(e->ring);free(e);return NULL;}
- e->diagnostics=calloc(DIAGNOSTIC_FRAMES,sizeof(DiagnosticFrame));
+ e->diagnostics=calloc(DIAGNOSTIC_STORAGE_FRAMES,sizeof(DiagnosticFrame));
  if(!e->diagnostics){free(e->groove);free(e->ring);free(e);return NULL;}
  audio_mutex_init(&e->lock);mechanics_init(&e->mechanics);e->playing=playing!=0;e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
  return e;
@@ -863,17 +866,23 @@ int deck_snapshot(Engine *e,int16_t *data,int maximum){
 
 unsigned deck_status_size(void){return sizeof(Status);}
 unsigned deck_diagnostic_frame_size(void){return sizeof(DiagnosticFrame);}
+static int copy_diagnostics(Engine *e,DiagnosticFrame *data,uint64_t begin,int count){
+ for(int offset=0;offset<count;){
+  int n=count-offset>BLOCK?BLOCK:count-offset;pthread_mutex_lock(&e->lock);
+  if(e->diagnostics_written-(begin+offset)>DIAGNOSTIC_STORAGE_FRAMES){pthread_mutex_unlock(&e->lock);return -2;}
+  int index=(int)((begin+offset)%DIAGNOSTIC_STORAGE_FRAMES),first=n;
+  if(first>DIAGNOSTIC_STORAGE_FRAMES-index)first=DIAGNOSTIC_STORAGE_FRAMES-index;
+  memcpy(data+offset,e->diagnostics+index,(size_t)first*sizeof(*data));
+  if(first<n)memcpy(data+offset+first,e->diagnostics,(size_t)(n-first)*sizeof(*data));
+  pthread_mutex_unlock(&e->lock);offset+=n;
+ }
+ return count;
+}
 int deck_diagnostics(Engine *e,DiagnosticFrame *data,int maximum){
  if(maximum<1 || maximum>DIAGNOSTIC_FRAMES || !e->diagnostics)return -1;
  pthread_mutex_lock(&e->lock);uint64_t end=e->diagnostics_written;
  int count=(int)fmin(end,(uint64_t)maximum);uint64_t begin=end-count;pthread_mutex_unlock(&e->lock);
- for(int offset=0;offset<count;){
-  int n=count-offset>BLOCK?BLOCK:count-offset;pthread_mutex_lock(&e->lock);
-  if(e->diagnostics_written-(begin+offset)>DIAGNOSTIC_FRAMES){pthread_mutex_unlock(&e->lock);return -2;}
-  for(int i=0;i<n;i++)data[offset+i]=e->diagnostics[(begin+offset+i)%DIAGNOSTIC_FRAMES];
-  pthread_mutex_unlock(&e->lock);offset+=n;
- }
- return count;
+ return copy_diagnostics(e,data,begin,count);
 }
 
 int deck_beat_features(Engine *e,int vinyl,float *out,int maximum){

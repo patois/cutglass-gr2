@@ -5,6 +5,7 @@ from contextlib import contextmanager
 import os
 import sys
 import math
+import struct
 from functools import lru_cache
 from deck_labels import deck_spans
 
@@ -90,15 +91,21 @@ class DisplayMode(C.Structure):
 class Vertex(C.Structure):
     _fields_=[('x',C.c_float),('y',C.c_float),('r',C.c_uint8),('g',C.c_uint8),('b',C.c_uint8),('a',C.c_uint8),('u',C.c_float),('v',C.c_float)]
 
+VERTEX_BYTES=struct.Struct('=ffBBBBff')
+
 @lru_cache(maxsize=1024)
 def text_vertices(x,y,text,scale,color):
     vertices=(Vertex*(len(text)*6))()
+    rgb=tuple(C.c_uint8(channel).value for channel in color)
     for i,char in enumerate(text):
         code=ord(char) if char in GLYPHS else ord('?');index=code-32
         u,v=(index%16)*6/96,(index//16)*8/48
         x0,y0=x+i*6*scale,y;x1,y1=x0+5*scale,y0+7*scale
         for j,(xx,yy,uu,vv) in enumerate(((x0,y0,u,v),(x1,y0,u+5/96,v),(x1,y1,u+5/96,v+7/48),(x0,y0,u,v),(x1,y1,u+5/96,v+7/48),(x0,y1,u,v+7/48))):
-            vertices[i*6+j]=Vertex(xx,yy,*color,255,uu,vv)
+            # Scalar vertices contain no Python pointers. Packing the owned
+            # storage directly avoids ctypes retaining a dictionary for each
+            # assigned structure throughout this frequently changing cache.
+            VERTEX_BYTES.pack_into(vertices,(i*6+j)*VERTEX_BYTES.size,xx,yy,*rgb,255,uu,vv)
     return vertices
 
 class Display:

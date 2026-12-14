@@ -62,7 +62,7 @@ int main(void){
  e->position=e->written+1000;deck_render(e,block,128);assert(e->position<=e->written-2);assert(e->boundary==2);
  deck_set(e,10,1);deck_set(e,11,-100);for(int i=0;i<3;i++){deck_render(e,block,128);}assert(e->position<e->written-50);
  destroy(e);
- e=fixture(4096);e->diagnostics=calloc(DIAGNOSTIC_FRAMES,sizeof(DiagnosticFrame));assert(e->diagnostics);
+ e=fixture(4096);e->diagnostics=calloc(DIAGNOSTIC_STORAGE_FRAMES,sizeof(DiagnosticFrame));assert(e->diagnostics);
  append(e,4096);e->head_ready=e->held=1;e->position=e->target=2048;deck_set(e,11,128);
  deck_render(e,block,128);output_diagnostics(e,0,128);
  DiagnosticFrame diagnostic[128];assert(deck_diagnostics(e,diagnostic,128)==128);

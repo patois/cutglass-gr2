@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Selected-deck event routing with contact and press-time deck ownership."""
-from collections import deque
+from input_trace import InputTrace
 import time
 import math
 from view_transition import ViewSlide
@@ -23,7 +23,7 @@ class SessionControls:
         for index,c in enumerate(self.controllers):
             c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
-        self.input_trace=deque(maxlen=4096)
+        self.input_trace=InputTrace()
         self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set();self.view_slide=None
         for c in self.controllers:c.view_slide=None
         self.pitch_contacts={}

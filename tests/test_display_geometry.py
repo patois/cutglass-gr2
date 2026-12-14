@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: MIT
 from pathlib import Path
 import ctypes as C
+import hashlib
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from display import text_vertices,text_quads,Vertex,Display,FloatRect,Rect,clipped_texture_polygon
+from display import text_vertices,text_quads,Vertex,Display,FloatRect,Rect,clipped_texture_polygon,GLYPHS
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 class Tests(unittest.TestCase):
@@ -78,6 +79,22 @@ class Tests(unittest.TestCase):
         mesh=text_vertices(0,0,'a',1,(93,211,183))
         self.assertEqual((mesh[0].r,mesh[0].g,mesh[0].b,mesh[0].a),(93,211,183,255))
         self.assertEqual(bytes(mesh),bytes(text_vertices(0,0,'?',1,(93,211,183))))
+        wrapped=text_vertices(0,0,'A',1,(-1,256,511))
+        self.assertEqual((wrapped[0].r,wrapped[0].g,wrapped[0].b,wrapped[0].a),(255,0,255,255))
+    def test_scalar_text_mesh_has_bounded_python_ownership(self):
+        for text in ('+314.2% SPEED','DECK 2 / FILE '*12):
+            mesh=text_vertices(17,89,text,1.5,(93,211,183))
+            # A scalar mesh may retain a backing buffer, but it must not
+            # build a Python ownership graph proportional to vertex count.
+            self.assertLessEqual(len(mesh._objects or {}),1)
+    def test_text_vertex_bytes_match_preoptimization_reference(self):
+        digest=hashlib.sha256()
+        for text in ('+314.2% SPEED','DECK 1 / FILE','', '? \N{SNOWMAN}', ''.join(GLYPHS)):
+            for scale in (1,1.5,2,2.25):
+                for x,y in ((0,0),(-13,511),(1023,-17)):
+                    for color in ((0,0,0),(255,128,200)):
+                        digest.update(bytes(text_vertices(x,y,text,scale,color)))
+        self.assertEqual(digest.hexdigest(),'f28f8e873c814ac4b331cee3eee8b16d55bd94276a336d86974f366dfe9f5356')
     def test_screenshot_channel_order_and_complete_atomic_file(self):
         d=Display.__new__(Display);d.renderer=None;d.flush=lambda:None
         def read(renderer,rect,format,pixels,pitch):

@@ -66,6 +66,7 @@ class Audio:
     def diagnostics(self,directory):
         data=(DiagnosticFrame*(48000*4))()
         count=self.lib.deck_diagnostics(self.handle,data,48000*4)
+        if count==-2:raise ValueError('Diagnostic history overwritten during snapshot; retry capture')
         if count<=0:raise ValueError('No diagnostic output available')
         directory.mkdir(parents=True,exist_ok=False)
         (directory/'playback.frames').write_bytes(C.string_at(data,count*C.sizeof(DiagnosticFrame)))

@@ -20,6 +20,7 @@ from device_lights import LIGHT_RANGES,LIGHT_DEFAULTS
 from crossfader import curve_code
 from processing_layout import ProcessingLayout
 from source_tempo import SourceBeatCounters as DeckBeatCounters
+from input_trace import write_metadata
 
 def paths_from(value):
     paths=value.get('playlist_paths',[])
@@ -332,8 +333,8 @@ def main():
             try:
                 directory=Path('/tmp/cutglass-diagnostics')/str(time.monotonic_ns());c=session.controllers[index]
                 meta=session.audio.decks[index].diagnostics(directory)
-                meta.update(selected_deck=index+1,geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values),input_events=list(session.router.input_trace))
-                (directory/'metadata.json').write_text(json.dumps(meta));diagnostic_path[0]=str(directory)
+                meta.update(selected_deck=index+1,geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values))
+                write_metadata(directory/'metadata.json',meta,session.router.input_trace);diagnostic_path[0]=str(directory)
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
         report=0;capture_health=CaptureHealth()
         while session.running and d.events():
