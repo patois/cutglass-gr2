@@ -469,6 +469,12 @@ The independent production reliability observation then FAILED at 251.25 seconds
 
 ## Original USB driver comparison and retained remedy
 
+Correction, 2026-12-14: the historical selection below was not verified through
+an overlay reset and boot-image load. It did not persist as claimed for future
+boots. The boot image contains the other driver binary. "Original" below means
+the alternative module already present in the kernel tree; its vendor-stock
+provenance is not established. See the [new identity and freeze investigation](#unattended-file-freeze-and-usb-driver-identity--2026-12-14).
+
 A reversible physical comparison loaded the original module already supplied with this exact kernel, while leaving installed files unchanged during the experiment. Its USB OUT synchronization interrupt remained enabled, unlike the failing override. A first ten-phase source cycle preserved frame delivery and restored application state, but failed the fresh nonzero-record assertion because host playback stopped during the reconnect. The owner confirmed and resumed playback. That first run is not an audio-continuity pass.
 
 A subsequent two-cycle run completed in 219.61 seconds, adding 10,576,320 USB frames with the same PCM owner/start time throughout shared USB, shared analog, two independent FILE playlists, mixed USB/FILE and both safe cross-deck directions. Fresh recorded USB RMS after the cycles was approximately 0.08914 and 0.04989. Motors, sources, selected deck, playlist paths and non-fader sound values were restored. The independently operated physical fader was preserved; playback positions advanced during explicit LIVE/cue checks. No external test tone was added.
@@ -4750,3 +4756,66 @@ physical mode/zoom/radius and both-deck coverage, DIRECT/STABILIZED estimation,
 independent sensor accuracy and reference-deck feel. Audio investigation remains
 paused; no end-to-end delay, post-DAC or listening conclusion follows from these
 geometry observations.
+
+## Unattended FILE freeze and USB driver identity — 2026-12-14
+
+The owner reported unattended FILE playback freezing audio, drawing and controls,
+possibly on the first track in MIX view. Operator track/source selection on
+Deck 1 and occasional scratching occurred earlier; no causal connection is
+established. Before reboot, ICMP and TCP connection establishment worked, but
+SSH timed out before its authentication banner. After reboot, no previous-boot
+journal or pstore record was available. The retained status reported 112,092,240
+output frames (about 39 minutes), 32 output underruns and a 2.353-second maximum
+frame interval. These values do not identify the cause of the final freeze.
+
+All saved application files, captures and normal launcher metadata were backed
+up and independently checksum-verified before testing. Installed runtime
+`2fb91896d0d5a8044a098774b6ae0692e4260a2470a300021fb19f0edb46ac60`
+matched its package. Two eight-round protocol-driven MIX-view track/source/
+scratch sequences added zero output underruns. The second used a temporary
+startup probe to materialize all 3,870,720,000 history bytes before audio began;
+it did not fill histories with 42 minutes of measured input. A stale diagnostic
+layout was rejected by an assertion before any buffer write; the successful
+probe used offsets compiled from the matching current engine source.
+
+With those histories resident, 64 alternating first/last-track seeks added zero
+output underruns. Process RSS was 4,205,980 KiB initially and 4,206,420 KiB at the
+last seek; anonymous RSS changed by the same 440 KiB. Cache refill subsequently
+increased residency as expected. No sustained leak was observed in this finite
+workload; other leaks and pressure from the pre-reboot RAM overlay remain
+unexcluded. The overlay's former contents were lost on reboot. A separate
+371.42-second continuous FILE window crossed from the first into the next
+track without added output underruns. Across the entire second test process,
+34,728,400 output frames were accepted with zero output underruns. Application
+counters do not establish post-DAC fidelity or physical touch responsiveness.
+
+A verified four-second USB-controller detach/rebind left FILE output and
+status/drawing advancing, with zero output underruns. A host audio queue failed
+to start immediately during reconnection; recreating it later resumed capture.
+An earlier attempted detach wrote zero bytes to sysfs and did not detach; it is
+excluded. During a later continuous explicitly selected host stream, USB capture
+stalled at 4,684,368 cumulative application frames while host callbacks continued.
+Three observations over six seconds showed ALSA RUNNING, zero available data,
+and unchanged hardware/application pointers of 2,042,544. FILE output and drawing
+continued. This reproduces a receive fault, not the owner's complete freeze.
+
+Read-only boot-archive inspection found
+`usr/lib/modules/6.6.78-v8-fastgoodix+/kernel/drivers/usb/dwc2/dwc2.ko`, SHA-256
+`41cce51deb1873f9b1b4eaf6dbe85dd0b12dcf22fce7c1fb5c34fb653a005d05`.
+The active module's source version is `567FA602C2C8FC44C206DD4`.
+The root kernel-tree alternative decompresses to SHA-256
+`070c46d5d1aa80971e350a5d0f572bfcb69f6b34f437e0d508c0289a4c1147ae`,
+source version `C99DDD94C1847AF289D0EBD`. IDA MCP directly confirmed differing
+endpoint-handler implementations; this is not proof of a sole causal mechanism
+or vendor-stock provenance. Cutglass supplies no USB controller module.
+
+Before the owner's new read-only restriction, a persistent selection attempt
+removed the root-tree override after verification/backups and regenerated six
+module-index files. Reboot still loaded the unchanged boot image's driver.
+No kernel image, boot configuration or initramfs was edited. The root filesystem
+is read-only again. An exact module/index rollback was prepared and audited
+without applying it; execution awaits explicit authorization under the new rule.
+Application captures, exact saved preferences, entry/manifest, launcher config
+and installed package were restored and checksum-verified. No production
+application code, control mapping or audio default changed. Full-freeze cause,
+unattended endurance and broader memory-leak exclusion remain unresolved.

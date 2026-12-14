@@ -1,5 +1,13 @@
 # Cutglass development
 
+## Stock OS must remain read-only
+
+Never modify the stock OS by remounting its overlay, lower root filesystem or
+boot filesystem writable. Do not use `overlayroot-chroot` or an equivalent
+method to bypass this rule. Keep application changes and diagnostic artifacts
+in writable application/data storage. This restriction also applies while
+debugging or testing on the physical instrument.
+
 Use the physical GR-2 for requested instrument testing. Record what was actually tested and distinguish physical measurements, protocol-driven application checks, synthetic fixtures and unverified assumptions.
 
 Software-only rendering or simulated workflow checks are non-authoritative for instrument behavior. They must not establish audio fidelity, latency, timing, motor or scratching realism, physical controls, touch behavior or hardware compatibility. A request to view a software preview does not authorize physical testing. Validate those claims separately on the physical instrument when authorized.

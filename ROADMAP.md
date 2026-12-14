@@ -11,8 +11,9 @@ describe the signal and motion models. Historical detail also remains in Git.
 ## Current direction and last verified installation
 
 Item 6's **numerical audit and selected physical ruler/finger checks pass**;
-broader acceptance remains partial. Audio investigation remains paused at the
-owner's request. The owner confirms the 50/20 mm rulers and temporary 30/60/10 mm
+broader acceptance remains partial. Audio investigation resumed on 2026-12-14
+after an unattended FILE playback freeze; see the investigation below.
+The owner confirms the 50/20 mm rulers and temporary 30/60/10 mm
 markers, signed REAL MM / 100% strokes on 7/10/12-inch records without jumps,
 and a stationary finger during zoom changes. Valid 7/12-inch native traces agree
 with the reported-coordinate travel reference; the 10-inch result is visual
@@ -26,10 +27,43 @@ See [the physical evidence](VALIDATION.md#physical-travel-markers-and-finger-che
 and [calibration reference](TRAVEL_CALIBRATION.md). Other travel modes, a broader
 physical matrix, independent sensor accuracy and reference-deck feel remain open.
 
+### Unattended FILE freeze — investigation partial, 2026-12-14
+
+The reported complete freeze is **not reproduced or fixed**. The first
+track had played unattended; earlier Operator use and occasional scratching
+are context, without an established causal link. Previous-boot journal and
+kernel crash records were unavailable after reboot. The retained status had
+about 39 minutes of output and 32 output underruns.
+
+Two eight-round MIX-view track/source/scratch checks and 64 distant FILE seeks
+added no output underruns. One run materialized all 3,870,720,000 history bytes
+before audio started. Resident memory across the 64 seeks ended 440 KiB above
+its initial sample, without sustained growth. A subsequent 371-second
+continuous first-track/next-track window also added no output underruns.
+These are finite, instrumented application checks, not a long-run leak exclusion
+or listening/touch acceptance.
+
+A separate USB receive stall **was reproduced** while host audio continued;
+FILE playback and drawing kept advancing. Read-only inspection establishes
+different driver contents in the boot image and root module tree, not which
+is vendor-stock. Cutglass has no bundled/per-app USB controller driver.
+An attempted persistent module-selection correction changed a root module and
+six dependency indexes, but reboot still loaded the unchanged boot image's
+driver. The boot image/configuration were not changed. The OS is read-only;
+an exact rollback is prepared and awaits explicit authorization because the
+owner now forbids writable OS remounts. Saved application data, captures,
+preferences, entry/manifest and package hashes were restored and verified.
+
+Next: resolve the outstanding OS-file rollback decision, retain the existing
+OS driver, and investigate unattended FILE playback with bounded diagnostics
+in writable application/data storage. Do not introduce per-app driver switching
+or further OS/boot edits. See [the evidence and limits](VALIDATION.md#unattended-file-freeze-and-usb-driver-identity--2026-12-14).
+
 ### Item 6 follow-up tests — session-close handoff
 
-The owner requested session termination after this handoff. Resume only when
-requested; audio work remains paused. Software audit: `a51abf0`; physical record:
+The owner ended the preceding calibration session after this handoff. Its audio
+pause was superseded by the freeze investigation above; further calibration
+gestures remain separate work. Software audit: `a51abf0`; physical record:
 `04455cf`. Installed runtime and package identity below remain unchanged.
 All 373 Python checks and required pinned native gates passed for the audit.
 The normal app and original saved setup are restored; temporary stroke markers
