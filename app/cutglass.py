@@ -13,7 +13,7 @@ from artwork import PhysicalArtwork
 from capture_health import waiting_source
 from crossfader import draw_curve,draw_position
 from dj_eq import draw_bank
-from record_angle import draw_guide as draw_record_angle_guide,draw_hint as draw_scratch_hint
+from record_angle import draw_guide as draw_record_angle_guide
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects,COMBINED_SPLIT
 from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
 
@@ -119,7 +119,6 @@ def draw(d,c,s,angle):
     if waiting:
         w=238;x=(content_left+content_right-w)/2;y=bottom-29
         d.alpha_rect(x,y,w,23,INK,220);d.text(x+10,y+8,waiting+' / WAITING FOR AUDIO',TEAL,1)
-    draw_scratch_hint(d,c,t)
     draw_overlays(d,c,t)
 
 def draw_readouts(d,c,s,t):

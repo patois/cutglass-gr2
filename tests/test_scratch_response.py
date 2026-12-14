@@ -12,7 +12,7 @@ from controls import Controls
 from geometry import Geometry,SCRATCH_RESPONSES
 from deck_scene import geometries
 from session_controls import SessionControls
-from record_angle import draw_guide,draw_hint
+from record_angle import draw_guide
 from vinyl_config import capture_config,apply_config,review_config
 from test_controls import Audio
 
@@ -120,16 +120,5 @@ class Tests(unittest.TestCase):
         for p in calls[1]:self.assertAlmostEqual(g.contact(*p,0)[1]/g.contact(*p,0)[3]*g.radius,200)
         c.scratch_guide=False;calls.clear();draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
 
-    def test_hint_waits_for_performance_and_expires_and_respects_visibility(self):
-        c=Controls(Audio(),lambda _:None);c.setting('zoom_compensation')
-        self.assertIn('1 TURN = 1 REV',c.scratch_hint[0]);self.assertIsNone(c.scratch_hint[1])
-        calls=[];d=SimpleNamespace(alpha_rect=lambda *args:None,text=lambda *args:calls.append(args))
-        palette=dict(ink=(0,0,0),accent=(255,255,255))
-        with patch('record_angle.time.monotonic',return_value=100):draw_hint(d,c,palette)
-        self.assertEqual(len(calls),1)
-        with patch('record_angle.time.monotonic',return_value=103):draw_hint(d,c,palette)
-        self.assertIsNone(c.scratch_hint);self.assertEqual(len(calls),1)
-        c.setting('zoom_compensation');c.scratch_guide=False
-        draw_hint(d,c,palette);self.assertEqual(len(calls),1)
 
 if __name__=='__main__':unittest.main()

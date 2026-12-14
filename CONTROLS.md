@@ -100,7 +100,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | FIL | Select Deck 2 view/focus. | Combined: focus Deck 2, retain both tables. Single view: select Deck 2 and reset its camera. |
 | MIX | Show both tables; pressing again while already combined toggles encoder focus. | Open/close the contextual guide; starts with LIVE CONTROLS off. |
 | ENV | Reset focused-deck pitch to zero; lit when pitch is nonzero. | Toggle 33⅓ / 45 RPM on release, using the press-time modifier/deck. |
-| MOD | Toggle focused-deck zoom compensation; lit when active. During a held grip, defer the change until release/next grab. OFF/ON cards show ACTIVE and NEXT GRAB. | Same. |
+| MOD | Toggle focused-deck zoom compensation; lit when active. During a held grip, defer the change until release/next grab. A small fading message shows the active state and NEXT GRAB for a queued change. | Same. |
 | FX | Toggle CAMERA LINK linking; lit means linked absolute layout edits within this view family. | Same. |
 | EQ | Toggle DJ EQ / utility bank. Lit means EQ; new settings default to DJ EQ/lit; the saved bank is restored on reopening. | Same. |
 | MAC | Open/close the focused deck’s file browser. | Same. |
@@ -159,7 +159,7 @@ steal menu focus. Performance bars are absent from Settings.
 | MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. OVERLAY OPACITY adjusts 0–100% for monitors, lower readouts and the encoder panel. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
 | FILES | Global REPEAT: OFF / SINGLE / ALL; TRACK ORDER: FORWARD / REVERSE / RANDOM; TRACK SELECT ACTION: LOAD NOW / QUEUE NEXT, default LOAD NOW. Queues, playlists, current tracks and selection cursors remain per deck. Policy changes prepare off-thread and preserve transport. |
-| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. |
+| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed reference below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. |
 | WORKFLOW | TRACK END WARNING toggles remaining-track feedback on both lanes. WARNING LEAD adjusts 1–120 source seconds (Operator: 1 second, Shift: 0.5 seconds). ASK BEFORE LOAD toggles file-load confirmation, default ON. |
 | TOOLS | DISPLAY CALIBRATION opens the ruler; SCREEN BRIGHTNESS and LED BRIGHTNESS use actual launcher readback and show errors/unavailable state. RESET ALL SETTINGS opens confirmation, default No, restoring both decks/mixer/views/calibration and 100% brightness while retaining recordings/playlists. |
 
@@ -313,7 +313,7 @@ zero. Input loss or a deck change cancels pending confirmation safely.
 
 DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
 WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
-camera reset. ENV reports reset pitch or the shifted RPM and affected deck; MOD opens the compensation choice popup; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
+camera reset. ENV reports reset pitch or the shifted RPM and affected deck; MOD shows a compact fading compensation message; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
 Opening/closing Settings with Menu clears any previous button message
 and never creates a popup. MAC reports browser state; Shift+MIX reports guide state. View/Help feedback
 follows their press actions; the other top buttons report after their release actions. Delayed
@@ -473,10 +473,13 @@ GLOBAL → DISPLAY → DYNAMIC MARKER (default ON) controls read-only feedback f
 both decks. Held fingers show contact squares, spindle spokes and center holds,
 including beyond the rim. With compensation OFF, a faint circular arc at each
 active contact's radius illustrates its rotational path. With compensation ON,
-the circular arc is omitted. After changing compensation, a 2.5-second hint in
-the next performance view says ZOOM COMPENSATED or FOLLOWS RECORD / 1 TURN =
-1 REV. Hiding DYNAMIC MARKER hides both feedback and the hint without changing
-input or audio. These overlays never capture touch.
+the circular arc is omitted. Changing compensation shows a single 30-pixel-high message beneath the top
+bar for 1.1 seconds, fading over the final 0.25 seconds. It identifies the deck
+and active ON/OFF state; a held grip adds the requested state and NEXT GRAB.
+MOD's LED continues to show the active state. Repeated toggles replace the
+message and restart its timer. This feedback remains available with DYNAMIC
+MARKER or BUTTON POPUPS hidden. Settings uses the value card; no delayed hint
+appears on returning to performance. These overlays never capture touch.
 
 SPINDLE GUARD starts with a 4 mm hold radius, enlarged to cover a reported
 touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
@@ -518,3 +521,23 @@ or fragmented delivery may use a bounded 2 ms input coalescing window; speed
 and release fitting still use source timestamps, independently of display frames.
 The single-finger path retains the CURRENT policy. DYNAMIC
 MARKER draws each finger's spoke/point while enabled, independently of the grip.
+
+
+### Global Audio: HF energy limiter
+
+GLOBAL → AUDIO → HF ENERGY LIMITER is a saved global OFF/ON choice, default
+OFF. Tap its card to toggle. Operator push enters value edit; turn clockwise
+for ON, counterclockwise for OFF, with the same choices under Shift. Shift+push
+returns to item navigation; normal Settings exit paths are unchanged. The ?
+button opens optional help without changing the value.
+
+ON reduces strong high-frequency energy above a 4 kHz crossover in the shared
+stereo output, after both decks' EQ and crossfade and before existing peak
+protection. Both channels share reduction; the low band retains its amplitude.
+It applies in LIVE and FILE, independent of focused deck or camera linking.
+It does not change sources, captured recordings, other-deck recording taps,
+transport, scratch controls or shared Master/Phones operation. Enabling or
+disabling fades over 10 ms. The high-band detector uses a fixed -18 dBFS RMS
+reference; attack/recovery are automatic. This is not a calibrated safe-volume
+limit. Native status exposes high-band reduction separately from the existing
+output-peak LIMIT indication. Physical listening acceptance remains pending.

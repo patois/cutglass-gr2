@@ -22,7 +22,7 @@ class StreamStatus(C.Structure):
     _fields_=[(key,C.c_uint64) for key in ('frames','xruns','recoveries')]+[(key,C.c_int) for key in ('active','valid','buffer','period','avail','delay','error','scheduler_policy','scheduler_priority','scheduler_error')]
 
 class SessionStatus(C.Structure):
-    _fields_=[('stream',StreamStatus*3)]+[(key,C.c_uint64) for key in ('rendered','played','clipped','limited')]+[(key,C.c_double) for key in ('mix','gain','deck1_gain','deck2_gain')]+[(key,C.c_int) for key in ('clipping','limiting','started')]
+    _fields_=[('stream',StreamStatus*3)]+[(key,C.c_uint64) for key in ('rendered','played','clipped','limited')]+[(key,C.c_double) for key in ('mix','gain','deck1_gain','deck2_gain','hf_gain')]+[(key,C.c_int) for key in ('clipping','limiting','started')]
 
 class SessionTiming(C.Structure):
     _fields_=[(key,C.c_uint64) for key in ('blocks','wall_ns','cpu_ns','lock_ns','max_wall_ns','max_cpu_ns','max_lock_ns','max_write_gap_ns',
@@ -43,7 +43,7 @@ class DualAudio:
             ('session_deck',[ptr,i],ptr),('session_capture_source',[ptr,i,i],i),('session_route',[ptr,i,i,i],i),
             ('session_capture_source_flags',[ptr,i,i,i],i),
             ('session_restore',[ptr,C.POINTER(Routes)],i),('session_routes',[ptr,C.POINTER(Routes)],i),
-            ('session_eq',[ptr,i,i,d],None),('session_mix',[ptr,d,i,d],None),('session_status_size',[],C.c_uint),
+            ('session_hf_limiter',[ptr,i],None),('session_eq',[ptr,i,i,d],None),('session_mix',[ptr,d,i,d],None),('session_status_size',[],C.c_uint),
             ('session_timing_size',[],C.c_uint),('session_timing',[ptr,C.POINTER(SessionTiming)],None),
             ('session_status',[ptr,C.POINTER(SessionStatus)],None),('session_error',[ptr,i,ptr,i],None)):
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
@@ -80,6 +80,8 @@ class DualAudio:
         with self.lock:
             if not self.lib.session_restore(self.handle,C.byref(value)):raise ValueError('Unsafe or unavailable deck routes')
             for deck,source in zip(self.decks,sources):deck.source=source
+    def set_hf_limiter(self,value):
+        if math.isfinite(value):self.lib.session_hf_limiter(self.handle,int(bool(value)))
     def set_eq_key(self,index,key,value):
         if math.isfinite(value):self.lib.session_eq(self.handle,index,key-32,value)
     def set_mix_key(self,key,value):
@@ -96,6 +98,7 @@ class DualAudio:
         state.mix=shared.mix;state.fader_live=shared.deck1_gain;state.fader_vinyl=shared.deck2_gain
         state.fader_curve=self.sharp;state.fader_lag=self.lag
         state.clipped=shared.clipped;state.clipping=shared.clipping;state.limited=shared.limited;state.limiting=shared.limiting
+        state.hf_reduction_db=-20*math.log10(max(shared.hf_gain,1e-12))
         state.reduction_db=-20*math.log10(max(shared.gain,1e-12))
         state.xruns=output.xruns+(capture.xruns if capture is not None else 0)
         state.recording=(capture.active if capture is not None else output.active)

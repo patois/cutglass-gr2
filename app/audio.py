@@ -56,6 +56,7 @@ class Audio:
     def platter_drag(self,radians,seconds,velocity):self._input_platter(self.handle,radians,seconds,velocity)
     def set(self,key,value):
         if self.owner and key in (32,33,34,35,36):self.owner.set_eq_key(self.deck_index,key,value)
+        elif self.owner and key==39:self.owner.set_hf_limiter(value)
         elif self.owner and key in (19,23,24):self.owner.set_mix_key(key,value)
         else:self.lib.deck_set(self.handle,key,value)
     def status(self,history=False):

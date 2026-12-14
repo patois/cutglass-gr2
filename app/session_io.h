@@ -10,7 +10,7 @@ typedef struct {
 } SessionStreamStatus;
 typedef struct {
  SessionStreamStatus stream[3]; /* output, analog, USB */
- uint64_t rendered,played,clipped,limited;double mix,gain,deck1_gain,deck2_gain;
+ uint64_t rendered,played,clipped,limited;double mix,gain,deck1_gain,deck2_gain,hf_gain;
  int clipping,limiting,started;
 } SessionStatus;
 typedef struct SessionIO SessionIO;
@@ -228,6 +228,7 @@ int session_routes(SessionIO *s,DeckRouting *routes){return session_core_routes(
 int session_restore(SessionIO *s,const DeckRouting *routes){return session_core_restore(s->core,routes);}
 void session_mix(SessionIO *s,double position,int sharp,double lag){session_core_mix(s->core,position,sharp,lag);}
 void session_eq(SessionIO *s,int deck,int parameter,double value){session_core_eq(s->core,deck,parameter,value);}
+void session_hf_limiter(SessionIO *s,int enabled){session_core_hf_limiter(s->core,enabled);}
 unsigned session_status_size(void){return sizeof(SessionStatus);}
 unsigned session_timing_size(void){return sizeof(SessionTiming);}
 void session_timing(SessionIO *s,SessionTiming *value){pthread_mutex_lock(&s->lock);*value=s->timing;pthread_mutex_unlock(&s->lock);}
@@ -241,6 +242,7 @@ void session_status(SessionIO *s,SessionStatus *v){
  memset(v,0,sizeof(*v));pthread_mutex_lock(&s->lock);memcpy(v->stream,s->status,sizeof(v->stream));pthread_mutex_unlock(&s->lock);
  pthread_mutex_lock(&s->core->lock);DeckSession *c=s->core;
  v->rendered=c->rendered;v->played=c->played;v->clipped=c->clipped;v->limited=c->limited;v->mix=c->mix_current;
+ v->hf_gain=c->hf_limiter.wet>0?1-c->hf_limiter.wet*(1-c->hf_limiter.gain):1;
  v->gain=c->guard.ready?c->guard.gain:1;v->deck1_gain=c->gains.live;v->deck2_gain=c->gains.vinyl;v->clipping=c->clip_hold>0;v->limiting=c->limit_hold>0;
  pthread_mutex_unlock(&s->core->lock);v->started=s->started;
 }

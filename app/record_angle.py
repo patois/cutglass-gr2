@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Opt-in angular grip protection and shared, read-only scratch feedback."""
 import math
-import time
 
 CIRCLE=tuple((math.cos(i*math.tau/24),math.sin(i*math.tau/24)) for i in range(25))
 
@@ -59,18 +58,3 @@ def draw_guide(display,controller,geometry,color):
         for contact in contacts:
             if contact[1].suspended==suspended:
                 x,y=contact[2:4];display.rect(x-2,y-2,4,4,ink)
-
-def draw_hint(display,controller,palette):
-    hint=controller.scratch_hint
-    if hint is None:return
-    message,until=hint
-    if until is None:
-        until=time.monotonic()+2.5;controller.scratch_hint=(message,until)
-    if time.monotonic()>=until:
-        controller.scratch_hint=None;return
-    if not controller.scratch_guide:return
-    left,right=controller.content_bounds
-    width=len(message)*9+24
-    x=(left+right-width)/2
-    display.alpha_rect(x,44,width,31,palette['ink'],220)
-    display.text(x+12,54,message,palette['accent'],1.5)

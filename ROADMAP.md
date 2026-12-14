@@ -8,6 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Global HF limiter and compact zoom feedback — 2026-12-15
+
+**Implemented and software validated; awaiting pinned ARM64 build and physical
+acceptance.** GLOBAL / AUDIO now has HF ENERGY LIMITER, a saved global OFF/ON
+choice defaulting OFF. It reduces high-band energy above a 4 kHz crossover
+with stereo-linked gain, after both decks' EQ/crossfade and before existing
+peak protection. Low-band amplitude, source capture and cross-deck taps stay
+independent. Help, Operator/touch editing, status telemetry, control guide and
+redistributable build checks are included.
+
+MOD feedback is now a small 30-pixel-high message beneath the performance top
+bar, fading after 1.1 seconds. It shows deck/active state and NEXT GRAB when
+held. Repeated toggles replace the message; the active-state LED and held-grip
+law are retained. The large choice cards and separate delayed hint are retired.
+The message remains available with Dynamic Marker/Button Popups hidden.
+
+All 469 Python checks and 12 relevant native suites pass. One existing host
+scheduling assertion in `session_io` also fails on unchanged source; the full
+pinned native build is pending. See [detailed validation](VALIDATION.md#global-hf-energy-limiter-and-compact-compensation-feedback--2026-12-15)
+and [the control reference](CONTROLS.md#global-audio-hf-energy-limiter).
+No runtime bundle or device update was made. Next: native Debian 12 ARM64 build,
+physical performance/display checks and representative fast-spin listening.
+Neither implementation nor digital test levels establish safe acoustic volume.
+The installation identities below refer to previously recorded builds.
+
 ## Compensation-off finger-lift guard — 2026-12-15
 
 **Implemented and software validated; awaiting native ARM64 build and physical
@@ -46,7 +71,7 @@ reverse motion and stopped transport defer adoption.
 Shift+MIX is the guide; MAC is the file browser. ENV resets pitch, Shift+ENV
 selects 33/45, MOD toggles compensation with its LED showing active state.
 Utility RIGHT5 restores opacity, RIGHT4 zoom/Shift fine. A held grip retains its
-compensation until release; OFF/ON cards distinguish ACTIVE and NEXT GRAB.
+compensation until release. That revision used OFF/ON cards for ACTIVE and NEXT GRAB; the compact feedback above supersedes them.
 Shift+Operator FILE previews five fading rows centered on selection. Preset or
 five idle seconds cancels; expired presses cannot confirm a stale selection.
 CURRENT is the sole interpolation policy; the old selector/path are removed.

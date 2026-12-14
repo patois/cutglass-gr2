@@ -327,3 +327,34 @@ change, deck switch and input loss cannot queue a later transfer. Native pitch
 is rescaled only if range changes, preserving that deck's fader fraction.
 No capture, source, seek, transport, mixer, camera or interpolation command is
 part of the transfer. Native mechanics and audio reconstruction are unchanged.
+
+
+## Optional high-frequency energy limiter — 2026-12-15
+
+The shared output has an optional stereo-linked two-band limiter after deck EQ
+and crossfade, before the existing sample-peak guard. OFF is the factory and
+missing/invalid-preference default; the saved global choice applies to both
+decks in LIVE and FILE. Legacy standalone rendering has the same processor.
+Stem rendering, capture history and cross-deck taps remain upstream.
+
+A 4 kHz Linkwitz-Riley fourth-order crossover splits each channel into low and
+high bands, using cascaded second-order Butterworth sections at 48 kHz. At
+unity reduction, the sum is all-pass: unity magnitude with frequency-dependent
+phase. The two high-band squared signals have separate 1 ms exponential power
+integrators; the larger channel power drives one shared gain. Above the fixed
+-18 dBFS RMS reference (0.1258925412), target gain is reference divided by the
+square root of that power; otherwise target is unity. Gain attack is 0.5 ms,
+recovery 80 ms. Those are exponential time constants, not hard completion
+deadlines. Only the high band receives that gain. Crossover overlap and finite
+attack mean this is not an exact final-output band-energy ceiling.
+
+A 10 ms linear blend switches between original dry and recombined output.
+Filters and detectors stay warm in bypass; settled OFF returns the original
+samples exactly. There is no additional lookahead buffer, allocation, lock or
+coefficient design in this sample processor. The enabled crossover adds filter
+phase/group delay; toggle blending can briefly alter the crossover response.
+The existing output sample-peak limiter remains last and independent. Session
+status `hf_gain` and per-deck diagnostic `hf_reduction_db` report high-band gain
+separately from peak-guard reduction. These are digital signal measures, not
+calibrated headphone/speaker levels or hearing-safety guarantees. Constants
+need physical listening acceptance before any instrument-fidelity claim.

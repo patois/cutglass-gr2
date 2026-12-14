@@ -423,3 +423,12 @@ ring eviction, cancellation and stale epochs. A stationary repeated record must
 finish both-side prefetch in three encoding jobs, then idle; moving toward either
 edge must require only one additional job and settle. The native cache remains
 bounded, and no audio or input devices are opened.
+
+
+The required native suite includes `tests/hf_limiter.c` for spectral reduction,
+low-band amplitude, stereo linkage, quiet-signal unity response, exact bypass,
+toggle transients and recovery, plus `tests/hf_limiter_session.c` for shared
+post-crossfade processing, unchanged stems/captures, native toggling/status and
+continued output peak protection. Python checks cover Global Audio ownership,
+strict saved-value restoration, touch/Operator editing, help and persistence.
+No extra runtime dependency is needed.

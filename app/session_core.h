@@ -9,7 +9,7 @@
 #include "dj_eq.h"
 typedef struct {
  pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;unsigned routing_word;DJEQ eq[2];
- PeakGuard guard;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
+ PeakGuard guard;HFLimiter hf_limiter;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
  double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
  uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
 } DeckSession;
@@ -21,7 +21,7 @@ void *session_core_open(int capacity){
  s->routing=(DeckRouting){{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,0}};
  s->routing_word=deck_routing_pack(&s->routing);
  for(int i=0;i<2;i++){s->deck[i]->routing_state=&s->routing_word;s->deck[i]->routing_deck=i;}
- s->lag=1;
+ s->lag=1;hf_init(&s->hf_limiter);
  s->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;return s;
 }
 void session_core_close(DeckSession *s){if(!s)return;deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);}
@@ -98,6 +98,9 @@ void session_core_eq(DeckSession *s,int deck,int parameter,double value){
  else dj_eq_set(&s->eq[deck],parameter,value);
  pthread_mutex_unlock(&s->lock);
 }
+void session_core_hf_limiter(DeckSession *s,int enabled){
+ pthread_mutex_lock(&s->lock);s->hf_limiter.enabled=enabled!=0;pthread_mutex_unlock(&s->lock);
+}
 int session_core_append(DeckSession *s,int input,const int16_t *samples,int frames){
  if(!samples || frames<1 || frames>BLOCK || (input!=DECK_INPUT_ANALOG && input!=DECK_INPUT_USB))return 0;
  pthread_mutex_lock(&s->lock);unsigned mask=deck_routing_subscribers(&s->routing,input);
@@ -145,6 +148,7 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
    for(int ch=0;ch<2;ch++)s->delayed[deck][write][ch]=s->stem[deck][i*2+ch];
   }
   double mixed[2],protected[2];for(int ch=0;ch<2;ch++)mixed[ch]=s->stem[0][i*2+ch]*s->gains.live+s->stem[1][i*2+ch]*s->gains.vinyl;
+  hf_process(&s->hf_limiter,mixed);
   int delivered=peak_guard(&s->guard,mixed,protected),clipping=0;
   for(int ch=0;ch<2;ch++){
    if(protected[ch]>32767./32768 || protected[ch]< -1)clipping=1;

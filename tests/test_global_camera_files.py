@@ -10,7 +10,6 @@ from geometry import Geometry,settings_keys,settings_rows,GLOBAL_PAGES,DECK_PAGE
 from session_controls import SessionControls
 from session_app import normalize_preferences
 from settings_scope import scope
-from settings_ui import popup_choices
 from test_controls import Audio
 import test_settings_scope
 from test_file_controls import Deck
@@ -57,7 +56,6 @@ class Tests(unittest.TestCase):
         self.assertTrue(r.led_state()['MOD']);self.press(r,'MOD')
         self.assertTrue(r.led_state()['MOD']);self.assertFalse(c.pending_zoom_compensation)
         self.assertEqual(c.encoder_popup[1],'zoom_compensation')
-        self.assertEqual(len(popup_choices(c,'zoom_compensation')),2)
         r.message(dict(type='touch_contact',event=['up',1,*point],timestamp=11));self.assertTrue(c.geometry.compensates_zoom)
         r.message(dict(type='touch_contact',event=['up',2,*point],timestamp=11.1));self.assertFalse(r.led_state()['MOD'])
         other=cs[1].geometry.compensates_zoom;self.press(r,'MOD');self.assertTrue(r.led_state()['MOD']);self.assertEqual(cs[1].geometry.compensates_zoom,other)

@@ -5619,3 +5619,56 @@ change needs the pinned Debian 12 ARM64 build before runtime packaging, then
 physical lift/noise and deliberate-flick acceptance. A true abrupt one- or
 two-report fast flick may be rejected by the heuristic; a coherent sustained
 false trajectory may still pass. Already published held travel is not undone.
+
+
+## Global HF energy limiter and compact compensation feedback — 2026-12-15
+
+**Implemented and software validated; not installed or physically accepted.**
+GLOBAL / AUDIO has a saved HF ENERGY LIMITER toggle, default OFF, optional help,
+touch switching and Operator value editing. Shared native processing follows
+EQ/crossfade and precedes existing output peak protection. Both channels use
+one high-band gain; source recordings and cross-deck taps remain upstream.
+See MODEL.md for crossover, detector, gain timing and bypass behavior.
+
+All 469 Python checks passed with the generated artwork cache configured.
+New checks cover strict boolean/default restoration, global scope and single
+saved copy, either-deck changes, touch/Operator/fine editing, borrowed-deck
+routing, compact feedback size/text/fade/expiry, pending cancellation, active
+MOD LED state, independent touch ownership and hidden-marker/popup behavior.
+The existing help, layout, guide, migration and interaction checks pass.
+
+Twelve native suites passed locally under C11 / O2 / Wall / Wextra / Werror:
+`hf_limiter`, `hf_limiter_session`, `engine`, `peak_guard`, `dj_eq`,
+`dj_eq_session`, `session_core`, `session_recovery`, `release_trajectory`,
+`sampled_trajectory`, `motion_delivery` and `file_queue`.
+The separate `session_io` suite failed its SCHED_OTHER/priority/error assertion
+on this host. Compiling/running the unchanged committed source in an isolated
+temporary directory reproduced the identical assertion; this is an existing
+host scheduling limitation, not a passing I/O result. No test was weakened.
+The pinned native Debian 12 ARM64 build remains required before packaging.
+
+New native spectral fixtures measured a 10 kHz sine dropping from 0.565685 to
+0.133554 full-scale RMS, identically with either channel driving the detector.
+In a mixed 100 Hz / 10 kHz fixture, the bass amplitude remained 0.200000 while
+treble fell from 0.7 to 0.187409. A 20 ms treble burst retained 0.084617 of its
+input energy. Quiet sine tests at 30/100/1000/4000/10000/20000 Hz retained unity
+magnitude; bypass was exact after transition. Stereo linkage, toggle transient
+residual, recovery, low-band overload through the final peak guard and native
+session status/toggling passed. Shared-session fixtures covered both fader ends
+and center, unchanged stems/captures, pre-fader recording and peak protection.
+These are synthetic digital measurements, not calibrated acoustic protection.
+
+Zoom compensation now uses a single 30-pixel-high, touch-through performance
+message beneath the top bar, lasting 1.1 seconds with a final 0.25-second fade.
+It shows deck and active state, adding the requested state and NEXT GRAB while
+held. MOD's LED still follows active compensation. Repeated toggles replace the
+message/timer. The former large choice popup and delayed 2.5-second hint are
+removed. Feedback remains visible with Dynamic Marker or Button Popups OFF;
+Settings uses the value card rather than a performance overlay.
+
+No runtime bundle or device update was made. Native ARM64 build, physical CPU/
+underrun checks, touch/display acceptance and listening with representative
+music/fast spins remain pending. The crossover has phase/group delay when ON,
+and finite attack and crossover overlap prevent an exact high-band ceiling.
+The limiter cannot establish a safe listening volume. The last previously
+recorded runtime installation remains separate from this source revision.

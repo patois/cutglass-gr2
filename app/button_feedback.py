@@ -11,7 +11,7 @@ def result(c,name,shifted,scene):
         return name+' / '+action,deck
     if name=='MIX':return ('SHIFT+MIX / GUIDE','OPEN' if c.help else 'CLOSED') if shifted else ('MIX / VIEW','DECK 1+2 / ACTIVE '+str(c.deck_index+1))
     if name=='ENV':return ('ENV / SPEED / '+deck,f'{c.values["rpm"]:.2f} RPM') if shifted else ('ENV / QUARTZ / '+deck,f'PITCH {c.values["pitch"]*100:+.2f}%')
-    if name=='MOD':return None  # The compensation choice popup supplies the result.
+    if name=='MOD':return None  # The compact compensation message supplies the result.
     if name=='EFX':
         return 'FX / CAMERA LINK','LINKED / ABSOLUTE' if c.visuals_linked else 'INDIVIDUAL'
     if name=='PEQ':return 'EQ / ENCODER BANK',c.encoder_bank

@@ -145,10 +145,10 @@ GLOBAL → DISPLAY → DYNAMIC MARKER (default ON) controls read-only feedback f
 both decks. Held fingers show contact squares, spindle spokes and center holds,
 including beyond the rim. With compensation OFF, a faint circular arc at each
 active contact's radius illustrates its rotational path. With compensation ON,
-the circular arc is omitted. After changing compensation, a 2.5-second hint in
-the next performance view says ZOOM COMPENSATED or FOLLOWS RECORD / 1 TURN =
-1 REV. Hiding DYNAMIC MARKER hides both feedback and the hint without changing
-input or audio. These overlays never capture touch.
+the circular arc is omitted. A small fading message shows the deck and active
+compensation state, adding the requested state and NEXT GRAB when held. It lasts
+1.1 seconds; MOD's LED continues to show the active state. Hiding DYNAMIC MARKER
+hides touch feedback but keeps compensation messages. Audio and input stay active. These overlays never capture touch.
 
 SPINDLE GUARD starts with a 4 mm hold radius, enlarged to cover a reported
 touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
@@ -399,3 +399,8 @@ are backed up before conversion. Closing the review leaves the old file intact.
 When zoom compensation is OFF, release detection rejects isolated fast lift
 spikes while retaining sustained spins and independent multi-finger grips.
 See [the touch reference](CONTROLS.md) for scope and limitations.
+
+Global → Audio → HF Energy Limiter adds optional stereo-linked treble reduction
+above 4 kHz after mixing. It defaults OFF and is saved globally. The low band
+and recorded sources retain their level; output peak protection stays active.
+See [the full control reference](CONTROLS.md#global-audio-hf-energy-limiter).

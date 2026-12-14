@@ -21,6 +21,7 @@
 #include "tempo.h"
 #include "graphics.h"
 #include "peak_guard.h"
+#include "hf_limiter.h"
 #include "trajectory.h"
 #include "platter_gesture.h"
 #include "phono.h"
@@ -84,7 +85,7 @@ typedef struct {
 } Alsa;
 typedef struct {
  pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;
- PeakGuard guard;DiagnosticFrame delayed[PEAK_SLOTS];float delayed_vinyl[PEAK_SLOTS][2];
+ PeakGuard guard;HFLimiter hf_limiter;DiagnosticFrame delayed[PEAK_SLOTS];float delayed_vinyl[PEAK_SLOTS][2];
  DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
  unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
  FileCache files;uint64_t file_epoch;int file_mode,vinyl_pending;
@@ -517,6 +518,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    if(i<BLOCK){e->rendered[i]=aligned.tag;for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=stem[i*2+ch];}
   }else{
   e->delayed[write]=aligned.tag;
+  hf_process(&e->hf_limiter,mixed);
   double protected[2];int delivered=peak_guard(&e->guard,mixed,protected),clipped_frame=0;
   for(int ch=0;ch<2;ch++){
    if(protected[ch]>32767.0/32768 || protected[ch]< -1)clipped_frame=1;
@@ -684,6 +686,7 @@ void *deck_core_open(int capacity,int playing,int file_pending){
  e->diagnostics=calloc(DIAGNOSTIC_STORAGE_FRAMES,sizeof(DiagnosticFrame));
  e->transition_snapshot=calloc(1,sizeof(*e));e->transitions=calloc(SOURCE_TRANSITION_HISTORY,sizeof(SourceTransition));
  if(!e->diagnostics || !e->transition_snapshot || !e->transitions){free(e->transitions);free(e->transition_snapshot);free(e->diagnostics);free(e->groove);free(e->ring);free(e);return NULL;}
+ hf_init(&e->hf_limiter);
  audio_mutex_init(&e->lock);mechanics_init(&e->mechanics);e->playing=playing!=0;e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
  return e;
 }
@@ -855,6 +858,7 @@ void deck_set(Engine *e,int key,double value){
  case 7:e->input_gain=clamp(value,0,4);break;
  case 8:e->monitor=clamp(value,0,1);break;
  case 9:e->cut=clamp(value,0,1);break;
+ case 39:e->hf_limiter.enabled=value!=0;break;
  case 38:/* Retired A/B request: CURRENT is the sole motion policy. */
   break;
  case 10:clear_drag_queue(e);e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;

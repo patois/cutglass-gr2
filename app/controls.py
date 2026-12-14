@@ -76,12 +76,12 @@ class Controls:
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load';self.vinyl_copy_review=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True
-        self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
+        self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
         self.encoder_overlay=True;self.button_popups=True;self.button_popup=None
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.op_track_pending=None;self.op_track_press=None
-        self.scratch_hint=None;self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
+        self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
     def requested_zoom_compensation(self):
         return self.geometry.compensates_zoom if self.pending_zoom_compensation is None else self.pending_zoom_compensation
@@ -91,8 +91,7 @@ class Controls:
         if enabled==self.geometry.compensates_zoom:self.pending_zoom_compensation=None
         elif self.record_members():self.pending_zoom_compensation=enabled
         else:self.geometry.zoom_compensation=enabled;self.pending_zoom_compensation=None
-        self.encoder_popup=('MOD','zoom_compensation',time.monotonic()+2)
-        self.scratch_hint=('ZOOM COMPENSATED' if enabled else 'FOLLOWS RECORD / 1 TURN = 1 REV',None)
+        self.encoder_popup=('MOD','zoom_compensation',time.monotonic()+1.1)
         self.preferences_dirty=True;self.action('geometry')
     def apply_pending_compensation(self):
         if self.pending_zoom_compensation is not None and not self.record_members():
@@ -168,6 +167,7 @@ class Controls:
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
         self.audio.set(20,self.cartridge=='PHONO')
         self.encoder_bank='UTILITY' if preferences.get('encoder_bank')=='UTILITY' else 'DJ EQ'
+        self.hf_limiter=preferences.get('hf_limiter') is True;self.audio.set(39,self.hf_limiter)
         self.eq_type='ISOLATOR' if preferences.get('eq_type')=='ISOLATOR' else 'CLASSIC';self.audio.set(36,self.eq_type=='ISOLATOR')
         self.fader_curve=preferences.get('fader_curve') if preferences.get('fader_curve') in FADER_CURVES else 'BLEND';self.audio.set(23,curve_code(self.fader_curve))
         self.set('cut_lag',DEFAULTS['cut_lag'])
@@ -405,6 +405,8 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def setting(self,key):
+        if key=='hf_limiter':
+            self.hf_limiter=not self.hf_limiter;self.audio.set(39,self.hf_limiter);self.focus=key;self.action('geometry');return
         if key=='track_action':
             self.track_action='QUEUE NEXT' if self.track_action=='LOAD NOW' else 'LOAD NOW';self.focus=key;self.action('geometry');return
         if key=='camera_family':
@@ -699,6 +701,9 @@ class Controls:
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+(1 if delta>0 else -1))%len(MONITOR_LAYOUTS)]);return
         if key=='scope_style':
             self.scope_style='SIMPLE' if delta>0 else 'DETAILED';self.action('geometry');return
+        if key=='hf_limiter':
+            if self.hf_limiter!=(delta>0):self.setting(key)
+            return
         if key=='eq_type':
             desired='ISOLATOR' if delta>0 else 'CLASSIC'
             if self.eq_type!=desired:self.setting(key)
@@ -968,9 +973,9 @@ class Controls:
                         self.focus=key;self.settings_index=settings_keys(self).index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('camera_family','track_action') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('camera_family','track_action') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)
