@@ -66,6 +66,8 @@ def build(source):
     subprocess.run(['python3',str(source/'tests/playlist_decode.py'),str(out/'decoder'),lame],check=True)
     pipeline=ROOT/'build/file-pipeline.so'
     subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',str(source/'tests/file_pipeline.c'),'-o',str(pipeline),'-lm','-ldl','-pthread'],check=True)
+    subprocess.run(['python3',str(source/'tests/file_publish.py'),str(pipeline)],check=True)
+    subprocess.run(['python3',str(source/'tests/file_prefetch.py'),str(pipeline)],check=True)
     subprocess.run(['python3',str(source/'tests/file_pipeline.py'),str(pipeline),str(out/'decoder')],check=True)
     subprocess.run(['python3',str(source/'tests/file_replacement.py'),str(pipeline),str(out/'decoder')],check=True)
     session_pipeline=ROOT/'build/session-pipeline.so'

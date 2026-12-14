@@ -3833,3 +3833,112 @@ unconditional full-span resume already failed those gates. Whole-phase motion
 coverage, source-arrival outliers, independent analog/reference listening,
 complete physical touch-to-output latency and extreme paired-rate deadlines
 remain open.
+
+## Chunked file-cache prepend and delivery-delay investigation — 2026-12-14
+
+Device-free replay of retained source/arrival timings reproduces native peaks
+8.16988× / 8.04349× from measured source secants below 3.136× and endpoint hints
+below 3.422×. Tracing identifies a stopped segment restarted over a shortened
+interval, followed by terminal braking. Per-gap and cumulative source-clock
+classifiers preserve the 40 existing controller-quality cases, but do not pass
+the rate bound; a further interval-stretch experiment produces a much larger
+peak and is rejected. None of these native timing experiments is integrated.
+
+`tests/queue_delivery.py` makes the idealized case reproducible using the actual
+source-built controller harness, with no devices. A fixed 5-Hz / 4,800-frame
+source trajectory is delivered in 240 unchanged eight-ms commands; only one
+mid-stroke arrival batch is delayed. Every frame of the declared observation
+window is checked for finite/continuous positions and rate, including reduced
+gain, with substantial full-gain motion required in both directions. Zero/12-ms
+delays pass at maximum 3.141825×. Delays 20/28/40/60 ms fail the unchanged 3.5×
+limit, reaching 4.156279× / 4.177796× (255 / 256 frames above the limit).
+Host and pinned native ARM64 runs agree. The CLI returns nonzero for failures;
+it is an explicitly known-failing investigation probe, not a required passing
+build gate. See AUDIO_BENCHMARK.md. The native continuation defect remains open.
+
+### Cache-publication failure and correction
+
+A lighter instrument profile measures the whole dual-motion phase rather than
+only the final input-trace histories. The baseline uses the installed
+`a2c2761` application with instrumentation, without altering collection policy.
+The 180-second observation and following operations add zero output underruns;
+producer source gaps stay below 14.738 ms. Both selected dual windows still
+fail (8.27956× / 19.01900×; 216 / 708 frames above 3.5×), while four other full
+multitone windows pass. During the dual-motion phase, 8,059 touch messages arrive
+more than 20 ms late, including 3,977 over 50 ms; maximum age is 246.924 ms.
+
+The profile records 810 encoding calls exceeding 10 ms, totaling 180.437 seconds
+of encoding-thread CPU. Long file-window operations total 195.821 seconds CPU.
+These are inclusive instrumented totals and must not be added together. A
+42.991-ms generation-2 collection is also observed, but the largest late-input
+groups have no nearby GC pause. A proposed startup-freeze trial is therefore
+not pursued when the more concrete cache failure is found. No GC policy change
+is included.
+
+The native cache accepts only chunks adjoining a retained edge. Python's
+publisher previously sent every batch from its lowest address upward. For a
+multi-chunk prepend, that first chunk ends before the retained first frame and
+is rejected. The worker catches the resulting cancellation and repeatedly
+decodes/encodes the same range without completing backward prefetch.
+
+The publisher now submits a prepend's tail chunk first, then extends left.
+Samples within each chunk keep their original order and addresses. Appends and
+initial staged publication retain forward order. Native epoch checks, 512-frame
+lock spans, cancellation and all raw/groove data are preserved; cache capacity,
+audio buffering, motion model and OS scheduling policy are unchanged.
+
+A real-native-cache regression fails before the fix on a valid 1,537-frame
+prepend. Afterward it verifies every retained raw/groove sample through staged
+append, multi-chunk append/prepend, non-multiple chunk lengths, both ring-eviction
+directions, partial cancellation and stale-epoch rejection. A second real-worker
+regression uses a synthetic repeating source: the old publisher performs 34
+encoding jobs without settling during its one-second observation. The corrected
+worker fills both sides in exactly three jobs, then idles; left/right movement
+each needs one further job and settles. Both are now required source-build gates.
+All 365 host Python checks and the complete selected-source pinned Debian 12
+ARM64 build pass, including the new gates and all existing binding/controller/
+spectral/recovery/decoder/file checks.
+
+### Matched instrument retest and remaining failure
+
+The verified 52-file cache-fix runtime is
+`1a203cb915a897eb8a8112f0323c634be95b7d51e2976405e3c483931bc79013`, package SHA-256
+`572d6ce53157e4c69def172aef026ef228b873e23b1e6561371e3f180c75697c`.
+Its provenance lock and changed runtime source match the tested tree; its native
+library remains byte-identical to the preceding build. The matched instrument
+run uses the same lightweight instrumentation and frozen material/settings,
+including a 180-second dual-scratch observation. It records no decode/encode/
+file-window calls exceeding 10 ms during the dual-motion phase. This confirms
+removal of the observed repeated background work, not a general latency fix.
+
+The whole workload adds zero output underruns, sampled cache boundaries remain
+zero, and held replacement adoption is observed. Producer source gaps stay
+below 15.625 ms. All six full four-second snapshots succeed; four pass the
+unchanged all-frame multitone oracle, worst peak error 0.000039453 full scale.
+**Both dual windows fail**: 18.67381× / 18.67714×, with 1,401 / 1,845 frames above
+3.5×. No waveform error is claimed for out-of-range windows.
+
+Input processing becomes more heavily occupied despite removal of background
+encoding: 35,611 touch messages exceed 20-ms source-arrival age, including
+22,592 over 50 ms; maximum age is 227.123 ms. The retained per-snapshot histories
+have medians 79.2 / 84.4 ms and p95 185.9 / 187.0 ms. Long feed-poll calls total
+163.408 seconds of thread CPU; the longest is 3.065 seconds wall / 2.734 seconds
+CPU and includes an entire drained batch, not one message. Minimum sampled UI
+rate during dual motion is 5.67 fps, versus 55.31 fps in forward playback.
+A post-restoration read reports performance governor, 1,500,000-kHz clock,
+38.946°C and firmware throttle flags zero; this is not continuous in-test thermal
+telemetry. The data do not establish an overall input-delay improvement or
+explain the remaining input-worker cost. Next: measure cache-complete input
+message counts and per-handler CPU, separating user/system time and native
+submission from geometry, fitting, tracing and analog synchronization.
+
+The cache correctness fix is retained with the normal launcher entry; the
+profiling bootstrap is removed. Original data were restored and checked before
+reopening, original capture hashes/brightness and launcher entry/manifest
+bytes/ownership/mode rechecked afterward, and every installed runtime file
+matches the verified package. Independent backup contents match the original
+data hashes. The application is ready/stopped without contacts and with zero
+new-process output underruns. Generated WAV inputs were removed. The failed
+motion/latency evidence remains recorded. Items 1, 7 and 10 remain partially
+complete; delivered analog/reference listening, complete physical touch latency,
+whole-phase waveform coverage and extreme paired-rate deadlines remain open.

@@ -77,7 +77,11 @@ class NativeFileSource:
         return out
     def publish(self,start,raw,groove,*,stage=None,epoch=None,current=lambda:True):
         samples=(C.c_float*len(raw)).from_buffer(raw);count=len(raw)//2
-        for offset in range(0,count,512):
+        # A prepend must join the retained first frame before extending left.
+        # Publishing its lowest chunk first leaves a gap and is rejected.
+        prepend=stage is None and start<self.status().first
+        offsets=range((count-1)//512*512,-1,-512) if prepend else range(0,count,512)
+        for offset in offsets:
             if not current():raise DecodeCancelled('File loading cancelled')
             n=min(512,count-offset);a=C.byref(samples,offset*8);b=C.byref(groove,offset*8)
             ok=self.lib.deck_file_stage_publish(stage,start+offset,n,a,b) if stage else self.lib.deck_file_publish(self.handle,epoch,start+offset,n,a,b)

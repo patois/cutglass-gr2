@@ -393,3 +393,11 @@ GIL during these short enqueue calls. A normal releasing foreign call is the
 negative control. The probe resolves the interpreter's GIL-check symbol at
 runtime; Python development headers are not required. This gate establishes
 binding behavior, not physical touch-to-output latency.
+
+The required file-publication checks run `tests/file_publish.py` and
+`tests/file_prefetch.py` against the real native cache harness. They verify every
+retained raw/groove sample through chunked prepends/appends, partial chunks,
+ring eviction, cancellation and stale epochs. A stationary repeated record must
+finish both-side prefetch in three encoding jobs, then idle; moving toward either
+edge must require only one additional job and settle. The native cache remains
+bounded, and no audio or input devices are opened.

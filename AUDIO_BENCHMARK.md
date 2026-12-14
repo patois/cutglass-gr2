@@ -101,3 +101,26 @@ components but cannot substitute for this end-to-end measurement.
 Restore original data/preferences, launcher entry/metadata and brightness;
 recheck recording hashes after reopening. Record pending gates explicitly.
 The dated results and acceptance status belong in VALIDATION.md and ROADMAP.md.
+
+### Device-free delivery-delay isolation
+
+Use the source-built `tests/controller_audio.c` harness to isolate native
+continuation behavior from touch sensors, Python dispatch and audio devices:
+
+```sh
+python3 tests/queue_delivery.py build/controller-audio-test
+```
+
+This sends an unchanged 5-Hz, 4,800-source-frame sinusoid in 240 eight-ms
+commands. Only one mid-stroke delivery batch is delayed. The declared
+mid-stroke window includes every frame, checks position continuity and requires
+substantial full-gain movement in both directions. It does not evaluate startup,
+lift, physical latency or whole-workflow fidelity. The maximum source rate is
+π; the unchanged output-rate gate is 3.5×. JSON reports every case, and the
+command exits nonzero if any case exceeds that gate.
+
+This is currently a **known failing investigation probe**, separate from the
+required passing source-build gates. At source `a2c2761`, zero/12-ms delays pass,
+while 20–60-ms delays produce peaks about 4.156–4.178×. Do not raise the rate
+limit to call this fixed. Use it with the existing controller-quality suite;
+passing this probe alone cannot establish fidelity or instrument acceptance.
