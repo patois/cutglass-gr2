@@ -165,3 +165,25 @@ held tail, all gain states, 16 phases through the actual combined-view router an
 analytic source crossing. In its idealized 60-ms stall case, source-crossing
 lag settles near 71.625 ms before the fixed 64-frame guard; zero-delay lag is
 28.000 ms. This is measured software timing, not physical touch-to-output delay.
+
+
+## Analytic endpoint tangents after backlog coalescing
+
+A completed zero-tangent span still has a tiny nonzero last-sample displacement.
+After backlog coalescing resets derivative history, that sample’s averaged
+velocity can oppose its successor’s measured displacement. Treating the average
+as an instantaneous tangent bypasses the onset profile and recreates the cubic
+startup speed hump. A freshly completed node now supplies its analytic endpoint
+derivative to the next curve, while diagnostics keep actual per-sample travel.
+Idle/waiting samples, free motion and resets clear the node state so an old
+endpoint velocity cannot reappear after a pause. Genuine opposing endpoint
+tangents retain the existing trajectory policy. No new scheduling reserve is added and timely endpoint deadlines stay unchanged.
+Late-recovery feasibility uses the corrected tangent and can select different
+durations.
+
+The required native regression drives real queue coalescing followed by a
+reversal in both directions. It checks exact endpoint/deadline, retained reverse
+travel and no added recovery time at the unchanged 3.5× rate bound. Separate
+checks retain opposing derivatives, preserve each sample’s actual displacement,
+join a fresh endpoint with its true tangent, and clear that tangent after an
+idle sample.

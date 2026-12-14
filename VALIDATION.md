@@ -4177,3 +4177,136 @@ reproduce it without devices, and correct the cause before repeating the
 continuous phase. Independent analog/reference listening, complete physical
 touch-to-output measurements and extreme paired-rate deadlines remain separate
 open gates. Items 1, 7 and 10 are partially complete.
+
+## Analytic node joins and replayable backlog spikes — 2026-12-14
+
+A bounded native diagnostic trace of the preceding `d9d1dcc` motion planner
+records enqueue arguments, exact render-frame clocks and curve state in memory;
+export happens after audio shutdown. Its delayed-gesture check matches normal
+PCM, trajectory bytes and counters on both host and native ARM64. The physical
+protocol workload completes with correctly paced producers (maximum gaps
+16.725 / 15.590 ms), zero added output underruns and gap-free snapshot coverage.
+This instrumented run has no traced held-rate violations; it does not reproduce
+the preceding normal-runtime failure or establish normal-runtime acceptance.
+The normal installed runtime, all saved data/capture hashes, exact preference
+bytes, entry/manifest metadata, brightness and ready/stopped state are restored
+and verified afterward.
+
+The 149,172 complete trace records include 48,864 native motion submissions.
+Replaying the first continuous gestures (25,625 / 23,239 commands) against the
+production planner matches its position, velocity, remaining time and deadline
+at every enqueue within 0.0001; worst position/velocity difference is
+0 / 0.000000029803 source frames/rate, and remaining/deadline differences are
+zero. These are command/state replay checks, not sensor or analog measurements.
+
+A controlled 90-ms batch-delivery stall in the first 499 captured synthetic
+commands retains every displacement, source interval, velocity hint and cell;
+only arrival clocks and corresponding delivery ages change. It deterministically
+produces 142 frames above the unchanged 3.5× rate bound, peaking at 3.777584×.
+The trace isolates an onset after backlog coalescing/history reset: the previous
+curve ends at a zero derivative, while its last sample still has a tiny opposite
+average velocity. Treating that average as the next instantaneous tangent
+bypasses the onset profile and recreates the cubic speed hump.
+
+At a freshly completed curve node, the next span now uses the completed curve's
+analytic endpoint derivative. Sample velocity and diagnostic travel remain
+unchanged. Idle/waiting samples, free motion and resets clear this join state;
+genuine opposing endpoint tangents retain their existing trajectory policy.
+Late feasibility uses the same corrected start tangent. No new scheduling
+reserve is introduced; timely deadlines remain unchanged, while late recovery
+can choose different durations with the corrected derivative.
+
+The controlled-stall replay falls to 3.299781× with zero over-limit frames on
+native ARM64. A host sweep of both captured command streams, 16 stall phases
+and seven delays from 12 to 120 ms passes all 224 cases; maximum rate is
+3.427444×. Timing-mutated cases intentionally differ from their original
+instrument-state samples; those differences are not reported as replay matches.
+A smaller source-only required regression drives real coalescing with 13
+submissions, then a reversal, in both directions. Its peak falls from
+3.820126× to 3.138536×, retaining reverse travel, the exact final endpoint,
+the original 6,528-frame deadline and zero added recovery time. Separate checks
+keep each sample's actual displacement, carry a real negative endpoint tangent
+into its successor, and clear old tangent state after an idle sample.
+
+The complete pinned Debian 12 ARM64 build passes all 367 Python checks and all
+required native/decoder/file-worker gates. The 40 controller-quality cases and
+76 release cases retain their bounds (worst release PCM RMS 0.000008603).
+All 72 required whole-gesture delivery cases pass with the real combined-view
+geometry: maximum rate 3.416713× and PCM peak error 0.000016361. The reconstruction,
+source-distance mapping, output-buffer choices and ordinary source timing policy
+are unchanged. Physical normal-runtime whole-phase acceptance is checked
+separately below; independent analog/reference listening, complete physical
+touch-to-output measurements and extreme paired-rate deadlines remain open.
+
+The normal installed candidate is
+`9768b8d3c1047fbbeb7f7c04dfe64cd90f7f22b076ea9403fbd29d1d39f3b2a0`;
+package SHA-256
+`30d2a91d2c9ddfae8c9e0c12d6a320cdc7ea6e83791711b7fbdca06551d67c11`,
+native library SHA-256
+`6833c71327003df85006c2b3ce46b67cbddaace1bb2096510676550985844204`.
+All 52 packaged files and exact source-lock provenance verify. The temporary
+native tracer is absent from this normal-runtime test and installation.
+
+The physical protocol workload adds zero output underruns across forward
+playback, three-minute dual scratching and replacement during peer scratching.
+Both producers complete, with maximum source gaps 16.151 / 18.742 ms inside
+the unchanged 20-ms gate. Held replacement adoption is observed; all three
+phases sample zero cache boundaries. All six selected four-second waveform
+windows pass: dual-scratch peaks 3.211318× / 3.226859×, peer scratch during
+replacement 3.205724×, and worst PCM peak error 0.000039453 across those windows.
+
+**Both complete dual-phase streams pass the unchanged waveform/rate gates:**
+
+| Deck | Covered output range, exclusive end | Frames / seconds | Maximum rate | PCM peak error |
+| --- | --- | --- | --- | --- |
+| 1 | 3,985,152..13,044,312 | 9,059,160 / 188.732500 | 3.370109× | 0.000039205 |
+| 2 | 3,985,152..13,044,312 | 9,059,160 / 188.732500 | 3.406387× | 0.000037620 |
+
+Each stream has 128 snapshots, with 15,054,840 / 15,053,008 overlap frames
+compared byte for byte and no gaps. Their SHA-256 values are
+`ea4020ae95029a5eb44f720b8ad6098a60bca442fe2a5a6c753eec683077822c`
+and `291de1294c2992206b02e87062d03675d89f1b01fa5254b7fe97fe02220479f1`.
+Every frame is checked, including 61,259 / 69,754 reduced-gain frames. Full-gain
+positive/negative counts are 4,524,453 / 4,473,136 and 4,559,793 / 4,429,263.
+PCM RMS errors are 0.000010875 / 0.000010800. There is no phase/gain fitting,
+frame omission or increased rate/error threshold. This finite normal-runtime
+pass supersedes the preceding whole-phase failures for this tested candidate
+and workload; it does not establish general fidelity or physical touch timing.
+
+Native render CPU means are 360.47 / 515.40 / 420.18 µs for the three phases;
+cumulative maximum render CPU/wall is 1.626 / 1.647 ms and write gap 2.197 ms.
+Minimum sampled UI rates are 54.44 / 8.38 / 38.43 fps under continuous diagnostic
+writing. The dual phase records 46,694 touch messages: 4,530 above 20-ms software
+arrival age, 25 above 50 ms, maximum 60.913 ms. Different input stalls and
+continuous-capture load prevent treating these figures as a matched latency
+improvement or a normal musical-session frame-rate benchmark.
+
+End-of-workload motion counters are 21 / 27 extensions, 1,863 / 1,529 cumulative
+added frames and largest individual extension 529 / 276 frames (11.021 / 5.750 ms).
+They include timeline rebasing and do not measure current or complete physical
+latency. Original saved data (except live status), capture hashes, exact
+preference bytes and ownership/mode, launcher entry/manifest bytes and metadata,
+brightness and ready/stopped state are restored and verified. Every installed
+runtime file matches the package; the normal reopened process has zero
+underruns. Independent analog/reference listening, complete physical touch-to-
+output measurement, broader ordinary musical workflows and extreme paired-rate
+deadlines remain open. Items 1, 7 and 10 remain partially complete.
+
+The final source/provenance package is
+`2aa8a10cb1cd1b159bd424bd6a52728cdbaee7152475be870f45102c2f7e490c`,
+SHA-256 `0362188a0cc3a78ebcdd6be790eee5e3e525a49f4d7dc460a2af01fbbc7c4485`.
+A test-comment clarification distinguishes genuine analytic tangents from
+last-sample averages. Its complete pinned source build again passes all 367
+Python checks and required native gates. Of the 52 manifest-listed files, all
+51 runtime/license files, including native library
+`6833c71327003df85006c2b3ce46b67cbddaace1bb2096510676550985844204`,
+are byte-identical to the normal-runtime physical test above. Only
+`build-provenance.json` differs, carrying the updated test-source checksum;
+the bundle manifest/identity refresh accordingly. No additional physical stress
+run is needed for this metadata-only change. The installed package's source
+lock matches the final source tree.
+A fresh controlled-stop backup and independently verified host copy precede
+this final installation. All saved-data hashes (except live status), exact
+preference/entry/manifest bytes and ownership/mode, brightness and installed
+runtime hashes verify after reopening, ready/stopped with no contacts and
+zero new-process output underruns.

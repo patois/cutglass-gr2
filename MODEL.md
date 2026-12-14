@@ -236,3 +236,13 @@ gains and the design crossfade over 960 samples (20 ms). Type changes retain all
 three positions and trim. No allocations or coefficient design occur per sample.
 Native transfer/stereo/kill/transition and session tap-order fixtures cover these
 invariants. Cost and instrument checks belong in VALIDATION.md.
+
+
+At a freshly completed curve node, the next span starts with the completed
+curve’s analytic endpoint derivative. Diagnostic velocity remains the actual
+per-sample displacement. Its final averaged value can retain a tiny opposite
+sign even when the endpoint derivative is zero; using that average as the next
+instantaneous tangent could bypass the onset profile after backlog/history
+reset. Idle/waiting samples, free motion and resets clear the node-join state.
+Genuine opposing endpoint tangents and their existing trajectory policy remain
+intact. No new scheduling reserve is introduced; timely endpoint deadlines stay unchanged. Late-recovery feasibility uses the corrected starting tangent and can therefore choose different durations.

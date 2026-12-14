@@ -94,7 +94,7 @@ typedef struct {
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  int source_jump_pending;uint64_t source_jump_epoch;
  double position,target,remaining,velocity,cue; int cue_set;
- double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int terminal_braked;uint64_t terminal_brakes,flat_holds,motion_extensions,motion_added_frames,motion_max_extension;int curved_drag;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction,delivery_age_base;int recovery_span,active_late,drag_stop;double active_rate_bound;
+ double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int terminal_braked;uint64_t terminal_brakes,flat_holds,motion_extensions,motion_added_frames,motion_max_extension;int curved_drag,drag_boundary;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction,delivery_age_base;int recovery_span,active_late,drag_stop;double active_rate_bound;
  double node_older_delta,node_older_frames,node_velocity;int node_older_valid,drag_waiting_tangent;TrajectoryShape drag_shape;
  TouchTracker tracker;int tracking,tracking_replan_needed;double active_anchor_position,active_anchor_raw,active_raw_target,active_half;uint64_t touch_sequence,active_sequence,tracked_nodes,tracking_replans,tracking_failures,tracking_first_sequence;double touch_sigma,tracking_last_target;
  DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
@@ -132,7 +132,7 @@ static int record_available(const Engine *e,double position,double velocity){
 }
 
 
-static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
+static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
 /* Maximum absolute polynomial velocity on the whole interval, including
  * its interior extremum. Recovery changes time, never clips played samples. */
 static double recovery_peak(double distance,double frames,double v0,double v1){
@@ -202,8 +202,13 @@ static double onset_position(double start,double end,double frames,double v0,dou
  else{double t=(u-(1-down))/down,integral=t*t*t*(1-t/2);travel=up*(v0+plateau)/2+plateau*(1-up-down)+down*(plateau*t+(v1-plateau)*integral);}
  return start+frames*travel;
 }
+/* Diagnostic velocity is the actual travel of the last sample. At a freshly
+ * completed curve node, its analytic endpoint derivative owns the next C1
+ * join; the last sample's average can have a tiny contradictory sign. Waiting,
+ * idle/free motion and resets clear this state so old momentum cannot revive. */
+static double start_tangent(const Engine *e){return e->drag_boundary && e->curved_drag && e->remaining<=0?e->drag_v1:e->velocity;}
 static void begin_drag(Engine *e,double target,double frames,double velocity){
- e->drag_stop=0;e->drag_start=e->position;e->drag_end=target;e->drag_v0=e->velocity;
+ e->drag_stop=0;e->drag_start=e->position;e->drag_end=target;e->drag_v0=start_tangent(e);
  e->drag_v1=velocity;e->drag_length=frames;e->drag_elapsed=0;
  /* Refinement can collapse adjacent nodes to the same position. Same-sign
   * tangents cannot traverse a zero-distance span monotonically: Hermite
@@ -214,7 +219,7 @@ static void begin_drag(Engine *e,double target,double frames,double velocity){
   if(e->drag_v0!=0 || e->drag_v1!=0)e->flat_holds++;
   e->drag_v0=e->drag_v1=0;
  }
- e->remaining=frames;e->curved_drag=1;
+ e->remaining=frames;e->curved_drag=1;e->drag_boundary=0;
  e->drag_shape=(e->streamed || (e->pending_release && !e->drag_count))?trajectory_shape(target-e->position,frames,e->drag_v0,velocity):(TrajectoryShape){0};
 }
 static double smoothstep(double x){x=clamp(x,0,1);return x*x*(3-2*x);}
@@ -323,11 +328,11 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
      // Retain the completed interval for the next local four-point fit.
      e->prior_delta=point.target-e->position;e->prior_frames=point.source_frames;e->prior_target=point.target;e->prior_valid=1;
      e->active_late=e->recovery_span || point.delivered_late;
-     e->active_rate_bound=fmax(fabs((point.raw_target-e->active_anchor_raw)/point.source_frames),fmax(fabs(point.velocity),fabs(e->velocity)));
+     e->active_rate_bound=fmax(fabs((point.raw_target-e->active_anchor_raw)/point.source_frames),fmax(fabs(point.velocity),fabs(start_tangent(e))));
      if(e->recovery_span || point.delivered_late){
-      double bound=fmax(fabs((point.raw_target-e->active_anchor_raw)/point.source_frames),fmax(fabs(point.velocity),fabs(e->velocity)));
+      double bound=fmax(fabs((point.raw_target-e->active_anchor_raw)/point.source_frames),fmax(fabs(point.velocity),fabs(start_tangent(e))));
       tangent=clamp(tangent,-bound,bound);
-      double duration=recovery_frames(point.target-e->position,point.frames,e->velocity,tangent,bound);
+      double duration=recovery_frames(point.target-e->position,point.frames,start_tangent(e),tangent,bound);
       extend_motion(e,duration,point.frames);point.frames=duration;e->recovery_span=0;
      }
      begin_drag(e,point.target,point.frames,tangent);
@@ -354,8 +359,8 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
      double point=e->drag_stop==1?stop_position(e->drag_start,e->drag_end,e->drag_length,e->drag_v0,u):e->drag_stop==2?onset_position(e->drag_start,e->drag_end,e->drag_length,e->drag_v0,e->drag_v1,u):trajectory_position(e->drag_start,e->drag_end,e->drag_length,e->drag_v0,e->drag_v1,u,e->drag_shape);
      e->velocity=point-e->position;
     }else e->velocity=(e->target-e->position)/e->remaining;
-    e->remaining--;
-   }else e->velocity=0;
+    e->remaining--;e->drag_boundary=e->curved_drag && e->remaining<=0;
+   }else{e->velocity=0;e->drag_boundary=0;}
   }
   if(e->platter.held){
    double speed=platter_tick(&e->platter);
@@ -365,7 +370,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   e->mechanics.platter_held=e->platter.held;
   mechanics_step(&e->mechanics,e->playing,desired,e->held,e->velocity,1/e->torque,1/e->brake,1.0/RATE);
   e->motor_velocity=e->mechanics.platter_omega/MK2_OMEGA;
-  if(!e->held)e->velocity=e->mechanics.record_omega/MK2_OMEGA;
+  if(!e->held){e->velocity=e->mechanics.record_omega/MK2_OMEGA;e->drag_boundary=0;}
   double lo=(double)record_first(e),hi=record_last(e);
   e->boundary=0;
   if(e->position<lo){e->position=lo;e->gain=0;e->boundary=1;}

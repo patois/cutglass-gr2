@@ -71,6 +71,21 @@ int main(void){
   }
   assert(peak<1.10*fabs(v1));onsets++;
  }
+ /* Check the profile's boundary derivatives independently of the caller's
+  * eligibility policy. A genuinely opposing analytic tangent, however small,
+  * must be retained rather than zeroed to obtain a low peak. */
+ int turns=0;
+ for(int sign=-1;sign<=1;sign+=2)for(int edge=0;edge<2;edge++)for(unsigned h=0;h<4;h++){
+  double frames=lengths[h],distance=sign*frames*2;
+  double v0=sign*(edge?1:-.0002),v1=sign*(edge?-1:3),step=1e-7;
+  double first=onset_position(0,distance,frames,v0,v1,step)/(frames*step);
+  double last=(distance-onset_position(0,distance,frames,v0,v1,1-step))/(frames*step);
+  assert(fabs(first-v0)<1e-5 && fabs(last-v1)<1e-5);
+  assert((edge?last:first)*sign<0);
+  assert(onset_position(0,distance,frames,v0,v1,0)==0 && onset_position(0,distance,frames,v0,v1,1)==distance);
+  for(int i=1;i<=2000;i++)assert(isfinite(onset_position(0,distance,frames,v0,v1,i/2000.)));
+  turns++;
+ }
  assert(filters_prepare());Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=RATE*8;
  e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
  e->written=e->capacity;e->head_ready=e->held=1;e->position=e->target=RATE*4;
@@ -116,6 +131,39 @@ int main(void){
  for(int i=0;i<2400;i++){deck_render(e,one,1);refinement_peak=fmax(refinement_peak,fabs(e->velocity));}
  assert(refinement_peak<=3*(1+1e-8) && fabs(e->position-(anchor+2304))<1e-6 && e->remaining==0);
  e->tracking=0;
+ /* Exercise backlog coalescing through the real enqueue/render path. The
+  * next stroke starts with the completed span's tiny opposite velocity and
+  * incomplete derivative history. Its endpoint/time and real reverse travel
+  * must survive without the formerly bypassed onset's >3.8x speed hump. */
+ int coalesced=0;double coalesced_peak=0;
+ for(int sign=-1;sign<=1;sign+=2){
+  deck_set(e,10,1);double anchor=e->position;uint64_t extensions=e->motion_extensions;
+  for(int i=0;i<13;i++)deck_stream_motion_delivery(e,-sign*160./13,.008,-sign*.033,0,0,0);
+  assert(e->drag_count==1 && e->drag_queue[e->drag_first].source_frames==DRAG_BACKLOG_FRAMES);
+  int count=0;
+  while(!e->remaining && count++<10000)deck_render(e,one,1);
+  assert(e->remaining>0 && !e->drag_count);
+  deck_stream_motion_delivery(e,sign*1100,.008,sign*3.36,0,0,0);
+  deck_stream_motion_delivery(e,sign*1150,.008,sign*3.15,0,0,0);
+  double deadline=e->drag_deadline,peak=0;int reverse=0;
+  while(e->render_clock<(uint64_t)deadline){deck_render(e,one,1);peak=fmax(peak,fabs(e->velocity));reverse+=e->velocity*sign<0;}
+  assert(peak<3.5 && reverse>1000 && !e->drag_count && e->remaining==0);
+  assert(fabs(e->position-(anchor+sign*2090))<1e-6 && e->drag_deadline==deadline && e->motion_extensions==extensions);
+  coalesced_peak=fmax(coalesced_peak,peak);coalesced++;
+ }
+ /* The completed curve's endpoint derivative owns an immediate C1 join,
+  * while diagnostic velocity must remain its actual last-sample travel.
+  * A real opposite endpoint tangent survives; an idle sample clears it. */
+ deck_set(e,10,1);e->velocity=1;
+ deck_drag(e,192,128./RATE,-.7);render(e,127);double before_last=e->position;
+ render(e,1);double last_sample=e->velocity;
+ assert(e->drag_boundary && e->remaining==0 && fabs((e->position-before_last)-last_sample)<1e-9);
+ assert(fabs(last_sample+.7)>.001);
+ deck_drag(e,192,128./RATE,1);
+ assert(e->drag_v0==-.7 && e->velocity==last_sample && !e->drag_boundary);
+ render(e,128);assert(e->drag_boundary);
+ render(e,1);assert(!e->drag_boundary && e->velocity==0);
+ deck_drag(e,192,128./RATE,.2);assert(e->drag_v0==0);
  /* One-report strokes can be released before playback starts. Keep both
   * the inferred-stop and moving-release endpoints/times/momentum, without
   * the startup Hermite hump. */
@@ -129,5 +177,5 @@ int main(void){
   assert(e->render_clock-clock0==DRAG_MIN_TIMELINE_DELAY && peak<1.10*fabs(speed));quick++;
  }
  free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
- printf("PASS: 20000 signed recovery curves (rate/envelope %.9g, max duration/source %.9g), %d fixed-deadline finishes, %d cell-constrained finishes and %d onsets, timed sparse deadlines, age rejection, exact late anchor, late active-cell refinement (peak %.9g), recovery metrics/reset and %d quick releases\n",worst,stretch,stops,projections,onsets,refinement_peak,quick);
+ printf("PASS: 20000 signed recovery curves (rate/envelope %.9g, max duration/source %.9g), %d fixed-deadline finishes, %d cell-constrained finishes, %d onsets and %d onset boundary-derivative checks, fresh analytic joins, actual sample travel and idle resets, timed sparse deadlines, age rejection, exact late anchor, late active-cell refinement (peak %.9g), %d fixed-deadline coalesced reversals (peak %.9g), recovery metrics/reset and %d quick releases\n",worst,stretch,stops,projections,onsets,turns,refinement_peak,coalesced,coalesced_peak,quick);
 }
