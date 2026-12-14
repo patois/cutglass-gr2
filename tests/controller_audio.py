@@ -26,7 +26,7 @@ class Audio:
     def __init__(self):self.commands=[];self.arrival=0;self.held=False
     def set(self,key,value):
         if key==10:self.held=bool(value)
-    def drag(self,delta,seconds,velocity,sigma=0,half=0):self.commands.append((self.arrival,delta,seconds,velocity,sigma,half))
+    def drag(self,delta,seconds,velocity,sigma=0,half=0,*,source_time=None):self.commands.append((self.arrival,delta,seconds,velocity,sigma,half,max(0,self.arrival/RATE-(source_time-10)) if source_time is not None else 0))
     def status(self):return SimpleNamespace(playing=True,recording=True)
 
 def quality_failures(report,minimum_interval):

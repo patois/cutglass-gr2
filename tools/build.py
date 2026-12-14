@@ -43,7 +43,7 @@ def build(source):
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-shared','-fPIC',
                     str(source/'tests/input_motion_binding.c'),'-o',str(input_binding),'-ldl'],check=True)
     subprocess.run(['python3',str(source/'tests/input_motion_binding.py'),str(input_binding)],check=True)
-    for name in ('dj_eq','dj_eq_session','engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','diagnostics','resampler','resampler_bandwidth','resampler_pair','resampler_dual','pickup_transition','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','waveforms','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','file_deck_routing','deck_routing','render_stem','session_core','session_io','session_recovery','source_jump','cross_deck_boundary'):
+    for name in ('dj_eq','dj_eq_session','engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','diagnostics','resampler','resampler_bandwidth','resampler_pair','resampler_dual','pickup_transition','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','motion_delivery','waveforms','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','file_deck_routing','deck_routing','render_stem','session_core','session_io','session_recovery','source_jump','cross_deck_boundary'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)
@@ -54,6 +54,7 @@ def build(source):
     controller_test=ROOT/'build/controller-audio-test'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/controller_audio.c'),'-o',str(controller_test),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/controller_audio.py'),str(controller_test)],check=True)
+    subprocess.run(['python3',str(source/'tests/queue_delivery.py'),str(controller_test),'--mapped','--whole-gesture'],check=True)
     subprocess.run(['python3',str(source/'tests/rate_probe.py'),str(controller_test)],check=True)
     release_test=ROOT/'build/release-controller-test'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests/release_controller.c'),'-o',str(release_test),'-lm','-ldl','-pthread'],check=True)

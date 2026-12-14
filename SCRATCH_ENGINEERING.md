@@ -115,7 +115,7 @@ A steady stroke with 12 ms source intervals and alternating 0/8 ms delivery dela
 
 The new regression uses a 1 kHz source and constant signed 0.833333 playback ratio. In the previous source revision 0b33c3f, its evaluated speed ranged about 0.611112–1.111109 and PCM RMS error was 0.246279 full scale. Provisional continuation followed by a deferred zero-speed finish keeps the tested steady range at 0.833333 and reduces PCM error to about 0.000008952, while retaining the exact final held position and zero final speed. Both signs are checked with a fixed declared timeline and protection delay. Startup and the intentional final stop are excluded from that steady-stroke error measurement.
 
-This is a demonstrated software continuity correction, not a universal fidelity score. The final 2 ms stopping policy is a bounded response to missing continuation data; its detailed perceptual character and actual hand dynamics remain unverified. Sparse quantized gestures, high-frequency material, release-force accuracy and total physical gesture latency retain their separate limits. The existing 40 full-controller quality gates pass without lowering their bounds. The source scheduling reserve was not shortened.
+This is a demonstrated software continuity correction, not a universal fidelity score. The original final-2-ms cubic stopping policy has been replaced by a same-deadline plateau/deceleration finish prepared within the last 256 frames; its detailed perceptual character and actual hand dynamics remain unverified. Sparse quantized gestures, high-frequency material, release-force accuracy and total physical gesture latency retain their separate limits. The existing 40 full-controller quality gates pass without lowering their bounds. The source scheduling reserve was not shortened.
 
 
 ## False return gestures on collapsed intervals
@@ -140,3 +140,28 @@ A finite physical-input observation contained 3,096 touch reports with source fr
 `tools/compare-scratch-queues.py` now compiles the production default and two explicit test-only scheduling profiles, replaying the same 40 complete-controller cases against each profile's declared phase. Existing quality thresholds are shared with the normal controller suite; they are not relaxed for the candidates. The comparison does not search for a favorable phase offset. Successful tool exit means measurement completion and a passing default, not candidate acceptance.
 
 The 28 ms / default-reserve policy passes the existing bounds. A 24 ms minimum with 12 ms reserve fails the required stabilized-position improvement in both 7 Hz quantized cases. A 20 ms minimum / 8 ms reserve additionally fails the smooth unquantized 7 Hz position bound: RMS error rises from approximately 0.27986 to 1.49740 source frames. In its change-only stabilized 7 Hz case, position RMS rises from about 5.34591 to 9.83360 frames and delivered 250 Hz PCM RMS from 0.05994 to 0.10820 full scale. These finite results reject simply lowering the queue constants as a fidelity improvement; production defaults remain unchanged. Reducing delay requires better treatment of sparse/noisy continuation while retaining source endpoints and genuine turns, followed by separate physical listening/timing validation.
+
+
+## Delivery age and whole-gesture recovery
+
+Input supplies the original motion timestamp through the typed, GIL-retaining
+native call. Age is measured at enqueue, with a per-gesture minimum separating
+constant transport delay from an actual delivery stall. Timely sparse reports
+retain the existing deadline join. Late resumes preserve their source interval;
+late spans/refinements (including a timely span refined by a delayed packet) extend time only when required by the observed source
+travel/velocity envelope. Full endpoint travel is retained. The tradeoff is
+additional recovery latency, recorded by the native motion-extension counters.
+
+First-two-span onset profiles and the same-deadline terminal profile remove
+separate cubic startup/stopping humps. A final tracked estimate is projected into the intersection of its encoded measurement cell and the fixed-time finish’s source/current-speed envelope, when that intersection exists; raw travel stays unchanged. Opposing tangents and infeasible cells retain their previous endpoint. Quick releases preserve exact endpoint
+time and inferred momentum, including a zero-momentum short stroke. These are
+numerical continuity choices; their audible character and real touch response
+still need independent physical acceptance. The 28 ms source-timeline policy
+and output buffering are unchanged.
+
+The required delivery probe now checks complete gestures, including onset and
+held tail, all gain states, 16 phases through the actual combined-view router and both deck geometries with delivery jitter, and constant
+12/35-ms transport baselines. It checks every waveform frame and every ordered
+analytic source crossing. In its idealized 60-ms stall case, source-crossing
+lag settles near 71.625 ms before the fixed 64-frame guard; zero-delay lag is
+28.000 ms. This is measured software timing, not physical touch-to-output delay.

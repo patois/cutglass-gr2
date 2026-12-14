@@ -10,34 +10,44 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-Item 1's touch-cell transform reuse is **implemented, validated and installed;
-sound/latency acceptance remains partial**. It reuses inverse camera constants
-within each event, retaining exact noise/bound results in 7,200 comparisons.
-The calculation uses 55.1% less CPU in the instrument component replay.
-All 366 Python checks and the complete pinned native build pass. The native
-audio library is unchanged. See [current validation](VALIDATION.md#touch-cell-transform-reuse-and-handler-profile--2026-12-14).
+Item 1's delivery-aware native motion handling is **implemented, source
+validated and installed; sustained sound/latency acceptance remains partial**.
+The original motion timestamp reaches native enqueue. Late resumes keep their
+source interval, and late spans/refinements receive time sufficient for their
+planned endpoint under the source/current-speed envelope. A delayed packet also
+protects an originally timely span that it refines. C1 onset/terminal profiles
+remove separate cubic humps; a final tracked estimate stays inside its encoded
+measurement cell and the feasible fixed-time finish when they intersect.
+Raw measurements, timely sparse deadlines, reconstruction and output buffering
+are retained. Recovery can add latency; its counters are not physical latency.
 
-A normal-runtime 60-second dual-scratch workload passes all six complete
-four-second waveform windows with correctly paced producers and zero added
-output underruns. **The matched three-minute follow-up still fails both
-selected dual-scratch windows** (15.398677× / 18.214218×); four other windows
-pass. Both producers meet the cadence gate, replacement waits for release,
-and the entire workload adds zero output underruns. Full-phase router arrival
-outliers above 20 ms fall from 35,611 to 258, none exceed 50 ms, and maximum age
-is 44.004 ms versus 227.123 ms before. This is measured software arrival age,
-not physical touch-to-output latency. Minimum sampled dual-phase UI rate remains
-9.00 fps. No sustained sound or smooth-UI acceptance is claimed.
+All 367 Python checks and the complete pinned native build pass. The 72 required
+full-gesture delivery cases now use the actual combined-view router and both
+deck geometries; all pass at the unchanged 3.5× rate bound. Constant-speed
+continuation, 40 controller-quality cases, 76 releases, 20,000 recovery curves
+and the new late-refinement/cell-finish gates pass. See [current validation](VALIDATION.md#delivery-age-recovery-and-complete-phase-audit--2026-12-14).
 
-The chunked file-cache prepend fix remains installed and its required
-publication/worker-idling gates pass. No long decode/encode/publication/window
-work appears in the new dual phase. The preceding full per-handler profile was
-diagnostic only: a producer socket-write failure prevented cadence/workflow
-acceptance. No native retiming or GC-policy experiment is integrated.
-Next: fix native queue/trajectory recovery for the remaining delivery stalls,
-using the existing device-free 20–60-ms delayed-input failure and unchanged rate
-limits; then repeat sustained/whole-phase waveform, extreme paired-rate and
-independent analog/reference listening checks. Items 1, 7 and 10 stay partially
-complete; physical touch-to-output measurement remains open.
+On the physical GR-2, the new three-minute dual-scratch/replacement workload
+adds zero output underruns and all six selected waveform windows pass. **Both
+complete dual-phase streams still fail the unchanged rate gate**: 4.116401× /
+4.157001×, with 323 / 1,441 frames above 3.5×. The complete streams cover about
+189 seconds per deck with gap-free, byte-identical overlaps. Both producers meet
+the unchanged 20-ms cadence gate. No failing or reduced-gain frame is omitted;
+passing selected windows cannot establish sustained acceptance. Minimum sampled
+dual-phase UI rate is 7.69 fps under continuous diagnostic writing. The new
+full-phase software arrival-age maximum is 118.795 ms under that extra load;
+this is neither a matched normal-runtime comparison nor physical touch latency.
+
+The preceding touch-cell transform, chunked cache prepend, input-cost/binding,
+allocation/recorder and reconstruction optimizations remain included. The
+transform retains exact bounds in 7,200 comparisons and reduced its measured
+component CPU cost by 55.1%. Earlier diagnostic-only profiles and the rejected
+early whole-span stop experiment are documented in VALIDATION.md; they are not
+installed behavior. Next: capture native enqueue arguments/source clocks and
+trajectory state across a complete failing phase, reproduce the residual spike,
+and correct its cause without loosening rate/PCM/deadline bounds. Then repeat
+whole-phase, extreme paired-rate, independent analog/reference listening and
+physical touch-to-output checks. Items 1, 7 and 10 remain partially complete.
 
 The preceding input-cost/binding update remains included: captured record
 movement skips redundant shared synchronization, unused full-window derivatives
@@ -56,9 +66,9 @@ difference with exact transport/gain/model state. Its preceding 350 Python check
 and required pinned native gates pass, including the dual-input/spectral and
 complete-renderer comparisons. Manual/reference listening remains open.
 
-- Installed runtime identity: `af84da7f770518e24ed322dbc0167908a127a4d17eea59f9787a753d99eb34d2`.
-- Package SHA-256: `9facfa45d56cd982d2e122f8082328e59b75c301640f3869f1c2a060d43d7510`.
-- Implementation: touch-cell transform, cache publication, input-cost/binding and allocation/recorder updates above, retaining the
+- Installed runtime identity: `0980ae71f88e56a18c237cb7a48a72a8aee1f16981872ca284009ade3ffe4588`.
+- Package SHA-256: `32f32c7b10e356c4906d800b8c48338b0f5171ce6357a8956bbb85e75e0615cf`.
+- Implementation: delivery-aware native motion, exact diagnostic output ranges, touch-cell transform, cache publication, input-cost/binding and allocation/recorder updates above, retaining the
   `9d936ec` reconstruction and `65c4466` UI/control baseline. The 52-file
   package provenance matches the current source lock and pinned Debian snapshot.
 - Transition-build (`9d936ec`) physical protocol tests retain phase-correct
@@ -1193,8 +1203,8 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Touch-cell transform, cache publication, input-cost/binding, transition and recorder updates installed; sustained dual-motion and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. The new 60-second run passes six windows, but the matched three-minute retest still fails both selected dual-scratch rate windows despite zero underruns and lower input arrival age; fix delayed input/queue continuations next. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. The reproducible source/checker and delivered-output/listening recipe are implemented in AUDIO_BENCHMARK.md; execute its independent analog/reference gates to reassess earlier audible concerns. |
-| 7 | P0 | Software arrival delay reduced; sustained scratch fidelity/physical latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
+| 1 | P0 | Delivery-aware motion, exact diagnostic ranges and earlier optimizations installed; source gates pass; continuous physical sound acceptance still fails | The current three-minute dual-scratch/replacement workload adds zero underruns and all six selected PCM windows pass, but complete ~189-second streams fail at 4.116401× / 4.157001×. Capture exact native commands/trajectory state and reproduce the remaining spike. Preserve reconstruction, raw travel, source timing and existing limits. Then extend sustained/source/load, extreme paired-rate and independent analog/reference-listening checks. See current evidence above and AUDIO_BENCHMARK.md; no general sound/underrun/latency acceptance is claimed. |
+| 7 | P0 | Delivery recovery implemented; sustained scratch fidelity/physical latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Playlist/load-stop/rollback complete; finite scratch/load/source workflow pass; sustained stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |

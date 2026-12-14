@@ -20,8 +20,8 @@ FRAME=struct.Struct('<dffffhhI')
 class Audio:
     def __init__(self):self.arrival=0;self.commands=[]
     def set(self,key,value):self.commands.append(f'{self.arrival} S {key} {float(value):.17g}')
-    def drag(self,delta,seconds,velocity,sigma=0,half=0):
-        self.commands.append(f'{self.arrival} D {delta:.17g} {seconds:.17g} {velocity:.17g} {sigma:.17g} {half:.17g}')
+    def drag(self,delta,seconds,velocity,sigma=0,half=0,*,source_time=None):
+        self.commands.append(f'{self.arrival} D {delta:.17g} {seconds:.17g} {velocity:.17g} {sigma:.17g} {half:.17g} {max(0,self.arrival/RATE-(source_time-10)) if source_time is not None else 0:.17g}')
     def status(self):return SimpleNamespace(playing=True,recording=True,cue_valid=True)
 
 def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0):

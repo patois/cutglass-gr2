@@ -26,13 +26,16 @@ int main(void){
  Engine *e=calloc(1,sizeof(*e));assert(e);pthread_mutex_init(&e->lock,NULL);
  e->diagnostics=calloc(DIAGNOSTIC_STORAGE_FRAMES,sizeof(DiagnosticFrame));assert(e->diagnostics);
  DiagnosticFrame *data=calloc(DIAGNOSTIC_FRAMES,sizeof(*data));assert(data);
- assert(deck_diagnostics(e,data,DIAGNOSTIC_FRAMES)==0);
+ uint64_t first=UINT64_MAX;
+ assert(deck_diagnostics_range(e,data,DIAGNOSTIC_FRAMES,&first)==0 && first==0);
  assert(deck_diagnostics(e,data,0)==-1 && deck_diagnostics(e,data,DIAGNOSTIC_FRAMES+1)==-1);
+ first=UINT64_MAX;assert(deck_diagnostics_range(e,data,0,&first)==-1 && first==UINT64_MAX);
  advance(e,137);assert(deck_diagnostics(e,data,DIAGNOSTIC_FRAMES)==137);check(data,0,137);
  uint64_t end=DIAGNOSTIC_STORAGE_FRAMES+17;
  advance(e,end);
  assert(deck_diagnostics(e,data,DIAGNOSTIC_FRAMES)==DIAGNOSTIC_FRAMES);
  uint64_t begin=end-DIAGNOSTIC_FRAMES;check(data,begin,DIAGNOSTIC_FRAMES);
+ first=UINT64_MAX;assert(deck_diagnostics_range(e,data,DIAGNOSTIC_FRAMES,&first)==DIAGNOSTIC_FRAMES && first==begin);check(data,first,DIAGNOSTIC_FRAMES);
  // Freeze the requested range, then advance output before its first copied
  // block. Keep all four seconds, including the split at the storage seam.
  advance(e,end+(DIAGNOSTIC_STORAGE_FRAMES-DIAGNOSTIC_FRAMES)-1);
@@ -49,5 +52,5 @@ int main(void){
  assert(deck_diagnostics(e,data,DIAGNOSTIC_FRAMES)==DIAGNOSTIC_FRAMES);
  check(data,e->diagnostics_written-DIAGNOSTIC_FRAMES,DIAGNOSTIC_FRAMES);
  free(data);free(e->diagnostics);pthread_mutex_destroy(&e->lock);free(e);
- puts("PASS: full four-second diagnostics, immutable selected range across output advance/wrap, exact PCM/tag bytes and genuine-overwrite rejection");
+ puts("PASS: full four-second diagnostics with exact output-frame ranges, immutable selected range across output advance/wrap, exact PCM/tag bytes and genuine-overwrite rejection");
 }

@@ -9,7 +9,7 @@ from controls import Controls,TOP
 class Audio:
     def __init__(self):self.calls=[]
     def set(self,key,value):self.calls.append((key,value))
-    def drag(self,frames,seconds,velocity):self.calls.append((11,frames))
+    def drag(self,frames,seconds,velocity,*,source_time=None):self.calls.append((11,frames))
 class Tests(unittest.TestCase):
     def test_camera_overview_and_physical_share_inverse_across_record_sizes(self):
         for size in (7,10,12):

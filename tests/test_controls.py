@@ -9,7 +9,7 @@ from controls import Controls,crossfade_gains
 class Audio:
     def __init__(self):self.calls=[]
     def set(self,k,v):self.calls.append((k,v))
-    def drag(self,frames,seconds,velocity,sigma=0,half=0):self.calls.append((11,frames));self.interval=seconds;self.noise=(sigma,half)
+    def drag(self,frames,seconds,velocity,sigma=0,half=0,*,source_time=None):self.calls.append((11,frames));self.interval=seconds;self.noise=(sigma,half);self.source_time=source_time
     def status(self):return SimpleNamespace(playing=False,recording=False,cue_valid=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
@@ -431,5 +431,13 @@ class Tests(unittest.TestCase):
         self.assertTrue(self.c.source_to_live);self.assertTrue(self.c.visuals_linked)
         self.c.restore(dict(source_to_live='yes',visuals_linked=1))
         self.assertFalse(self.c.source_to_live);self.assertFalse(self.c.visuals_linked)
+
+    def test_motion_passes_source_event_time_to_audio(self):
+        a=Audio();c=Controls(a,lambda _:None)
+        point=c.geometry.overview_project(100,0)
+        c.message(dict(type='touch_contact',event=['down',1,*map(round,point)],precise=point,timestamp=123.25))
+        point=c.geometry.overview_project(99,10)
+        c.message(dict(type='touch_contact',event=['move',1,*map(round,point)],precise=point,timestamp=123.258))
+        self.assertEqual(a.source_time,123.258)
 
 if __name__=='__main__':unittest.main()

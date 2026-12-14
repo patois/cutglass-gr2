@@ -102,25 +102,50 @@ Restore original data/preferences, launcher entry/metadata and brightness;
 recheck recording hashes after reopening. Record pending gates explicitly.
 The dated results and acceptance status belong in VALIDATION.md and ROADMAP.md.
 
-### Device-free delivery-delay isolation
+### Device-free delivery-delay and whole-gesture checks
 
-Use the source-built `tests/controller_audio.c` harness to isolate native
-continuation behavior from touch sensors, Python dispatch and audio devices:
+Use the source-built `tests/controller_audio.c` harness to isolate motion
+planning from touch sensors and audio devices:
 
 ```sh
-python3 tests/queue_delivery.py build/controller-audio-test
+python3 tests/queue_delivery.py build/controller-audio-test --mapped --whole-gesture
 ```
 
-This sends an unchanged 5-Hz, 4,800-source-frame sinusoid in 240 eight-ms
-commands. Only one mid-stroke delivery batch is delayed. The declared
-mid-stroke window includes every frame, checks position continuity and requires
-substantial full-gain movement in both directions. It does not evaluate startup,
-lift, physical latency or whole-workflow fidelity. The maximum source rate is
-π; the unchanged output-rate gate is 3.5×. JSON reports every case, and the
-command exits nonzero if any case exceeds that gate.
+This required build gate retains the 5-Hz, 4,800-source-frame trajectory and
+unchanged 3.5× rate bound. It checks 72 cases: six analytic delivery delays,
+two constant-transport baselines, and 16 complete Controls/Geometry/Motion/
+tracking phases through the real combined-view router and both deck geometries,
+with delivery jitter at four delays. Every gesture frame is
+checked, including onset, final held stop and reduced gain; the initial fixed
+64-frame output guard must be zero. The checker verifies position continuity,
+PCM against the declared tone and actual source position/gain, and substantial
+full-gain motion in both directions. No phase/gain fitting is permitted.
 
-This is currently a **known failing investigation probe**, separate from the
-required passing source-build gates. At source `a2c2761`, zero/12-ms delays pass,
-while 20–60-ms delays produce peaks about 4.156–4.178×. Do not raise the rate
-limit to call this fixed. Use it with the existing controller-quality suite;
-passing this probe alone cannot establish fidelity or instrument acceptance.
+The analytic cases also match all 19 ordered source crossings. The nominal
+source timeline stays at 28 ms; recovery lag must stay within the declared
+fixture bound, allowing one sample for deadline rounding and one for crossing
+measurement. A 60-ms stall can retain about 71.625 ms of source-to-render lag
+before the fixed output guard. Constant 12/35-ms transport baselines must not
+accumulate additional timeline drift. These are software timing measurements,
+not physical sensor-to-analog-output latency.
+
+Omit `--whole-gesture` for the historical mid-stroke comparison. Source
+`a2c2761` failed 20–60-ms delivery delays around 4.156–4.178×; that failure is
+retained in Git/VALIDATION.md. Separate onset and quick-release checks exposed
+4.15× and 4.71× startup humps before correction. Do not raise rate, waveform,
+release, smoothness or deadline limits to call recovery fixed.
+
+### Continuous phase coverage
+
+Each diagnostic snapshot now reports `first_output_frame` and exclusive
+`end_output_frame`, from the same immutable accepted-output range as its PCM.
+Counters restart with the application; never combine snapshots from separate
+runs. Capture overlapping windows for each deck throughout the declared phase,
+including enough preroll/postroll to cover both boundaries. Reject any missing
+range, compare every overlap byte for byte, and append only previously unseen
+frames. Record the requested and covered frame ranges, overlap count and stream
+checksums. Run the existing continuous multitone checker on the entire stitched
+phase, including reduced-gain portions; selected passing windows cannot replace
+that coverage. These diagnostics remain application-accepted PCM evidence.
+Independent analog delivery, reference listening and physical touch onset still
+need their separate acceptance measurements.

@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: MIT
 import os
+import math
+import time
 import ctypes as C
 from pathlib import Path
 from memory import history_policy
 from scratch_markers import MARKER_STYLES
 
 class Status(C.Structure):
-    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db','phono_wet','touch_sigma','fader_live','fader_vinyl','fader_lag','nudge_pressure','nudge_load','push_pressure')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited','trajectory_replans','trajectory_resumes','tracked_nodes','tracking_replans','tracking_failures','terminal_brakes','flat_holds')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting','tracking_enabled','tracking_active','fader_curve','platter_held','output_buffer_frames','output_period_frames','capture_buffer_frames','capture_period_frames','output_delay_frames','capture_delay_frames','output_avail_frames','capture_avail_frames','output_delay_valid','capture_delay_valid','output_latency_us')]+[('error',C.c_char*256)]
+    _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db','phono_wet','touch_sigma','fader_live','fader_vinyl','fader_lag','nudge_pressure','nudge_load','push_pressure')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited','trajectory_replans','trajectory_resumes','tracked_nodes','tracking_replans','tracking_failures','terminal_brakes','flat_holds','motion_extensions','motion_added_frames','motion_max_extension')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting','tracking_enabled','tracking_active','fader_curve','platter_held','output_buffer_frames','output_period_frames','capture_buffer_frames','capture_period_frames','output_delay_frames','capture_delay_frames','output_avail_frames','capture_avail_frames','output_delay_valid','capture_delay_valid','output_latency_us')]+[('error',C.c_char*256)]
 
 class WaveInfo(C.Structure):
     _fields_=[(key,C.c_double) for key in ('oldest','written','live_head','vinyl_head','cue_position')]+[('file_epoch',C.c_uint64),('cue_valid',C.c_int),('file_mode',C.c_int)]
@@ -17,9 +19,9 @@ class DiagnosticFrame(C.Structure):
 def input_motion_functions(library):
     # These bounded enqueue calls never call Python. Retain the GIL so input
     # does not yield to rendering between submitting consecutive source nodes.
-    motion=C.PYFUNCTYPE(None,C.c_void_p,*([C.c_double]*5))
+    motion=C.PYFUNCTYPE(None,C.c_void_p,*([C.c_double]*6))
     platter=C.PYFUNCTYPE(None,C.c_void_p,*([C.c_double]*3))
-    return motion(('deck_stream_motion',library)),platter(('deck_platter_drag',library))
+    return motion(('deck_stream_motion_delivery',library)),platter(('deck_platter_drag',library))
 
 class Audio:
     def __init__(self,source='analog',output_latency_us=None,file_pending=False,*,_session=None,_deck=0):
@@ -27,7 +29,7 @@ class Audio:
         self.source=source;self.owner=_session;self.deck_index=_deck
         self.policy=dict(_session.deck_policy) if _session else history_policy()
         self.lib=_session.lib if _session else C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
-        for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_metal',[C.c_void_p,C.c_int,C.c_int],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_label_style',[C.c_void_p,C.c_int,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_platter_drag',[C.c_void_p]+[C.c_double]*3,None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open_flags',[C.c_char_p,C.c_int,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
+        for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_metal',[C.c_void_p,C.c_int,C.c_int],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_label_style',[C.c_void_p,C.c_int,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_diagnostics_range',[C.c_void_p,C.c_void_p,C.c_int,C.POINTER(C.c_uint64)],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_platter_drag',[C.c_void_p]+[C.c_double]*3,None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_stream_motion_delivery',[C.c_void_p]+[C.c_double]*6,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open_flags',[C.c_char_p,C.c_int,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
         self.lib.deck_wave_info_size.restype=C.c_uint;self.lib.deck_wave_info_size.argtypes=[]
@@ -41,7 +43,10 @@ class Audio:
     @staticmethod
     def device(source):
         return os.environ.get('GR2_USB_CAPTURE_DEVICE' if source=='usb' else 'GR2_ANALOG_CAPTURE_DEVICE','plughw:UAC2Gadget' if source=='usb' else 'hw:audioinjectorpi').encode()
-    def drag(self,frames,seconds,velocity,sigma=0,half=0):self._input_motion(self.handle,frames,seconds,velocity,sigma,half)
+    def drag(self,frames,seconds,velocity,sigma=0,half=0,*,source_time=None):
+        valid=type(source_time) in (float,int) and math.isfinite(source_time)
+        age=max(0,time.monotonic()-source_time) if valid else 0
+        self._input_motion(self.handle,frames,seconds,velocity,sigma,half,age)
     def platter_drag(self,radians,seconds,velocity):self._input_platter(self.handle,radians,seconds,velocity)
     def set(self,key,value):
         if self.owner and key in (32,33,34,35,36):self.owner.set_eq_key(self.deck_index,key,value)
@@ -73,12 +78,13 @@ class Audio:
 
     def diagnostics(self,directory):
         data=(DiagnosticFrame*(48000*4))()
-        count=self.lib.deck_diagnostics(self.handle,data,48000*4)
+        first=C.c_uint64()
+        count=self.lib.deck_diagnostics_range(self.handle,data,48000*4,C.byref(first))
         if count==-2:raise ValueError('Diagnostic history overwritten during snapshot; retry capture')
         if count<=0:raise ValueError('No diagnostic output available')
         directory.mkdir(parents=True,exist_ok=False)
         (directory/'playback.frames').write_bytes(C.string_at(data,count*C.sizeof(DiagnosticFrame)))
-        return dict(frames=count,frame_bytes=C.sizeof(DiagnosticFrame),sample_rate=48000)
+        return dict(frames=count,frame_bytes=C.sizeof(DiagnosticFrame),sample_rate=48000,first_output_frame=first.value,end_output_frame=first.value+count)
 
     def beat_features(self,vinyl):
         data=(C.c_float*800)();count=self.lib.deck_beat_features(self.handle,int(vinyl),data,800)

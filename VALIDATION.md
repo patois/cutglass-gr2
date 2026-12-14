@@ -4052,3 +4052,128 @@ installed. The remaining queue/trajectory failure now reproduces with much
 smaller delivery stalls; the device-free 20-ms-delay failure remains relevant.
 Whole-phase waveform, extreme paired-rate deadlines, independent analog/
 reference listening and physical touch-to-output measurement remain open.
+
+## Delivery-age recovery and complete-phase audit — 2026-12-14
+
+The native motion API now receives source-to-enqueue age through the original
+motion timestamp and the typed, GIL-retaining binding. A per-gesture minimum
+separates a constant transport baseline from a delivery stall. Timely sparse
+reports retain their source deadlines; late empty resumes retain their complete
+source interval. Late spans and active refinements extend their timeline only
+when needed to fit the raw-source/current-speed envelope. This includes a span
+that originally arrived on time but is refined by a later delayed packet.
+Rendered velocity is not clipped and raw endpoint travel is not discarded.
+Recovery counters report cumulative extensions/added frames and the largest
+individual extension, including rebasing; they are not current or physical
+latency measurements.
+
+The first two spans use a fixed-time C1 onset; a quick release retains its
+endpoint time and inferred momentum. The final held stop uses a C1 plateau/
+deceleration profile within the last 256 frames, retaining its deadline.
+A tracked final estimate is selected from the intersection of its encoded cell
+and distances feasible inside the source/current-speed envelope. Empty
+intersections, absent cells and opposing tangents retain their original path.
+Raw measurements are unchanged. This numerical interpolation policy is not a
+measured hand/motor model.
+
+An earlier candidate (`9b14166d9209eaed1bab808d21b8f3871042130cb00a0ca471f217ff4f538405`)
+passed its complete pinned build and all six selected four-second windows on
+the physical GR-2, with no added output underruns during dual FILE playback,
+three-minute dual scratching and replacement during peer scratching. Producer
+maximum source gaps were 17.146 / 17.266 ms, inside the unchanged 20-ms gate.
+Those selected passes did **not** establish continuous-phase acceptance:
+
+| Deck | Complete covered output range, exclusive end | Frames / seconds | Result |
+| --- | --- | --- | --- |
+| 1 | 11,724,288..20,787,328 | 9,063,040 / 188.813333 | Fails: 244 frames above 3.5×; maximum 3.759422×. |
+| 2 | 11,724,416..20,787,400 | 9,062,984 / 188.812167 | Passes: maximum 3.477664×; PCM peak error 0.000038719. |
+
+Both streams have 128 overlapping snapshots. All 15,043,152 / 15,043,104
+overlap frames match byte for byte, with no gaps. Stream SHA-256 values are
+`0f01c0561b5df4eeb746f9b8c184965f3f3a1ef07600be2070d724d4caaf2f0f`
+and `3908d56a118941b71e68bc07e46c29ee1d229b25bb9ca673226dce0cf3c6a39d`.
+The failure occurs near the end of Deck 1's phase and outside its selected
+window. No failed or reduced-gain frames are omitted. Continuous diagnostic
+writing adds load: software arrival age reaches 165.016 ms in that run; it is
+not a matched normal-runtime latency comparison or a physical touch measurement.
+Original saved data, capture hashes, launcher entry/metadata, brightness and
+ready/stopped state were restored and verified.
+
+That audit led to two regressions and corrections. A valid late refinement of a
+previously timely span with one sample remaining produced a 100.105× spike for
+source rates at or below 3×. The corrected planner preserves its current head/
+velocity and final raw endpoint, with observed peak 2.998562×. The mapped probe
+now uses the real combined-view router, compact stacked monitors, both lower
+bars, REAL MM and both deck geometries; its former full-screen scale understated
+the measurement cells. Before the final-stop correction, 28 of 72 complete
+cases fail, including no-delay cases. An early whole-span stop experiment passes
+the rate checks but fails constant-speed continuation (1-kHz PCM RMS 0.041776);
+it is rejected. The integrated cell-feasible fixed-deadline finish retains the
+existing continuation fixture's PCM RMS 0.000008952 and exact constant speed.
+
+The final pinned Debian 12 ARM64 build passes all 367 Python checks and all
+required native/decoder/file-worker gates. This includes 20,000 signed recovery
+curves, 64 fixed-deadline stops, 64 cell-constrained stops, 64 onsets, timely
+sparse deadlines, late active-cell refinement and eight quick releases. The
+existing 40 controller-quality and 76 release cases retain their bounds. All
+72 full-gesture delivery cases pass with the combined-view fixture: maximum
+rate 3.416713× and PCM peak error 0.000016356. The analytic source-crossing
+latency reaches 71.625366 ms for a 60-ms stall before the fixed 64-frame guard;
+zero-delay lag remains about 28.000366 ms. Constant 12/35-ms transport baselines
+add no cumulative timeline drift. These are software timing checks, not complete
+physical touch-to-output measurements. See [the benchmark method](AUDIO_BENCHMARK.md).
+
+The installed final candidate is
+`0980ae71f88e56a18c237cb7a48a72a8aee1f16981872ca284009ade3ffe4588`;
+package SHA-256
+`32f32c7b10e356c4906d800b8c48338b0f5171ce6357a8956bbb85e75e0615cf`,
+native library SHA-256
+`6b99ec3daffa8064d0883b4fa4e9d2e5a308ba91d746f2478dba85b5d892ae39`.
+All 52 packaged runtime files and the exact source-lock provenance verify.
+
+Its new physical protocol workload again adds zero output underruns across
+forward playback, three-minute dual scratching and replacement during peer
+scratching. Both producers complete with maximum source gaps 17.952 / 16.196 ms,
+inside the unchanged 20-ms gate. All six selected four-second waveform windows
+pass: dual-scratch peaks are 3.201504× / 3.216783×, peer scratch during replacement
+3.216916×, and worst PCM peak error across the six windows 0.000039453. Held
+replacement adoption is observed; all three phases sample zero cache boundaries.
+Native render CPU means are 365.45 / 520.51 / 426.77 µs; cumulative maximum
+render CPU/wall is 1.554 / 1.571 ms and write gap 3.894 ms. Minimum sampled UI
+rates are 40.07 / 7.69 / 37.44 fps under continuous diagnostic writing. No smooth
+UI or normal-runtime latency acceptance follows from this stress workload.
+
+**The complete dual-phase audit still fails on both decks:**
+
+| Deck | Complete covered output range, exclusive end | Frames / seconds | Result |
+| --- | --- | --- | --- |
+| 1 | 2,208,216..11,283,072 | 9,074,856 / 189.059500 | Fails: 323 frames above 3.5×; maximum 4.116401×. |
+| 2 | 2,208,256..11,283,072 | 9,074,816 / 189.058667 | Fails: 1,441 frames above 3.5×; maximum 4.157001×. |
+
+Each stream uses 128 snapshots, with 15,077,720 / 15,075,968 byte-identical
+overlap frames and no gaps. SHA-256 values are
+`2ce57330c2c4f9cd76d7df8eb4c646535045bfe6c2f5218a6f49f5f1c9969022`
+and `37bbaf89bb41543229f3a06e2ced44bab5ed5a9111087688159eac17e3d1304e`.
+The first range violations occur about 93.806 / 94.290 seconds into the phase.
+The full-stream checker rejects the rate gate; no complete-stream PCM pass is
+claimed. Selected passing windows do not waive these failures.
+
+The dual phase records 46,785 touch messages: 6,693 arrive more than 20 ms after
+source timestamp, 416 more than 50 ms, and the maximum is 118.795 ms. This
+includes continuous capture overhead and is not a matched before/after software
+arrival benchmark. End-of-workload motion counters are 91 / 140 extensions,
+6,751 / 34,713 cumulative added frames and largest individual extension
+1,536 / 7,188 frames (32 / 149.75 ms). They include timeline rebasing and do not
+measure current lag or complete physical latency. The idealized software
+crossing bound above does not cover this instrument workload.
+
+Original saved data (all files except the live status), capture hashes, exact
+preference bytes and ownership/mode, launcher entry/manifest bytes and metadata,
+brightness and ready/stopped state are restored and verified. Every installed
+runtime file matches the package; the normal reopened process has zero
+underruns. Sustained sound acceptance remains open. Next collect exact native
+enqueue arguments/source clocks and trajectory state around a residual spike,
+reproduce it without devices, and correct the cause before repeating the
+continuous phase. Independent analog/reference listening, complete physical
+touch-to-output measurements and extreme paired-rate deadlines remain separate
+open gates. Items 1, 7 and 10 are partially complete.

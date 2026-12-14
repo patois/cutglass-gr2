@@ -34,9 +34,9 @@ int main(void){
   assert(sscanf(line,"%d %c",&arrival,&kind)==2 && arrival>=last && arrival<RATE);
   render_until(e,arrival);last=arrival;
   if(kind=='D'){
-   double delta,seconds,velocity,sigma,half;
-   assert(sscanf(line,"%d %c %lf %lf %lf %lf %lf",&arrival,&kind,&delta,&seconds,&velocity,&sigma,&half)==7);
-   deck_stream_motion(e,delta,seconds,velocity,sigma,half);
+   double delta,seconds,velocity,sigma,half,age=0;
+   int fields=sscanf(line,"%d %c %lf %lf %lf %lf %lf %lf",&arrival,&kind,&delta,&seconds,&velocity,&sigma,&half,&age);assert(fields==7 || fields==8);
+   deck_stream_motion_delivery(e,delta,seconds,velocity,sigma,half,age);
   }else{
    int key;double value;assert(kind=='S' && sscanf(line,"%d %c %d %lf",&arrival,&kind,&key,&value)==4);
    if(key==13){releases++;speed=value;}

@@ -25,12 +25,13 @@ int main(int argc,char **argv){
  e->tracking=argc<3 || atoi(argv[2])!=0;e->mix=e->mix_current=1;e->written=e->capacity;e->head_ready=e->held=1;e->gain=e->level=e->cut=e->input_gain=1;
  e->position=e->target=RATE*4;e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
  for(int i=0;i<e->capacity;i++)e->ring[2*i]=e->ring[2*i+1]=(float)(.5*sin(2*M_PI*tone*i/RATE));
- int clock=0,arrival;double delta,seconds,velocity,sigma,half,expected=e->position,final_half=0;char line[512];
+ int clock=0,arrival;double delta,seconds,velocity,sigma,half,age,expected=e->position,final_half=0;char line[512];
  while(fgets(line,sizeof(line),stdin)){
-  int fields=sscanf(line,"%d %lf %lf %lf %lf %lf",&arrival,&delta,&seconds,&velocity,&sigma,&half);assert(fields==4 || fields==6);
+  int fields=sscanf(line,"%d %lf %lf %lf %lf %lf %lf",&arrival,&delta,&seconds,&velocity,&sigma,&half,&age);assert(fields==4 || fields==6 || fields==7);
   assert(arrival>=clock && arrival<RATE*3);render_until(e,&clock,arrival);
-  expected+=delta;final_half=fields==6 && e->tracking?half:0;
-  if(fields==6)deck_stream_motion(e,delta,seconds,velocity,sigma,half);else deck_stream_drag(e,delta,seconds,velocity);
+  expected+=delta;final_half=fields>=6 && e->tracking?half:0;
+  if(fields==7)deck_stream_motion_delivery(e,delta,seconds,velocity,sigma,half,age);
+  else if(fields==6)deck_stream_motion(e,delta,seconds,velocity,sigma,half);else deck_stream_drag(e,delta,seconds,velocity);
  }
  assert(feof(stdin));render_until(e,&clock,clock+RATE/10);
  assert(e->held && !e->drag_count && e->remaining<=0 && !e->drag_wait);

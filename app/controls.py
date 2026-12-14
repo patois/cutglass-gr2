@@ -695,7 +695,7 @@ class Controls:
     def drag(self,motion,delta,noise):
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)
-        self.audio.drag(*arguments)
+        self.audio.drag(*arguments,source_time=motion.samples[-1][0])
     def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp):
         if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
         motion=Motion(angle,timestamp,half_width)
