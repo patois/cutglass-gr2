@@ -9,6 +9,22 @@ from motion import Motion,NOMINAL_OMEGA
 
 
 class Tests(unittest.TestCase):
+    def test_derivative_properties_refresh_on_motion_suspend_and_resume(self):
+        m=Motion(0,10)
+        self.assertEqual((m.velocity,m.acceleration),(0,0))
+        for i in range(1,8):m.move(i*.02,10+i*.01)
+        self.assertAlmostEqual(m.velocity,2/NOMINAL_OMEGA,places=9)
+        self.assertAlmostEqual(m.acceleration,0,places=8)
+        m.suspend(.14,10.08)
+        self.assertEqual((m.acceleration,m.velocity),(0,0))
+        m.move(.12,10.09)
+        self.assertEqual((m.velocity,m.acceleration),(0,0))
+        for i in range(1,8):m.move(.12-i*.03,10.09+i*.01)
+        self.assertAlmostEqual(m.acceleration,0,places=8)
+        self.assertAlmostEqual(m.velocity,-3/NOMINAL_OMEGA,places=9)
+        m.move(-.2,10.09)
+        self.assertEqual((m.velocity,m.acceleration),(0,0))
+
     def test_nonuniform_polynomial_derivatives_in_source_time(self):
         for epoch in (10.,174000.,1000000.):
             for sign in (-1,1):

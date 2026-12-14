@@ -384,3 +384,12 @@ Motion fitting accumulates the existing centered normal equations in one
 pass; independent derivative/residual checks retain the curvature regularizer,
 and the complete controller-quality suite remains required. These software
 gates do not establish physical touch latency or listening acceptance.
+
+The required native input-motion binding gate compiles
+`tests/input_motion_binding.c` and runs `tests/input_motion_binding.py` against
+it. It checks the production record/platter pointer-and-double signatures,
+signed/default arguments, exact submission counts and retention of the Python
+GIL during these short enqueue calls. A normal releasing foreign call is the
+negative control. The probe resolves the interpreter's GIL-check symbol at
+runtime; Python development headers are not required. This gate establishes
+binding behavior, not physical touch-to-output latency.

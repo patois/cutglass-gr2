@@ -14,6 +14,13 @@ class WaveInfo(C.Structure):
 class DiagnosticFrame(C.Structure):
     _fields_=[('position',C.c_double)]+[(k,C.c_float) for k in ('velocity','gain','raw_left','raw_right')]+[('left',C.c_int16),('right',C.c_int16),('reserved',C.c_uint32)]
 
+def input_motion_functions(library):
+    # These bounded enqueue calls never call Python. Retain the GIL so input
+    # does not yield to rendering between submitting consecutive source nodes.
+    motion=C.PYFUNCTYPE(None,C.c_void_p,*([C.c_double]*5))
+    platter=C.PYFUNCTYPE(None,C.c_void_p,*([C.c_double]*3))
+    return motion(('deck_stream_motion',library)),platter(('deck_platter_drag',library))
+
 class Audio:
     def __init__(self,source='analog',output_latency_us=None,file_pending=False,*,_session=None,_deck=0):
         if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
@@ -28,13 +35,14 @@ class Audio:
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
         self.handle=self.lib.session_deck(_session.handle,_deck) if _session else self.lib.deck_open_flags(self.device(source),self.policy['frames'],int(file_pending))
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
+        self._input_motion,self._input_platter=input_motion_functions(self.lib)
         self.history=(C.c_int16*131072)();self.playback_history=(C.c_int16*131072)()
         self.output_latency_us=self.status().output_latency_us
     @staticmethod
     def device(source):
         return os.environ.get('GR2_USB_CAPTURE_DEVICE' if source=='usb' else 'GR2_ANALOG_CAPTURE_DEVICE','plughw:UAC2Gadget' if source=='usb' else 'hw:audioinjectorpi').encode()
-    def drag(self,frames,seconds,velocity,sigma=0,half=0):self.lib.deck_stream_motion(self.handle,frames,seconds,velocity,sigma,half)
-    def platter_drag(self,radians,seconds,velocity):self.lib.deck_platter_drag(self.handle,radians,seconds,velocity)
+    def drag(self,frames,seconds,velocity,sigma=0,half=0):self._input_motion(self.handle,frames,seconds,velocity,sigma,half)
+    def platter_drag(self,radians,seconds,velocity):self._input_platter(self.handle,radians,seconds,velocity)
     def set(self,key,value):
         if self.owner and key in (32,33,34,35,36):self.owner.set_eq_key(self.deck_index,key,value)
         elif self.owner and key in (19,23,24):self.owner.set_mix_key(key,value)

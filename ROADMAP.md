@@ -10,23 +10,32 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-Item 1's input allocation and diagnostic-recorder update is implemented and
-installed. Scalar text meshes retain identical vertex bytes while avoiding
-per-vertex Python ownership dictionaries; input history retains all 4,096
-events as immutable encoded data; motion fitting uses the same normal equations
-in one traversal. Full four-second diagnostic reads now have retention headroom
-and a required overwrite/wrap regression. All 363 Python checks and the complete
-pinned native build pass. See [current validation](VALIDATION.md#input-allocation-and-diagnostic-snapshot-work--2026-12-14).
+Item 1's input-cost and short-enqueue update is **implemented, validated in
+source and installed; sound/latency acceptance remains partial**. Captured
+record movement retains every trajectory node while skipping redundant shared
+synchronization. Unused full-window derivatives are fitted on demand with the
+same values; the playback and signed-release fits remain unchanged. Two bounded
+native enqueue calls retain Python execution across submission. A required
+native pointer/double/GIL probe, all 365 Python checks and the complete pinned
+build pass. A finite native-builder replay uses about 43% less computation with
+identical control calls; this is not measured physical latency.
 
-Follow-up short-enqueue and lamp-feedback trials are **completed investigations,
-rejected as fixes**. Both feedback variants pass their complete 364-check source
-builds but still fail the physical protocol dual-motion rate gate; moving
-feedback does not demonstrate lower input delay. All experimental runtime edits
-were removed, preserving the allocation/recorder installation below and its
-363-check source baseline. Items 1, 7 and 10 remain **partially complete / awaiting
-acceptance**. Next: profile the complete input worker, including analog
-synchronization and native-call waits, before changing another delivery path.
-See [rejected trials](VALIDATION.md#rejected-input-enqueue-and-lamp-feedback-trials--2026-12-14).
+The shorter combined comparison passes all six waveform/motion windows, but
+the final packaged three-minute dual-scratch retest still fails both selected
+dual windows (8.55684× / 3.75187× against the unchanged 3.5× limit). The whole
+workload has zero added output underruns, and four other full waveform windows
+pass. Retained arrival outliers reach 228.898 ms. This is a partial input-cost
+improvement, **not a consistent sound fix**. Items 1, 7 and 10 remain partially
+complete / awaiting acceptance. Next: replay the remaining delayed traces and
+distinguish late delivery from change-only cadence before revising empty-queue
+continuation timing, retaining all source nodes and sparse inner-radius gates.
+See [current validation](VALIDATION.md#captured-motion-input-work--2026-12-14).
+
+The allocation/recorder update remains included: scalar text meshes avoid
+per-vertex ownership graphs, the input trace retains all 4,096 encoded events,
+and full four-second diagnostic reads have retention headroom and an overwrite/
+wrap regression. Earlier separate enqueue/lamp-feedback trials remain rejected;
+their failures are retained in [validation](VALIDATION.md#rejected-input-enqueue-and-lamp-feedback-trials--2026-12-14).
 
 The preceding transition-only reconstruction optimization remains implemented,
 validated in source and installed. It shares a kernel between raw/groove reconstruction
@@ -37,9 +46,9 @@ difference with exact transport/gain/model state. Its preceding 350 Python check
 and required pinned native gates pass, including the dual-input/spectral and
 complete-renderer comparisons. Manual/reference listening remains open.
 
-- Installed runtime identity: `8e8c3e50b74d7c0221244032b6665e4a094c1e30afce8bc3772fbb3995238472`.
-- Package SHA-256: `29160712e59f49fa13ab4c3bbcda9c314b8db79e3024f983ba01460e7e6d3cc6`.
-- Implementation: allocation/trace/recorder updates above, retaining the
+- Installed runtime identity: `146cd154125ce7485dc277fea2502d05aa8998ca24b530855c3e7852b66a294c`.
+- Package SHA-256: `3eb088ab0adea969cdcca89b341b7d7685c07994574a10198cb403fa0388f35b`.
+- Implementation: input-cost/binding and allocation/trace/recorder updates above, retaining the
   `9d936ec` reconstruction and `65c4466` UI/control baseline. The 52-file
   package provenance matches the current source lock and pinned Debian snapshot.
 - Transition-build (`9d936ec`) physical protocol tests retain phase-correct
@@ -63,13 +72,13 @@ and failed replacement loads during peer scratching, valid-load recovery and
 FILE/other-deck LIVE/FILE switching. Eight four-second PCM windows pass their
 source/gain or isolated routing checks. That source-only checker step passed
 353 Python checks and made no runtime change; the newer installation above
-has its own 363-check build and wider-band retest.
+has its own 365-check build and extended wider-band retest.
 Items 1 and 10 remain partially validated: sustained workloads, broader formats,
 independent delivered-output capture, listening and full acceptance remain open.
 See [ordinary workflow evidence](VALIDATION.md#ordinary-workflow-and-continuous-pcm-checks--2026-12-13).
 See [transition evidence](VALIDATION.md#transition-only-dual-reconstruction--2026-12-13).
 
-The current wider-band retest adds zero output underruns across the entire
+The preceding allocation/recorder wider-band retest adds zero output underruns across the entire
 run, including captures, and all six full four-second snapshots succeed.
 Four windows pass the unchanged waveform oracle. Both dual-scratch windows
 still fail the declared range, reaching 18.434× / 14.658× against a commanded
@@ -1174,7 +1183,7 @@ not be re-created simply because their broader acceptance gate stays open.
 
 | Item | Priority | Status | Remaining work / completion evidence |
 | --- | --- | --- | --- |
-| 1 | P0 | Transition and allocation/recorder updates installed; dual-motion and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. The wider-band dual-scratch follow-up fails its declared rate range despite zero underruns; isolate input delay/velocity bursts next. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. The reproducible source/checker and delivered-output/listening recipe are implemented in AUDIO_BENCHMARK.md; execute its independent analog/reference gates to reassess earlier audible concerns. |
+| 1 | P0 | Input-cost/binding, transition and recorder updates installed; dual-motion and delivered-audio acceptance open | Corrected dual-FILE bursts and seven ordinary workflow phases pass finitely with zero added underruns; eight continuous PCM windows pass. Extreme DIGITAL and pickup-change underruns remain. The final three-minute retest still fails both selected dual-scratch rate windows despite zero underruns; replay delayed input/queue continuations next. Preserve full reconstruction/travel while extending sustained, broader source/load and independent output/listening checks. The cost reduction is not a general underrun fix; see current evidence above. The reproducible source/checker and delivered-output/listening recipe are implemented in AUDIO_BENCHMARK.md; execute its independent analog/reference gates to reassess earlier audible concerns. |
 | 7 | P0 | Source-arrival delay measured; scratch fidelity/physical latency pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Playlist/load-stop/rollback complete; finite scratch/load/source workflow pass; sustained stress/listening pending | Audible bidirectional joins, rapid policy/cue changes during scratching, held adoption and warnings under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader workload coverage. Prioritize ordinary performance sessions combining scratching, loading, source changes, cueing and mixing; record audible results and timing/counters together. |
 | 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |

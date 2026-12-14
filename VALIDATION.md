@@ -3678,3 +3678,158 @@ native-call waits, rather than infer a scheduling fix from fewer status reads.
 Items 1, 7 and 10 remain partially complete: delayed dual motion, delivered
 analog sound/reference listening and complete physical touch latency remain
 open alongside the previously recorded extreme-rate deadline failures.
+
+## Captured-motion input work — 2026-12-14
+
+A complete-worker timing profile includes analog messages, shared-state work,
+native calls, rendering and GC on the normal allocation/recorder build. Its
+68.2-second dual-motion phase processes 22,399 messages: 16,502 touch, 5,889
+analog and eight panel messages. Shared synchronization takes 5.796 seconds of
+thread CPU, including 4.395 seconds refreshing scene contacts; motion updates
+take 5.994 seconds, including 3.760 seconds fitting derivatives. Feedback takes
+1.756 seconds. These are inclusive, instrumented totals, not additive costs or
+complete physical touch latency. The profile also disturbs the source producers:
+maximum source gaps 242–244 ms violate the unchanged 20-ms cadence gate. Its
+waveform windows are not accepted as a controlled continuous-motion comparison.
+The normal installation and original data/entry/manifest/brightness were restored
+and verified after collecting the profile.
+
+Captured record movement changes its contact trajectory, not shared settings.
+The revised router therefore retains every such event and motion update while
+skipping the redundant full synchronization afterward. Other touches, parameter
+edits, view/focus/camera events, analog state and releases retain synchronization.
+A reference-router regression compares complete audio calls, motion histories,
+shared values, cameras, contact ownership and source-event order with the old
+full-sync path through five contacts, handoff/cancel, linked/unlinked cameras,
+focus changes, touch parameter edits and fader movement.
+
+A synchronization-only candidate passes 364 Python checks and all required
+pinned native gates, but its unprofiled dual windows still fail: 15.89795× /
+18.78421×, with 1,089 / 1,821 frames above 3.5×. Arrival p95 is 99.1 / 128.4 ms,
+maximum 216.110 ms. Four other complete multitone windows pass, the whole
+workload adds zero output underruns, and producer source gaps stay below 15 ms.
+Its temporary runtime is
+`18ec2a33e01b8a7a27e1d86da30f2cfb9fc18b1414e21a2c0aeb49c6abb73810`.
+The prior normal installation was restored; this is not a sound-fix result.
+
+The follow-up also defers full-window velocity/acceleration fitting until those
+properties are read. Playback reads the existing path fit; release already fits
+its own signed run. Both remain unchanged. The full-window derivative values
+and limits remain available, with cache invalidation on motion, timing reset,
+suspension and resume. A 10,000-event comparison with the preceding source has
+exactly equal public state, path velocity, sample/bound histories and release
+results, including timing gaps, duplicate/backward timestamps and suspensions.
+The derivative regression checks cache freshness in both access orders and
+through suspension/resume/reset. All 365 host Python checks pass.
+
+In the native Debian 12 ARM64 builder, three alternating replays per version of
+6,000 movement events have median process CPU 0.325860 seconds before these two
+changes and 0.186200 seconds after them, about 43% less. The synchronization-only
+replay measured about 29% less. Every original control call is retained and its
+complete digest matches in all runs:
+`0bc8e021d247fbf3e89a26e8ecc6b47deb448db0fc7ef5bfb7c33d99cd60bd9f`.
+This is finite device-free computation evidence, not measured instrument delay.
+No native audio/model, PCM buffer, travel, source-timestamp or OS scheduling
+change is included.
+
+The combined candidate passes the complete pinned native build with all 365
+Python checks and unchanged controller/spectral/recovery/decoder/file gates.
+Its verified 52-file runtime is
+`fd921cb5363bac2d9edec1425f146e2eee7205a550226ba9741cb377dab10718`, package SHA-256
+`dac8787ab0985319eb7668983e92b9e7c924b121dd50980e29da446922265c15`.
+The native library is byte-identical to the allocation/recorder build.
+
+The unprofiled combined candidate completes all three phases and six complete
+192,000-frame snapshots with zero added output underruns over the entire run,
+zero sampled cache boundaries and held replacement adoption observed. Four
+windows pass the unchanged all-frame multitone oracle, with worst peak error
+0.000039453 full scale. Both dual windows still fail: 5.86972× / 18.40222×,
+with 734 / 2,219 frames above 3.5×. Producers have maximum source gaps
+13.841 / 14.630 ms, within the unchanged cadence gate. Phase render CPU means
+are 360.8 / 560.3 / 422.4 µs, minimum dual-motion UI rate 23.91 fps, cumulative
+maximum render CPU/wall 1.548 / 1.574 ms and maximum write gap 2.172 ms.
+Retained input arrival medians are 2.4 / 2.6 ms, p95 84.6 / 93.9 ms, maximum
+173.991 ms. The current source reduces demonstrated computation; this finite
+run does not establish a uniform latency or sound improvement. Large retained
+arrival delays also precede snapshot starts, so diagnostic writing alone does
+not explain the failures. The previous installation and original saved data,
+captures, launcher entry/manifest and brightness were restored and verified
+before the subsequent short-enqueue comparison.
+
+A short-enqueue comparison on that combined candidate then passes all six
+complete multitone windows, including both dual-scratch windows. Only the two
+bounded record/platter submission calls retain the Python GIL; all existing
+motion data, native arguments and source intervals are preserved. No global
+thread-switch interval, OS policy or buffer change is used. Maximum observed
+rates in the three moving windows are 3.25038× / 3.20293× / 3.20728×, below the
+unchanged 3.5× gate. Their full-gain positive/negative counts exceed 94,000 in
+each direction; reduced-gain frames are included. Worst peak PCM error among
+all six is 0.000039453 full scale. The complete workload adds zero output
+underruns, sampled cache boundaries remain zero, held replacement adoption is
+observed, and producer source gaps stay below 13.211 ms.
+
+This first passing comparison uses a temporary bootstrap, not the final packaged
+implementation. Retained arrival p95 is 56.6–64.2 ms and maximum 146.004 ms, so
+source-delivery outliers and complete physical touch latency remain open. The
+previous normal installation/data/entry/manifest/brightness were restored and
+verified before installing the final source-built candidate.
+
+The production source binds the same two typed foreign functions, retaining
+Python execution across their short native enqueue calls. A required native
+probe exercises production Audio.drag/platter_drag with pointer-and-double
+payloads, signed/default arguments, exact submission counts and the real
+interpreter GIL-check function. A releasing CDLL call must report the opposite
+GIL state, providing a negative control. All 384 production calls retain the
+GIL and match every argument; the control releases it. This passes on the host
+and pinned native Debian 12 ARM64 build without Python development headers.
+The complete selected-source build passes all 365 Python checks and all required
+native/controller/spectral/recovery/decoder/file gates, including the new probe.
+
+### Packaged three-minute retest and retained partial update
+
+The final 52-file source-built runtime is
+`146cd154125ce7485dc277fea2502d05aa8998ca24b530855c3e7852b66a294c`, package SHA-256
+`3eb088ab0adea969cdcca89b341b7d7685c07994574a10198cb403fa0388f35b`.
+Its provenance lock and all changed runtime files match the tested source;
+the native library remains byte-identical to the allocation/recorder build.
+The normal launcher entry is used, without an experimental bootstrap.
+
+The packaged retest extends dual scratching to a 180-second observation.
+The complete workload, including all six snapshots, has output-underrun counter
+0 → 0. Sampled cache boundaries remain zero and held replacement adoption is
+observed. Native producer maxima are 15.801 / 15.655 ms, within the unchanged
+20-ms cadence gate. Phase render means are 361.9 / 543.3 / 428.5 µs CPU; the
+three-minute phase spans 68,462 output blocks, with minimum sampled UI rate
+23.21 fps. Cumulative maximum render CPU/wall is 1.476 / 1.487 ms, maximum
+write gap 2.250 ms. These are finite application observations, not analog output
+or sensor-to-output measurements.
+
+All six four-second snapshots succeed. Both forward signals, scratching during
+peer replacement and the playing replacement pass the unchanged all-frame
+multitone oracle, worst peak error 0.000039453 full scale. **Both dual-scratch
+windows fail**: maximum rates 8.55684× / 3.75187×, with 218 / 136 frames above
+3.5×. The passing shorter bootstrap comparison is not a consistent sound fix.
+No waveform-error claim is made for out-of-range windows; no failing frames or
+rate limits were removed. Retained arrival medians are 3.0 / 2.8 ms, p95 about
+99.1 ms, maximum 228.898 ms. These retained histories cover only their recent
+4,096 events, not the complete three-minute phase. The selected PCM windows
+also do not establish continuous waveform cleanliness throughout that phase.
+
+The validated computation/binding update is retained as a **partial input-cost
+improvement**, not an accepted fidelity or latency fix. All original data were
+restored and checked before reopening; original capture hashes, brightness,
+launcher entry/manifest bytes and ownership/mode were rechecked afterward.
+Independent backup contents matched every original data-file hash. The normal
+updated application reopened ready/stopped without contacts and with zero
+new-process output underruns; all installed runtime files match their verified
+package. Generated WAV inputs were removed. Restarting does not erase the
+longer-run failure above.
+
+Items 1, 7 and 10 remain partially complete. Next: replay the remaining delayed
+source/arrival traces and distinguish actual late delivery from change-only
+cadence before changing empty-queue continuation timing. Preserve every source
+node and existing sparse inner-radius/controller-quality gates; the earlier
+unconditional full-span resume already failed those gates. Whole-phase motion
+coverage, source-arrival outliers, independent analog/reference listening,
+complete physical touch-to-output latency and extreme paired-rate deadlines
+remain open.

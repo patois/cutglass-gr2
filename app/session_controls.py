@@ -314,6 +314,9 @@ class SessionControls:
                 if index is None:return
             geometry=self.scene_contacts.get(ident)
             self.controllers[index].message(msg,geometry=geometry,record_only=geometry is not None)
+            # Captured record motion changes only this contact's trajectory.
+            # Camera/shared-setting edits synchronize through their own events.
+            if phase=='move' and geometry is not None and self.controllers[index].contacts.get(ident,('',))[0]=='disk':return
             if phase in ('up','cancel'):self.contact_owners.pop(ident,None);self.scene_contacts.pop(ident,None)
         elif kind=='panel' and msg['event'][0]=='button':
             _,name,down=msg['event']

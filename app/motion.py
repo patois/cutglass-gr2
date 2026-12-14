@@ -12,7 +12,7 @@ class Motion:
         # Bounds share the mapped angular units of the travel samples.
         self.halves=deque([self.bound(half_width)],maxlen=32)
         self.samples.append((self.stamp(stamp),0));self.last_motion=self.samples[-1][0];self.last_step=0
-        self.velocity=0;self.acceleration=0;self.path_velocity=0;self.interval=.008;self.cadence=.012;self.suspended=False
+        self._full_estimate=(0,0);self.path_velocity=0;self.interval=.008;self.cadence=.012;self.suspended=False
     @staticmethod
     def stamp(value):
         return float(value) if type(value) in (float,int) and math.isfinite(value) else time.monotonic()
@@ -24,7 +24,7 @@ class Motion:
         if self.suspended:
             self.angle=angle;self.samples.clear();self.samples.append((t,self.travel));self.suspended=False
             self.halves.clear();self.halves.append(half)
-            self.velocity=self.acceleration=self.path_velocity=0;self.last_step=0;self.last_motion=t
+            self._full_estimate=(0,0);self.path_velocity=0;self.last_step=0;self.last_motion=t
             return 0
         elapsed=t-self.samples[-1][0]
         if elapsed>.05:
@@ -40,7 +40,7 @@ class Motion:
         if abs(delta)>1e-10:self.last_motion=t
         if t>self.samples[-1][0]:self.samples.append((t,self.travel));self.halves.append(half)
         else:
-            self.samples.clear();self.samples.append((t,self.travel));self.velocity=self.acceleration=self.path_velocity=0
+            self.samples.clear();self.samples.append((t,self.travel));self._full_estimate=(0,0);self.path_velocity=0
             self.halves.clear();self.halves.append(half)
         while len(self.samples)>2 and t-self.samples[0][0]>.065:self.samples.popleft();self.halves.popleft()
         self.estimate()
@@ -48,7 +48,7 @@ class Motion:
     def suspend(self,angle,stamp=None,half_width=0):
         self.angle=angle;self.samples.clear();self.samples.append((self.stamp(stamp),self.travel))
         self.halves.clear();self.halves.append(self.bound(half_width))
-        self.velocity=self.acceleration=self.path_velocity=0;self.suspended=True;self.last_step=0;self.last_motion=self.samples[-1][0]
+        self._full_estimate=(0,0);self.path_velocity=0;self.suspended=True;self.last_step=0;self.last_motion=self.samples[-1][0]
     @staticmethod
     def fit(samples,minimum_curve_samples=4,curvature_prior=.01):
         if len(samples)<2:return 0,0
@@ -80,12 +80,23 @@ class Motion:
                     scale=matrix[j][i];matrix[j]=[a-scale*b for a,b in zip(matrix[j],matrix[i])]
         return matrix[1][-1]/span/NOMINAL_OMEGA,2*matrix[2][-1]/span**2/NOMINAL_OMEGA if degree==3 else 0
     def estimate(self):
-        velocity,acceleration=self.fit(list(self.samples))
-        self.velocity=max(-12,min(12,velocity));self.acceleration=max(-150,min(150,acceleration))
+        # Playback uses the path fit below; release() fits its own signed run.
+        # Keep the full-window derivative API without fitting unused values on
+        # every input report.
+        self._full_estimate=None
         horizon=max(.035,min(.08,self.interval*2.5))
         recent=[s for s in self.samples if s[0]>=self.samples[-1][0]-horizon]
         if len(recent)<2:recent=list(self.samples)[-2:]
         velocity,_=self.fit(recent,3,.001);self.path_velocity=max(-64,min(64,velocity))
+    def _full_derivatives(self):
+        if self._full_estimate is None:
+            velocity,acceleration=self.fit(list(self.samples))
+            self._full_estimate=(max(-12,min(12,velocity)),max(-150,min(150,acceleration)))
+        return self._full_estimate
+    @property
+    def velocity(self):return self._full_derivatives()[0]
+    @property
+    def acceleration(self):return self._full_derivatives()[1]
     def release_run(self):
         # A reversal must move beyond both endpoint cells before replacing
         # the previous direction. The bounds describe encoded coordinates,
