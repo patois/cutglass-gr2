@@ -19,11 +19,108 @@ with the reported-coordinate travel reference; the 10-inch result is visual
 confirmation only because its capture window expired. A recording-start boundary
 invalidated earlier 7-inch attempts; the successful repeat starts inside history.
 Saved data, preferences, normal entry/metadata, brightness and all installed
-hashes are restored and verified; the app is ready/stopped with zero new-process
-output underruns. No application behavior, defaults or installed runtime changed.
+hashes are restored and verified; the app reopened ready/stopped with zero
+new-process output underruns after calibration. The owner subsequently resumed
+playback. No application behavior, defaults or installed runtime changed.
 See [the physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14)
 and [calibration reference](TRAVEL_CALIBRATION.md). Other travel modes, a broader
 physical matrix, independent sensor accuracy and reference-deck feel remain open.
+
+### Item 6 follow-up tests — session-close handoff
+
+The owner requested session termination after this handoff. Resume only when
+requested; audio work remains paused. Software audit: `a51abf0`; physical record:
+`04455cf`. Installed runtime and package identity below remain unchanged.
+All 373 Python checks and required pinned native gates passed for the audit.
+The normal app and original saved setup are restored; temporary stroke markers
+are removed. The owner resumed playback afterwards; check current activity on
+resumption rather than assuming the instrument remains stopped. A brief apparent
+analog-output loss was resolved by the owner raising the external speaker volume;
+no GR-2 routing or mixer changes were made. A fresh test session needs a newly
+armed recorder and visual guide.
+
+**Already accepted within the recorded scope:** owner ruler confirmation of
+50/20 mm and marked 30/60/10 mm distances; no-jump REAL MM / 100% up/back strokes
+on 7/10/12-inch records; valid native-position comparisons for 7/12-inch; steady
+physical contact during programmed 100% → 231.6367% → 100% zoom. Do not repeat
+these baselines merely because broader item 6 acceptance remains open. See
+[the detailed evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14).
+
+**Prepare each physical session:**
+
+1. Establish instrument availability and have the owner present for actual
+   ruler/finger observations. A millimetre ruler is sufficient for geometry;
+   speakers and a turntable are not required. Reference feel/listening remain
+   separate, deferred work.
+2. With no held contacts and both motors stopped, back up all application data,
+   existing captures, preferences, normal entry/manifest and ownership/modes,
+   plus brightness. Verify an independent backup by per-file hashes before
+   changing settings or driving input. Record the installed identity and each
+   deck's existing mode, tracker, travel choice, camera and record size.
+3. Use a temporary, touch-through guide showing the actual spindle, starting
+   crosshairs and stroke endpoints. At 100%, the previous guide used 30/60 mm
+   rightward starts and a 10 mm upward segment, with the spindle at (300,300)
+   screen pixels. Check the guide with the ruler when its calibration changes.
+   At other zooms label screen millimetres and record millimetres separately;
+   place the camera so the complete stroke stays visible and inside the record.
+4. Ensure available material on both sides of the head. For LIVE, allow capture
+   to accumulate and use Shift+Play to move near the newest captured position,
+   preserving the stopped motor. Verify headroom for the planned backward and
+   forward travel before each attempt. For FILE, begin inside the playlist,
+   away from its limits. Earlier head-at-start attempts blocked upward travel;
+   exclude boundary-limited attempts from mapping acceptance.
+5. Confirm the recorder is armed **immediately before** asking for the gesture.
+   Keep it armed until completion or explicit cancellation; re-arm after any
+   timeout. The earlier four-minute window expired before the final 10-inch
+   capture. Retain the native-position baseline before contact and the full
+   stroke/release interval. The native diagnostic ring holds four seconds;
+   longer gestures need bounded overlapping snapshots with exact output-frame
+   ranges, checked overlap and no gaps. Keep diagnostic disk writes outside
+   mixer/source locks. Take a final snapshot after release and verify the
+   contact/interval is actually present before declaring a numerical result.
+
+**Next checks, in order; use a staged matrix rather than asking for every
+combination at once:**
+
+| Stage | Setup and gesture | Required evidence / remaining question |
+| --- | --- | --- |
+| 1 — finish the missing measurement | 10-inch Deck 2, REAL MM, 100%; yellow 60 mm start → 10 mm up → start; pause at both ends, then lift. Motors stopped; head inside available history. | Obtain the missing quantitative trace. Existing owner confirmation already covers both directions without a jump; this is a capture-completion check. |
+| 2 — radius and deck consistency | REAL MM / 100%, fixed record size; 30/60 mm starts with the same measured stroke on both decks. | Record actual contact centroids and stroke lengths. Check the declared radius dependence; nominal crosshair placement alone does not establish an exact 2:1 ratio. |
+| 3 — zoom and travel policies | At one known record-relative radius, compare 50/100/200% zoom in REAL MM and FIXED 100%; then ANGLE. Use marked, visible paths and change one variable at a time. | Compare with each policy's endpoint reference below. Keep world radius and measured screen radius distinct. Retain each deck's saved choice; this is not a request to change defaults. |
+| 4 — tracker, release and held-camera behavior | Compare DIRECT/STABILIZED on slow signed strokes and reversals; radial movement; stop/pause before lift; moving release; pan/zoom while holding in single/combined views, including the other deck. | Keep contacts independent. Separate actual finger drift/encoded-cell variation from camera-induced travel. Check final velocity, cancellation, ownership and absence of unexpected source displacement; retain owner observations with the trace. |
+
+**Reference and evidence rules:** at REAL MM / 100%, a straight vertical stroke
+of length `L` starting `r` mm directly right of the spindle has angular change
+`atan2(±L, r)`. For a world radius `r` at zoom `z`, use `atan2(±L, z*r)`;
+FIXED 100% multiplies that angle by `z`. ANGLE uses wrapped screen-pixel polar
+angles, including unequal X/Y pixel densities. General paths use their measured
+endpoint angles. The circular-arc rule `s/r` is not an exact straight-stroke
+reference. Convert mapped radians using `48,000 * 1.8 / (2*pi)` source frames;
+the 33⅓/45 RPM choice changes motor behavior rather than this hand-angle unit.
+
+For every accepted case record deck, source/mode, record size, calibration,
+camera/zoom, travel policy, tracker, source bounds, contact IDs, original source
+timestamps, reported coordinates/rounding cell, full native frame range,
+displacement/velocity and counter changes, plus the owner's visual observation.
+Use the declared reference without fitting it to native positions. Report
+deviations and cell/placement uncertainty; a received-coordinate match does not
+independently establish physical sensor accuracy. A missing trace permits only
+an explicitly labelled visual result. A boundary hit, recorder timeout or lost
+contact requires investigation/repetition rather than a pass.
+
+Finish by restoring and verifying all saved hashes except live status, the exact
+saved-data file set, preferences and entry/manifest bytes and ownership/modes,
+brightness and installed hashes. Reopen normally ready/stopped with no contacts;
+verify new-process output counters and remove temporary guides/captures from
+application data where absent originally. Keep operational helpers and raw
+captures outside source deliverables. Update this roadmap and VALIDATION.md with
+accepted scope and remaining limits, commit the completed task, and verify the
+source-only export against committed files. No audio, end-to-end delay or
+reference-turntable claim follows from these visual/geometry checks.
+
+Handoff validation: local links, whitespace, unchanged application/tests/source
+lock and the original assessment retained exactly once. No new runtime build or
+physical acceptance result is claimed by this documentation update.
 
 Item 1's cue/source-head seams and scratch-profile corrections are
 **implemented, validated within the declared workloads and installed; broader
@@ -1193,7 +1290,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
-| 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | All 2,376 numerical cases pass. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Broaden physical zoom/radius/mode and both-deck coverage; independent sensor accuracy, DIRECT/STABILIZED response and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
+| 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | All 2,376 numerical cases pass. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Follow the [session-close test plan](#item-6-follow-up-tests--session-close-handoff): capture 10-inch travel, then stage radius/deck, zoom/policy and tracker/release/held-camera checks. Independent sensor accuracy and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 17 | P1 | Planned; recommended default profile and simplicity audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
