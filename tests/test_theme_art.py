@@ -73,6 +73,27 @@ class Tests(unittest.TestCase):
                     rgb=lambda v:sum((v>>k)&255 for k in (0,8,16))
                     for y in range(18,50):
                         for x in range(36,76):self.assertEqual(down[y*112+x]&0xffffff,normal[y*112+x]&0xffffff)
+    def test_risograph_hand_and_adjacent_print_keep_reference_pixels(self):
+        from theme_layouts import layout
+        path=Path(__file__).resolve().parents[1]/'tools/prepare-theme-art.py'
+        spec=importlib.util.spec_from_file_location('reference_pixel_source',path)
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        width,height,source=module.png(path.parents[1]/'app/theme_art/reference/risograph.png')
+        for side,roi in ((0,(90,500,400,687)),(1,(910,500,1300,687))):
+            record=layout('RISOGRAPH',side);left,top,cw,ch=record['crop'];cx,cy=record['center']
+            skin=load('RISOGRAPH','skin-b' if side else 'skin');checked=0
+            xlo,ylo,xhi,yhi=roi
+            for y in range(round((ylo-top)*600/ch),round((yhi-top)*600/ch),2):
+                for x in range(round((xlo-left)*1024/cw),round((xhi-left)*1024/cw),2):
+                    sx=left+(x+.5)*cw/1024-.5;sy=top+(y+.5)*ch/600-.5
+                    if (sx-cx)**2+(sy-cy)**2<=(record['outer_radius']+2)**2:continue
+                    x0,y0=int(sx),int(sy);fx,fy=sx-x0,sy-y0;actual=skin[y*1024+x]
+                    for channel,shift in ((0,16),(1,8),(2,0)):
+                        a=source[(y0*width+x0)*4+channel]*(1-fx)+source[(y0*width+x0+1)*4+channel]*fx
+                        b=source[((y0+1)*width+x0)*4+channel]*(1-fx)+source[((y0+1)*width+x0+1)*4+channel]*fx
+                        self.assertLessEqual(abs(((actual>>shift)&255)-int(a*(1-fy)+b*fy+.5)),1,(side,x,y,channel))
+                    checked+=1
+            self.assertGreater(checked,1000)
     def test_bauhaus_grid_remains_continuous_outside_the_platter(self):
         from theme_layouts import layout
         rec=layout('BAUHAUS',1);left,top,w,h=rec['crop'];pixels=load('BAUHAUS','skin-b')

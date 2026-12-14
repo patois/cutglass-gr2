@@ -178,7 +178,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | TOUCH TRACK | Clockwise STABILIZED (default); counterclockwise DIRECT. STABILIZED accounts for the reported touch grid; DIRECT follows reported positions. Independent of the travel mapping below. |
 | RECORD MASS | Adjust 35–250 g. |
 | SLIPMAT | Adjust modeled friction, 0.01–0.35. |
-| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100% / RECORD ANGLE by tapping or turning Operator in value editing. Clockwise advances; counterclockwise returns; Shift keeps the same discrete choices. Factory default remains FIXED 100%; saved selections retain their meaning. RECORD ANGLE is experimental, per deck and independent of Camera Link, touch tracking and audio interpolation. |
+| SCRATCH TRAVEL | Cycle REAL MM / ANGLE / FIXED 100% / RECORD ANGLE by tapping or turning Operator in value editing. Clockwise advances; counterclockwise returns; Shift keeps the same discrete choices. Factory default remains FIXED 100%; saved selections retain their meaning. RECORD ANGLE is experimental, per deck and independent of Camera Link, touch tracking and audio interpolation. |
 | VINYL TRIM | Adjust 0–100%. Same parameter as TOP5. |
 | PITCH RANGE | Cycle ±8% / ±10%, per deck. Changing range preserves fader position and proportionally rescales nonzero pitch. |
 | VINYL CUT | Adjust 0–100% vinyl branch level without stopping the motor. |
@@ -211,6 +211,7 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 | FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
 | MARKER COUNT | Tap to cycle 0–8 and wrap to 0; drag or turn Operator to adjust. Zero hides markers. |
 | SCRATCH MARKER | Push or tap opens the five-preview chooser. |
+| DYNAMIC MARKER | Global ON/OFF, default ON. Tap toggles; clockwise ON, counterclockwise OFF in value editing, with or without Shift. Shows live contact points, a spoke and the hold ring on both decks in every travel mode and view. Read-only feedback; contacts and sound are unchanged when hidden. |
 | ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visibility stays per deck regardless of CAMERA LINK. Physical encoder assignments and EQ bank switching remain active when hidden. |
 | BUTTON POPUPS | Clockwise ON; counterclockwise OFF. Tap toggles top-row result messages, shared across decks, default ON. |
 
@@ -548,16 +549,20 @@ tracks independent contacts; artwork does not change their mechanical action.
 
 
 **Experimental RECORD ANGLE** is an additional per-deck choice in Settings →
-VINYL → OVERVIEW TRAVEL. REAL MM, ANGLE and FIXED 100% remain available; the
+VINYL → SCRATCH TRAVEL. REAL MM, ANGLE and FIXED 100% remain available; the
 factory default and existing saved selections remain unchanged. RECORD ANGLE
 requests one record revolution for one complete angular turn outside its hold
 region, independent of zoom, size and single/combined framing. Its basic angular
-law agrees with REAL MM; the additions are spindle protection and touch feedback.
+law agrees with REAL MM; the additions are spindle hold/crossing protection.
 DIRECT/STABILIZED tracking and CURRENT/PREVIOUS interpolation remain independent.
 
-While touched, a small contact marker, radial guide and central hold ring show
-what is being tracked. The oldest contact drives rotation; other contacts have
-subdued markers. The hold radius starts at 4 mm and conservatively covers a
+DISPLAY → DYNAMIC MARKER is a saved global ON/OFF switch, default ON,
+independent of Camera Link and the rotating marker style/count. In every travel
+mode and in Deck 1, Deck 2 or Deck 1+2, touched records show a small contact
+marker, radial guide and central hold ring. It changes feedback only; switching
+it off does not change tracking, grip protection, travel or interpolation.
+
+In RECORD ANGLE, the hold radius starts at 4 mm and conservatively covers a
 larger reported touch-cell half-diagonal when needed. Leaving hold requires 25%
 extra radius, and the first outside sample reanchors without travel. An observed
 straight chord through that region holds instead of inferring a half-turn.
@@ -571,3 +576,36 @@ geometry reader can still restore the prior mode and camera. No audio buffer,
 resampler, interpolation default, source, mixer or mechanical parameter changes
 are made by selecting the mode. Physical scratch feel, touch resolution, frame
 timing and end-to-end latency still require instrument validation.
+
+
+SCRATCH TRAVEL is the clearer name for the former OVERVIEW TRAVEL card. It is
+per deck and follows that record in Deck 1, Deck 2 and Deck 1+2; selecting a
+view does not select a different travel law. All four choices and saved settings
+are retained. DYNAMIC MARKER is global and separate from that per-deck choice.
+
+SETTINGS lights only while Settings is open. MAC lights only while the contextual
+control guide is visible; opening Settings does not illuminate MAC. MAC/Shift+MAC
+still opens/closes the guide, and SETTINGS still opens/closes Settings.
+
+
+### Multiple fingers on one record
+
+All contacts on a deck form one grip, in every scratch travel mode and view.
+Angular movement is weighted by squared distance from the spindle, fitting one
+rigid rotation to the measured tangential motion. Moving fingers together gives
+one rotation, not multiplied speed. Opposing movement resists or cancels; a
+stationary finger contributes a hold. Near-spindle ambiguous contacts do not
+invent rotation. Touch pressure and skin friction are not measured.
+
+Each finger keeps its own anchor. Add fingers, release the initial one and
+continue with a finger at another angle without a source-position jump or
+restarting the interpolation choice. The record stays held until the last
+contact leaves. A remaining stationary grip stops release momentum; a moving
+grip retains its combined release estimate. Cancel/input loss safely clears
+only the corresponding contact or, on full input loss, the whole grip.
+
+Reports sharing a source timestamp form one audio interval. Unchanged partners
+or fragmented delivery may use a bounded 2 ms input coalescing window; speed
+and release fitting still use source timestamps, independently of display frames.
+The single-finger path and CURRENT/PREVIOUS policies remain unchanged. DYNAMIC
+MARKER draws each finger's spoke/point while enabled, independently of the grip.

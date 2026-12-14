@@ -110,7 +110,7 @@ The launcher derives display-space source-count widths from its actual axis rang
 
 STABILIZED uses a six-state linear estimator: position, velocity, acceleration and jerk, plus the two preceding positions. Time is normalized to 10 ms and position is in source frames. The motion transition is the constant-jerk Taylor matrix. Continuous white-snap process covariance uses a tuning density of 100 in those normalized units; position-observation variance is the propagated grid variance. These are engineering priors, not a model of measured hand force or the Technics motor. A scalar update conditions current and past positions together. Only unplayed nodes can be revised, and the touch-down audio anchor remains fixed. Replanning an active span preserves its current position/velocity and remaining endpoint time.
 
-Each proposed correction is clipped to its node's supplied encoded-cell bounds. A forward/backward interval-chain projection retains the order of reported positions. Active monotone spans also retain their existing braking allowance so a correction cannot pull the endpoint back through already played audio. Measured neighboring turns still permit a peak between reports. Incompatible cell/order constraints reset the estimator for subsequent input. Explicit zero-displacement reports retain the preceding target and reset prediction; no new input leaves the deck held at its final endpoint. Contact handoff resets the estimator without dropping the other contacts or queued movement. DIRECT and absent/invalid metadata retain the previous path.
+Each proposed correction is clipped to its node's supplied encoded-cell bounds. A forward/backward interval-chain projection retains the order of reported positions. Active monotone spans also retain their existing braking allowance so a correction cannot pull the endpoint back through already played audio. Measured neighboring turns still permit a peak between reports. Incompatible cell/order constraints reset the estimator for subsequent input. Explicit zero-displacement reports retain the preceding target and reset prediction; no new input leaves the deck held at its final endpoint. Same-deck contacts now share the aggregate trajectory described below: moving handoff retains its history, while a stationary remaining grip stops stale momentum. DIRECT and absent/invalid metadata retain the previous path.
 
 This Gaussian model approximates uniform quantization and ignores additional centroid noise and correlation from the initial relative-angle anchor. Its covariance is not a physical confidence certificate. No algorithm can reconstruct every unknown movement within a source cell. Cell constraints, conservative interpolation and reference measurements remain separate from modeled estimates. The existing release velocity/acceleration estimator is retained; stabilization changes unplayed scratch positions rather than claiming new release-force accuracy.
 
@@ -165,7 +165,7 @@ Each stored travel point retains its encoded-cell half width in the same mapped 
 
 The existing local fit is applied only to points since the latest accepted turn. Its six-millisecond minimum fit span, curvature prior, ±12× velocity and ±150×/s acceleration bounds remain. Two/three-point runs use a line; four or more can fit acceleration. Freshness still fades over one to two recent report intervals, and stationary/radial reports, stale/reordered time, spindle suspension and insufficient history retain their stop safeguards. Extrapolation can slow the latest accepted stroke to rest, but a prediction opposing that stroke is clamped to zero rather than creating an unreported reverse flick. This is a conservative inference policy; within-cell movement and lift timing remain uncertain.
 
-This change affects release inference only. Measured drag displacement, the existing queued interpolation, source scheduling reserve and motor/slip response remain separate. Contact handoff carries the successor's latest geometric bound while resetting its motion history. A new full-controller suite checks 76 synthetic cases through geometry, release estimation, queued native audio and mechanics handoff, with both signs, 0.5/1/2× nominal strokes, 8/10/16 ms report periods, all four orientations, two record sizes, quantized cells, final motion supplied only on lift and stopped-before-lift cases. The native handoff receives the estimated signed speed exactly. PCM is checked against the native source position and gain, so that error metric verifies reconstruction/transfer rather than independently proving gesture trajectory or motor fidelity.
+This change affects release inference only. Measured drag displacement, the existing queued interpolation, source scheduling reserve and motor/slip response remain separate. Moving same-deck handoff now retains the combined grip history and its geometric bounds; stationary handoff resets stale momentum as described below. A new full-controller suite checks 76 synthetic cases through geometry, release estimation, queued native audio and mechanics handoff, with both signs, 0.5/1/2× nominal strokes, 8/10/16 ms report periods, all four orientations, two record sizes, quantized cells, final motion supplied only on lift and stopped-before-lift cases. The native handoff receives the estimated signed speed exactly. PCM is checked against the native source position and gain, so that error metric verifies reconstruction/transfer rather than independently proving gesture trajectory or motor fidelity.
 
 ## Navigation press response
 
@@ -272,3 +272,37 @@ No captured PCM serves as its own expected-waveform reference. The DIGITAL
 known-tone checker reconstructs both branches independently and includes every
 fade sample. Different source profiles or PHONO require an appropriate
 independent reference; this tone model does not establish their fidelity.
+
+
+## Multiple contacts: one measured rigid grip
+
+Each contact keeps its own angular anchor. For one source report, the selected
+travel law supplies each contact's signed angular increment. The grip uses
+`sum(radius² * angular_increment) / sum(radius²)` over valid contacts. This is
+a tangential least-squares fit to one disc rotation, not pressure sensing or a
+measurement of skin friction. Unchanged contacts contribute zero increment;
+radial movement adds no rotation. Ambiguous spindle contacts are excluded from
+the angular fit while their holds remain tracked independently.
+
+A new contact anchors where it lands and adds no displacement. A departing
+contact contributes its genuine final movement at that report; its removal
+adds none. The same source report uses a stable membership/weight snapshot, so
+message order does not turn a join/lift into extra rotation. Every contact's
+source-frame updates refine one endpoint, rather than queuing an entire time
+interval per finger. Incomplete/fragmented reports can use a bounded 2 ms
+coalescing grace on the input thread. Geometry, speed and release fitting use
+source timestamps, never display-frame arrival times.
+
+After a second finger joins, one aggregate Motion history continues until the
+last contact leaves, even when only a different finger remains. A moving
+successor retains that history; stationary remaining contacts stop stale
+momentum. No new native record grab occurs during transfer, so the latched
+CURRENT/PREVIOUS interpolation choice stays fixed. Complete cancellation or
+input loss discards pending grip work and clears held state. The original
+single-contact path is unchanged.
+
+The optional global DYNAMIC MARKER draws contact points/spokes and the hold
+ring for every travel mode and view. It never supplies motion or captures
+input. Native PCM equivalence tests cover coherent 2/5-finger motion and moving
+handoff under both interpolation policies and trackers; they do not establish
+measured pressure, physical scratch feel or reference-turntable equivalence.

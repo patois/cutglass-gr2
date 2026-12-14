@@ -298,7 +298,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(self.c.contacts),5)
         self.c.touch(['up',0,350,240]);self.assertEqual(len(self.c.contacts),4)
         self.assertNotEqual(self.a.calls[-1],(10,0))
-        self.c.touch(['move',1,400,240]);self.assertEqual(self.a.calls[-1][0],11)
+        self.c.touch(['move',1,400,240]);self.c.flush_grip();self.assertEqual(self.a.calls[-1][0],11)
         for i in range(1,5):self.c.touch(['cancel',i,0,0])
         self.assertEqual(self.a.calls[-1],(10,0))
     def test_recovery_and_fresh_gesture(self):

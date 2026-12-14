@@ -18,6 +18,15 @@ class Tests(unittest.TestCase):
         name='FIL' if self.router.selected==0 else 'WIN'
         self.button(name,True);self.button(name,False)
         if self.router.view_slide:self.router.advance_view_slide(self.router.view_slide.started+1)
+    def test_settings_and_control_guide_have_separate_leds(self):
+        def tap(name):self.button(name,True);self.button(name,False)
+        self.assertFalse(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
+        tap('SETTINGS');self.assertTrue(self.router.led_state()['SETTINGS']);self.assertFalse(self.router.led_state()['MAC'])
+        tap('MAC');self.assertTrue(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
+        tap('MAC');self.assertFalse(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
+        tap('SETTINGS');self.switch();self.assertFalse(self.router.led_state()['MAC'])
+        self.button('SHIFT',True);tap('MAC');self.button('SHIFT',False)
+        self.assertTrue(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
     def test_independent_held_contacts_survive_switch_and_release(self):
         self.touch('down',1);self.touch('down',2);self.switch()
         for ident in (3,4,5):self.touch('down',ident)

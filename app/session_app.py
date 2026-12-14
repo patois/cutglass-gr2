@@ -247,7 +247,7 @@ class PerformanceSession:
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,encoder_bank=c.encoder_bank,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,scratch_interpolation=c.scratch_interpolation,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,
                 repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=info['seed'] if info['mode'] else c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
-                output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
+                output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,scratch_guide=c.scratch_guide,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
                 combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry={k:v for k,v in c.geometry.__dict__.items() if k!='record_angle'},record_angle=c.geometry.record_angle,performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
@@ -276,7 +276,7 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(scratch_interpolation=c.scratch_interpolation,interpolation_active='PREVIOUS' if getattr(s,'interpolation_active_previous',0) else 'CURRENT',interpolation_pending=bool(getattr(s,'interpolation_previous',0)!=getattr(s,'interpolation_active_previous',0)),deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(scratch_guide=c.scratch_guide,scratch_interpolation=c.scratch_interpolation,interpolation_active='PREVIOUS' if getattr(s,'interpolation_active_previous',0) else 'CURRENT',interpolation_pending=bool(getattr(s,'interpolation_previous',0)!=getattr(s,'interpolation_active_previous',0)),deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         motion_recovery={key:getattr(s,key,0) for key in ('motion_extensions','motion_added_frames','motion_max_extension')},
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
@@ -323,7 +323,7 @@ def main():
             import select
             try:
                 while session.running:
-                    select.select([feed.socket],[],[],.02)
+                    select.select([feed.socket],[],[],session.router.grip_wait())
                     with session.event_lock:feed.poll()
             except (OSError,RuntimeError) as error:
                 session.router.current.notice=str(error);session.router.reset_input();session.running=False
@@ -363,7 +363,7 @@ def main():
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
                 health=capture_health.update(streams,now)
                 for controller in session.controllers:controller.capture_health=health
-                state.update(processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
+                state.update(panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
                     session_schema=2,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),

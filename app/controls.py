@@ -9,6 +9,7 @@ import time
 from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
+from multi_grip import MultiGrip
 from record_angle import hold_contact
 from device_lights import LIGHT_RANGES
 from crossfader import FADER_CURVES,curve_code,crossfade_gains
@@ -62,7 +63,7 @@ class Controls:
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
-        self.contacts={};self.pressed={};self.shift=False;self.focus='pitch';self.help=False
+        self.contacts={};self.grip=None;self.pressed={};self.shift=False;self.focus='pitch';self.help=False
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
@@ -73,7 +74,7 @@ class Controls:
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load'
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
-        self.marker_style='LINE';self.marker_picker=None
+        self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True
         self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
         self.encoder_overlay=True;self.button_popups=True;self.button_popup=None
         self.settings_help=None
@@ -155,7 +156,7 @@ class Controls:
         self.set('cut_lag',DEFAULTS['cut_lag'])
         tracking=preferences.get('tracking',True);self.tracking=tracking if type(tracking) is bool else True;self.audio.set(21,self.tracking)
         page=preferences.get('settings_page');self.settings_page=page if type(page) is int and 0<=page<len(SETTINGS_KEYS) else 0
-        for key in ('transport_bar','fader_bar','encoder_overlay','button_popups'):
+        for key in ('transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide'):
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.scope_style=preferences.get('scope_style') if preferences.get('scope_style') in ('DETAILED','SIMPLE') else 'DETAILED'
@@ -192,7 +193,7 @@ class Controls:
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
         if any(c[0]=='rim' for c in self.contacts.values()):self.audio.set(30,0)
-        self.contacts={k:('blocked',) for k in self.contacts}
+        self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
         previous=self.view
         self.view=index if index in (2,3) else 0
         if self.view==2 and previous!=3:self.settings_level="CATEGORIES"
@@ -204,7 +205,7 @@ class Controls:
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
         if any(c[0]=='rim' for c in self.contacts.values()):self.audio.set(30,0)
-        self.contacts={k:('blocked',) for k in self.contacts}
+        self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
     def open_browser(self):
         if not self.browser:return
         if self.view==3:self.change_view(self.browser_return);return
@@ -216,7 +217,7 @@ class Controls:
             if not selected:self.notice='CHOOSE AT LEAST ONE AUDIO FILE';return
             if self.ask_load:
                 self.load_question=tuple(selected);self.load_yes=True;self.question_kind='load'
-                self.contacts={ident:('blocked',) for ident in self.contacts}
+                self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None
                 self.pressed={key:None for key in self.pressed}
             else:self.load_files(tuple(selected))
         else:self.browser.action(name)
@@ -227,7 +228,7 @@ class Controls:
         self.change_view(self.performance_view)
     def answer_load(self,yes):
         paths=self.load_question;kind=self.question_kind;self.load_question=None;self.question_kind='load'
-        self.contacts={ident:('blocked',) for ident in self.contacts}
+        self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None
         self.pressed={key:None for key in self.pressed}
         if yes and paths is not None:
             if kind=='reset':self.action('reset_all')
@@ -269,7 +270,7 @@ class Controls:
         for contact in self.contacts.values():
             if contact[0]=='disk':
                 contact[1].angle=self.geometry.contact(contact[2],contact[3],self.view)[0];active=True
-        if active:self.audio.set(22,1)
+        if active:self.reanchor_grip();self.audio.set(22,1)
     def reset_camera(self):
         if self.combined_camera_active:
             self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.;self.action('geometry');return
@@ -286,7 +287,7 @@ class Controls:
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
         if any(c[0]=='rim' for c in self.contacts.values()):self.audio.set(30,0)
-        self.contacts={k:('blocked',) for k in self.contacts}
+        self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
         setattr(self.geometry,key,value);self.geometry.__post_init__()
         if key=='size':
             self.geometry.zoom=1.;self.geometry.overview_zoom=self.geometry.overview_fit;self.geometry.pan_x=self.geometry.pan_y=0.
@@ -332,7 +333,7 @@ class Controls:
         self.marker_picker=None
         self.settings_level=level;self.settings_index=0
         self.settings_page=page;self.focus=SETTINGS_KEYS[page][0];self.acceleration=Acceleration()
-        self.contacts={key:('blocked',) for key in self.contacts}
+        self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def set_theme(self,theme):
         for c in getattr(self,'theme_decks',(self,)):
@@ -368,14 +369,14 @@ class Controls:
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
         if any(c[0]=='rim' for c in self.contacts.values()):self.audio.set(30,0)
         self.monitor_layout=layout
-        self.contacts={key:('blocked',) for key in self.contacts}
+        self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def set_status_bar(self,key,visible):
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
         if any(c[0]=='nudge' for c in self.contacts.values()):self.audio.set(28,0);self.audio.set(29,0)
         if any(c[0]=='rim' for c in self.contacts.values()):self.audio.set(30,0)
         setattr(self,key,visible)
-        self.contacts={key:('blocked',) for key in self.contacts}
+        self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def setting(self,key):
         if key=='eq_type':
@@ -391,7 +392,7 @@ class Controls:
         if key=='playlist':self.open_browser();return
         if key=='reset_all':
             self.load_question=();self.load_yes=False;self.question_kind='reset'
-            self.contacts={ident:('blocked',) for ident in self.contacts};self.pressed={key:None for key in self.pressed}
+            self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None;self.pressed={key:None for key in self.pressed}
             return
         if key=='reset_camera':self.reset_camera();return
         if key=='actual_size':self.set('zoom',1);return
@@ -399,7 +400,7 @@ class Controls:
         if key=='sound_page':
             self.settings_category(1-self.settings_page if self.settings_page<2 else 0);return
         elif key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
-        elif key in ('encoder_overlay','button_popups'):
+        elif key in ('encoder_overlay','button_popups','scratch_guide'):
             setattr(self,key,not getattr(self,key))
             if key=='button_popups':self.button_popup=None
         elif key in ('size','focus','orientation'):
@@ -415,7 +416,7 @@ class Controls:
             self.audio.set(38,self.scratch_interpolation=='PREVIOUS')
         elif key=='tracking':
             if any(c[0]=='disk' for c in self.contacts.values()):
-                self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts}
+                self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
             self.tracking=not self.tracking;self.audio.set(21,self.tracking)
         elif key=='cartridge':
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
@@ -486,7 +487,7 @@ class Controls:
         self.load_question=None
         self.marker_picker=None
         self.guide_shift=False;self.guide_live=False;self.button_popup=None
-        self.contacts.clear();self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
+        self.contacts.clear();self.grip=None;self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         if self.guide_preview(('button',name,down)):return
@@ -635,7 +636,7 @@ class Controls:
         if key=='mass' and self.view!=2:return
         self.focus=key
         if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+1.4)
-        if key in ('encoder_overlay','button_popups'):
+        if key in ('encoder_overlay','button_popups','scratch_guide'):
             setattr(self,key,delta>0)
             if key=='button_popups':self.button_popup=None
             self.action('geometry');return
@@ -715,24 +716,81 @@ class Controls:
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)
         self.audio.drag(*arguments,source_time=motion.samples[-1][0])
-    def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp,*,geometry=None,quantum=None,view=0):
-        if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
+    def record_members(self):return [c for c in self.contacts.values() if c[0]=='disk']
+    def reanchor_grip(self,geometry=None):
+        if self.grip is None:return
+        if geometry is not None:
+            for c in self.record_members():
+                _,r,_,limit=geometry.contact(c[2],c[3],0);c[1].grip_radius=r/limit*geometry.radius
+        self.flush_grip();self.grip.reanchor()
+    def flush_grip(self,*,force=True):
+        grip=self.grip
+        if grip is None or grip.pending is None or (not force and time.monotonic()<grip.due):return
+        delta,noise,stamp=grip.pending;grip.pending=None;grip.flushed_stamp=stamp
+        Motion.estimate(grip.motion);self.drag(grip.motion,delta,noise)
+    def grip_wait(self):
+        return max(0,self.grip.due-time.monotonic()) if self.grip is not None and self.grip.pending is not None else .02
+    def grip_drag(self,contact,delta,stamp,members=None):
+        if self.grip.pending is not None and self.grip.pending[2]!=Motion.stamp(stamp):self.flush_grip()
+        result=self.grip.move(contact,members if members is not None else self.record_members(),delta,stamp)
+        if result is None:
+            if not self.grip.motion.suspended:self.grip.pending=None;self.grip.suspend(stamp);self.audio.set(22,1)
+        else:
+            self.grip.queue(*result)
+            if self.grip.complete:self.flush_grip()
+    def release_grip(self,old,phase,sx,sy,angle,radius,deadzone,limit,geometry,view,timestamp,half_width,quantum,noise):
+        if self.grip.pending is not None and self.grip.pending[2]!=Motion.stamp(timestamp):self.flush_grip()
+        self.grip.frame(self.record_members()+[old],timestamp);self.grip.seen.add(old[1].grip_id)
+        safe=True
+        if geometry.record_angle:
+            safe=not hold_contact(geometry,old,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum) and not old[1].suspended
+        old[1].grip_radius=radius/limit*geometry.radius;old[1].grip_noise=noise
+        if phase=='up' and safe and radius>deadzone:
+            change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
+            if abs(change)>1e-8:
+                delta=old[1].move(angle,timestamp,geometry.scratch_delta(old[1].angle,angle,view),half_width)
+                self.grip_drag(old,delta,timestamp,self.record_members()+[old])
+        remaining=self.record_members()
+        if remaining:
+            now=Motion.stamp(timestamp)
+            if not any(self.grip.weight(c[1])>0 and abs(c[1].last_step)>1e-10 and 0<=now-c[1].last_motion<2*c[1].cadence for c in remaining):
+                self.flush_grip();self.grip.reanchor();self.audio.set(22,1)
+            elif self.grip.complete:self.flush_grip()
+            return
+        self.flush_grip();motion=self.grip.motion
+        if phase=='up':
+            released=Motion.stamp(timestamp);speed=motion.release(released) if radius>deadzone and safe else 0
+            self.last_release=dict(speed=speed,timestamp=released,motion_age=released-motion.last_motion,cadence=motion.cadence)
+            self.audio.set(13,speed)
+        else:self.audio.set(10,0)
+        self.grip=None
+    def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp,*,geometry=None,quantum=None,view=0,noise=(0,0)):
+        if not self.record_members():self.grip=None;self.audio.set(10,1)
         motion=Motion(angle,timestamp,half_width)
         if geometry is not None and geometry.record_angle:
             hold_contact(geometry,('disk',motion,x,y),x,y,angle,radius,deadzone,view,timestamp,half_width,quantum)
         elif radius<=deadzone:motion.suspend(angle,timestamp,half_width)
+        motion.grip_radius=radius/(geometry.contact(x,y,view)[3])*geometry.radius if geometry is not None else radius
+        motion.grip_noise=noise;motion.grip_id=ident;motion.grip_joined_stamp=Motion.stamp(timestamp)
         self.contacts[ident]=('disk',motion,x,y)
+        members=self.record_members()
+        if len(members)>1 and self.grip is None:
+            seed=next((c[1] for c in members if not c[1].suspended),members[0][1])
+            self.grip=MultiGrip(seed,members,timestamp)
+        elif self.grip is not None:self.grip.frame(members,timestamp)
+        if self.grip is not None:
+            for contact in members:contact[1].fit_path=False
     def open_marker_picker(self):
         self.marker_picker=MARKER_STYLES.index(self.marker_style)
         self.encoder_popup=None;self.acceleration.history.clear()
         if 'marker_style' in SETTINGS_KEYS[self.settings_page]:self.settings_index=SETTINGS_KEYS[self.settings_page].index('marker_style')
         self.focus='marker_style';self.settings_level='EDIT'
-        self.contacts={key:('blocked',) for key in self.contacts}
+        self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def close_marker_picker(self,apply=False):
         if apply and self.marker_picker is not None:self.marker_style=MARKER_STYLES[self.marker_picker]
         self.marker_picker=None;self.settings_level='ITEMS';self.focus='marker_style'
-        self.contacts={key:('blocked',) for key in self.contacts}
+        self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def marker_picker_touch(self,phase,ident,x,y):
         if phase=='down':
@@ -745,6 +803,7 @@ class Controls:
                 else:self.close_marker_picker()
     def touch(self,event,timestamp=None,precise=None,quantum=None,*,geometry=None,record_only=False):
         phase,ident,x,y=event
+        timestamp=Motion.stamp(timestamp)
         if self.help and self.view==0 and not self.guide_live and self.contacts.get(ident,('',))[0]=='disk':
             if phase=='move':return
             if phase=='up':phase='cancel'
@@ -788,6 +847,8 @@ class Controls:
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
+            if old and old[0]=='disk' and self.grip is not None:
+                self.release_grip(old,phase,sx,sy,angle,radius,deadzone,limit,geometry,view,timestamp,half_width,quantum if valid else None,noise);return
             if old and old[0]=='disk':
                 safe=True
                 if geometry.record_angle:
@@ -827,7 +888,7 @@ class Controls:
             return
         if phase=='down':
             if record_only:
-                if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view)
+                if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view,noise=noise)
                 return
             if self.help:self.help=False;return
             if self.view!=2 and 0<=y<TOP_HEIGHT and 0<=x<1024:
@@ -845,9 +906,9 @@ class Controls:
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)
@@ -856,23 +917,27 @@ class Controls:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
             if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:
-                self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view);return
+                self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view,noise=noise);return
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
             if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
             elif c[0]=='disk':
+                c[1].grip_radius=radius/limit*geometry.radius;c[1].grip_noise=noise
                 if geometry.record_angle:
                     if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None):
-                        self.contacts[ident]=('disk',c[1],sx,sy);return
-                    if c[1].suspended:self.audio.set(22,1)
+                        self.contacts[ident]=('disk',c[1],sx,sy)
+                        if self.grip is not None:self.grip_drag(c,0,timestamp)
+                        return
+                    if c[1].suspended and self.grip is None:self.audio.set(22,1)
                 if radius<=deadzone:
-                    c[1].suspend(angle,timestamp,half_width);return
+                    c[1].suspend(angle,timestamp,half_width)
+                    if self.grip is not None:
+                        self.contacts[ident]=('disk',c[1],sx,sy);self.grip_drag(c,0,timestamp)
+                    return
                 delta=c[1].move(angle,timestamp,geometry.scratch_delta(c[1].angle,angle,view),half_width)
-                # Oldest surviving platter contact drives; other contacts keep
-                # independent anchors and keep the record held on handoff.
-                owner=next(k for k,v in self.contacts.items() if v[0]=='disk')
-                if owner==ident and radius>deadzone:self.drag(c[1],delta,noise)
+                if self.grip is not None:self.grip_drag(c,delta,timestamp)
+                elif radius>deadzone:self.drag(c[1],delta,noise)
                 self.contacts[ident]=('disk',c[1],sx,sy)
             elif c[0]=='setting_param':
                 key=c[1];lo,hi=self.parameter_range(key)
@@ -927,6 +992,8 @@ class Feed:
         for _ in range(16):
             try:data=self.socket.recv(65536)
             except BlockingIOError:break
+            except OSError as error:
+                self.controls.reset_input();raise RuntimeError('Launcher input disconnected') from error
             if not data:self.controls.reset_input();raise RuntimeError('Launcher input disconnected')
             self.buffer+=data
             if len(self.buffer)>1048576:self.controls.reset_input();raise RuntimeError('Input feed overflow')
@@ -934,3 +1001,6 @@ class Feed:
                 line,self.buffer=self.buffer.split(b'\n',1)
                 try:self.controls.message(json.loads(line))
                 except (ValueError,TypeError,KeyError,IndexError):self.controls.reset_input()
+        flush=getattr(self.controls,'flush_grips',None)
+        if flush is not None:flush()
+        elif hasattr(self.controls,'flush_grip'):self.controls.flush_grip(force=False)

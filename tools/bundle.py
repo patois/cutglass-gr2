@@ -30,6 +30,8 @@ def pack(source,output):
             modes[name]=0o755 if path.stat().st_mode&0o111 else 0o644
     if b'from record_angle import' in files.get('controls.py',b'') and 'record_angle.py' not in files:
         raise ValueError('Missing record-angle integration module')
+    if b'from multi_grip import' in files.get('controls.py',b'') and 'multi_grip.py' not in files:
+        raise ValueError('Missing multi-grip integration module')
     manifest=dict(format=1,app=APP_ID,files={n:digest(d) for n,d in files.items()})
     identity=digest(json.dumps(manifest,sort_keys=True).encode())
     manifest['identity']=identity

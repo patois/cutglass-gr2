@@ -8,7 +8,7 @@ NOMINAL_OMEGA=math.tau/1.8
 
 class Motion:
     def __init__(self,angle,stamp=None,half_width=0):
-        self.angle=angle;self.travel=0;self.samples=deque(maxlen=32)
+        self.angle=angle;self.travel=0;self.samples=deque(maxlen=32);self.fit_path=True
         # Bounds share the mapped angular units of the travel samples.
         self.halves=deque([self.bound(half_width)],maxlen=32)
         self.samples.append((self.stamp(stamp),0));self.last_motion=self.samples[-1][0];self.last_step=0
@@ -80,6 +80,10 @@ class Motion:
                     scale=matrix[j][i];matrix[j]=[a-scale*b for a,b in zip(matrix[j],matrix[i])]
         return matrix[1][-1]/span/NOMINAL_OMEGA,2*matrix[2][-1]/span**2/NOMINAL_OMEGA if degree==3 else 0
     def estimate(self):
+        if not self.fit_path:
+            # Multi-contact anchors still keep position/time/uncertainty; only
+            # the combined grip publishes a trajectory derivative.
+            self._full_estimate=None;return
         # Playback uses the path fit below; release() fits its own signed run.
         # Keep the full-window derivative API without fitting unused values on
         # every input report.

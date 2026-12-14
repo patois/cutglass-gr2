@@ -81,7 +81,7 @@ def controls(c):
         ('MOD','QUARTZ','QUARTZ','Reset pitch to exactly zero. MOD is lit while pitch is nonzero and off at neutral.','Same action: reset pitch.'),
         ('EFX','CAMERA LINK','CAMERA LINK','Link only camera zoom and pan. Enabling copies this deck to its peer within the active single or combined camera. Preset, contact region, markers and BPM visibility remain independent. Monitor links have separate switches.','Same action: toggle Camera Link; no input or transport change.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
-        ('MAC','GUIDE','GUIDE','Open or close this contextual control guide. It starts in inspection mode; enable LIVE CONTROLS explicitly to operate the app here. MENU opens grouped Settings, including the shared VINYL scratch interpolation A/B choice.','Same action: open or close the guide.'),
+        ('MAC','GUIDE','GUIDE','Open or close this contextual control guide. It starts in inspection mode; enable LIVE CONTROLS explicitly to operate the app here. MAC is lit only while the guide is open. MENU opens Settings; DISPLAY / DYNAMIC MARKER toggles touch feedback for both decks in every travel mode.','Same action: open or close the guide.'),
     )
     result=[]
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):
@@ -99,7 +99,7 @@ def controls(c):
     right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust newly captured input gain. Shift chooses the input source. An actual FILE deck may feed the other deck; reciprocal LIVE inputs are blocked.'),
            ('XFADE CURVE',c.fader_curve,'Choose the global crossfader curve: SHARP for cuts, EQUAL POWER for smooth mixing, LINEAR for straight fades, or legacy BLEND. The preview shows both deck gains.'),
            ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
-           ('ZOOM',f'{v["scope_opacity"]*100:.0f}%' if c.shift or c.guide_shift else f'{c.zoom_value*100:.0f}%','Zoom the focused table; 100% is calibrated size. Zoom alone does not move playback. VINYL / OVERVIEW TRAVEL offers experimental RECORD ANGLE: full angular travel at every zoom, spindle protection and a touch guide. Existing modes remain available.'),
+           ('ZOOM',f'{v["scope_opacity"]*100:.0f}%' if c.shift or c.guide_shift else f'{c.zoom_value*100:.0f}%','Zoom the focused table; 100% is calibrated size. Zoom alone does not move playback. VINYL / SCRATCH TRAVEL offers experimental RECORD ANGLE: full angular travel at every zoom, spindle protection. DISPLAY / DYNAMIC MARKER toggles contact feedback for all travel modes. Multiple fingers form one radius-weighted grip and can hand off without a jump.'),
            ('FREE','','No utility assignment. Shift+ZOOM now adjusts overlay opacity; EQ bank still uses this encoder for Deck 1 low.'),
            ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
            ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Settings / MONITORS.'),

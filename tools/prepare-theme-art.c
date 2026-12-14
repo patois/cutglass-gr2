@@ -5,6 +5,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "../app/graphics.h"
+#include "pressed-control.h"
 static double bounded(double value,double low,double high){return fmax(low,fmin(high,value));}
 static int is_text(const unsigned char *p,int light){
  int lo=p[0],hi=p[0];for(int c=1;c<3;c++){if(p[c]<lo)lo=p[c];if(p[c]>hi)hi=p[c];}
@@ -167,7 +168,9 @@ int main(int argc,char **argv){
     for(int y=box[1];y<box[1]+box[3];y++)for(int x=box[0];x<box[0]+box[2];x++){
      int occluded=overlay[2]>0 && x>=overlay[0] && x<overlay[0]+overlay[2] && y>=overlay[1] && y<overlay[1]+overlay[3];
      int cap=0;for(int n=0;n<2;n++){int *b=buttons+n*4;if(x>=b[0]-3 && x<b[0]+b[2]+3 && y>=b[1]-3 && y<b[1]+b[3]+3)cap=1;}
-     if(style==1 && !occluded && !cap)continue;
+     /* These prints already contain the intended surrounding artwork. The
+      * fallback pressing is not a replacement for visible grid/hand details. */
+     if((style==1 || style==2) && !occluded && !cap)continue;
      if(!occluded && !cap && (x<box[0]+12 || x>=box[0]+box[2]-12 || y<box[1]+12 || y>=box[1]+box[3]-12 || hypot(x-pcx,y-pcy)>pr*1.04))continue;
      if(x<left || x>=left+cw || y<top || y>=top+ch)continue;
      int fx=(int)bounded((x-left)/cw*fw,0,fw-1),fy=(int)bounded((y-top)/ch*fh,0,fh-1);
@@ -248,10 +251,7 @@ int main(int argc,char **argv){
   int right=(int)floor(pad_x+content_w*.92),bottom=(int)floor(pad_y+content_h*.91);
   for(int y=0;y<dh;y++)for(int x=0;x<dw;x++){
    uint32_t color=button_cache[(size_t)y*dw+x];
-   if(pressed && x>=ix && x<right && y>=iy && y<bottom){
-    color=button_cache[(size_t)y*dw+x];
-    if(y<iy+2){unsigned a=color>>24,rr=(color>>16)&255,g=(color>>8)&255,b=color&255;color=(a<<24)|((rr*2/3)<<16)|((g*2/3)<<8)|(b*2/3);}
-   }
+   if(pressed)color=pressed_control_pixel(color,x,y,ix,iy,right,bottom);
    unsigned char bytes[4]={(unsigned char)color,(unsigned char)(color>>8),(unsigned char)(color>>16),(unsigned char)(color>>24)};
    if(fwrite(bytes,1,4,output)!=4){free(button_cache);fclose(output);free(source);return 3;}
   }

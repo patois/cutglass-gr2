@@ -5151,3 +5151,107 @@ The stock OS remained read-only throughout.
 
 Owner-operated visual/touch/scratch/listening acceptance remains pending.
 Every travel mode and both interpolation choices are retained for that review.
+
+
+## Dynamic marker, combined grip and artwork — 2026-12-14
+
+The source adds a global, saved DISPLAY / DYNAMIC MARKER setting (default ON)
+for every travel choice and deck view. SCRATCH TRAVEL replaces the old label;
+it remains per deck. SETTINGS/MAC output independently follows Settings/guide
+visibility. Multiple touches on one record fit one rigid angular trajectory
+with radius-squared weights, independent anchors, unchanged source timestamps
+and no travel on joining/leaving. This fits contact positions; no pressure or
+real-finger friction measurement is implied. All four modes, existing defaults,
+saved selections and the CURRENT/PREVIOUS next-logical-grab latch remain.
+
+RISOGRAPH preserves visible reference chassis pixels around the hand and
+adjacent print, eliminating exposed replacement-fill fragments. The pixel
+regression samples over 1,000 positions independently from the reference.
+Pressed FWD/REV caps gain inset relief on all 24 illustrated caps. Their alpha,
+outer six-pixel borders and central print are byte-identical to normal caps;
+normal cap assets and reference PNGs are unchanged. Only the two RISOGRAPH
+chassis caches change for the hand fix. Moving reflections and BAUHAUS line
+repairs from the earlier integration remain included.
+
+427 Python tests pass on the host and in the pinned native Debian 12 ARM64
+build. The full required native/controller/audio/decoder/file/session checks
+pass. The added native probe compares 32 multi-contact and moving-handoff
+cases against a single coherent trajectory, covering both signs, tracking
+on/off and both interpolation policies: maximum position difference
+2.32830644e-10 source frames and PCM difference 0 LSB. Separately, 54 complete
+legacy single-finger command traces remain byte-identical to abedb10. Cases
+cover 2–5 coherent fingers, opposing motion, stationary resistance, radial
+motion, source-frame grouping, fragmented reports, membership ordering,
+center holds, cancellation, input loss, camera changes and modal transitions.
+
+Reports sharing a source timestamp publish one aggregate endpoint/interval;
+complete reports publish immediately. Incomplete/fragmented reports have a
+bounded 2 ms collection grace, separately from reconstruction. Individual
+contact fits are skipped only while the combined grip owns the published
+trajectory. Guide spokes share one opaque polyline; this changes neither
+coordinates nor touch/audio calculations.
+
+The verified runtime is
+`e2c73298ff49167003f2a7863697648dee5a0830d709d6641d1f7a6096bbb03c`.
+Its embedded source lock matches the committed application/test/tool inputs.
+This supersedes earlier installation identities in this document.
+
+
+On the physical GR-2, protocol-driven launcher-feed checks on this exact
+runtime passed all four travel choices × three views (12 cases): five contacts
+on either single deck and 2+3 across the combined view. Measured source
+endpoints agreed with the chosen weighted travel law within 0.01 source frame.
+Independent cancellation retained the remaining fingers. A one→five→one
+moving handoff, releasing the original finger and continuing at another angle,
+had source-displacement error 7.275957614183426e-12 frames. Hiding/re-enabling
+the global marker while the other deck remained held left its source unchanged.
+Framebuffer inspection covered guide points/spokes, the preserved hand print,
+and FWD/REV pressed states on both decks. The application's actual last
+emitted panel LED commands showed SETTINGS true/MAC false in Settings and
+MAC true/SETTINGS false for the guide; this is not optical diode verification.
+
+The shared interpolation switch stayed pending through the original finger's
+lift while another finger remained held, then adopted PREVIOUS on the next
+logical grab. CURRENT was restored for the fixture afterward. Output underruns
+remained zero throughout these protocol checks. They exercise application
+routing on real hardware; they do not replace owner-operated five-finger
+sensor, force, feel, listening or end-to-end latency acceptance.
+
+
+Finite performance measurements used the physical instrument, RISOGRAPH,
+combined view, two synthetic FILE decks and a generator pinned away from the
+application's reserved processing core. Normal settled playback on the final
+runtime measured 59.9437 fps, 13.4145 ms mean draw, 16.9678 ms worst sampled
+p95 frame and 20.1088 ms maximum frame over ten status samples. Output
+underruns were 0 at both ends.
+
+The dense stress case held 2+3 moving contacts, RECORD ANGLE, marker ON,
+125 complete source reports/second, and sampled the last eight seconds of a
+12-second run. Matched initial implementation: 42.5017 fps / 20.1966 ms draw;
+skipping unused individual fits: 44.7767 fps / 19.0689 ms; final drawing batch:
+44.6519 fps / 19.1901 ms, worst sampled p95 25.3980 ms and maximum frame
+58.2401 ms over eight status samples. Every run had zero output underruns.
+The final batching did not materially improve this stress workload; the dense
+five-contact frame-rate limit remains open. These are short application-feed
+stress measurements, not sensor-rate characterization, manual responsiveness,
+audio fidelity, latency or endurance acceptance.
+
+Global DYNAMIC MARKER OFF persisted across orderly shutdown and ordinary
+launcher reopening on the final runtime, with both decks restored OFF.
+
+
+Before these tests, the quiescent complete data/userdata trees, normal launcher
+entry/metadata and install marker were freshly archived and all five original
+data files independently verified. After testing, the original archive was
+restored and every recorded file byte/mode checked before launch. Both original
+capture WAVs decoded completely with the bundled decoder and retained their
+SHA-256 checksums after ordinary reopening. Settled preferences match the
+backup, allowing only the newly added default-ON scratch_guide setting; the
+original per-deck travel flags and CURRENT/PREVIOUS choices were preserved.
+The normal launcher entry/metadata match the backup. The tested final runtime
+is reopened with the owner's BAUHAUS palette and original data. The stock OS
+remained read-only. Diagnostic helpers/captures and synthetic fixture data are
+excluded from the source commit/export.
+
+Owner-operated visual, sensor/touch, scratch/listening and comparative mode
+acceptance remain pending. No mode or interpolation option is removed.

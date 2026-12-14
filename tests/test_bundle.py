@@ -22,6 +22,12 @@ class Tests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'record-angle'):bundle.pack(src,root/'app.tar.gz')
             (src/'record_angle.py').write_text('fixture')
             bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
+    def test_multigrip_module_is_required_by_new_controllers(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            (src/'controls.py').write_text('from multi_grip import MultiGrip')
+            with self.assertRaisesRegex(ValueError,'multi-grip'):bundle.pack(src,root/'app.tar.gz')
+            (src/'multi_grip.py').write_text('fixture');bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
     def test_update_preserves_loop_and_custom_settings(self):
         with tempfile.TemporaryDirectory() as name:
             t=Path(name);src=t/'src';self.source(src);archive=t/'app.tar.gz';prefix=t/'install'

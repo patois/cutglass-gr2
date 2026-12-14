@@ -90,14 +90,47 @@ class Tests(unittest.TestCase):
         c.shift=True;c.turn('OP',1,10.03);self.assertEqual(c.geometry.travel_mode,'RECORD ANGLE')
         self.assertEqual(value(c,'travel'),'RECORD ANGLE');self.assertEqual(help_default(c,'travel'),'FIXED 100%')
         self.assertEqual(c.values,before);self.assertFalse(any(k in (16,17,18,20,21,38) for k,v in c.audio.calls))
-    def test_guide_is_transient_opt_in_and_does_not_change_audio_or_artwork(self):
+    def test_guide_is_transient_and_does_not_change_audio_or_artwork(self):
         g=Geometry(record_angle=True,overview_zoom=.3);a=Audio();c=Controls(a,lambda _:None,g)
         calls=[];d=SimpleNamespace(line=lambda *args:calls.append(('line',args)),rect=lambda *args:calls.append(('rect',args)))
         before=dict(g.__dict__);draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
         p=g.overview_project(20,0);c.touch(['down',7,*p],10,geometry=g,record_only=True)
         audio_before=list(a.calls);draw_guide(d,c,g,(150,200,150))
         self.assertEqual([x[0] for x in calls],['line','line','rect']);self.assertEqual(a.calls,audio_before);self.assertEqual(g.__dict__,before)
-        calls.clear();g.record_angle=False;draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
+        calls.clear();c.scratch_guide=False;draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
+    def test_dynamic_marker_covers_all_travel_modes_and_single_combined_views(self):
+        for mode in TRAVEL_MODES:
+            for selected in (0,1):
+                for combined in (False,True):
+                    cs=[Controls(Audio(),lambda _:None,Geometry(overview_zoom=.3)) for _ in range(2)]
+                    for c in cs:c.geometry.travel_mode=mode
+                    router=SessionControls(cs,selected);router.choose_view(2 if combined else selected)
+                    gs=geometries(cs,selected)
+                    for index in (range(2) if combined else (selected,)):
+                        c=cs[index];g=gs[index];p=g.overview_project(20,0)
+                        c.touch(['down',8,*p],10,geometry=g,record_only=True)
+                        before=list(c.audio.calls);contact=c.contacts[8];geometry=dict(g.__dict__);calls=[]
+                        d=SimpleNamespace(line=lambda *args:calls.append(('line',args)),rect=lambda *args:calls.append(('rect',args)))
+                        draw_guide(d,c,g,(150,200,150));self.assertEqual([x[0] for x in calls],['line','line','rect'])
+                        c.scratch_guide=False;calls.clear();draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
+                        self.assertEqual(c.audio.calls,before);self.assertIs(c.contacts[8],contact);self.assertEqual(g.__dict__,geometry)
+    def test_dynamic_marker_global_toggle_keeps_held_contact_and_help_is_explicit(self):
+        cs=[Controls(Audio(),lambda _:None) for _ in range(2)];r=SessionControls(cs)
+        a,b=cs;p=a.geometry.overview_project(20,0);a.touch(['down',9,*p],10,record_only=True)
+        contact=a.contacts[9];before=list(a.audio.calls)
+        b.change_view(2);b.settings_category(3)
+        x,y,w,h=dict(settings_rows(3))['scratch_guide']
+        for phase in ('down','up'):b.touch([phase,1,x+20,y+20],10.1)
+        r.sync_shared(1);self.assertFalse(a.scratch_guide);self.assertFalse(b.scratch_guide)
+        self.assertIsNone(b.settings_help_key());self.assertIs(a.contacts[9],contact);self.assertEqual(a.audio.calls,before)
+        b.focus='scratch_guide';b.settings_level='EDIT';b.turn('OP',-1,10.2);r.sync_shared(1)
+        self.assertTrue(a.scratch_guide);self.assertTrue(b.scratch_guide)
+        b.turn('OP',1,10.3);r.sync_shared(1);self.assertFalse(a.scratch_guide)
+        self.assertEqual(help_default(b,'scratch_guide'),'ON');self.assertEqual(value(b,'scratch_guide'),'OFF')
+        self.assertEqual(a.audio.calls,before);self.assertIs(a.contacts[9],contact)
+    def test_dynamic_marker_restore_defaults_and_boolean_validation(self):
+        for saved,expected in (({},True),({'scratch_guide':False},False),({'scratch_guide':True},True),({'scratch_guide':0},True),({'scratch_guide':'OFF'},True)):
+            c=Controls(Audio(),lambda _:None);c.restore(saved);self.assertEqual(c.scratch_guide,expected)
     def test_new_mode_is_per_deck_and_independent_of_camera_link_and_interpolation(self):
         cs=[Controls(Audio(),lambda _:None) for i in range(2)];r=SessionControls(cs)
         cs[0].visuals_linked=True;cs[0].geometry.travel_mode='RECORD ANGLE';r.sync_shared(0)

@@ -8,6 +8,49 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Dynamic marker, combined grip and artwork — 2026-12-14
+
+**Implemented, validated within the stated workloads and installed.** DISPLAY / DYNAMIC MARKER is a
+saved global ON/OFF setting, default ON, for all four travel modes and all
+three deck views. VINYL / SCRATCH TRAVEL replaces the misleading OVERVIEW
+TRAVEL label; it remains per deck. SETTINGS and MAC feedback now independently
+represent Settings and the visible guide.
+
+Multiple contacts on one record form a single radius-squared angular fit.
+Membership changes contribute no travel, source reports retain one interval,
+and lifting the first finger preserves motion history and the interpolation
+latch until the final release. This is measured position fitting, without a
+pressure sensor or a claim of matching real finger friction. Independent decks,
+all four travel modes/defaults/saved choices and CURRENT/PREVIOUS are retained.
+
+RISOGRAPH preserves the approved chassis pixels beside the left hand instead
+of exposing replacement platter-fill fragments. FWD/REV pressed caps gain
+inset relief while retaining normal typography, border and center artwork.
+Reference files and normal caps are unchanged. The earlier rotating-reflection
+and BAUHAUS line fixes remain included.
+
+427 host/native Python tests and the complete pinned ARM64 build pass. Added
+32 native multi-contact/handoff cases match the coherent single-finger PCM at
+0 LSB; 54 legacy single-finger command traces remain byte-identical. Final
+physical launcher-feed checks pass all 12 mode/view cases, moving handoff,
+marker toggle/persistence, separate LED output commands and A/B deferral through
+finger handoff. Framebuffer checks cover the hand print and both decks' caps.
+Normal two-file playback measured 59.94 fps; dense five-contact 125 Hz stress
+measured 44.65 fps. Both had zero output underruns. The dense frame-rate limit
+remains open; this does not establish manual feel, audio fidelity or latency.
+
+The tested installed runtime is
+`e2c73298ff49167003f2a7863697648dee5a0830d709d6641d1f7a6096bbb03c`.
+The complete fresh backup and normal launcher metadata were restored; both
+recordings decoded and retained their checksums after reopening. Saved settings
+match, allowing only the new default-ON marker preference. The original BAUHAUS
+palette, distinct per-deck travel flags and interpolation choices are restored.
+The stock OS remained read-only. Detailed evidence and limits are in
+[VALIDATION.md](VALIDATION.md#dynamic-marker-combined-grip-and-artwork--2026-12-14).
+Owner-operated touch, scratch/listening and visual acceptance remain open;
+keep every mode until that feedback justifies removal. Earlier installation
+identities below are historical and superseded by this task's final record.
+
 ## Integrated record angle and reference graphics — physical checks 2026-12-14
 
 Commit 4334aa1 from `experimental-record-angle` is integrated into the current
@@ -55,7 +98,7 @@ The complete application data and normal launcher entry/metadata were backed
 up before tests, restored and verified byte for byte before reopening. Both
 existing capture WAVs decoded successfully and retained their SHA-256 hashes
 after reopening. Saved preferences match, apart from the new false opt-in flag.
-The tested runtime is installed with the owner's original settings restored:
+At this earlier checkpoint, the tested runtime was installed with the owner's original settings restored:
 `b6e088ae5343927c78f4a942126ad7bed06f1f88e2a5ce1efb68f31d803ea371`.
 
 **Awaiting owner acceptance:** visual fidelity on the panel, physical touch,
@@ -65,7 +108,7 @@ endurance claim. Keep every travel mode and both interpolation choices until
 owner testing and feedback justify a change. The broader settings-scope and
 core sound/latency acceptance work below remains open. Later sections retain
 historical implementation checkpoints; their installation IDs are superseded
-by the current runtime above.
+by the latest task installation record above.
 
 ## Live scratch interpolation A/B — validated, owner comparison pending
 

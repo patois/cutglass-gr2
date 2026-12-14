@@ -10,7 +10,7 @@ from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('scratch_interpolation','theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
+    SHARED=('scratch_guide','scratch_interpolation','theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
     SHARED_VALUES=('mix','cut_lag','scope_opacity',*LIGHT_RANGES)
     CAMERA=('zoom','overview_zoom','pan_x','pan_y')
     def __init__(self,controllers,selected=0,scene_view=None):
@@ -216,11 +216,15 @@ class SessionControls:
             if contact and contact[0]=='disk' and geometry.cache_key!=prior.cache_key:
                 contact[1].angle=geometry.contact(contact[2],contact[3],0)[0];changed.add(owner)
             self.scene_contacts[ident]=geometry
-        for owner in changed:self.controllers[owner].audio.set(22,1)
+        for owner in changed:
+            self.controllers[owner].reanchor_grip(scene[owner]);self.controllers[owner].audio.set(22,1)
+    def flush_grips(self):
+        for c in self.controllers:c.flush_grip(force=False)
+    def grip_wait(self):return min(.02,*(c.grip_wait() for c in self.controllers))
     def led_state(self):
         c=self.current;s=c.audio.status()
         return dict(WIN=self.scene_view==0 or (self.scene_view==2 and self.selected==0),FIL=self.scene_view==1 or (self.scene_view==2 and self.selected==1),MIX=self.scene_view==2,
-            SETTINGS=c.view==2,MAC=c.view==2 or c.help,PRESET=c.view==3,
+            SETTINGS=c.view==2,MAC=c.view==0 and c.help,PRESET=c.view==3,
             PLAY=bool(s.playing),REC=bool(s.cue_valid),SHIFT=c.shift,
             ENV=c.values['rpm']>40,MOD=c.values['pitch']!=0,
             EFX=c.visuals_linked,PEQ=c.encoder_bank=='DJ EQ')
@@ -317,7 +321,7 @@ class SessionControls:
                 if index is None:return
             geometry=self.scene_contacts.get(ident)
             self.controllers[index].message(msg,geometry=geometry,record_only=geometry is not None)
-            # Captured record motion changes only this contact's trajectory.
+            # Captured motion updates this deck's grip, retaining all contact anchors.
             # Camera/shared-setting edits synchronize through their own events.
             if phase=='move' and geometry is not None and self.controllers[index].contacts.get(ident,('',))[0]=='disk':return
             if phase in ('up','cancel'):self.contact_owners.pop(ident,None);self.scene_contacts.pop(ident,None)

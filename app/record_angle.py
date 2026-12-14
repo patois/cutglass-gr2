@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Opt-in record-angle grip protection and transient, read-only feedback."""
+"""Opt-in angular grip protection and shared, read-only scratch feedback."""
 import math
 
 CIRCLE=tuple((math.cos(i*math.tau/24),math.sin(i*math.tau/24)) for i in range(25))
@@ -32,15 +32,21 @@ def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_widt
     return hold
 
 def draw_guide(display,controller,geometry,color):
-    if not geometry.record_angle:return
+    if not controller.scratch_guide:return
     contacts=[c for c in controller.contacts.values() if c[0]=='disk']
     if not contacts:return
     project=geometry.overview_project
-    radius=getattr(contacts[0][1],'guard_radius_mm',4)*(1.25 if contacts[0][1].suspended else 1)
+    radius=max(getattr(c[1],'guard_radius_mm',4)*(1.25 if geometry.record_angle and c[1].suspended else 1) for c in contacts)
     quiet=tuple(round(v*.65) for v in color)
     display.line([project(x*radius,y*radius) for x,y in CIRCLE],quiet)
     center=project(0,0)
-    for index,contact in enumerate(contacts):
-        x,y=contact[2:4]
-        if index==0 and not contact[1].suspended:display.line([center,(x,y)],quiet)
-        display.rect(x-2,y-2,4,4,color if index==0 else quiet)
+    # One opaque polyline draws all spokes; returning to the center retraces
+    # the same pixels. Batch equal-color contact squares after the lines.
+    spokes=[center]
+    for contact in contacts:
+        if not contact[1].suspended:spokes.extend((contact[2:4],center))
+    if len(spokes)>1:display.line(spokes,quiet)
+    for suspended,ink in ((True,quiet),(False,color)):
+        for contact in contacts:
+            if contact[1].suspended==suspended:
+                x,y=contact[2:4];display.rect(x-2,y-2,4,4,ink)

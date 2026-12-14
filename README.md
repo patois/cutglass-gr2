@@ -99,19 +99,23 @@ Overview is the sole performance view. In the utility bank, RIGHT4 zooms from 5%
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. Switching single-deck views uses a short eased camera slide into the destination deck's saved zoom/pan; combined-view framing remains independent and fixed at the screen center. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
-REAL MM maps calibrated record coordinates, selected diameter, contact radius and zoom to signed angular travel. Equal-distance tangential strokes nearer the spindle travel farther through the source; radial motion adds no rotation. At twice the zoom, the same screen distance spans half the record distance. ANGLE retains the optional pixel-angle response. VINYL → OVERVIEW TRAVEL defaults to FIXED 100% for new settings, preserving previously saved choices: the same screen arc at the same radial fraction produces the 100%-zoom scratch travel, regardless of displayed zoom. It preserves current zoom/hit geometry and remains independent of DIRECT/STABILIZED tracking. This saved choice is per deck and does not follow Camera Link. For equal-length tangential strokes, inner rings move through more audio than outer rings; half the radius gives roughly twice the travel. Pure radial motion adds none. TOUCH TRACK independently selects DIRECT (reported positions) or STABILIZED (default, accounts for the reported touch grid). FIXED 100% combines with either tracker. For comparing literal physical travel, use a calibrated display with REAL MM at 100% zoom; no setting is a verified SL-1200 match. Camera changes reanchor existing grips rather than generating a scratch. Physical-distance and release comparisons against a reference record remain open; the model does not measure finger force, deformation or slip.
+REAL MM maps calibrated record coordinates, selected diameter, contact radius and zoom to signed angular travel. Equal-distance tangential strokes nearer the spindle travel farther through the source; radial motion adds no rotation. At twice the zoom, the same screen distance spans half the record distance. ANGLE retains the optional pixel-angle response. VINYL → SCRATCH TRAVEL defaults to FIXED 100% for new settings, preserving previously saved choices: the same screen arc at the same radial fraction produces the 100%-zoom scratch travel, regardless of displayed zoom. It preserves current zoom/hit geometry and remains independent of DIRECT/STABILIZED tracking. This saved choice is per deck and does not follow Camera Link. For equal-length tangential strokes, inner rings move through more audio than outer rings; half the radius gives roughly twice the travel. Pure radial motion adds none. TOUCH TRACK independently selects DIRECT (reported positions) or STABILIZED (default, accounts for the reported touch grid). FIXED 100% combines with either tracker. For comparing literal physical travel, use a calibrated display with REAL MM at 100% zoom; no setting is a verified SL-1200 match. Camera changes reanchor existing grips rather than generating a scratch. Physical-distance and release comparisons against a reference record remain open; the model does not measure finger force, deformation or slip.
 
 **Experimental RECORD ANGLE** is an additional per-deck choice in Settings →
-VINYL → OVERVIEW TRAVEL. REAL MM, ANGLE and FIXED 100% remain available; the
+VINYL → SCRATCH TRAVEL. REAL MM, ANGLE and FIXED 100% remain available; the
 factory default and existing saved selections remain unchanged. RECORD ANGLE
 requests one record revolution for one complete angular turn outside its hold
 region, independent of zoom, size and single/combined framing. Its basic angular
-law agrees with REAL MM; the additions are spindle protection and touch feedback.
+law agrees with REAL MM; the additions are spindle hold/crossing protection.
 DIRECT/STABILIZED tracking and CURRENT/PREVIOUS interpolation remain independent.
 
-While touched, a small contact marker, radial guide and central hold ring show
-what is being tracked. The oldest contact drives rotation; other contacts have
-subdued markers. The hold radius starts at 4 mm and conservatively covers a
+DISPLAY → DYNAMIC MARKER is a saved global ON/OFF switch, default ON,
+independent of Camera Link and the rotating marker style/count. In every travel
+mode and in Deck 1, Deck 2 or Deck 1+2, touched records show a small contact
+marker, radial guide and central hold ring. It changes feedback only; switching
+it off does not change tracking, grip protection, travel or interpolation.
+
+In RECORD ANGLE, the hold radius starts at 4 mm and conservatively covers a
 larger reported touch-cell half-diagonal when needed. Leaving hold requires 25%
 extra radius, and the first outside sample reanchors without travel. An observed
 straight chord through that region holds instead of inferring a half-turn.
@@ -329,3 +333,19 @@ interpolation until the next grab. Playback continues; no restart is needed.
 Keep the same source, zoom, touch tracking, pickup and mix while comparing.
 Neither choice is labelled more authentic; preference and physical feel remain
 for live evaluation. Each card’s ? explains its scope and timing.
+
+
+DISPLAY → DYNAMIC MARKER switches the live touch marker, spoke and spindle ring
+on or off for both decks in every scratch travel mode and single/combined view.
+It defaults ON and is saved globally, independently of Camera Link and the
+rotating marker style/count. It only changes drawing. The VINYL card is now named
+SCRATCH TRAVEL: its per-deck choice applies to Deck 1, Deck 2 and Deck 1+2 alike.
+SETTINGS and MAC have separate indicators for Settings and the control guide.
+
+
+Multiple fingers on one deck now form one grip. Their radius-weighted angular
+motion rotates the record once, with resistance/cancellation for conflicting
+motion. You can start with one finger, add others, release it and continue at
+another angle without jumping the source position. A stationary remaining grip
+holds the record; a moving grip supplies the release velocity. This is a fit
+to touch positions, not pressure sensing. See [the complete controls](CONTROLS.md).

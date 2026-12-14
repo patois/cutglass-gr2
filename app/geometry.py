@@ -177,7 +177,7 @@ SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))
 SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','source_to_live'),
                ('cartridge','tracking','scratch_interpolation','mass','slip','travel','level','pitch_range','cut'),
                ('fader_curve','cut_lag','eq_type','eq_high','eq_mid','eq_low','eq_trim'),
-               ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','encoder_overlay','button_popups'),
+               ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups'),
                ('monitors','scope_style','scope_opacity','scope_time','scope_gain','beats','link_scope_layout','link_scope_gain','link_scope_window'),
                ('zoom','pan_x','pan_y','size','reset_camera','actual_size','invert_pan','visuals_linked'),
                ('playlist','track','end_warning','warning_lead','repeat','order','ask_load'),

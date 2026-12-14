@@ -295,3 +295,17 @@ without demonstrated evidence and owner agreement. The new mode uses calibrated
 angular travel, a visible spindle/cell hold region and safe reanchoring. Keep
 audio interpolation and buffering independent. Software validation does not
 establish hardware feel, performance or authenticity.
+
+
+Dynamic touch feedback is a shared DISPLAY / DYNAMIC MARKER preference, default
+ON, independent of all four scratch travel laws and Camera Link. It applies to
+each touched deck in single and combined views; hiding it must not change audio,
+contacts or grip protection. Name the per-deck VINYL setting SCRATCH TRAVEL; its
+old OVERVIEW TRAVEL label did not restrict its scope to one deck/view. SETTINGS
+and MAC LEDs indicate Settings and the visible control guide independently.
+
+Same-deck touches form one rigid grip using radius-squared angular contributions,
+with independent anchors and no travel on membership changes. Preserve source
+frame timing, safe center holds, moving/stationary handoff and independent decks.
+Do not multiply the duration or speed by the number of fingers, reset the
+interpolation latch on handoff, or infer finger pressure from contact count.
