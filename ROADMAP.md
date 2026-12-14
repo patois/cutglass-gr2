@@ -8,6 +8,26 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Touch-delay compensation feasibility — 2026-12-15
+
+**Exploration complete; no runtime change requested after clarification.**
+Goodix lists the previously identified GT911 controller at nominal 100 Hz;
+this is not a physical sensor-to-audio latency specification. No first-contact
+seek or prediction setting was implemented. A constant forward seek would
+change the scratch anchor without removing ongoing response delay. MODEL.md
+records a future bounded signed prediction design, including reversals,
+independent grips, current-track/queue boundaries and source/cache support.
+
+The existing source-queue comparison completed 120 synthetic cases. The default
+28 ms timeline / 12 ms reserve passed all 40 checks; 24 ms / 12 ms missed checks
+in two cases and 20 ms / 8 ms in three. The current scheduler remains unchanged.
+See [validation](VALIDATION.md#touch-delay-feasibility-and-queue-comparison--2026-12-15)
+and [the design review](MODEL.md#touch-delay-compensation-feasibility--2026-12-15).
+The reusable manufacturer-spec distinction is in the shared hardware reference.
+No device session, end-to-end measurement or runtime update was performed.
+A future implementation should start with physical latency measurements rather
+than using a nominal report interval as a seek/prediction constant.
+
 ## Global HF limiter and compact zoom feedback — 2026-12-15
 
 **Implemented and software validated; awaiting pinned ARM64 build and physical

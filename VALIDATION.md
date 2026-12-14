@@ -5672,3 +5672,37 @@ music/fast spins remain pending. The crossover has phase/group delay when ON,
 and finite attack and crossover overlap prevent an exact high-band ceiling.
 The limiter cannot establish a safe listening volume. The last previously
 recorded runtime installation remains separate from this source revision.
+
+
+## Touch-delay feasibility and queue comparison — 2026-12-15
+
+Investigation complete; the owner clarified that this is exploration. No
+application/launcher timing, touch ownership, native DSP or device state changed.
+The public Goodix GT911 table was reviewed: nominal report rate is 100 Hz, which
+is a report interval rather than a measured physical latency. The shared hardware
+reference records that distinction and the previously recorded controller
+identity. No fresh physical inspection or sensor/end-to-end measurement occurred.
+
+Ran the existing `tools/compare-scratch-queues.py` against the current source,
+with its normal C11/O2/Wall/Wextra/Werror compilation, writing generated results
+only to ignored build storage. The experiment completed successfully:
+
+- Default 28 ms source timeline / 12 ms startup reserve: all 40 cases passed.
+- Candidate 24 ms / 12 ms: cases 28 and 36 missed the relative
+  `stabilized_position` improvement requirement.
+- Candidate 20 ms / 8 ms: case 4 missed `position`; case 28 missed `modulation`
+  and the relative `stabilized_position` / `stabilized_pcm` requirements;
+  case 36 missed the two relative stabilization requirements.
+
+The 120 finite synthetic cases compare production Controls/Geometry/Motion and
+native queued rendering with known generated trajectories. The reference uses
+each candidate's explicitly declared phase and the existing 64-frame fixed DSP
+transport. No fitted alignment is used. This does not measure total latency or
+establish physical feel, listening quality or a universal lower-delay limit.
+The comparison's successful exit validates the default and completion, not the
+shorter candidates. No thresholds were changed. Previously passing Python/native
+feature checks were not rerun for these documentation-only findings.
+
+MODEL.md records why a first-contact seek is distinct from delay reduction and
+the requirements for a future signed, bounded predictor. No compensation value
+is calibrated, and no experimental setting or predictor was installed/enabled.

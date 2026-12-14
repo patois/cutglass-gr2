@@ -358,3 +358,59 @@ status `hf_gain` and per-deck diagnostic `hf_reduction_db` report high-band gain
 separately from peak-guard reduction. These are digital signal measures, not
 calibrated headphone/speaker levels or hearing-safety guarantees. Constants
 need physical listening acceptance before any instrument-fidelity claim.
+
+
+## Touch-delay compensation feasibility — 2026-12-15
+
+This is an exploratory design review, not an enabled feature or a measured
+latency claim. The owner clarified that the idea is exploratory; no runtime
+behavior or timing constant was changed.
+
+The shared hardware reference previously identified the unit's touch controller
+as Goodix GT911. [Goodix's manufacturer table](https://www.goodix.com/en/product/touch/touch_screen_controller)
+lists a nominal 100 Hz report rate (10 ms report interval). That is not a
+first-contact or end-to-end delay specification. Actual sensor configuration,
+filtering, idle wake, driver behavior, event delivery and queued audio must be
+separated. Source timestamps/arrival age cannot measure movement that occurred
+before the sensor generated its report. No new hardware inspection was made.
+
+A fixed positive source seek on first contact changes the cue/record position;
+it does not remove ongoing finger-following latency. Reverse motion also makes
+a positive-only offset inappropriate. A single down report supplies no measured
+finger angular velocity. If reconstructing where a freely playing record was
+when an earlier grab occurred, the reference is current position minus signed
+playback rate times elapsed time, not an unconditional forward seek. Already
+delivered/queued output cannot be retroactively stopped. Correcting a position
+anchor can itself create a discontinuity and is separate from reducing delay.
+
+A more appropriate future experiment is a bounded signed position prediction
+from recent measured motion and a measured prediction horizon. Confidence should
+fall near reversals, stops, sparse/old input and spindle ambiguity; updates must
+rejoin continuously, without adding permanent source displacement. It must not
+feed predicted positions back into measured travel or release-speed fitting.
+No prediction on the first point, no repeated onset offset when additional
+fingers join, independent deck/grip ownership, and clearing on release/cancel,
+input loss, camera reanchor, seeks and source epochs would be required.
+
+Prediction alone must not trigger a track/queue change, repeat wrap or source
+adoption. Bound its correction within the active logical track instance, actual
+file/cache/history support and resampler margin, with zero usable correction at
+the relevant edge. Ordinary measured scratching keeps its existing traversal
+policy. First/last tracks, stopped transport, pending queues, repeat/order modes
+and LIVE retained-history/fresh-capture limits need separate cases. A fixed
+jump plus generic whole-playlist clamping would not meet these requirements.
+
+The existing source scheduler retains a 28 ms minimum timeline delay and 12 ms
+startup reserve. These interact: they are not independent delays to add blindly,
+and they are not measured sensor-to-audio latency. The existing queue comparison
+was rerun for this review. All 40 default cases passed; a 24 ms/12 ms candidate
+missed two relative stabilization checks, while 20 ms/8 ms missed checks in three
+cases. Shortening reserve is therefore not established as a quality-preserving
+improvement. See VALIDATION.md for the finite experiment and limits.
+
+Recommended next work, if this becomes an implementation task: measure actual
+finger/contact-to-line-output onset and motion latency, separately record source
+report age and PCM delay, then compare an explicitly optional prediction mode
+against the current path using holds, reversals, fast spins, signed release,
+multitouch and boundary fixtures. Keep the existing default until those checks
+and physical listening/feel acceptance support a change.
