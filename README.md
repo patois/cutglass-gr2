@@ -141,9 +141,16 @@ Policy changes prepare a cache window in the background and wait for record rele
 
 Loading a replacement while LIVE stays on LIVE until the new record is ready. A failed preparation restores the prior mode choice, while a newer LIVE/FILE choice made during loading takes precedence. Failure produces a brief, touch-through FILE NOT READY popup and an ERROR marker on the Playlist card. Starting a successful replacement clears the stale error feedback.
 
-Settings → DISPLAY → PALETTE selects a shared finish for both decks, with distinct deck accents, original label artwork and coordinated vinyl materials. SILVER has refined brushed aluminium with cream/sage sleeves; NOIR has satin charcoal, steel-blue/copper accents and black pressings. The other dark themes share the satin finish, quiet paper-label typography and muted colored pressings while keeping their individual color families. PAPER retains its original interface, chassis, labels and black/ruby records unchanged. PAPER II is a separate warm-ivory option with petrol/terracotta accents and black records; choosing it never replaces the saved PAPER choice. All eleven palettes are cached before playback; changing palette does not generate textures during performance.
+Settings → DISPLAY → PALETTE selects the interface palette, original deck-specific label artwork and coordinated vinyl materials together. SILVER combines the original brushed-aluminium Silver Reference chassis with the finer grooves, track bands and paper sleeves of Silver Heritage. A fixed red strobe lamp lights the machined rim while the dots rotate through it. Every palette uses the same refined chassis, machined buttons, screws, red lamp and pitch control, colored to its panel background; vinyl colors remain theme-specific. DISPLAY → ALWAYS BLACK VINYL is a saved, app-wide override for both records, independent of VIEW LINK. It changes only the vinyl surface; labels and chassis retain their theme. Each of the ten themes has two distinct pressings. SILVER is the default for new or invalid preferences. Older differing saved palettes use the selected deck’s valid palette for both decks (then the other valid palette, otherwise SILVER). Select SILVER explicitly to change both decks.
 
-The fixed red strobe lamp, machined rim, control positions and pitch geometry remain the same. DISPLAY → ALWAYS BLACK VINYL is a saved, app-wide override for both records, independent of VIEW LINK; it changes only the vinyl surface. SILVER remains the default for new or invalid preferences. Older differing saved palettes use the selected deck’s valid palette for both decks (then the other valid palette, otherwise SILVER).
+The original ten palettes retain their individual finishes and label artwork.
+NOIR keeps the studio charcoal finish, steel-blue/copper accents, cream labels
+and black pressings. Every deck now uses the same light metal pitch-fader cap,
+recessed track and clear ticks. This changes appearance only: pitch range,
+fader travel, touch geometry, focus and saved values are unchanged. The earlier
+PAPER II candidate is not included; PAPER retains its original look apart from
+the shared pitch-fader styling.
+
 
 Drag the chassis pitch fader to change that deck’s pitch. VINYL → PITCH RANGE selects a saved per-deck ±8% or ±10% limit; changing the maximum preserves the fader position and scales the current pitch proportionally (+4% at ±8% becomes +5% at ±10%). Touch and encoder edits share the limit. Palette is app-wide and always applies to both decks, regardless of VIEW LINK; each palette retains distinct Deck 1/Deck 2 artwork. Settings previews both actual records. Older standalone label/material preferences are replaced by the saved theme.
 

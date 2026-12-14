@@ -205,7 +205,7 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| PALETTE | Cycle the eleven palettes for both decks, regardless of VIEW LINK; each retains distinct artwork and coordinated material. No individual selection. |
+| PALETTE | Cycle the ten palettes for both decks, regardless of VIEW LINK; each retains distinct artwork and coordinated material. No individual selection. |
 | ALWAYS BLACK VINYL | ON/OFF; global override for both records, retaining themed labels. |
 | TRANSPORT BAR | ON/OFF for the lower transport readout. |
 | FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
@@ -214,10 +214,9 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 | ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visibility stays per deck regardless of VIEW LINK. Physical encoder assignments and EQ bank switching remain active when hidden. |
 | BUTTON POPUPS | Clockwise ON; counterclockwise OFF. Tap toggles top-row result messages, shared across decks, default ON. |
 
-PAPER keeps its original appearance. PAPER II is an additional warm-ivory
-variation; neither selecting another palette nor reopening renames PAPER or
-converts its saved choice. SILVER and NOIR use the refined silver and studio
-charcoal finishes. All palettes still apply to both decks together.
+All ten palettes use a light metal pitch-fader cap and recessed track. Its
+position, hit area, saved range and operation are unchanged. Original theme
+finishes and labels are retained, except NOIR's approved studio charcoal style.
 
 ### MONITORS
 

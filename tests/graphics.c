@@ -136,6 +136,16 @@ int main(void){
   assert(finished[60*360+180]!=finished[300*360+180]);
   for(int i=0;i<360*360;i++)assert(finished[i]>>24==255);
  }
+ memcpy(finished,pixels,360*360*sizeof(uint32_t));
+ deck_chassis_pitch_track(finished,360,360,0);
+ int track_changed=0;
+ for(int y=0;y<360;y++)for(int x=0;x<360;x++){
+  double wx=(x+.5)*453/360,wy=y+.5;
+  if(finished[y*360+x]!=pixels[y*360+x]){
+   assert(wx>=397 && wx<=417 && wy>=248 && wy<=308);track_changed++;
+  }
+ }
+ assert(track_changed>100);
  free(finished);
  free(colored);
 

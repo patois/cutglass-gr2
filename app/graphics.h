@@ -250,6 +250,24 @@ void deck_chassis_finish(uint32_t *out,const uint32_t *master,int width,int heig
  }
 }
 
+/* One recessed pitch track for every chassis, prepared before playback.
+ * Keep the original fader centre, travel and hit geometry. */
+void deck_chassis_pitch_track(uint32_t *pixels,int width,int height,int light){
+ if(!pixels || width<1 || height<1)return;
+ for(int y=0;y<height;y++)for(int x=0;x<width;x++){
+  double wx=(x+.5)*453/width,wy=(y+.5)*360/height;
+  if(wy<248 || wy>308 || wx<397 || wx>417)continue;
+  uint32_t color=pixels[y*width+x];
+  if(wx>406.5 && wx<415.5){
+   double v=wx<408?104:wx>414?61:20+8*(wy-248)/60;
+   color=artwork_rgba(v,v+5,v+3,255);
+  }
+  if(wx>398 && wx<404 && wy>250 && wy<306 && fmod(wy-251,13)<.8)
+   color=light?artwork_rgba(74,85,80,255):artwork_rgba(202,211,198,255);
+  pixels[y*width+x]=color;
+ }
+}
+
 void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,double py,double cx,double cy,double record_radius){
  double sample_center=physical==2?.5:0;
  for(int y=0;y<height;y++)for(int x=0;x<width;x++){

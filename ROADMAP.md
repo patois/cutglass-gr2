@@ -8,7 +8,32 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Refined appearance family — source implemented and validated 2026-12-14
+## Original themes, retained NOIR and shared pitch faders — validated 2026-12-14
+
+The owner rejected the generalized appearance family. All nine original themes
+are restored; NOIR retains its approved studio charcoal style. PAPER II is
+removed. Every theme has a neutral metal pitch-fader cap, recessed rail and
+clear ticks, preserving pitch range, travel, hit geometry and deck ownership.
+Controlled 1024×600 combined renders match each original theme outside the
+20×60-pixel fader areas; NOIR likewise matches its approved refined frame
+outside those areas.
+
+Full native Debian 12 ARM64 build and required validation passed, including
+375 Python tests and native graphics checks. Physical runtime
+`482b53db83a4330cb6acde26a29a52a484b0d8f998b8a20afe4cfe29c1fe060f`
+is installed and all runtime hashes verified. Launcher-feed checks exercised
+all ten shared palettes, both pitch-fader endpoints/centre (Deck 1 ±10%,
+Deck 2 ±8%), stable focus and peer values. Frame capture passed, with zero
+reported output underruns. Original data was restored by checksum; recording
+hashes still matched after reopening. These are protocol-driven physical
+checks, not owner-operated touch or aesthetic acceptance.
+
+The owner approved six additional concepts: DUB, BAUHAUS, RISOGRAPH, ORBITAL,
+INDUSTRIAL and ARCADE. Implementation follows as separate additions, preserving
+the existing themes. Artwork must be cached before playback and physical frame
+timing/audio-underrun comparisons must gate acceptance.
+
+## Earlier generalized appearance family — rejected and superseded
 
 SILVER implements the refined brushed-metal/cream-and-sage direction; NOIR
 implements satin charcoal with steel-blue/copper accents and black pressings.

@@ -4888,3 +4888,29 @@ This is source/build/software-render validation. No physical installation or
 validation of this refined family has occurred. PAPER II inclusion and final
 appearance approval await the owner; existing physical audio/touch/latency
 acceptance claims do not extend to this build.
+
+
+## Retained originals and shared pitch faders — 2026-12-14
+
+Restored the original themes except approved refined NOIR, removed PAPER II,
+and applied a neutral metal thumb/recessed pitch track across all ten themes.
+
+- Full native Debian 12 ARM64 build and required checks passed: 375 Python
+  tests, native graphics/material bounds checks and application pipeline.
+- Controlled software-render comparisons found no changed pixels outside
+  x=416..435 / 928..947, y=320..379 in the combined 1024×600 frame for the nine
+  original themes and approved NOIR. These are fader areas only.
+- Installed physical runtime
+  `482b53db83a4330cb6acde26a29a52a484b0d8f998b8a20afe4cfe29c1fe060f`;
+  runtime manifest hashes verified. An initial update attempt detected held
+  input and made no changes; installation used a subsequent idle interval.
+- Launcher-feed checks on the physical GR-2 exercised all ten shared palettes,
+  both faders' endpoints/centre at their saved ±10%/±8% ranges, unchanged
+  focused deck and independent peer values. Physical frame capture passed;
+  zero output underruns were reported.
+- All application data, user storage and launcher entry/metadata were backed
+  up. Installer preserved their checksums. Original data was restored after
+  testing and recordings still matched their hashes after reopening.
+
+No new art concepts are included in this installed runtime. Physical input
+was protocol-driven; owner-operated touch and final aesthetics remain separate.
