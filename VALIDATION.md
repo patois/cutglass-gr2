@@ -4826,3 +4826,38 @@ application code, control mapping or audio default changed. Full-freeze cause,
 unattended endurance and broader memory-leak exclusion remain unresolved.
 The owner stopped root-cause investigation pending a reproduction report.
 No per-app driver integration is requested or implemented.
+
+
+## Shared color theme — 2026-12-14
+
+PALETTE is now shared by both decks, regardless of View Link or focus. Older
+independent saved themes normalize to the selected deck's valid palette, then
+the other valid palette, otherwise SILVER. Distinct pressing artwork and vinyl
+colors still derive from theme plus deck identity.
+
+- Full native Debian 12 ARM64 source build passed with pinned decoder and
+  source-lock verification, all 374 Python tests, native checks and the
+  two-deck application/persistence pipeline.
+- Physical GR-2, firmware 1.8.4: installed runtime
+  `a8bb340dc63845d151b1a9cd676ee23caaa6a60300ed1ad0de5d0f2be9fcbc42`;
+  all installed manifest hashes verified.
+- Events sent through the launcher's input feed exercised 80 palette edits
+  using Settings touch events and Operator turns across all ten themes, both
+  focused decks and View Link off/on. Both deck labels always matched the
+  shared palette with distinct deck suffixes. Nonvisual values, source,
+  transport, geometry, cameras and black-vinyl state stayed unchanged during
+  those edits. Zero output underruns were reported.
+- A separate physical Settings frame capture, saving the shared theme and
+  reopening passed. Initial diagnostic capture observation and launcher
+  startup sequencing needed correction in external test helpers; the targeted
+  capture/persistence checks were rerun successfully.
+- Backed up application data, user storage and launcher entry/metadata before
+  installation. Installer preserved their checksums. Restored test preferences
+  and data afterward; original recording hashes also matched after reopening.
+  The updated app is running through the launcher with output active and zero
+  reported underruns. Stock filesystems were not remounted writable.
+
+These are protocol-driven application checks on physical hardware. They do
+not establish owner-operated physical touch/encoder acceptance, aesthetic
+approval, audio fidelity or new latency claims. Appearance proposals remain
+unimplemented pending owner selection.

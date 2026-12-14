@@ -8,22 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Shared color theme — implemented and software validated 2026-12-14
+## Shared color theme — implemented, installed and validated 2026-12-14
 
-DISPLAY → PALETTE now always changes both decks through touch or Operator,
-independently of VIEW LINK and focused deck. Individual theme selection is
-removed; distinct deck artwork/materials and the black-vinyl override remain.
-Older differing saved palettes migrate to the selected deck's valid theme,
-falling back to the other valid theme or SILVER. Settings help, View Link footer,
-illustrated guide and [CONTROLS.md](CONTROLS.md) describe the shared scope.
+DISPLAY → PALETTE always changes both decks through touch or Operator,
+independently of VIEW LINK and focused deck. Individual selection is removed;
+distinct deck artwork/materials and the black-vinyl override remain. Older
+saved palettes migrate to the selected deck's valid theme, falling back to the
+other valid theme or SILVER. Settings help, View Link footer, illustrated guide
+and [CONTROLS.md](CONTROLS.md) describe the shared scope. Earlier per-deck-palette
+descriptions are superseded.
 
-Validation: all 374 Python tests passed, including routed touch/Operator edits
-across all ten themes, both deck selections and both View Link states; legacy
-preference migration, deck artwork/previews, nonvisual-state preservation and
-help/guide fit checks pass. `git diff --check` passes. This source change has
-not been installed or physically validated; existing installation claims below
-refer to the preceding build. Native audio checks were not rerun for this
-appearance-only change. Earlier per-deck-palette descriptions are superseded.
+The full native Debian 12 ARM64 source build and required validation passed,
+including 374 Python tests and the two-deck native application pipeline.
+Source-lock checksums match. Physical GR-2 runtime
+`a8bb340dc63845d151b1a9cd676ee23caaa6a60300ed1ad0de5d0f2be9fcbc42`
+is installed and every runtime manifest hash was verified. Launcher-feed checks
+on the physical instrument completed 80 touch/Operator palette edits across
+all ten themes, both focus selections and both View Link states, preserving
+nonvisual state with zero reported output underruns. Shared save/reopen and
+Settings frame capture passed. Original data was restored by checksum; both
+recording hashes also matched after reopening. This is protocol-driven physical
+validation, not owner-operated touch/encoder or aesthetic acceptance. See
+[VALIDATION.md](VALIDATION.md#shared-color-theme--2026-12-14).
+
+Theme appearance refinements await owner selection of a visual proposal.
+No palette/material/artwork refinements have been applied.
 
 ## Current direction and last verified installation
 
