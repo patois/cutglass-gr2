@@ -383,6 +383,10 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
     if(e->curved_drag){
      double u=(++e->drag_elapsed)/e->drag_length;
      double point=e->drag_stop==1?stop_position(e->drag_start,e->drag_end,e->drag_length,e->drag_v0,u):e->drag_stop==2?onset_position(e->drag_start,e->drag_end,e->drag_length,e->drag_v0,e->drag_v1,u):trajectory_position(e->drag_start,e->drag_end,e->drag_length,e->drag_v0,e->drag_v1,u,e->drag_shape);
+     /* FILE has fixed content limits. Derive speed from the reachable point:
+      * clipping only the integrated head lets an outward curve accumulate
+      * fictitious speed against the boundary and feed it into later joins. */
+     if(e->file_mode)point=clamp(point,0,record_last(e));
      e->velocity=point-e->position;
     }else e->velocity=(e->target-e->position)/e->remaining;
     e->remaining--;e->drag_boundary=e->curved_drag && e->remaining<=0;

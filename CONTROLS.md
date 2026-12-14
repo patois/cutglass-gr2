@@ -476,7 +476,15 @@ touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
 the first outside sample reanchors without travel. An observed chord crossing
 the hold region suspends motion rather than inferring a half-turn. Lift from
 hold has zero release momentum. Tracking, interpolation and the multi-contact
-grip remain independent. Physical acceptance of the new combinations is pending.
+grip remain independent. Physical launcher-feed checks cover the new combinations; the owner confirms
+consistently good fast FILE sound. Broader reference-feel/latency acceptance
+remains open.
+
+At the beginning/end of FILE content, outward motion holds the audio head at
+that limit. The held curve uses the reachable point to calculate speed, avoiding
+false speed spikes at a clipped boundary. Moving inward resumes immediately.
+A captured finger may still move beyond the drawn record rim; screen capture
+and the available audio timeline are independent limits.
 
 Settings → GLOBAL → AUDIO → SCRATCH INTERPOLATION is a saved, shared CURRENT / PREVIOUS
 A/B choice for both decks, independent of Camera Link. CURRENT is the unchanged

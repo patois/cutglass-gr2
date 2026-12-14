@@ -5383,3 +5383,139 @@ These are layout checks only. The physical instrument and installed runtime were
 not accessed or changed; no owner scratch/listening, touch, hardware performance,
 latency or fidelity acceptance is established by this task. A pinned Debian ARM64
 build and authorized physical checks remain required before deployment.
+
+
+## Physical installation, fast FILE scratches and boundary fix — 2026-12-14
+
+The complete pinned native Debian 12 ARM64 source build passed, including 446
+Python tests, native audio/controller/resampler/decoder/session checks, coherent
+multi-contact PCM checks and the new `file_scratch_boundary` regression. The
+verified installer installed final runtime
+`098248534495651dca82e3881add3e43dedabe72e54c31ef2dcc4ce7b9e1e87b`
+on the physical GR-2. The preceding scratch-settings runtime `7bcff84d…` was
+used to reproduce the boundary failure and is superseded.
+
+### Input, persistence and preservation
+
+Tests sent timestamped events through the physical launcher's application input
+feed. These are protocol-driven application tests, not owner-operated sensor,
+feel or listening acceptance. All six response/compensation combinations were
+selected independently on each deck without altering its peer. Twelve main
+STANDARD/SPINDLE GUARD × compensation OFF/ON × single/combined view cases
+passed with five contacts, partial cancellation, original deck ownership,
+full-turn laws, radius dependence, center crossing protection and continued
+captures beyond the rim/divider. Equal calibrated screen arcs were checked
+across two zooms. Maximum interior source-displacement error was
+0.000000191413 frames. Reopening preserved distinct per-deck choices. Operator
+clockwise/counterclockwise compensation editing, the seven-value copy review
+with Cancel selected, and simultaneous five-contact signed two-deck movement
+also passed (maximum displacement error 0.000000155311 frames). Output underruns
+remained zero.
+
+Application data, normal entry and metadata were backed up before each physical
+test round. Every original data file/mode was verified before reopening;
+both original recording WAVs decoded successfully and retained their checksums
+after reopening. Saved settings were equal to the checkpoint after accounting
+only for the optional null compensation field. Independent vinyl choices,
+playlists, mixer and shared brightness were preserved. Temporary test settings,
+including lower trim, were restored. The launcher remained running and no stock
+OS filesystem was remounted or modified. No personal audio is part of the source
+or distributed test fixtures.
+
+### Frame and audio timing limits
+
+Matched restarts of the preceding and scratch-settings builds with the same
+two-deck synthetic FILE workload measured 44.774 versus 45.369 fps, mean drawing
+20.136 versus 19.831 ms, and zero output underruns in both runs. These are finite
+workload observations, not an overall 60-fps or latency claim. An earlier 59.915-fps
+sample was not a matched-restart comparison and is excluded from that comparison.
+The final boundary fix changes only held FILE curve projection; its eight
+physical rapid-jump runs also added zero output underruns. End-to-end touch,
+DAC, dense-stress and perceived scratch latency remain unaccepted.
+
+### Fast FLAC reproduction and the boundary regression
+
+The first test round retained 41 four-second PCM/motion diagnostic windows:
+
+| Workload | Windows | Finding |
+| --- | ---: | --- |
+| 4/8/12 Hz back-and-forth, both compensation/interpolation choices; abrupt 12 Hz reversals; DIGITAL controls | 18 | No underruns or clipping. Normal interior source steps were consistent. |
+| 15/75/150-second sections, immediate cue recalls and return-to-start scratches | 10 | Louder sections exposed PHONO limiting; start/transition windows include legitimate stationary or unavailable-content periods. |
+| Louder-section PHONO 4/8 Hz, DIGITAL controls and temporary lower trim | 5 | Limiting depended on pickup/speed/headroom, independently of source continuity. |
+| Immediate scratches after jumps among three FLACs, including rapid three-request bursts, compensation OFF/ON | 8 | Six motion windows failed continuity at the file edge; five exceeded 64× despite bounded input. |
+
+Each generated stroke lasted about 5.8 seconds at nominal 125 reports/second,
+with an 8 mm calibrated tangential excursion amplitude. Source report gaps
+in the initial 18 runs were below 15 ms. These are generated gestures through
+the device feed, not measured finger motion. The initial counter-only checks
+showed zero underruns/clipping, but sample-level inspection found false speeds
+up to 4,379.068× while the head remained at zero. Thus clean underrun counters
+alone did not establish clean scratching.
+
+The held interpolation curve could extend beyond FILE content. Its position
+was clamped when integrated, but the next sample's speed was calculated from
+the unclipped curve point against that clamped position. This accumulated
+fictitious speed and could trigger the existing out-of-range muting path.
+`engine.c` now projects a held curved FILE point into `[0, record_last]` before
+calculating its speed. It changes neither the chosen interpolation policy nor
+interior curves, durations, input mapping or buffering.
+
+The new native regression covers 36 boundary curves across both interpolation
+choices, three lengths and three speeds, plus inward response and a genuine
+interior reversal. The unmodified engine's report-only run produced a 2,880×
+false rate and 2,880-frame position/rate inconsistency. The fixed run has zero
+for both, and retains the 384-frame interior reversal.
+
+After installing the fix, all eight targeted physical jump/burst captures
+passed sample-level position/rate consistency: maximum discrepancy
+0.000000476837 frame, zero inconsistent steps, maximum observed rate 14.006534×,
+zero output underruns and zero clipping. Explicit source-transition markers
+remain the only allowed coordinate jumps. These onset windows include time
+before the fresh grab and file-edge holds, so their silent/stationary periods
+are not all classified as dropouts. The regression and the repeated failing
+workload establish the specific boundary correction, not universal sound quality.
+
+### Separate PHONO headroom result
+
+For the same music and recorded source coordinates/rates, an offline evaluation
+of the unchanged PHONO model predicts peaks 1.341740 and 1.315400 at the louder
+75/150-second uncompensated 12 Hz sections with vinyl trim 0.8. The output guard
+caps those peaks around 0.998993, with time-varying attenuation; at 75 seconds,
+5 ms window gain estimates range approximately 0.762–0.950. This is measured
+limiter modulation, a concrete distortion lead distinct from the fixed edge
+failure. The 8 Hz louder-section PHONO run also limited; its 4 Hz control did not.
+
+With compensation ON, predicted peaks were 0.692533/0.738556 and the recorded
+output agreed with the PHONO model to approximately 0.00000882 RMS. A temporary
+trim-0.1 diagnostic also avoided limiting and agreed to the same PCM tolerance.
+DIGITAL controls at the opening and louder section agreed with independently
+decoded source plus the existing resampler to about 0.00001529 peak error
+(approximately half a signed-16-bit sample step); raw-source tags agreed within
+0.000000015. Reusing the existing resampler/PHONO model tests pipeline consistency,
+not independent validation of those models or their authenticity.
+
+PHONO headroom/design remains a separate review; the subsequent owner listening
+confirmation is recorded below. No automatic
+normalization, pickup/filter change, gain-default migration or interpolation
+substitution was made to hide the finding. Captured PCM is accepted-output
+instrumentation, not a post-DAC recording, and personal captures stay outside
+source and deliverables.
+
+
+### Owner-operated confirmation after restoration
+
+With the final build and the restored setup, the owner repeated fast FILE
+scratching and reported **“sounds consistently good.”** One actual gesture
+window was captured without injecting control/touch events. It contained 27
+received touch events, peak source rate 6.420493×, zero inconsistent source steps,
+maximum step discrepancy 0.000000238419 frame, no output underruns or clipping,
+and observable limiter engagement (accepted mixed-output peak 0.998993).
+The owner selected Deck 1, moved the physical crossfader to it and played FILE;
+subsequent intentional user control/settings changes were retained.
+
+This records the owner's audible acceptance of the repeated fast-scratch case.
+It does not establish a reference-turntable match, universal extreme-rate
+headroom, complete multitouch sensor acceptance or end-to-end latency. The
+separate PHONO limiting measurements remain documented; they were not treated
+as proof that all limiter engagement is an audible defect. No further DSP or
+saved-default change was made after this confirmation.

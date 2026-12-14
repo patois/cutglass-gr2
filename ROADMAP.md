@@ -8,32 +8,60 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Scratch response, compensation and captured-touch feedback — 2026-12-14
+## Scratch response, compensation and FILE boundary fix — 2026-12-14
 
-**Implemented and software validated; awaiting physical and owner acceptance.**
-VINYL now separates SCRATCH RESPONSE (STANDARD / SPINDLE GUARD / LEGACY ANGLE)
-from per-deck ZOOM COMPENSATION (OFF / ON). Default STANDARD/ON preserves
-FIXED 100%; all four earlier saved laws map without changing their response.
-Changing response retains compensation. Both choices persist and are included
-in the seven-item frozen COPY VINYL SETUP review, with explicit card help.
-Tracking, interpolation, buffering and native audio code are unchanged.
+**Implemented, natively built, installed and validated through the physical
+launcher's input path; the owner reports fast FILE scratching now sounds
+consistently good.** The current
+installed runtime is
+`098248534495651dca82e3881add3e43dedabe72e54c31ef2dcc4ce7b9e1e87b`.
+Earlier installation identities below are historical and superseded.
 
-Held scratches continue beyond the rim and into the other deck's screen area
-until release/cancel, retaining original ownership. Outside-down routing now
-rejects accidental grabs against an unprojected record. DYNAMIC MARKER retains
-contact/spindle feedback, adds a faint circular path only with compensation OFF,
-and gates a brief compensation hint on returning to performance. Contact guides
-are drawn after both decks so the adjacent chassis cannot hide a captured finger.
+VINYL separates SCRATCH RESPONSE (STANDARD / SPINDLE GUARD / LEGACY ANGLE)
+from independent per-deck ZOOM COMPENSATION (OFF / ON). Default STANDARD/ON
+preserves FIXED 100%; the other three saved laws retain their behavior. Response
+changes retain compensation. Both choices persist and appear in the seven-item
+frozen COPY VINYL SETUP review, with explicit card help. Tracking, interpolation
+selection and buffering stay independent. Captured scratches continue beyond
+the rim/divider with their original deck. Background-down routing rejects
+unprojected-record grabs. DYNAMIC MARKER adds a circular path only without
+compensation, plus a brief mode hint, without capturing touch.
 
-446 host Python checks pass, including nine new numerical/migration/copy/routing/
-feedback checks and existing controller, multi-grip, settings help and guide tests.
-Actual application rendering is checked with synthetic state; this establishes
-layout only. No physical deployment/testing or audio-fidelity, latency or
-scratch-feel acceptance is claimed. The installed runtime described below is
-unchanged. Next: review the updated Settings/overlay appearance, then perform
-the pinned native build and authorized instrument validation before installation.
-See [controls](CONTROLS.md#scratch-response-and-zoom-compensation) and
-[validation](VALIDATION.md#scratch-response-and-zoom-compensation--2026-12-14).
+446 Python tests and the complete pinned Debian ARM64 build pass. Physical
+launcher-feed checks cover every response/compensation choice independently,
+12 STANDARD/SPINDLE GUARD × compensation × view combinations, five contacts,
+independent releases/decks, inward/outward radii, full turns, beyond-rim/divider
+captures, center protection, Operator editing, copy review/cancellation and
+reopening. Measured interior source-travel error was below 0.000001 frame.
+Original settings and launcher metadata were restored; both original recordings
+were decoded and verified by checksum after reopening the final runtime.
+
+Fast FILE checks used existing FLAC material at several sections, both
+interpolation choices, compensated/uncompensated strokes, abrupt reversals,
+cues and rapid jumps among three tracks. The first 41 diagnostic windows found
+a real FILE-edge failure: a curve outside available content could accumulate
+false speed against a clamped head, reaching 4,379× and muting. The fix projects
+the held curve into FILE limits before differentiating it. It preserves interior
+curves, their timing and the existing CURRENT/PREVIOUS choices. A new native
+regression reproduces 2,880× before the fix and zero false motion afterward,
+covering first/last boundaries and preserving inward motion/interior turns.
+Eight repeated device jump/burst captures now have no inconsistent source steps,
+peak measured rate 14.007×, and zero output underruns/clipping.
+
+**Separate PHONO headroom behavior remains documented.** At louder 75/150-second
+sections, fast uncompensated PHONO produced modeled peaks above full scale and
+engaged the output limiter. DIGITAL, compensation ON, and a temporary lower-trim
+comparison avoided that limiting in the tested cases. Source/PCM checks identify
+limiter modulation separately from the fixed boundary fault; no PHONO model,
+normalization, interpolation default or saved trim was changed. Do not equate
+these finite PCM/feed checks with listening acceptance or reference fidelity.
+A subsequent owner-operated gesture capture had consistent source motion, peak
+rate 6.4205×, zero underruns/clipping and observable limiter engagement; the owner
+then reported “sounds consistently good.” The reported fast-scratch case is
+accepted by the owner. Broader reference fidelity, extreme-rate headroom and
+end-to-end latency/feel remain separate work. See
+[validation](VALIDATION.md#physical-installation-fast-file-scratches-and-boundary-fix--2026-12-14)
+and [controls](CONTROLS.md#scratch-response-and-zoom-compensation).
 
 ## Explicit settings areas and deck vinyl setup copying — 2026-12-14
 
@@ -1626,7 +1654,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | All 2,376 numerical cases pass. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Follow the [session-close test plan](#item-6-follow-up-tests--session-close-handoff): capture 10-inch travel, then stage radius/deck, zoom/policy and tracker/release/held-camera checks. Independent sensor accuracy and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
-| 17 | P1 | Planned; recommended default profile and simplicity audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
+| 17 | P1 | Scratch response/compensation simplified and installed; broader recommended-profile audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
 | 18 | P1 | Planned; first-five-minutes guide pending | Add a concise start-to-first-scratch/two-deck workflow using the accepted default profile (17), including loading or live input, cue/play, crossfade, Settings/Help and the stereo/headphone-cue limitation. Link CONTROLS.md and the existing illustrated guide; validate the walkthrough on the physical instrument. |
 | 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, onboarding guide and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |

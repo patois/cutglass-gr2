@@ -156,7 +156,14 @@ touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
 the first outside sample reanchors without travel. An observed chord crossing
 the hold region suspends motion rather than inferring a half-turn. Lift from
 hold has zero release momentum. Tracking, interpolation and the multi-contact
-grip remain independent. Physical acceptance of the new combinations is pending.
+grip remain independent. Physical launcher-feed checks pass, and the owner reports fast FILE scratching
+sounds consistently good. Broader reference-feel/latency acceptance remains open.
+
+The FILE boundary fix prevents false speed spikes and muting after a fast scratch
+or jump reaches the beginning/end of available audio. It preserves interior
+curves and both interpolation choices. Separate PHONO headroom/limiting findings
+on loud, very fast uncompensated passages remain under review; see
+[physical validation](VALIDATION.md#physical-installation-fast-file-scratches-and-boundary-fix--2026-12-14).
 
 
 See [scratch travel calibration](TRAVEL_CALIBRATION.md) for the numerical
