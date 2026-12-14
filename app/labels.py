@@ -2,6 +2,7 @@
 """Original theme pressings. Artwork and material follow the saved deck theme."""
 import ctypes as C
 import math
+from theme_art import ART_THEMES,load as load_art
 
 # Paper, print, ornament, two pressing materials, and two catalogue titles.
 # Colors are art-directed for the whole palette, independently of UI deck colors.
@@ -17,6 +18,14 @@ PRESSINGS={
  'PAPER':((238,231,211),(49,57,65),(151,91,61),('BLACK','RUBY'),('EDITION','MARGINALIA')),
  'NOIR':((234,228,210),(44,49,53),(112,145,163),('BLACK','BLACK'),('NIGHT TRAIN','MOON DIAL')),
 }
+PRESSINGS.update({
+ 'DUB':((235,208,149),(37,59,38),(161,92,42),('BLACK','BLACK'),('GARDEN DUB','SUNSET VERSION')),
+ 'BAUHAUS':((242,235,215),(22,26,29),(183,56,31),('BLACK','BLACK'),('FORM ONE','CIRCLE TWO')),
+ 'RISOGRAPH':((240,231,207),(29,47,105),(184,63,38),('PRINT BLUE','PRINT RED'),('WAVE PRINT','SWALLOW MOON')),
+ 'ORBITAL':((22,28,47),(231,223,191),(145,143,174),('MIDNIGHT','NEBULA'),('LUNAR ARC','ECLIPSE')),
+ 'INDUSTRIAL':((225,213,181),(28,31,31),(200,112,37),('BLACK','BLACK'),('FIELD 01','CALIBRATION 02')),
+ 'ARCADE':((20,34,41),(235,239,197),(108,223,173),('BLACK','BLACK'),('DAYBREAK','NIGHT CITY')),
+})
 LABELS=tuple(f'{theme}/{deck}' for theme in PRESSINGS for deck in (1,2))
 
 def label_key(theme,index=0):return f'{theme}/{index+1}'
@@ -34,6 +43,9 @@ def label_pixels(theme,index,size=216):
     Use the original 216-unit spindle, hole and printed radius so the existing
     rotation and calibrated world geometry remain unchanged.
     """
+    if theme in ART_THEMES:
+        if size!=216:raise ValueError('Illustrated sleeves use the cached 216-pixel source')
+        return load_art(theme,'a' if index==0 else 'b')
     paper,ink,ornament=pressing_colors(theme,index)
     pixels=(C.c_uint32*(size*size))()
     for y in range(size):

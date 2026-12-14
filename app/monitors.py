@@ -27,14 +27,15 @@ def simple_waveform(d,peaks,left,top,width,height,gain,color,vertical=False):
 def draw_monitors(d,c,t):
     rects=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)
     if not rects:return
-    decks=getattr(c,'monitor_decks',(c,c));count=int(c.values['scope_time']);gain=c.values['scope_gain']
+    decks=getattr(c,'monitor_decks',(c,c))
     vertical=c.monitor_layout.startswith('VERTICAL');simple=c.scope_style=='SIMPLE'
     columns=rects[0][3]-96 if vertical else rects[0][2]-16
-    started=time.perf_counter();windows=[deck.audio.scopes(count,columns,include_live=False)[1:] for deck in decks]
+    started=time.perf_counter();windows=[deck.audio.scopes(int(deck.values['scope_time']),columns,include_live=False)[1:] for deck in decks]
     d.profile['waveform_ms']=(time.perf_counter()-started)*1000;started=time.perf_counter()
     ink,dim,accent=t['ink'],t['dim'],t['accent']
     states=getattr(c,'deck_states',());now=time.monotonic()
     for i,((x,y,w,h),(peaks,wave),deck,color,second) in enumerate(zip(rects,windows,decks,(t['live'],t['vinyl']),(t['live_second'],t['vinyl_second']))):
+        count=int(deck.values['scope_time']);gain=deck.values['scope_gain']
         compact=not vertical and h<60
         selected=i==getattr(c,'deck_index',0)
         source=monitor_source(deck);waiting=bool(waiting_source(deck))
@@ -67,7 +68,7 @@ def draw_monitors(d,c,t):
             if not simple:d.alpha_rect(left,head-3,right-left,6,color,55)
             d.line([(left,head),(right,head)],color);d.text(left+2,head+5,'0',color,1)
             d.text(left,bottom+3,f'{count/48:.1f}MS',dim,1);d.text(left,bottom+13,f'{gain:.2f}X',dim,1)
-            if c.beats:
+            if deck.beats:
                 bpm=c.beat_values[i][0];d.text(left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else dim,1)
         else:
             left,right=x+8,x+w-8;head=(left+right)/2
@@ -91,6 +92,6 @@ def draw_monitors(d,c,t):
                 d.rect(left,bottom+6,right-left,2,(70,67,55));d.rect(head-3,bottom+3,6,9,color)
             d.text(left,y+h-8,f'-{count/96:.1f} MS',dim,1)
             label=f'+{count/96:.1f} MS';d.text(right-len(label)*6,y+h-8,label,dim,1)
-            if c.beats:
+            if deck.beats:
                 bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM';d.text(right-len(label)*6,y+5,label,color if bpm else dim,1)
     d.profile['scope_draw_ms']=(time.perf_counter()-started)*1000

@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from artwork import PhysicalArtwork
 from display import Display
@@ -25,6 +26,27 @@ class Assets(Drawing):
         self.calls.append(('mesh',g,tint,overview));return object(),54 if tint else 6
     def textured_vertices(self,texture,buffer,count):self.calls.append(('surface',texture,count));return True
 
+class PixelAssets(Assets):
+    def __init__(self):
+        super().__init__();self.renderer_info={};self.regions=[]
+        names=('prepare_pixel_surface','prepare_pixel_strobes','pixel_surface_vertices','pixel_strobe_vertices','record_atlas','world_artwork','vinyl_artwork','chassis_vertices','strobe_vertices')
+        self.audio=SimpleNamespace(**{name:getattr(self,name) for name in names},pixel_material=self.material_pixels)
+    def material_pixels(self,size):return object()
+    def prepare_pixel_surface(self):pass
+    def prepare_pixel_strobes(self):pass
+    def pixel_surface_vertices(self,g,overview):return object(),222
+    def pixel_strobe_vertices(self,*args):return None,768
+    def blit(self,*args,**kwargs):self.regions.append(kwargs.get('source'))
+
+class PrintedAssets(PixelAssets):
+    def __init__(self):
+        super().__init__();self.print_tints=[]
+        self.audio.print_material=lambda:object()
+        self.audio.prepare_print_surface=lambda:None
+        self.audio.print_surface_vertices=self.print_surface_vertices
+    def print_surface_vertices(self,g,tint,overview):
+        self.print_tints.append(tint);return object(),222
+
 class Tests(unittest.TestCase):
     def test_accelerated_cache_uses_same_storage_and_one_surface_draw_for_every_color(self):
         d=Assets();g=Geometry();art=PhysicalArtwork(d,g)
@@ -37,6 +59,29 @@ class Tests(unittest.TestCase):
             self.assertEqual(len([c for c in d.calls if c[0]=='quad']),1) # Rotating label only.
             self.assertEqual([c[2] for c in d.calls if c[0]=='mesh'],[tint])
         self.assertEqual(g.__dict__,before);self.assertEqual(len(d.created),1)
+    def test_pixel_trial_reuses_one_small_atlas_across_record_sizes(self):
+        d=PixelAssets();d.record_labels['ARCADE/1']=object();g=Geometry();art=PhysicalArtwork(d,g)
+        self.assertIn((1024,512),d.created)
+        self.assertEqual(len(d.created),2)
+        with patch('artwork.load_art',side_effect=AssertionError('draw-time load')):
+            for size in (7,10,12):
+                g.size=size;d.calls.clear();art.draw(d,g,.3,.2,base=True,overview=True,label='ARCADE/1')
+                self.assertEqual([c[2] for c in d.calls if c[0]=='surface'],[222])
+                self.assertEqual(len([c for c in d.calls if c[0]=='quad']),1)
+        self.assertEqual(len(d.created),2)
+        d.textured_vertices=lambda *args:False
+        art.draw(d,g,.3,.2,base=True,overview=True,label='ARCADE/1')
+        self.assertEqual(d.regions[-2:],[(0,0,512,512),(512,0,512,512)])
+
+    def test_print_trial_preserves_one_surface_pass_and_tints_only_the_pressing(self):
+        d=PrintedAssets();d.record_labels['RISOGRAPH/1']=object();g=Geometry();art=PhysicalArtwork(d,g)
+        self.assertIn((2048,1024),d.created);created=len(d.created)
+        for name,tint in (('PRINT BLUE',(51,69,126)),('PRINT RED',(149,38,43)),('BLACK',(30,32,34))):
+            d.calls.clear();art.draw(d,g,.3,.2,base=True,overview=True,label='RISOGRAPH/1',vinyl_color=name)
+            self.assertEqual(d.print_tints[-1],tint)
+            self.assertEqual([c[2] for c in d.calls if c[0]=='surface'],[222])
+            self.assertEqual(len(d.created),created)
+
     def test_texture_limits_or_allocation_failure_retain_layered_renderer(self):
         for supported,fail in ((False,False),(True,True)):
             d=Assets(fail);d.record_atlas_supported=supported;g=Geometry(size=7);art=PhysicalArtwork(d,g)

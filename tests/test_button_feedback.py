@@ -21,7 +21,7 @@ class Tests(unittest.TestCase):
         self.press('ENV');self.assertEqual(self.popup(),('ENV / SPEED / DECK 1','45.00 RPM'))
         self.press('ENV');self.assertEqual(self.popup()[1],'33.33 RPM')
         self.c[0].set('pitch',.03);self.press('MOD');self.assertEqual(self.popup()[1],'PITCH +0.00%')
-        self.c[0].source='usb';self.press('EFX');self.assertEqual(self.popup(),('FX / VIEW LINK','LINKED / ABSOLUTE'))
+        self.c[0].source='usb';self.press('EFX');self.assertEqual(self.popup(),('FX / CAMERA LINK','LINKED / ABSOLUTE'))
         self.press('PEQ');self.assertEqual(self.popup()[1],'UTILITY')
         self.press('PEQ');self.assertEqual(self.popup()[1],'DJ EQ')
         self.press('MAC');self.assertIsNone(self.r.current.button_popup)

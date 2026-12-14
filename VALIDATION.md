@@ -4914,3 +4914,19 @@ and applied a neutral metal thumb/recessed pitch track across all ten themes.
 
 No new art concepts are included in this installed runtime. Physical input
 was protocol-driven; owner-operated touch and final aesthetics remain separate.
+
+
+## Illustrated-theme performance baseline — 2026-12-14
+
+Full native Debian 12 ARM64 build: 387 Python tests plus required native, decoder,
+controller/audio and real application-pipeline checks passed. Physical runtime
+`6db7397b5733a56d1ea69193d0445395716e1663a2e8ff103564d4e63090fb60`
+was tested with finite 20-second synthetic stereo FILE input on both decks.
+After five-second case warmups, SILVER and all six additions measured
+59.92–59.94 fps; mean draw time was 11.26–13.98 ms, with zero output underruns.
+The final SILVER check reached a 24.36 ms maximum frame. These are protocol-driven
+physical playback checks, not manual touch, scratch feel or visual acceptance.
+All application data including recordings and launcher entry/metadata were backed
+up. Original data was restored and recording hashes verified after reopening.
+Physical restart/readback testing remains pending. Later artwork/geometry and
+angular-touch candidates are not represented by these measurements.

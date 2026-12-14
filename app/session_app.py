@@ -245,7 +245,7 @@ class PerformanceSession:
         for c,browser in zip(self.controllers,self.browsers):
             info=c.file_info
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
-                ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,
+                ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,encoder_bank=c.encoder_bank,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,
                 repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=info['seed'] if info['mode'] else c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
                 combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry=dict(c.geometry.__dict__),performance_view=0,
@@ -276,7 +276,7 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         motion_recovery={key:getattr(s,key,0) for key in ('motion_extensions','motion_added_frames','motion_max_extension')},
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
@@ -298,7 +298,7 @@ def main():
         placement=ProcessingLayout()
         d=Display();d.audio=session.audio.decks[0]
         for audio in session.audio.decks:
-            audio.prepare_scratch_markers()
+            audio.prepare_scratch_markers();audio.prepare_pixel_surface();audio.prepare_pixel_strobes();audio.prepare_print_surface()
             if d.record_atlas_supported:audio.prepare_record_surface()
         # Cache each record size before starting I/O; deck changes reuse textures.
         d.artwork_cache={}
@@ -366,7 +366,7 @@ def main():
                 state.update(processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
                     session_schema=2,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
-                    crossfader=dict(curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
+                    crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
                     transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
                     output_latency_us=c.output_latency_us,beat_values=beats.values,beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])

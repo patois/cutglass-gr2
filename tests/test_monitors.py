@@ -54,6 +54,24 @@ class Tests(unittest.TestCase):
                         self.assertEqual(sum(r[3] for r in lanes),77)
                         self.assertLess(lanes[-1][1]+lanes[-1][3],lower_bars_top(fader,transport))
 
+    def test_each_lane_uses_its_own_gain_window_and_counter_visibility(self):
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        calls=[];words=[]
+        for i,c in enumerate(decks):
+            c.deck_index=i;c.values.update(scope_gain=(.5,3)[i],scope_time=(512,8192)[i]);c.beats=bool(i)
+            def scopes(count,columns,*,include_live,index=i):
+                calls.append((index,count));return None,[0]*(columns*4),SimpleNamespace(written=9999,vinyl_head=5000)
+            c.audio.scopes=scopes
+        d=SimpleNamespace(profile={},rect=lambda *a:None,line=lambda *a:None,alpha_rect=lambda *a:None,text=lambda x,y,s,*a:words.append(s))
+        for selected in (0,1):
+            c=decks[selected];c.monitor_decks=decks;c.scope_style='SIMPLE';c.beat_values=((123.4,1),(98.7,1))
+            calls.clear();words.clear()
+            with patch('monitors.simple_waveform') as waveform,patch('monitors.waiting_source',return_value=False),patch('monitors.track_warning',return_value=None):
+                draw_monitors(d,c,deck_palette(c.theme))
+            self.assertEqual(calls,[(0,512),(1,8192)])
+            self.assertEqual([call.args[6] for call in waveform.call_args_list],[.5,3])
+            self.assertNotIn('123.4 BPM',words);self.assertIn('98.7 BPM',words)
+
     def test_simple_scope_has_solid_shapes_and_preserves_a_transient_in_either_channel(self):
         from monitors import simple_waveform
         from geometry import MONITOR_LAYOUTS

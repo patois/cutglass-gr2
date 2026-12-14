@@ -294,6 +294,35 @@ void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,d
   pixels[y*width+x]=color;
  }
 }
+/* Startup-only alpha composition in calibrated chassis coordinates. */
+int deck_chassis_control(uint32_t *pixels,int width,int height,const uint32_t *sprite,int sw,int sh,
+                         double left,double top,double ww,double hh){
+ if(!pixels || !sprite || width<1 || height<1 || sw<1 || sh<1 || sw>512 || sh>512 ||
+    !isfinite(left) || !isfinite(top) || !isfinite(ww) || !isfinite(hh) || ww<=0 || hh<=0)return 0;
+ int x0=(int)fmax(0,floor(left*width/453)),x1=(int)fmin(width,ceil((left+ww)*width/453));
+ int y0=(int)fmax(0,floor(top*height/360)),y1=(int)fmin(height,ceil((top+hh)*height/360));
+ for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){
+  double u=((x+.5)*453/width-left)/ww,v=((y+.5)*360/height-top)/hh;
+  if(u<0 || u>=1 || v<0 || v>=1)continue;
+  uint32_t front=sprite[(int)(v*sh)*sw+(int)(u*sw)],back=pixels[y*width+x];
+  unsigned a=front>>24,inv=255-a;
+  unsigned r=(((front>>16)&255)*a+((back>>16)&255)*inv+127)/255;
+  unsigned g=(((front>>8)&255)*a+((back>>8)&255)*inv+127)/255;
+  unsigned b=((front&255)*a+(back&255)*inv+127)/255;
+  pixels[y*width+x]=0xff000000u|(r<<16)|(g<<8)|b;
+ }
+ return 1;
+}
+void deck_chassis_fasteners(uint32_t *pixels,const uint32_t *master,int width,int height){
+ if(!pixels || !master || width<1 || height<1)return;
+ const double points[4][2]={{9,9},{444,9},{9,351},{444,351}};
+ for(int i=0;i<4;i++)for(int y=(int)fmax(0,(points[i][1]-4)*height/360);y<(int)fmin(height,(points[i][1]+4)*height/360+1);y++)
+  for(int x=(int)fmax(0,(points[i][0]-4)*width/453);x<(int)fmin(width,(points[i][0]+4)*width/453+1);x++){
+   double dx=(x+.5)*453/width-points[i][0],dy=(y+.5)*360/height-points[i][1];
+   if(dx*dx+dy*dy<3.4*3.4)pixels[y*width+x]=master[y*width+x];
+  }
+}
+
 /* Neutral groove material for GPU tinting. The platter and spindle stay original. */
 void deck_vinyl(uint32_t *pixels,int size,double radius){
  if(!pixels || size<1 || !isfinite(radius) || radius<=3.6 || radius>166)return;
@@ -383,6 +412,130 @@ int deck_record_surface_vertices(DeckVertex *vertices,int maximum,double cx,doub
  }
  return count;
 }
+/* One small, size-independent ARCADE atlas. Left: platter in world mm;
+ * right: normalized pressing with padded edges. No per-frame texture work. */
+int deck_pixel_material(uint32_t *pixels,int size){
+ if(!pixels || size<128 || size>1024 || size%128)return 0;
+ double step=size/128.;
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  double qx=(floor((x+.5)/step)+.5)*step,qy=(floor((y+.5)/step)+.5)*step;
+  double dx=qx*360/size-180,dy=qy*360/size-180,r=hypot(dx,dy);uint32_t plate=0,vinyl=0;
+  if(r<166){
+   int light=dx+dy<0?14:-9,v=19;
+   if(r>162)v=35;else if(r>158)v=126+light;else if(r>154)v=58+light;else if(r>150)v=28;
+   plate=artwork_rgba(v,v+5,v+13,255);
+   if(r<3.6)plate=artwork_rgba(187,203,208,255);
+  }
+  double nx=qx*2.08/size-1.04,ny=qy*2.08/size-1.04,nr=hypot(nx,ny);
+  if(nr<1){
+   double groove=fmod(nr*17,1);int v=groove<.26?11:20;
+   if(nr>.975)v=9;
+   if(nr>.30 && nr<.96){double fan=fabs((nx-ny)/fmax(.001,nr*1.4142135623730951));v+=(int)(pow(fan,8)*3)*3;}
+   vinyl=artwork_rgba(v,v+5,v+15,255);
+  }
+  size_t slot=(size_t)y*size*2+x;pixels[slot]=plate;pixels[slot+size]=vinyl;
+ }
+ return 1;
+}
+/* Illustrated themes use a smooth, band-limited pressing in the same normalized UV
+ * layout. The fixed light is baked, while its printed sleeve follows audio. */
+int deck_print_material(uint32_t *pixels,int size){
+ if(!pixels || size<256 || size>1024)return 0;
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  double dx=(x+.5)*360/size-180,dy=(y+.5)*360/size-180,r=hypot(dx,dy);uint32_t plate=0,vinyl=0;
+  if(r<166){
+   double v=17+(fmod(r,.9)<.2?4:0);
+   if(r>153){double directional=(cos(atan2(dy,dx)+2.25)+1)*.5;v=52+directional*63+artwork_shine(dx,dy,r)*30+4*cos(r*9.42477796076938);}
+   plate=artwork_rgba(v,v+4,v+5,255);
+   if(r>153){double diffuse,specular;artwork_strobe_light(dx,dy,&diffuse,&specular);plate=artwork_red_reflection(plate,fmin(1,diffuse*.5+specular*(r>163.5?.65:.21))*.86);}
+   if(r<3.6)plate=artwork_rgba(187,194,194,255);
+  }
+  double nx=(x+.5)*2.08/size-1.04,ny=(y+.5)*2.08/size-1.04,nr=hypot(nx,ny);
+  if(nr<1){
+   double fan=pow(fabs(cos(atan2(ny,nx)+.69)),4),groove=sin(nr*603.185789489)*3+sin(nr*1206.371578978)*1.5;
+   double v=89+fan*136+artwork_shine(nx,ny,nr)*13+groove;
+   const double joins[5]={.411,.557,.716,.855,.962};
+   for(int i=0;i<5;i++)if(fabs(nr-joins[i])<.003)v-=13;
+   if(nr<.35)v=80+fan*28+groove*.4;
+   if(nr>.985)v-=8;
+   int alpha=(int)fmin(255,(1-nr)*size/2.08*255);
+   vinyl=artwork_rgba(fmin(250,fmax(0,v)),fmin(250,fmax(0,v)),fmin(250,fmax(0,v)),alpha);
+  }
+  size_t slot=(size_t)y*size*2+x;pixels[slot]=plate;pixels[slot+size]=vinyl;
+ }
+ return 1;
+}
+
+/* The observatory pressing has blue/violet sheen in its cached material. */
+int deck_orbital_material(uint32_t *pixels,int size){
+ if(!deck_print_material(pixels,size))return 0;
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  size_t slot=(size_t)y*size*2+size+x;uint32_t color=pixels[slot];
+  if(!(color>>24))continue;
+  double nx=(x+.5)*2.08/size-1.04,ny=(y+.5)*2.08/size-1.04;
+  double blend=(1+cos(atan2(ny,nx)-.4))*.5,value=(color&255)*.55;
+  double red=28+blend*71,green=92-blend*23,blue=142+blend*7;
+  pixels[slot]=artwork_rgba(red*value/180,green*value/180,blue*value/180,color>>24);
+ }
+ return 1;
+}
+
+int deck_pixel_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius){
+ if(!vertices || maximum<222 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(radius) || sx<=0 || sy<=0 || radius<=3.6 || radius>153)return 0;
+ int count=0;double cut=radius/sqrt(2.)-3;
+ record_surface_quad(vertices,&count,cx,cy,sx,sy,-180,-180,-cut,180,0,255,255,255);
+ record_surface_quad(vertices,&count,cx,cy,sx,sy,cut,-180,180,180,0,255,255,255);
+ record_surface_quad(vertices,&count,cx,cy,sx,sy,-cut,-180,cut,-cut,0,255,255,255);
+ record_surface_quad(vertices,&count,cx,cy,sx,sy,-cut,cut,cut,180,0,255,255,255);
+ record_surface_quad(vertices,&count,cx,cy,sx,sy,-4,-4,4,4,0,255,255,255);
+ const double tau=6.2831853071795864769;
+ for(int i=0;i<32;i++){
+  double a=i*tau/32,b=(i+1)*tau/32;
+  double p[4][2]={{3.6*cos(a),3.6*sin(a)},{(radius+3)*cos(a),(radius+3)*sin(a)},
+                  {(radius+3)*cos(b),(radius+3)*sin(b)},{3.6*cos(b),3.6*sin(b)}};
+  const int order[6]={0,1,2,0,2,3};
+  for(int j=0;j<6;j++){double x=p[order[j]][0],y=p[order[j]][1];
+   vertices[count++]=(DeckVertex){(float)(cx+x*sx),(float)(cy+y*sy),255,255,255,255,(float)(.75+x/radius/4.16),(float)(.5+y/radius/2.08)};
+  }
+ }
+ return count;
+}
+int deck_print_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,int red,int green,int blue){
+ if(red<0 || red>255 || green<0 || green>255 || blue<0 || blue>255)return 0;
+ int count=deck_pixel_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius);
+ for(int i=30;i<count;i++){vertices[i].r=(uint8_t)red;vertices[i].g=(uint8_t)green;vertices[i].b=(uint8_t)blue;}
+ return count;
+}
+
+int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
+ if(!vertices || maximum<768 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
+ static double unit[2][64][2];static unsigned phase_offset[2][64];static uint8_t light[2][2048][3];static int ready;
+ const double tau=6.2831853071795864769;
+ if(!ready){
+  for(int row=0;row<2;row++){
+   double radius=160-row*5;
+   for(int i=0;i<64;i++){double a=(i+row*.5)*tau/64;unit[row][i][0]=cos(a);unit[row][i][1]=sin(a);phase_offset[row][i]=(unsigned)lrint(a*2048/tau);}
+   for(int i=0;i<2048;i++){
+    double a=i*tau/2048,diffuse,specular;artwork_strobe_light(radius*cos(a),radius*sin(a),&diffuse,&specular);
+    double v=154+23*cos(a+2.25),energy=diffuse*.7+specular;
+    light[row][i][0]=(uint8_t)fmin(255,v+energy*220);
+    light[row][i][1]=(uint8_t)fmin(255,v+4+energy*20);
+    light[row][i][2]=(uint8_t)fmin(255,v+13+energy*5);
+   }
+  }ready=1;
+ }
+ double co=cos(angle),si=sin(angle),grid=fmax(1,round(fmin(sx,sy)*2.8));unsigned phase=(unsigned)lrint((fmod(angle,tau)+tau)*2048/tau);int count=0;
+ for(int row=0;row<2;row++)for(int i=0;i<64;i++){
+  double r=160-row*5,dx=(unit[row][i][0]*co-unit[row][i][1]*si)*r,dy=(unit[row][i][0]*si+unit[row][i][1]*co)*r;
+  double x=round((cx+dx*sx)/grid)*grid,y=round((cy+dy*sy)/grid)*grid;
+  if(x< -4 || x>1028 || y<top-4 || y>bottom+4)continue;
+  const uint8_t *rgb=light[row][(phase+phase_offset[row][i])&2047];double half=grid*.5;
+  const double p[4][2]={{x-half,y-half},{x+half,y-half},{x+half,y+half},{x-half,y+half}};const int order[6]={0,1,2,0,2,3};
+  for(int j=0;j<6;j++){int k=order[j];vertices[count++]=(DeckVertex){(float)p[k][0],(float)p[k][1],rgb[0],rgb[1],rgb[2],255,0,0};}
+ }
+ return count;
+}
+
 void deck_label_style(uint32_t *pixels,int size,int style){
  if(!pixels || size<1)return;
  if(style<0 || style>4)style=0;

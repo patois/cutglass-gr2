@@ -74,6 +74,28 @@ python3 -m unittest discover -s tests -v
 
 Build/install the launcher using its own documented source workflow. Applying or testing this source patch does not establish physical timing or touch correctness. The app uses a separate input thread and preserves source timestamps through gesture estimation.
 
+## Illustrated theme source assets
+
+The six sleeve boards, twelve independent native-aspect chassis PNGs and seven transparent control sprite sheets in `app/theme_art/` are corresponding source
+artwork under the project MIT license. The normal native build automatically
+runs `tools/prepare-theme-art.py`: Python's standard-library PNG decoder checks
+CRC/dimensions, and a source-built C helper resamples the chassis and circular
+sleeves into fixed-size compressed pixel caches. No image library, network
+service or model is required to rebuild them. Runtime provenance records both
+source-PNG and prepared-pixel SHA-256 values. Generated caches stay in the
+build output and are not source-export inputs.
+
+For host-side source/UI checks, prepare a cache first:
+
+```sh
+python3 tools/prepare-theme-art.py --output /tmp/cutglass-theme-art
+CUTGLASS_THEME_ART_PATH=/tmp/cutglass-theme-art python3 -m unittest discover -s tests -v
+```
+
+The packaged runtime finds its prepared `theme-art/` directory automatically.
+Artwork loading/upload finishes before audio starts; record atlases, draw
+passes and audio memory budgets remain unchanged. The artwork and shared material additions total 50,959,872 cached texture bytes (about 48.6 MiB): twelve chassis surfaces, twelve sleeves, seven moving fader-cap textures and three shared material atlases (1024×512 pixel; two 2048×1024 smooth/observatory). Static controls are alpha-composited into chassis textures before upload, not separate playback passes. The builder checks chassis aspect ratio against 453:360, extracts controls from fixed atlas cells and fits each component without stretching. The ten retained themes keep their existing deck-render path.
+
 ## Source-only export
 
 After committing validated changes:

@@ -12,6 +12,16 @@ PALETTES={
  'PAPER':dict(ink=(239, 236, 227),panel=(226, 223, 215),raised=(215, 213, 205),text=(30, 42, 50),dim=(79, 91, 97),live=(0, 99, 128),live_second=(36, 113, 139),vinyl=(157, 54, 30),vinyl_second=(145, 72, 48),active=(196, 211, 209),accent=(0, 99, 128)),
  'NOIR':{'ink': (13, 17, 21), 'panel': (25, 29, 34), 'raised': (36, 41, 47), 'text': (235, 232, 222), 'dim': (161, 171, 178), 'live': (157, 194, 214), 'live_second': (134, 167, 191), 'vinyl': (223, 179, 144), 'vinyl_second': (200, 157, 126), 'active': (36, 44, 52), 'accent': (157, 194, 214)},
 }
+# Additional, independently illustrated deck styles; legacy entries stay intact.
+PALETTES.update({
+ 'DUB':dict(ink=(15,20,15),panel=(25,32,24),raised=(37,44,32),active=(48,58,35),text=(240,232,204),dim=(175,181,149),live=(156,211,162),live_second=(128,185,143),vinyl=(235,190,108),vinyl_second=(210,161,96),accent=(156,211,162)),
+ 'BAUHAUS':dict(ink=(16,20,19),panel=(27,32,29),raised=(39,45,41),active=(40,55,47),text=(236,235,219),dim=(167,179,174),live=(144,198,179),live_second=(121,174,155),vinyl=(225,185,139),vinyl_second=(202,158,124),accent=(144,198,179)),
+ 'RISOGRAPH':dict(ink=(16,20,23),panel=(27,32,36),raised=(39,45,49),active=(40,55,53),text=(236,235,219),dim=(167,179,174),live=(144,198,184),live_second=(121,174,172),vinyl=(225,185,139),vinyl_second=(202,158,124),accent=(144,198,184)),
+ 'ORBITAL':dict(ink=(10,14,30),panel=(18,24,44),raised=(30,36,59),active=(39,45,68),text=(237,231,216),dim=(167,172,198),live=(169,202,237),live_second=(137,164,217),vinyl=(230,185,141),vinyl_second=(204,158,138),accent=(169,202,237)),
+ 'INDUSTRIAL':dict(ink=(17,19,21),panel=(29,32,33),raised=(42,45,45),active=(54,48,37),text=(233,230,209),dim=(176,179,164),live=(239,174,94),live_second=(207,153,99),vinyl=(193,211,192),vinyl_second=(159,186,171),accent=(239,174,94)),
+ 'ARCADE':dict(ink=(11,17,25),panel=(22,30,39),raised=(32,43,51),active=(35,57,57),text=(231,244,227),dim=(154,181,177),live=(117,235,185),live_second=(95,196,163),vinyl=(255,169,132),vinyl_second=(217,144,122),accent=(117,235,185)),
+})
+
 THEMES=tuple(PALETTES)
 NOIR_CHASSIS=dict(finish=2,color=(35,39,44),ink=PALETTES['NOIR']['text'],cap_ink=(231,233,226))
 

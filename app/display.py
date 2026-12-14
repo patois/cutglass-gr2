@@ -183,10 +183,9 @@ class Display:
         if self.s.SDL_UpdateTexture(texture,None,pixels,width*4):
             error=self.s.SDL_GetError().decode();self.drop_texture(texture);raise RuntimeError(error)
         self.s.SDL_SetTextureBlendMode(texture,1)
-        if linear:
-            try:
-                scale=self.s.SDL_SetTextureScaleMode;scale.argtypes=[C.c_void_p,C.c_int];scale.restype=C.c_int;scale(texture,1)
-            except AttributeError:pass
+        try:
+            scale=self.s.SDL_SetTextureScaleMode;scale.argtypes=[C.c_void_p,C.c_int];scale.restype=C.c_int;scale(texture,1 if linear else 0)
+        except AttributeError:pass
         return texture
     def textured_quad(self,texture,points,color=(255,255,255)):
         bounds=getattr(self,'clip_region',None) or (0,0,1024,600)
@@ -298,11 +297,11 @@ class Display:
 
     def drop_texture(self,texture):
         self.s.SDL_DestroyTexture(texture);self.textures.remove(texture);self.texture_sizes.pop(texture,None)
-    def blit(self,texture,x,y,width,height,angle=0,color=None):
-        self.flush();target=Rect(int(x),int(y),int(width),int(height))
+    def blit(self,texture,x,y,width,height,angle=0,color=None,source=None):
+        self.flush();target=Rect(int(x),int(y),int(width),int(height));area=Rect(*source) if source is not None else None
         if color is not None:self.s.SDL_SetTextureColorMod(texture,*color)
         try:
-            if self.s.SDL_RenderCopyEx(self.renderer,texture,None,C.byref(target),angle,None,0):raise RuntimeError(self.s.SDL_GetError().decode())
+            if self.s.SDL_RenderCopyEx(self.renderer,texture,C.byref(area) if area is not None else None,C.byref(target),angle,None,0):raise RuntimeError(self.s.SDL_GetError().decode())
         finally:
             if color is not None:self.s.SDL_SetTextureColorMod(texture,255,255,255)
     def color(self, color):self.s.SDL_SetRenderDrawColor(self.renderer,*color,255)

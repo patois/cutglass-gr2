@@ -199,7 +199,7 @@ def application(library,decoder):
             c.change_view(2);texts.clear();draw(d,c,c.audio.status(),0)
             assert any(word=='SOURCE TO LIVE' for x,y,word in texts)
             c.settings_category(5);texts.clear();draw(d,c,c.audio.status(),0)
-            assert any(word=='VIEW LINK' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
+            assert any(word=='CAMERA LINK' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
             assert any(word=='DECK 2' for x,y,word in texts)
             assert not any(word in ('LIVE LEVEL','LIVE/VINYL MIX') for x,y,word in texts)
             # Shift+Play returns FILE to its start without replacing a saved cue.
@@ -280,14 +280,15 @@ def application(library,decoder):
             session.activate_source(1,'analog');assert session.controllers[1].source=='analog'
             assert session.action(0,'live') is True
             assert not session.files[0].snapshot()['mode']
-            # View Link must persist independent appearance/visibility choices.
+            # Camera Link must persist independent appearance/visibility choices.
             for i,controller in enumerate(session.controllers):
-                controller.theme=('EMBER','PAPER')[i]
+                controller.theme=('EMBER','PAPER')[i];controller.encoder_bank='UTILITY'
                 controller.monitor_layout=('VERTICAL LEFT','OFF')[i]
                 controller.encoder_overlay=controller.transport_bar=controller.fader_bar=bool(i)
                 controller.values['scope_opacity']=(.2,.9)[i]
-            session.controllers[0].visuals_linked=True;session.router.sync_shared(0)
+            session.controllers[0].visuals_linked=True;session.controllers[0].link_scope_gain=True;session.router.sync_shared(0)
             view_link_saved=session.preference_value()
+            assert all(d['link_scope_gain'] and not d['link_scope_layout'] and not d['link_scope_window'] for d in view_link_saved['decks'])
             # Reset uses the real shared route transaction and asynchronous file
             # policy workers, and must preserve every existing capture byte.
             before_paths=[list(file.snapshot()['paths']) for file in session.files]
@@ -303,12 +304,13 @@ def application(library,decoder):
         finally:session.close()
         session=make(view_link_saved)
         try:
-            assert all(c.visuals_linked for c in session.controllers)
+            assert all(c.visuals_linked and c.encoder_bank=='UTILITY' for c in session.controllers)
             assert [c.theme for c in session.controllers]==['EMBER','EMBER']
             assert [c.monitor_layout for c in session.controllers]==['VERTICAL LEFT','OFF']
             for key in ('encoder_overlay','transport_bar','fader_bar'):
                 assert [getattr(c,key) for c in session.controllers]==[False,True]
-            assert [c.values['scope_opacity'] for c in session.controllers]==[.2,.9]
+            assert [c.values['scope_opacity'] for c in session.controllers]==[.2,.2]
+            assert all(c.link_scope_gain and not c.link_scope_layout and not c.link_scope_window for c in session.controllers)
         finally:session.close()
     print('PASS: two-deck application migration, calibrated per-deck state, source encoder, feedback notice, persistent selection/playlists and software drawing in every monitor layout')
 

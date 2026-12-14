@@ -23,7 +23,7 @@ Shift gives fine adjustment on all eight EQ controls, with acceleration disabled
 the columns, independent of selected deck/view. EQ toggles to the utility
 bank below and turns its lamp off; normal and Shift utility assignments return
 unchanged. A touch-through legend shows the active bank, labels and EQ values.
-The active bank resets to DJ EQ on reopening; parameter positions persist.
+The selected bank and parameter positions persist when reopening. New settings default to DJ EQ.
 
 Utility bank:
 
@@ -69,7 +69,7 @@ Unless a page override below says otherwise:
 All three performance views use the same mappings. Combined view uses equal
 512-pixel halves with the divider fixed at screen center (x=512); meter docks
 overlay those halves and never move the split. In combined view camera
-edits use the focused table's saved combined framing. FX toggles VIEW LINK:
+edits use the focused table's saved combined framing. FX toggles CAMERA LINK:
 lit links absolute camera values to the other deck in the same view family;
 unlit allows independent edits. Combined and single-view cameras stay separate.
 Sound, sources, record size and scratch mapping remain independent.
@@ -102,8 +102,8 @@ Sound, sources, record size and scratch mapping remain independent.
 | MIX | Show both tables; pressing again while already combined toggles encoder focus. | Same. |
 | ENV | Toggle 33⅓ / 45 RPM once on release. | Same toggle. |
 | MOD | Reset pitch to zero; lit when pitch is nonzero, off at zero. | Same. |
-| FX | Toggle VIEW LINK linking; lit means linked absolute layout edits within this view family. | Same. |
-| EQ | Toggle DJ EQ / utility bank. Lit means EQ; startup default is lit. | Same. |
+| FX | Toggle CAMERA LINK linking; lit means linked absolute layout edits within this view family. | Same. |
+| EQ | Toggle DJ EQ / utility bank. Lit means EQ; new settings default to DJ EQ/lit; the saved bank is restored on reopening. | Same. |
 | MAC | Open Settings. | Toggle the illustrated contextual control guide. |
 | Record | Set the focused deck's cue; capture continues. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
@@ -205,29 +205,37 @@ use 20 ms smoothing; the shared peak guard still protects summed output.
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| PALETTE | Cycle the ten palettes for both decks, regardless of VIEW LINK; each retains distinct artwork and coordinated material. No individual selection. |
+| PALETTE | Cycle the sixteen palettes for both decks, regardless of CAMERA LINK; each retains distinct artwork and coordinated material. No individual selection. |
 | ALWAYS BLACK VINYL | ON/OFF; global override for both records, retaining themed labels. |
 | TRANSPORT BAR | ON/OFF for the lower transport readout. |
 | FADER BAR | ON/OFF for the global fader readout; physical mixing remains active. |
 | MARKER COUNT | Tap to cycle 0–8 and wrap to 0; drag or turn Operator to adjust. Zero hides markers. |
 | SCRATCH MARKER | Push or tap opens the five-preview chooser. |
-| ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visibility stays per deck regardless of VIEW LINK. Physical encoder assignments and EQ bank switching remain active when hidden. |
+| ENCODER OVERLAY | Clockwise ON; counterclockwise OFF. Tap toggles the EQ/utility bank panel. Default ON; visibility stays per deck regardless of CAMERA LINK. Physical encoder assignments and EQ bank switching remain active when hidden. |
 | BUTTON POPUPS | Clockwise ON; counterclockwise OFF. Tap toggles top-row result messages, shared across decks, default ON. |
 
 All ten palettes use a light metal pitch-fader cap and recessed track. Its
 position, hit area, saved range and operation are unchanged. Original theme
 finishes and labels are retained, except NOIR's approved studio charcoal style.
 
+DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL and ARCADE are additional art
+styles after the original ten choices. Both decks share the selected style,
+with separate label artwork and stable deck accents. No physical assignments,
+marker controls, fader geometry or Settings navigation change.
+
 ### MONITORS
 
 | Card | Operator in value editing / action |
 | --- | --- |
-| SCOPE STYLE | Clockwise SIMPLE; counterclockwise DETAILED. Touch toggles. SIMPLE uses solid panels and bold mono envelopes, retaining peaks from either channel. Whole-panel opacity remains active. Saved per deck and linked by VIEW LINK. |
+| SCOPE STYLE | Clockwise SIMPLE; counterclockwise DETAILED. Touch toggles. SIMPLE uses solid panels and bold mono envelopes, retaining peaks from either channel. Whole-panel opacity remains active. Always shared by both decks, independently of Camera Link. |
 | MONITOR LAYOUT | Cycle HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. |
-| OVERLAY OPACITY | Adjust 0–100%; monitors, lower readouts and the EQ/utility panel fade together. At 100% the encoder panel has an opaque background; at 0% the panel disappears. |
+| OVERLAY OPACITY | Shared by both decks. Adjust 0–100%; monitors, lower readouts and the EQ/utility panel fade together. At 100% the encoder panel has an opaque background; at 0% the panel disappears. |
 | SCOPE WINDOW | Adjust 128–65,536 frames. Tapping cycles preset windows; turning/dragging offers intermediate values. |
 | SCOPE GAIN | Adjust 0.25–8× display amplitude. |
 | BEAT COUNTERS | ON/OFF; display only, no tempo synchronization. |
+| LINK LAYOUT | ON/OFF; link monitor arrangements independently of FX. Default OFF. |
+| LINK GAIN | ON/OFF; link waveform display gain independently of FX. Default OFF. |
+| LINK WINDOW | ON/OFF; link waveform time windows independently of FX. Default OFF. |
 
 HORIZONTAL L/R is the original side-by-side layout. HORIZONTAL STACKED uses
 two full-width compact lanes, Deck 1 above Deck 2, totaling 77 pixels (half
@@ -251,20 +259,11 @@ lower readouts span the full screen below the lanes, including in VERTICAL L/R.
 | RESET VIEW | Push/tap restores focused framing. Turning does nothing. |
 | ACTUAL SIZE | Push/tap selects 100%. Turning does nothing. |
 | INVERT PAN | ON/OFF, shared across decks; affects encoder panning direction. |
-| VIEW LINK | Clockwise LINKED; counterclockwise INDIVIDUAL. FX toggles the same shared switch and is lit when linked. |
+| CAMERA LINK | Clockwise LINKED; counterclockwise INDIVIDUAL. FX toggles the same shared switch and is lit when linked. |
 
-VIEW LINK lives in CAMERA. Its card lists zoom/pan, markers, BPM and scope
-style/gain/window; the ? help also describes view presets/contact regions and
-separate combined/single cameras. The selected-card footer lists the appearance
-and overlay choices that remain per deck. Enabling copies the selected deck's
-linked values to its peer, then applies future linked edits absolutely.
+CAMERA LINK copies only zoom/pan within the active single or combined camera family. The families stay separate. View preset, contact region, marker style/count and BPM visibility remain per deck. Record size, scratch mapping, sound, sources, playlists, encoder-panel visibility and status-bar visibility remain independent. Existing saved link preferences retain their enabled state, now with camera-only scope. Palette, scope style and overlay opacity always apply to both decks.
 
-Linked: zoom/pan (within the active view family), single-view preset/contact
-region, marker style/count, BPM visibility, scope style, gain and time window.
-Monitor layout, overlay opacity, encoder-overlay visibility, transport
-bar and fader-bar visibility always stay per deck. Record size, scratch mapping,
-sound, sources and playlists remain independent. Existing linked preferences
-retain their enabled state. Palette is always shared. When older saved palettes differ, reopening uses the selected deck’s valid palette for both, then the other deck’s valid palette or SILVER as fallback. Display calibration and existing global controls remain shared.
+MONITORS has three independent shared switches: LINK LAYOUT, LINK GAIN and LINK WINDOW. Each defaults OFF, works with FX on or off, and copies the focused deck's corresponding setting when enabled. Subsequent edits from either deck follow only their own link switch. Turning a link off preserves both current values; later edits stay local. With LINK LAYOUT off, switching focus recalls that deck's monitor arrangement. Each waveform lane uses its own deck's gain and window. Display calibration and existing global controls remain shared.
 
 ### FILES
 
@@ -299,7 +298,7 @@ Master/Phones remain active. Shift+Operator push returns to the parent; completi
 calibration returns to its Tools card. Leaving Settings resets a brightness
 focus to pitch. Performance Operator previews sources and cannot dim the screen.
 
-Both decks share brightness regardless of VIEW LINK. Initial values come
+Both decks share brightness regardless of CAMERA LINK. Initial values come
 from device readback; no factory level is invented. Explicit edits are saved
 for this app and restored only after capability discovery. The screen and LEDs
 cannot be switched fully off. NOT AVAILABLE means the launcher/output is not
@@ -353,7 +352,7 @@ shared physical display calibration, not independent deck parameters.
 | Operator turn | Adjust focused parameter; initially DISPLAY WIDTH. Tap the height value or turn TOP2 to focus DISPLAY HEIGHT. Nominal width/height step is 0.1 mm; Shift gives finer movement. |
 | Operator push / Preset / Menu | Finish calibration; shifted versions also finish, rather than invoke their ordinary actions. |
 | RIGHT1–RIGHT8 | Retain their normal assignments and can change Operator focus. |
-| MAC | Finish calibration, then open/close Settings; Shift+MAC finishes and toggles panel Help. |
+| MAC | Open Settings. | Toggle the illustrated contextual control guide. |
 | WIN / FIL / MIX and other buttons | Retain session view-selection and normal panel actions; they are not calibration confirmation buttons. |
 | Physical fader / Phones / Master | Remain active. |
 | Touch width/height | Choose which measurement Operator edits. |
@@ -376,7 +375,8 @@ without a prepared playlist. The browser belongs to the focused deck.
 | Shift+Record | Clear the owning deck’s current LIVE/FILE cue without changing the browser selection or playback. |
 | Preset | Request LOAD of the selected files; may open confirmation. |
 | Shift+Preset | Close browser and return to its opening page. |
-| Menu / MAC | Open Settings. Shift+Menu exports capture; Shift+MAC toggles panel Help. |
+| Menu | Open Settings. Shift+Menu exports capture. |
+| MAC | Open Settings. | Toggle the illustrated contextual control guide. |
 | WIN / FIL / MIX | Return to the respective performance view. |
 | ENV / MOD / FX / EQ / Play | Retain the normal RPM/quartz/visual-link/bank/motor functions; Shift+Play retains its LIVE/FILE start action. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 | Retain their normal parameter assignments. |
@@ -419,7 +419,7 @@ WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
 camera reset. ENV reports the resulting RPM and affected deck; MOD reports reset
 pitch; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
 Opening/closing Settings with MAC or Menu clears any previous button message
-and never creates a popup. Shift+MAC still reports Help state. View/Help feedback
+and never creates a popup. MAC still reports Help state. View/Help feedback
 follows their press actions; the other top buttons report after their release actions. Delayed
 releases retain their press-time deck and modifier. Disabled messages do not
 suppress the actions. Inspection-only guide input and rejected modal actions
@@ -428,7 +428,7 @@ remain readable independently of the waveform/encoder-panel opacity setting.
 
 ## Contextual performance control guide
 
-Shift+MAC opens/closes the illustrated guide in Deck 1, Deck 2 and combined
+MAC opens/closes the illustrated guide in Deck 1, Deck 2 and combined
 performance views. Its header identifies view, focused deck and LIVE/FILE mode.
 All 30 physical controls are arranged like the panel: eight top buttons, five
 top encoders, Phones/Master, the right two-column/four-row encoder bank, the
@@ -443,10 +443,10 @@ DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
 | SHOW SHIFT or the drawn SHIFT button | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
 | Hold physical Shift | Show actual Shift-layer functions while keeping the selected explanation visible. |
 | LIVE CONTROLS OFF/ON, beside SHOW SHIFT | Default OFF each time the guide opens. OFF makes app buttons, encoders and fader inspect only; ON restores their normal actions. The crossfader remains global; Master/Phones volume always remains available. |
-| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN/FIL select and reset Deck 1/Deck 2 in single views. Shift+MAC's action closes help. |
-| CLOSE or physical Shift+MAC | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
+| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN/FIL select and reset Deck 1/Deck 2 in single views. MAC's action closes help. |
+| CLOSE or physical MAC | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
 | Touch elsewhere | Leave the guide open. New guide contacts do not operate the deck beneath it. |
-| Physical encoders, buttons and fader | With LIVE OFF, select their explanation without editing values, cues, transport, sources or camera. With LIVE ON, normal actions apply to the active deck (crossfader global). Shift+MAC always closes the guide. |
+| Physical encoders, buttons and fader | With LIVE OFF, select their explanation without editing values, cues, transport, sources or camera. With LIVE ON, normal actions apply to the active deck (crossfader global). MAC always closes the guide. |
 
 An existing held record contact can still release safely while the guide is
 open. With LIVE OFF, existing record/rim/pitch motion is ignored and release
@@ -460,12 +460,12 @@ view/Settings navigation through USE THIS BUTTON remains available.
 The guide replaces scene/waveform drawing while visible; it adds no artwork
 textures or audio processing. When closed it is not drawn.
 
-On Settings/browser pages, Shift+MAC retains the simpler panel-map Help overlay.
+On Settings/browser pages, MAC retains the simpler panel-map Help overlay.
 Its right-bank summary follows EQ ON or UTILITY / EQ OFF, including Deck 1/2
 High/Mid/Low/Trim rows and Shift fine tuning, or the utility assignments.
 It also identifies EQ bank switching and FX visual linking.
 Touch closes it in Settings; browser touch remains browser input, so use
-Shift+MAC to close it there. With the marker chooser open, touching panel Help
+MAC to close it there. With the marker chooser open, touching panel Help
 closes it before choosing a marker. Load confirmation suppresses MAC, so panel
 Help cannot be opened from that dialog. Physical controls retain the enclosing
 page's documented mappings.
@@ -506,3 +506,34 @@ nominal pitch/RPM. The counter is informational.
 
 EMBER uses yellow vinyl for Deck 1 and red vinyl for Deck 2, matching their
 accents. ALWAYS BLACK VINYL still overrides both surfaces.
+
+
+### Saved settings and physical fader readout
+
+User configuration saves automatically and restores on reopening: both decks'
+parameters, camera geometry, preset/contact region, marker style/count, BPM
+visibility, monitor arrangement/gain/window, the three independent monitor
+links, global scope style/opacity, palettes/black-vinyl override, source and
+playlist choices, input and EQ settings/type, selected encoder bank, fader
+curve/lag/saved mix, output buffer, display/bar visibility, calibration and
+brightness preferences. Existing asynchronous FILE restoration still validates
+inputs and preserves safe routing. Transport, held gestures and temporary
+help/inspection state are not settings; reopening does not auto-play a file.
+
+The global fader-bar handle and FADER percentage use the actual measured
+physical position, including the initial launcher-feed sample after reopening.
+While pickup is armed, a separate thin target mark and PICKUP percentage show
+the saved audio mix. The initial ADC sample does not overwrite that saved mix;
+normal crossing/near-target pickup and noise filtering remain active. Until
+position is received the handle is hidden and the readout says FADER --.
+
+
+### Angular record travel
+
+All zoom levels, record sizes and former travel modes now use the same
+record-space angle: an equal angular rotation produces equal source travel.
+Radial movement adds no travel. The old OVERVIEW TRAVEL choice is retired;
+legacy saved flags remain readable but do not change the mapping. DIRECT and
+STABILIZED touch tracking still select reconstruction independently. The 4 mm
+spindle hold-only zone and contact ownership are unchanged. At small displayed
+radii the finite reported touch grid still limits angular precision.

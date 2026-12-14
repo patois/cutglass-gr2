@@ -26,6 +26,8 @@ def build(source):
     out.mkdir(parents=True)
     for path in (source/'app').iterdir():
         if path.suffix=='.py':shutil.copy2(path,out/path.name)
+    subprocess.run(['python3',str(source/'tools/prepare-theme-art.py'),'--output',str(out/'theme-art')],check=True)
+    os.environ['CUTGLASS_THEME_ART_PATH']=str(out/'theme-art')
     shutil.copy2(source/'app/launch.sh',out/'launch.sh')
     (out/'entry').mkdir()
     shutil.copy2(source/'app/entry-launch.sh',out/'entry/launch.sh')

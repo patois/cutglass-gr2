@@ -11,7 +11,7 @@ from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
-from crossfader import draw_curve
+from crossfader import draw_curve,draw_position
 from dj_eq import draw_bank
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects,COMBINED_SPLIT
 from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
@@ -140,7 +140,8 @@ def draw_readouts(d,c,s,t):
         live_color=t['live']
         d.text(x0,fader_y+4,f'A / DECK 1 {live_gain*100:.0f}%',live_color,1)
         label=f'DECK 2 {vinyl_gain*100:.0f}% / B';d.text(x1-len(label)*6,fader_y+4,label,VINYL,1)
-        label=f'XFADE {mix*100:.0f}% / '+c.fader_curve;d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
+        physical_fraction=None if c.previous is None else c.previous/65535
+        label=('FADER --' if physical_fraction is None else f'FADER {physical_fraction*100:.0f}%')+' / '+c.fader_curve;d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
         d.rect(x0,fader_y+21,x1-x0,3,(49,57,58))
         d.rect(x0,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in live_color));d.rect((x0+x1)/2,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in VINYL))
         for i in range(11):
@@ -148,12 +149,8 @@ def draw_readouts(d,c,s,t):
             d.rect(x,fader_y+(15 if major else 18),1,13 if major else 7,DIM)
         for fraction,label in ((0,'0%'),(.5,'50%'),(1,'100%')):
             x=x0+(x1-x0)*fraction;d.text(x-len(label)*3,fader_y+31,label,DIM,1)
-        if c.pickup and c.previous is not None:
-            physical=x0+(x1-x0)*c.previous/65535
-            d.rect(physical-1,fader_y+14,2,15,(83,99,104))
-        thumb=x0+(x1-x0)*mix
-        d.rect(thumb-6,fader_y+14,13,15,(170,179,174));d.rect(thumb-1,fader_y+15,2,13,INK)
-        side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else 'PICKUP' if c.pickup else 'A D1 / B D2'
+        draw_position(d,c,x0,x1,fader_y,INK,t['accent'])
+        side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else f'PICKUP {mix*100:.0f}%' if c.pickup else 'A D1 / B D2'
         curve_left=content_right-102;side_left=max(x1+16,legend_left);side_chars=max(1,int((curve_left-side_left-8)//6))
         draw_curve(d,c,t,curve_left,fader_y+6,94,27)
         d.text(side_left,fader_y+4,side[:side_chars],(245,70,53) if s.clipping else DIM,1)

@@ -174,6 +174,52 @@ class Audio:
         count=self.record_surface_native(self.record_surface_buffer,54,cx,cy,geometry.px*zoom,geometry.py*zoom,
                                          geometry.radius,2048,*(tint or (255,255,255)),int(tint is not None))
         return self.record_surface_buffer,count
+    def pixel_material(self,size=512):
+        fn=self.lib.deck_pixel_material;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
+        pixels=(C.c_uint32*(size*size*2))()
+        if not fn(pixels,size):raise RuntimeError('Cannot prepare pixel pressing')
+        return pixels
+    def print_material(self,size=1024):
+        fn=self.lib.deck_print_material;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
+        pixels=(C.c_uint32*(size*size*2))()
+        if not fn(pixels,size):raise RuntimeError('Cannot prepare printed pressing')
+        return pixels
+    def orbital_material(self):
+        fn=self.lib.deck_orbital_material;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
+        pixels=(C.c_uint32*(2048*1024))()
+        if not fn(pixels,1024):raise ValueError('Invalid observatory material')
+        return pixels
+
+    def prepare_print_surface(self):
+        self.prepare_pixel_surface()
+        self.print_surface_native=self.lib.deck_print_surface_vertices
+        self.print_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int]*3;self.print_surface_native.restype=C.c_int
+    def print_surface_vertices(self,geometry,tint,overview=True):
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.print_surface_native(self.pixel_surface_buffer,222,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,*tint)
+        return self.pixel_surface_buffer,count
+    def prepare_pixel_surface(self):
+        if hasattr(self,'pixel_surface_buffer'):return
+        self.pixel_surface_buffer=C.create_string_buffer(222*20)
+        self.pixel_surface_native=self.lib.deck_pixel_surface_vertices
+        self.pixel_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5;self.pixel_surface_native.restype=C.c_int
+    def pixel_surface_vertices(self,geometry,overview=True):
+        self.prepare_pixel_surface();project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.pixel_surface_native(self.pixel_surface_buffer,222,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius)
+        return self.pixel_surface_buffer,count
+    def prepare_pixel_strobes(self):
+        if hasattr(self,'pixel_strobe_buffer'):return
+        self.pixel_strobe_buffer=C.create_string_buffer(768*20)
+        self.pixel_strobe_native=self.lib.deck_pixel_strobe_vertices
+        self.pixel_strobe_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int,C.c_int];self.pixel_strobe_native.restype=C.c_int
+        self.pixel_strobe_native(self.pixel_strobe_buffer,768,0,0,1,1,0,34,600)
+    def pixel_strobe_vertices(self,geometry,angle,bottom,overview=True):
+        self.prepare_pixel_strobes();project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.pixel_strobe_native(self.pixel_strobe_buffer,768,cx,cy,geometry.px*zoom,geometry.py*zoom,angle,34,int(bottom))
+        return self.pixel_strobe_buffer,count
     def vinyl_artwork(self,radius,size=2048):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_vinyl(pixels,size,radius);return pixels
     def metal_artwork(self):
@@ -190,6 +236,14 @@ class Audio:
         fn.argtypes=[C.c_void_p,C.c_void_p]+[C.c_int]*6;fn.restype=None
         pixels=(C.c_uint32*(1024*600))()
         fn(pixels,master,1024,600,*color,finish);return pixels
+    def chassis_control(self,pixels,sprite,size,rect):
+        fn=self.lib.deck_chassis_control
+        fn.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_int,C.c_int]+[C.c_double]*4;fn.restype=C.c_int
+        if not fn(pixels,1024,600,sprite,*size,*rect):raise ValueError('Invalid control sprite')
+    def chassis_fasteners(self,pixels,master):
+        fn=self.lib.deck_chassis_fasteners
+        fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int];fn.restype=None
+        fn(pixels,master,1024,600)
     def pitch_track(self,pixels,light):
         fn=self.lib.deck_chassis_pitch_track
         fn.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int];fn.restype=None

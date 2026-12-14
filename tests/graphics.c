@@ -149,6 +149,47 @@ int main(void){
  free(finished);
  free(colored);
 
+ /* Prepared controls alpha-compose without changing the underlying print. */
+ uint32_t panel[64],control[4]={0x80ff0000u,0x80ff0000u,0x80ff0000u,0x80ff0000u};
+ for(int i=0;i<64;i++)panel[i]=0xff0000ffu;
+ assert(deck_chassis_control(panel,8,8,control,2,2,0,0,453,360));
+ for(int i=0;i<64;i++)assert(panel[i]==0xff80007fu);
+ assert(!deck_chassis_control(panel,8,8,control,2,2,0,0,0,360));
+ assert(!deck_chassis_control(panel,8,8,control,2,2,NAN,0,453,360));
+
+ uint32_t *pixel_material=calloc(1024*512,sizeof(uint32_t));assert(pixel_material);
+ assert(deck_pixel_material(pixel_material,512));
+ assert(!pixel_material[0]);
+ assert(pixel_material[256*1024+256]>>24==255);
+ assert(pixel_material[256*1024+768]>>24==255);
+ assert(pixel_material[120*1024+600]==pixel_material[121*1024+601]);
+ uint32_t *orbital=calloc(1024*512,sizeof(uint32_t));assert(orbital);
+ assert(deck_orbital_material(orbital,512));
+ assert(!orbital[0] && orbital[256*1024+256]>>24==255);
+ assert(orbital[256*1024+768]>>24==255);
+ free(orbital);
+ DeckVertex pixel_mesh[223];pixel_mesh[222].x=12345;
+ const double pixel_radii[3]={87.3,125.4,150.8};
+ for(int i=0;i<3;i++){
+  assert(deck_pixel_surface_vertices(pixel_mesh,222,512,300,1,1,pixel_radii[i])==222);
+  assert(pixel_mesh[222].x==12345);
+  for(int j=0;j<222;j++){
+   assert(isfinite(pixel_mesh[j].x) && isfinite(pixel_mesh[j].y));
+   assert(pixel_mesh[j].u>=0 && pixel_mesh[j].u<=1 && pixel_mesh[j].v>=0 && pixel_mesh[j].v<=1);
+  }
+ }
+ assert(!deck_pixel_surface_vertices(pixel_mesh,221,512,300,1,1,150.8));
+ DeckVertex pixel_strobes[769];pixel_strobes[768].x=12345;
+ int pixel_count=deck_pixel_strobe_vertices(pixel_strobes,768,512,300,1,1,.3,34,600);
+ assert(pixel_count>0 && pixel_count<=768 && pixel_count%6==0 && pixel_strobes[768].x==12345);
+ assert(deck_print_material(pixel_material,512));
+ assert(!pixel_material[0]);
+ assert(deck_print_surface_vertices(pixel_mesh,222,512,300,1,1,150.8,51,69,126)==222);
+ assert(pixel_mesh[0].r==255 && pixel_mesh[0].g==255 && pixel_mesh[0].b==255);
+ for(int i=30;i<222;i++)assert(pixel_mesh[i].r==51 && pixel_mesh[i].g==69 && pixel_mesh[i].b==126);
+ assert(!deck_print_surface_vertices(pixel_mesh,222,512,300,1,1,150.8,256,69,126));
+ free(pixel_material);
+
  int16_t peaks[8]={-32768,32767,0,0,-100,100,0,0};int32_t points[8];
  deck_scope_points(peaks,2,0,16,539,30,507,570,points);
  assert(points[0]==16 && points[1]==569 && points[2]==16 && points[3]==509);

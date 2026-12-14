@@ -8,6 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Illustrated themes and independent monitor links — implementation validated, appearance acceptance pending
+
+Six illustrated additions and camera-only linking are implemented. Monitor layout,
+gain and window have independent links, while style and opacity are global. Each
+waveform lane uses its own deck settings. Saved encoder-bank selection and the live
+physical fader readout/pickup target are implemented. This snapshot preserves the
+existing scratch geometry, interpolation and MAC mapping for a controlled A/B.
+
+Native Debian 12 ARM64 build passed 387 Python tests and all required native,
+controller and application-pipeline checks. Physical protocol-driven playback
+measured 59.92–59.94 fps across SILVER and six illustrated themes, with zero
+output underruns. Original data was restored and recording hashes verified. These
+checks do not establish owner-operated scratch feel or aesthetic acceptance.
+The owner requested further reference-specific geometry/artwork refinement,
+angular-only touch mapping, direct MAC guide access and physical restart testing;
+those remain pending in a separate working-tree candidate.
+
 ## Original themes, retained NOIR and shared pitch faders — validated 2026-12-14
 
 The owner rejected the generalized appearance family. All nine original themes

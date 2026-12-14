@@ -61,7 +61,7 @@ class Tests(unittest.TestCase):
     def test_visual_scope_and_persistence_keep_count_and_nonvisual_state(self):
         other=Controls(Audio(),lambda _:None);r=SessionControls((self.c,other))
         self.c.marker_style='DOT';r.sync_shared(0);self.assertEqual(other.marker_style,'LINE')
-        self.c.visuals_linked=True;r.sync_shared(0);self.assertEqual(other.marker_style,'DOT')
+        self.c.visuals_linked=True;r.sync_shared(0);self.assertEqual(other.marker_style,'LINE')
         self.c.values['record_lines']=0;self.c.file_info.update(repeat='OFF',order='FORWARD',seed=42)
         other.file_info.update(repeat='OFF',order='FORWARD',seed=42)
         session=PerformanceSession.__new__(PerformanceSession);session.controllers=(self.c,other);session.router=r;session.deferred_routes=None

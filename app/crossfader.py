@@ -46,3 +46,16 @@ def draw_curve(d,c,t,x,y,w,h,*,curve=None,show_position=True):
     if show_position:d.line(((mark,top),(mark,top+height-1)),t['dim'])
     for points,color in zip(curve_lines(curve or c.fader_curve,c.values['cut_lag'],left,top,width,height),(t['live'],t['vinyl'])):
         d.line(points,color)
+
+
+def draw_position(d,c,x0,x1,top,ink,accent):
+    """Show live physical position, with a separate saved audio pickup target."""
+    if c.pickup:
+        target=x0+(x1-x0)*c.values['mix']
+        d.rect(target-1,top+14,2,15,accent)
+    if c.previous is None:return
+    thumb=x0+(x1-x0)*c.previous/65535
+    texture=getattr(d,'fader_thumbs',{}).get(c.theme)
+    if texture is not None:d.blit(texture,thumb-9,top+16,18,11,90)
+    else:
+        d.rect(thumb-6,top+14,13,15,(170,179,174));d.rect(thumb-1,top+15,2,13,ink)

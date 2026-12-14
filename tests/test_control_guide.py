@@ -72,7 +72,7 @@ class Tests(unittest.TestCase):
                 c.change_view(view);c.help=True
                 d=Drawing();draw_overlays(d,c,deck_palette(c.theme,0))
                 words=' '.join(d.words)
-                self.assertIn('FX: VISUAL LINK',words)
+                self.assertIn('FX: CAMERA LINK',words)
                 self.assertIn('EQ: TOGGLE EQ / UTILITY',words)
                 self.assertNotIn('GAIN/FREE',words)
                 if bank=='DJ EQ':

@@ -10,11 +10,9 @@ from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_
 from geometry import inside,SETTINGS_KEYS
 
 class SessionControls:
-    SHARED=('theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked')
-    SHARED_VALUES=('mix','cut_lag',*LIGHT_RANGES)
-    VISUAL=('scope_style','marker_style','beats')
-    VISUAL_VALUES=('record_lines','scope_gain','scope_time')
-    CAMERA=('zoom','overview_zoom','pan_x','pan_y','focus','orientation')
+    SHARED=('theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
+    SHARED_VALUES=('mix','cut_lag','scope_opacity',*LIGHT_RANGES)
+    CAMERA=('zoom','overview_zoom','pan_x','pan_y')
     def __init__(self,controllers,selected=0,scene_view=None):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
@@ -92,16 +90,19 @@ class SessionControls:
         for key in self.SHARED_VALUES:other.values[key]=source.values[key]
         # The physical fader has one pickup state regardless of selected deck.
         for name in ('previous','applied','pickup'):setattr(other,name,getattr(source,name))
-        if source.visuals_linked:self.sync_visuals(index)
+        self.sync_monitors(index)
+        if source.visuals_linked:self.sync_camera(index)
         self.refresh_scene_contacts()
-    def sync_visuals(self,index):
+    def sync_monitors(self,index):
         source=self.controllers[index];other=self.controllers[1-index]
-        changed=False;camera_changed=False
-        for name in self.VISUAL:
-            value=getattr(source,name)
-            if getattr(other,name)!=value:setattr(other,name,value);changed=True
-        for key in self.VISUAL_VALUES:
-            if other.values[key]!=source.values[key]:other.values[key]=source.values[key];changed=True
+        if source.link_scope_layout and other.monitor_layout!=source.monitor_layout:
+            other.set_monitor_layout(source.monitor_layout)
+        for flag,key in (('link_scope_gain','scope_gain'),('link_scope_window','scope_time')):
+            if getattr(source,flag) and other.values[key]!=source.values[key]:
+                other.values[key]=source.values[key];other.preferences_dirty=True
+    def sync_camera(self,index):
+        source=self.controllers[index];other=self.controllers[1-index]
+        camera_changed=False
         combined=source.combined_camera_active
         source_camera,other_camera=(source,other) if combined else (source.geometry,other.geometry)
         keys=('combined_zoom','combined_pan_x','combined_pan_y') if combined else self.CAMERA
@@ -110,7 +111,7 @@ class SessionControls:
             if getattr(other_camera,name)!=value:
                 setattr(other_camera,name,value);camera_changed=True
         if camera_changed:other.reanchor_camera_contacts()
-        if changed or camera_changed:other.preferences_dirty=True
+        if camera_changed:other.preferences_dirty=True
     def select(self,index,*,animate=False):
         if index not in (0,1):raise ValueError('Invalid deck')
         if index==self.selected:return

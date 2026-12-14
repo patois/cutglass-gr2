@@ -13,7 +13,7 @@ SHIFT_LAYER=(714,8,216,32)
 LIVE_CONTROLS=(520,8,180,32)
 NAVIGATE=(504,410,222,38)
 
-@lru_cache(maxsize=20)
+@lru_cache(maxsize=32)
 def colors(theme,index):
     t=deck_palette(theme,index)
     if theme=='SILVER':
@@ -60,7 +60,7 @@ def panel_help(c):
         'PLAY: MOTOR / SHIFT+PLAY: START/LIVE / REC: CUE / SHIFT+REC: CLEAR',
         'PRESET: CUE / SHIFT: FILES; MENU: SETTINGS',
         'WIN/FIL/MIX: DECK 1/2/BOTH; SHIFT: FOCUS/RESET',
-        'ENV: 33/45 / MOD: QUARTZ / FX: VISUAL LINK',
+        'ENV: 33/45 / MOD: QUARTZ / FX: CAMERA LINK',
         'EQ: TOGGLE EQ / UTILITY; MAC: SETTINGS',
         'SHIFT+MAC: CLOSE HELP / TOUCH CLOSE IN SETTINGS',
     )
@@ -79,7 +79,7 @@ def controls(c):
         ('MIX','BOTH','BOTH','Show both tables. When already in the combined view, switch the active deck without releasing held records.','Same action: open both tables or switch the active deck.'),
         ('ENV','33/45 RPM','33/45 RPM',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.','Same action: toggle 33.33 / 45 RPM.'),
         ('MOD','QUARTZ','QUARTZ','Reset pitch to exactly zero. MOD is lit while pitch is nonzero and off at neutral.','Same action: reset pitch.'),
-        ('EFX','VIEW LINK','VIEW LINK','Link zoom/pan, markers, scope style/gain/window and BPM visibility. Enabling copies this deck to its peer. Palette always applies to both decks. Monitor layout, opacity and panel/bar visibility stay per deck. Combined cameras stay separate.','Same action: toggle View Link; no input or transport change.'),
+        ('EFX','CAMERA LINK','CAMERA LINK','Link only camera zoom and pan. Enabling copies this deck to its peer within the active single or combined camera. Preset, contact region, markers and BPM visibility remain independent. Monitor links have separate switches.','Same action: toggle Camera Link; no input or transport change.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
         ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking and travel. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration, screen/LED brightness and confirmed reset of all settings. Shift+Operator turn fine-edits a numeric Settings item; Shift+push goes back.','Close this control guide. Shift+MAC toggles help.'),
     )

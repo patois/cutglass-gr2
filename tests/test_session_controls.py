@@ -102,7 +102,7 @@ class Tests(unittest.TestCase):
         self.switch();self.router.message(dict(type='panel',event=['turn','TOP1',1],timestamp=123.456))
         self.assertEqual(self.c[0].values['pitch'],0);self.assertGreater(self.c[1].values['pitch'],0)
         self.assertEqual(self.c[1].acceleration.history['TOP1'][0],123.456)
-    def test_view_link_copies_camera_and_scope_without_sound_or_grip_motion(self):
+    def test_camera_link_preserves_scope_sound_and_held_contacts(self):
         self.router.select(1);self.touch('down',9);self.router.select(0)
         first,other=self.c;first.geometry.pan_x=40;first.geometry.overview_zoom=.8
         first.theme='EMBER';first.values['scope_gain']=2;first.monitor_layout='VERTICAL RIGHT'
@@ -113,7 +113,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(other.visuals_linked);self.assertEqual(other.theme,'EMBER')
         self.assertEqual(other.label,'EMBER/2')
         self.assertEqual(other.geometry.pan_x,first.geometry.pan_x)
-        self.assertEqual(other.geometry.overview_zoom,.8);self.assertEqual(other.values['scope_gain'],2)
+        self.assertEqual(other.geometry.overview_zoom,.8);self.assertEqual(other.values['scope_gain'],1)
         self.assertEqual(other.monitor_layout,'HORIZONTAL');self.assertIn(9,other.contacts)
         self.assertEqual(other.contacts[9][0],'disk');self.assertIn((22,1),self.audio[1].calls)
         self.assertFalse(any(key in (11,13,10) for key,value in self.audio[1].calls))
@@ -151,7 +151,7 @@ class Tests(unittest.TestCase):
 
 
     def test_fx_link_preserves_all_excluded_settings_in_each_view_and_direction(self):
-        excluded=('monitor_layout','encoder_overlay','transport_bar','fader_bar')
+        excluded=('monitor_layout','encoder_overlay','transport_bar','fader_bar','marker_style','beats')
         for scene in (0,1,2):
             for selected in (0,1) if scene==2 else (scene,):
                 with self.subTest(scene=scene,selected=selected):
@@ -162,21 +162,58 @@ class Tests(unittest.TestCase):
                     a.values['scope_opacity']=.2;b.values['scope_opacity']=.9
                     a.scope_style='SIMPLE';a.marker_style='ARROW';a.beats=False
                     a.values.update(record_lines=5,scope_gain=2,scope_time=4096)
-                    a.geometry.overview_zoom=.3;a.geometry.pan_x=25
+                    a.geometry.overview_zoom=.3;a.geometry.pan_x=25;a.geometry.focus='INNER';a.geometry.orientation='TOP'
                     a.combined_zoom=.18;a.combined_pan_x=35
-                    before=tuple(getattr(b,key) for key in excluded)+(b.values['scope_opacity'],)
+                    before=tuple(getattr(b,key) for key in excluded)+(b.geometry.focus,b.geometry.orientation,b.values['record_lines'],b.values['scope_gain'],b.values['scope_time'])
                     for down in (True,False):r.message(dict(type='panel',event=['button','EFX',down],timestamp=10))
                     self.assertTrue(r.led_state()['EFX'])
-                    self.assertEqual(tuple(getattr(b,key) for key in excluded)+(b.values['scope_opacity'],),before)
-                    self.assertEqual((b.scope_style,b.marker_style,b.beats),('SIMPLE','ARROW',False))
-                    self.assertEqual(tuple(b.values[k] for k in ('record_lines','scope_gain','scope_time')),(5,2,4096))
+                    self.assertEqual(tuple(getattr(b,key) for key in excluded)+(b.geometry.focus,b.geometry.orientation,b.values['record_lines'],b.values['scope_gain'],b.values['scope_time']),before)
+                    self.assertEqual(b.scope_style,'SIMPLE');self.assertEqual(b.values['scope_opacity'],.2)
+                    self.assertEqual(tuple(b.values[k] for k in ('record_lines','scope_gain','scope_time')),(1,1,2048))
                     self.assertEqual(b.combined_pan_x if scene==2 else b.geometry.pan_x,35 if scene==2 else 25)
                     # Subsequent excluded edits and focus changes must also stay local.
                     for key in ('monitors','encoder_overlay','transport_bar','fader_bar'):a.setting(key)
                     a.set('scope_opacity',.5);r.sync_shared(selected)
-                    self.assertEqual(tuple(getattr(b,key) for key in excluded)+(b.values['scope_opacity'],),before)
+                    self.assertEqual(tuple(getattr(b,key) for key in excluded)+(b.geometry.focus,b.geometry.orientation,b.values['record_lines'],b.values['scope_gain'],b.values['scope_time']),before)
                     r.select(1-selected);r.sync_shared(1-selected)
                     self.assertEqual(a.theme,b.theme);self.assertEqual(a.values['scope_opacity'],.5)
+
+    def test_monitor_links_are_independent_of_camera_link_and_each_other(self):
+        from itertools import product
+        for selected,fx,layout,gain,window in product((0,1),repeat=5):
+            cs=[Controls(Audio(),lambda _:None) for _ in range(2)]
+            r=SessionControls(cs,selected);a,b=cs[selected],cs[1-selected]
+            a.visuals_linked=bool(fx)
+            a.monitor_layout='VERTICAL RIGHT';a.values.update(scope_gain=3,scope_time=4096,scope_opacity=.4)
+            a.scope_style='SIMPLE'
+            for key,enabled in (('link_scope_layout',layout),('link_scope_gain',gain),('link_scope_window',window)):
+                if enabled:a.setting(key)
+            r.sync_shared(selected)
+            self.assertEqual(b.monitor_layout,'VERTICAL RIGHT' if layout else 'HORIZONTAL')
+            self.assertEqual(b.values['scope_gain'],3 if gain else 1)
+            self.assertEqual(b.values['scope_time'],4096 if window else 2048)
+            self.assertEqual(b.scope_style,'SIMPLE');self.assertEqual(b.values['scope_opacity'],.4)
+            self.assertEqual(tuple(getattr(b,k) for k in ('link_scope_layout','link_scope_gain','link_scope_window')),(bool(layout),bool(gain),bool(window)))
+            # Edits from either focused deck follow only their own link switch.
+            r.select(1-selected);b.set('scope_gain',.5);b.set('scope_time',8192)
+            b.set_monitor_layout('OFF');r.sync_shared(1-selected)
+            self.assertEqual(a.values['scope_gain'],.5 if gain else 3)
+            self.assertEqual(a.values['scope_time'],8192 if window else 4096)
+            self.assertEqual(a.monitor_layout,'OFF' if layout else 'VERTICAL RIGHT')
+
+    def test_monitor_link_touch_and_operator_edit_and_restore(self):
+        from geometry import settings_rows
+        c=self.c[0];c.change_view(2);c.settings_category(4)
+        for key in ('link_scope_layout','link_scope_gain','link_scope_window'):
+            x,y,w,h=dict(settings_rows(4))[key]
+            for phase in ('down','up'):self.router.message(dict(type='touch_contact',event=[phase,94,x+20,y+20],timestamp=10))
+            self.assertTrue(getattr(c,key));self.assertTrue(getattr(self.c[1],key))
+            c.focus=key;c.settings_level='EDIT'
+            self.router.message(dict(type='panel',event=['turn','OP',1],timestamp=11))
+            self.assertFalse(getattr(c,key));self.assertFalse(getattr(self.c[1],key))
+            restored=Controls(Audio(),lambda _:None);restored.restore({key:True})
+            self.assertTrue(getattr(restored,key))
+            restored.restore({key:'true'});self.assertFalse(getattr(restored,key))
 
     def test_individual_visual_preferences_survive_deck_selection(self):
         first,other=self.c;first.theme='EMBER';other.theme='CLASSIC'

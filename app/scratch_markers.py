@@ -12,7 +12,7 @@ MARKER_HINTS=(('FINE RADIAL LINE','ORIGINAL STYLE'),
               ('PAPER TAPE TAB','WITH CENTER MARK'))
 
 
-def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True):
+def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True,pixel=False):
     if not count:return
     if style=='LINE':
         # Retain the original one-pixel marker and its exact rotation phase.
@@ -20,7 +20,7 @@ def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True
         for marker in range(count):
             a=angle-math.pi/2+marker*math.tau/count
             display.line([project(geometry.radius*.38*math.cos(a),geometry.radius*.38*math.sin(a)),
-                          project(geometry.radius*.95*math.cos(a),geometry.radius*.95*math.sin(a))],(137,137,123))
+                          project(geometry.radius*.95*math.cos(a),geometry.radius*.95*math.sin(a))],(231,241,230) if pixel else (137,137,123))
         return
     project=geometry.overview_project if overview else geometry.project
     cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
@@ -33,7 +33,13 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
     """Use the actual cached pressing and the same marker mesh as performance."""
     from labels import label_key
     from vinyl_colors import VINYL_COLORS
-    if hasattr(display,'vinyl_preview_base'):
+    if controller.theme=='ARCADE' and hasattr(display,'pixel_material'):
+        from pixel_material import preview
+        preview(display,x,y,size)
+    elif controller.theme in ('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL') and hasattr(display,'print_material'):
+        from pixel_material import preview
+        preview(display,x,y,size,printed=True,tint=(255,255,255) if controller.theme=='ORBITAL' and controller.vinyl_color!='BLACK' else VINYL_COLORS.get(controller.vinyl_color) or (30,32,34),orbital=controller.theme=='ORBITAL' and controller.vinyl_color!='BLACK')
+    elif hasattr(display,'vinyl_preview_base'):
         display.blit(display.vinyl_preview_base,x,y,size,size)
         color=VINYL_COLORS[controller.vinyl_color]
         if color is not None:display.blit(display.vinyl_preview_tint,x,y,size,size,color=color)

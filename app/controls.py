@@ -35,7 +35,7 @@ KEYS=dict(cut_lag=24,pitch=2,rpm=3,torque=4,brake=5,level=6,input_gain=7,monitor
 DEFAULTS=dict(record_lines=1,warning_lead=15,scope_opacity=1,cut_lag=1,pitch=0,rpm=100/3,torque=.7,brake=.3,level=.8,input_gain=1,monitor=1,mix=1,cut=1,scope_gain=1,scope_time=2048,mass=.14,slip=.16)
 DEFAULTS.update(eq_low=0,eq_mid=0,eq_high=0,eq_trim=1)
 KEYS.update(eq_low=32,eq_mid=33,eq_high=34,eq_trim=35)
-ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','VISUAL LINK','BANK','HELP']
+ACTIONS=['START','CUE','33 RPM','RPM TOGGLE','QUARTZ','CAMERA LINK','BANK','HELP']
 
 def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
     """Retain fine travel but land exactly on crossed neutral detents.
@@ -67,7 +67,7 @@ class Controls:
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
-        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
+        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.tracking=True;self.touch_quantum=None
         self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load'
@@ -145,6 +145,7 @@ class Controls:
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
         self.audio.set(20,self.cartridge=='PHONO')
+        self.encoder_bank='UTILITY' if preferences.get('encoder_bank')=='UTILITY' else 'DJ EQ'
         self.eq_type='ISOLATOR' if preferences.get('eq_type')=='ISOLATOR' else 'CLASSIC';self.audio.set(36,self.eq_type=='ISOLATOR')
         self.fader_curve=preferences.get('fader_curve') if preferences.get('fader_curve') in FADER_CURVES else 'BLEND';self.audio.set(23,curve_code(self.fader_curve))
         self.set('cut_lag',DEFAULTS['cut_lag'])
@@ -169,6 +170,7 @@ class Controls:
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
         self.source_to_live=preferences.get('source_to_live',False) is True
         self.visuals_linked=preferences.get('visuals_linked',False) is True
+        for key in ('link_scope_layout','link_scope_gain','link_scope_window'):setattr(self,key,preferences.get(key,False) is True)
         modern=preferences.get('mix_schema')==1
         values=preferences.get('values',{})
         for key,value in values.items() if isinstance(values,dict) else ():
@@ -375,6 +377,8 @@ class Controls:
         if key=='eq_type':
             self.eq_type='ISOLATOR' if self.eq_type=='CLASSIC' else 'CLASSIC';self.audio.set(36,self.eq_type=='ISOLATOR');self.action('geometry');return
         if self.view==2:self.settings_level="EDIT"
+        if key.startswith('link_scope_'):
+            setattr(self,key,not getattr(self,key));self.focus=key;self.action('geometry');return
         if key=='marker_style':self.open_marker_picker();return
         if key=='pitch_range':self.set_pitch_range(10 if self.pitch_range==8 else 8);return
         if key in ('repeat','order'):
@@ -447,7 +451,7 @@ class Controls:
         elif name=='RPM TOGGLE':self.set('rpm',100/3 if self.values['rpm']>40 else 45)
         elif name=='QUARTZ':self.set('pitch',0)
         elif name=='INPUT':self.action('input')
-        elif name=='VISUAL LINK':self.setting('visuals_linked')
+        elif name in ('VISUAL LINK','CAMERA LINK'):self.setting('visuals_linked')
         elif name=='MONITOR':self.set('monitor',0 if self.values['monitor'] else .5)
         elif name=='LIVE':
             self.cancel_record_contacts()
@@ -661,7 +665,7 @@ class Controls:
             self.set_theme(THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)]);self.action('geometry');return
         if key=='source':
             self.source_steps=int(delta);self.action('input_step');return
-        if key in ('beats','source_to_live','end_warning','ask_load','invert_pan','visuals_linked'):
+        if key in ('beats','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','link_scope_layout','link_scope_gain','link_scope_window'):
             if getattr(self,key)!=(delta>0):self.setting(key)
             return
         if key in ('size','focus','orientation'):
@@ -821,9 +825,9 @@ class Controls:
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)
