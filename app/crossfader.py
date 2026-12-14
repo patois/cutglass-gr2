@@ -56,6 +56,6 @@ def draw_position(d,c,x0,x1,top,ink,accent):
     if c.previous is None:return
     thumb=x0+(x1-x0)*c.previous/65535
     texture=getattr(d,'fader_thumbs',{}).get(c.theme)
-    if texture is not None:d.blit(texture,thumb-9,top+16,18,11,90)
+    if texture is not None:d.blit(texture,thumb-9,top+17,18,9,90)
     else:
         d.rect(thumb-6,top+14,13,15,(170,179,174));d.rect(thumb-1,top+15,2,13,ink)

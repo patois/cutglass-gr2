@@ -95,7 +95,7 @@ Shift+Operator press confirms a pending FILE track, otherwise switches LIVE/FILE
 
 The shared native session and borrowed Python audio interfaces use the selected-deck input router. The performance entry point now uses the shared two-deck session, dual playhead-centered monitors and persistent per-deck state. Prepare display assets before session_start; close file/beat workers before the owning session, and never close borrowed deck handles individually at the native level. Preserve press-time deck ownership and contact ownership across selection changes. Use native atomic route restore for presets; never bypass feedback validation with sequential mutable routing edits.
 
-VIEW LINK is in CAMERA: INDIVIDUAL or LINKED. FX toggles it. Link only zoom/pan within the active view family, single-view preset/contact region, marker style/count, BPM visibility and scope style/gain/window. Monitor layout, opacity, encoder-overlay visibility and transport/fader-bar visibility always stay per deck. Enabling copies the current deck's linked values to its peer absolutely. Combined and single-view cameras remain separate. Repeated MIX in combined view toggles encoder focus. Shift+REC clears the current mode cue without changing playback. MOD is lit for nonzero pitch. Keep sound, sources, record size and scratch mapping independent. Physical panel calibration and mixer state remain shared. Spatial Overview shows every deck at full opacity, with a deck-colored selected outline and badge. Touch routing uses the exact projected record geometry and independent contact ownership; scratching an inactive record does not change encoder focus. WIN/FIL or its separate badge selects it. Camera/focus changes reanchor captured scene contacts without generating source travel. Never turn a ghost-record contact into a Settings/browser gesture just because that deck retains a hidden modal page.
+CAMERA LINK is in CAMERA: INDIVIDUAL or LINKED. FX toggles it. Link only zoom/pan within the active camera family. Keep presets, contact regions, marker style/count and BPM visibility per deck. Combined and single-view cameras remain separate. Monitor layout, gain and window have independent MONITORS link switches, unrelated to FX. Scope style and opacity are global. Encoder-overlay and status-bar visibility remain per deck. Repeated MIX in combined view toggles encoder focus. Shift+REC clears the current mode cue without changing playback. MOD is lit for nonzero pitch. Keep sound, sources, record size and scratch mapping independent. Physical panel calibration and mixer state remain shared. Spatial Overview shows every deck at full opacity, with a deck-colored selected outline and badge. Touch routing uses the exact projected record geometry and independent contact ownership; scratching an inactive record does not change encoder focus. WIN/FIL or its separate badge selects it. Camera/focus changes reanchor captured scene contacts without generating source travel. Never turn a ghost-record contact into a Settings/browser gesture just because that deck retains a hidden modal page.
 
 SOURCE TO LIVE is per deck and defaults OFF. On a changed capture route, ON requests a native jump only after fresh-source reconstruction support exists and the record is released. FILE retains its position while its LIVE bookmark updates. Invalid routes leave pending state unchanged; a new valid route owns/cancels the previous request, and disabling the preference cancels a delayed jump. Bottom readouts always identify the selected deck’s active source when their bars are visible.
 
@@ -152,6 +152,15 @@ actual cached Settings previews.
 Theme integration supersedes the older standalone label/material instructions above. Theme selection owns unique per-deck label artwork and coordinated vinyl material; remove label and label-target pickers. Palette selection is app-wide for both decks regardless of View Link, while preserving distinct deck artwork. Keep cached Settings previews representative of both actual records and preserve spindle geometry, rotation/audio linkage and nonvisual state.
 
 Deck chassis surfaces match the unselected Palette card background (panel). Preserve existing theme-specific vinyl colors. ALWAYS BLACK VINYL is an app-wide saved override affecting both vinyl surfaces, independent of VIEW LINK; keep themed label artwork and chassis colors intact. Settings previews must honor the override.
+
+The owner subsequently approved adding all six illustrated concepts (DUB,
+BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE) alongside the existing ten.
+Preserve the retained originals/NOIR and shared pitch faders. Prepare bounded
+chassis/sleeve textures before audio starts; do not generate or load artwork
+in playback or add per-frame render passes. Gate physical acceptance on matched
+before/after frame timing and zero new output underruns during representative
+playback. The expanded shared-material cache budget is 50,998,272 bytes. Keep
+original PNG asset boards and reproducible cache generation in source exports.
 
 Latest owner direction, 2026-12-14: retain all original theme finishes,
 colors and distinct label artwork, except the approved refined NOIR studio
@@ -226,6 +235,42 @@ SCOPE STYLE keeps DETAILED as the default and offers SIMPLE opaque primitives;
 global overlay opacity still applies. Preserve peaks from either channel, all
 layouts, playhead/source feedback, touch-through and visual-scope persistence.
 
+Latest owner direction, 2026-12-14 (supersedes earlier link rules): FX / CAMERA
+LINK copies only zoom and pan in the active single/combined camera family.
+Do not link presets, contact region, marker style/count or BPM visibility.
+MONITORS has independent LINK LAYOUT / LINK GAIN / LINK WINDOW switches,
+default OFF, unrelated to FX. Enabling copies the focused deck's value.
+Scope style and overlay opacity are always global; encoder panel and status
+bar visibility stay per deck. Each waveform lane uses its own gain/window.
+
+All six theme fidelity ports are authorized. Preserve the ten retained themes.
+RISOGRAPH A/B chassis must be distinct; keep full artwork under actual lamp,
+fader and buttons. ARCADE must have a coherent complete pixel housing with no
+legacy metal corners. The approved artwork remains the fidelity reference.
+The extended shared-material cache budget is 50,998,272 bytes; physical frame
+and audio-underrun comparisons remain required. Do not equate protocol-driven
+playback checks with owner-operated feel, touch or listening acceptance.
+
+Latest fidelity/persistence direction: every new theme has independent left/right
+chassis source artwork at native 453:360 proportions; never stretch square art
+or reuse a deck composition for its peer. Match approved buttons, lamp, pitch
+rail and moving cap with startup-cached artwork; keep their existing geometry.
+All user configuration must persist, including encoder bank. Fader-bar position
+must show live physical ADC position after reopening, with saved audio mix as
+a separate pickup target. Do not invent a physical position before feed data or
+replace saved mix on the first sample. Verify restart and recording preservation.
+
+Latest owner direction (supersedes prior travel/MAC rules): MAC toggles the
+contextual guide without Shift; SETTINGS alone toggles Settings. Shift+MAC may
+retain the same guide action. All vinyl rotation must follow record-space
+angle independently of zoom, size and legacy mode. The former travel choices
+are retired. Do not silently change the audio interpolation while its requested
+independent review is pending. The owner intends Vinyl settings to be shared;
+a broader settings-scope review remains open before migrating unrelated sound
+parameters. New theme geometry must follow each approved reference/deck; use
+reference pixels and preserve component proportions, with no universal case
+stretch. Keep display calibration and inverse touch routing consistent.
+
 
 The owner authorized a saved global SCRATCH INTERPOLATION A/B selector:
 CURRENT retains e52326b motion-profile behavior, PREVIOUS uses its immediate
@@ -233,3 +278,11 @@ predecessor while preserving earlier fixes. Latch on the next record grab;
 never reshape a held/queued stroke or reset playback to change this choice.
 Keep geometry, tracking, pickup, buffering and calibration fixed within the A/B.
 Do not call either choice more authentic without owner-operated acceptance.
+
+
+Latest control-appearance direction: retain the earlier RISOGRAPH paper-button
+design. FWD must never read FAD. Normal/pressed typography and border thickness
+must remain identical; derive the pressed face from the same artwork, with only
+depth/shadow changes. Use the same sampling path for both states. Source art
+proposals remain awaiting owner visual acceptance; keep the validated physical
+runtime and owner data restored while appearance is being resolved.

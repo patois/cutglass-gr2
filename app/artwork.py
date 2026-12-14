@@ -8,6 +8,7 @@ from labels import PRESSINGS,label_key,label_pixels,pressing_colors
 from vinyl_colors import VINYL_COLORS
 from scratch_markers import draw_scratch_markers
 from palette import PALETTES,NOIR_CHASSIS
+from theme_layouts import layout as theme_layout
 from theme_art import ART_THEMES,ART_STYLES,CONTROL_SIZES,load as load_art
 
 INK=(11,15,18)
@@ -72,13 +73,6 @@ def chassis_letters(pixels,theme):
     def word(x,y,text,scale=1,center=False,color=None):
         left=round(x*1024/453)-(len(text)*6*scale//2 if center else 0)
         lettering(pixels,1024,600,left,round(y*600/360),text,color or ink,scale)
-    if theme in ART_THEMES:
-        ink=ART_STYLES[theme][0]
-        word(405,212,'PITCH',2,True)
-        word(14,289,'STROBE',2)
-        word(405,327,'QUARTZ',2,True)
-        word(405,339,'DIRECT DRIVE',2,True)
-        return pixels
     word(405,22,'CUTGLASS',3,True)
     word(405,45,'DIRECT DRIVE',1,True)
     word(405,54,'TURNTABLE SYSTEM',1,True)
@@ -95,21 +89,35 @@ class PhysicalArtwork:
         self.key=geometry.size
         if not hasattr(display,'chassis_textures'):
             master=display.audio.metal_artwork();display.chassis_textures={}
-            display.fader_thumbs={}
+            display.fader_thumbs={};display.theme_controls_ready=True
             for theme,palette in PALETTES.items():
                 if theme in ART_THEMES:
+                    display.audio.prepare_theme_chassis()
                     for side,part in ((1,'skin'),(2,'skin-b')):
                         pixels=load_art(theme,part)
-                        if theme in ('BAUHAUS','RISOGRAPH','ORBITAL'):display.audio.chassis_fasteners(pixels,master)
-                        suffix='-b' if theme=='ARCADE' and side==2 else ''
-                        for name,rect in (('fwd',(374,100,62,45)),('rev',(374,155,62,45)),('lamp',(11,296,30,30)),('rail',(397,248,20,60))):
-                            display.audio.chassis_control(pixels,load_art(theme,name+suffix),CONTROL_SIZES[name],rect)
+                        record=theme_layout(theme,side-1)
+                        bx,by,bw,bh=record['box'];cx=round(-bx/bw*1024);cy=round(-by/bh*600);spec=[]
+                        for n,name in enumerate(('fwd','rev')):
+                            sprite=load_art(theme,name+('-b' if side==2 else ''));sw,sh=CONTROL_SIZES[name]
+                            occupied=[(i%sw,i//sw) for i,pixel in enumerate(sprite) if pixel>>24>200]
+                            l=min(x for x,y in occupied);r=max(x for x,y in occupied);t=min(y for x,y in occupied);b=max(y for x,y in occupied)
+                            x,y,w,h=record['buttons'][n];scale=min(w/(r-l+1),h/(b-t+1))
+                            rect=(x+w/2-(l+r+1)/2*scale,y+h/2-(t+b+1)/2*scale,sw*scale,sh*scale);spec.extend(rect)
+                            for down in (0,1):
+                                source=load_art(theme,name+('-down' if down else '')+('-b' if side==2 else ''))
+                                px,py=cx-120+4+down*120,cy-80+4+n*80
+                                for row in range(sh):
+                                    for col in range(sw):pixels[(py+row)*1024+px+col]=source[row*sw+col]
+                                # All packed pixels remain inside the unrendered chassis hole.
+                                for xx,yy in ((px,py),(px+sw,py),(px+sw,py+sh),(px,py+sh)):
+                                    assert math.hypot(bx+xx*bw/1024,by+yy*bh/600)<150
+                                spec.extend(((px+.5)/1024,(py+.5)/600,(px+sw-.5)/1024,(py+sh-.5)/600))
+                        display.audio.prepare_theme_controls(theme,side-1,spec)
                         key=theme+'/'+str(side)
-                        display.chassis_textures[key]=display.texture(1024,600,chassis_letters(pixels,theme),linear=theme!='ARCADE')
+                        display.chassis_textures[key]=display.texture(1024,600,pixels,linear=theme!='ARCADE')
                         if side==1:display.chassis_textures[theme]=display.chassis_textures[key]
-                        thumb_key=theme+'/2' if suffix else theme
-                        if thumb_key not in display.fader_thumbs:
-                            display.fader_thumbs[thumb_key]=display.texture(*CONTROL_SIZES['thumb'],load_art(theme,'thumb'+suffix),linear=theme!='ARCADE')
+                        display.fader_thumbs[key]=display.texture(128,64,load_art(theme,'thumb'+('-b' if side==2 else '')),linear=theme!='ARCADE')
+                        if side==1:display.fader_thumbs[theme]=display.fader_thumbs[key]
                     continue
                 pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
                 if theme=='NOIR':pixels=display.audio.chassis_finish(master,NOIR_CHASSIS['color'],NOIR_CHASSIS['finish'])
@@ -147,20 +155,32 @@ class PhysicalArtwork:
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0):
         project=g.overview_project if overview else g.project
         theme=label.split('/')[0];textures=getattr(display,'chassis_textures',{});chassis=textures.get(label,textures.get(theme,display.metal_texture)) if theme in ART_THEMES else textures.get(theme,display.metal_texture)
+        record=theme_layout(theme,0 if label.endswith('/1') else 1);box=record['box'] if record else BASE
         if base:
-            x,y=project(BASE[0],BASE[1]);right,lower=project(BASE[0]+BASE[2],BASE[1]+BASE[3])
+            x,y=project(box[0],box[1]);right,lower=project(box[0]+box[2],box[1]+box[3])
             display.rect(x+3,y+4,right-x,lower-y,(3,6,8))
-            vertices,count=display.audio.chassis_vertices(g,overview)
+            vertices,count=display.audio.custom_chassis_vertices(g,theme,0 if label.endswith('/1') else 1,overview,held_controls) if record and hasattr(display.audio,'custom_chassis_vertices') else display.audio.chassis_vertices(g,overview)
             if not display.textured_chassis(chassis,vertices,count):display.blit(chassis,x,y,right-x,lower-y)
             if theme not in ART_THEMES:display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
         else:display.blit(chassis,0,0,1024,600)
         tint=VINYL_COLORS.get(vinyl_color)
-        pixel=theme=='ARCADE' and hasattr(display,'pixel_material')
+        reference=record and hasattr(display,'theme_materials')
+        pixel=theme=='ARCADE' and (hasattr(display,'pixel_material') or reference)
         printed=theme in ART_THEMES and theme!='ARCADE' and hasattr(display,'print_material')
-        if pixel or printed:
+        if reference:
+            from theme_art import REFERENCE_MATERIAL_SIZE as tile
+            black=vinyl_color=='BLACK' and PRESSINGS[theme][3][0 if label.endswith('/1') else 1]!='BLACK'
+            material=display.theme_materials[label]
+            vertices,count=display.audio.reference_surface_vertices(g,black,overview)
+            if not display.textured_vertices(material,vertices,count):
+                x,y=project(-180,-180);right,lower=project(180,180)
+                display.blit(material,x,y,right-x,lower-y,source=(0,0,tile,tile))
+                extent=g.radius*1.04;x,y=project(-extent,-extent);right,lower=project(extent,extent)
+                display.blit(material,x,y,right-x,lower-y,source=((2 if black else 1)*tile,0,tile,tile))
+        elif pixel or printed:
             orbital=theme=='ORBITAL' and vinyl_color!='BLACK' and hasattr(display,'orbital_material')
             material=display.orbital_material if orbital else display.print_material if printed else display.pixel_material
             tint=(255,255,255) if orbital else (VINYL_COLORS.get(vinyl_color) or (30,32,34)) if printed else (255,255,255)
@@ -187,16 +207,20 @@ class PhysicalArtwork:
         display.colored_vertices(vertices,count)
         texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
         # The 216-pixel texture has a 104-pixel printed radius and padding.
-        r=min(50,g.radius*.5)*108/104
+        r=min(record['label_world'] if record else 50,g.radius*.5)*108/104
+        if record:draw_scratch_markers(display,g,angle,record_lines,marker_style,overview,pixel=pixel)
         corners=record_quad(project,r,angle)
         if not display.textured_quad(texture,corners):
             x,y=project(-r,-r);right,lower=project(r,r)
             display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
-        draw_scratch_markers(display,g,angle,record_lines,marker_style,overview,pixel=pixel)
+        if not record:draw_scratch_markers(display,g,angle,record_lines,marker_style,overview,pixel=pixel)
         limit=pitch_range/100;y=278-max(-limit,min(limit,pitch))/limit*26
         thumbs=getattr(display,'fader_thumbs',{});thumb=thumbs.get(label,thumbs.get(theme))
-        if thumb is not None:
-            x0,y0=project(212,y-175);x1,y1=project(230,y-164)
+        if thumb is not None and record:
+            tx,ty,tw,th=record['thumb'];sx,sy,sw,sh=record['slot']
+            target=sy+th/2+(1-max(-limit,min(limit,pitch))/limit)/2*(sh-th)
+            scale=max(tw/128,th/64);w,h=128*scale,64*scale
+            x0,y0=project(tx+tw/2-w/2,target-h/2);x1,y1=project(tx+tw/2+w/2,target+h/2)
             display.blit(thumb,x0,y0,x1-x0,y1-y0)
         else:
             for dx,dy,w,h,color in ((212,y-175,18,11,(57,65,65)),(213,y-174,16,9,(202,207,203)),(213,y-167,16,2,(139,149,146)),(213,y-174,16,1,(241,244,237)),(220,y-173,2,6,(105,117,112))):
@@ -206,6 +230,16 @@ class PhysicalArtwork:
         if theme in ART_THEMES and abs(project(60,0)[0]-project(0,0)[0])<36:return
         scale=max(1,round(abs(project(0,4.2)[1]-project(0,0)[1])/7))
         if theme in ART_THEMES:scale=max(1.25,min(1.6,abs(project(60,0)[0]-project(0,0)[0])/42))
+        if record:
+            sx,sy,sw,sh=record['slot'];th=record['thumb'][3];xw=sx-10
+            for text,wy in (('+'+str(pitch_range),sy+th/2),('0',sy+sh/2),('-'+str(pitch_range),sy+sh-th/2)):
+                x,y=project(xw,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
+            x,y=project(sx-26,sy-19);display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)
+            if pixel:
+                small=max(1,min(1.25,scale*.8))
+                for text,wy in ((f'RANGE {pitch_range}%',sy+sh+7),(f'TARGET {pitch*100:+.2f}%',sy+sh+18)):
+                    x,y=project(sx+sw/2,wy);display.text(x-len(text)*3*small,y,text,ink,small)
+            return
         for text,wy in (('+'+str(pitch_range),82),('0',108),('-'+str(pitch_range),134)):
             x,y=project(201,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
         x,y=project(221 if pixel else 193,56 if pixel else 62);display.text(x-(len(f'{pitch*100:+.2f}%')*3*scale if pixel else 0),y,f'{pitch*100:+.2f}%',ink,scale)

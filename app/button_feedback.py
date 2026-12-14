@@ -16,7 +16,7 @@ def result(c,name,shifted,scene):
         return 'FX / CAMERA LINK','LINKED / ABSOLUTE' if c.visuals_linked else 'INDIVIDUAL'
     if name=='PEQ':return 'EQ / ENCODER BANK',c.encoder_bank
     if name=='MAC':
-        return ('MAC / HELP','OPEN' if c.help else 'CLOSED') if shifted else None
+        return ('MAC / GUIDE','OPEN' if c.help else 'CLOSED')
     raise ValueError('Not a top-row button')
 
 def draw(d,c,t):

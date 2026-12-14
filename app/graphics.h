@@ -65,6 +65,64 @@ int deck_chassis_vertices(DeckVertex *vertices,int maximum,double cx,double cy,d
  for(int i=0;i<216;i++)vertices[i]=(DeckVertex){(float)(cx+world[i][0]*sx),(float)(cy+world[i][1]*sy),255,255,255,255,(float)world[i][2],(float)world[i][3]};
  return 216;
 }
+/* Prepare each reference's chassis outline once; only projection runs per frame. */
+static double theme_chassis[12][216][4];
+static int theme_chassis_ready[12];
+int deck_prepare_theme_chassis(int id,double left,double top,double width,double height){
+ if(id<0 || id>=12 || !isfinite(left) || !isfinite(top) || !isfinite(width) || !isfinite(height) ||
+    left>=-165 || top>=-165 || width<330 || height<330 || left+width<=165 || top+height<=165 || width>1024 || height>1024)return 0;
+ double angles[36];const double tau=6.2831853071795864769;
+ for(int i=0;i<32;i++)angles[i]=i*tau/32;
+ const double corners[4][2]={{left,top},{left+width,top},{left+width,top+height},{left,top+height}};
+ for(int i=0;i<4;i++){double a=atan2(corners[i][1],corners[i][0]);angles[32+i]=a<0?a+tau:a;}
+ for(int i=1;i<36;i++){double a=angles[i];int j=i;while(j>0 && angles[j-1]>a){angles[j]=angles[j-1];j--;}angles[j]=a;}
+ for(int i=0;i<36;i++){
+  double points[4][2];
+  for(int end=0;end<2;end++){
+   double a=angles[(i+end)%36],x=cos(a),y=sin(a);
+   double edge=fmin(fabs(x)<1e-12?1e20:(x>0?left+width:left)/x,fabs(y)<1e-12?1e20:(y>0?top+height:top)/y);
+   int inner=end?3:0,outer=end?2:1;
+   points[inner][0]=165*x;points[inner][1]=165*y;points[outer][0]=edge*x;points[outer][1]=edge*y;
+  }
+  const int order[6]={0,1,2,0,2,3};
+  for(int j=0;j<6;j++){double x=points[order[j]][0],y=points[order[j]][1],*v=theme_chassis[id][i*6+j];v[0]=x;v[1]=y;v[2]=(x-left)/width;v[3]=(y-top)/height;}
+ }
+ theme_chassis_ready[id]=1;return 1;
+}
+int deck_theme_chassis_vertices(DeckVertex *vertices,int maximum,int id,double cx,double cy,double sx,double sy){
+ if(!vertices || maximum<216 || id<0 || id>=12 || !theme_chassis_ready[id] || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || sx<=0 || sy<=0)return 0;
+ for(int i=0;i<216;i++){double *v=theme_chassis[id][i];vertices[i]=(DeckVertex){(float)(cx+v[0]*sx),(float)(cy+v[1]*sy),255,255,255,255,(float)v[2],(float)v[3]};}
+ return 216;
+}
+/* Both cap states share the chassis texture and geometry batch. The pixels
+ * live inside its unused platter hole; no extra texture or render pass. */
+static double theme_controls[12][2][12];
+static int theme_controls_ready[12];
+int deck_prepare_theme_controls(int id,const double *spec,int length){
+ if(id<0 || id>=12 || !spec || length!=24)return 0;
+ for(int n=0;n<2;n++){
+  const double *s=spec+n*12;
+  for(int k=0;k<12;k++)if(!isfinite(s[k]))return 0;
+  if(s[2]<=0 || s[3]<=0 || s[6]<=s[4] || s[7]<=s[5] || s[10]<=s[8] || s[11]<=s[9])return 0;
+  for(int k=4;k<12;k++)if(s[k]<0 || s[k]>1)return 0;
+ }
+ for(int n=0;n<2;n++)for(int k=0;k<12;k++)theme_controls[id][n][k]=spec[n*12+k];
+ theme_controls_ready[id]=1;return 1;
+}
+int deck_theme_chassis_controls_vertices(DeckVertex *vertices,int maximum,int id,double cx,double cy,double sx,double sy,int held){
+ if(maximum<228 || held<0 || held>3)return 0;
+ int count=deck_theme_chassis_vertices(vertices,maximum,id,cx,cy,sx,sy);if(!count)return 0;
+ if(!theme_controls_ready[id])return count;
+ for(int n=0;n<2;n++){
+  const double *s=theme_controls[id][n],*uv=s+4+((held>>n)&1)*4;
+  const int order[6]={0,1,2,0,2,3};
+  for(int j=0;j<6;j++){
+   int k=order[j],right=k==1 || k==2,bottom=k>=2;
+   vertices[count++]=(DeckVertex){(float)(cx+(s[0]+right*s[2])*sx),(float)(cy+(s[1]+bottom*s[3])*sy),255,255,255,255,(float)uv[right?2:0],(float)uv[bottom?3:1]};
+  }
+ }
+ return count;
+}
 typedef struct {DeckVertex *vertices;int count;double cx,cy,sx,sy,radius,co,si;} ScratchMesh;
 static void scratch_vertex(ScratchMesh *m,double x,double y,const uint8_t rgb[3]){
  m->vertices[m->count++]=(DeckVertex){(float)(m->cx+(x*m->co-y*m->si)*m->radius*m->sx),(float)(m->cy+(x*m->si+y*m->co)*m->radius*m->sy),rgb[0],rgb[1],rgb[2],255,0,0};
@@ -295,14 +353,16 @@ void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,d
  }
 }
 /* Startup-only alpha composition in calibrated chassis coordinates. */
-int deck_chassis_control(uint32_t *pixels,int width,int height,const uint32_t *sprite,int sw,int sh,
-                         double left,double top,double ww,double hh){
+int deck_chassis_control_clip(uint32_t *pixels,int width,int height,const uint32_t *sprite,int sw,int sh,
+                         double left,double top,double ww,double hh,double bx,double by,double bw,double bh,double cl,double ct,double cw,double ch){
  if(!pixels || !sprite || width<1 || height<1 || sw<1 || sh<1 || sw>512 || sh>512 ||
-    !isfinite(left) || !isfinite(top) || !isfinite(ww) || !isfinite(hh) || ww<=0 || hh<=0)return 0;
- int x0=(int)fmax(0,floor(left*width/453)),x1=(int)fmin(width,ceil((left+ww)*width/453));
- int y0=(int)fmax(0,floor(top*height/360)),y1=(int)fmin(height,ceil((top+hh)*height/360));
+    !isfinite(left) || !isfinite(top) || !isfinite(ww) || !isfinite(hh) || ww<=0 || hh<=0 || !isfinite(bx) || !isfinite(by) || !isfinite(bw) || !isfinite(bh) || bw<=0 || bh<=0)return 0;
+ int x0=(int)fmax(0,floor((left-bx)*width/bw)),x1=(int)fmin(width,ceil((left+ww-bx)*width/bw));
+ int y0=(int)fmax(0,floor((top-by)*height/bh)),y1=(int)fmin(height,ceil((top+hh-by)*height/bh));
  for(int y=y0;y<y1;y++)for(int x=x0;x<x1;x++){
-  double u=((x+.5)*453/width-left)/ww,v=((y+.5)*360/height-top)/hh;
+  double wx=bx+(x+.5)*bw/width,wy=by+(y+.5)*bh/height;
+  if(cw>0 && ch>0 && (wx<cl || wx>=cl+cw || wy<ct || wy>=ct+ch))continue;
+  double u=(wx-left)/ww,v=(wy-top)/hh;
   if(u<0 || u>=1 || v<0 || v>=1)continue;
   uint32_t front=sprite[(int)(v*sh)*sw+(int)(u*sw)],back=pixels[y*width+x];
   unsigned a=front>>24,inv=255-a;
@@ -312,6 +372,12 @@ int deck_chassis_control(uint32_t *pixels,int width,int height,const uint32_t *s
   pixels[y*width+x]=0xff000000u|(r<<16)|(g<<8)|b;
  }
  return 1;
+}
+int deck_chassis_control_bounds(uint32_t *pixels,int width,int height,const uint32_t *sprite,int sw,int sh,double left,double top,double ww,double hh,double bx,double by,double bw,double bh){
+ return deck_chassis_control_clip(pixels,width,height,sprite,sw,sh,left,top,ww,hh,bx,by,bw,bh,0,0,0,0);
+}
+int deck_chassis_control(uint32_t *pixels,int width,int height,const uint32_t *sprite,int sw,int sh,double left,double top,double ww,double hh){
+ return deck_chassis_control_bounds(pixels,width,height,sprite,sw,sh,left,top,ww,hh,0,0,453,360);
 }
 void deck_chassis_fasteners(uint32_t *pixels,const uint32_t *master,int width,int height){
  if(!pixels || !master || width<1 || height<1)return;
@@ -504,6 +570,13 @@ int deck_print_surface_vertices(DeckVertex *vertices,int maximum,double cx,doubl
  if(red<0 || red>255 || green<0 || green>255 || blue<0 || blue>255)return 0;
  int count=deck_pixel_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius);
  for(int i=30;i<count;i++){vertices[i].r=(uint8_t)red;vertices[i].g=(uint8_t)green;vertices[i].b=(uint8_t)blue;}
+ return count;
+}
+
+int deck_reference_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,int black){
+ if(black!=0 && black!=1)return 0;
+ int count=deck_pixel_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius);
+ for(int i=0;i<count;i++)vertices[i].u=i<30?vertices[i].u*2/3:((black?2:1)+(vertices[i].u*2-1))/3;
  return count;
 }
 

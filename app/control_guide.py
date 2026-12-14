@@ -61,8 +61,8 @@ def panel_help(c):
         'PRESET: CUE / SHIFT: FILES; MENU: SETTINGS',
         'WIN/FIL/MIX: DECK 1/2/BOTH; SHIFT: FOCUS/RESET',
         'ENV: 33/45 / MOD: QUARTZ / FX: CAMERA LINK',
-        'EQ: TOGGLE EQ / UTILITY; MAC: SETTINGS',
-        'SHIFT+MAC: CLOSE HELP / TOUCH CLOSE IN SETTINGS',
+        'EQ: TOGGLE EQ / UTILITY; MAC: GUIDE',
+        'MAC: CLOSE GUIDE / MENU: SETTINGS',
     )
 
 
@@ -81,7 +81,7 @@ def controls(c):
         ('MOD','QUARTZ','QUARTZ','Reset pitch to exactly zero. MOD is lit while pitch is nonzero and off at neutral.','Same action: reset pitch.'),
         ('EFX','CAMERA LINK','CAMERA LINK','Link only camera zoom and pan. Enabling copies this deck to its peer within the active single or combined camera. Preset, contact region, markers and BPM visibility remain independent. Monitor links have separate switches.','Same action: toggle Camera Link; no input or transport change.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
-        ('MAC','SETTINGS','HELP','Open grouped Settings. VINYL: tracking, travel and shared scratch interpolation A/B. DISPLAY: encoder overlay and button popup visibility. TOOLS: calibration, screen/LED brightness and confirmed reset of all settings. Shift+Operator turn fine-edits a numeric Settings item; Shift+push goes back.','Close this control guide. Shift+MAC toggles help.'),
+        ('MAC','GUIDE','GUIDE','Open or close this contextual control guide. It starts in inspection mode; enable LIVE CONTROLS explicitly to operate the app here. MENU opens grouped Settings, including the shared VINYL scratch interpolation A/B choice.','Same action: open or close the guide.'),
     )
     result=[]
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):
@@ -154,7 +154,7 @@ def touch(c,event):
         elif target=='LIVE_CONTROLS':c.set_guide_live(not c.guide_live)
         elif target=='SHIFT':c.guide_selected='SHIFT';c.guide_shift=not c.guide_shift
         elif target=='NAVIGATE':
-            if old[3] in ('WIN','FIL','MIX','MAC'):
+            if old[3] in ('WIN','FIL','MIX','MAC','SETTINGS'):
                 navigate=getattr(c,'guide_navigate',None)
                 if navigate:navigate(old[3],old[4])
         elif target!='BACKGROUND':c.guide_selected=target
@@ -267,9 +267,9 @@ def draw_panel(d,c):
     if not shifted:
         shift_lines=textwrap.wrap('SHIFT: '+selected.shift_detail,73)
         for i,line in enumerate(shift_lines[:2]):d.text(44,369+i*16,line,p['detail_accent'],1.5)
-    if selected.ident in ('WIN','FIL','MIX','MAC'):
+    if selected.ident in ('WIN','FIL','MIX','MAC','SETTINGS'):
         blocked=selected.ident in ('WIN','FIL') and shifted and getattr(c,'scene_view',0)!=2 and not c.guide_live
-        d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'ENABLE LIVE FIRST' if blocked else 'CLOSE HELP' if shifted and selected.ident=='MAC' else 'USE THIS BUTTON',PANEL,1.5)
+        d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'ENABLE LIVE FIRST' if blocked else 'CLOSE GUIDE' if selected.ident=='MAC' else 'USE THIS BUTTON',PANEL,1.5)
     else:d.text(44,431,'LIVE ON: CONTROLS APPLY TO FOCUSED DECK' if c.guide_live else 'LIVE OFF: CONTROLS ONLY EXPLAIN',p['detail_accent'],1.5)
     d.deck_colors=tuple(colors(c.theme,i)['accent'] for i in (0,1))
-    d.text(28,582,'TAP CONTROLS FOR HELP / TAP SHIFT TO PREVIEW MODIFIERS / SHIFT+MAC CLOSES',DIM,1.5)
+    d.text(28,582,'TAP CONTROLS FOR HELP / TAP SHIFT TO PREVIEW MODIFIERS / MAC CLOSES',DIM,1.5)

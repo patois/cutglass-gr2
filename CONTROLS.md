@@ -104,7 +104,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | MOD | Reset pitch to zero; lit when pitch is nonzero, off at zero. | Same. |
 | FX | Toggle CAMERA LINK linking; lit means linked absolute layout edits within this view family. | Same. |
 | EQ | Toggle DJ EQ / utility bank. Lit means EQ; new settings default to DJ EQ/lit; the saved bank is restored on reopening. | Same. |
-| MAC | Open Settings. | Toggle the illustrated contextual control guide. |
+| MAC | Open or close the contextual control guide. Starts in inspection mode. | Same. |
 | Record | Set the focused deck's cue; capture continues. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
 | Preset | Recall the focused deck's cue if valid. | Open the file browser. |
@@ -125,11 +125,11 @@ Cue positions appear as solid CUE lines in both horizontal and vertical source m
 
 ## Settings: shared navigation on all eight pages
 
-MAC or Menu opens/closes Settings. Shift+WIN/FIL changes the focused deck while
+Menu opens/closes Settings; MAC opens/closes the guide. Shift+WIN/FIL changes the focused deck while
 retaining category, item and edit context. Unshifted WIN/FIL and MIX return to
 their performance views. The remaining panel buttons retain the performance
 table's transport, cue, RPM, source and export actions. Shift+Preset opens the
-browser and remembers Settings as its return page; Shift+MAC toggles panel Help.
+browser and remembers Settings as its return page; MAC toggles panel Help.
 
 Top and right encoders retain their performance assignments on every ordinary
 Settings page. They can change a parameter outside the visible category and
@@ -220,8 +220,8 @@ finishes and labels are retained, except NOIR's approved studio charcoal style.
 
 DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL and ARCADE are additional art
 styles after the original ten choices. Both decks share the selected style,
-with separate label artwork and stable deck accents. No physical assignments,
-marker controls, fader geometry or Settings navigation change.
+with separate label artwork and stable deck accents. Physical assignments, marker controls and Settings navigation retain their meanings.
+Illustrated controls use matching source-specific draw and touch positions.
 
 ### MONITORS
 
@@ -352,7 +352,7 @@ shared physical display calibration, not independent deck parameters.
 | Operator turn | Adjust focused parameter; initially DISPLAY WIDTH. Tap the height value or turn TOP2 to focus DISPLAY HEIGHT. Nominal width/height step is 0.1 mm; Shift gives finer movement. |
 | Operator push / Preset / Menu | Finish calibration; shifted versions also finish, rather than invoke their ordinary actions. |
 | RIGHT1–RIGHT8 | Retain their normal assignments and can change Operator focus. |
-| MAC | Open Settings. | Toggle the illustrated contextual control guide. |
+| MAC | Finish calibration and open the guide. Shift has the same action. |
 | WIN / FIL / MIX and other buttons | Retain session view-selection and normal panel actions; they are not calibration confirmation buttons. |
 | Physical fader / Phones / Master | Remain active. |
 | Touch width/height | Choose which measurement Operator edits. |
@@ -376,7 +376,7 @@ without a prepared playlist. The browser belongs to the focused deck.
 | Preset | Request LOAD of the selected files; may open confirmation. |
 | Shift+Preset | Close browser and return to its opening page. |
 | Menu | Open Settings. Shift+Menu exports capture. |
-| MAC | Open Settings. | Toggle the illustrated contextual control guide. |
+| MAC | Open or close the guide; Shift has the same action. |
 | WIN / FIL / MIX | Return to the respective performance view. |
 | ENV / MOD / FX / EQ / Play | Retain the normal RPM/quartz/visual-link/bank/motor functions; Shift+Play retains its LIVE/FILE start action. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 | Retain their normal parameter assignments. |
@@ -418,8 +418,8 @@ DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
 WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
 camera reset. ENV reports the resulting RPM and affected deck; MOD reports reset
 pitch; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
-Opening/closing Settings with MAC or Menu clears any previous button message
-and never creates a popup. MAC still reports Help state. View/Help feedback
+Opening/closing Settings with Menu clears any previous button message
+and never creates a popup. MAC reports guide state. View/Help feedback
 follows their press actions; the other top buttons report after their release actions. Delayed
 releases retain their press-time deck and modifier. Disabled messages do not
 suppress the actions. Inspection-only guide input and rejected modal actions
@@ -460,15 +460,9 @@ view/Settings navigation through USE THIS BUTTON remains available.
 The guide replaces scene/waveform drawing while visible; it adds no artwork
 textures or audio processing. When closed it is not drawn.
 
-On Settings/browser pages, MAC retains the simpler panel-map Help overlay.
-Its right-bank summary follows EQ ON or UTILITY / EQ OFF, including Deck 1/2
-High/Mid/Low/Trim rows and Shift fine tuning, or the utility assignments.
-It also identifies EQ bank switching and FX visual linking.
-Touch closes it in Settings; browser touch remains browser input, so use
-MAC to close it there. With the marker chooser open, touching panel Help
-closes it before choosing a marker. Load confirmation suppresses MAC, so panel
-Help cannot be opened from that dialog. Physical controls retain the enclosing
-page's documented mappings.
+From Settings or the browser, MAC returns to the performance view and opens
+the full contextual guide. Shift has the same action. Load confirmation
+suppresses MAC. MENU remains the Settings entry/exit control.
 
 Right-encoder label/value popups are brief, read-only feedback and do not capture
 touch or change mappings. The source popup is special: its expiry applies the
@@ -528,16 +522,12 @@ normal crossing/near-target pickup and noise filtering remain active. Until
 position is received the handle is hidden and the readout says FADER --.
 
 
-### Angular record travel
+### Scratch travel modes
 
-All zoom levels, record sizes and former travel modes now use the same
-record-space angle: an equal angular rotation produces equal source travel.
-Radial movement adds no travel. The old OVERVIEW TRAVEL choice is retired;
-legacy saved flags remain readable but do not change the mapping. DIRECT and
-STABILIZED touch tracking still select reconstruction independently. The 4 mm
-spindle hold-only zone and contact ownership are unchanged. At small displayed
-radii the finite reported touch grid still limits angular precision.
-
+This graphics update retains the installed REAL MM / ANGLE / FIXED 100% choices
+and their saved settings for the live interpolation comparison. The separately
+requested angular-only change is still pending. Both interpolation choices use
+the same selected travel law and touch tracking.
 
 Settings → VINYL → SCRATCH INTERPOLATION is a saved, shared CURRENT / PREVIOUS
 A/B choice for both decks, independent of Camera Link. CURRENT is the unchanged
@@ -549,3 +539,9 @@ interpolation until the next grab. Playback continues; no restart is needed.
 Keep the same source, zoom, touch tracking, pickup and mix while comparing.
 Neither choice is labelled more authentic; preference and physical feel remain
 for live evaluation. Each card’s ? explains its scope and timing.
+
+
+Illustrated FWD/REV controls retain their original per-theme finish and corrected
+FWD lettering. The pressed face uses the same lettering and fixed outer border,
+with a shallow inward displacement and shadow. Holding both controls still
+tracks independent contacts; artwork does not change their mechanical action.

@@ -78,9 +78,9 @@ def inspect(archive):
               'audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py',
               'libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'}
     if 'theme_art.py' in seen:
-        required.add('theme-art/provenance.json')
-        required.update('theme-art/'+theme+'-'+part+'.argb.z' for theme in ('dub','bauhaus','risograph','orbital','industrial','arcade') for part in ('skin','skin-b','a','b','fwd','rev','lamp','thumb','rail'))
-        required.update('theme-art/arcade-'+part+'-b.argb.z' for part in ('fwd','rev','lamp','thumb','rail'))
+        required.update(('theme-art/provenance.json','theme_layouts.py','pixel_material.py'))
+        required.update('theme-art/'+theme+'-'+part+'.argb.z' for theme in ('dub','bauhaus','risograph','orbital','industrial','arcade') for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'))
+        required.add('theme-art/arcade-fwd-b.argb.z')
     if 'playlist.py' in seen:
         required.update(('decoder/ffmpeg','decoder/ffprobe','decoder/provenance.json',
                          'decoder/licenses/COPYING.LGPLv2.1','decoder/licenses/LICENSE.md'))

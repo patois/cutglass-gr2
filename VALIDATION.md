@@ -4916,38 +4916,39 @@ No new art concepts are included in this installed runtime. Physical input
 was protocol-driven; owner-operated touch and final aesthetics remain separate.
 
 
-## Illustrated-theme performance baseline — 2026-12-14
+## Illustrated artwork and camera/monitor links — 2026-12-14
 
-Full native Debian 12 ARM64 build: 387 Python tests plus required native, decoder,
-controller/audio and real application-pipeline checks passed. Physical runtime
-`6db7397b5733a56d1ea69193d0445395716e1663a2e8ff103564d4e63090fb60`
-was tested with finite 20-second synthetic stereo FILE input on both decks.
-After five-second case warmups, SILVER and all six additions measured
-59.92–59.94 fps; mean draw time was 11.26–13.98 ms, with zero output underruns.
-The final SILVER check reached a 24.36 ms maximum frame. These are protocol-driven
-physical playback checks, not manual touch, scratch feel or visual acceptance.
-All application data including recordings and launcher entry/metadata were backed
-up. Original data was restored and recording hashes verified after reopening.
-Physical restart/readback testing remains pending. Later artwork/geometry and
-angular-touch candidates are not represented by these measurements.
+The six approved themes were added alongside the retained ten. RISOGRAPH now
+uses independent 073/hand and 104/swallow/mountain chassis, with opaque controls
+layered above uninterrupted print. ARCADE source cropping includes its complete
+right border, with a coherent pixel perimeter/fasteners, pixel platter and
+mint/coral decks. Smooth illustrated pressings and pixel materials are startup
+caches shared across record sizes. Added GPU texture storage is 32,386,048 bytes;
+there is no per-frame asset loading/generation or audio-engine modification.
 
+FX was narrowed and renamed CAMERA LINK: zoom/pan only in the active camera
+family. Presets, contact region, markers and BPM visibility stay independent.
+MONITORS has three separate default-OFF links for layout/gain/window, independent
+of FX. Scope style and opacity are global. Each waveform lane uses its own
+gain/window and BPM visibility instead of the selected deck's settings.
 
-## Live scratch interpolation A/B — source validation, 2026-12-14
+- Full native Debian 12 ARM64 source build passed, including 385 Python tests,
+  native graphics/material bounds, engine/decoder/controller cases and the
+  actual two-deck application/persistence pipeline. A stale UI-label expectation
+  in the application pipeline was updated before the final successful run.
+- Software tests cover all combinations of the three monitor links with FX
+  on/off and either source deck, touch and Operator editing, strict restored
+  booleans, per-lane waveform parameters, global style/opacity, per-deck counters,
+  camera-family boundaries and settings excluded from Camera Link. Existing
+  Settings help/fit, contact ownership and source/audio tests also pass.
+- All ten retained themes' complete controlled 1024×600 combined renders matched
+  their previous frames byte for byte. New visual frames were inspected and
+  compared against the approved concepts; final aesthetics await owner review.
+- Physical runtime identity:
+  `f85517b1074b7f8093a22809a3c6a9521d0bccd2caf376140f926e77d76c105a`.
+  The installer preserved application data and launcher entry/metadata hashes.
 
-The isolated candidate adds a shared persisted CURRENT / PREVIOUS selector to
-VINYL. PREVIOUS reproduces the immediate predecessor of e52326b, rather than
-disabling interpolation wholesale. Earlier source-queue/tangent/recovery/release
-fixes, resampling, buffer timing, geometry, touch tracking and calibration are
-unchanged. Selected policy is latched at grab; mid-stroke edits leave all
-queued motion, positions, velocity and delivered PCM unchanged.
-
-389 Python tests passed on the installed-source candidate; 391 passed with the
-separate pending geometry/UI source. Native switch checks cover both directions
-and both policies, ongoing sample-identical strokes, release and next-grab
-adoption. An independent archive comparison checked 36 complete diagnostic PCM/
-position/velocity traces (six gestures, three timing/delivery conditions, two
-policies); each matched its archived version byte for byte. This verifies version
-identity, not authenticity. Physical checks and final identity follow below.
+Physical playback results and data-restoration checks follow after completion.
 
 
 ## Live A/B physical verification — 2026-12-14
@@ -4978,3 +4979,41 @@ backed up before testing. Original session data was restored, with recording
 hashes verified after reopening. The restored session defaults to CURRENT;
 the new selector is available for the owner's live comparison. Pending artwork,
 angular-only touch mapping and direct MAC guide changes were not installed.
+
+
+## Reference-proportional graphics and control typography — 2026-12-14
+
+Per-reference case meshes and independent deck bounds replace common rectangle
+fitting. Chassis, labels, grooves and pitch-cap proportions follow checked
+coordinates; display calibration is unchanged. Earlier native cap/active-overlay
+revisions were rejected. Reference-style control assets restore the previous
+RISOGRAPH paper design and correct FAD to FWD. Pressed faces reuse the same
+font pixels and retain the same outer border/alpha. Both states occupy unused
+chassis texels and use identical quad positions/filtering in the same batch.
+No additional GPU texture or draw pass is introduced.
+
+394 host Python tests passed. Native graphics checks passed, including prepared
+control UVs, bounded vertex output, unchanged positions/colors/border geometry
+for both states, and source-derived per-deck hit targets. Pixel checks verify
+identical outer borders/alpha plus exact translated text-region RGB. Total
+added texture bytes: 49,966,080. Native Debian validation and final physical
+acceptance are tracked separately; no subjective fidelity or latency claim is
+inferred from software rendering.
+
+A fresh physical baseline on runtime 1037a231 measured approximately 59.94 fps
+for SILVER and six illustrated themes, with zero output underruns. Intermediate
+graphics were briefly installed for diagnostic checks, then rejected during
+owner review. Their final playback/control matrix was not completed; they are
+not an accepted result. The original runtime, session data and recordings were
+restored, with recording hashes verified after reopening. The latest candidate
+is a browser/source proposal awaiting appearance review and final physical tests.
+
+
+The final native Debian 12 ARM64 source build passed 394 Python tests and all
+required native graphics, motion, PCM, release, mixer, decoder and actual
+application-pipeline checks. Candidate identity:
+`bed9f4afc1eed3a177c97bd894337fa20b273e68ed1c6c542f7588b3fbda7994`.
+This final shared-texture/font-consistent candidate is not installed. The owner
+is reviewing its normal/pressed browser proposal; physical performance and
+manual appearance acceptance remain pending. The scratch-engine source is
+unchanged from the validated live-interpolation A/B build.

@@ -191,14 +191,16 @@ class Tests(unittest.TestCase):
         self.c.change_view(1);self.c.calibrating=True
         self.c.button('WIN',True);self.assertFalse(self.c.calibrating);self.assertEqual(self.c.view,0)
         self.c.button('WIN',False);self.assertEqual(self.c.view,0)
-    def test_mac_toggles_settings_on_press_and_returns_to_previous_vinyl_view(self):
-        for view in (0,1):
+    def test_mac_toggles_guide_on_press_and_settings_remains_separate(self):
+        for view in (0,2,3):
             self.c.change_view(view)
-            self.c.button('MAC',True);self.assertEqual(self.c.view,2)
-            self.c.button('MAC',True);self.assertEqual(self.c.view,2)
-            self.c.button('MAC',False);self.assertEqual(self.c.view,2)
-            self.c.button('MAC',True);self.assertEqual(self.c.view,0)
-            self.c.button('MAC',False);self.assertEqual(self.c.view,0)
+            self.c.button('MAC',True);self.assertEqual(self.c.view,0);self.assertTrue(self.c.help)
+            self.c.button('MAC',True);self.assertTrue(self.c.help)
+            self.c.button('MAC',False);self.assertTrue(self.c.help)
+            self.c.button('MAC',True);self.assertFalse(self.c.help)
+            self.c.button('MAC',False)
+            self.c.button('SETTINGS',True);self.c.button('SETTINGS',False);self.assertEqual(self.c.view,2)
+            self.c.button('SETTINGS',True);self.c.button('SETTINGS',False);self.assertEqual(self.c.view,0)
         self.c.button('SHIFT',True);self.c.button('MAC',True);self.assertTrue(self.c.help)
         self.c.button('SHIFT',False);self.c.button('MAC',False);self.assertEqual(self.c.view,0)
     def test_touch_button_press_feedback_and_drag_away_cancellation(self):

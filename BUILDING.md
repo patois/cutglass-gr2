@@ -76,7 +76,7 @@ Build/install the launcher using its own documented source workflow. Applying or
 
 ## Illustrated theme source assets
 
-The six sleeve boards, twelve independent native-aspect chassis PNGs and seven transparent control sprite sheets in `app/theme_art/` are corresponding source
+The six approved reference PNGs, twelve independent reconstruction backgrounds and one transparent control repair sheet in `app/theme_art/` are corresponding source
 artwork under the project MIT license. The normal native build automatically
 runs `tools/prepare-theme-art.py`: Python's standard-library PNG decoder checks
 CRC/dimensions, and a source-built C helper resamples the chassis and circular
@@ -94,7 +94,7 @@ CUTGLASS_THEME_ART_PATH=/tmp/cutglass-theme-art python3 -m unittest discover -s 
 
 The packaged runtime finds its prepared `theme-art/` directory automatically.
 Artwork loading/upload finishes before audio starts; record atlases, draw
-passes and audio memory budgets remain unchanged. The artwork and shared material additions total 50,959,872 cached texture bytes (about 48.6 MiB): twelve chassis surfaces, twelve sleeves, seven moving fader-cap textures and three shared material atlases (1024×512 pixel; two 2048×1024 smooth/observatory). Static controls are alpha-composited into chassis textures before upload, not separate playback passes. The builder checks chassis aspect ratio against 453:360, extracts controls from fixed atlas cells and fits each component without stretching. The ten retained themes keep their existing deck-render path.
+passes and audio memory budgets remain unchanged. The artwork and shared material additions total 49,966,080 cached texture bytes (about 47.7 MiB): twelve chassis surfaces, twelve sleeves, twelve moving fader-cap textures and twelve 1056×352 per-deck surface atlases. Each atlas packs the native platter, reference-derived colored vinyl and neutral black override; it retains one surface draw batch. Normal FWD/REV caps are composited before upload. Both states are packed into the unused chassis hole and selected by two quads in the existing chassis batch; neither state adds a texture or draw call. The builder uses checked per-deck reference coordinates, removes static platters beneath native surfaces, reconstructs only occluded areas and extracts moving caps with aspect-preserving padding. Native chassis meshes are prepared from each reference case before audio starts. The ten retained themes keep their existing deck-render path.
 
 ## Source-only export
 

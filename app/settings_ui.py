@@ -260,7 +260,10 @@ def draw_palette_preview(d,c,t,x,y,size=54):
         target=decks[index] if len(decks)==2 else c
         theme=target.theme;px=x+index*62
         d.text(px,y,'DECK '+str(index+1),t['dim'],1)
-        if theme=='ARCADE' and hasattr(d,'pixel_material'):
+        if hasattr(d,'theme_materials') and label_key(theme,index) in d.theme_materials:
+            from pixel_material import reference_preview
+            reference_preview(d,label_key(theme,index),px,y+13,size,black=target.vinyl_color=='BLACK' and vinyl_color(theme,index)!='BLACK')
+        elif theme=='ARCADE' and hasattr(d,'pixel_material'):
             from pixel_material import preview
             preview(d,px,y+13,size)
         elif theme in ('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL') and hasattr(d,'print_material'):
@@ -271,7 +274,10 @@ def draw_palette_preview(d,c,t,x,y,size=54):
             color=VINYL_COLORS['BLACK' if target.black_vinyl else vinyl_color(theme,index)]
             if color is not None:d.blit(d.vinyl_preview_tint,px,y+13,size,size,color=color)
         texture=getattr(d,'record_labels',{}).get(label_key(theme,index))
-        if texture is not None:d.blit(texture,px+(size-20)/2,y+13+(size-20)/2,20,20)
+        if texture is not None:
+            from theme_layouts import layout
+            record=layout(theme,index);label_size=size*record['label_world']/180*108/104 if record else 20
+            d.blit(texture,px+(size-label_size)/2,y+13+(size-label_size)/2,label_size,label_size)
 
 
 def draw_encoder_popup(d,c,t):

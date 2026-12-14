@@ -157,6 +157,35 @@ int main(void){
  assert(!deck_chassis_control(panel,8,8,control,2,2,0,0,0,360));
  assert(!deck_chassis_control(panel,8,8,control,2,2,NAN,0,453,360));
 
+ for(int i=0;i<64;i++)panel[i]=0xff0000ffu;
+ assert(deck_chassis_control_clip(panel,8,8,control,2,2,0,0,453,360,0,0,453,360,0,0,226.5,360));
+ assert(panel[0]==0xff80007fu && panel[7]==0xff0000ffu);
+ DeckVertex themed[217];themed[216].x=12345;
+ assert(!deck_theme_chassis_vertices(themed,216,11,0,0,1,1));
+ assert(!deck_prepare_theme_chassis(0,-209,-171,0,349));
+ assert(deck_prepare_theme_chassis(0,-209,-171,497,349));
+ assert(deck_theme_chassis_vertices(themed,216,0,512,300,1,1)==216);
+ assert(themed[216].x==12345);
+ for(int i=0;i<216;i++){
+  assert(isfinite(themed[i].x) && isfinite(themed[i].y));
+  assert(themed[i].u>=-1e-6 && themed[i].u<=1.000001 && themed[i].v>=-1e-6 && themed[i].v<=1.000001);
+ }
+ /* States keep precisely the same quad positions, colors and border scale;
+  * only UVs select a second copy of the same cap artwork in the chassis atlas. */
+ double controls[24]={180,-80,70,44,.2,.3,.3,.4,.4,.3,.5,.4,180,-20,70,44,.2,.5,.3,.6,.4,.5,.5,.6};
+ assert(deck_prepare_theme_controls(0,controls,24));
+ assert(!deck_prepare_theme_controls(12,controls,24));
+ DeckVertex up[229],down[229];up[228].x=down[228].x=12345;
+ assert(deck_theme_chassis_controls_vertices(up,228,0,512,300,1,1,0)==228);
+ assert(deck_theme_chassis_controls_vertices(down,228,0,512,300,1,1,1)==228);
+ assert(up[228].x==12345 && down[228].x==12345);
+ for(int j=0;j<228;j++){
+  assert(up[j].x==down[j].x && up[j].y==down[j].y && up[j].r==down[j].r && up[j].a==down[j].a);
+  assert(up[j].v==down[j].v);
+  if(j<216 || j>=222)assert(up[j].u==down[j].u);else assert(down[j].u>up[j].u);
+ }
+ assert(!deck_theme_chassis_controls_vertices(up,227,0,512,300,1,1,0));
+ assert(!deck_theme_chassis_controls_vertices(up,228,0,512,300,1,1,4));
  uint32_t *pixel_material=calloc(1024*512,sizeof(uint32_t));assert(pixel_material);
  assert(deck_pixel_material(pixel_material,512));
  assert(!pixel_material[0]);
@@ -179,6 +208,17 @@ int main(void){
   }
  }
  assert(!deck_pixel_surface_vertices(pixel_mesh,221,512,300,1,1,150.8));
+ for(int black=0;black<2;black++){
+  assert(deck_reference_surface_vertices(pixel_mesh,222,512,300,1,1,150.8,black)==222);
+  assert(pixel_mesh[222].x==12345);
+  for(int j=0;j<222;j++){
+   assert(pixel_mesh[j].u>=0 && pixel_mesh[j].u<=1 && pixel_mesh[j].v>=0 && pixel_mesh[j].v<=1);
+   if(j<30)assert(pixel_mesh[j].u<=1./3+1e-7);
+   else assert(pixel_mesh[j].u>=(black?2.:1.)/3 && pixel_mesh[j].u<=(black?3.:2.)/3);
+  }
+ }
+ assert(!deck_reference_surface_vertices(pixel_mesh,221,512,300,1,1,150.8,0));
+ assert(!deck_reference_surface_vertices(pixel_mesh,222,512,300,1,1,150.8,2));
  DeckVertex pixel_strobes[769];pixel_strobes[768].x=12345;
  int pixel_count=deck_pixel_strobe_vertices(pixel_strobes,768,512,300,1,1,.3,34,600);
  assert(pixel_count>0 && pixel_count<=768 && pixel_count%6==0 && pixel_strobes[768].x==12345);

@@ -33,7 +33,12 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
     """Use the actual cached pressing and the same marker mesh as performance."""
     from labels import label_key
     from vinyl_colors import VINYL_COLORS
-    if controller.theme=='ARCADE' and hasattr(display,'pixel_material'):
+    key=label_key(controller.theme,getattr(controller,'deck_index',0))
+    if key in getattr(display,'theme_materials',{}):
+        from pixel_material import reference_preview
+        from labels import vinyl_color
+        reference_preview(display,key,x,y,size,black=controller.vinyl_color=='BLACK' and vinyl_color(controller.theme,getattr(controller,'deck_index',0))!='BLACK')
+    elif controller.theme=='ARCADE' and hasattr(display,'pixel_material'):
         from pixel_material import preview
         preview(display,x,y,size)
     elif controller.theme in ('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL') and hasattr(display,'print_material'):
@@ -44,7 +49,10 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
         color=VINYL_COLORS[controller.vinyl_color]
         if color is not None:display.blit(display.vinyl_preview_tint,x,y,size,size,color=color)
     texture=getattr(display,'record_labels',{}).get(label_key(controller.theme,getattr(controller,'deck_index',0)))
-    if texture is not None:display.blit(texture,x+size*.36,y+size*.36,size*.28,size*.28)
+    if texture is not None:
+        from theme_layouts import layout
+        record=layout(controller.theme,getattr(controller,'deck_index',0));label_size=size*record['label_world']/180*108/104 if record else size*.28
+        display.blit(texture,x+(size-label_size)/2,y+(size-label_size)/2,label_size,label_size)
     if hasattr(display,'audio') and hasattr(display.audio,'scratch_marker_vertices'):
         vertices,count=display.audio.scratch_marker_vertices(x+size/2,y+size/2,size/360,size/360,150.8,0,1,style)
         display.colored_vertices(vertices,count)

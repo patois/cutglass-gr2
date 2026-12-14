@@ -145,6 +145,28 @@ class Audio:
         cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
         count=self.chassis_native(self.chassis_buffer,216,cx,cy,geometry.px*zoom,geometry.py*zoom)
         return self.chassis_buffer,count
+    def prepare_theme_chassis(self):
+        if hasattr(self,'theme_chassis_buffer'):return
+        from theme_layouts import REFERENCE_LAYOUTS
+        self.theme_chassis_buffer=C.create_string_buffer(228*20)
+        prep=self.lib.deck_prepare_theme_chassis;prep.argtypes=[C.c_int]+[C.c_double]*4;prep.restype=C.c_int
+        for theme_index,pair in enumerate(REFERENCE_LAYOUTS.values()):
+            for index,record in enumerate(pair):
+                if not prep(theme_index*2+index,*record['box']):raise ValueError('Invalid reference chassis bounds')
+        self.theme_chassis_native=self.lib.deck_theme_chassis_controls_vertices
+        self.theme_chassis_native.argtypes=[C.c_void_p,C.c_int,C.c_int]+[C.c_double]*4+[C.c_int];self.theme_chassis_native.restype=C.c_int
+    def prepare_theme_controls(self,theme,index,spec):
+        from theme_layouts import THEME_LAYOUT_IDS
+        fn=self.lib.deck_prepare_theme_controls;fn.argtypes=[C.c_int,C.c_void_p,C.c_int];fn.restype=C.c_int
+        data=(C.c_double*24)(*spec)
+        if not fn(THEME_LAYOUT_IDS[theme,index],data,24):raise ValueError('Invalid theme control mesh')
+    def custom_chassis_vertices(self,geometry,theme,index,overview=True,held=0):
+        from theme_layouts import THEME_LAYOUT_IDS
+        self.prepare_theme_chassis()
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.theme_chassis_native(self.theme_chassis_buffer,228,THEME_LAYOUT_IDS[theme,index],cx,cy,geometry.px*zoom,geometry.py*zoom,int(held))
+        return self.theme_chassis_buffer,count
     def prepare_scratch_markers(self):
         if hasattr(self,'marker_buffer'):return
         self.marker_buffer=C.create_string_buffer(1024*20)
@@ -199,6 +221,15 @@ class Audio:
         cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
         count=self.print_surface_native(self.pixel_surface_buffer,222,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,*tint)
         return self.pixel_surface_buffer,count
+    def prepare_reference_surface(self):
+        self.prepare_pixel_surface()
+        self.reference_surface_native=self.lib.deck_reference_surface_vertices
+        self.reference_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int];self.reference_surface_native.restype=C.c_int
+    def reference_surface_vertices(self,geometry,black=False,overview=True):
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.reference_surface_native(self.pixel_surface_buffer,222,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,int(black))
+        return self.pixel_surface_buffer,count
     def prepare_pixel_surface(self):
         if hasattr(self,'pixel_surface_buffer'):return
         self.pixel_surface_buffer=C.create_string_buffer(222*20)
@@ -236,10 +267,10 @@ class Audio:
         fn.argtypes=[C.c_void_p,C.c_void_p]+[C.c_int]*6;fn.restype=None
         pixels=(C.c_uint32*(1024*600))()
         fn(pixels,master,1024,600,*color,finish);return pixels
-    def chassis_control(self,pixels,sprite,size,rect):
-        fn=self.lib.deck_chassis_control
-        fn.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_int,C.c_int]+[C.c_double]*4;fn.restype=C.c_int
-        if not fn(pixels,1024,600,sprite,*size,*rect):raise ValueError('Invalid control sprite')
+    def chassis_control(self,pixels,sprite,size,rect,bounds=None,clip=None):
+        fn=self.lib.deck_chassis_control_clip if clip is not None else self.lib.deck_chassis_control_bounds if bounds is not None else self.lib.deck_chassis_control
+        fn.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_int,C.c_int]+[C.c_double]*(12 if clip is not None else 8 if bounds is not None else 4);fn.restype=C.c_int
+        if not fn(pixels,1024,600,sprite,*size,*rect,*(bounds or ()),*(clip or ())):raise ValueError('Invalid control sprite')
     def chassis_fasteners(self,pixels,master):
         fn=self.lib.deck_chassis_fasteners
         fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int];fn.restype=None

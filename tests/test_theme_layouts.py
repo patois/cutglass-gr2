@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from theme_layouts import REFERENCE_LAYOUTS
+from controls import Controls
+from geometry import Geometry,inside
+from session_controls import SessionControls
+from deck_scene import geometries,pad_rects,pitch_rect
+from test_controls import Audio
+
+class Tests(unittest.TestCase):
+    def test_reference_art_uses_one_uniform_scale_and_distinct_deck_bounds(self):
+        for theme,pair in REFERENCE_LAYOUTS.items():
+            self.assertNotEqual(pair[0],pair[1])
+            for record in pair:
+                x,y,w,h=record['crop'];left,top,ww,hh=record['box']
+                scale=166/record['outer_radius']
+                self.assertAlmostEqual(ww/w,hh/h,places=7)
+                self.assertAlmostEqual(ww/w,scale,places=7)
+                self.assertAlmostEqual(ww/hh,w/h,places=7)
+                self.assertGreater(record['label_world'],50)
+                self.assertLess(record['label_world'],80)
+
+    def test_reference_buttons_and_pitch_hit_geometry_for_every_theme_deck_and_size(self):
+        for theme,pair in REFERENCE_LAYOUTS.items():
+            for size in (7,10,12):
+                cs=[Controls(Audio(),lambda _:None,Geometry(size=size)) for _ in range(2)]
+                for c in cs:c.theme=theme
+                r=SessionControls(cs,scene_view=2)
+                for deck,(g,record) in enumerate(zip(geometries(cs,0),pair)):
+                    with self.subTest(theme=theme,size=size,deck=deck):
+                        pads=dict(pad_rects(g,cs[0]))
+                        for n,(x,y,w,h) in enumerate(record['buttons'],4):
+                            point=g.overview_project(x+w/2,y+h/2)
+                            self.assertTrue(inside(pads[n],*point))
+                            r.message(dict(type='touch_contact',event=['down',70,*point],timestamp=10))
+                            self.assertEqual(cs[deck].contacts[70][0],'nudge')
+                            r.message(dict(type='touch_contact',event=['up',70,*point],timestamp=10.02))
+                        sx,sy,sw,sh=record['slot'];th=record['thumb'][3]
+                        for fraction,expected in ((0,.08),(.5,0),(1,-.08)):
+                            point=g.overview_project(sx+sw/2,sy+th/2+fraction*(sh-th))
+                            self.assertTrue(inside(pitch_rect(g,cs[0]),*point))
+                            r.message(dict(type='touch_contact',event=['down',71,*point],timestamp=11))
+                            self.assertAlmostEqual(cs[deck].values['pitch'],expected,places=6)
+                            self.assertEqual(r.selected,0)
+                            r.message(dict(type='touch_contact',event=['up',71,*point],timestamp=11.02))
+                        self.assertFalse(r.contacts)
+
+if __name__=='__main__':unittest.main()

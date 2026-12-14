@@ -8,6 +8,45 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reference artwork and consistent FWD/REV states — software validated, visual review pending
+
+The six illustrated themes now use each reference deck's own case proportions,
+label dimensions, control positions and pressing artwork. Distinct per-deck
+backgrounds reconstruct only concealed areas. ORBITAL's source has no baked EQ
+panel; the other references use individually measured panel bounds. RISOGRAPH
+keeps its full hand/073 and swallow/mountains/104 artwork beneath the controls.
+ARCADE retains its complete frame and pixel pressing.
+
+The owner rejected the generic cap/active-overlay revisions. RISOGRAPH returns
+to its earlier paper-button design. Corrected reference-style FWD/REV assets
+retain each theme's materials. Pressed lettering is copied from the exact same
+pixels, not redrawn. Both states share fixed quad geometry, border and texture
+sampling. Their pixels occupy the chassis texture's unused platter hole and
+join its existing batch: no extra GPU texture or draw call. Total added texture
+storage is 49,966,080 bytes, below the prior allocation. The retained ten
+themes and display calibration are preserved. MAC's direct guide action is
+implemented in this candidate; SETTINGS remains the settings entry.
+
+Host validation: 394 Python tests and native graphics checks pass, including
+per-deck shape/hit alignment, unchanged pressed alpha/border, exact translated
+font pixels and identical control-quad geometry for both states. The native
+Debian 12 ARM64 build passed all required native, decoder, controller/audio and
+actual application-pipeline checks. Candidate runtime
+`bed9f4afc1eed3a177c97bd894337fa20b273e68ed1c6c542f7588b3fbda7994`
+is built for review and has not been installed.
+Appearance acceptance and final matched physical playback/control checks are
+pending. A fresh physical baseline ran all six themes plus SILVER at about
+59.94 fps with zero output underruns. Earlier intermediate graphics were
+rejected before final acceptance; the physical unit is back on validated
+runtime `1037a231fbbeccbade76fabf337904c67ea23c16f4b066b29469288fdb4765ca`,
+with original data restored and recording hashes verified. Do not treat those
+intermediate checks as acceptance of this candidate.
+
+This isolated graphics candidate retains the installed scratch travel law and
+all saved travel choices for the live interpolation A/B. The angular-only
+working-tree candidate and broader shared-Vinyl scope review remain pending.
+The owner should review the normal/pressed artwork before another installation.
+
 ## Live scratch interpolation A/B — validated, owner comparison pending
 
 Settings → VINYL → SCRATCH INTERPOLATION offers CURRENT (default) / PREVIOUS.
@@ -33,22 +72,15 @@ playback was 59.94 fps for each policy, with zero output underruns. Runtime
 is installed; original data and recordings are restored. See the latest dated
 [validation record](VALIDATION.md).
 
-## Illustrated themes and independent monitor links — implementation validated, appearance acceptance pending
+## Camera-only linking and monitor links — validated baseline
 
-Six illustrated additions and camera-only linking are implemented. Monitor layout,
-gain and window have independent links, while style and opacity are global. Each
-waveform lane uses its own deck settings. Saved encoder-bank selection and the live
-physical fader readout/pickup target are implemented. This snapshot preserves the
-existing scratch geometry, interpolation and MAC mapping for a controlled A/B.
-
-Native Debian 12 ARM64 build passed 387 Python tests and all required native,
-controller and application-pipeline checks. Physical protocol-driven playback
-measured 59.92–59.94 fps across SILVER and six illustrated themes, with zero
-output underruns. Original data was restored and recording hashes verified. These
-checks do not establish owner-operated scratch feel or aesthetic acceptance.
-The owner requested further reference-specific geometry/artwork refinement,
-angular-only touch mapping, direct MAC guide access and physical restart testing;
-those remain pending in a separate working-tree candidate.
+FX links only camera zoom/pan in the active single/combined family. Presets,
+contact region, markers and BPM visibility stay per deck. MONITORS has separate
+LINK LAYOUT / GAIN / WINDOW switches, default OFF, independent of FX; style and
+opacity remain global. Each waveform lane uses its own gain/window. The bank
+selection and physical fader readback/pickup target persist correctly. The
+source and physical checks for these baseline features are recorded in
+[VALIDATION.md](VALIDATION.md); later artwork revisions are tracked above.
 
 ## Original themes, retained NOIR and shared pitch faders — validated 2026-12-14
 
@@ -63,7 +95,7 @@ outside those areas.
 Full native Debian 12 ARM64 build and required validation passed, including
 375 Python tests and native graphics checks. Physical runtime
 `482b53db83a4330cb6acde26a29a52a484b0d8f998b8a20afe4cfe29c1fe060f`
-is installed and all runtime hashes verified. Launcher-feed checks exercised
+was installed and all runtime hashes verified. Launcher-feed checks exercised
 all ten shared palettes, both pitch-fader endpoints/centre (Deck 1 ±10%,
 Deck 2 ±8%), stable focus and peer values. Frame capture passed, with zero
 reported output underruns. Original data was restored by checksum; recording
@@ -71,7 +103,7 @@ hashes still matched after reopening. These are protocol-driven physical
 checks, not owner-operated touch or aesthetic acceptance.
 
 The owner approved six additional concepts: DUB, BAUHAUS, RISOGRAPH, ORBITAL,
-INDUSTRIAL and ARCADE. Implementation follows as separate additions, preserving
+INDUSTRIAL and ARCADE. These additions are now implemented above, preserving
 the existing themes. Artwork must be cached before playback and physical frame
 timing/audio-underrun comparisons must gate acceptance.
 

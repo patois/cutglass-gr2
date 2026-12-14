@@ -53,9 +53,9 @@ class SessionControls:
             self.current.reset_camera()
         else:self.choose_view(('WIN','FIL','MIX').index(name),animate=True)
     def guide_navigate(self,name,shifted=False):
-        if name=='MAC':
-            if shifted:self.current.help=False
-            else:self.current.toggle_settings()
+        if name=='MAC':self.current.help=False
+        elif name=='SETTINGS':
+            self.current.help=False;self.current.toggle_settings()
         elif name in ('WIN','FIL','MIX'):
             if name in ('WIN','FIL') and shifted and self.scene_view!=2 and not self.current.guide_live:return
             self.view_button(name,shifted)

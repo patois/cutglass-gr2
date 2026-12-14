@@ -159,7 +159,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(any(c.shift for c in self.c));self.assertFalse(self.r.contacts)
         self.open() if not self.r.current.help else None
         self.r.current.guide_shift=False
-        self.tap(self.item('MAC').rect);self.tap(NAVIGATE)
+        self.tap(self.item('SETTINGS').rect);self.tap(NAVIGATE)
         self.assertEqual(self.r.current.view,2);self.assertFalse(self.r.current.help)
     def test_every_control_and_modifier_detail_fits_the_display(self):
         for view in (0,1,2):
@@ -224,7 +224,7 @@ class Tests(unittest.TestCase):
             before=[dict(c.values) for c in self.c];calls=[list(c.audio.calls) for c in self.c]
             for i in range(1,6):self.r.message(dict(type='panel',event=['turn','TOP'+str(i),1],timestamp=10))
             for i in range(1,9):self.r.message(dict(type='panel',event=['turn','RIGHT'+str(i),1],timestamp=10))
-            for name in ('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','REC','PLAY','PRESET','SETTINGS','MAC','OP_PUSH'):
+            for name in ('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','REC','PLAY','PRESET','SETTINGS','OP_PUSH'):
                 self.button(name,True);self.button(name,False)
             for value in (10000,30000,65000):self.r.message(dict(type='analog',values={'2':value}))
             self.assertEqual([c.values for c in self.c],before);self.assertEqual([c.audio.calls for c in self.c],calls)

@@ -24,10 +24,10 @@ class Tests(unittest.TestCase):
         self.c[0].source='usb';self.press('EFX');self.assertEqual(self.popup(),('FX / CAMERA LINK','LINKED / ABSOLUTE'))
         self.press('PEQ');self.assertEqual(self.popup()[1],'UTILITY')
         self.press('PEQ');self.assertEqual(self.popup()[1],'DJ EQ')
-        self.press('MAC');self.assertIsNone(self.r.current.button_popup)
-        self.press('MAC');self.assertIsNone(self.r.current.button_popup)
+        self.press('MAC');self.assertEqual(self.popup(),('MAC / GUIDE','OPEN' if self.r.current.help else 'CLOSED'))
+        self.press('MAC');self.assertEqual(self.popup(),('MAC / GUIDE','OPEN' if self.r.current.help else 'CLOSED'))
     def test_settings_buttons_clear_prior_messages_without_new_feedback(self):
-        for name in ('MAC','SETTINGS'):
+        for name in ('SETTINGS',):
             self.press('ENV');self.assertIsNotNone(self.r.current.button_popup)
             self.press(name);self.assertEqual(self.r.current.view,2)
             self.assertTrue(all(c.button_popup is None for c in self.c))
@@ -45,7 +45,7 @@ class Tests(unittest.TestCase):
         before=self.r.current.values['rpm'];self.press('ENV')
         self.assertEqual(self.r.current.values['rpm'],before);self.assertIsNone(self.r.current.button_popup)
         self.edge('SHIFT',True);self.press('MAC');self.edge('SHIFT',False)
-        self.assertFalse(self.r.current.help);self.assertEqual(self.popup(),('MAC / HELP','CLOSED'))
+        self.assertFalse(self.r.current.help);self.assertEqual(self.popup(),('MAC / GUIDE','CLOSED'))
     def test_disable_is_shared_clears_feedback_and_preserves_button_actions(self):
         self.press('ENV');self.r.current.setting('button_popups');self.r.sync_shared(0)
         self.assertTrue(all(not c.button_popups and c.button_popup is None for c in self.c))

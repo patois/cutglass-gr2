@@ -18,13 +18,16 @@ ART_STYLES={
 }
 SKIN_SIZE=(1024,600)
 LABEL_SIZE=(216,216)
-CONTROL_SIZES=dict(fwd=(124,90),rev=(124,90),lamp=(96,96),thumb=(144,88),rail=(80,240))
-EXTRA_TEXTURE_BYTES=(len(ART_THEMES)*(2*1024*600+2*216*216)+7*144*88)*4
+REFERENCE_MATERIAL_SIZE=352
+REFERENCE_MATERIAL_BYTES=12*3*REFERENCE_MATERIAL_SIZE**2*4
+PRESSED_CONTROL_BYTES=0  # Cap states occupy the unused chassis texture hole.
+CONTROL_SIZES={'fwd':(112,72),'rev':(112,72),'fwd-down':(112,72),'rev-down':(112,72),'thumb':(128,64)}
+EXTRA_TEXTURE_BYTES=(len(ART_THEMES)*(2*1024*600+2*216*216)+12*128*64)*4
 
 def load(theme,part):
     base=part.removesuffix('-b')
-    if theme not in ART_THEMES or part not in ('skin','skin-b','a','b') and base not in CONTROL_SIZES:raise ValueError('Unknown theme artwork')
-    width,height=SKIN_SIZE if part.startswith('skin') else CONTROL_SIZES[base] if base in CONTROL_SIZES else LABEL_SIZE
+    if theme not in ART_THEMES or part not in ('skin','skin-b','a','b','material','material-b') and base not in CONTROL_SIZES:raise ValueError('Unknown theme artwork')
+    width,height=(REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE) if part.startswith('material') else SKIN_SIZE if part.startswith('skin') else CONTROL_SIZES[base] if base in CONTROL_SIZES else LABEL_SIZE
     root=Path(os.environ.get('CUTGLASS_THEME_ART_PATH') or Path(__file__).with_name('theme-art'))
     path=root/(theme.lower()+'-'+part+'.argb.z')
     decoder=zlib.decompressobj()

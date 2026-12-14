@@ -298,7 +298,7 @@ def main():
         placement=ProcessingLayout()
         d=Display();d.audio=session.audio.decks[0]
         for audio in session.audio.decks:
-            audio.prepare_scratch_markers();audio.prepare_pixel_surface();audio.prepare_pixel_strobes();audio.prepare_print_surface()
+            audio.prepare_scratch_markers();audio.prepare_reference_surface();audio.prepare_pixel_surface();audio.prepare_pixel_strobes();audio.prepare_print_surface();audio.prepare_theme_chassis()
             if d.record_atlas_supported:audio.prepare_record_surface()
         # Cache each record size before starting I/O; deck changes reuse textures.
         d.artwork_cache={}

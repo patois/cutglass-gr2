@@ -49,8 +49,6 @@ def png(path):
         prior=row
     return width,height,rgba
 
-CONTROL_PARTS=(('fwd',124,90),('rev',124,90),('lamp',96,96),('thumb',144,88),('rail',80,240))
-
 def prepare(output):
     output.mkdir(parents=True,exist_ok=True);manifest={}
     with tempfile.TemporaryDirectory(prefix='cutglass-theme-art-') as td:
@@ -65,23 +63,45 @@ def prepare(output):
                 data=target.read_bytes();assert len(data)==w*h*4
                 name=theme.lower()+'-'+name+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
                 manifest[name]=dict(source=str(path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme=='ARCADE' else 'bilinear',aspect='contain' if part>=4 else 'native chassis' if part==3 else 'square sleeve')
-        for theme in THEMES:
-            path=ROOT/'app/theme_art'/f'{theme.lower()}.png'
-            width,height=struct.unpack_from('>II',path.read_bytes(),16)
-            split=round(width*1052/1536) if theme=='ARCADE' else round(width*1056/1536) if theme=='RISOGRAPH' else width*2//3
-            asset(path,theme,[(1,'a',216,216,1),(2,'b',216,216,1)],split)
-            for side,name in (('left','skin'),('right','skin-b')):
-                path=ROOT/'app/theme_art/decks'/f'{theme.lower()}-{side}.png'
-                width,height=struct.unpack_from('>II',path.read_bytes(),16)
-                if abs(width/height/(453/360)-1)>.005:raise ValueError('Chassis artwork must be composed at native 453:360 proportions: '+path.name)
-                asset(path,theme,[(3,name,1024,600,0)])
-            path=ROOT/'app/theme_art/controls'/f'{theme.lower()}-controls.png'
-            asset(path,theme,[(i+4,name,w,h,0) for i,(name,w,h) in enumerate(CONTROL_PARTS)])
-            if theme=='ARCADE':
-                path=ROOT/'app/theme_art/controls/arcade-right-controls.png'
-                asset(path,theme,[(i+4,name+'-b',w,h,0) for i,(name,w,h) in enumerate(CONTROL_PARTS)])
+
+        import sys
+        sys.path.insert(0,str(ROOT/'app'))
+        from theme_layouts import REFERENCE_LAYOUTS
+        for theme,pair in REFERENCE_LAYOUTS.items():
+            path=ROOT/'app/theme_art/reference'/f'{theme.lower()}.png'
+            width,height,rgba=png(path);raw=temp/'reference.rgba';raw.write_bytes(rgba);del rgba
+            controls_path=ROOT/'app/theme_art/controls'/f"{theme.lower()}-original-caps-v{3 if theme=='BAUHAUS' else 2}.png"
+            controls=None
+            if controls_path.exists():
+                pw,ph,controls=png(controls_path);control_raw=temp/'controls.rgba';control_raw.write_bytes(controls)
+
+            for index,record in enumerate(pair):
+                fallback=ROOT/'app/theme_art/decks'/f"{theme.lower()}-{'right' if index else 'left'}.png"
+                fw,fh,rgba=png(fallback);fallback_raw=temp/'fallback.rgba';fallback_raw.write_bytes(rgba);del rgba
+                side='-b' if index else ''
+                cx,cy,radius=record['label_source'];radius*=108/104;label_box=(round(cx-radius),round(cy-radius),round(radius*2),round(radius*2))
+                jobs=[(0,'skin'+side,record['crop'],1024,600,0),(1,('b' if index else 'a'),label_box,216,216,1),(2,'thumb'+side,record['thumb_source'],128,64,0),(3,'material'+side,label_box,1056,352,0)]
+                scale=166/record['outer_radius'];cx,cy=record['center'];buttons=[]
+                for n,(x,y,w,h) in enumerate(record['buttons']):
+                    box=(round(cx+x/scale),round(cy+y/scale),round(w/scale),round(h/scale));buttons.extend(box)
+                    for down in (0,1):jobs.append((4+n*2+down,('rev' if n else 'fwd')+('-down' if down else '')+side,box,112,72,0))
+                for kind,name,box,w,h,mask in jobs:
+                    source_path,source_raw,source_width,source_height=path,raw,width,height
+                    if kind>=4 and controls is not None:
+                        col=int(kind>=6);x0=col*pw//2;x1=(col+1)*pw//2;y0=index*ph//2;y1=(index+1)*ph//2
+                        occupied=[(x,y) for y in range(y0,y1) for x in range(x0,x1) if controls[(y*pw+x)*4+3]>200]
+                        l=min(x for x,y in occupied);rr=max(x for x,y in occupied);t=min(y for x,y in occupied);bb=max(y for x,y in occupied)
+                        box=(max(x0,l-3),max(y0,t-3),min(x1,rr+4)-max(x0,l-3),min(y1,bb+4)-max(y0,t-3))
+                        source_path,source_raw,source_width,source_height=controls_path,control_raw,pw,ph
+                    config=temp/'reference.txt'
+                    values=[kind,*box,*record['thumb_source'],*record['slot_source'],*record['overlay'],int(theme in ('DUB','ORBITAL','INDUSTRIAL','ARCADE'))]
+                    config.write_text(' '.join(map(str,values))+' '+str(fallback_raw)+' '+str(fw)+' '+str(fh)+' '+' '.join(map(str,(*record['center'],record['outer_radius'],*buttons,(-1 if kind>=4 and controls is not None else THEMES.index(theme)),index))) )
+                    target=temp/'output.argb'
+                    subprocess.run([str(helper),str(source_raw),str(source_width),str(source_height),'3',str(w),str(h),str(mask),str(target),str(int(theme=='ARCADE')),str(source_width*2//3),str(config)],check=True)
+                    data=target.read_bytes();name=theme.lower()+'-'+name+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
+                    manifest[name]=dict(source=str(source_path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme=='ARCADE' else 'bilinear',aspect='reference cap; identical pressed typography' if kind>=4 else 'reference pressing atlas' if kind==3 else 'reference crop; uniform physical scale',crop=box,generator_sha256=hashlib.sha256((ROOT/'tools/prepare-theme-art.c').read_bytes()).hexdigest())
     (output/'provenance.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
-    print('Prepared 12 independent native-aspect chassis, 12 sleeves and 7 control sets')
+    print('Prepared reference-derived chassis/labels/caps, with per-deck geometry and uniform scale')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__);parser.add_argument('--output',type=Path,required=True)

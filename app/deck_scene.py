@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """One overview camera, spatial deck projections and matching record hits."""
+from theme_layouts import geometry_layout,layout as theme_layout
 from geometry import Geometry,OVERVIEW_TOP,inside,performance_bounds,performance_bottom
 
 # Presentation spacing, not a measured physical mounting distance.
@@ -22,7 +23,8 @@ def combined_slot(c,index):
 
 def combined_fit(c,layout=None):
     _,_,width,height=combined_slot(layout or c,0)
-    return min((width-32)/(453*c.geometry.px),(height-64)/(360*c.geometry.py))
+    record=theme_layout(c.theme,getattr(c,'deck_index',0));box=record['box'] if record else BASE
+    return min((width-32)/(box[2]*c.geometry.px),(height-64)/(box[3]*c.geometry.py))
 
 def geometries(controllers,selected):
     owner=controllers[selected]
@@ -31,8 +33,10 @@ def geometries(controllers,selected):
         for index,c in enumerate(controllers):
             g=Geometry(**c.geometry.__dict__);g.pan_x=g.pan_y=0.
             g.overview_zoom=getattr(c,'combined_zoom',None) or combined_fit(c,owner)
+            g.art_theme=c.theme;g.art_index=index
+            record=geometry_layout(g);box=record['box'] if record else BASE
             x,y,w,h=combined_slot(owner,index)
-            cx,cy=g.overview_project(BASE[0]+BASE[2]/2,BASE[1]+BASE[3]/2)
+            cx,cy=g.overview_project(box[0]+box[2]/2,box[1]+box[3]/2)
             g.pan_x+=(x+w/2-cx)/(g.px*g.overview_zoom)+getattr(c,'combined_pan_x',0)
             g.pan_y+=(y+h/2+12-cy)/(g.py*g.overview_zoom)+getattr(c,'combined_pan_y',0)
             # Keep camera fitting in its existing slot, but draw and route
@@ -44,6 +48,7 @@ def geometries(controllers,selected):
         return tuple(result)
     camera=owner.geometry
     target=tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
+    for i,g in enumerate(target):g.art_theme=controllers[i].theme;g.art_index=i
     slide=getattr(owner,'view_slide',None)
     return slide.project(target,DECK_SPACING) if slide else target
 
@@ -55,8 +60,9 @@ def record_hit(g,x,y):
     return radius<limit and OVERVIEW_TOP<=y<600 and 0<=x<1024 and scene_contains(g,x,y)
 
 def deck_bounds(g):
-    left,top=g.overview_project(min(BASE[0],-180),min(BASE[1],-180))
-    right,bottom=g.overview_project(max(BASE[0]+BASE[2],180),max(BASE[1]+BASE[3],180))
+    record=geometry_layout(g);box=record['box'] if record else BASE
+    left,top=g.overview_project(min(box[0],-180),min(box[1],-180))
+    right,bottom=g.overview_project(max(box[0]+box[2],180),max(box[1]+box[3],180))
     return left,top,right,bottom
 
 def visible(g):
@@ -74,7 +80,8 @@ def neighbor_opacity(g):
     return amount*amount*(3-2*amount)
 
 def badge_rect(g,controls=None):
-    x,y=g.overview_project(BASE[0],BASE[1]);right,bottom=g.overview_project(BASE[0]+BASE[2],BASE[1]+BASE[3])
+    record=geometry_layout(g);box=record['box'] if record else BASE
+    x,y=g.overview_project(box[0],box[1]);right,bottom=g.overview_project(box[0]+box[2],box[1]+box[3])
     if right-x<100 or bottom-y<60:return None
     cx,cy=g.overview_project(0,-166)
     rect=(cx-39,min(y,cy)-32,78,26)
@@ -109,7 +116,8 @@ def pad_rects(g,c):
     result=[]
     if not visible(g):return tuple(result)
     limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
-    for pad,(x,y,w,h) in enumerate(PUSH_PADS,4):
+    record=geometry_layout(g)
+    for pad,(x,y,w,h) in enumerate(record['buttons'] if record else PUSH_PADS,4):
         left,top=g.overview_project(x,y);right,bottom=g.overview_project(x+w,y+h)
         sx,sy,sw,sh=getattr(g,'scene_clip',(0,OVERVIEW_TOP,1024,limit-OVERVIEW_TOP))
         left,top=max(sx,left),max(sy,top)
@@ -126,7 +134,11 @@ def rim_polar(g,x,y):
 def pitch_rect(g,c):
     """Chassis pitch target, clipped exactly like the visible deck controls."""
     if not visible(g):return None
-    left,top=g.overview_project(195,70);right,bottom=g.overview_project(243,145)
+    record=geometry_layout(g)
+    if record:
+        x,y,w,h=record['slot'];center=x+w/2
+        left,top=g.overview_project(center-24,y-5);right,bottom=g.overview_project(center+24,y+h+5)
+    else:left,top=g.overview_project(195,70);right,bottom=g.overview_project(243,145)
     lo,hi=performance_bounds(c.monitor_layout);limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
     if hasattr(g,'scene_clip'):lo,hi,limit=0,1024,600
     sx,sy,sw,sh=getattr(g,'scene_clip',(lo,OVERVIEW_TOP,hi-lo,limit-OVERVIEW_TOP))
@@ -135,7 +147,11 @@ def pitch_rect(g,c):
     return (left,top,right-left,bottom-top) if right-left>=24 and bottom-top>=24 else None
 
 def pitch_from_y(g,y,range_percent):
-    top=g.overview_project(0,82)[1];bottom=g.overview_project(0,134)[1]
+    record=geometry_layout(g)
+    if record:
+        _,slot_y,_,height=record['slot'];half=record['thumb'][3]/2
+        top=g.overview_project(0,slot_y+half)[1];bottom=g.overview_project(0,slot_y+height-half)[1]
+    else:top=g.overview_project(0,82)[1];bottom=g.overview_project(0,134)[1]
     return (1-2*max(0,min(1,(y-top)/(bottom-top))))*range_percent/100
 
 def rim_hit(g,x,y):

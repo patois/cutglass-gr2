@@ -51,22 +51,24 @@ def draw(d,c,s,angle):
             with d.opacity(alpha),d.clip(getattr(scene[index],'scene_clip',None)):
                 size=controllers[index].geometry.size
                 if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
-                status=states[index]
+                status=states[index];contacts=tuple(controllers[index].contacts.values())
+                held_controls=sum(int(any(c[0]=='nudge' and c[1]==pad for c in contacts))<<(pad-4) for pad in (4,5))
                 with d.opacity(1):
-                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range)
+                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range,held_controls=held_controls)
                 with d.opacity(1):
                     contacts=tuple(controllers[index].contacts.values())
                     pressure=getattr(status,'nudge_pressure',0)
                     for pad,(x,y,w,h) in pad_rects(scene[index],c):
                         held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
                         deck_color=t['live'] if index==0 else t['vinyl']
-                        if held:
+                        themed=controllers[index].theme in ('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE') and getattr(d,'theme_controls_ready',False)
+                        if held and not themed:
                             d.alpha_rect(x,y,w,h,deck_color if held else INK,155 if held else 140)
                             d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],deck_color if held else DIM)
                             word=('FWD' if pad==4 else 'REV') if w>=32 else ('>' if pad==4 else '<');scale=2 if w>=64 and h>=42 else 1
                             d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,INK if held else DIM,scale)
                         amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
-                        if amount>0:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
+                        if amount>0 and not themed:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
                 if any(contact[0]=='rim' for contact in contacts):
                     with d.opacity(1):
                         d.line([scene[index].overview_project(165*math.cos(a*math.tau/96),165*math.sin(a*math.tau/96)) for a in range(97)],t['live'] if index==0 else t['vinyl'])

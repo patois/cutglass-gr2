@@ -96,7 +96,7 @@ class Controls:
             if event[2]:self.guide_selected=name
             return True
         if kind!='button' or name=='SHIFT':return False
-        if name=='MAC' and self.shift:return False
+        if name=='MAC':return False
         if event[2]:self.guide_selected='OP' if name=='OP_PUSH' else name
         else:self.pressed.pop(name,None)
         return True
@@ -505,8 +505,9 @@ class Controls:
                     self.pressed[name]=self.shift
                     if self.calibrating:self.close_calibration()
                     if name=='WIN':self.activate('VIEW')
-                    elif self.shift:self.activate('HELP')
-                    else:self.toggle_settings()
+                    else:
+                        if self.view!=0:self.change_view(0)
+                        self.activate('HELP')
                 return
             if name in self.pressed and self.pressed[name] is None:
                 self.pressed={key:value for key,value in self.pressed.items() if value is not None}

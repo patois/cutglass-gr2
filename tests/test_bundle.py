@@ -72,11 +72,11 @@ class Tests(unittest.TestCase):
     def test_illustrated_themes_require_all_prepared_assets(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td);src=root/'src';self.source(src)
-            (src/'theme_art.py').write_text('fixture')
+            (src/'theme_art.py').write_text('fixture');(src/'theme_layouts.py').write_text('fixture');(src/'pixel_material.py').write_text('fixture')
             with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,root/'app.tar.gz')
             assets=src/'theme-art';assets.mkdir();(assets/'provenance.json').write_text('{}');(assets/'risograph-skin-b.argb.z').write_bytes(b'fixture')
             for theme in ('dub','bauhaus','risograph','orbital','industrial','arcade'):
-                for part in ('skin','skin-b','a','b','fwd','rev','lamp','thumb','rail'):(assets/(theme+'-'+part+'.argb.z')).write_bytes(b'fixture')
-            for part in ('fwd','rev','lamp','thumb','rail'):(assets/('arcade-'+part+'-b.argb.z')).write_bytes(b'fixture')
+                for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'):(assets/(theme+'-'+part+'.argb.z')).write_bytes(b'fixture')
+            for part in ('fwd',):(assets/('arcade-'+part+'-b.argb.z')).write_bytes(b'fixture')
             bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
 if __name__=='__main__':unittest.main()
