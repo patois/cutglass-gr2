@@ -44,5 +44,5 @@ class Tests(unittest.TestCase):
             for down in (True,False):r.message(dict(type='panel',event=['button',name,down],timestamp=10))
             feed.poll();return next(m['values'] for m in (json.loads(line) for line in s.recv(65536).splitlines()) if m['type']=='leds')
         leds=tap('SETTINGS');self.assertTrue(leds['SETTINGS']);self.assertFalse(leds['MAC'])
-        leds=tap('MAC');self.assertTrue(leds['MAC']);self.assertFalse(leds['SETTINGS'])
-        leds=tap('MAC');self.assertFalse(leds['MAC']);self.assertFalse(leds['SETTINGS'])
+        r.message(dict(type='panel',event=['button','SHIFT',True]));leds=tap('MIX');self.assertTrue(leds['MIX']);self.assertFalse(leds['MAC']);self.assertFalse(leds['SETTINGS'])
+        leds=tap('MIX');self.assertFalse(leds['MIX']);self.assertFalse(leds['MAC']);self.assertFalse(leds['SETTINGS'])

@@ -22,7 +22,7 @@ int main(int argc,char **argv){
  assert((argc==2 || argc==3 || argc==4) && sizeof(DiagnosticFrame)==32 && filters_prepare());double tone=strtod(argv[1],NULL);assert(tone>=100 && tone<=8000);
  Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=RATE*8;
  e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
- if(argc==4){e->interpolation_previous=e->interpolation_active_previous=atoi(argv[3])!=0;}
+ if(argc==4){deck_set(e,38,atoi(argv[3])!=0);}
  e->tracking=argc<3 || atoi(argv[2])!=0;e->mix=e->mix_current=1;e->written=e->capacity;e->head_ready=e->held=1;e->gain=e->level=e->cut=e->input_gain=1;
  e->position=e->target=RATE*4;e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
  for(int i=0;i<e->capacity;i++)e->ring[2*i]=e->ring[2*i+1]=(float)(.5*sin(2*M_PI*tone*i/RATE));

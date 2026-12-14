@@ -146,6 +146,7 @@ def draw_readouts(d,c,s,t):
     if not s.error and (c.file_info['mode'] or c.file_info['loading']):
         info=c.file_info
         message=info['error'] or ('LOADING FILE WINDOW / LIVE CAPTURE CONTINUES' if info['loading'] else 'START OF VIRTUAL RECORD' if s.boundary==1 else 'END OF VIRTUAL RECORD' if s.boundary==2 else f'FILE {info["current"]+1}/{len(info["names"])} '+(info['names'][info['current']] if info['names'] else ''))
+        if not info['error'] and info.get('queued_track') is not None:message=f'FILE {info["current"]+1}/{len(info["names"])} / NEXT {info["queued_track"]+1}: '+info.get('queued_name','')
     if c.fader_bar:
         fader_y=lower_bars_top(c.fader_bar,c.transport_bar)
         d.rect(content_left,fader_y,content_right-content_left,39,INK)
@@ -171,7 +172,8 @@ def draw_readouts(d,c,s,t):
     focus_value=parameter_value(c,c.focus) if c.focus in NAMES else ''
     if c.view in (0,1) and c.transport_bar:
         info=c.file_info
-        legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO CUE' if c.op_track_pending is not None else 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY')
+        track_action='QUEUE' if c.track_action=='QUEUE NEXT' else 'LOAD'
+        legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO '+track_action if c.op_track_pending is not None else 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY')
         d.text(legend_left,579,legend[:42],DIM,1)
 
 def active_source(c):

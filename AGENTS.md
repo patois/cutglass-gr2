@@ -16,7 +16,7 @@ Keep private operational infrastructure details, credentials and personal audio 
 
 Preserve independent contact tracking, launcher input ownership and shared Master/Phones control. Keep the current performance decisions: horizontal monitors keep Deck 1 left and Deck 2 right; optional edge layouts place their lanes next to each other with vertical time axes; selectable Deck 1/Deck 2 crossfader laws; Operator previews input sources in LIVE and FILE and only push applies the candidate; FILE Shift+Operator turn selects tracks and the next push cues the press-owned selection; it never applies tempo nudge. Overview is the sole vinyl performance view. WIN/FIL select Deck 1/Deck 2; MIX selects the centered combined view. In that view or Settings, Shift+WIN/Shift+FIL focus Deck 1/Deck 2 while preserving the view/menu and Settings navigation context; outside those contexts Shift+WIN/Shift+FIL selects and resets Deck 1/Deck 2 framing; MAC toggles Settings and Shift+MAC toggles Help. Screen navigation tabs remain removed. Transport and fader status bars have independent visibility toggles; hiding them must not disable physical controls. Do not mask unintended playback defects with optional surface noise or wear effects.
 
-Before physical tests, back up all application data, including capture WAVs, plus the normal launcher entry and metadata. Verify existing recordings by checksum after restoration. Preferences autosave; Shift+SETTINGS exports audio and must never be used as a preference-save shortcut.
+Do not create operational backups of Cutglass data on the device unless the owner explicitly requests a backup. This supersedes earlier automatic pre-test backup requirements. Preserve recordings, preferences and launcher metadata during updates/testing; restore any already isolated owner data when a test finishes. Preferences autosave; Shift+SETTINGS exports audio and must never be used as a preference-save shortcut.
 
 Use the pinned native Debian 12 ARM64 source build and required validation before packaging. Commit completed current-task source changes after appropriate validation; exclude generated binaries, caches, downloads and personal data. Export source from the committed revision with the existing license and build files.
 
@@ -324,3 +324,26 @@ interpolation A/B. Put VINYL TRIM/CUT in deck MIXER; other global controls
 belong in GLOBAL. Persist globals once, retain deck configurations, and back
 up legacy preferences before explicit review/migration of conflicting interface
 values. Never silently globalize or overwrite distinct deck VINYL setups.
+
+
+Latest owner control/settings direction (2026-12-14), superseding older mappings above:
+Shift+MIX opens/closes the guide, MAC opens/closes the focused deck file browser.
+ENV resets focused-deck pitch, Shift+ENV toggles 33/45 using press-time modifiers;
+MOD toggles focused-deck zoom compensation and its LED reports the active state.
+Defer compensation changes during a held grip and show ACTIVE/NEXT GRAB cards.
+Utility RIGHT4 is zoom (Shift fine), RIGHT5 overlay opacity (Shift fine).
+Camera maximum is 100%. Global CAMERA has linked/unlinked dynamic shared or
+paired deck columns plus an explicit SINGLE/TWO DECKS editor. Enabling link
+copies both families; subsequent edits affect the chosen family only. Record
+size belongs in deck VINYL, independent of linking. Global FILES contains only
+repeat, order and LOAD NOW/QUEUE NEXT (default LOAD NOW). Playlists, playing
+tracks, selection cursors and one pending queue remain per deck and persist.
+Shift+Operator FILE selection shows five fading rows centered on the candidate;
+Preset or five seconds without input cancels safely. Confirming a queue must
+preserve held records. Decode/preparation and cache disposal stay off audio and
+input threads; native queue adoption is bounded and guarded by source epochs.
+Remove redundant source/playlist Settings cards; use the input chooser and MAC.
+CURRENT is the sole interpolation policy; retain only reserved native ABI
+compatibility fields/ignored requests. MIXER contains vinyl trim/cut; physical
+DJ EQ bands/trim persist per deck and CLASSIC/ISOLATOR type globally. All eight
+EQ encoders use Shift fine; keep contextual help and CONTROLS.md aligned.

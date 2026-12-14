@@ -37,24 +37,22 @@ class Tests(unittest.TestCase):
             self.assertFalse(any(value in ('TOP1','TOP2','RIGHT1','RIGHT2') for value in seen))
             self.assertFalse(any(value.startswith(('PCH','XFADE','MOTOR ON')) for value in seen))
         finally:d.close()
-    def test_files_track_value_wraps_within_its_settings_card(self):
+    def test_global_files_renders_only_policy_cards(self):
         from controls import Controls
         from cutglass import draw
         from types import SimpleNamespace
-        class Audio:
-            def set(self,*args):pass
+        from test_controls import Audio
+        from geometry import settings_rows
         d=Display();c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(6)
-        c.file_info.update(names=('A VERY LONG SYNTHETIC TRACK NAME THAT MUST FIT THE CARD.wav',),selected=0)
+        c.file_info.update(names=('A PRIVATE TRACK NAME.wav',),selected=0)
         seen=[];original=d.text
-        def text(x,y,value,color,scale=2):seen.append((x,y,str(value),scale));return original(x,y,value,color,scale)
+        def text(x,y,value,*args):seen.append(str(value));return original(x,y,value,*args)
         d.text=text
         try:
             draw(d,c,SimpleNamespace(),0)
-            from geometry import settings_rows
-            rx,ry,rw,rh=dict(settings_rows(6))['track']
-            lines=[(x,y,value,scale) for x,y,value,scale in seen if x==rx+18 and y in (ry+52,ry+74)]
-            self.assertEqual(len(lines),2)
-            for x,y,value,scale in lines:self.assertLessEqual(x+len(value)*6*scale,978)
+            self.assertEqual(set(dict(settings_rows(6))),{'repeat','order','track_action'})
+            for label in ('REPEAT','TRACK ORDER','TRACK SELECT ACTION','LOAD NOW'):self.assertIn(label,seen)
+            self.assertFalse(any('PRIVATE TRACK' in item or item in ('PLAYLIST','SELECTED TRACK') for item in seen))
         finally:d.close()
     def test_scene_clip_matches_pixels_and_restores_after_nested_draws(self):
         d=Display()

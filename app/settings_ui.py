@@ -9,22 +9,22 @@ from controls import RANGES,DEFAULTS
 from dj_eq import gain_label
 from device_lights import LIGHT_RANGES
 from crossfader import draw_curve,FADER_CURVES
-from geometry import LOAD_CONFIRM_BUTTONS,SETTINGS_PAGES,SETTINGS_TABS,settings_rows,settings_tabs,SETTINGS_AREAS,GLOBAL_PAGES,settings_help_rect,ORIENTATION_LABELS
+from geometry import LOAD_CONFIRM_BUTTONS,SETTINGS_PAGES,SETTINGS_TABS,settings_keys,settings_rows,settings_tabs,SETTINGS_AREAS,GLOBAL_PAGES,settings_help_rect,ORIENTATION_LABELS
 from palette import THEMES,tint
 from labels import label_key,vinyl_color
 from settings_scope import scope
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
-NAMES=dict(scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM COMPENSATION',copy_vinyl='COPY VINYL SETUP',scratch_guide='DYNAMIC MARKER',scratch_interpolation='SCRATCH INTERPOLATION',link_scope_layout='LINK LAYOUT',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',reset_camera='RESET VIEW',actual_size='ACTUAL SIZE',record_source='VINYL SOURCE',playlist='PLAYLIST',track='SELECTED TRACK',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
+NAMES=dict(queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM COMPENSATION',copy_vinyl='COPY VINYL SETUP',scratch_guide='DYNAMIC MARKER',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
 HINTS={
+    'track_action':'LOAD NOW jumps to the confirmed track. QUEUE NEXT plays it after the current track. Shared by both decks; queues and playlists stay independent.',
     'scratch_response':'STANDARD follows angle. SPINDLE GUARD also protects center crossings. LEGACY ANGLE retains the old screen-angle response. Zoom compensation is separate.',
     'zoom_compensation':'ON keeps travel steady across zoom at the same relative radius. OFF follows the pictured record: one circle is one revolution. Nearer the spindle still turns farther.',
     'copy_vinyl':'Review a copy to the other deck: pickup, tracking, mass, slipmat, response, zoom compensation and pitch range. Sources, mixer and cameras stay independent.',
-    'scratch_interpolation':'Shared A/B for both decks. CURRENT keeps the latest motion smoothing; PREVIOUS uses the prior version. Applies on next touch if held. No restart needed.',
     'reset_all':'Restore both decks, mixer, views and calibration. Brightness returns to 100%. Stops playback; recordings and loaded playlists stay. Confirmation starts at No.',
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
-    'link_scope_layout':'Use the same monitor layout for both decks. Enabling copies this deck to the other. Off keeps separate layouts.',
+
     'link_scope_gain':'Use the same waveform display gain for both decks. Enabling copies this deck to the other. Audio levels are unchanged.',
     'link_scope_window':'Use the same waveform time window for both decks. Enabling copies this deck to the other. Audio playback is unchanged.',
     'scope_style':'Shared by both decks. SIMPLE uses solid panels and bold mono shapes. DETAILED shows stereo detail and a grid. Opacity fades the whole panel.',
@@ -38,16 +38,16 @@ HINTS={
     'order':"Choose the playlist's playing order. RANDOM keeps one shuffled order; REVERSE changes track order, not the direction of the audio.",
     'end_warning':"Show a countdown and pulse on this deck's monitor as a file track approaches its end. Live recording is unaffected.",
     'warning_lead':'Choose how many source seconds before a track ends the warning starts. The countdown follows the record, including holds and reverse movement.',
-    'visuals_linked':'FX links only camera zoom and pan. Enabling copies this deck to the other. Single and combined cameras stay separate. Monitor links have independent switches.',
+    'visuals_linked':'Share zoom and pan between decks. Enabling copies the focused deck in both view framings. OFF shows separate deck controls. Sound settings stay independent.',
     'source_to_live':'After changing the recording input, move LIVE playback to fresh audio when ready. A held record waits for release. FILE playback stays in place.',
     'zoom':'Choose the displayed record size. 100% uses its real dimensions and your display calibration. Zoom changes framing, not playback.',
-    'record_source':"LIVE plays from this deck's recording history. FILE plays its playlist. Background recording continues in either mode.",
-    'playlist':"Open the file browser to choose tracks and their order. Loading a new selection replaces this deck's file record only when it is ready.",
+
+
     'source':'OTHER DECK records its pre-fader signal, including FILE playback. Reciprocal capture needs an actual FILE head; returning both to LIVE is blocked. FILE keeps background recording.',
     'latency':'Choose the requested audio buffer. Smaller buffers allow less buffering; larger ones give more scheduling room. Reopen the app to apply.',
     'pitch':"Adjust this deck's speed above or below the selected RPM. The pitch range sets its limit. Shift gives fine adjustment and an exact zero.",
     'level':"Set this deck's vinyl level before mixing. Master and Phones remain your shared listening-volume controls.",
-    'scope_opacity':'Shared by both decks. Fade monitors, lower readouts and the encoder panel together. Shift+utility ZOOM adjusts it. At 0% overlays disappear.',
+    'scope_opacity':'Shared by both decks. Fade monitors, lower readouts and the encoder panel together. Utility RIGHT5 adjusts it; Shift is fine. At 0% overlays disappear.',
     'scope_gain':'Make the displayed waveform taller or shorter. This changes the display only, not the recorded or listening level.',
     'scope_time':'Choose how much audio time the waveform shows. A shorter window reveals detail; a longer one shows more context. Audio is unchanged.',
     'tracking':'DIRECT follows touch positions; STABILIZED accounts for the touch grid. ZOOM COMPENSATION controls distance across zoom levels. Radius still matters with either tracker.',
@@ -78,26 +78,42 @@ HINTS={
     'size':'Choose the record diameter. This changes both its displayed size and the dimensions used for calibrated scratching.',
     'pan_x':'Move the focused deck left or right in record millimetres. Each deck keeps its own framing in the combined view.',
     'pan_y':'Move the focused deck up or down in record millimetres. This changes framing, not playback position.',
-    'reset_camera':"Restore the focused deck's Overview framing. In the combined view, the other deck keeps its framing.",
-    'actual_size':'Set the focused record to 100% using your display calibration. A full-size record may extend beyond the screen.',
+
+
     'invert_pan':'Reverse the encoder direction for panning. This does not reverse scratching or audio playback.',
     'ask_load':'Ask before replacing the file record with a new selection. Cancel keeps the current record and transport.',
-    'track':'Select a file track without moving playback. Push Operator to cue its start; the current Play state is preserved.',
+
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
-CHOICES=dict(scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',scratch_interpolation='CURRENT / PREVIOUS',link_scope_layout='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
+CHOICES=dict(track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE',cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
-    source='ANALOG / USB / OTHER DECK / FILE',record_source='LIVE / FILE',
+    source='ANALOG / USB / OTHER DECK / FILE',
     fader_curve='BLEND / SHARP / EQUAL POWER / LINEAR',monitors='HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
     size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM',
-    visuals_linked='INDIVIDUAL / LINKED',reset_camera='RESTORE OVERVIEW',actual_size='100%',
-    track='AVAILABLE PLAYLIST TRACKS',playlist='ORDERED FILE SELECTION',calibration='OPEN DISPLAY RULER')
+    visuals_linked='UNLINKED / LINKED',
+    calibration='OPEN DISPLAY RULER')
 for _key in ('black_vinyl','transport_bar','fader_bar','encoder_overlay','button_popups','beats','source_to_live','end_warning','ask_load','invert_pan'):
     CHOICES[_key]='OFF / ON'
 
+NAMES['camera_family']='EDIT VIEW'
+HINTS['camera_family']='Edit SINGLE-deck or TWO DECKS framing without leaving Settings. Each view keeps its own framing. Linking shares zoom and pan between decks in both views.'
+CHOICES['camera_family']='SINGLE / TWO DECKS'
+from camera_settings import KEYS as CAMERA_KEYS,camera_field
+for _key in CAMERA_KEYS:
+    _field=camera_field(_key)
+    NAMES[_key]=dict(zoom='ZOOM',pan_x='PAN X',pan_y='PAN Y',reset='RESET VIEW',actual='ACTUAL SIZE')[_field]
+    HINTS[_key]=dict(zoom='Set the displayed record size for the chosen view. 100% is actual size. Audio position stays fixed; held contacts reanchor safely.',
+        pan_x='Move the camera horizontally in record millimetres. This edits the chosen view; it does not scratch or move playback.',
+        pan_y='Move the camera vertically in record millimetres. This edits the chosen view; it does not scratch or move playback.',
+        reset='Fit the chosen view and center its camera. Linked applies the focused deck framing to both; unlinked edits only this column.',
+        actual='Set this view to actual-size 100%. Pan stays put. Linked applies to both decks; otherwise only this column changes.')[_field]
+
 def help_limits(c,key):
+    if key.startswith('camera_') and key!='camera_family':
+        from camera_settings import camera_field
+        return dict(zoom='5% TO 100%',pan_x='-360 TO +360 MM',pan_y='-360 TO +360 MM',reset='RESTORE FRAMING',actual='100%')[camera_field(key)]
     if key in ('eq_low','eq_mid','eq_high'):return 'KILL TO +6 DB' if c.eq_type=='ISOLATOR' else '-26 TO +6 DB'
     if key in CHOICES:return CHOICES[key]
     if key not in RANGES:return ''
@@ -115,15 +131,18 @@ def help_limits(c,key):
     return unit(low)+' TO '+unit(high)
 
 def help_default(c,key):
+    if key.startswith('camera_') and key!='camera_family':
+        from camera_settings import camera_field
+        return dict(zoom='FIT TO VIEW',pan_x='0 MM',pan_y='0 MM').get(camera_field(key))
     """Factory defaults belong to parameters, not browser/actions or saved choices."""
     if key in ('eq_low','eq_mid','eq_high'):return '+0.0DB'
     if key in DEFAULTS:return numeric_value(key,DEFAULTS[key])
     if key=='source':return 'USB' if getattr(c,'deck_index',0)==1 else 'ANALOG'
-    return dict(scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',scratch_interpolation='CURRENT',link_scope_layout='OFF',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
+    return dict(track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
         black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='FIXED 100%',
-        eq_type='CLASSIC',latency='6MS',record_source='LIVE',fader_curve='BLEND',monitors='HORIZONTAL L/R',
+        eq_type='CLASSIC',latency='6MS',fader_curve='BLEND',monitors='HORIZONTAL L/R',
         transport_bar='ON',fader_bar='ON',encoder_overlay='ON',button_popups='ON',beats='ON',source_to_live='OFF',
-        end_warning='ON',ask_load='ON',invert_pan='OFF',visuals_linked='INDIVIDUAL',
+        end_warning='ON',ask_load='ON',invert_pan='OFF',visuals_linked='UNLINKED',
         size='12 IN',repeat='OFF',order='FORWARD',zoom='FIT TO VIEW',
         pan_x='0MM',pan_y='0MM',width_mm='154MM',height_mm='86MM').get(key)
 
@@ -131,7 +150,7 @@ def help_default(c,key):
 def draw_settings_help(d,c,t):
     key=c.settings_help_key()
     if key is None:return
-    x,y,w,h=settings_help_rect(c.settings_page,key,c.marker_picker is not None)
+    x,y,w,h=settings_help_rect(c.settings_page,key,c.marker_picker is not None,c)
     border=(23,98,153) if sum(t['ink'])>384 else (105,185,246)
     d.rect(x+4,y+4,w,h,t['ink']);d.rect(x,y,w,h,t['raised'])
     d.rect(x,y,w,36,tint(t['raised'],border,.15))
@@ -155,6 +174,19 @@ def draw_settings_help(d,c,t):
 
 
 def value(c,key):
+    if key=='queued_track':
+        index=c.file_info.get('queued_track');index=c.file_info.get('selected',0) if index is None else index
+        names=c.file_info.get('names',())
+        return str(index+1)+': '+(names[index] if 0<=index<len(names) else 'PREPARING')
+    if key=='track_action':return c.track_action
+    if key=='camera_family':return c.camera_family
+    if key.startswith('camera_'):
+        from camera_settings import camera_field,value as camera_value
+        field=camera_field(key)
+        if field=='reset':return 'FIT TO VIEW'
+        if field=='actual':return '100%'
+        number=camera_value(c,key)
+        return f'{number*100:.0f}%' if field=='zoom' else f'{number:+.1f} MM'
     if key=='copy_vinyl':return 'COPY TO DECK '+str(2-getattr(c,'deck_index',0))
     if key=='reset_all':return 'RESTORE DEFAULTS'
     if key=='pitch_range':return '+/- '+str(c.pitch_range)+'%'
@@ -166,23 +198,12 @@ def value(c,key):
         return choice+(' / ERROR' if c.file_info['phase']=='ERROR' and actual!=choice else ' / WAIT' if actual!=choice else '')
     if key=='warning_lead':return f'{c.values[key]:g}S'
     if key.startswith('link_scope_'):return 'ON' if getattr(c,key) else 'OFF'
-    if key=='visuals_linked':return 'LINKED' if c.visuals_linked else 'INDIVIDUAL'
+    if key=='visuals_linked':return 'LINKED' if c.visuals_linked else 'UNLINKED'
     if key=='route_error':return c.route_error
     if key=='source' and c.source_pending is not None:
         return 'DECK '+str(2-getattr(c,'deck_index',0)) if c.source_pending=='other' else c.source_pending.upper()
     if key=='source' and (c.file_info['mode'] or c.file_info['desired']):
         return 'FILE' if c.file_info['mode'] else 'FILE / WAIT'
-    if key=='reset_camera':return 'OVERVIEW'
-    if key=='actual_size':return '100%'
-    if key=='record_source':return 'FILE' if c.file_info['mode'] else 'FILE LOADING' if c.file_info['loading'] or c.file_info['desired'] else 'LIVE'
-    if key=='playlist':
-        if c.file_info['phase']=='LOADING':
-            done,total=c.file_info.get('progress',(0,0));return f'SCAN {done}/{total}'
-        if c.file_info.get('error'):return str(len(c.file_info['names']))+' TRACKS / ERROR'
-        return str(len(c.file_info['names']))+' TRACKS / OPEN'
-    if key=='track':
-        info=c.file_info;names=info['names'];i=info['selected']
-        return (f'{i+1}/{len(names)} '+names[i].upper())[:54] if names else 'NO PLAYLIST'
     if key=='mix':return f'{c.values[key]*100:.0f}% DECK 2'
     if key=='source' and c.source=='other':return 'DECK '+str(2-getattr(c,'deck_index',0))
     if key=='zoom':return f'{c.zoom_value*100:.0f}%'
@@ -191,7 +212,7 @@ def value(c,key):
     if key=='eq_type':return c.eq_type
     if key in ('eq_high','eq_mid','eq_low'):return gain_label(c.values[key],c.eq_type)
     if key=='scratch_response':return c.geometry.scratch_response
-    if key=='zoom_compensation':return 'ON' if c.geometry.compensates_zoom else 'OFF'
+    if key=='zoom_compensation':return ('ON' if c.requested_zoom_compensation else 'OFF')+(' / NEXT GRAB' if c.pending_zoom_compensation is not None else '')
     if key=='travel':return c.geometry.travel_mode
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
     if key=='scope_style':return c.scope_style
@@ -204,7 +225,7 @@ def value(c,key):
     if key=='focus':return c.geometry.focus
     if key in ('width_mm','height_mm'):return f'{getattr(c.geometry,key):.2f}MM'
     if key in ('scratch_guide','black_vinyl','beats','transport_bar','fader_bar','encoder_overlay','button_popups','source_to_live','end_warning','ask_load','invert_pan'):return 'ON' if getattr(c,key) else 'OFF'
-    if key in ('source','theme','cartridge','fader_curve','scratch_interpolation'):return str(getattr(c,key)).upper()
+    if key in ('source','theme','cartridge','fader_curve'):return str(getattr(c,key)).upper()
     return numeric_value(key,c.values[key])
 
 def numeric_value(key,v):
@@ -233,7 +254,7 @@ def draw_settings(d,c,t):
         d.rect(x,y,w,h,t['active'] if page==c.settings_page else t['panel'])
         d.text(x+14,y+20,SETTINGS_PAGES[page],t['accent'] if page==c.settings_page else t['dim'],2)
         if page==c.settings_page and c.settings_level=='CATEGORIES':d.rect(x,y,3,h,t['accent'])
-    for key,(x,y,w,h) in settings_rows(c.settings_page):
+    for key,(x,y,w,h) in settings_rows(c.settings_page,c):
         selected=key==c.focus and c.settings_level!='CATEGORIES'
         d.rect(x,y,w,h,t['raised'] if selected else t['panel'])
         d.rect(x,y,3,h,t['accent'] if selected else t['raised'])
@@ -241,25 +262,21 @@ def draw_settings(d,c,t):
         label='OPEN RULER' if key=='calibration' else value(c,key)
         badge=scope(key,c)
         d.text(x+w-8-len(badge)*7.5,y+4,badge,t['accent'],1.25)
-        d.text(x+18,y+18,name,t['accent'] if selected else t['dim'],2)
+        d.text(x+18,y+(12 if c.settings_page==5 else 18),name,t['accent'] if selected else t['dim'],2)
         scale=(2 if h<128 else 3) if len(label)<=18 else 2;columns=max(1,(w-36)//(6*scale))
         lines=[label[:columns]]
         if len(label)>columns:
             tail=label[columns:columns*2]
             if len(label)>columns*2:tail=tail[:-2]+'..'
             lines.append(tail)
-        for line,text in enumerate(lines):d.text(x+18,y+(42 if h<128 else 52)+22*line,text,t['text'],scale)
+        for line,text in enumerate(lines):d.text(x+18,y+(34 if c.settings_page==5 else 42 if h<128 else 52)+22*line,text,t['text'],scale)
         d.text(x+w-30,y+h-26,'?',t['accent'],2)
-        if key=='visuals_linked':
-            d.text(x+18,y+60,'CAMERA ZOOM / PAN ONLY',t['dim'],1.25)
-            d.text(x+18,y+72,'SINGLE / COMBINED SEPARATE',t['dim'],1.25)
         if key=='fader_curve':draw_curve(d,c,t,x+w-134,y+22,112,55)
         if key=='theme':draw_palette_preview(d,c,t,x+w-146,y+10,36 if h<90 else 54)
         if key=='marker_style':draw_marker_preview(d,c,c.marker_style,x+w-72,y+28,36 if h<90 else 52)
-        hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'SHIFT+OP: FINE / PUSH: EDIT' if selected and key in RANGES else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO REVIEW' if key=='copy_vinyl' else 'TAP TO OPEN' if key=='calibration' else 'TAP TO CYCLE / DRAG TO ADJUST' if key=='record_lines' else 'DRAG TO ADJUST / TAP TO FOCUS' if key in RANGES else 'TAP TO CHANGE'
-        d.text(x+18,y+h-20,hint,t['dim'],1)
+        hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'SHIFT+OP: FINE / PUSH: EDIT' if selected and (key in RANGES or key.startswith('camera_') and not key.endswith(('_reset','_actual')) and key!='camera_family') else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO REVIEW' if key=='copy_vinyl' else 'TAP TO OPEN' if key=='calibration' else 'TAP TO CYCLE / DRAG TO ADJUST' if key=='record_lines' else 'DRAG TO ADJUST / TAP TO FOCUS' if (key in RANGES or key.startswith('camera_') and not key.endswith(('_reset','_actual')) and key!='camera_family') else 'TAP TO CHANGE'
+        if c.settings_page!=5:d.text(x+18,y+h-20,hint,t['dim'],1)
     legend='OP: CATEGORY / PUSH: ENTER / SHIFT+PUSH: CLOSE' if c.settings_level=='CATEGORIES' else 'OP: SETTING / SHIFT+TURN: FINE / PUSH: EDIT / SHIFT+PUSH: BACK' if c.settings_level=='ITEMS' else 'OP: EDIT / PUSH: DONE / SHIFT+PUSH: SETTINGS'
-    if c.settings_level=='EDIT' and c.focus=='track':legend='OP: TRACK / PUSH: CUE / SHIFT+PUSH: SETTINGS'
     d.text(224,548,legend,t['accent'],1)
     if c.focus in NAMES and c.settings_level!='CATEGORIES':
         detail='GLOBAL LINK / CAMERA ZOOM AND PAN ONLY' if c.focus=='visuals_linked' else scope(c.focus,c)+' / '+NAMES[c.focus]+' / '+value(c,c.focus)
@@ -293,11 +310,35 @@ def draw_palette_preview(d,c,t,x,y,size=54):
             d.blit(texture,px+(size-label_size)/2,y+13+(size-label_size)/2,label_size,label_size)
 
 
+def draw_track_preview(d,c,t):
+    """Five fixed rows keep the press-owned candidate centered; no touch capture."""
+    info=c.file_info;names=info.get('names',());selected=info.get('selected',0)
+    left,right=c.content_bounds;w=min(560,right-left-24);x=(left+right-w)/2;y=150;h=264
+    d.alpha_rect(x,y,w,h,t['ink'],220)
+    d.alpha_rect(x,y,3,h,t['accent'],230)
+    d.text(x+20,y+16,'FILE TRACKS / DECK '+str(getattr(c,'deck_index',0)+1),t['dim'],2)
+    for row,offset in enumerate(range(-2,3)):
+        index=selected+offset;ry=y+49+row*32
+        if not 0<=index<len(names):continue
+        strength=(1.,.62,.32)[abs(offset)]
+        color=tuple(round(bg+(fg-bg)*strength) for bg,fg in zip(t['ink'],t['text']))
+        d.alpha_rect(x+13,ry-3,w-26,30,t['active'] if offset==0 else t['ink'],round(220*strength))
+        if offset==0:d.alpha_rect(x+13,ry-3,3,30,t['accent'],255)
+        badge='PLAY' if index==info.get('current') else ''
+        if index==info.get('queued_track'):badge+=' NEXT' if badge else 'NEXT'
+        text=str(index+1)+': '+names[index];scale=2 if offset==0 else 1.5
+        columns=int((w-114)/(6*scale));text=text if len(text)<=columns else text[:columns-2]+'..'
+        d.text(x+24,ry+4,text,color,scale)
+        if badge:d.text(x+w-82,ry+8,badge,t['accent'] if offset==0 else color,1)
+    d.text(x+20,y+222,'SHIFT+OP: SELECT / PUSH: '+c.track_action,t['accent'],1)
+    d.text(x+20,y+241,'PRESET: CANCEL / CLOSES AFTER 5S IDLE',t['dim'],1)
+
 def draw_encoder_popup(d,c,t):
     popup=c.encoder_popup
     if not popup or time.monotonic()>=popup[2]:return
     hardware,key,_=popup
-    left,right=c.content_bounds;w=420;h=214 if key in ('source','route_error','fader_curve') else 114;x=(left+right-w)/2;y=190
+    if key=='track':draw_track_preview(d,c,t);return
+    left,right=c.content_bounds;w=420;h=214 if key in ('source','route_error','fader_curve','zoom_compensation') else 114;x=(left+right-w)/2;y=190
     d.alpha_rect(x,y,w,h,t['ink'],210)
     d.alpha_rect(x,y,3,h,t['accent'],220)
     d.text(x+20,y+18,'INPUT ROUTE BLOCKED' if key=='route_error' else NAMES.get(key,key.upper()),t['dim'],2)
@@ -308,10 +349,10 @@ def draw_encoder_popup(d,c,t):
     label=value(target,key)
     d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
 
-    if key=='track' and c.op_track_pending is not None:d.text(x+20,y+89,'PREVIEW / PUSH OP TO CUE',t['accent'],1)
-    if key in ('source','route_error','fader_curve'):
+    if key in ('source','route_error','fader_curve','zoom_compensation'):
         draw_choice_cards(d,c,t,key,x+20,y+91,w-40,89)
-        if key=='fader_curve':hint='ACTIVE CURVE / APPLIED IMMEDIATELY'
+        if key=='zoom_compensation':hint='NEXT GRAB' if c.pending_zoom_compensation is not None else 'FOCUSED DECK / APPLIED'
+        elif key=='fader_curve':hint='ACTIVE CURVE / APPLIED IMMEDIATELY'
         elif c.source_preview_error:hint=c.source_preview_error+' / KEEP TURNING'
         elif c.source_pending is not None:hint='PREVIEW / PUSH OP TO APPLY' if c.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
         else:hint='ACTIVE INPUT'
@@ -319,6 +360,8 @@ def draw_encoder_popup(d,c,t):
 
 
 def popup_choices(c,key):
+    if key=='zoom_compensation':
+        return tuple((enabled,'ON' if enabled else 'OFF',c.geometry.compensates_zoom==enabled,c.pending_zoom_compensation is enabled) for enabled in (False,True))
     if key=='fader_curve':
         return tuple((curve,curve,curve==c.fader_curve,False) for curve in FADER_CURVES)
     active='file' if c.file_info['mode'] else c.source
@@ -333,15 +376,16 @@ def draw_choice_cards(d,c,t,key,x,y,w,h):
         d.rect(left,y,width,h,t['raised'] if active else t['panel'])
         for rect in ((left,y,width,1),(left,y+h-1,width,1),(left,y,1,h),(left+width-1,y,1,h)):d.rect(*rect,edge)
         d.text(left+(width-len(label)*6)/2,y+7,label,t['text'] if active or preview else t['dim'],1)
-        if key=='visuals_linked':
-            d.text(x+18,y+60,'CAMERA ZOOM / PAN ONLY',t['dim'],1.25)
-            d.text(x+18,y+72,'SINGLE / COMBINED SEPARATE',t['dim'],1.25)
         if key=='fader_curve':draw_curve(d,c,t,left+5,y+24,width-10,39,curve=ident,show_position=active)
+        elif key=='zoom_compensation':
+            for row,(name,length) in enumerate((('100%',32),('50%',32 if ident else 64))):
+                yy=y+27+row*18;d.text(left+12,yy,name,t['dim'],1)
+                d.rect(left+55,yy+1,min(length,width-67),5,t['accent'] if active or preview else t['dim'])
         else:
             token=dict(analog='IN',usb='USB',other='D'+str(2-getattr(c,'deck_index',0)),file='FILE')[ident]
             d.text(left+(width-len(token)*12)/2,y+31,token,t['accent'] if active else t['text'] if preview else t['dim'],2)
         if active:d.rect(left+3,y+h-5,width-6,3,t['accent'])
-        state='ACTIVE' if active else 'PREVIEW' if preview else ''
+        state='NEXT GRAB' if preview and key=='zoom_compensation' else 'ACTIVE' if active else 'PREVIEW' if preview else ''
         if state:d.text(left+(width-len(state)*6)/2,y+h-19,state,edge,1)
 
 def input_lights(c,choices=INPUT_CHOICES):

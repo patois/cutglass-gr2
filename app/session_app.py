@@ -34,15 +34,39 @@ def paths_from(value):
 
 def normalize_preferences(value):
     value=deepcopy(value) if isinstance(value,dict) else {}
-    modern=value.get('session_schema') in (2,3)
+    modern=value.get('session_schema') in (2,3,4)
     decks=value.get('decks')
     if not modern or not isinstance(decks,list) or len(decks)!=2 or not all(isinstance(d,dict) for d in decks):
         modern=False;first=deepcopy(value);first.pop('decks',None)
         second=dict(source='analog' if first.get('source')=='usb' else 'usb',geometry=deepcopy(first.get('geometry',{})))
         decks=[first,second]
-    if value.get('session_schema')==3:
+    if modern and value.get('session_schema') in (2,3):
+        # FILE policy is now global. Preserve track identity when old deck
+        # orders differ; cursor indices are positions within the shown order.
+        from file_timeline import ordered_indices,REPEATS,ORDERS
+        chosen=value.get('selected_deck',0);chosen=chosen if chosen in (0,1) else 0
+        shared={key:decks[chosen].get(key,default) for key,default in (('repeat','OFF'),('order','FORWARD'))}
+        if shared['repeat'] not in REPEATS:shared['repeat']='OFF'
+        if shared['order'] not in ORDERS:shared['order']='FORWARD'
+        for deck in decks:
+            count=len(paths_from(deck));seed=deck.get('shuffle_seed',0)
+            if type(seed) is not int or not 0<=seed<2**32:seed=0
+            old=ordered_indices(count,deck.get('order','FORWARD'),seed)
+            new=ordered_indices(count,shared['order'],seed)
+            for key in ('selected_track','current_track','queued_track'):
+                index=deck.get(key)
+                if type(index) is int and 0<=index<count:deck[key]=new.index(old[index])
+            deck.update(shared)
+        settings=value.get('global_settings')
+        if isinstance(settings,dict):
+            for key,number in shared.items():settings.setdefault(key,number)
+    if value.get('session_schema') in (3,4):
         settings=value.get('global_settings',{})
         settings=settings if isinstance(settings,dict) else {}
+        chosen=value.get('selected_deck',0);chosen=chosen if chosen in (0,1) else 0
+        for key,default in (('repeat','OFF'),('order','FORWARD')):
+            if key not in settings:settings[key]=decks[chosen].get(key,default)
+        value['global_settings']=settings
         decks=[hydrate(deck,settings) for deck in decks]
         value['output_latency_us']=settings.get('output_latency_us')
     for i,deck in enumerate(decks):
@@ -67,6 +91,8 @@ class PerformanceSession:
         self.event_lock=threading.RLock();self.pending_reset=False
         self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False];self.deferred_routes=None
         self.selected_restore=[d.get('selected_track',0) for d in saved]
+        self.current_restore=[d.get('current_track',d.get('selected_track',0)) for d in saved]
+        self.queued_restore=[d.get('queued_track') for d in saved]
         try:
             for i,(a,prefs) in enumerate(zip(self.audio.decks,saved)):
                 try:g=Geometry.from_preferences(prefs.get('geometry'))
@@ -107,6 +133,8 @@ class PerformanceSession:
             for i,prefs in enumerate(saved):
                 paths=paths_from(prefs);pending=prefs.get('vinyl_source')=='FILE' and bool(paths)
                 self.audio.decks[i].set(25,pending)
+                remembered=prefs.get('current_track',prefs.get('selected_track',0))
+                self.files[i].restore_track=remembered if type(remembered) is int and remembered>=0 else 0
                 if paths:self.files[i].load(paths,activate=pending,restore=True)
             self.poll_files()
         except BaseException:self.close();raise
@@ -115,7 +143,7 @@ class PerformanceSession:
         self.router.reset_input()
         for a in self.audio.decks:a.set(0,0);a.set(26,0)
         self.audio.restore_routes(('analog','usb'),(False,False))
-        self.deferred_routes=None;self.preferences={};self.selected_restore=[0,0];self.selection_restored=[True,True]
+        self.deferred_routes=None;self.preferences={};self.selected_restore=[0,0];self.current_restore=[0,0];self.queued_restore=[None,None];self.selection_restored=[True,True]
         for index,(c,a,file,browser) in enumerate(zip(self.controllers,self.audio.decks,self.files,self.browsers)):
             file.set_mode(False)
             fresh=Controls(a,c.action,Geometry())
@@ -185,6 +213,7 @@ class PerformanceSession:
         now=time.monotonic() if now is None else now
         with self.source_lock:
             for index,c in enumerate(self.controllers):
+                c.expire_track_preview(now)
                 if c.source_pending is None or c.source_manual:continue
                 popup=c.encoder_popup
                 if popup and popup[1]=='source' and index==self.router.selected and now<popup[2]:continue
@@ -206,7 +235,10 @@ class PerformanceSession:
                 self.cancel_source_preview(index)
                 if self.files[index].seek_start():c.notice='FILE / START OF RECORD'
             elif name=='playlist_policy':
-                self.files[index].configure(c.repeat,c.order,c.shuffle_seed)
+                self.router.globals.capture(c)
+                for target,file in zip(self.controllers,self.files):
+                    target.repeat=c.repeat;target.order=c.order;target.preferences_dirty=True
+                    file.configure(c.repeat,c.order,target.shuffle_seed)
                 c.notice='PLAYLIST / '+c.repeat+' / '+c.order;c.preferences_dirty=True
             elif name=='file_load':
                 self.cancel_source_preview(index)
@@ -245,17 +277,23 @@ class PerformanceSession:
     def poll_files(self):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             c.file_info=file.snapshot();info=c.file_info
-            marker=(info['paths'],info['mode'],info['selected'],info['phase'],info['repeat'],info['order'],info['seed'],info['repeat_identity'],info['error'])
+            marker=(info['paths'],info['mode'],info['selected'],info['phase'],info['repeat'],info['order'],info['seed'],info['repeat_identity'],info['error'],info.get('queued_track'),info.get('current'))
             prior=self.file_markers[i]
             if marker!=prior:
-                if info['error'] and (prior is None or prior[-1]!=info['error']):
+                if info['error'] and (prior is None or prior[8]!=info['error']):
                     c.notice=info['error'].upper()[:80];c.encoder_popup=(None,'file_error',time.monotonic()+3)
                 elif not info['error'] and c.encoder_popup and c.encoder_popup[1]=='file_error':c.encoder_popup=None
                 if prior is not None and prior[1]!=info['mode']:c.cancel_record_contacts();c.cancel_track_preview()
                 if info['names'] and not self.selection_restored[i]:
                     selected=self.selected_restore[i]
-                    if type(selected) is int:file.select(selected-info['selected'])
+                    selected=max(0,min(len(info['names'])-1,selected)) if type(selected) is int else info['selected']
+                    file.select(selected-info['selected'])
                     self.selection_restored[i]=True
+                    queued=getattr(self,'queued_restore',[None,None])[i]
+                    if type(queued) is int and 0<=queued<len(info['names']):
+                        file.select(queued-selected);file.confirm_selected('QUEUE NEXT');file.select(selected-queued)
+                    if hasattr(self,'queued_restore'):self.queued_restore[i]=None
+                    c.file_info=file.snapshot()
                 self.file_markers[i]=marker;c.preferences_dirty=True
         if self.deferred_routes is not None:
             states=[file.snapshot() for file in self.files]
@@ -270,22 +308,27 @@ class PerformanceSession:
                 for c in self.controllers:c.notice='FILE INPUT NOT READY / SAFE INPUT ROUTES KEPT'
     def preference_value(self):
         values=[]
-        for c,browser in zip(self.controllers,self.browsers):
+        for i,(c,browser) in enumerate(zip(self.controllers,self.browsers)):
             info=c.file_info
+            from file_timeline import ordered_indices
+            count=len(info['paths']);old_order=ordered_indices(count,info.get('order',c.order),info.get('seed',c.shuffle_seed));new_order=ordered_indices(count,c.order,c.shuffle_seed)
+            def saved_index(index):return new_order.index(old_order[index]) if type(index) is int and 0<=index<count else index
             values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
-                ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,encoder_bank=c.encoder_bank,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,scratch_interpolation=c.scratch_interpolation,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,
-                repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=info['seed'] if info['mode'] else c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
+                ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,encoder_bank=c.encoder_bank,camera_family=c.camera_family,track_action=c.track_action,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,
+                repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,scratch_guide=c.scratch_guide,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
-                combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry={k:v for k,v in c.geometry.__dict__.items() if k!='record_angle'},record_angle=c.geometry.record_angle,performance_view=0,
+                combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry=dict({k:v for k,v in c.geometry.__dict__.items() if k!='record_angle'},zoom_compensation=c.geometry.zoom_compensation if c.pending_zoom_compensation is None else c.pending_zoom_compensation),record_angle=c.geometry.record_angle,performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
-                playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
-        return dict(session_schema=3,global_settings=deepcopy(self.router.globals.data),
+                playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=saved_index(info['selected']),current_track=saved_index(info.get('current',info['selected'])),queued_track=saved_index(info.get('queued_track'))))
+            if not getattr(self,'selection_restored',(True,True))[i]:
+                values[-1].update(selected_track=self.selected_restore[i],current_track=self.current_restore[i],queued_track=self.queued_restore[i])
+        return dict(session_schema=4,global_settings=deepcopy(self.router.globals.data),
             decks=[strip(d) for d in values],selected_deck=self.router.selected,scene_view=self.router.scene_view,
             session_mix=self.audio.mix,hardware_brightness=dict(self.router.lights.saved))
     def backup_scope_preferences(self):
-        if not self.original_preferences or self.original_preferences.get('session_schema')==3:return
+        if not self.original_preferences or self.original_preferences.get('session_schema')==4:return
         data=(json.dumps(self.original_preferences,sort_keys=True,indent=2)+'\n').encode()
-        path=self.root/('geometry-before-global-settings-'+hashlib.sha256(data).hexdigest()[:12]+'.json')
+        path=self.root/('geometry-before-global-files-'+hashlib.sha256(data).hexdigest()[:12]+'.json')
         if path.exists():
             if path.read_bytes()!=data:raise OSError('Migration backup differs')
             return
@@ -319,7 +362,7 @@ class PerformanceSession:
 
 
 def file_state(info):
-    value={key:info[key] for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next','repeat','order','seed','repeat_identity','requested_repeat','requested_order','logical_position')}
+    value={key:info.get(key) for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next','repeat','order','seed','repeat_identity','requested_repeat','requested_order','logical_position','queued_track','queued_ready','queued_name')}
     value['tracks']=len(info['names']);return value
 
 def browser_navigation(c):
@@ -328,14 +371,14 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(cartridge=c.cartridge,tracking=c.tracking,scratch_guide=c.scratch_guide,scratch_interpolation=c.scratch_interpolation,interpolation_active='PREVIOUS' if getattr(s,'interpolation_active_previous',0) else 'CURRENT',interpolation_pending=bool(getattr(s,'interpolation_previous',0)!=getattr(s,'interpolation_active_previous',0)),deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(cartridge=c.cartridge,tracking=c.tracking,scratch_guide=c.scratch_guide,motion_profile='CURRENT',deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         motion_recovery={key:getattr(s,key,0) for key in ('motion_extensions','motion_added_frames','motion_max_extension')},
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
         contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,button_popup=c.button_popup,load_question=c.load_question is not None,question_kind=c.question_kind,vinyl_copy_review=c.vinyl_copy_review,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
         control_guide=dict(open=bool(c.help and c.view==0),live=bool(c.help and c.view==0 and c.guide_live),selection=c.guide_selected,shift=bool(c.shift or c.guide_shift)),
-        pitch_range=c.pitch_range,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
+        pitch_range=c.pitch_range,pending_zoom_compensation=c.pending_zoom_compensation,camera_family=c.camera_family,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
 def main():
     from artwork import PhysicalArtwork
@@ -416,11 +459,11 @@ def main():
                 health=capture_health.update(streams,now)
                 for controller in session.controllers:controller.capture_health=health
                 state.update(panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
-                    session_schema=3 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
+                    session_schema=4 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
-                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,scratch_interpolation=c.scratch_interpolation,
+                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
                     output_latency_us=c.output_latency_us,beat_values=beats.values,beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()

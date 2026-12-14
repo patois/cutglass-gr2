@@ -14,13 +14,17 @@ ORDERS=('FORWARD','REVERSE','RANDOM')
 MAX_TIMELINE=1<<48
 MEMO_FRAMES=RATE*2
 
+def ordered_indices(count,order,seed):
+    indices=list(range(count))
+    if order=='REVERSE':indices.reverse()
+    elif order=='RANDOM':indices.sort(key=lambda i:hashlib.sha256(f'{seed}:{i}'.encode('ascii')).digest())
+    return tuple(indices)
+
 class FileTimeline:
     def __init__(self,tracks,repeat='OFF',order='FORWARD',seed=0,single=0,*,capacity=RATE*16):
         if repeat not in REPEATS or order not in ORDERS or type(seed) is not int or not 0<=seed<2**32:raise DecodeError('Invalid playlist policy')
         self.canonical=tuple(tracks)
-        indices=list(range(len(self.canonical)))
-        if order=='REVERSE':indices.reverse()
-        elif order=='RANDOM':indices.sort(key=lambda i:hashlib.sha256(f'{seed}:{i}'.encode('ascii')).digest())
+        indices=ordered_indices(len(self.canonical),order,seed)
         self.indices=tuple(indices);self.tracks=tuple(self.canonical[i] for i in indices)
         if not self.tracks:raise DecodeError('The playlist is empty')
         if type(single) is not int or not 0<=single<len(self.tracks):raise DecodeError('Invalid repeated track')

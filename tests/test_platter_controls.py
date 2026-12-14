@@ -78,7 +78,8 @@ class Tests(unittest.TestCase):
         self.c[0].geometry.pan_y+=10;self.r.refresh_scene_contacts()
         self.touch('move',1,point,10.01)
         self.assertAlmostEqual(self.a[1].rim_segments[-1][0],0)
-        self.r.message(dict(type='panel',event=['button','MAC',True],timestamp=10.02))
+        self.r.message(dict(type='panel',event=['button','SHIFT',True],timestamp=10.02))
+        self.r.message(dict(type='panel',event=['button','MIX',True],timestamp=10.02))
         self.assertEqual(self.a[1].calls[-1],(30,0));self.assertEqual(self.c[1].contacts[1],('blocked',))
         self.touch('up',1,point,10.03);self.assertFalse(self.r.contacts)
     def test_stationary_lift_does_not_invent_a_push_and_reused_id_cancels(self):

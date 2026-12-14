@@ -88,6 +88,8 @@ typedef struct {
  DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
  unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
  FileCache files;uint64_t file_epoch;int file_mode,vinyl_pending;
+ FileCache *file_queued,*file_retired;uint64_t file_queue_id,file_queue_consumed;
+ double file_queue_boundary,file_queue_target;int file_queue_wait,file_queue_replace;
  void *transition_snapshot;SourceTransition *transitions;
  float transition_audio[SOURCE_TRANSITION_FRAMES*2];int transition_remaining;
  uint64_t transition_id,transition_clock;
@@ -100,7 +102,6 @@ typedef struct {
  AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
- int interpolation_previous,interpolation_active_previous;
  int source_jump_pending;uint64_t source_jump_epoch;
  double position,target,remaining,velocity,cue; int cue_set;
  double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int terminal_braked;uint64_t terminal_brakes,flat_holds,motion_extensions,motion_added_frames,motion_max_extension;int curved_drag,drag_boundary;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction,delivery_age_base;int recovery_span,active_late,drag_stop;double active_rate_bound;
@@ -141,6 +142,7 @@ static int record_available(const Engine *e,double position,double velocity){
  return end>first && file_cache_contains(&e->files,first,end-first);
 }
 static void prepare_source_transition(Engine *e);
+static void file_queue_tick(Engine *e);
 
 
 static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
@@ -324,6 +326,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
  if(!e->live_ready && e->written>=LIVE_DELAY){e->live_read=capture_position(e);e->live_rate=1;e->live_ready=1;}
  if(!e->file_mode && !e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
  for(int i=0;i<frames;i++){
+  file_queue_tick(e);
   AlignedFrame aligned=e->alignment[e->align_cursor];
   double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch):0;
   if(e->held){
@@ -365,7 +368,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
       extend_motion(e,duration,point.frames);point.frames=duration;e->recovery_span=0;
      }
      begin_drag(e,point.target,point.frames,tangent);
-     if(!e->interpolation_active_previous && flat_following && tangent==0)drag_profile(e,1);
+     if(flat_following && tangent==0)drag_profile(e,1);
      else if(initial && !e->active_late)drag_profile(e,2);
     }
    }
@@ -406,6 +409,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   if(e->position<lo){e->position=lo;e->gain=0;e->boundary=1;}
   if(e->position>hi){e->position=hi;e->gain=0;e->boundary=2;}
   if(e->target<lo || e->target>hi)e->target=clamp(e->target,lo,hi);
+  if(e->file_mode && e->file_queue_wait && !e->held)e->velocity=0;
   double next=e->position+e->velocity;
   if(!e->file_mode && next>hi)e->live_blocked=1;
   if(e->file_mode)e->live_blocked=0;
@@ -554,12 +558,27 @@ static void prepare_source_transition(Engine *e){
  memcpy(old->alignment,e->alignment,sizeof(old->alignment));old->align_cursor=e->align_cursor;
  memcpy(old->transition_audio,e->transition_audio,sizeof(old->transition_audio));
  old->transition_remaining=e->transition_remaining;old->transition_id=e->transition_id;old->transition_clock=e->transition_clock;
- old->files=e->files;
+ old->files=e->files;old->file_queued=old->file_retired=NULL;old->file_queue_id=0;old->file_queue_wait=0;
  old->source_jump_pending=0;old->transition_snapshot=NULL;
  deck_render_internal(old,NULL,e->transition_audio,SOURCE_TRANSITION_FRAMES);
  e->transition_id++;SourceTransition *record=&e->transitions[e->transition_id%SOURCE_TRANSITION_HISTORY];
  record->id=e->transition_id;memcpy(record->old,old->rendered,sizeof(record->old));
  e->transition_remaining=SOURCE_TRANSITION_FRAMES;e->transition_clock=e->render_clock;
+}
+/* A queued cache is prepared off-thread. The sample loop only exchanges
+ * owned pointers; its retired cache is reclaimed by the file worker. */
+static void file_queue_tick(Engine *e){
+ if(!e->file_queue_id || !e->file_mode || e->held || !e->playing || e->velocity<0 || e->position<e->file_queue_boundary){e->file_queue_wait=0;return;}
+ if(!e->file_queued || e->file_retired){e->file_queue_wait=1;return;}
+ prepare_source_transition(e);
+ FileCache previous=e->files;e->files=*e->file_queued;*e->file_queued=previous;
+ e->file_retired=e->file_queued;e->file_queued=NULL;
+ e->file_queue_consumed=e->file_queue_id;e->file_queue_id=0;e->file_queue_wait=0;
+ e->files.epoch=++e->file_epoch;
+ clear_drag_queue(e);e->remaining=0;e->curved_drag=e->pending_release=0;
+ e->position=e->target=clamp(e->file_queue_target,0,record_last(e));
+ if(e->file_queue_replace)e->cue_set=e->source_cue_set[1]=0;
+ e->source_position[1]=e->position;e->gain=e->phono_gain=0;
 }
 void deck_render(Engine *e,int16_t *out,int frames){deck_render_internal(e,out,NULL,frames);}
 void deck_render_stem(Engine *e,float *out,int frames){deck_render_internal(e,NULL,out,frames);}
@@ -681,7 +700,7 @@ void *deck_open_flags(const char *input,int capacity,int file_pending){
  bad:if(e->a.lib)dlclose(e->a.lib);free(e->transitions);free(e->transition_snapshot);free(e->diagnostics);free(e->groove);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);return NULL;
 }
 void *deck_open(const char *input,int capacity){return deck_open_flags(input,capacity,0);}
-void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);if(e->a.lib)dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->transitions);free(e->transition_snapshot);free(e->diagnostics);free(e->groove);free(e->ring);file_cache_free(&e->files);free(e);}
+void deck_close(Engine *e){if(!e)return;__atomic_store_n(&e->stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);if(e->ot)pthread_join(e->output,NULL);if(e->a.lib)dlclose(e->a.lib);pthread_mutex_destroy(&e->lock);free(e->transitions);free(e->transition_snapshot);free(e->diagnostics);free(e->groove);free(e->ring);file_cache_free(&e->files);if(e->file_queued){file_cache_free(e->file_queued);free(e->file_queued);}if(e->file_retired){file_cache_free(e->file_retired);free(e->file_retired);}free(e);}
 
 static int source_mode_authorize_locked(Engine *e,int mode){
  if(e->routing_state && !deck_routing_change(e->routing_state,e->routing_deck,-1,mode,NULL)){
@@ -695,6 +714,7 @@ static void source_mode_apply_locked(Engine *e,int mode){
  prepare_source_transition(e);
  int old=e->file_mode;e->source_position[old]=e->position;e->source_cue[old]=e->cue;
  e->source_ready[old]=e->head_ready;e->source_cue_set[old]=e->cue_set;
+ e->file_queue_id=0;e->file_queue_wait=0;
  e->file_mode=mode;clear_drag_queue(e);e->held=e->pending_release=0;e->remaining=0;e->curved_drag=0;e->live_blocked=0;
  e->position=e->target=clamp(e->source_position[mode],(double)record_first(e),record_last(e));
  e->cue=e->source_cue[mode];e->cue_set=e->source_cue_set[mode];e->head_ready=mode?1:e->source_ready[mode];
@@ -768,15 +788,40 @@ void deck_file_error(Engine *e,char *error,int maximum){
 int deck_file_seek(Engine *e,double position){
  if(!isfinite(position))return 0;
  pthread_mutex_lock(&e->lock);int ok=e->file_mode && !e->held;
+ if(ok){e->file_queue_id=0;e->file_queue_wait=0;}
  if(ok){prepare_source_transition(e);clear_drag_queue(e);e->held=e->pending_release=0;e->remaining=0;e->curved_drag=0;e->live_blocked=0;e->position=e->target=clamp(position,0,record_last(e));e->gain=e->phono_gain=0;}
  pthread_mutex_unlock(&e->lock);return ok;
 }
-typedef struct {uint64_t epoch,total,first,end;double position,last_position;int mode,loading,capacity;} FileStatus;
+typedef struct {uint64_t epoch,total,first,end;double position,last_position;int mode,loading,capacity;uint64_t queued,queue_consumed;int queue_ready;} FileStatus;
 unsigned deck_file_status_size(void){return sizeof(FileStatus);}
 void deck_file_status(Engine *e,FileStatus *status){
  pthread_mutex_lock(&e->lock);
- *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->files.total>1?(double)e->files.total-2:0,e->file_mode,(e->vinyl_pending || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity};
+ *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->files.total>1?(double)e->files.total-2:0,e->file_mode,(e->vinyl_pending || e->file_queue_wait || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity,e->file_queue_id,e->file_queue_consumed,e->file_queued!=NULL};
  pthread_mutex_unlock(&e->lock);
+}
+/* Request/cancel is a bounded control operation; the returned pending cache
+ * belongs to the caller and must be discarded off the input/audio threads. */
+FileCache *deck_file_queue_request(Engine *e,double boundary,uint64_t ident){
+ pthread_mutex_lock(&e->lock);
+ FileCache *old=e->file_queued;e->file_queued=NULL;
+ e->file_queue_id=e->file_mode && isfinite(boundary) && boundary>=0 && boundary<=record_end(e)?ident:0;
+ e->file_queue_boundary=fmin(boundary,record_last(e));e->file_queue_wait=0;
+ pthread_mutex_unlock(&e->lock);return old;
+}
+int deck_file_queue_arm(Engine *e,FileCache *stage,double target,uint64_t ident,uint64_t epoch,int replace){
+ if(!stage || !isfinite(target) || target<0 || !file_cache_contains(stage,(uint64_t)target,1))return 0;
+ pthread_mutex_lock(&e->lock);
+ int ok=e->file_mode && e->file_queue_id==ident && e->files.epoch==epoch && !e->file_queued && !e->file_retired;
+ if(ok){e->file_queued=stage;e->file_queue_target=target;e->file_queue_replace=replace!=0;}
+ pthread_mutex_unlock(&e->lock);return ok;
+}
+FileCache *deck_file_queue_retired(Engine *e){
+ pthread_mutex_lock(&e->lock);FileCache *old=e->file_retired;e->file_retired=NULL;
+ if(!e->file_queue_id && e->file_queued){
+  if(old)e->file_retired=e->file_queued;else old=e->file_queued;
+  e->file_queued=NULL;
+ }
+ pthread_mutex_unlock(&e->lock);return old;
 }
 int deck_file_samples_finite(const float *raw,int samples){
  if(samples<0 || samples>RATE*20 || (!raw && samples))return 0;
@@ -810,8 +855,9 @@ void deck_set(Engine *e,int key,double value){
  case 7:e->input_gain=clamp(value,0,4);break;
  case 8:e->monitor=clamp(value,0,1);break;
  case 9:e->cut=clamp(value,0,1);break;
- case 38:e->interpolation_previous=value!=0;if(!e->held)e->interpolation_active_previous=e->interpolation_previous;break;
- case 10:if(value)e->interpolation_active_previous=e->interpolation_previous;clear_drag_queue(e);e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
+ case 38:/* Retired A/B request: CURRENT is the sole motion policy. */
+  break;
+ case 10:clear_drag_queue(e);e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
  case 11:clear_drag_queue(e);e->target+=value;e->remaining=384;e->curved_drag=0;break;
  case 12:prepare_source_transition(e);clear_drag_queue(e);e->live_blocked=0;e->position=(double)record_first(e)+clamp(value,0,1)*((e->file_mode?record_last(e):live_position(e))-(double)record_first(e));e->target=e->position;e->remaining=0;e->gain=e->phono_gain=0;break;
  case 13:e->release_velocity=clamp(value,-12,12);
@@ -1005,7 +1051,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
     extend_motion(e,duration,e->remaining);
    }
    begin_drag(e,e->prior_target,duration,tangent);
-   if(!e->interpolation_active_previous && !e->active_late)drag_profile(e,profile);
+   if(!e->active_late)drag_profile(e,profile);
   }
  }
  pthread_mutex_unlock(&e->lock);
@@ -1029,7 +1075,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.interpolation_previous=e->interpolation_previous,.interpolation_active_previous=e->interpolation_active_previous,.platter_held=e->platter.held,.push_pressure=e->mechanics.push_pressure,.nudge_pressure=e->mechanics.nudge_pressure,.nudge_load=e->mechanics.nudge_load,.flat_holds=e->flat_holds,.motion_extensions=e->motion_extensions,.motion_added_frames=e->motion_added_frames,.motion_max_extension=e->motion_max_extension,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)};
+ *s=(Status){.interpolation_previous=0,.interpolation_active_previous=0,.platter_held=e->platter.held,.push_pressure=e->mechanics.push_pressure,.nudge_pressure=e->mechanics.nudge_pressure,.nudge_load=e->mechanics.nudge_load,.flat_holds=e->flat_holds,.motion_extensions=e->motion_extensions,.motion_added_frames=e->motion_added_frames,.motion_max_extension=e->motion_max_extension,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);

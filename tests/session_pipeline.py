@@ -143,11 +143,11 @@ def application(library,decoder):
             session.files[0].load([root/'missing.wav']);wait(lambda:session.files[0].snapshot()['phase']=='ERROR');session.poll_files()
             assert session.controllers[0].encoder_popup[1]=='file_error'
             from settings_ui import value as setting_value
-            assert 'ERROR' in setting_value(session.controllers[0],'playlist')
+            assert setting_value(session.controllers[0],'file_error')==session.files[0].snapshot()['error'].upper()[:54] and setting_value(session.controllers[0],'file_error')
             session.files[0].load([path]);wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].encoder_popup is None
             session.poll_files();session.router.sync_shared(0);session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
-            assert saved['session_schema']==3 and saved['selected_deck']==1 and saved['session_mix']==0
+            assert saved['session_schema']==4 and saved['selected_deck']==1 and saved['session_mix']==0
             assert saved['decks'][0]['source_to_live'] is False and saved['global_settings']['visuals_linked'] is False
             assert saved['global_settings']['end_warning'] is False and saved['global_settings']['values']['warning_lead']==30
             assert saved['decks'][0]['playlist_paths']==[str(path)] and sentinel.read_bytes()==b'preserved user capture'
@@ -198,8 +198,8 @@ def application(library,decoder):
             assert any(word=='D2 / USB' for x,y,word in texts)
             c.change_view(2);texts.clear();draw(d,c,c.audio.status(),0)
             assert any(word=='SOURCE TO LIVE' for x,y,word in texts)
-            c.settings_category(9);texts.clear();draw(d,c,c.audio.status(),0)
-            assert any(word=='CAMERA LINK' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
+            c.settings_category(5);texts.clear();draw(d,c,c.audio.status(),0)
+            assert any(word=='CAMERA LINK' for x,y,word in texts) and any(word=='UNLINKED' for x,y,word in texts)
             assert any(word=='DECK 2' for x,y,word in texts)
             assert not any(word in ('LIVE LEVEL','LIVE/VINYL MIX') for x,y,word in texts)
             # Shift+Play returns FILE to its start without replacing a saved cue.
@@ -230,7 +230,7 @@ def application(library,decoder):
             wait(lambda:file.playlist.indices[file.snapshot()['current']]==1)
             controller.audio.set(10,1);controller.repeat='ALL';session.action(0,'playlist_policy');time.sleep(.15)
             session.poll_files();session.save_preferences();pending=json.loads((root/'geometry.json').read_text())
-            assert pending['decks'][0]['repeat']=='SINGLE' and pending['decks'][0]['repeat_identity']==1
+            assert pending['global_settings']['repeat']=='ALL' and pending['decks'][0]['repeat_identity']==1
             controller.audio.set(10,0);wait(lambda:file.snapshot()['phase']=='READY' and file.playlist.repeat=='ALL')
             controller.repeat='SINGLE';session.action(0,'playlist_policy');wait(lambda:file.snapshot()['phase']=='READY' and file.playlist.repeat=='SINGLE')
             selected=1-target;file.select(selected-file.snapshot()['selected'])
@@ -299,7 +299,8 @@ def application(library,decoder):
             reset=json.loads((root/'geometry.json').read_text())
             assert reset['selected_deck']==0 and reset['scene_view']==0 and reset['session_mix']==0
             assert [deck['source'] for deck in reset['decks']]==['analog','usb']
-            assert all(deck['vinyl_source']=='LIVE' and deck['repeat']=='OFF' and deck['order']=='FORWARD' for deck in reset['decks'])
+            assert all(deck['vinyl_source']=='LIVE' for deck in reset['decks'])
+            assert reset['global_settings']['repeat']=='OFF' and reset['global_settings']['order']=='FORWARD'
             assert [list(file.snapshot()['paths']) for file in session.files]==before_paths
             assert sentinel.read_bytes()==b'preserved user capture'
         finally:session.close()

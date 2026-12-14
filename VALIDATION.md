@@ -5519,3 +5519,73 @@ headroom, complete multitouch sensor acceptance or end-to-end latency. The
 separate PHONO limiting measurements remain documented; they were not treated
 as proof that all limiter engagement is an audible defect. No further DSP or
 saved-default change was made after this confirmation.
+
+## Global camera, FILE queues and control reorganisation — 2026-12-14
+
+The installed runtime is
+`be517391eb7ded5cfaf953340ec51a126e44caa40bd8a7e03aaa45029304ea57`.
+The complete pinned Debian 12 ARM64 build passes, including 456 Python checks,
+the native DSP/motion/session suites, decoded file-worker checks and packaging.
+The source lock is verified. New regressions cover dynamic Camera ownership,
+both view families, 100% caps/restoration, global FILE policy migration with
+track-identity remapping, independent EQ persistence, MOD/ENV/guide shortcuts,
+five-row track feedback, cancellation/timeout and expired/hidden confirmations.
+Restarting during initial file preparation retains the remembered current track,
+cursor and queue. Retired interpolation requests cannot revive PREVIOUS; CURRENT
+is the sole path. Native compatibility status fields remain reserved at zero.
+
+The native FILE queue regression checks the first eligible sample at a track
+boundary, prepared-cache ownership exchange, epoch rejection, late-preparation
+hold, and deferral while stopped, held or reverse-moving. Replaced/cancelled
+stages are returned for off-thread disposal. The decoded worker regression
+covers replacement, LOAD NOW cancellation, SINGLE timeline handoff and a browsing
+cursor independent of the queued destination. The audio callback does no file
+decoding, allocation or disposal for queue adoption.
+
+Protocol-driven checks on the physical GR-2 passed on the final runtime:
+
+- ENV pitch reset and Shift+ENV 33/45 with Shift released before ENV; MOD's
+  active LED and pending compensation retained throughout a held grip.
+- RIGHT5 shared opacity and Shift+RIGHT4 fine zoom; Shift+MIX opens/closes the
+  inspection guide without changing view/focus; MAC opens/closes the browser.
+- Global Camera: explicit Deck 2 SINGLE editing without altering Deck 1,
+  separate TWO DECKS pan, linking both saved families, shared 100% zoom without
+  changing single framing, then unlinked paired controls. Actual display
+  captures fit the complete 1024×600 screen with readable cards and ownership.
+- Global repeat/order adoption on both workers, independent two-deck queued
+  handoffs, and queue confirmation preserving a held record.
+- Preset/idle cancellation without loading, all eight EQ encoders' fine travel
+  at half their normal travel, and shared ISOLATOR selection.
+- Reopening restored the two playlists, current tracks [2,1], separate cursors
+  [0,1], pending queues [1,none], per-deck EQ positions and global type, stopped.
+  Playing the restored queue then changed Deck 1's current track to 1 while its
+  browsing cursor remained 0. Output underruns and clipping stayed zero.
+
+One 240-frame performance window during these workflows measured 59.695 fps,
+17.185 ms p95 and 22.786 ms maximum frame interval. This is a sampled workload,
+not a universal frame-rate or latency guarantee.
+
+Seven sustained 12 Hz FILE bursts used three existing FLACs, PHONO/DIGITAL,
+compensation on/off and rapid confirmed track replacements. Each captured
+192,000 diagnostic frames: 1,344,000 total. Peak observed speed was 13.8543×;
+all captures had zero inconsistent source steps, non-finite position/rate,
+output underruns, clipping or limiting. Maximum position/rate residual was
+0.000000477 source frame. These bursts used the preceding integration build;
+its native library and the final library have identical SHA-256
+`555fe24db2634f1395bf56d27b3bd15d4b6f52b4114b2cedceff2501544a785a`.
+The final Python changes preserve startup/cursor state and refine guide text;
+final device queue/restart/control checks were repeated afterward. These narrow
+bursts do not supersede the earlier loud-section PHONO headroom observations.
+
+Owner data already isolated for this session was restored. Original files and
+launcher metadata were verified before reopening; both original WAV recordings
+were decoded and verified afterward. Logical settings, independent VINYL/EQ
+parameters, camera state, playlist paths and selection cursors match the
+requested schema/policy/zoom migration. Cutglass is open with active output and
+clear contacts. AGENTS.md now forbids further operational device-data backups
+unless the owner requests one.
+
+These are launcher-input workflow/audio measurements on real hardware, not a
+new manual sensor, encoder-feel or listening acceptance. The owner's earlier
+“consistently good” fast-scratch report remains the earlier boundary-fix
+listening observation; reference feel and complete latency remain unverified.

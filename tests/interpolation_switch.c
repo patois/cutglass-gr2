@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
- * The A/B choice changes the next grab, never a queued or sounding stroke.
- * Both policies preserve release and finish endpoints without device access. */
+ * Retired interpolation requests cannot change a queued or sounding stroke.
+ * The sole CURRENT policy preserves release and finish endpoints without device access. */
 #include "../app/engine.c"
 #include <assert.h>
 static Engine *fixture(void){
@@ -26,7 +26,7 @@ int main(void){
   double p=a->position,v=a->velocity,remaining=a->remaining;int queued=a->drag_count;
   deck_set(a,38,!mode);
   assert(a->position==p && a->velocity==v && a->remaining==remaining && a->drag_count==queued);
-  assert(a->interpolation_previous==!mode && a->interpolation_active_previous==mode);
+
   for(int n=0;n<2000;n++){
    deck_render(a,pa,1);deck_render(b,pb,1);
    assert(a->position==b->position && a->velocity==b->velocity && pa[0]==pb[0] && pa[1]==pb[1]);
@@ -34,12 +34,12 @@ int main(void){
   assert(fabs(a->position-(RATE*4+sign*1152))<1e-6 && a->velocity==0);
   /* A queued release still belongs to the old gesture. */
   deck_stream_drag(a,sign*384,.008,sign);deck_set(a,13,sign*.5);
-  deck_set(a,38,mode);assert(a->interpolation_active_previous==mode);
+  deck_set(a,38,mode);
   for(int n=0;n<4000;n++)deck_render(a,pa,1);
   assert(!a->held && !a->pending_release && isfinite(a->position));
-  deck_set(a,38,!mode);deck_set(a,10,1);assert(a->interpolation_active_previous==!mode);
-  Status s;deck_status(a,&s,NULL);assert(s.interpolation_previous==!mode && s.interpolation_active_previous==!mode);
+  deck_set(a,38,!mode);deck_set(a,10,1);
+  Status s;deck_status(a,&s,NULL);assert(s.interpolation_previous==0 && s.interpolation_active_previous==0);
   dispose(a);dispose(b);
  }
- puts("interpolation switch: active strokes/PCM unchanged, next grab applies, release safe");
+ puts("interpolation switch: active strokes/PCM unchanged, retired requests ignored, release safe");
 }

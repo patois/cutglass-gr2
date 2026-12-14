@@ -34,8 +34,8 @@ class Tests(unittest.TestCase):
         for page,keys in enumerate(SETTINGS_KEYS):
             for key in keys:self.assertEqual(key in GLOBAL_KEYS,page in GLOBAL_PAGES,(page,key))
             self.assertEqual([p for p,rect in settings_tabs(page)],list(GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES))
-        self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','copy_vinyl'})
-        self.assertIn('cut',SETTINGS_KEYS[2]);self.assertIn('scratch_interpolation',SETTINGS_KEYS[8])
+        self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','copy_vinyl','size'})
+        self.assertIn('cut',SETTINGS_KEYS[2]);self.assertNotIn('scratch_interpolation',SETTINGS_KEYS[8]);self.assertEqual(SETTINGS_KEYS[6],('repeat','order','track_action'))
     def test_display_preferences_follow_both_decks_without_linking_vinyl(self):
         s=self.make();a,b=s.controllers
         a.cartridge='PHONO';a.tracking=False;a.geometry.travel_mode='ANGLE';a.set('mass',.2);a.set('slip',.1)
@@ -52,7 +52,7 @@ class Tests(unittest.TestCase):
             c.cartridge=('PHONO','DIGITAL')[i];c.tracking=bool(i);c.geometry.travel_mode=('ANGLE','RECORD ANGLE')[i]
             c.set('mass',.12+i*.07);c.set('slip',.08+i*.1);c.set_pitch_range((10,8)[i]);c.set('pitch',(.04,-.03)[i])
         s.router.sync_shared(1);saved=s.preference_value()
-        self.assertEqual(saved['session_schema'],3)
+        self.assertEqual(saved['session_schema'],4)
         for deck in saved['decks']:
             self.assertFalse(set(ATTRIBUTES.values())&set(deck));self.assertFalse(set(VALUES)&set(deck['values']))
             self.assertFalse(set(GEOMETRY)&set(deck['geometry']));self.assertNotIn('mix',deck['values'])
@@ -89,10 +89,10 @@ class Tests(unittest.TestCase):
                 s=self.make();a,b=s.controllers[donor],s.controllers[1-donor]
                 a.cartridge='PHONO';a.tracking=False;a.geometry.travel_mode=mode;a.values.update(mass=.22,slip=.11);a.pitch_range=10
                 b.values.update(pitch=.04,level=.37,cut=.63,input_gain=2,scope_gain=3,scope_time=4096)
-                b.geometry.pan_x=20;b.geometry.size=7;b.source='other';b.scratch_interpolation='PREVIOUS'
+                b.geometry.pan_x=20;b.geometry.size=7;b.source='other'
                 before=deepcopy(b.values);camera=deepcopy(b.geometry.__dict__);native=list(b.audio.calls)
                 config=capture_config(a);apply_config(b,config)
-                self.assertEqual(capture_config(b),config);self.assertEqual(b.source,'other');self.assertEqual(b.scratch_interpolation,'PREVIOUS')
+                self.assertEqual(capture_config(b),config);self.assertEqual(b.source,'other')
                 for key in before:
                     if key not in ('pitch','mass','slip'):self.assertEqual(b.values[key],before[key],key)
                 self.assertAlmostEqual(b.values['pitch'],.05)
@@ -124,14 +124,14 @@ class Tests(unittest.TestCase):
             self.button(r,'FIL');self.assertFalse(r.global_ready);self.assertEqual(r.selected,0)
             self.button(r,'OP_PUSH');self.assertTrue(r.global_ready)
             self.assertTrue(all(c.encoder_overlay for c in s.controllers));self.assertEqual([capture_config(c) for c in s.controllers],vinyl)
-            s.save_preferences();backups=list(s.root.glob('geometry-before-global-settings-*.json'))
+            s.save_preferences();backups=list(s.root.glob('geometry-before-global-files-*.json'))
             self.assertEqual(len(backups),1);self.assertEqual(json.loads(backups[0].read_text()),original)
-            self.assertEqual(json.loads(p.read_text())['session_schema'],3)
+            self.assertEqual(json.loads(p.read_text())['session_schema'],4)
     def test_pending_upgrade_keeps_legacy_ab_projection_and_native_request_consistent(self):
         a,b=[Controls(Audio(),lambda _:None) for _ in range(2)]
         a.restore({'scratch_interpolation':'CURRENT'});b.restore({'scratch_interpolation':'PREVIOUS'})
-        b.audio.calls.clear();r=SessionControls((a,b),global_ready=False)
-        self.assertEqual(b.scratch_interpolation,'CURRENT');self.assertIn((38,False),b.audio.calls)
+        r=SessionControls((a,b),global_ready=False)
+        self.assertFalse(hasattr(b,'scratch_interpolation'));self.assertIn((38,False),b.audio.calls)
     def test_migration_backup_failure_keeps_review_and_every_saved_value(self):
         s=self.make();s.controllers[0].encoder_overlay=False
         s.router=SessionControls(s.controllers,global_ready=False);m=Migration(s.controllers,0,s.accept_scope);s.router.migration=m

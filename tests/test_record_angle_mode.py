@@ -138,7 +138,7 @@ class Tests(unittest.TestCase):
         cs=[Controls(Audio(),lambda _:None) for i in range(2)];r=SessionControls(cs)
         cs[0].visuals_linked=True;cs[0].geometry.travel_mode='RECORD ANGLE';r.sync_shared(0)
         self.assertEqual(cs[1].geometry.travel_mode,'FIXED 100%')
-        self.assertEqual([c.scratch_interpolation for c in cs],['CURRENT','CURRENT'])
+        self.assertTrue(all(not hasattr(c,'scratch_interpolation') for c in cs))
     def test_reported_cell_near_spindle_holds_and_guide_reflects_its_support(self):
         g=Geometry(record_angle=True,overview_zoom=.15);a=Audio();c=Controls(a,lambda _:None,g)
         p=g.overview_project(8,0);c.touch(['down',1,*p],10,precise=p,quantum=(16,16),geometry=g,record_only=True)

@@ -25,7 +25,7 @@ int main(void){
  for(unsigned h=0;h<sizeof(lengths)/sizeof(lengths[0]);h++)
  for(unsigned v=0;v<sizeof(speeds)/sizeof(speeds[0]);v++){
   Engine *e=fixture();int16_t frame[2];double edge=side?record_last(e):0;
-  e->interpolation_previous=e->interpolation_active_previous=previous;
+  deck_set(e,38,previous);
   e->position=e->target=edge;e->velocity=(side?1:-1)*speeds[v];
   /* Opposing tangents can legitimately describe an interior turn, but this
    * particular lobe lies wholly beyond the first/last sample of the file. */

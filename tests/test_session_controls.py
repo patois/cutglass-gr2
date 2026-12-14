@@ -18,15 +18,14 @@ class Tests(unittest.TestCase):
         name='FIL' if self.router.selected==0 else 'WIN'
         self.button(name,True);self.button(name,False)
         if self.router.view_slide:self.router.advance_view_slide(self.router.view_slide.started+1)
-    def test_settings_and_control_guide_have_separate_leds(self):
+    def test_settings_and_guide_shortcut_are_independent(self):
         def tap(name):self.button(name,True);self.button(name,False)
-        self.assertFalse(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
-        tap('SETTINGS');self.assertTrue(self.router.led_state()['SETTINGS']);self.assertFalse(self.router.led_state()['MAC'])
-        tap('MAC');self.assertTrue(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
-        tap('MAC');self.assertFalse(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
-        tap('SETTINGS');self.switch();self.assertFalse(self.router.led_state()['MAC'])
-        self.button('SHIFT',True);tap('MAC');self.button('SHIFT',False)
-        self.assertTrue(self.router.led_state()['MAC']);self.assertFalse(self.router.led_state()['SETTINGS'])
+        tap('SETTINGS');self.assertTrue(self.router.led_state()['SETTINGS'])
+        self.button('SHIFT',True);tap('MIX');self.button('SHIFT',False)
+        self.assertTrue(self.router.current.help);self.assertEqual(self.router.current.view,0)
+        self.assertFalse(self.router.led_state()['SETTINGS']);self.assertFalse(self.router.led_state()['MAC'])
+        self.button('SHIFT',True);tap('MIX');self.button('SHIFT',False)
+        self.assertFalse(self.router.current.help)
     def test_independent_held_contacts_survive_switch_and_release(self):
         self.touch('down',1);self.touch('down',2);self.switch()
         for ident in (3,4,5):self.touch('down',ident)
@@ -62,17 +61,19 @@ class Tests(unittest.TestCase):
         self.c[1].change_view(2);self.button('MIX',True);self.button('MIX',False)
         self.assertEqual((self.router.scene_view,self.router.selected,self.router.current.view),(2,1,0))
     def test_mod_light_means_pitch_offset_of_selected_deck(self):
-        self.assertFalse(self.router.led_state()['MOD'])
+        self.assertFalse(self.router.led_state()['ENV'])
         for pitch in (-.03,.03):
-            self.c[0].set('pitch',pitch);self.assertTrue(self.router.led_state()['MOD'])
-            self.button('MOD',True);self.button('MOD',False);self.assertFalse(self.router.led_state()['MOD'])
-        self.c[1].set('pitch',.01);self.switch();self.assertTrue(self.router.led_state()['MOD'])
+            self.c[0].set('pitch',pitch);self.assertTrue(self.router.led_state()['ENV'])
+            self.button('ENV',True);self.button('ENV',False);self.assertFalse(self.router.led_state()['ENV'])
+        self.c[1].set('pitch',.01);self.switch();self.assertTrue(self.router.led_state()['ENV'])
     def test_shift_zoom_edits_opacity_and_free_encoder_does_not_change_sound(self):
         c=self.c[0];zoom=c.zoom_value;before=dict(c.values)
-        self.button('SHIFT',True);self.router.message(dict(type='panel',event=['turn','RIGHT4',-1],timestamp=10));self.button('SHIFT',False)
+        self.button('SHIFT',True);self.router.message(dict(type='panel',event=['turn','RIGHT5',-1],timestamp=10));self.button('SHIFT',False)
         self.assertEqual(c.zoom_value,zoom);self.assertAlmostEqual(c.values['scope_opacity'],.99)
         changed=dict(c.values);self.router.message(dict(type='panel',event=['turn','RIGHT5',5],timestamp=11))
-        self.assertEqual(c.values,changed);self.assertEqual(c.values['slip'],before['slip'])
+        self.assertGreater(c.values['scope_opacity'],changed['scope_opacity']);self.assertEqual(c.values['slip'],before['slip'])
+        self.button('MOD',True);self.button('MOD',False)
+        self.assertFalse(c.requested_zoom_compensation);self.assertEqual(c.zoom_value,zoom)
     def test_press_time_deck_and_modifier_are_retained(self):
         self.button('SHIFT',True);self.button('OP_PUSH',True)
         self.button('SHIFT',False);self.switch();self.button('OP_PUSH',False)

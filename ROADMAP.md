@@ -8,12 +8,58 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Scratch response, compensation and FILE boundary fix — 2026-12-14
+## Global Camera/Files and performance controls — 2026-12-14
+
+**Implemented, natively built, installed and validated through the physical
+launcher input path.** Final runtime:
+`be517391eb7ded5cfaf953340ec51a126e44caa40bd8a7e03aaa45029304ea57`.
+Owner setup is restored and Cutglass is open. Manual feel/listening acceptance
+of the reorganised interface remains with the owner.
+Global CAMERA dynamically shows shared linked controls or paired deck columns,
+with explicit SINGLE/TWO DECKS framing and a 100% maximum. Global FILES owns
+repeat/order and LOAD NOW/QUEUE NEXT; independent deck playlists, current tracks,
+cursors and queues persist. Queue audio is prepared by the file worker; the
+sample renderer exchanges prepared caches at the current track boundary and
+reclaims them off-thread. Late preparation waits at the boundary. Holding,
+reverse motion and stopped transport defer adoption.
+
+Shift+MIX is the guide; MAC is the file browser. ENV resets pitch, Shift+ENV
+selects 33/45, MOD toggles compensation with its LED showing active state.
+Utility RIGHT5 restores opacity, RIGHT4 zoom/Shift fine. A held grip retains its
+compensation until release; OFF/ON cards distinguish ACTIVE and NEXT GRAB.
+Shift+Operator FILE previews five fading rows centered on selection. Preset or
+five idle seconds cancels; expired presses cannot confirm a stale selection.
+CURRENT is the sole interpolation policy; the old selector/path are removed.
+MIXER only duplicates vinyl trim/cut; DJ EQ bands/trim and global type persist.
+Redundant Input source/playlist cards and obsolete menu handlers were removed;
+source choice includes FILE and MAC opens the browser. The guide now reports
+fine adjustment for all eight DJ EQ encoders, including Deck 2 High.
+
+456 Python checks and the complete pinned Debian 12 ARM64 build pass. New
+native/decoded queue tests cover boundary adoption, late preparation,
+hold/reverse/stop deferral, epochs, cancellation and ownership. Final physical
+launcher-feed checks cover the camera layouts/families/cap, shortcuts, deferred
+compensation, all eight EQ fine controls, both queues and popup cancellation.
+Reopening restores separate playlists/current tracks/cursors/queues and EQ;
+consuming a restored queue preserves the separate browsing cursor. No output
+underruns/clipping occurred. Seven 12 Hz FLAC bursts using the identical native
+library also had no inconsistent source steps, non-finite values, underruns,
+clipping or limiting; peak speed was 13.8543×. Earlier loud-section PHONO
+headroom findings remain separate. Original settings/playlist selections,
+launcher metadata and both recordings were restored/verified. AGENTS.md now
+requires an owner request before operational device-data backups.
+
+See [detailed validation](VALIDATION.md#global-camera-file-queues-and-control-reorganisation--2026-12-14)
+and [the complete control reference](CONTROLS.md). Next: owner tries the new
+layout, shortcuts and queue workflow; no routine debugging is delegated to the
+owner. Historical runtime identities below are superseded.
+
+## Previous accepted scratch/FILE boundary fix — 2026-12-14
 
 **Implemented, natively built, installed and validated through the physical
 launcher's input path; the owner reports fast FILE scratching now sounds
-consistently good.** The current
-installed runtime is
+consistently good.** The previously accepted
+runtime is
 `098248534495651dca82e3881add3e43dedabe72e54c31ef2dcc4ce7b9e1e87b`.
 Earlier installation identities below are historical and superseded.
 

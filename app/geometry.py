@@ -53,6 +53,8 @@ class Geometry:
         # Older saved choices used only overview_scale; retain their meaning.
         if 'overview_scale' in saved and 'fixed_zoom_travel' not in saved:
             saved['fixed_zoom_travel']=False
+        for key in ('zoom','overview_zoom'):
+            if type(saved.get(key)) in (int,float) and math.isfinite(saved[key]) and saved[key]>1:saved[key]=1.
         return cls(**saved)
     def __post_init__(self):
         if not (math.isfinite(self.width_mm) and 100<=self.width_mm<=220 and math.isfinite(self.height_mm) and 50<=self.height_mm<=150):raise ValueError('Invalid panel dimensions')
@@ -191,32 +193,43 @@ TRAVEL_MODES=('REAL MM','ANGLE','FIXED 100%','RECORD ANGLE')
 SCRATCH_RESPONSES=('STANDARD','SPINDLE GUARD','LEGACY ANGLE')
 
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS')
-SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(6))
+SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(7))
 SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
-GLOBAL_PAGES=(3,4,8,9,7)
-DECK_PAGES=(0,1,2,10,5,6)
-SETTINGS_KEYS=(('source','input_gain','record_source','playlist','source_to_live'),
-               ('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','copy_vinyl'),
-               ('level','cut','eq_high','eq_mid','eq_low','eq_trim'),
+GLOBAL_PAGES=(3,4,5,6,8,9,7)
+DECK_PAGES=(0,1,2,10)
+SETTINGS_KEYS=(('source','input_gain','source_to_live'),
+               ('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','size','copy_vinyl'),
+               ('level','cut'),
                ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups'),
                ('monitors','scope_style','scope_opacity','beats','link_scope_gain','link_scope_window'),
-               ('zoom','pan_x','pan_y','size','reset_camera','actual_size'),
-               ('playlist','track','repeat','order'),
+               ('visuals_linked','camera_family','invert_pan','camera_both_zoom','camera_both_pan_x','camera_both_pan_y','camera_both_reset','camera_both_actual'),
+               ('repeat','order','track_action'),
                ('calibration','screen_brightness','led_brightness','reset_all'),
-               ('latency','scratch_interpolation','eq_type','fader_curve','cut_lag'),
-               ('end_warning','warning_lead','ask_load','invert_pan','visuals_linked'),
+               ('latency','eq_type','fader_curve','cut_lag'),
+               ('end_warning','warning_lead','ask_load'),
                ('scope_time','scope_gain'))
 def settings_pages(page):return GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES
 def settings_tabs(page):return tuple(zip(settings_pages(page),SETTINGS_TABS))
-def settings_rows(page):
+def settings_keys(c):
+    if c.settings_page!=5 or c.visuals_linked:return SETTINGS_KEYS[c.settings_page]
+    return SETTINGS_KEYS[5][:3]+tuple('camera_'+deck+'_'+field for field in ('zoom','pan_x','pan_y','reset','actual') for deck in ('d1','d2'))
+
+def settings_rows(page,controller=None):
+    if page==5:
+        linked=controller is None or controller.visuals_linked
+        rows=[(key,(224+i*262,90,248,66)) for i,key in enumerate(SETTINGS_KEYS[5][:3])]
+        for row,field in enumerate(('zoom','pan_x','pan_y','reset','actual')):
+            for col,deck in enumerate(('both',) if linked else ('d1','d2')):
+                rows.append(('camera_'+deck+'_'+field,(224+col*396,170+row*74,772 if linked else 376,68)))
+        return tuple(rows)
     count=len(SETTINGS_KEYS[page]);step,height=(88,82) if count>8 else (110,104) if count>6 else (150,128)
     return tuple((key,(224+(i%2)*396,90+(i//2)*step,376,height)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
-def settings_help_rect(page,key,picker=False):
+def settings_help_rect(page,key,picker=False,controller=None):
     """Center help in the Settings card area, leaving category navigation clear."""
     w,h=520,286
     if picker:return (252,145,w,h)
-    rows=[rect for _,rect in settings_rows(page)]
+    rows=[rect for _,rect in settings_rows(page,controller)]
     left=min(x for x,y,rw,rh in rows);right=max(996,max(x+rw for x,y,rw,rh in rows))
     top=min(y for x,y,rw,rh in rows);bottom=max(y+rh for x,y,rw,rh in rows)
     return ((left+right-w)/2,(top+bottom-h)/2,w,h)

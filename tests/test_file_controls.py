@@ -16,6 +16,9 @@ class Deck:
     def __init__(self):self.turns=[];self.seeks=0;self.sequence=0;self.selected=0
     def select(self,delta):
         self.turns.append(delta);self.selected+=int(delta);return self.sequence,self.selected
+    def confirm_selected(self,action='LOAD NOW',expected=None):
+        self.action=action
+        return self.seek_selected(expected)
     def seek_selected(self,expected=None):
         if expected is not None and expected!=(self.sequence,self.selected):return False
         self.seeks+=1;return True
@@ -103,7 +106,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(any(key in (1,14,15) for key,value in self.audio.calls))
 
     def test_settings_file_actions_do_not_edit_sound(self):
-        before=dict(self.c.values);self.c.setting('playlist');self.loaded();self.assertEqual(self.c.view,3)
-        self.c.browser_action('BACK');self.c.setting('record_source');self.assertIn('file_mode',self.actions)
+        before=dict(self.c.values);self.release('MAC');self.loaded();self.assertEqual(self.c.view,3)
+        self.c.browser_action('BACK');self.c.shift=True;self.release('OP_PUSH');self.c.shift=False;self.assertIn('file_mode',self.actions)
         self.assertEqual(self.c.values,before)
 if __name__=='__main__':unittest.main()

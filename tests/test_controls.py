@@ -102,7 +102,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.values,before);self.assertEqual(self.c.contacts[1][0],'disk')
         self.c.touch(['move',1,30,220],10.2);self.assertEqual(self.c.values,before)
     def test_monitor_opacity_has_encoder_settings_and_saved_value(self):
-        self.c.shift=True;self.c.turn('RIGHT4',-1,10);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.99)
+        self.c.shift=True;self.c.turn('RIGHT5',-1,10);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.99)
         self.assertEqual(self.c.values['level'],.8)
         self.c.restore(dict(values=dict(scope_opacity=.3)))
         self.assertEqual(self.c.values['scope_opacity'],.3)
@@ -125,9 +125,9 @@ class Tests(unittest.TestCase):
             self.c.settings_category(page);self.c.set('pitch',0)
             self.c.turn('TOP1',1,10);self.assertAlmostEqual(self.c.values['pitch'],.0008)
             before=self.c.values['level'];self.c.set('scope_opacity',.8)
-            self.c.shift=True;self.c.turn('RIGHT4',-1,11);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.79)
+            self.c.shift=True;self.c.turn('RIGHT5',-1,11);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.79)
             self.assertEqual(self.c.values['level'],before)
-            self.assertEqual(self.c.encoder_popup[:2],('RIGHT4','scope_opacity'))
+            self.assertEqual(self.c.encoder_popup[:2],('RIGHT5','scope_opacity'))
     def test_encoder_popup_does_not_capture_record_touch(self):
         self.c.turn('RIGHT7',1,10);before=dict(self.c.values)
         self.c.touch(['down',1,512,250],10.1)
@@ -135,7 +135,7 @@ class Tests(unittest.TestCase):
     def test_env_toggles_rpm_once_on_release_with_or_without_shift(self):
         for shifted in (False,True):
             self.c.shift=shifted;self.c.set('rpm',100/3)
-            self.c.button('ENV',True);self.c.button('ENV',True)
+            self.c.shift=True;self.c.button('ENV',True);self.c.button('ENV',True)
             self.assertAlmostEqual(self.c.values['rpm'],100/3)
             self.c.button('ENV',False);self.assertEqual(self.c.values['rpm'],45)
             self.c.button('ENV',False);self.assertEqual(self.c.values['rpm'],45)
@@ -192,18 +192,16 @@ class Tests(unittest.TestCase):
         self.c.change_view(1);self.c.calibrating=True
         self.c.button('WIN',True);self.assertFalse(self.c.calibrating);self.assertEqual(self.c.view,0)
         self.c.button('WIN',False);self.assertEqual(self.c.view,0)
-    def test_mac_toggles_guide_on_press_and_settings_remains_separate(self):
+    def test_shift_mix_toggles_guide_on_press_with_safe_modifier_release(self):
         for view in (0,2,3):
-            self.c.change_view(view)
-            self.c.button('MAC',True);self.assertEqual(self.c.view,0);self.assertTrue(self.c.help)
-            self.c.button('MAC',True);self.assertTrue(self.c.help)
-            self.c.button('MAC',False);self.assertTrue(self.c.help)
-            self.c.button('MAC',True);self.assertFalse(self.c.help)
-            self.c.button('MAC',False)
+            self.c.change_view(view);self.c.button('SHIFT',True)
+            self.c.button('MIX',True);self.assertEqual(self.c.view,0);self.assertTrue(self.c.help)
+            self.c.button('MIX',True);self.assertTrue(self.c.help)
+            self.c.button('SHIFT',False);self.c.button('MIX',False);self.assertTrue(self.c.help)
+            self.c.button('SHIFT',True);self.c.button('MIX',True);self.assertFalse(self.c.help)
+            self.c.button('SHIFT',False);self.c.button('MIX',False)
             self.c.button('SETTINGS',True);self.c.button('SETTINGS',False);self.assertEqual(self.c.view,2)
             self.c.button('SETTINGS',True);self.c.button('SETTINGS',False);self.assertEqual(self.c.view,0)
-        self.c.button('SHIFT',True);self.c.button('MAC',True);self.assertTrue(self.c.help)
-        self.c.button('SHIFT',False);self.c.button('MAC',False);self.assertEqual(self.c.view,0)
     def test_touch_button_press_feedback_and_drag_away_cancellation(self):
         self.c.change_view(2)
         self.c.touch(['down',1,100,208],10);self.assertTrue(self.c.contacts[1][3])
@@ -212,9 +210,9 @@ class Tests(unittest.TestCase):
         self.c.touch(['down',1,100,208],10.03);self.c.touch(['move',1,300,190],10.04)
         self.c.touch(['move',1,100,208],10.05);self.assertTrue(self.c.contacts[1][3])
         self.c.touch(['up',1,100,208],10.06);self.assertEqual(self.c.settings_page,1)
-        self.c.touch(['down',1,100,208],11);self.c.touch(['down',2,100,418],11)
+        self.c.touch(['down',1,100,208],11);self.c.touch(['down',2,100,308],11)
         self.c.touch(['cancel',1,100,208],11.01);self.assertTrue(self.c.contacts[2][3])
-        self.c.touch(['cancel',2,100,418],11.02);self.assertFalse(self.c.contacts)
+        self.c.touch(['cancel',2,100,308],11.02);self.assertFalse(self.c.contacts)
     def test_tracking_metadata_requires_valid_grid_and_precise_position(self):
         self.c.view=1;g=self.c.geometry;point=g.project(g.radius*.9,0)
         self.c.touch(['down',1,*map(round,point)],10,point,[1023/799,599/479])

@@ -7,7 +7,7 @@ from view_transition import ViewSlide
 from motion import Motion
 from device_lights import DeviceLights,LIGHT_RANGES
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
-from geometry import inside,SETTINGS_KEYS,GLOBAL_PAGES,SETTINGS_AREAS
+from geometry import inside,SETTINGS_KEYS,settings_keys,GLOBAL_PAGES,SETTINGS_AREAS
 from settings_scope import ATTRIBUTES,VALUES,LEGACY_ATTRIBUTES,GlobalSettings
 
 class SessionControls:
@@ -21,7 +21,7 @@ class SessionControls:
         self.lights=DeviceLights()
         for c in self.controllers:c.lights=self.lights
         for index,c in enumerate(self.controllers):
-            c.global_scope=global_ready;c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
+            c.global_scope=global_ready;c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate;c.camera_refresh=self.refresh_scene_contacts
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=InputTrace()
         self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set();self.view_slide=None
@@ -46,6 +46,10 @@ class SessionControls:
         self.current.help=False;self.current.preferences_dirty=True
         self.refresh_scene_contacts()
     def view_button(self,name,shifted=False):
+        if name=='MIX' and shifted:
+            if self.current.load_question is not None:return
+            if self.current.view!=0:self.current.change_view(0)
+            self.current.activate('HELP');self.refresh_scene_contacts();return
         if name=='MIX' and self.scene_view==2 and self.current.view==0:self.select(1-self.selected)
         elif name in ('WIN','FIL') and shifted and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted and self.scene_view==2:self.select(('WIN','FIL').index(name))
@@ -55,7 +59,7 @@ class SessionControls:
             self.current.reset_camera()
         else:self.choose_view(('WIN','FIL','MIX').index(name),animate=True)
     def guide_navigate(self,name,shifted=False):
-        if name=='MAC':self.current.help=False
+        if name=='MAC':self.current.help=False;self.current.open_browser()
         elif name=='SETTINGS':
             self.current.help=False;self.current.toggle_settings()
         elif name in ('WIN','FIL','MIX'):
@@ -78,7 +82,7 @@ class SessionControls:
         target.change_view(2)
         target.calibrating=False;target.settings_category(page,level=level)
         target.settings_index=cursor
-        if focus in SETTINGS_KEYS[page]:target.focus=focus
+        if focus in settings_keys(target):target.focus=focus
         self.refresh_scene_contacts()
     @property
     def current(self):return self.controllers[self.selected]
@@ -89,7 +93,6 @@ class SessionControls:
         if self.global_ready:
             self.globals.capture(source);self.globals.apply(other)
         else:
-            if source.scratch_interpolation!=other.scratch_interpolation:other.audio.set(38,source.scratch_interpolation=='PREVIOUS')
             for name in LEGACY_ATTRIBUTES:setattr(other,name,getattr(source,name))
             for key in ('cut_lag','scope_opacity'):other.values[key]=source.values[key]
         if not source.button_popups:source.button_popup=other.button_popup=None
@@ -97,7 +100,7 @@ class SessionControls:
         # The physical fader has one pickup state regardless of selected deck.
         for name in ('previous','applied','pickup'):setattr(other,name,getattr(source,name))
         self.sync_monitors(index)
-        if source.visuals_linked:self.sync_camera(index)
+        if source.visuals_linked and not (source.view==2 and source.settings_page==5):self.sync_camera(index)
         self.refresh_scene_contacts()
     def adopt_globals(self,settings):
         self.reset_input();self.globals.data=settings;self.global_ready=True
@@ -220,9 +223,9 @@ class SessionControls:
         if active and ident==leader and phase in ('down','move','up'):c.set('pitch',pitch_from_y(g,y,limit))
         if phase in ('up','cancel'):
             self.pitch_contacts.pop(ident,None);c.contacts.pop(ident,None)
-    def refresh_scene_contacts(self):
+    def refresh_scene_contacts(self,force=False):
         self.refresh_nudges();self.refresh_rims();self.refresh_pitch_contacts()
-        if self.current.view!=0 or self.current.help or self.current.calibrating:return
+        if not force and (self.current.view!=0 or self.current.help or self.current.calibrating):return
         scene=geometries(self.controllers,self.selected);changed=set()
         for ident,prior in tuple(self.scene_contacts.items()):
             owner=self.contact_owners.get(ident)
@@ -238,10 +241,10 @@ class SessionControls:
     def grip_wait(self):return min(.02,*(c.grip_wait() for c in self.controllers))
     def led_state(self):
         c=self.current;s=c.audio.status()
-        return dict(WIN=self.scene_view==0 or (self.scene_view==2 and self.selected==0),FIL=self.scene_view==1 or (self.scene_view==2 and self.selected==1),MIX=self.scene_view==2,
-            SETTINGS=c.view==2,MAC=c.view==0 and c.help,PRESET=c.view==3,
+        return dict(WIN=self.scene_view==0 or (self.scene_view==2 and self.selected==0),FIL=self.scene_view==1 or (self.scene_view==2 and self.selected==1),MIX=self.scene_view==2 or (c.view==0 and c.help),
+            SETTINGS=c.view==2,MAC=c.view==3,PRESET=c.view==3,
             PLAY=bool(s.playing),REC=bool(s.cue_valid),SHIFT=c.shift,
-            ENV=c.values['rpm']>40,MOD=c.values['pitch']!=0,
+            ENV=c.values['pitch']!=0,MOD=c.geometry.compensates_zoom,
             EFX=c.visuals_linked,PEQ=c.encoder_bank=='DJ EQ')
     def reset_input(self):
         self.cancel_view_slide();self.settings_tabs.clear()
@@ -261,8 +264,6 @@ class SessionControls:
             self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         index=self.selected
         if kind=='panel' and self.current.guide_preview(msg['event']):
-            if msg['event'][0]=='button' and msg['event'][1]=='MAC' and msg['event'][2] and not self.current.help:
-                self.button_feedback('MAC',self.selected,True)
             if msg['event'][0]=='button' and not msg['event'][2]:
                 self.button_owners.pop(msg['event'][1],None);self.view_buttons.discard(msg['event'][1]);self.recovery.discard(msg['event'][1])
             return
@@ -392,7 +393,7 @@ class SessionControls:
                 for button in self.recovery:self.controllers[self.button_owners[button]].pressed[button]=None
             if not down:self.recovery.discard(name)
         elif kind=='panel' and msg['event'][0]=='turn' and msg['event'][1].startswith('RIGHT') and self.current.encoder_bank=='DJ EQ' and self.current.marker_picker is None and self.current.load_question is None:
-            self.current.settings_help_interaction()
+            self.current.settings_help_interaction();self.current.cancel_track_preview()
             name=msg['event'][1];number=int(name[5:])-1
             if number not in range(8):return
             if self.current.help and self.current.view==0:self.current.guide_selected=name

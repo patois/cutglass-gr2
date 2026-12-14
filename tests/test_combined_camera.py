@@ -37,6 +37,7 @@ class Tests(unittest.TestCase):
         self.r.message(dict(type='panel',event=['button','EFX',True],timestamp=10))
         self.r.message(dict(type='panel',event=['button','EFX',False],timestamp=10))
         self.assertTrue(self.r.led_state()['EFX'])
+        single[1]=dict(single[0])
         self.assertEqual((other.combined_zoom,other.combined_pan_x,other.combined_pan_y),(.3,35,-15))
         for name,delta in (('RIGHT4',2),('RIGHT3',1)):
             self.turn(name,delta)

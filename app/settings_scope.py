@@ -8,16 +8,19 @@ ATTRIBUTES=dict(latency='output_latency_us',theme='theme',black_vinyl='black_vin
     scratch_guide='scratch_guide',encoder_overlay='encoder_overlay',button_popups='button_popups',
     monitors='monitor_layout',scope_style='scope_style',beats='beats',end_warning='end_warning',
     ask_load='ask_load',invert_pan='invert_pan',
-    scratch_interpolation='scratch_interpolation',eq_type='eq_type',
+    repeat='repeat',order='order',track_action='track_action',camera_family='camera_family',eq_type='eq_type',
     fader_curve='fader_curve',visuals_linked='visuals_linked',link_scope_gain='link_scope_gain',
     link_scope_window='link_scope_window',encoder_bank='encoder_bank')
 VALUES=('record_lines','scope_opacity','warning_lead','cut_lag')
 GEOMETRY=('width_mm','height_mm')
-GLOBAL_KEYS=frozenset((*ATTRIBUTES,*VALUES,*LIGHT_RANGES,'calibration','width_mm','height_mm','reset_all','mix'))
-LEGACY_ATTRIBUTES=('scratch_guide','scratch_interpolation','theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
+CAMERA_KEYS=tuple('camera_'+deck+'_'+field for deck in ('both','d1','d2') for field in ('zoom','pan_x','pan_y','reset','actual'))
+GLOBAL_KEYS=frozenset((*CAMERA_KEYS,*ATTRIBUTES,*VALUES,*LIGHT_RANGES,'calibration','width_mm','height_mm','reset_all','mix'))
+LEGACY_ATTRIBUTES=('scratch_guide','theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
 LEGACY_GLOBAL=frozenset(k for k,v in ATTRIBUTES.items() if v in LEGACY_ATTRIBUTES)|frozenset(('mix','cut_lag','scope_opacity','calibration','width_mm','height_mm','reset_all',*LIGHT_RANGES))
 
 def scope(key,controller=None):
+    if key.startswith('camera_d'):return 'DECK '+key[8]+' CAMERA'
+    if key.startswith('camera_both_'):return 'BOTH CAMERAS'
     keys=GLOBAL_KEYS if controller is None or getattr(controller,'global_scope',True) else LEGACY_GLOBAL
     return 'GLOBAL' if key in keys else 'DECK '+str(getattr(controller,'deck_index',0)+1)
 
@@ -47,7 +50,7 @@ def hydrate(deck,settings):
 
 def strip(deck):
     result=deepcopy(deck)
-    for key in (*ATTRIBUTES.values(),'link_scope_layout'):result.pop(key,None)
+    for key in (*ATTRIBUTES.values(),'link_scope_layout','scratch_interpolation'):result.pop(key,None)
     for key in (*VALUES,'mix'):result['values'].pop(key,None)
     for key in GEOMETRY:result['geometry'].pop(key,None)
     return result
@@ -66,8 +69,8 @@ class GlobalSettings:
             else:
                 if name=='encoder_bank':target.acceleration.history.clear()
                 setattr(target,name,value)
-                code=dict(scratch_interpolation=38,eq_type=36).get(name)
-                if code is not None:target.audio.set(code,value=='PREVIOUS' if name=='scratch_interpolation' else value=='ISOLATOR' if name=='eq_type' else value)
+                code=dict(eq_type=36).get(name)
+                if code is not None:target.audio.set(code,value=='ISOLATOR')
         for key,value in data['values'].items():
             if target.values[key]==value:continue
             changed=True;target.values[key]=value

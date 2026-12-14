@@ -79,8 +79,8 @@ class Tests(unittest.TestCase):
                     self.assertIn('D1 LEFT / D2 RIGHT',words)
                     self.assertIn('HIGH MID LOW TRIM / SHIFT: FINE',words)
                 else:
-                    self.assertIn('GAIN/CURVE PAN/ZOOM FREE/SLIP SCOPE',words)
-                    self.assertIn('INPUT / PAN Y / OPACITY / FINE',words)
+                    self.assertIn('GAIN/CURVE PAN/ZOOM OPACITY/SLIP SCOPE',words)
+                    self.assertIn('INPUT / PAN Y / FINE ZOOM / FINE',words)
                 self.assertEqual(len(panel_help(c)),12)
                 self.assertTrue(all(104+len(line)*12<=946 for line in panel_help(c)))
 
@@ -89,8 +89,8 @@ class Tests(unittest.TestCase):
         self.r=SessionControls(self.c)
     def button(self,name,down):self.r.message(dict(type='panel',event=['button',name,down],timestamp=10))
     def open(self):
-        self.button('SHIFT',True);self.button('MAC',True)
-        self.button('SHIFT',False);self.button('MAC',False)
+        self.button('SHIFT',True);self.button('MIX',True)
+        self.button('SHIFT',False);self.button('MIX',False)
         self.assertTrue(self.r.current.help)
     def tap(self,rect,ident=1,cancel=False,end=None):
         x,y,w,h=rect;point=x+w/2,y+h/2
@@ -284,9 +284,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.values['mix'],0);self.assertTrue(c.help)
         self.open_toggle_close()
     def open_toggle_close(self):
-        self.button('SHIFT',True);self.button('MAC',True)
+        self.button('SHIFT',True);self.button('MIX',True)
         self.assertFalse(self.r.current.help)
-        self.button('MAC',False);self.button('SHIFT',False)
+        self.button('MIX',False);self.button('SHIFT',False)
     def test_existing_record_hold_can_release_while_new_contacts_only_inspect_help(self):
         from deck_scene import geometries
         self.r.choose_view(2);g=geometries(self.c,0)[0];point=g.overview_project(90,0)
