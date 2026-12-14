@@ -4678,3 +4678,75 @@ links the reference. MODEL removes a stale description of a separate
 physical-size page and the old DISPLAY travel-mode name; neither exists in the
 current performance UI. The previously installed 52-file runtime remains
 `2fb91896d0d5a8044a098774b6ae0692e4260a2470a300021fb19f0edb46ac60`.
+
+## Physical travel markers and finger checks — 2026-12-14
+
+Status: selected physical geometry checks pass; broader item 6 acceptance remains
+partial. The owner operates the physical GR-2 with a millimetre ruler. Speakers
+are disconnected; no listening, sound-quality or latency acceptance is claimed.
+The installed runtime remains unchanged at the identity above. Temporary visual
+guides draw over the existing record without intercepting touch; they are removed
+when restoring the normal entry and saved setup.
+
+The owner confirms the existing horizontal 50 mm and vertical 20 mm rulers.
+Saved calibration is 154 × 86 mm; no adjustment is made. The owner additionally
+measures and confirms the temporary crosshair centres: spindle to cyan 30 mm,
+spindle to yellow 60 mm, and each vertical 10 mm up-stroke. These are owner ruler
+observations; measurement uncertainty is not quantified.
+
+With motors stopped and REAL MM at 100%, the owner performs up/back finger
+strokes and reports both directions without a jump on 12-inch Deck 1, the valid
+7-inch Deck 2 repeat, and 10-inch Deck 2. Two retained native-position traces
+permit comparison with the declared mapping of the received touch coordinates:
+
+| Record / deck | Reported-coordinate start radius / upward distance | Expected / native minimum displacement, source frames | Expected / native final displacement, source frames |
+| --- | --- | --- | --- |
+| 12-inch / 1 | 58.673 / 10.575 mm | −2464.771541 / −2463.035571 | −43.275911 / −43.830161 |
+| 7-inch / 2, valid marked repeat | 32.484 / 9.679 mm | −4105.840940 / −4105.079961 | +363.652406 / +363.661952 |
+| 10-inch / 2 | Visual confirmation only | No accepted numerical trace | No accepted numerical trace |
+
+The 12-inch contact retains 47 events over 2.133292 seconds; the marked 7-inch
+contact retains 77 events over 4.997646 seconds. Both settle at zero native
+velocity and report zero output underruns. The reference uses the captured
+touch endpoints, calibrated X/Y scales and the fixed spindle position; no
+source-position or phase fit is used. It checks how received coordinates map
+to native travel. Finger placement differs from nominal crosshair centres,
+so these values do not independently establish touch-sensor accuracy or an
+exact 2:1 physical stroke comparison. Finite reconstruction/profile endpoint
+differences remain visible in the table rather than being fitted away.
+
+During a separate actual stationary finger hold, protocol-driven utility zoom
+changes 100% → 231.6367% → 100%. The owner confirms no spin or jump. The recorded
+held interval spans 4.940497 seconds, with a sampled native source-position range
+of exactly zero and zero output underruns. This combines physical contact and
+programmed zoom; it is not manual encoder-direction/step acceptance.
+
+Earlier 7-inch attempts are excluded: the LIVE head starts at the beginning of
+available history. The owner notices only the downward return; the trace shows
+an expected upward displacement of −6342.749 frames but a native minimum of zero.
+Moving the head inside available history with Shift+Play, preserving the stopped
+motor, allows the successful marked repeat. This is a test-setup precondition;
+no mapping or boundary policy is changed. The calibration procedure now requires
+available material on both sides before each stroke.
+
+The final 10-inch recorder expires before an accepted hold/release capture.
+Its result is the owner's explicit visual confirmation of both directions
+without a jump; it supplies no quantitative native-travel result. No timeout or
+boundary-limited attempt is counted as a numerical pass.
+
+Before testing, all application data, existing capture files, normal launcher
+entry/manifest and ownership/modes, plus brightness values, are backed up. An
+independent host copy is verified by per-file hashes before gestures. Afterwards,
+all saved-data hashes except live status, the exact file set, preferences,
+entry/manifest bytes and ownership/modes, brightness and all 52 installed runtime
+hashes verify. The temporary screenshot is removed where absent from the backup.
+The normal app reopens ready/stopped with no contacts and zero new-process output
+underruns. Operational guides and captured evidence remain outside source.
+
+This documentation-only follow-up retains the preceding 373 Python and complete
+pinned native-build passes; application/test source and source lock are unchanged.
+The assessment section remains preserved once. Remaining work includes broader
+physical mode/zoom/radius and both-deck coverage, DIRECT/STABILIZED estimation,
+independent sensor accuracy and reference-deck feel. Audio investigation remains
+paused; no end-to-end delay, post-DAC or listening conclusion follows from these
+geometry observations.

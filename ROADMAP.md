@@ -10,14 +10,20 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
-Current work is **item 6's travel-calibration audit**, at the owner's request;
-audio investigation is paused. The mathematical reference does not require a
-turntable. Added checks cover signed travel/release, record size, zoom, radius,
-RPM, angular wrapping, radial cancellation and stationary pan/zoom contacts.
-The [calibration reference](TRAVEL_CALIBRATION.md) distinguishes REAL MM,
-FIXED 100% and ANGLE and separates numerical passes from physical acceptance.
-Ruler measurements, actual finger travel and reference-deck feel remain pending.
-No application behavior, saved defaults or installed runtime changes in this audit.
+Item 6's **numerical audit and selected physical ruler/finger checks pass**;
+broader acceptance remains partial. Audio investigation remains paused at the
+owner's request. The owner confirms the 50/20 mm rulers and temporary 30/60/10 mm
+markers, signed REAL MM / 100% strokes on 7/10/12-inch records without jumps,
+and a stationary finger during zoom changes. Valid 7/12-inch native traces agree
+with the reported-coordinate travel reference; the 10-inch result is visual
+confirmation only because its capture window expired. A recording-start boundary
+invalidated earlier 7-inch attempts; the successful repeat starts inside history.
+Saved data, preferences, normal entry/metadata, brightness and all installed
+hashes are restored and verified; the app is ready/stopped with zero new-process
+output underruns. No application behavior, defaults or installed runtime changed.
+See [the physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14)
+and [calibration reference](TRAVEL_CALIBRATION.md). Other travel modes, a broader
+physical matrix, independent sensor accuracy and reference-deck feel remain open.
 
 Item 1's cue/source-head seams and scratch-profile corrections are
 **implemented, validated within the declared workloads and installed; broader
@@ -1187,7 +1193,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
-| 6 | P1 | Mathematical travel audit passes; ruler/finger and reference-feel acceptance pending | 2,376 numerical cases check all travel modes, 7/10/12-inch sizes, zoom/radius, both RPM choices, signed travel/release, wrapping, radial cancellation and stationary pan/zoom in Deck 1/Deck 2/combined views. No runtime/default changes. Use [TRAVEL_CALIBRATION.md](TRAVEL_CALIBRATION.md) for the mathematical reference and remaining physical ruler/finger checks; a turntable is not required for geometric calibration. Actual sensor accuracy, measured finger travel and reference-deck feel remain unverified. See [evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14). |
+| 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | All 2,376 numerical cases pass. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Broaden physical zoom/radius/mode and both-deck coverage; independent sensor accuracy, DIRECT/STABILIZED response and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 17 | P1 | Planned; recommended default profile and simplicity audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |

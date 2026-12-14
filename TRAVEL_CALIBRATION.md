@@ -48,11 +48,34 @@ wrap boundary. It also checks equal-distance scaling, radial cancellation and
 stationary contacts during pan/zoom in Deck 1, Deck 2 and combined views.
 No instrument, audio device or saved preferences are opened by these tests.
 
-## Physical checks still pending
+## Physical checks performed — 2026-12-14
 
-These checks need a ruler and actual finger movement on the GR-2. They have not
-been performed for this audit. Preserve the existing per-deck settings before
-adjusting them and restore them afterwards; preferences save automatically.
+The owner confirms the existing 50 mm horizontal and 20 mm vertical rulers,
+and temporary on-screen markers at 30/60 mm from the spindle with 10 mm vertical
+strokes. No display-calibration adjustment was needed. REAL MM / 100% up-and-back
+strokes on 7/10/12-inch records followed in both directions without a reported
+jump. The 7/12-inch strokes have valid native-position traces; the 10-inch stroke
+has visual confirmation only. A stationary finger also remained steady while
+zoom changed from 100% to about 232% and back. See the
+[physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14).
+
+Earlier 7-inch attempts hit the start of available history and could only move
+forward on the return. Those attempts are excluded from travel acceptance.
+Before each stroke, ensure recorded material exists on both sides of the head.
+For LIVE, let capture accumulate, then use Shift+Play to jump near the newest
+captured position while preserving the stopped motor state. For FILE, use a
+position inside the playlist, away from its limits. Silent captured material is
+sufficient for a visual geometry check; it supplies no listening evidence.
+
+These are selected observations, not the full physical matrix. Finger placement
+and reported touch centroids differ; coordinate-based agreement does not
+independently measure sensor accuracy. Original data and settings were restored.
+
+## Continuing physical calibration
+
+Preserve the existing per-deck settings before adjusting them and restore them
+afterwards; preferences save automatically. The normal application provides the
+50/20 mm rulers; this session also used temporary spindle/stroke crosshairs.
 
 1. In Settings → TOOLS → DISPLAY CALIBRATION, measure the horizontal 50 mm
    and vertical 20 mm rulers. Correct width and height independently if needed.
@@ -62,7 +85,7 @@ adjusting them and restore them afterwards; preferences save automatically.
    records and both deck views. Record the actual contact radius and path;
    an equal stroke at an equal *fraction* of different records has a different
    physical radius and is not expected to produce identical rotation.
-3. Check stationary holds, radial strokes, release, and camera changes while
+3. Broaden stationary holds, radial strokes, release, and camera changes while
    holding. Compare zoom levels using each mode's rule above. Keep physical
    sensor/gesture observations separate from exact-coordinate test results.
 
