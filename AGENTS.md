@@ -309,3 +309,18 @@ with independent anchors and no travel on membership changes. Preserve source
 frame timing, safe center holds, moving/stationary handoff and independent decks.
 Do not multiply the duration or speed by the number of fingers, reset the
 interpolation latch on handoff, or infer finger pressure from contact count.
+
+
+Latest settings direction supersedes older scope rules: separate GLOBAL,
+DECK 1 and DECK 2 Settings areas with pure-scope category lists and explicit
+card ownership. Display/monitor layout, marker style/count, panel/bars, beat
+and warning preferences are global. Waveform gain/window stay per deck with
+independent global link switches; layout no longer needs LINK LAYOUT. Keep
+all six VINYL setup parameters independent: pickup, tracking, mass, slipmat,
+travel and pitch range. COPY VINYL SETUP reviews a frozen source snapshot
+and recipient, defaults to Cancel, requires recipient contacts released and
+copies only those six choices. Retain every mode/default and shared AUDIO
+interpolation A/B. Put VINYL TRIM/CUT in deck MIXER; other global controls
+belong in GLOBAL. Persist globals once, retain deck configurations, and back
+up legacy preferences before explicit review/migration of conflicting interface
+values. Never silently globalize or overwrite distinct deck VINYL setups.

@@ -5255,3 +5255,107 @@ excluded from the source commit/export.
 
 Owner-operated visual, sensor/touch, scratch/listening and comparative mode
 acceptance remain pending. No mode or interpolation option is removed.
+
+
+## Explicit settings areas and vinyl setup copying — 2026-12-14
+
+Settings now has pure GLOBAL and explicit DECK 1/DECK 2 category groups.
+Headers, category hit regions, Operator navigation, help and cards use the
+same page/scope definitions. Globals never appear among the six per-deck
+VINYL setup parameters. VINYL TRIM/CUT move to each deck's MIXER, with help
+explaining that CUT multiplies TRIM, 0% mutes the vinyl signal and 100% adds
+no attenuation while motor/capture continue.
+
+COPY VINYL SETUP freezes pickup, tracking, mass, slipmat, all three travel
+flags and pitch range plus the recipient when opening its review. It defaults
+to Cancel. Apply requires recipient record/rim/pad/pitch captures released;
+otherwise it keeps the review open, without scheduling a deferred transfer.
+Range changes rescale only that deck's pitch to preserve its fader fraction.
+No capture, source, seek, transport, mixer, camera or interpolation command
+belongs to the copy. Selecting another deck, changing view, cancelling or
+losing input discards the review. Native audio/mechanics code is unchanged.
+
+One registry supplies global routing, labels and persistence; one canonical
+snapshot projects to the controller/native interfaces. Schema 3 stores globals
+once, including physical calibration, while six VINYL choices and performance
+state remain per deck. Hydration ignores stale duplicate global fields in deck
+records and uses existing validated readers. A legacy conflicting interface
+profile cannot save until its explicit review is resolved. Before conversion,
+the original complete preferences are written through a flushed temporary
+file to a content-identified backup in app data. A backup failure retains the
+review and original settings. Factory defaults and all four modes are retained.
+
+437 Python tests pass on the host and in the pinned native Debian 12 ARM64
+build. The full required native/controller/audio/decoder/file/session checks
+pass. New checks cover pure-scope category placement, header targeting,
+independent deck setup persistence, malformed/global duplicate input,
+bidirectional copies in all four modes, frozen review, default Cancel,
+recipient hold blocking, cancellation/input loss/deck switch, original-file
+preservation before migration, backup failure, and legacy interpolation/native
+projection consistency. Existing navigation, help, persistence and source/deck
+integration tests were updated for the deliberate category/scope changes.
+
+The native multi-contact regression retains 32 comparisons over both signs,
+trackers and interpolation policies: maximum position difference
+2.32830644e-10 frames, PCM difference 0 LSB. No new interpolation, resampler,
+mechanics or capture behavior is introduced by this settings work.
+
+The tested package identity is
+`4306b1ec33a55c90290ea2f199ae6a34e0b946dc02bd36a5ca69d7865a3fcd5b`.
+All 158 runtime files verify, and its embedded source lock matches the tested
+application/test/tool inputs exactly.
+
+
+Physical GR-2 checks used synthetic file fixtures with deliberately different
+pickup, tracking, mass, slipmat, travel flags, pitch range and mixer values.
+The first-upgrade review listed only the conflicting encoder-overlay setting;
+the preferences file stayed byte-identical while awaiting a choice. Explicit
+selection created the original-preferences backup, converted globals once and
+preserved every independent VINYL value. Touch/header navigation exercised
+both deck areas and the global DISPLAY/WORKFLOW areas. Each deck independently
+cycled all four travel choices and tracking without changing its peer.
+
+The native application copied in both directions. The review defaulted to
+Cancel, refused to apply while the recipient record was held, preserved its
+source position during that refusal, then applied the frozen setup after an
+explicit retry following release. Source routing, mixer gain/cut/EQ and shared
+interpolation stayed unchanged. SETTINGS cancelled a later review. Operator
+navigation stayed within the selected area's category list without changing
+setup values. All sampled output-underrun counters remained zero.
+
+An orderly close and ordinary launcher reopen retained deliberately distinct
+ANGLE/RECORD ANGLE and DIRECT/STABILIZED configurations, all other compared
+setup fields, and the shared overlay-OFF preference. Schema 3 stored globals
+once and showed no repeated upgrade review. These integration/restart checks
+used 2e7c85f; final 4306b1e changes only the palette preview-label placement,
+copy-card hint and Settings guide explanation. The final package repeated the
+complete build checks and was reinstalled/reopened. Final instrument checks
+covered both deck/global navigation, copy-review cancellation, unchanged
+configurations, SETTINGS true/MAC false output commands, and framebuffer
+inspection confirming the palette badge/preview labels no longer overlap.
+These are protocol-driven application/command checks, not owner-operated touch,
+optical LED verification, listening or manual feel acceptance.
+
+Settled physical RISOGRAPH playback on the final package used combined view,
+two synthetic FILE decks and encoder overlay OFF. Ten status samples measured
+59.9431 fps, 12.8645 ms mean draw, 17.0645 ms worst sampled p95 frame and
+20.3717 ms maximum frame, with output underruns 0 at both ends. The preceding
+scope build with overlay ON measured 59.9427 fps / 13.5914 ms draw, also with
+zero underruns; the visibility differs, so no performance-improvement claim is
+made. This finite playback check does not replace endurance, latency or the
+previously recorded dense five-contact stress limit.
+
+Before physical tests, the stopped application's complete data/userdata,
+normal launcher entry/metadata and install marker were freshly archived.
+All five original data files were independently checksum-verified in both the
+instrument backup and local backup. After tests, the complete original archive
+was restored and file bytes/modes plus launcher entry/metadata verified before
+launch. Both capture WAVs decoded completely with the bundled decoder and
+retained their SHA-256 checksums after reopening. The owner's preferences
+remain byte-identical after reopening: the single conflicting ENCODER OVERLAY
+OFF/ON choice is intentionally awaiting the owner's first-upgrade review.
+Per-deck pickup, tracking, mass, slipmat, pitch range and all saved travel flags
+were independently checked against the original. No vinyl choice/default was
+migrated or globalized. The final runtime is ready on that review screen.
+The stock OS remained read-only; operational helpers, fixtures, logs and user
+data are excluded from source commits and exports.

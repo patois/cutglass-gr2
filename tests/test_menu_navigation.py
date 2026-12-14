@@ -5,7 +5,7 @@ import unittest
 from tempfile import TemporaryDirectory
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from controls import Controls
-from geometry import SETTINGS_KEYS
+from geometry import SETTINGS_KEYS,settings_pages,settings_tabs
 from session_controls import SessionControls
 from file_browser import FileBrowser,Entry,ACTIONS
 from test_controls import Audio
@@ -16,9 +16,8 @@ class SettingsTests(unittest.TestCase):
     def test_tools_owns_calibration_and_replaces_the_old_category_shortcut(self):
         from geometry import SETTINGS_PAGES,SETTINGS_TABS,settings_rows
         self.assertNotIn('calibration',SETTINGS_KEYS[SETTINGS_PAGES.index('DISPLAY')])
-        page=SETTINGS_PAGES.index('TOOLS');rect=SETTINGS_TABS[page]
-        self.assertEqual(rect,(20,530,180,50))
-        for phase in ('down','up'):self.c.touch((phase,1,90,550),10)
+        page=SETTINGS_PAGES.index('TOOLS');self.c.settings_category(3,level='CATEGORIES');rect=dict(settings_tabs(3))[page]
+        for phase in ('down','up'):self.c.touch((phase,1,rect[0]+40,rect[1]+20),10)
         self.assertEqual(self.c.settings_page,page);self.assertFalse(self.c.calibrating)
         self.push();self.assertTrue(self.c.calibrating)
         self.push(True);self.assertFalse(self.c.calibrating)
@@ -38,7 +37,7 @@ class SettingsTests(unittest.TestCase):
         self.c.button('OP_PUSH',False)
     def test_hierarchy_browses_without_editing_and_parent_uses_press_time_shift(self):
         original=dict(self.c.values)
-        for page in range(len(SETTINGS_KEYS)):
+        for page in settings_pages(self.c.settings_page):
             self.assertEqual(self.c.settings_page,page)
             self.push();self.assertEqual(self.c.settings_level,'ITEMS')
             for i,key in enumerate(SETTINGS_KEYS[page]):
@@ -70,7 +69,7 @@ class SettingsTests(unittest.TestCase):
         self.assertEqual((self.c.settings_level,self.c.focus),('ITEMS',focus))
 
     def test_enter_edit_and_done_or_parent_never_changes_transport(self):
-        self.c.turn('OP',-3,10);self.push() # DISPLAY
+        self.c.settings_category(3,level='CATEGORIES');self.push() # GLOBAL / DISPLAY
         self.c.turn('OP',-SETTINGS_KEYS[3].index('record_lines'),11);self.assertEqual(self.c.focus,'record_lines')
         self.push();self.assertEqual(self.c.settings_level,'EDIT')
         self.c.turn('OP',-2,12);self.assertEqual(self.c.values['record_lines'],3)

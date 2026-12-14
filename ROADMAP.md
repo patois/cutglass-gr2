@@ -8,6 +8,55 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Explicit settings areas and deck vinyl setup copying — 2026-12-14
+
+**Implemented, validated within the stated workloads and installed.** Settings separates GLOBAL,
+DECK 1 and DECK 2. Global categories are DISPLAY, MONITORS, AUDIO, WORKFLOW and
+TOOLS; each deck has INPUT, VINYL, MIXER, MONITORS, CAMERA and FILES. Every
+card identifies its scope, and Operator stays within the current area's
+category list. Header tabs select the editing scope; Shift+WIN/FIL retains
+its existing focus/context behavior.
+
+Pickup, tracking, mass, slipmat, all four travel choices and pitch range remain
+independent per deck, preserving saved values and defaults. COPY VINYL SETUP
+reviews those six choices for the other deck, defaults to Cancel, freezes the
+source/recipient, and refuses Apply while recipient contacts are held. No
+copy is queued for later. Mixer levels, sources, playlists, transport/cues,
+record size, cameras and shared CURRENT/PREVIOUS are preserved. Pitch range
+changes retain the recipient's fader fraction. VINYL TRIM and VINYL CUT now
+live in each deck's MIXER, with explicit help explaining their multiplication.
+
+Display preferences, marker style/count, panel/bars, monitor layout and warning
+preferences are global. Waveform gain/window remain per deck with separate
+global link switches. The redundant LINK LAYOUT switch is removed; every
+travel mode remains. Globals have one canonical model and one saved schema-3
+record. Existing deck VINYL differences are never globalized. Conflicting
+legacy interface choices get an explicit first-upgrade review; no preferences
+are overwritten before a choice, and conversion first backs up the original.
+
+437 host/native Python tests and the pinned ARM64 build pass, including the
+complete native/controller/audio/decoder/file/session checks and 32 coherent
+multi-contact PCM comparisons. Physical launcher-feed checks passed separate-area navigation, independent
+tracking/all-mode edits, copy in both directions, Cancel and held-recipient
+protection, untouched mixer/source/A/B state, and independent setup persistence
+across normal reopening. Final navigation/copy-cancel/LED-command checks and
+framebuffer inspection passed. Settled two-file RISOGRAPH playback measured
+59.94 fps with zero output underruns; no dense-stress or latency improvement
+is claimed.
+
+The installed tested runtime is
+`4306b1ec33a55c90290ea2f199ae6a34e0b946dc02bd36a5ca69d7865a3fcd5b`.
+Complete fresh app data and normal launcher metadata were restored. Both
+recordings decoded and retained their checksums after reopening; owner
+preferences remain byte-identical and each VINYL setup matches its original.
+The app awaits only the explicit first-upgrade ENCODER OVERLAY OFF/ON choice;
+no vinyl configuration or factory default was changed. The stock OS remained
+read-only. Details are in
+[VALIDATION.md](VALIDATION.md#explicit-settings-areas-and-vinyl-setup-copying--2026-12-14).
+Earlier installation identities below are historical and superseded by this
+task's final installation record. Manual visual/touch/scratch/listening
+acceptance and the broader sound/latency work remain open.
+
 ## Dynamic marker, combined grip and artwork — 2026-12-14
 
 **Implemented, validated within the stated workloads and installed.** DISPLAY / DYNAMIC MARKER is a
@@ -39,7 +88,7 @@ Normal two-file playback measured 59.94 fps; dense five-contact 125 Hz stress
 measured 44.65 fps. Both had zero output underruns. The dense frame-rate limit
 remains open; this does not establish manual feel, audio fidelity or latency.
 
-The tested installed runtime is
+At this earlier checkpoint, the tested installed runtime was
 `e2c73298ff49167003f2a7863697648dee5a0830d709d6641d1f7a6096bbb03c`.
 The complete fresh backup and normal launcher metadata were restored; both
 recordings decoded and retained their checksums after reopening. Saved settings

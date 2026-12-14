@@ -18,7 +18,7 @@ from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
 from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
-from geometry import LOAD_CONFIRM_BUTTONS,Geometry,TRAVEL_MODES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
+from geometry import LOAD_CONFIRM_BUTTONS,Geometry,TRAVEL_MODES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,settings_pages,settings_tabs,GLOBAL_PAGES,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -69,10 +69,10 @@ class Controls:
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
-        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.cartridge='DIGITAL';self.scratch_interpolation='CURRENT';self.tracking=True;self.touch_quantum=None
+        self.transport_bar=True;self.fader_bar=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.settings_global_page=3;self.settings_deck_page=1;self.cartridge='DIGITAL';self.scratch_interpolation='CURRENT';self.tracking=True;self.touch_quantum=None
         self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
-        self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load'
+        self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load';self.vinyl_copy_review=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True
         self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
@@ -187,7 +187,7 @@ class Controls:
     def change_view(self,index=None):
         self.cancel_manual_source()
         self.settings_help_interaction()
-        self.load_question=None
+        self.load_question=None;self.vinyl_copy_review=None
         self.marker_picker=None
         self.help=False
         if any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,0)
@@ -227,12 +227,14 @@ class Controls:
         finally:self.load_paths=None
         self.change_view(self.performance_view)
     def answer_load(self,yes):
-        paths=self.load_question;kind=self.question_kind;self.load_question=None;self.question_kind='load'
+        paths=self.load_question;kind=self.question_kind
+        if kind=='vinyl_copy' and yes and self.action('vinyl_copy_apply') is False:return
+        self.load_question=None;self.question_kind='load';self.vinyl_copy_review=None
         self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None
         self.pressed={key:None for key in self.pressed}
         if yes and paths is not None:
             if kind=='reset':self.action('reset_all')
-            else:self.load_files(paths)
+            elif kind!='vinyl_copy':self.load_files(paths)
     def load_question_touch(self,phase,ident,x,y):
         if phase=='down':
             for choice,rect in zip((True,False),LOAD_CONFIRM_BUTTONS):
@@ -332,6 +334,8 @@ class Controls:
         self.settings_help_interaction()
         self.marker_picker=None
         self.settings_level=level;self.settings_index=0
+        if page in GLOBAL_PAGES:self.settings_global_page=page
+        else:self.settings_deck_page=page
         self.settings_page=page;self.focus=SETTINGS_KEYS[page][0];self.acceleration=Acceleration()
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
@@ -355,7 +359,7 @@ class Controls:
             self.focus=SETTINGS_KEYS[self.settings_page][self.settings_index]
             if self.focus=='calibration':self.calibrating=True;self.focus='width_mm'
             elif self.focus=='marker_style':self.open_marker_picker()
-            elif self.focus in ('playlist','reset_camera','actual_size','reset_all'):
+            elif self.focus in ('playlist','reset_camera','actual_size','reset_all','copy_vinyl'):
                 self.setting(self.focus)
                 self.settings_level='ITEMS'
             else:self.settings_level='EDIT'
@@ -379,6 +383,8 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def setting(self,key):
+        if key=='copy_vinyl':
+            self.settings_help_interaction();self.action('vinyl_copy_review');return
         if key=='eq_type':
             self.eq_type='ISOLATOR' if self.eq_type=='CLASSIC' else 'CLASSIC';self.audio.set(36,self.eq_type=='ISOLATOR');self.action('geometry');return
         if self.view==2:self.settings_level="EDIT"
@@ -484,7 +490,7 @@ class Controls:
         self.cancel_manual_source()
         self.settings_help_interaction()
         self.source_pending=self.source_cursor=None
-        self.load_question=None
+        self.load_question=None;self.vinyl_copy_review=None
         self.marker_picker=None
         self.guide_shift=False;self.guide_live=False;self.button_popup=None
         self.contacts.clear();self.grip=None;self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
@@ -591,7 +597,8 @@ class Controls:
             delta=-delta
             if self.view==2 and not self.calibrating and self.settings_level!='EDIT' and not (self.shift and self.settings_level=='ITEMS' and self.focus in RANGES):
                 if self.settings_level=='CATEGORIES':
-                    self.settings_category((self.settings_page+int(delta))%len(SETTINGS_KEYS),level='CATEGORIES')
+                    pages=settings_pages(self.settings_page)
+                    self.settings_category(pages[(pages.index(self.settings_page)+int(delta))%len(pages)],level='CATEGORIES')
                 else:
                     keys=SETTINGS_KEYS[self.settings_page]
                     self.settings_index=(self.settings_index+int(delta))%len(keys);self.focus=keys[self.settings_index]
@@ -630,7 +637,7 @@ class Controls:
             self.set_pitch_range((8,10)[((0 if self.pitch_range==8 else 1)+int(delta))%2]);return
         if key=='warning_lead':
             self.set(key,self.values[key]+delta*(.5 if self.shift else 1));return
-        if key in ('record_source','playlist','reset_camera','actual_size','reset_all'):
+        if key in ('record_source','playlist','reset_camera','actual_size','reset_all','copy_vinyl'):
             if key=='record_source':self.cancel_record_contacts();self.action('file_on' if delta>0 else 'file_off')
             return
         if key=='mass' and self.view!=2:return
@@ -904,11 +911,11 @@ class Controls:
                 for key,rect in rows:
                     if inside(rect,x,y):
                         self.focus=key;self.settings_index=SETTINGS_KEYS[self.settings_page].index(key);self.settings_level='EDIT';break
-                regions += [(rect,('settings_category',i)) for i,rect in enumerate(SETTINGS_TABS)]
+                regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all') and inside(rect,x,y):
+                    if key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','travel','latency','cartridge','tracking','scratch_interpolation','eq_type','fader_curve','record_source','playlist','reset_camera','actual_size','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

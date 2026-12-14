@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: MIT
+"""Copy the six per-deck vinyl setup choices without copying performance state."""
+KEYS=('cartridge','tracking','mass','slip','travel','pitch_range')
+FLAGS=('overview_scale','fixed_zoom_travel','record_angle')
+def capture_config(c):
+    return dict(cartridge=c.cartridge,tracking=c.tracking,pitch_range=c.pitch_range,
+        mass=c.values['mass'],slip=c.values['slip'],geometry={k:getattr(c.geometry,k) for k in FLAGS})
+def config_busy(c):return any(v[0] in ('disk','rim','nudge','pitch_touch') for v in c.contacts.values())
+def apply_config(c,config):
+    """The caller holds the event lock and checks that recipient contacts ended."""
+    if config_busy(c):raise ValueError('Recipient deck is held')
+    if c.cartridge!=config['cartridge']:c.cartridge=config['cartridge'];c.audio.set(20,c.cartridge=='PHONO')
+    if c.tracking!=config['tracking']:c.tracking=config['tracking'];c.audio.set(21,c.tracking)
+    for key,code in (('mass',16),('slip',17)):
+        if c.values[key]!=config[key]:c.values[key]=config[key];c.audio.set(code,config[key])
+    for key,value in config['geometry'].items():setattr(c.geometry,key,value)
+    if c.pitch_range!=config['pitch_range']:
+        focus=c.focus;c.set_pitch_range(config['pitch_range']);c.focus=focus
+    c.preferences_dirty=True
+
+def review_config(target,config):
+    from settings_ui import value,NAMES
+    from geometry import Geometry
+    geometry=Geometry(**target.geometry.__dict__)
+    for key,v in config['geometry'].items():setattr(geometry,key,v)
+    incoming=dict(cartridge=config['cartridge'],tracking='STABILIZED' if config['tracking'] else 'DIRECT',
+        mass=f'{config["mass"]*1000:.1f}G',slip=f'{config["slip"]:.3f}',travel=geometry.travel_mode,pitch_range='+/- '+str(config['pitch_range'])+'%')
+    return [(NAMES[k],value(target,k),incoming[k]) for k in KEYS]

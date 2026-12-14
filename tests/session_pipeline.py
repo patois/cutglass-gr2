@@ -146,10 +146,10 @@ def application(library,decoder):
             assert 'ERROR' in setting_value(session.controllers[0],'playlist')
             session.files[0].load([path]);wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].encoder_popup is None
-            session.poll_files();session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
-            assert saved['session_schema']==2 and saved['selected_deck']==1 and saved['session_mix']==0
-            assert saved['decks'][0]['source_to_live'] is False and saved['decks'][0]['visuals_linked'] is False
-            assert saved['decks'][0]['end_warning'] is False and saved['decks'][0]['values']['warning_lead']==30
+            session.poll_files();session.router.sync_shared(0);session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
+            assert saved['session_schema']==3 and saved['selected_deck']==1 and saved['session_mix']==0
+            assert saved['decks'][0]['source_to_live'] is False and saved['global_settings']['visuals_linked'] is False
+            assert saved['global_settings']['end_warning'] is False and saved['global_settings']['values']['warning_lead']==30
             assert saved['decks'][0]['playlist_paths']==[str(path)] and sentinel.read_bytes()==b'preserved user capture'
             os.environ.update(SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',GR2_SDL_LIBRARY=ctypes.util.find_library('SDL2-2.0'))
             d=Display();d.audio=session.audio.decks[1]
@@ -198,7 +198,7 @@ def application(library,decoder):
             assert any(word=='D2 / USB' for x,y,word in texts)
             c.change_view(2);texts.clear();draw(d,c,c.audio.status(),0)
             assert any(word=='SOURCE TO LIVE' for x,y,word in texts)
-            c.settings_category(5);texts.clear();draw(d,c,c.audio.status(),0)
+            c.settings_category(9);texts.clear();draw(d,c,c.audio.status(),0)
             assert any(word=='CAMERA LINK' for x,y,word in texts) and any(word=='INDIVIDUAL' for x,y,word in texts)
             assert any(word=='DECK 2' for x,y,word in texts)
             assert not any(word in ('LIVE LEVEL','LIVE/VINYL MIX') for x,y,word in texts)
@@ -288,7 +288,8 @@ def application(library,decoder):
                 controller.values['scope_opacity']=(.2,.9)[i]
             session.controllers[0].visuals_linked=True;session.controllers[0].link_scope_gain=True;session.router.sync_shared(0)
             view_link_saved=session.preference_value()
-            assert all(d['link_scope_gain'] and not d['link_scope_layout'] and not d['link_scope_window'] for d in view_link_saved['decks'])
+            assert view_link_saved['global_settings']['link_scope_gain'] and not view_link_saved['global_settings']['link_scope_window']
+            assert all('link_scope_gain' not in d and 'link_scope_layout' not in d for d in view_link_saved['decks'])
             # Reset uses the real shared route transaction and asynchronous file
             # policy workers, and must preserve every existing capture byte.
             before_paths=[list(file.snapshot()['paths']) for file in session.files]
@@ -306,9 +307,9 @@ def application(library,decoder):
         try:
             assert all(c.visuals_linked and c.encoder_bank=='UTILITY' for c in session.controllers)
             assert [c.theme for c in session.controllers]==['EMBER','EMBER']
-            assert [c.monitor_layout for c in session.controllers]==['VERTICAL LEFT','OFF']
+            assert [c.monitor_layout for c in session.controllers]==['VERTICAL LEFT','VERTICAL LEFT']
             for key in ('encoder_overlay','transport_bar','fader_bar'):
-                assert [getattr(c,key) for c in session.controllers]==[False,True]
+                assert [getattr(c,key) for c in session.controllers]==[False,False]
             assert [c.values['scope_opacity'] for c in session.controllers]==[.2,.2]
             assert all(c.link_scope_gain and not c.link_scope_layout and not c.link_scope_window for c in session.controllers)
         finally:session.close()

@@ -32,6 +32,9 @@ def pack(source,output):
         raise ValueError('Missing record-angle integration module')
     if b'from multi_grip import' in files.get('controls.py',b'') and 'multi_grip.py' not in files:
         raise ValueError('Missing multi-grip integration module')
+    for module in ('settings_scope','settings_migration','vinyl_config'):
+        if any(('from '+module+' import').encode() in files.get(name,b'') for name in ('session_app.py','session_controls.py','settings_ui.py')) and module+'.py' not in files:
+            raise ValueError('Missing settings integration module: '+module)
     manifest=dict(format=1,app=APP_ID,files={n:digest(d) for n,d in files.items()})
     identity=digest(json.dumps(manifest,sort_keys=True).encode())
     manifest['identity']=identity

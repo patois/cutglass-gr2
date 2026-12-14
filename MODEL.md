@@ -306,3 +306,24 @@ ring for every travel mode and view. It never supplies motion or captures
 input. Native PCM equivalence tests cover coherent 2/5-finger motion and moving
 handoff under both interpolation policies and trackers; they do not establish
 measured pressure, physical scratch feel or reference-turntable equivalence.
+
+
+## Settings ownership and configuration transfer
+
+The scope registry owns the global field list used by the router, persistence
+and scope labels. One canonical global snapshot supplies both controller/native
+projections. Schema 3 stores this snapshot once; sources, deck values/cameras,
+playlists and the six VINYL setup choices stay in the individual deck records.
+Hydration ignores stale duplicate deck copies of global fields. Existing
+validated parameter readers still bound malformed values. Legacy conflicting
+interface settings remain behind an explicit review without overwriting the
+original file; conversion first writes a durable original-preferences backup.
+
+VINYL setup copying snapshots pickup/tracking, mass/slipmat, the complete
+travel flags (including dormant legacy flags) and pitch range. It blocks while
+any recipient disk/rim/pad/pitch contact is captured. Confirmation applies only
+that snapshot to the frozen recipient under the event lock; cancellation, view
+change, deck switch and input loss cannot queue a later transfer. Native pitch
+is rescaled only if range changes, preserving that deck's fader fraction.
+No capture, source, seek, transport, mixer, camera or interpolation command is
+part of the transfer. Native mechanics and audio reconstruction are unchanged.

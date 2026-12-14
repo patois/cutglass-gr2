@@ -2,6 +2,8 @@
 """Persistent two-deck performance session and display/event lifecycle."""
 from collections import deque
 from copy import deepcopy
+import hashlib
+import tempfile
 import json
 import math
 import os
@@ -15,6 +17,9 @@ from file_deck import FileDeck,NativeFileSource
 from geometry import Geometry
 from session import DualAudio,SOURCES,INPUT_CHOICES
 from session_controls import SessionControls
+from settings_scope import hydrate,strip
+from settings_migration import Migration
+from vinyl_config import capture_config,apply_config,config_busy,review_config
 from capture_health import CaptureHealth
 from device_lights import LIGHT_RANGES,LIGHT_DEFAULTS
 from crossfader import curve_code
@@ -29,12 +34,17 @@ def paths_from(value):
 
 def normalize_preferences(value):
     value=deepcopy(value) if isinstance(value,dict) else {}
-    modern=value.get('session_schema')==2
+    modern=value.get('session_schema') in (2,3)
     decks=value.get('decks')
     if not modern or not isinstance(decks,list) or len(decks)!=2 or not all(isinstance(d,dict) for d in decks):
         modern=False;first=deepcopy(value);first.pop('decks',None)
         second=dict(source='analog' if first.get('source')=='usb' else 'usb',geometry=deepcopy(first.get('geometry',{})))
         decks=[first,second]
+    if value.get('session_schema')==3:
+        settings=value.get('global_settings',{})
+        settings=settings if isinstance(settings,dict) else {}
+        decks=[hydrate(deck,settings) for deck in decks]
+        value['output_latency_us']=settings.get('output_latency_us')
     for i,deck in enumerate(decks):
         if deck.get('source') not in SOURCES:deck['source']=SOURCES[i]
         if not isinstance(deck.get('values'),dict):deck['values']={}
@@ -50,6 +60,7 @@ def normalize_preferences(value):
 
 class PerformanceSession:
     def __init__(self,preferences,root,*,audio=None):
+        self.original_preferences=deepcopy(preferences) if isinstance(preferences,dict) else {}
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
         self.controllers=[];self.files=[];self.browsers=[];self.router=None;self.source_lock=threading.RLock()
@@ -72,7 +83,12 @@ class PerformanceSession:
                 c.focus='pitch';c.beat_values=((None,0),(None,0))
             # The physical display calibration belongs to the panel, not a deck.
             self.copy_calibration(0)
-            self.router=SessionControls(self.controllers,selected,scene_view=self.preferences.get('scene_view'))
+            migration=Migration(self.controllers,selected,self.accept_scope)
+            pending=self.preferences.get('session_schema')==2 and bool(migration.rows)
+            self.router=SessionControls(self.controllers,selected,scene_view=self.preferences.get('scene_view'),global_ready=not pending)
+            if pending:
+                self.router.migration=migration
+                for c in self.controllers:c.settings_migration=migration
             self.router.lights.restore(self.preferences.get('hardware_brightness'))
             try:self.audio.restore_routes(tuple(p.get('source') for p in saved),(False,False))
             except ValueError:
@@ -84,10 +100,10 @@ class PerformanceSession:
                     for c in self.controllers:c.notice='UNSAFE SAVED INPUT ROUTES / ANALOG AND USB RESTORED'
             for c,a in zip(self.controllers,self.audio.decks):c.source=a.source
             # Restore shared settings once, after independent deck parameters.
-            first=self.controllers[0]
+            first=self.controllers[selected]
             first.audio.set(36,first.eq_type=='ISOLATOR')
             self.audio.set_mix_key(23,curve_code(first.fader_curve));self.audio.set_mix_key(24,first.values['cut_lag'])
-            first.set('mix',mix);self.router.sync_shared(0)
+            first.set('mix',mix);self.router.sync_shared(selected)
             for i,prefs in enumerate(saved):
                 paths=paths_from(prefs);pending=prefs.get('vinyl_source')=='FILE' and bool(paths)
                 self.audio.decks[i].set(25,pending)
@@ -201,6 +217,18 @@ class PerformanceSession:
                 file=self.files[index];enabled=not file.snapshot()['desired'] if name=='file_mode' else name=='file_on'
                 if enabled and file.playlist is None:c.open_browser();return
                 file.set_mode(enabled);c.preferences_dirty=True;c.notice='VINYL SOURCE / '+('FILE' if enabled else 'LIVE');return True
+            elif name=='vinyl_copy_review':
+                target=self.controllers[1-index];config=capture_config(c)
+                c.vinyl_copy_review=dict(target=1-index,config=config,rows=review_config(target,config),error='')
+                c.load_question=();c.load_yes=False;c.question_kind='vinyl_copy'
+            elif name=='vinyl_copy_apply':
+                review=c.vinyl_copy_review
+                if review is None or review['target']!=1-index:return False
+                target=self.controllers[review['target']]
+                if config_busy(target):
+                    review['error']='RELEASE DECK '+str(2-index)+' BEFORE COPYING';return False
+                apply_config(target,review['config']);target.preferences_dirty=True
+                c.notice='VINYL SETUP COPIED TO DECK '+str(2-index)
             elif name=='reset_all':
                 self.pending_reset=True
             elif name=='geometry':
@@ -251,10 +279,34 @@ class PerformanceSession:
                 combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry={k:v for k,v in c.geometry.__dict__.items() if k!='record_angle'},record_angle=c.geometry.record_angle,performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=info['selected']))
-        result=dict(values[0]);result.update(session_schema=2,decks=values,selected_deck=self.router.selected,scene_view=self.router.scene_view,session_mix=self.audio.mix,hardware_brightness=dict(self.router.lights.saved))
-        return result
-    def save_preferences(self):
+        return dict(session_schema=3,global_settings=deepcopy(self.router.globals.data),
+            decks=[strip(d) for d in values],selected_deck=self.router.selected,scene_view=self.router.scene_view,
+            session_mix=self.audio.mix,hardware_brightness=dict(self.router.lights.saved))
+    def backup_scope_preferences(self):
+        if not self.original_preferences or self.original_preferences.get('session_schema')==3:return
+        data=(json.dumps(self.original_preferences,sort_keys=True,indent=2)+'\n').encode()
+        path=self.root/('geometry-before-global-settings-'+hashlib.sha256(data).hexdigest()[:12]+'.json')
+        if path.exists():
+            if path.read_bytes()!=data:raise OSError('Migration backup differs')
+            return
+        temporary=None
         try:
+            with tempfile.NamedTemporaryFile(dir=self.root,prefix='.global-settings-',delete=False) as out:
+                temporary=Path(out.name);out.write(data);out.flush();os.fsync(out.fileno())
+            os.replace(temporary,path)
+        finally:
+            if temporary is not None:temporary.unlink(missing_ok=True)
+    def accept_scope(self,index):
+        migration=self.router.migration
+        if migration is None:return
+        try:self.backup_scope_preferences()
+        except OSError:
+            migration.error='BACKUP FAILED / ORIGINAL SETTINGS KEPT';return
+        self.router.adopt_globals(deepcopy(migration.candidates[index]))
+    def save_preferences(self):
+        if not self.router.global_ready:return
+        try:
+            self.backup_scope_preferences()
             temp=self.root/'geometry.tmp';temp.write_text(json.dumps(self.preference_value()));temp.replace(self.root/'geometry.json')
             for c in self.controllers:c.preferences_dirty=False
         except OSError as error:self.router.current.notice=str(error).upper()[:80]
@@ -276,12 +328,12 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(scratch_guide=c.scratch_guide,scratch_interpolation=c.scratch_interpolation,interpolation_active='PREVIOUS' if getattr(s,'interpolation_active_previous',0) else 'CURRENT',interpolation_pending=bool(getattr(s,'interpolation_previous',0)!=getattr(s,'interpolation_active_previous',0)),deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(cartridge=c.cartridge,tracking=c.tracking,scratch_guide=c.scratch_guide,scratch_interpolation=c.scratch_interpolation,interpolation_active='PREVIOUS' if getattr(s,'interpolation_active_previous',0) else 'CURRENT',interpolation_pending=bool(getattr(s,'interpolation_previous',0)!=getattr(s,'interpolation_active_previous',0)),deck=c.deck_index+1,eq_type=c.eq_type,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         motion_recovery={key:getattr(s,key,0) for key in ('motion_extensions','motion_added_frames','motion_max_extension')},
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
-        contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,button_popup=c.button_popup,load_question=c.load_question is not None,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
+        contacts=len(c.contacts),values=dict(c.values),view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,button_popup=c.button_popup,load_question=c.load_question is not None,question_kind=c.question_kind,vinyl_copy_review=c.vinyl_copy_review,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
         control_guide=dict(open=bool(c.help and c.view==0),live=bool(c.help and c.view==0 and c.guide_live),selection=c.guide_selected,shift=bool(c.shift or c.guide_shift)),
         pitch_range=c.pitch_range,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
@@ -364,7 +416,7 @@ def main():
                 health=capture_health.update(streams,now)
                 for controller in session.controllers:controller.capture_health=health
                 state.update(panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
-                    session_schema=2,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
+                    session_schema=3 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),

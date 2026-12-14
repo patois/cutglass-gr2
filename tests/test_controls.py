@@ -14,7 +14,8 @@ class Audio:
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)
     def location(self,key):
-        from geometry import settings_rows
+        from geometry import settings_rows,SETTINGS_KEYS
+        if key not in SETTINGS_KEYS[self.c.settings_page]:self.c.settings_category(next(i for i,keys in enumerate(SETTINGS_KEYS) if key in keys))
         rect=next(rect for k,rect in settings_rows(self.c.settings_page) if k==key)
         x,y,w,h=rect;return x+w/2,y+h/2
     def tap_setting(self,key,stamp=10):
@@ -392,7 +393,7 @@ class Tests(unittest.TestCase):
         for position,expected in ((0,(1,0)),(.25,(1,.5)),(.5,(1,1)),(.75,(.5,1)),(1,(0,1))):
             self.assertEqual(crossfade_gains(position),expected)
     def test_sharp_contour_and_cut_lag_editing(self):
-        self.c.change_view(2);self.c.settings_category(2)
+        self.c.change_view(2);self.c.settings_category(8)
         self.tap_setting('fader_curve')
         self.assertEqual(self.c.fader_curve,'SHARP');self.assertEqual(self.a.calls[-1],(23,True))
         self.c.turn('OP',1,10.1);self.assertEqual(self.c.fader_curve,'BLEND')
@@ -427,7 +428,7 @@ class Tests(unittest.TestCase):
         self.assertTrue(self.c.source_to_live)
         self.c.focus='source_to_live';self.c.turn('OP',1,10)
         self.assertFalse(self.c.source_to_live);self.assertIn((26,0),self.a.calls)
-        self.c.settings_category(5);self.tap_setting('visuals_linked')
+        self.c.settings_category(9);self.tap_setting('visuals_linked')
         self.assertTrue(self.c.visuals_linked)
         self.c.restore(dict(source_to_live=True,visuals_linked=True))
         self.assertTrue(self.c.source_to_live);self.assertTrue(self.c.visuals_linked)

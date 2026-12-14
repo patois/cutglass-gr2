@@ -29,6 +29,9 @@ def draw(d,c,s,angle):
     content_left,content_right=c.content_bounds
     legend_left=content_right-274
     v=c.values;d.palette['background']=INK;d.clear();draw_start=time.perf_counter()
+    if getattr(c,'settings_migration',None) is not None:
+        d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
+        c.settings_migration.draw(d,t);return
     if c.help and c.view==0:
         from control_guide import draw as draw_control_guide
         d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)

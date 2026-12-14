@@ -50,7 +50,9 @@ class Tests(unittest.TestCase):
         d.text=text
         try:
             draw(d,c,SimpleNamespace(),0)
-            lines=[(x,y,value,scale) for x,y,value,scale in seen if x==638 and y in (132,154)]
+            from geometry import settings_rows
+            rx,ry,rw,rh=dict(settings_rows(6))['track']
+            lines=[(x,y,value,scale) for x,y,value,scale in seen if x==rx+18 and y in (ry+52,ry+74)]
             self.assertEqual(len(lines),2)
             for x,y,value,scale in lines:self.assertLessEqual(x+len(value)*6*scale,978)
         finally:d.close()

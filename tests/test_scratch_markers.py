@@ -60,13 +60,13 @@ class Tests(unittest.TestCase):
         self.assertIsNone(self.c.marker_picker);self.assertEqual((self.c.marker_style,other.marker_style),('LINE','LINE'))
     def test_visual_scope_and_persistence_keep_count_and_nonvisual_state(self):
         other=Controls(Audio(),lambda _:None);r=SessionControls((self.c,other))
-        self.c.marker_style='DOT';r.sync_shared(0);self.assertEqual(other.marker_style,'LINE')
-        self.c.visuals_linked=True;r.sync_shared(0);self.assertEqual(other.marker_style,'LINE')
+        self.c.marker_style='DOT';r.sync_shared(0);self.assertEqual(other.marker_style,'DOT')
+        self.c.visuals_linked=True;r.sync_shared(0);self.assertEqual(other.marker_style,'DOT')
         self.c.values['record_lines']=0;self.c.file_info.update(repeat='OFF',order='FORWARD',seed=42)
         other.file_info.update(repeat='OFF',order='FORWARD',seed=42)
         session=PerformanceSession.__new__(PerformanceSession);session.controllers=(self.c,other);session.router=r;session.deferred_routes=None
         session.audio=SimpleNamespace(mix=.5);session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
-        saved=session.preference_value();restored=Controls(Audio(),lambda _:None);restored.restore(saved['decks'][0])
+        r.sync_shared(0);saved=session.preference_value();restored=Controls(Audio(),lambda _:None);restored.restore(__import__('session_app').normalize_preferences(saved)[1][0])
         self.assertEqual(restored.marker_style,'DOT');self.assertEqual(restored.values['record_lines'],0)
         restored.restore({'marker_style':'INVALID','values':{'record_lines':4}})
         self.assertEqual(restored.marker_style,'LINE');self.assertEqual(restored.values['record_lines'],4)

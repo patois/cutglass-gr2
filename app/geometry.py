@@ -172,16 +172,24 @@ class Geometry:
 
 TRAVEL_MODES=('REAL MM','ANGLE','FIXED 100%','RECORD ANGLE')
 
-SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS')
-SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))
-SETTINGS_KEYS=(('source','input_gain','latency','record_source','playlist','source_to_live'),
-               ('cartridge','tracking','scratch_interpolation','mass','slip','travel','level','pitch_range','cut'),
-               ('fader_curve','cut_lag','eq_type','eq_high','eq_mid','eq_low','eq_trim'),
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS')
+SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(6))
+SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
+GLOBAL_PAGES=(3,4,8,9,7)
+DECK_PAGES=(0,1,2,10,5,6)
+SETTINGS_KEYS=(('source','input_gain','record_source','playlist','source_to_live'),
+               ('cartridge','tracking','mass','slip','travel','pitch_range','copy_vinyl'),
+               ('level','cut','eq_high','eq_mid','eq_low','eq_trim'),
                ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups'),
-               ('monitors','scope_style','scope_opacity','scope_time','scope_gain','beats','link_scope_layout','link_scope_gain','link_scope_window'),
-               ('zoom','pan_x','pan_y','size','reset_camera','actual_size','invert_pan','visuals_linked'),
-               ('playlist','track','end_warning','warning_lead','repeat','order','ask_load'),
-               ('calibration','screen_brightness','led_brightness','reset_all'))
+               ('monitors','scope_style','scope_opacity','beats','link_scope_gain','link_scope_window'),
+               ('zoom','pan_x','pan_y','size','reset_camera','actual_size'),
+               ('playlist','track','repeat','order'),
+               ('calibration','screen_brightness','led_brightness','reset_all'),
+               ('latency','scratch_interpolation','eq_type','fader_curve','cut_lag'),
+               ('end_warning','warning_lead','ask_load','invert_pan','visuals_linked'),
+               ('scope_time','scope_gain'))
+def settings_pages(page):return GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES
+def settings_tabs(page):return tuple(zip(settings_pages(page),SETTINGS_TABS))
 def settings_rows(page):
     count=len(SETTINGS_KEYS[page]);step,height=(88,82) if count>8 else (110,104) if count>6 else (150,128)
     return tuple((key,(224+(i%2)*396,90+(i//2)*step,376,height)) for i,key in enumerate(SETTINGS_KEYS[page]))

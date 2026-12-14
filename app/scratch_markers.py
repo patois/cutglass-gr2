@@ -62,7 +62,7 @@ def draw_marker_picker(display,controller,palette):
     d,c,t=display,controller,palette
     d.text(20,20,'SCRATCH MARKER',t['text'],3)
     d.rect(948,18,48,36,t['panel']);d.text(966,28,'?',t['accent'],2)
-    d.text(20,62,'DECK '+str(getattr(c,'deck_index',0)+1)+' / TOUCH A STYLE TO APPLY',t['accent'],2)
+    d.text(20,62,'GLOBAL / TOUCH A STYLE TO APPLY',t['accent'],2)
     d.text(20,97,'MARKER COUNT '+str(c.values['record_lines'])+' / 0 HIDES MARKERS / STYLE DOES NOT MOVE THE CUE',t['dim'],1)
     for i,(name,(x,y,w,h),hints) in enumerate(zip(MARKER_STYLES,MARKER_CARDS,MARKER_HINTS)):
         focused=i==c.marker_picker

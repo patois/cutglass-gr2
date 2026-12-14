@@ -79,7 +79,7 @@ def controls(c):
         ('MIX','BOTH','BOTH','Show both tables. When already in the combined view, switch the active deck without releasing held records.','Same action: open both tables or switch the active deck.'),
         ('ENV','33/45 RPM','33/45 RPM',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.','Same action: toggle 33.33 / 45 RPM.'),
         ('MOD','QUARTZ','QUARTZ','Reset pitch to exactly zero. MOD is lit while pitch is nonzero and off at neutral.','Same action: reset pitch.'),
-        ('EFX','CAMERA LINK','CAMERA LINK','Link only camera zoom and pan. Enabling copies this deck to its peer within the active single or combined camera. Preset, contact region, markers and BPM visibility remain independent. Monitor links have separate switches.','Same action: toggle Camera Link; no input or transport change.'),
+        ('EFX','CAMERA LINK','CAMERA LINK','Link only camera zoom and pan. Enabling copies this deck to its peer within the active single or combined camera. Preset and contact region stay per deck. Display preferences are global; waveform gain/window retain separate link switches.','Same action: toggle Camera Link; no input or transport change.'),
         ('PEQ','EQ BANK','EQ BANK','Toggle the right bank between stereo DJ EQ and utility controls. DJ EQ uses Deck 1 left and Deck 2 right, with High, Mid, Low and Trim rows.','Same action: toggle the right encoder bank.'),
         ('MAC','GUIDE','GUIDE','Open or close this contextual control guide. It starts in inspection mode; enable LIVE CONTROLS explicitly to operate the app here. MAC is lit only while the guide is open. MENU opens Settings; DISPLAY / DYNAMIC MARKER toggles touch feedback for both decks in every travel mode.','Same action: open or close the guide.'),
     )
@@ -102,7 +102,7 @@ def controls(c):
            ('ZOOM',f'{v["scope_opacity"]*100:.0f}%' if c.shift or c.guide_shift else f'{c.zoom_value*100:.0f}%','Zoom the focused table; 100% is calibrated size. Zoom alone does not move playback. VINYL / SCRATCH TRAVEL offers experimental RECORD ANGLE: full angular travel at every zoom, spindle protection. DISPLAY / DYNAMIC MARKER toggles contact feedback for all travel modes. Multiple fingers form one radius-weighted grip and can hand off without a jump.'),
            ('FREE','','No utility assignment. Shift+ZOOM now adjusts overlay opacity; EQ bank still uses this encoder for Deck 1 low.'),
            ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
-           ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Settings / MONITORS.'),
+           ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Global Settings / MONITORS.'),
            ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
     if c.encoder_bank=='DJ EQ':
         from dj_eq import EQ_KEYS,gain_label
@@ -126,7 +126,7 @@ def controls(c):
             ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',
              'Return the FILE record to its start without replacing the cue; preserve motor state.' if file else 'Jump to fresh LIVE history; preserve motor state.'),
             ('PRESET','CUE','FILES','Recall the focused deck cue if still valid.','Open the ordered file browser.'),
-            ('SETTINGS','MENU','EXPORT','Open or close Settings.','Save up to the latest 30 seconds of this deck history to its capture WAV.'))
+            ('SETTINGS','MENU','EXPORT','Settings has GLOBAL / DECK 1 / DECK 2 areas. Deck VINYL keeps its own setup and can review a copy to the other deck. Global AUDIO holds interpolation A/B.','Save up to the latest 30 seconds of this deck history to its capture WAV.'))
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(bottom):
         result.append(Control(ident,'button',(638+i*74,511,69,60),label,shifted,'',detail,shift_detail))
     return tuple(result)

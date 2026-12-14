@@ -7,19 +7,21 @@ from view_transition import ViewSlide
 from motion import Motion
 from device_lights import DeviceLights,LIGHT_RANGES
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
-from geometry import inside,SETTINGS_KEYS
+from geometry import inside,SETTINGS_KEYS,GLOBAL_PAGES,SETTINGS_AREAS
+from settings_scope import ATTRIBUTES,VALUES,LEGACY_ATTRIBUTES,GlobalSettings
 
 class SessionControls:
-    SHARED=('scratch_guide','scratch_interpolation','theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
-    SHARED_VALUES=('mix','cut_lag','scope_opacity',*LIGHT_RANGES)
+    SHARED=tuple(ATTRIBUTES.values())
+    SHARED_VALUES=('mix',*VALUES,*LIGHT_RANGES)
     CAMERA=('zoom','overview_zoom','pan_x','pan_y')
-    def __init__(self,controllers,selected=0,scene_view=None):
+    def __init__(self,controllers,selected=0,scene_view=None,*,global_ready=True):
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
+        self.global_ready=global_ready;self.migration=None;self.globals=GlobalSettings(controllers[selected]);self.settings_tabs={}
         self.lights=DeviceLights()
         for c in self.controllers:c.lights=self.lights
         for index,c in enumerate(self.controllers):
-            c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
+            c.global_scope=global_ready;c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.input_trace=InputTrace()
         self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set();self.view_slide=None
@@ -84,21 +86,34 @@ class SessionControls:
     def contacts(self):return {ident:contact for c in self.controllers for ident,contact in c.contacts.items()}
     def sync_shared(self,index):
         source=self.controllers[index];other=self.controllers[1-index]
-        if source.encoder_bank!=other.encoder_bank:other.acceleration.history.clear()
-        if source.scratch_interpolation!=other.scratch_interpolation:
-            other.audio.set(38,source.scratch_interpolation=='PREVIOUS')
-        for name in self.SHARED:setattr(other,name,getattr(source,name))
+        if self.global_ready:
+            self.globals.capture(source);self.globals.apply(other)
+        else:
+            if source.scratch_interpolation!=other.scratch_interpolation:other.audio.set(38,source.scratch_interpolation=='PREVIOUS')
+            for name in LEGACY_ATTRIBUTES:setattr(other,name,getattr(source,name))
+            for key in ('cut_lag','scope_opacity'):other.values[key]=source.values[key]
         if not source.button_popups:source.button_popup=other.button_popup=None
-        for key in self.SHARED_VALUES:other.values[key]=source.values[key]
+        for key in ('mix',*LIGHT_RANGES):other.values[key]=source.values[key]
         # The physical fader has one pickup state regardless of selected deck.
         for name in ('previous','applied','pickup'):setattr(other,name,getattr(source,name))
         self.sync_monitors(index)
         if source.visuals_linked:self.sync_camera(index)
         self.refresh_scene_contacts()
+    def adopt_globals(self,settings):
+        self.reset_input();self.globals.data=settings;self.global_ready=True
+        for c in self.controllers:
+            c.global_scope=True;self.globals.apply(c);c.preferences_dirty=True;c.settings_migration=None
+        self.migration=None
+        self.refresh_scene_contacts()
+    def settings_area(self,index):
+        c=self.current
+        if index is None:
+            c.settings_category(c.settings_global_page);return
+        page=c.settings_deck_page if c.settings_page in GLOBAL_PAGES else c.settings_page
+        self.select_settings_deck(index)
+        self.current.settings_category(page)
     def sync_monitors(self,index):
         source=self.controllers[index];other=self.controllers[1-index]
-        if source.link_scope_layout and other.monitor_layout!=source.monitor_layout:
-            other.set_monitor_layout(source.monitor_layout)
         for flag,key in (('link_scope_gain','scope_gain'),('link_scope_window','scope_time')):
             if getattr(source,flag) and other.values[key]!=source.values[key]:
                 other.values[key]=source.values[key];other.preferences_dirty=True
@@ -125,7 +140,7 @@ class SessionControls:
         old.cancel_manual_source()
         old.settings_help_interaction();self.controllers[index].settings_help_interaction()
         if old.load_question is not None or old.marker_picker is not None:
-            old.load_question=None;old.marker_picker=None;old.pressed={key:None for key in old.pressed}
+            old.load_question=None;old.vinyl_copy_review=None;old.marker_picker=None;old.pressed={key:None for key in old.pressed}
         # Keep held vinyl contacts owned by their original deck. An invisible
         # button/setting capture must not commit after changing decks.
         old.contacts={ident:contact if contact[0] in ('disk','nudge','rim','pitch_touch') else ('blocked',) for ident,contact in old.contacts.items()}
@@ -229,7 +244,8 @@ class SessionControls:
             ENV=c.values['rpm']>40,MOD=c.values['pitch']!=0,
             EFX=c.visuals_linked,PEQ=c.encoder_bank=='DJ EQ')
     def reset_input(self):
-        self.cancel_view_slide()
+        self.cancel_view_slide();self.settings_tabs.clear()
+        if self.migration is not None:self.migration.reset()
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
@@ -239,6 +255,8 @@ class SessionControls:
                 c.values.update(self.lights.values);c.preferences_dirty=True
             return
         kind=msg.get('type')
+        if self.migration is not None:
+            self.migration.message(msg);return
         if kind in ('panel','touch_contact'):
             self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         index=self.selected
@@ -251,6 +269,16 @@ class SessionControls:
         if kind=='analog' and self.current.guide_analog(msg.get('values',{})):return
         if kind=='touch_contact':
             phase,ident,x,y=msg['event']
+            if ident in self.settings_tabs:
+                area,rect,owner=self.settings_tabs[ident]
+                if phase in ('up','cancel'):
+                    self.settings_tabs.pop(ident,None);self.controllers[owner].contacts.pop(ident,None)
+                    if phase=='up' and self.current.view==2 and self.current.load_question is None and inside(rect,x,y):self.settings_area(area)
+                return
+            if phase=='down' and self.current.view==2 and self.current.load_question is None and self.current.marker_picker is None and not self.current.calibrating:
+                for area,rect in zip((None,0,1),SETTINGS_AREAS):
+                    if inside(rect,x,y):
+                        self.settings_tabs[ident]=(area,rect,self.selected);self.current.contacts[ident]=('settings_tab',);return
             guarded=self.current.help and self.current.view==0 and not self.current.guide_live
             if guarded and ident in (set(self.scene_contacts)|set(self.pitch_contacts)|set(self.rim_contacts)|set(self.nudge_contacts)):
                 if phase=='move':return

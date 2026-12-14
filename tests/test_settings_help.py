@@ -119,12 +119,12 @@ class Tests(unittest.TestCase):
 
     def test_view_link_card_explains_scope_and_exclusions_in_camera(self):
         from settings_ui import draw_settings
-        self.assertNotIn('visuals_linked',SETTINGS_KEYS[3]);self.assertIn('visuals_linked',SETTINGS_KEYS[5])
-        c=self.c;c.settings_category(5);c.focus='visuals_linked';d=Drawing()
+        self.assertNotIn('visuals_linked',SETTINGS_KEYS[3]);self.assertIn('visuals_linked',SETTINGS_KEYS[9])
+        c=self.c;c.settings_category(9);c.focus='visuals_linked';d=Drawing()
         draw_settings(d,c,deck_palette(c.theme))
         for label in ('CAMERA LINK','CAMERA ZOOM / PAN ONLY','SINGLE / COMBINED SEPARATE'):
             self.assertIn(label,d.words)
-        self.assertIn('MONITOR LINKS: SEE MONITORS / PANEL AND BARS PER DECK',d.words)
+        self.assertIn('GLOBAL LINK / CAMERA ZOOM AND PAN ONLY',d.words)
         self.open_help('visuals_linked');self.assertEqual(c.settings_help_key(),'visuals_linked')
 
     def test_question_mark_toggles_open_help_closed_on_press_and_release(self):
