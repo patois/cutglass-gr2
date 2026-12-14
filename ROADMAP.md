@@ -10,6 +10,15 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current direction and last verified installation
 
+Current work is **item 6's travel-calibration audit**, at the owner's request;
+audio investigation is paused. The mathematical reference does not require a
+turntable. Added checks cover signed travel/release, record size, zoom, radius,
+RPM, angular wrapping, radial cancellation and stationary pan/zoom contacts.
+The [calibration reference](TRAVEL_CALIBRATION.md) distinguishes REAL MM,
+FIXED 100% and ANGLE and separates numerical passes from physical acceptance.
+Ruler measurements, actual finger travel and reference-deck feel remain pending.
+No application behavior, saved defaults or installed runtime changes in this audit.
+
 Item 1's cue/source-head seams and scratch-profile corrections are
 **implemented, validated within the declared workloads and installed; broader
 sound/latency acceptance remains partial**. Source jumps blend 64 outgoing
@@ -64,7 +73,7 @@ acceptance. Earlier failed runs remain in VALIDATION.md.
   prepend, input-cost/binding, allocation/recorder and reconstruction corrections
   remain included. The selected UI/control contract below is retained.
 
-Next: attribute the rare long input gap with external, nonblocking sampling;
+When audio work resumes: attribute the rare long input gap with external, nonblocking sampling;
 quantify the observed allocation/collection component before changing it. The
 instrumented diagnostic/no-capture comparison is recorded in
 [the timing follow-up](VALIDATION.md#input-delay-attribution-and-diagnostic-load-comparison--2026-12-14).
@@ -1178,7 +1187,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
-| 6 | P1 | REAL MM/camera implementation complete; physical travel comparison pending | Compare equal physical gestures across zoom, radius and 7/10/12-inch records against a reference, including signed release and camera reanchoring. Verify each deck's selected mapping first. |
+| 6 | P1 | Mathematical travel audit passes; ruler/finger and reference-feel acceptance pending | 2,376 numerical cases check all travel modes, 7/10/12-inch sizes, zoom/radius, both RPM choices, signed travel/release, wrapping, radial cancellation and stationary pan/zoom in Deck 1/Deck 2/combined views. No runtime/default changes. Use [TRAVEL_CALIBRATION.md](TRAVEL_CALIBRATION.md) for the mathematical reference and remaining physical ruler/finger checks; a turntable is not required for geometric calibration. Actual sensor accuracy, measured finger travel and reference-deck feel remain unverified. See [evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 17 | P1 | Planned; recommended default profile and simplicity audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |

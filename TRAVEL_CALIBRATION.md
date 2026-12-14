@@ -1,0 +1,70 @@
+# Scratch travel calibration
+
+Task 6 currently uses a mathematical reference: calibrated screen distances,
+circle geometry and the application's declared source-coordinate units.
+A reference turntable is not required for these checks. This establishes
+software consistency; it does not establish sensor accuracy or turntable feel.
+See [validation](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14)
+and the [roadmap](ROADMAP.md#remaining-work-index) for acceptance status.
+
+## What each travel mode means
+
+Settings → VINYL → OVERVIEW TRAVEL is per deck. Existing settings are retained.
+The new-settings default is FIXED 100%; this audit does not change it.
+
+| Mode | Reference for a circular finger stroke |
+| --- | --- |
+| REAL MM | Follow the displayed record's calibrated angle. At twice the zoom, an equal screen arc at the same relative record radius gives half the source travel. |
+| FIXED 100% | Multiply that angle by actual-size zoom. Equal screen arcs at the same relative radius give the same source travel across zoom levels. |
+| ANGLE | Follow the angle measured in screen pixels. Unequal horizontal/vertical pixel densities can make this differ from calibrated millimetre angles. |
+
+For REAL MM, a circular screen arc of `s` calibrated millimetres at record
+radius `r` millimetres and zoom `z` gives `s / (z × r)` radians. FIXED 100%
+gives `s / r`. These formulas describe an arc, not a straight chord. Equal
+strokes nearer the spindle therefore traverse more source audio. Pure radial
+movement contributes no rotation. Use REAL MM at 100% for a literal physical
+distance comparison; 100% can show only part of a large record on this screen.
+
+The controller converts mapped radians to source frames using
+`48,000 × 1.8 / (2π)` frames per radian. Its release rate uses the same units.
+The 33⅓/45 RPM choice changes motor speed rather than this hand-angle conversion.
+These are application conventions, not measurements from a reference deck.
+
+TOUCH TRACK (DIRECT/STABILIZED) is a separate position-estimation choice.
+The numerical audit supplies exact coordinates without a sensor rounding cell;
+it does not establish either estimator's physical accuracy or feel.
+
+## Checks available without a turntable
+
+Run the numerical audit from the source directory:
+
+```sh
+python3 -m unittest discover -s tests -p test_travel_calibration.py -v
+```
+
+It checks signed source displacement and release against independently generated
+screen arcs across record sizes, zoom, radius, both RPM choices and the angular
+wrap boundary. It also checks equal-distance scaling, radial cancellation and
+stationary contacts during pan/zoom in Deck 1, Deck 2 and combined views.
+No instrument, audio device or saved preferences are opened by these tests.
+
+## Physical checks still pending
+
+These checks need a ruler and actual finger movement on the GR-2. They have not
+been performed for this audit. Preserve the existing per-deck settings before
+adjusting them and restore them afterwards; preferences save automatically.
+
+1. In Settings → TOOLS → DISPLAY CALIBRATION, measure the horizontal 50 mm
+   and vertical 20 mm rulers. Correct width and height independently if needed.
+   The calibration is shared by both decks.
+2. With REAL MM and 100% zoom, check touch alignment and equal measured strokes
+   at identified inner/outer radii, in both directions. Repeat for 7/10/12-inch
+   records and both deck views. Record the actual contact radius and path;
+   an equal stroke at an equal *fraction* of different records has a different
+   physical radius and is not expected to produce identical rotation.
+3. Check stationary holds, radial strokes, release, and camera changes while
+   holding. Compare zoom levels using each mode's rule above. Keep physical
+   sensor/gesture observations separate from exact-coordinate test results.
+
+Reference-turntable friction, slip, release feel and listening comparison remain
+unverified. Neither a ruler check nor these numerical passes establishes them.

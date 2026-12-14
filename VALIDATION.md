@@ -4632,3 +4632,49 @@ per-frame allocation and collection costs before choosing a remedy. Keep the
 substitute the smaller profiled maxima or the earlier waveform passes for
 complete timing acceptance. Physical sensor-to-analog-output measurement and
 reference listening remain separate requirements.
+
+## Scratch travel calibration audit — 2026-12-14
+
+Status: item 6's autonomous numerical audit passes; physical ruler/finger
+measurements and reference-turntable feel remain pending. Audio investigation
+is paused at the owner's request. This audit introduces no application,
+control-mapping or default changes and installs nothing on the instrument.
+
+The reference is calibrated circle geometry and the controller's declared
+source-coordinate units, not an observed turntable. The new
+`tests/test_travel_calibration.py` generates screen strokes from millimetres
+without calling the implementation's forward projection or `scratch_delta`
+for its signed-stroke oracle. Its four tests cover 2,376 cases:
+
+- 2,160 signed stroke/release cases: two independent X/Y calibration pairs,
+  7/10/12-inch records, REAL MM/FIXED 100%/ANGLE, 5/25/100/200/400% zoom,
+  35/60/90% radii, 33⅓/45 RPM, both directions and starts at 0/3.13 radians.
+  Every generated controller stroke stays within the display. Summed drag
+  travel agrees within 1e-7 source frames; signed release agrees within 1e-8
+  source-rate units. ANGLE uses constant screen-polar speed as its oracle;
+  the calibrated modes use constant world-angular speed.
+- 108 equal-screen-arc cases require the declared zoom/radius scaling in
+  REAL MM and FIXED 100%, within 1e-12 radians.
+- 27 radial/cancellation cases require no source travel within 1e-8 frames
+  and cancellation without a release throw.
+- 81 routed contact cases exercise pan and zoom with a stationary held finger
+  in Deck 1, Deck 2 and combined views. Captures remain held, total unintended
+  travel stays within 1e-7 frames and final release speed within 1e-8.
+
+The exact-coordinate checks supply no sensor rounding cell. They do not measure
+physical contact distance, touch accuracy, estimator response, audio output,
+latency, pressure, slip or reference-deck feel. No mapping defect was found
+within this matrix; existing travel policies and preferences are preserved.
+The full pinned native Debian 12 ARM64 build passes 373 Python tests and all
+required native/controller/release/decoder/file/session gates. Build inputs
+retain their pinned checksums. No physical workload or user-data edit was
+performed for this audit.
+
+[TRAVEL_CALIBRATION.md](TRAVEL_CALIBRATION.md) documents the mathematical
+reference, repeatable command and pending physical procedure. A ruler and
+actual finger movements can validate geometry without obtaining turntables;
+reference-deck comparison remains a separate unverified requirement. README
+links the reference. MODEL removes a stale description of a separate
+physical-size page and the old DISPLAY travel-mode name; neither exists in the
+current performance UI. The previously installed 52-file runtime remains
+`2fb91896d0d5a8044a098774b6ae0692e4260a2470a300021fb19f0edb46ac60`.
