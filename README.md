@@ -395,3 +395,7 @@ Factory defaults stay unchanged. Legacy conflicting interface preferences are
 reviewed explicitly on first upgrade; vinyl differences are preserved. No
 preferences are saved until that choice, and the complete original preferences
 are backed up before conversion. Closing the review leaves the old file intact.
+
+When zoom compensation is OFF, release detection rejects isolated fast lift
+spikes while retaining sustained spins and independent multi-finger grips.
+See [the touch reference](CONTROLS.md) for scope and limitations.

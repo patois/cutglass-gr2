@@ -229,3 +229,27 @@ speed, exact endpoint/time, unchanged current position/velocity at refinement
 and no added recovery time. All earlier recovery, analytic-join, coalescing,
 release and derivative checks remain required. Captured command replay and
 normal instrument validation are recorded in VALIDATION.md.
+
+
+## Compensation-off lift guard — 2026-12-15
+
+Release-only motion validation rejects terminal angular intervals above 2x
+nominal speed when they exceed three times the median signed speed of up to
+four preceding intervals (at least two are required for support). Opposite
+intervals count as zero support. Repeated trimming removes unsupported terminal
+spikes; the existing signed-run fit, coordinate-cell bounds and freshness decay
+then use the retained source timestamps. In particular, removing a spike does
+not refresh an older stroke. Three coherent fast intervals can establish fast
+release momentum. The constants are engineering policy, not measured fingertip
+limits. A genuine abrupt one- or two-report fast flick can also be rejected.
+
+With compensation OFF, each departing finger's final coordinate is checked
+before publishing extra travel. The aggregate grip applies the release fit only
+when its last contact leaves. Already published held movement is not undone;
+the guard only changes final lift travel and release momentum. Compensation ON
+uses the existing policy, including when a held compensation edit is pending.
+Synthetic tests cover signed isolated/two-report spikes, sustained 1–12x spins,
+acceleration, stops, sparse/stale history, all response modes, one to five
+contacts and a deferred compensation edit. Physical lift/feel acceptance remains
+unverified. This change does not add spectral limiting or alter anti-aliasing,
+output peak protection, native interpolation or mechanics.

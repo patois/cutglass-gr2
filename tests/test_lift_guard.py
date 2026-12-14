@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: MIT
+"""Synthetic lift spikes and deliberate signed spins; no physical-feel claim."""
+import math
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from motion import Motion,NOMINAL_OMEGA
+from controls import Controls
+from geometry import Geometry,SCRATCH_RESPONSES
+from test_controls import Audio
+
+class Tests(unittest.TestCase):
+    def stroke(self,sign=1,speed=1):
+        m=Motion(0,10)
+        for i in range(1,9):m.move(sign*speed*i*.008*NOMINAL_OMEGA,10+i*.008)
+        return m
+
+    def test_isolated_final_fast_interval_does_not_replace_preceding_momentum(self):
+        for sign in (-1,1):
+            m=self.stroke(sign)
+            m.move(m.angle+sign*.25,10.065)
+            self.assertGreater(abs(m.release(10.065)),2)
+            self.assertAlmostEqual(m.release(10.065,guard_lift=True),sign,places=7)
+            self.assertEqual(len(m.samples),10)  # No rewrite of the held path.
+            self.assertAlmostEqual(m.travel,sign*(.064*NOMINAL_OMEGA+.25))
+
+    def test_two_terminal_spikes_and_fast_unconfirmed_reversal_do_not_fling(self):
+        for sign in (-1,1):
+            m=self.stroke(sign)
+            for i in (1,2):m.move(m.angle+sign*.3,10.064+i*.004)
+            self.assertLessEqual(abs(m.release(10.072,guard_lift=True)),1)
+            m=self.stroke(sign);m.move(m.angle-sign*.3,10.068)
+            self.assertGreater(m.release(10.068,guard_lift=True)*sign,0)
+
+    def test_deliberate_fast_spins_and_accelerating_pushes_remain_signed(self):
+        for sign in (-1,1):
+            for speed in (1,3,6,12):
+                m=self.stroke(sign,speed)
+                self.assertAlmostEqual(m.release(10.064,guard_lift=True),sign*speed,places=6)
+            m=self.stroke(sign)
+            for i in range(1,5):m.move(m.angle+sign*6*.008*NOMINAL_OMEGA,10.064+i*.008)
+            self.assertGreater(m.release(10.096,guard_lift=True)*sign,3)
+            m=Motion(0,10)
+            for i in range(1,9):
+                t=i*.008;m.move(sign*(.5*t+6*t*t)*NOMINAL_OMEGA,10+t)
+            self.assertAlmostEqual(m.release(10.064,guard_lift=True),m.release(10.064))
+
+    def test_stops_cancels_sparse_history_and_stale_lifts_remain_safe(self):
+        self.assertEqual(Motion(0,10).release(10.01,guard_lift=True),0)
+        for sign in (-1,1):
+            m=self.stroke(sign,6)
+            self.assertEqual(m.release(11,guard_lift=True),0)
+            m.move(m.angle,10.072);self.assertEqual(m.release(10.072,guard_lift=True),0)
+            m.suspend(m.angle,10.08);self.assertEqual(m.release(10.08,guard_lift=True),0)
+            m=Motion(0,10);m.move(sign*.3,10.008)
+            self.assertEqual(m.release(10.008,guard_lift=True),0)
+
+    def test_up_spike_is_rejected_only_without_compensation_for_one_to_five_fingers(self):
+        for response in SCRATCH_RESPONSES:
+            for compensated in (False,True):
+                for count in range(1,6):
+                    for sign in (-1,1):
+                        g=Geometry(overview_zoom=.3,zoom_compensation=compensated)
+                        g.scratch_response=response
+                        a=Audio();c=Controls(a,lambda _:None,g);c.tracking=False
+                        def touch(phase,ident,angle,t):
+                            x,y=g.overview_project(65*math.cos(angle),65*math.sin(angle))
+                            c.touch([phase,ident,x,y],t,geometry=g,record_only=True)
+                        for ident in range(count):touch('down',ident,ident*.7,10)
+                        for i in range(1,9):
+                            for ident in range(count):touch('move',ident,ident*.7+sign*i*.008*NOMINAL_OMEGA,10+i*.008)
+                        c.flush_grip();before=sum(v for k,v in a.calls if k==11)
+                        for ident in range(count):touch('up',ident,ident*.7+sign*(.064*NOMINAL_OMEGA+.25),10.065)
+                        after=sum(v for k,v in a.calls if k==11)
+                        self.assertFalse(c.contacts);self.assertIsNone(c.grip)
+                        speed=[v for k,v in a.calls if k==13][-1]
+                        if not compensated:
+                            self.assertAlmostEqual(after,before,places=7)
+                            self.assertLessEqual(abs(speed),1.1)
+                            self.assertGreater(speed*sign,0)
+                        else:self.assertGreater((after-before)*sign,0)
+
+    def test_pending_compensation_uses_current_grips_law(self):
+        g=Geometry(overview_zoom=.3,zoom_compensation=False)
+        c=Controls(Audio(),lambda _:None,g);c.tracking=False
+        def touch(phase,angle,t):
+            c.touch([phase,1,*g.overview_project(65*math.cos(angle),65*math.sin(angle))],t,geometry=g,record_only=True)
+        touch('down',0,10)
+        for i in range(1,9):touch('move',i*.008*NOMINAL_OMEGA,10+i*.008)
+        c.request_zoom_compensation(True)
+        self.assertFalse(g.compensates_zoom)
+        before=sum(v for k,v in c.audio.calls if k==11)
+        touch('up',.064*NOMINAL_OMEGA+.25,10.065)
+        self.assertAlmostEqual(sum(v for k,v in c.audio.calls if k==11),before)
+        self.assertLessEqual(abs(c.last_release['speed']),1.1)
+
+if __name__=='__main__':unittest.main()

@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-14
+# Cutglass roadmap and handoff — 2026-12-15
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -7,6 +7,26 @@ failures and superseded builds; [README.md](README.md) describes current usage
 and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
+
+## Compensation-off finger-lift guard — 2026-12-15
+
+**Implemented and software validated; awaiting native ARM64 build and physical
+acceptance.** Compensation OFF now rejects an unsupported fast final lift
+coordinate and excludes isolated terminal speed spikes from release estimation.
+Held movement stays unchanged; sustained signed fast spins remain available.
+The policy covers independent fingers and the final combined-grip release;
+compensation ON retains its existing behavior. Pending compensation edits use
+the active grip's law. The control reference and contextual guide are updated.
+
+All 462 Python tests pass after generating the required artwork caches. The
+existing 76-case controller/native release suite and 12 supplemental OFF-mode
+native fixtures pass. See [validation](VALIDATION.md#compensation-off-finger-lift-spike-guard--2026-12-15)
+and [the heuristic and its limits](SCRATCH_ENGINEERING.md#compensation-off-lift-guard--2026-12-15).
+No runtime bundle or device update was made for this change; the runtime below
+is the last previously recorded installation, not this source revision.
+Next: pinned Debian 12 ARM64 build and physical lift/flick acceptance. Very
+short deliberate fast flicks may also be rejected; this is not spectral or
+hearing protection. Output filtering and peak protection remain unchanged.
 
 ## Global Camera/Files and performance controls — 2026-12-14
 

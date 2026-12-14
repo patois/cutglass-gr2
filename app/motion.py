@@ -2,6 +2,7 @@
 """Raw angular motion and release estimation in source time."""
 from collections import deque
 import math
+from statistics import median
 import time
 
 NOMINAL_OMEGA=math.tau/1.8
@@ -101,12 +102,38 @@ class Motion:
     def velocity(self):return self._full_derivatives()[0]
     @property
     def acceleration(self):return self._full_derivatives()[1]
-    def release_run(self):
+    @staticmethod
+    def lift_prefix(points):
+        # Release-only policy: an isolated >2x terminal interval must be
+        # supported by recent movement. Three coherent fast intervals qualify;
+        # one or two lift-centroid spikes cannot establish a fast spin.
+        end=len(points)
+        while end>1:
+            dt=points[end-1][0]-points[end-2][0]
+            delta=points[end-1][1]-points[end-2][1]
+            if dt<=0:
+                end-=1;continue
+            speed=abs(delta)/dt/NOMINAL_OMEGA
+            direction=1 if delta>0 else -1
+            rates=[]
+            for i in range(max(1,end-5),end-1):
+                elapsed=points[i][0]-points[i-1][0]
+                if elapsed>0:rates.append(max(0,direction*(points[i][1]-points[i-1][1])/elapsed/NOMINAL_OMEGA))
+            support=median(rates) if len(rates)>=2 else 0
+            if speed<=max(2,3*support):break
+            end-=1
+        return end
+    def accepts_lift(self,delta,stamp):
+        points=list(self.samples)+[(self.stamp(stamp),self.travel+delta)]
+        return self.lift_prefix(points)==len(points)
+    def release_run(self,points=None,bounds=None):
         # A reversal must move beyond both endpoint cells before replacing
         # the previous direction. The bounds describe encoded coordinates,
         # not calibrated fingertip noise. Without metadata this reduces to
         # signed measured movement. No playback position is filtered here.
-        points=list(self.samples);bounds=list(self.halves);start=extreme=direction=0
+        points=list(self.samples) if points is None else points
+        bounds=list(self.halves) if bounds is None else bounds
+        start=extreme=direction=0
         for i in range(1,len(points)):
             delta=points[i][1]-points[extreme][1]
             if not direction:
@@ -116,10 +143,13 @@ class Motion:
             elif -delta*direction>bounds[i]+bounds[extreme]+1e-10:
                 start=extreme;direction=-direction;extreme=i
         return points[start:],direction
-    def release(self,stamp=None):
+    def release(self,stamp=None,*,guard_lift=False):
         now=self.stamp(stamp)
-        gap=now-self.last_motion
-        if self.suspended or len(self.samples)<3 or abs(self.last_step)<=1e-10 or gap<0:return 0
+        points=list(self.samples);bounds=list(self.halves)
+        if guard_lift:
+            end=self.lift_prefix(points);points=points[:end];bounds=bounds[:end]
+        gap=now-min(self.last_motion,points[-1][0])
+        if self.suspended or len(points)<3 or abs(self.last_step)<=1e-10 or gap<0:return 0
         # Coordinate-change feeds omit stationary frames. A fresh lift can
         # retain momentum; missing more than one recent report interval makes
         # the old derivative progressively less credible. Two intervals with
@@ -127,11 +157,11 @@ class Motion:
         # Explicit radial/stationary reports already set last_step to zero.
         freshness=max(0,min(1,(2*self.cadence-gap)/self.cadence))
         freshness=freshness*freshness*(3-2*freshness)
-        recent,direction=self.release_run()
+        recent,direction=self.release_run(points,bounds)
         if not direction:return 0
         velocity,acceleration=self.fit(recent)
         velocity=max(-12,min(12,velocity));acceleration=max(-150,min(150,acceleration))
-        predicted=velocity+acceleration*max(0,min(.01,now-self.samples[-1][0]))
+        predicted=velocity+acceleration*max(0,min(.01,now-points[-1][0]))
         # Acceleration may slow the last confirmed stroke to rest, but must
         # not invent an unobserved reversal between the final report and lift.
         if predicted*direction<0:return 0

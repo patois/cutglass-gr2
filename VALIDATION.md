@@ -5589,3 +5589,33 @@ These are launcher-input workflow/audio measurements on real hardware, not a
 new manual sensor, encoder-feel or listening acceptance. The owner's earlier
 “consistently good” fast-scratch report remains the earlier boundary-fix
 listening observation; reference feel and complete latency remain unverified.
+
+
+## Compensation-off finger-lift spike guard — 2026-12-15
+
+Implemented in source; software validated, not installed or physically accepted.
+The initial Python run could not load generated artwork caches. After preparing
+those caches in ignored build storage with `tools/prepare-theme-art.py`, all
+462 Python tests passed with `CUTGLASS_THEME_ART_PATH` pointing at that storage.
+Six new gesture checks cover isolated and two-report terminal spikes, both
+signs, deliberate sustained 1/3/6/12x spins, acceleration, stops, sparse/stale
+history, all scratch response modes, compensation ON/OFF, one to five contacts
+and a pending compensation edit. Existing guide/layout/interaction checks pass.
+
+The native release harness was compiled locally with C11, optimization and
+`-Wall -Wextra -Werror`. The existing 76-case controller/native release suite
+passed, including exact momentum handoff and a worst delivered PCM RMS error
+of 0.000008609 full scale against its constructed native reference. Twelve
+supplemental controller/native fixtures with compensation OFF covered one,
+two and five contacts, both directions, a final 1 ms / 0.25 rad coordinate
+spike and sustained 6x spins. Every spike retained the preceding signed 1x
+momentum and every sustained spin retained signed 6x, with exact native
+momentum handoff. These synthetic checks do not establish instrument feel,
+physical touch accuracy, latency or listening quality.
+
+No native engine, anti-aliasing or limiter change was made. No runtime bundle
+was produced and no physical-device session was performed. The source-only
+change needs the pinned Debian 12 ARM64 build before runtime packaging, then
+physical lift/noise and deliberate-flick acceptance. A true abrupt one- or
+two-report fast flick may be rejected by the heuristic; a coherent sustained
+false trajectory may still pass. Already published held travel is not undone.

@@ -802,8 +802,10 @@ class Controls:
         if phase=='up' and safe and radius>deadzone:
             change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
             if abs(change)>1e-8:
-                delta=old[1].move(angle,timestamp,geometry.scratch_delta(old[1].angle,angle,view),half_width)
-                self.grip_drag(old,delta,timestamp,self.record_members()+[old])
+                delta=geometry.scratch_delta(old[1].angle,angle,view)
+                if geometry.compensates_zoom or old[1].accepts_lift(delta,timestamp):
+                    delta=old[1].move(angle,timestamp,delta,half_width)
+                    self.grip_drag(old,delta,timestamp,self.record_members()+[old])
         remaining=self.record_members()
         if remaining:
             now=Motion.stamp(timestamp)
@@ -813,7 +815,7 @@ class Controls:
             return
         self.flush_grip();motion=self.grip.motion
         if phase=='up':
-            released=Motion.stamp(timestamp);speed=motion.release(released) if radius>deadzone and safe else 0
+            released=Motion.stamp(timestamp);speed=motion.release(released,guard_lift=not geometry.compensates_zoom) if radius>deadzone and safe else 0
             self.last_release=dict(speed=speed,timestamp=released,motion_age=released-motion.last_motion,cadence=motion.cadence)
             self.audio.set(13,speed)
         else:self.audio.set(10,0)
@@ -914,11 +916,13 @@ class Controls:
                 if phase=='up' and safe and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
-                        delta=old[1].move(angle,timestamp,geometry.scratch_delta(old[1].angle,angle,view),half_width)
-                        self.drag(old[1],delta,noise)
+                        delta=geometry.scratch_delta(old[1].angle,angle,view)
+                        if geometry.compensates_zoom or old[1].accepts_lift(delta,timestamp):
+                            delta=old[1].move(angle,timestamp,delta,half_width)
+                            self.drag(old[1],delta,noise)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
                     if phase=='up':
-                        released=Motion.stamp(timestamp);speed=old[1].release(released) if radius>deadzone and safe else 0
+                        released=Motion.stamp(timestamp);speed=old[1].release(released,guard_lift=not geometry.compensates_zoom) if radius>deadzone and safe else 0
                         self.last_release=dict(speed=speed,timestamp=released,motion_age=released-old[1].last_motion,cadence=old[1].cadence)
                         self.audio.set(13,speed)
                     else:self.audio.set(10,0)

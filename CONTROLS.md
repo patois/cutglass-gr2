@@ -442,6 +442,15 @@ out. In both cases, shorter-radius tangential strokes turn farther and purely
 radial movement adds no rotation. These statements describe geometric travel,
 not measured touch accuracy, latency or scratch authenticity.
 
+With compensation OFF, lifting a finger checks for an isolated fast terminal
+jump against the preceding stroke. An unsupported lift coordinate is ignored;
+fast outliers already reported immediately before lift are excluded from the
+release-speed fit. Sustained fast spins remain available. This applies to one
+finger and the final release of a multi-finger grip; lifting one finger leaves
+the others independently active. Compensation ON retains its existing release
+behavior. This is a release heuristic, not a guaranteed distinction between an
+intentional flick and touch noise.
+
 Existing saved choices retain their behavior without overwriting preferences:
 
 | Previous choice | Scratch response | Zoom compensation |
