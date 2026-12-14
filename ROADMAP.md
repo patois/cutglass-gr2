@@ -8,44 +8,64 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Reference artwork and consistent FWD/REV states — software validated, visual review pending
+## Integrated record angle and reference graphics — physical checks 2026-12-14
 
-The six illustrated themes now use each reference deck's own case proportions,
-label dimensions, control positions and pressing artwork. Distinct per-deck
-backgrounds reconstruct only concealed areas. ORBITAL's source has no baked EQ
-panel; the other references use individually measured panel bounds. RISOGRAPH
-keeps its full hand/073 and swallow/mountains/104 artwork beneath the controls.
-ARCADE retains its complete frame and pixel pressing.
+Commit 4334aa1 from `experimental-record-angle` is integrated into the current
+work. RECORD ANGLE is an experimental, per-deck opt-in alongside REAL MM,
+ANGLE and FIXED 100%. Their behavior, factory FIXED 100% default and saved
+selections are preserved. The pending angular-only override was replaced;
+no mode is retired. The shared CURRENT/PREVIOUS scratch interpolation A/B
+and its next-grab latch remain independent and unchanged.
 
-The owner rejected the generic cap/active-overlay revisions. RISOGRAPH returns
-to its earlier paper-button design. Corrected reference-style FWD/REV assets
-retain each theme's materials. Pressed lettering is copied from the exact same
-pixels, not redrawn. Both states share fixed quad geometry, border and texture
-sampling. Their pixels occupy the chassis texture's unused platter hole and
-join its existing batch: no extra GPU texture or draw call. Total added texture
-storage is 49,966,080 bytes, below the prior allocation. The retained ten
-themes and display calibration are preserved. MAC's direct guide action is
-implemented in this candidate; SETTINGS remains the settings entry.
+RISOGRAPH and ORBITAL separate moving reference-surface detail from fixed
+illumination. The build prepares the material/light caches; startup samples
+fixed per-size vertex colors. Playback rotates UVs in the existing surface
+batch, with no added GPU texture or draw pass. Added theme texture storage
+stays 49,966,080 bytes, within the 50,998,272-byte limit. The bounded native
+lighting mesh cache adds 2,211,840 UI-only bytes. Software rendering retains
+the startup-composited static reference fallback.
 
-Host validation: 394 Python tests and native graphics checks pass, including
-per-deck shape/hit alignment, unchanged pressed alpha/border, exact unchanged
-font pixels and identical control-quad geometry for both states. The native
-Debian 12 ARM64 build passed all required native, decoder, controller/audio and
-actual application-pipeline checks. Candidate runtime
-`f2b7f717b971a0d0252da9f094dab6c88cb3735cb2ebc6e72f6a3f851dfca95f`
-is built for review and has not been installed.
-Appearance acceptance and final matched physical playback/control checks are
-pending. A fresh physical baseline ran all six themes plus SILVER at about
-59.94 fps with zero output underruns. Earlier intermediate graphics were
-rejected before final acceptance; the physical unit is back on validated
-runtime `1037a231fbbeccbade76fabf337904c67ea23c16f4b066b29469288fdb4765ca`,
-with original data restored and recording hashes verified. Do not treat those
-intermediate checks as acceptance of this candidate.
+BAUHAUS retains its source grid outside the platter and reconstructs the
+right deck's concealed grid lines. Strictly bounded chassis UVs also fix the
+missing BAUHAUS A/B and RISOGRAPH A caps: tiny negative coordinates caused
+SDL to reject the geometry and fall back without the packed button quads.
+Geometry, original reference PNGs, per-deck artwork, existing normal/pressed
+typography, all sixteen themes, cameras and touch inverses remain intact.
 
-This isolated graphics candidate retains the installed scratch travel law and
-all saved travel choices for the live interpolation A/B. The angular-only
-working-tree candidate and broader shared-Vinyl scope review remain pending.
-The owner should review the normal/pressed artwork before another installation.
+**Validated:** 409 Python tests, the complete pinned native Debian 12 ARM64
+build and its required native/controller/audio/decoder/file/session checks,
+plus 54 byte-identical complete legacy gesture-command traces against the
+unchanged revision. Physical GR-2 launcher-feed checks exercised all four
+travel choices on both decks, Operator/touch selection, five injected contacts
+with independent release, interpolation deferral and next-grab adoption, and
+restart persistence of RECORD ANGLE and PREVIOUS. These contact checks do not
+replace owner-operated touchscreen or scratching acceptance.
+
+Physical framebuffer captures covered both RISOGRAPH/ORBITAL records at four
+measured quarter-turn phases, with rotating detail and stationary broad
+reflections. BAUHAUS captures confirm continuous lines and restored FWD/REV
+caps. Earlier checks also exercised FWD/REV, pitch endpoints and focus ownership
+on both decks in all six illustrated themes; the corrected renderer was then
+checked again on the final build. Matched playback measurements with two
+synthetic file decks retained about 59.94 fps and zero output underruns. See
+[the detailed validation](VALIDATION.md#integrated-record-angle-and-reference-graphics--2026-12-14)
+for draw-time costs and workload limits.
+
+The complete application data and normal launcher entry/metadata were backed
+up before tests, restored and verified byte for byte before reopening. Both
+existing capture WAVs decoded successfully and retained their SHA-256 hashes
+after reopening. Saved preferences match, apart from the new false opt-in flag.
+The tested runtime is installed with the owner's original settings restored:
+`b6e088ae5343927c78f4a942126ad7bed06f1f88e2a5ce1efb68f31d803ea371`.
+
+**Awaiting owner acceptance:** visual fidelity on the panel, physical touch,
+scratch feel/listening and comparative mode preference. The finite protocol and
+playback checks establish no turntable equivalence, end-to-end latency or
+endurance claim. Keep every travel mode and both interpolation choices until
+owner testing and feedback justify a change. The broader settings-scope and
+core sound/latency acceptance work below remains open. Later sections retain
+historical implementation checkpoints; their installation IDs are superseded
+by the current runtime above.
 
 ## Live scratch interpolation A/B — validated, owner comparison pending
 

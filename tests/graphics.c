@@ -170,6 +170,14 @@ int main(void){
   assert(isfinite(themed[i].x) && isfinite(themed[i].y));
   assert(themed[i].u>=-1e-6 && themed[i].u<=1.000001 && themed[i].v>=-1e-6 && themed[i].v<=1.000001);
  }
+ /* Real reference bounds previously produced UVs near -6e-17. SDL rejects
+  * those values and falls back without the packed button quads. */
+ const double reference_boxes[3][4]={{-192.97326,-173.35876,475.76448,359.64344},{-198.63406,-172.7635,478.00701,358.33997},{-193.23532,-174.68285,455.93344,370.11067}};
+ for(int id=0;id<3;id++){
+  const double *box=reference_boxes[id];assert(deck_prepare_theme_chassis(id,box[0],box[1],box[2],box[3]));
+  assert(deck_theme_chassis_vertices(themed,216,id,512,300,1,1)==216);
+  for(int j=0;j<216;j++)assert(themed[j].u>=0 && themed[j].u<=1 && themed[j].v>=0 && themed[j].v<=1);
+ }
  /* States keep precisely the same quad positions, colors and border scale;
   * only UVs select a second copy of the same cap artwork in the chassis atlas. */
  double controls[24]={180,-80,70,44,.2,.3,.3,.4,.4,.3,.5,.4,180,-20,70,44,.2,.5,.3,.6,.4,.5,.5,.6};
@@ -219,6 +227,55 @@ int main(void){
  }
  assert(!deck_reference_surface_vertices(pixel_mesh,221,512,300,1,1,150.8,0));
  assert(!deck_reference_surface_vertices(pixel_mesh,222,512,300,1,1,150.8,2));
+ DeckVertex still[223],turned[223];still[222].x=turned[222].x=12345;
+ assert(deck_reference_motion_vertices(still,222,512,300,1,1,150.8,0,0)==222);
+ assert(deck_reference_motion_vertices(turned,222,512,300,1,1,150.8,0,1.5707963267948966)==222);
+ for(int j=0;j<222;j++){
+  assert(still[j].x==turned[j].x && still[j].y==turned[j].y);
+  if(j<30)assert(still[j].u==turned[j].u && still[j].v==turned[j].v);
+ }
+ assert(still[30].u>.5 && fabs(turned[30].u-.5)<1e-6 && turned[30].v<.5);
+ assert(still[222].x==12345 && turned[222].x==12345);
+ assert(!deck_reference_motion_vertices(turned,222,512,300,1,1,150.8,0,NAN));
+ /* Fallback bakes just the colored pressing and selects each deck's light. */
+ uint32_t *fallback=malloc(352*352*3*sizeof(uint32_t)),*lights=malloc(496*496*sizeof(uint32_t));assert(fallback && lights);
+ const uint32_t colors[4]={0xffffffffu,0xff808080u,0xff4080ffu,0xff000000u};
+ for(int y=0;y<496;y++)for(int x=0;x<496;x++)lights[y*496+x]=colors[(y/248)*2+x/248];
+ for(int slot=0;slot<4;slot++){
+  for(int j=0;j<352*352*3;j++)fallback[j]=0xa0804020u;
+  assert(deck_reference_apply_lighting(fallback,lights,352,slot));
+  uint32_t light=colors[slot],expected=0xa0000000u;
+  for(int shift=0;shift<=16;shift+=8)expected|=((((0xa0804020u>>shift)&255)*((light>>shift)&255)+127)/255)<<shift;
+  for(int y=0;y<352;y++)for(int x=0;x<352*3;x++)assert(fallback[y*352*3+x]==(x>=352 && x<704?expected:0xa0804020u));
+ }
+ assert(!deck_reference_prepare_lighting(NULL,496));
+ assert(!deck_reference_prepare_lighting(lights,495));
+ assert(deck_reference_prepare_lighting(lights,496));
+ DeckVertex *lit0=malloc((REFERENCE_VERTICES+1)*sizeof(DeckVertex)),*lit1=malloc((REFERENCE_VERTICES+1)*sizeof(DeckVertex));assert(lit0 && lit1);
+ for(int slot=0;slot<4;slot++)for(int size_index=0;size_index<3;size_index++){
+  double radius=reference_radii[size_index];lit0[REFERENCE_VERTICES].x=lit1[REFERENCE_VERTICES].x=12345;
+  assert(deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,radius,0,slot)==REFERENCE_VERTICES);
+  assert(deck_reference_lit_vertices(lit1,REFERENCE_VERTICES,512,300,1,1,radius,.7,slot)==REFERENCE_VERTICES);
+  for(int j=0;j<REFERENCE_VERTICES;j++){
+   assert(lit0[j].x==lit1[j].x && lit0[j].y==lit1[j].y);
+   assert(lit0[j].r==lit1[j].r && lit0[j].g==lit1[j].g && lit0[j].b==lit1[j].b);
+   if(j<30){assert(lit0[j].u==lit1[j].u && lit0[j].v==lit1[j].v);}
+   else{
+    assert(lit0[j].r==((colors[slot]>>16)&255) && lit0[j].g==((colors[slot]>>8)&255) && lit0[j].b==(colors[slot]&255));
+    assert(lit1[j].u>1./3 && lit1[j].u<2./3 && lit1[j].v>=0 && lit1[j].v<=1);
+    assert(hypot(lit0[j].x-512,lit0[j].y-300)>=3.6-1e-4);
+   }
+  }
+  assert(lit0[REFERENCE_VERTICES].x==12345 && lit1[REFERENCE_VERTICES].x==12345);
+ }
+ assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES-1,512,300,1,1,150.8,0,0));
+ assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,150.8,NAN,0));
+ assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,150.8,0,4));
+ free(lit0);free(lit1);
+ assert(!deck_reference_apply_lighting(NULL,lights,352,0));
+ assert(!deck_reference_apply_lighting(fallback,lights,351,0));
+ assert(!deck_reference_apply_lighting(fallback,lights,352,4));
+ free(fallback);free(lights);
  DeckVertex pixel_strobes[769];pixel_strobes[768].x=12345;
  int pixel_count=deck_pixel_strobe_vertices(pixel_strobes,768,512,300,1,1,.3,34,600);
  assert(pixel_count>0 && pixel_count<=768 && pixel_count%6==0 && pixel_strobes[768].x==12345);

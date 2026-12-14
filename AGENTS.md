@@ -286,3 +286,12 @@ must remain identical; derive the pressed face from the same artwork, with only
 depth/shadow changes. Use the same sampling path for both states. Source art
 proposals remain awaiting owner visual acceptance; keep the validated physical
 runtime and owner data restored while appearance is being resolved.
+
+
+Latest travel direction: retain REAL MM, ANGLE and FIXED 100% and their saved
+meaning/defaults. Add RECORD ANGLE as an experimental opt-in choice, per deck
+like the existing travel selector. Do not remove any mode or migrate defaults
+without demonstrated evidence and owner agreement. The new mode uses calibrated
+angular travel, a visible spindle/cell hold region and safe reanchoring. Keep
+audio interpolation and buffering independent. Software validation does not
+establish hardware feel, performance or authenticity.

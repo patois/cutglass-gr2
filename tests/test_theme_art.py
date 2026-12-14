@@ -9,7 +9,7 @@ import unittest
 import zlib
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from theme_art import ART_THEMES,EXTRA_TEXTURE_BYTES,REFERENCE_MATERIAL_BYTES,REFERENCE_MATERIAL_SIZE,PRESSED_CONTROL_BYTES,load
+from theme_art import ART_THEMES,EXTRA_TEXTURE_BYTES,REFERENCE_MATERIAL_BYTES,REFERENCE_MATERIAL_SIZE,PRESSED_CONTROL_BYTES,LIGHTING_BYTES,load
 
 class Tests(unittest.TestCase):
     def test_artwork_storage_is_bounded_and_sleeves_keep_the_original_hole(self):
@@ -73,6 +73,29 @@ class Tests(unittest.TestCase):
                     rgb=lambda v:sum((v>>k)&255 for k in (0,8,16))
                     for y in range(18,50):
                         for x in range(36,76):self.assertEqual(down[y*112+x]&0xffffff,normal[y*112+x]&0xffffff)
+    def test_bauhaus_grid_remains_continuous_outside_the_platter(self):
+        from theme_layouts import layout
+        rec=layout('BAUHAUS',1);left,top,w,h=rec['crop'];pixels=load('BAUHAUS','skin-b')
+        for source_y in (340,380,408,440,500):
+            x=round((1421.5-left)*1024/w-.5);y=round((source_y-top)*600/h-.5)
+            brightness=lambda v:max((v>>16)&255,(v>>8)&255,v&255)
+            self.assertLess(min(brightness(pixels[y*1024+xx]) for xx in range(x-2,x+3)),80)
+            self.assertGreater(brightness(pixels[y*1024+x+12]),160)
+    def test_moving_detail_and_fixed_light_share_the_original_surface_batch(self):
+        from artwork import PhysicalArtwork
+        from test_record_surface import Assets
+        from geometry import Geometry
+        d=Assets();g=Geometry();art=PhysicalArtwork(d,g)
+        d.theme_materials={key:object() for key in ('RISOGRAPH/1','ORBITAL/1')};d.reference_lighting=object();angles=[];slots=[]
+        def material(geometry,black,overview,angle=0,light_slot=-1):angles.append(angle);slots.append(light_slot);return object(),9246 if light_slot>=0 else 222
+        d.audio.reference_surface_vertices=material
+        for key,color in (('RISOGRAPH/1','PRINT BLUE'),('ORBITAL/1','MIDNIGHT')):
+            d.record_labels[key]=object()
+            for angle in (.3,-.6):
+                d.calls.clear();art.draw(d,g,angle,.7,overview=True,base=True,label=key,vinyl_color=color)
+                self.assertEqual(angles[-1],angle);self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1);self.assertEqual(slots[-1],0 if key.startswith('RISOGRAPH') else 2)
+            before=len(slots);d.calls.clear();art.draw(d,g,.9,.7,overview=True,base=True,label=key,vinyl_color='BLACK')
+            self.assertEqual(angles[-1],0);self.assertEqual(slots[-1],-1);self.assertEqual(len(slots),before+1)
     def test_invalid_or_oversized_startup_cache_is_rejected(self):
         with tempfile.TemporaryDirectory() as td,patch.dict('os.environ',CUTGLASS_THEME_ART_PATH=td):
             target=Path(td)/'dub-a.argb.z'

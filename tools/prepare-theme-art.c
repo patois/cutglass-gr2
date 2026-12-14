@@ -34,8 +34,8 @@ static void source_rgb(const unsigned char *source,int sw,int sh,double x,double
  double fx=x-x0,fy=y-y0;
  for(int c=0;c<3;c++)rgb[c]=(source[((size_t)y0*sw+x0)*4+c]*(1-fx)+source[((size_t)y0*sw+x1)*4+c]*fx)*(1-fy)+(source[((size_t)y1*sw+x0)*4+c]*(1-fx)+source[((size_t)y1*sw+x1)*4+c]*fx)*fy;
 }
-static int reference_material(FILE *out,const unsigned char *source,int sw,int sh,int size,int pixel,double cx,double cy,double pr,double label){
- if(size<256 || size>1024 || !isfinite(pr) || pr<=0)return 0;
+static int reference_material(FILE *out,const unsigned char *source,int sw,int sh,int size,int pixel,double cx,double cy,double pr,double label,int separated,int lighting){
+ if(size<(lighting?128:256) || size>1024 || !isfinite(pr) || pr<=0)return 0;
  uint32_t *base=malloc((size_t)512*512*2*4);if(!base)return 0;
  if(!(pixel?deck_pixel_material(base,512):deck_print_material(base,512))){free(base);return 0;}
  /* Find the baked scratch marker rather than baking a second, stationary one.
@@ -49,9 +49,9 @@ static int reference_material(FILE *out,const unsigned char *source,int sw,int s
   }
   if(score>best){best=score;marker=angle;}
  }
- for(int y=0;y<size;y++)for(int tile=0;tile<3;tile++)for(int x=0;x<size;x++){
+ for(int y=0;y<size;y++)for(int tile=0;tile<(lighting?1:3);tile++)for(int x=0;x<size;x++){
   uint32_t color=0;
-  if(!tile){int xx=(int)((x+.5)*512/size),yy=(int)((y+.5)*512/size);color=base[(size_t)yy*1024+xx];}
+  if(!tile && !lighting){int xx=(int)((x+.5)*512/size),yy=(int)((y+.5)*512/size);color=base[(size_t)yy*1024+xx];}
   else{
    double nx=(x+.5)*2.08/size-1.04,ny=(y+.5)*2.08/size-1.04,nr=hypot(nx,ny);
    if(nr<1){
@@ -64,10 +64,22 @@ static int reference_material(FILE *out,const unsigned char *source,int sw,int s
      source_rgb(source,sw,sh,cx+cos(angle+da)*rr,cy+sin(angle+da)*rr,pixel,b);
      for(int c=0;c<3;c++)rgb[c]=(a[c]+b[c])/2;
     }
+    if((separated && tile==1) || lighting){
+     double smooth[3]={0};
+     for(int oy=-1;oy<=1;oy++)for(int ox=-1;ox<=1;ox++){
+      double dx=cos(angle)*rr+ox*7,dy=sin(angle)*rr+oy*7,r=hypot(dx,dy),a=atan2(dy,dx),sample[3];
+      r=bounded(r,label+10,radius*.987);
+      if(best>300 && fabs(sin(a-marker))*r<4 && cos(a-marker)>0)a+=7/r;
+      source_rgb(source,sw,sh,cx+cos(a)*r,cy+sin(a)*r,0,sample);
+      for(int c=0;c<3;c++)smooth[c]+=sample[c]/9;
+     }
+     for(int c=0;c<3;c++)rgb[c]=lighting?fmin(255,smooth[c]*255/160):bounded(rgb[c]/fmax(8,smooth[c])*160,0,255);
+    }
     if(tile==2){double hi=fmax(rgb[0],fmax(rgb[1],rgb[2])),lo=fmin(rgb[0],fmin(rgb[1],rgb[2]));double v=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)*((hi-lo)>hi*.25?.32:.85);for(int c=0;c<3;c++)rgb[c]=v;}
     color=artwork_rgba(rgb[0],rgb[1],rgb[2],(int)fmin(255,(1-nr)*size/2.08*255));
    }
   }
+  if(lighting && !color)color=0xffffffffu;
   unsigned char bytes[4]={(unsigned char)color,(unsigned char)(color>>8),(unsigned char)(color>>16),(unsigned char)(color>>24)};
   if(fwrite(bytes,1,4,out)!=4){free(base);return 0;}
  }
@@ -85,6 +97,24 @@ static void clean_pixel_panel(unsigned char *pixels,int sw,int sh,int x0,int y0,
   }
  }
 }
+static int panel_contains(double x,double y,const int *o){return o[2]>0 && x>=o[0]-2 && x<o[0]+o[2]+2 && y>=o[1]-2 && y<o[1]+o[3]+2;}
+static int restore_pressing(unsigned char *pixels,int sw,int sh,double cx,double cy,double pr,const int *overlay,int nearest){
+ if(!overlay[2])return 1;
+ size_t count=(size_t)sw*sh*4;unsigned char *original=malloc(count);if(!original)return 0;
+ for(size_t i=0;i<count;i++)original[i]=pixels[i];
+ double radius=pr*150.8/166+2,step=6.2831853071795864769/720;
+ for(int y=overlay[1]-2;y<overlay[1]+overlay[3]+2;y++)for(int x=overlay[0]-2;x<overlay[0]+overlay[2]+2;x++){
+  if(x<0 || y<0 || x>=sw || y>=sh)continue;
+  double dx=x-cx,dy=y-cy,rr=hypot(dx,dy);if(rr>radius)continue;
+  double a=atan2(dy,dx),lo=0,hi=0,lrgb[3],hrgb[3];
+  for(int n=1;n<=720;n++){lo=n*step;if(!panel_contains(cx+cos(a-lo)*rr,cy+sin(a-lo)*rr,overlay))break;}
+  for(int n=1;n<=720;n++){hi=n*step;if(!panel_contains(cx+cos(a+hi)*rr,cy+sin(a+hi)*rr,overlay))break;}
+  source_rgb(original,sw,sh,cx+cos(a-lo)*rr,cy+sin(a-lo)*rr,nearest,lrgb);
+  source_rgb(original,sw,sh,cx+cos(a+hi)*rr,cy+sin(a+hi)*rr,nearest,hrgb);
+  for(int c=0;c<3;c++)pixels[((size_t)y*sw+x)*4+c]=(unsigned char)lround((lrgb[c]*hi+hrgb[c]*lo)/(lo+hi));
+ }
+ free(original);return 1;
+}
 int main(int argc,char **argv){
  if(argc!=11 && argc!=12)return 2;
  int sw=atoi(argv[2]),sh=atoi(argv[3]),part=atoi(argv[4]),dw=atoi(argv[5]),dh=atoi(argv[6]),mask=atoi(argv[7]);
@@ -98,7 +128,7 @@ int main(int argc,char **argv){
  if(part==3){left=top=0;cw=sw;ch=sh;}
  int kind=-1,control=0,pressed=0;uint32_t *button_cache=NULL;
  if(argc==12){
-  FILE *config=fopen(argv[11],"r");int box[4],thumb[4],slot[4],overlay[4],light,fw,fh;double pcx,pcy,pr;int buttons[8],style,side;char fallback_path[512];
+  FILE *config=fopen(argv[11],"r");int box[4],thumb[4],slot[4],overlay[4],light,fw,fh;double pcx,pcy,pr;int buttons[8],style,side,grid[6];char fallback_path[512];
   if(!config){fclose(output);free(source);return 4;}
   int good=fscanf(config,"%d",&kind)==1;
   for(int i=0;i<4;i++)good=good && fscanf(config,"%d",&box[i])==1;
@@ -107,10 +137,12 @@ int main(int argc,char **argv){
   for(int i=0;i<4;i++)good=good && fscanf(config,"%d",&overlay[i])==1;
   good=good && fscanf(config,"%d %511s %d %d %lf %lf %lf",&light,fallback_path,&fw,&fh,&pcx,&pcy,&pr)==7;
   for(int i=0;i<8;i++)good=good && fscanf(config,"%d",&buttons[i])==1;
-  good=good && fscanf(config,"%d %d",&style,&side)==2;fclose(config);
-  if(!good || kind<0 || kind>7 || box[0]<0 || box[1]<0 || box[2]<1 || box[3]<1 || box[0]+box[2]>sw || box[1]+box[3]>sh){fclose(output);free(source);return 4;}
+  good=good && fscanf(config,"%d %d",&style,&side)==2;
+  for(int i=0;i<6;i++)good=good && fscanf(config,"%d",&grid[i])==1;
+  fclose(config);
+  if(!good || kind<0 || kind>8 || box[0]<0 || box[1]<0 || box[2]<1 || box[3]<1 || box[0]+box[2]>sw || box[1]+box[3]>sh){fclose(output);free(source);return 4;}
   left=box[0];top=box[1];cw=box[2];ch=box[3];
-  if(kind>=4){
+  if(kind>=4 && kind<=7){
    control=1;pressed=kind%2;kind=2;
    if(style>=0 && box[0]==buttons[0] && box[1]==buttons[1] && overlay[2]>0){
     for(int y=box[1];y<box[1]+box[3];y++)for(int x=box[0];x<box[0]+box[2];x++){
@@ -121,8 +153,9 @@ int main(int argc,char **argv){
    }
    button_cache=calloc((size_t)dw*dh,sizeof(*button_cache));if(!button_cache){fclose(output);free(source);return 3;}
   }
-  if(kind==3){
-   int ok=dw==dh*3 && reference_material(output,source,sw,sh,dh,nearest,pcx,pcy,pr,box[2]/2.);
+  if(kind==3 || kind==8){
+   if(!restore_pressing(source,sw,sh,pcx,pcy,pr,overlay,nearest)){fclose(output);free(source);return 3;}
+   int ok=(kind==8?dw==dh:dw==dh*3) && reference_material(output,source,sw,sh,dh,nearest,pcx,pcy,pr,box[2]/2.,style==2 || style==3,kind==8);
    if(fclose(output))ok=0;
    free(source);return ok?0:4;
   }
@@ -134,12 +167,19 @@ int main(int argc,char **argv){
     for(int y=box[1];y<box[1]+box[3];y++)for(int x=box[0];x<box[0]+box[2];x++){
      int occluded=overlay[2]>0 && x>=overlay[0] && x<overlay[0]+overlay[2] && y>=overlay[1] && y<overlay[1]+overlay[3];
      int cap=0;for(int n=0;n<2;n++){int *b=buttons+n*4;if(x>=b[0]-3 && x<b[0]+b[2]+3 && y>=b[1]-3 && y<b[1]+b[3]+3)cap=1;}
+     if(style==1 && !occluded && !cap)continue;
      if(!occluded && !cap && (x<box[0]+12 || x>=box[0]+box[2]-12 || y<box[1]+12 || y>=box[1]+box[3]-12 || hypot(x-pcx,y-pcy)>pr*1.04))continue;
      if(x<left || x>=left+cw || y<top || y>=top+ch)continue;
      int fx=(int)bounded((x-left)/cw*fw,0,fw-1),fy=(int)bounded((y-top)/ch*fh,0,fh-1);
      for(int c=0;c<4;c++)source[((size_t)y*sw+x)*4+c]=fallback[((size_t)fy*fw+fx)*4+c];
+     if(style==1 && side==1 && occluded)for(int c=0;c<4;c++)source[((size_t)y*sw+x)*4+c]=source[((size_t)grid[5]*sw+grid[4])*4+c];
     }
     free(fallback);
+    if(style==1 && side==1){
+     for(int y=box[1];y<box[1]+box[3];y++)for(int x=box[0];x<box[0]+box[2];x++)if(x==grid[0] || x==grid[1] || y==grid[2] || y==grid[3]){
+      unsigned char *p=source+((size_t)y*sw+x)*4;p[0]=20;p[1]=21;p[2]=18;p[3]=255;
+     }
+    }
    }
    clean_text(source,sw,sh,slot[0]-65,slot[1]-34,130,25,light);
    clean_text(source,sw,sh,slot[0]-70,slot[1]-8,60,slot[3]+16,light);

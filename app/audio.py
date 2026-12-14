@@ -223,13 +223,27 @@ class Audio:
         return self.pixel_surface_buffer,count
     def prepare_reference_surface(self):
         self.prepare_pixel_surface()
-        self.reference_surface_native=self.lib.deck_reference_surface_vertices
-        self.reference_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int];self.reference_surface_native.restype=C.c_int
-    def reference_surface_vertices(self,geometry,black=False,overview=True):
+        self.reference_surface_native=self.lib.deck_reference_motion_vertices
+        self.reference_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int,C.c_double];self.reference_surface_native.restype=C.c_int
+        self.reference_lit_native=self.lib.deck_reference_lit_vertices
+        self.reference_lit_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int];self.reference_lit_native.restype=C.c_int
+        self.reference_surface_buffer=C.create_string_buffer(9246*20)
+    def prepare_reference_lighting(self,light):
+        fn=self.lib.deck_reference_prepare_lighting;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
+        if not fn(light,496):raise ValueError('Invalid reference lighting cache')
+    def apply_reference_lighting(self,material,light,slot):
+        fn=self.lib.deck_reference_apply_lighting;fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int];fn.restype=C.c_int
+        if not fn(material,light,352,slot):raise ValueError('Invalid reference lighting cache')
+    def reference_preview_vertices(self,x,y,size,slot):
+        count=self.reference_lit_native(self.reference_surface_buffer,9246,x+size/2,y+size/2,size/360,size/360,150.8,0,slot)
+        return self.reference_surface_buffer,count
+    def reference_surface_vertices(self,geometry,black=False,overview=True,angle=0,light_slot=-1):
         project=geometry.overview_project if overview else geometry.project
         cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
-        count=self.reference_surface_native(self.pixel_surface_buffer,222,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,int(black))
-        return self.pixel_surface_buffer,count
+        if light_slot>=0:
+            count=self.reference_lit_native(self.reference_surface_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,float(angle),light_slot)
+        else:count=self.reference_surface_native(self.reference_surface_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,int(black),float(angle))
+        return self.reference_surface_buffer,count
     def prepare_pixel_surface(self):
         if hasattr(self,'pixel_surface_buffer'):return
         self.pixel_surface_buffer=C.create_string_buffer(222*20)

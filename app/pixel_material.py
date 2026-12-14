@@ -6,14 +6,20 @@ PIXEL_MATERIAL_BYTES=2*PIXEL_MATERIAL_SIZE**2*4
 def prepare(display):
     if hasattr(display,'pixel_material') or hasattr(display,'theme_materials'):return
     if hasattr(display.audio,'prepare_reference_surface'):
-        from theme_art import ART_THEMES,EXTRA_TEXTURE_BYTES,REFERENCE_MATERIAL_BYTES,REFERENCE_MATERIAL_SIZE,load
+        from theme_art import ART_THEMES,EXTRA_TEXTURE_BYTES,REFERENCE_MATERIAL_BYTES,REFERENCE_MATERIAL_SIZE,LIGHTING_SLOTS,load
         display.audio.prepare_reference_surface();display.audio.prepare_pixel_strobes()
+        light=load('RISOGRAPH','lighting')
+        supported=bool(getattr(display,'geometry_text',None)) and display.renderer_info.get('name')!='software'
+        if supported:
+            display.audio.prepare_reference_lighting(light);display.reference_lighting=True
         display.theme_materials={}
         for theme in ART_THEMES:
             for i,part in enumerate(('material','material-b'),1):
-                display.theme_materials[theme+'/'+str(i)]=display.texture(REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE,load(theme,part),linear=theme!='ARCADE')
+                pixels=load(theme,part);key=theme+'/'+str(i)
+                if not supported and key in LIGHTING_SLOTS:display.audio.apply_reference_lighting(pixels,light,LIGHTING_SLOTS[key])
+                display.theme_materials[key]=display.texture(REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE,pixels,linear=theme!='ARCADE')
         display.renderer_info['theme_texture_bytes']=EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES
-        display.renderer_info['theme_material']='per-deck reference atlas'
+        display.renderer_info['theme_material']='single-batch moving surface / fixed light' if supported else 'static reference fallback'
         return
     pixels=display.audio.pixel_material(PIXEL_MATERIAL_SIZE)
     display.pixel_material=display.texture(PIXEL_MATERIAL_SIZE*2,PIXEL_MATERIAL_SIZE,pixels,linear=False)
@@ -37,8 +43,12 @@ def preview(display,x,y,size,printed=False,tint=None,orbital=False):
     display.rect(x+size/2-.5,y+size/2-.5,1,1,(187,203,208))
 
 def reference_preview(display,key,x,y,size,black=False):
-    from theme_art import REFERENCE_MATERIAL_SIZE as tile
+    from theme_art import REFERENCE_MATERIAL_SIZE as tile,LIGHTING_SLOTS
     texture=display.theme_materials[key]
+    if key in LIGHTING_SLOTS and hasattr(display,'reference_lighting') and not black:
+        vertices,count=display.audio.reference_preview_vertices(x,y,size,LIGHTING_SLOTS[key])
+        if not display.textured_vertices(texture,vertices,count):raise RuntimeError('Cannot draw reference preview')
+        return
     display.blit(texture,x,y,size,size,source=(0,0,tile,tile))
     record=size*150.8*1.04/180
     display.blit(texture,x+(size-record)/2,y+(size-record)/2,record,record,source=((2 if black else 1)*tile,0,tile,tile))

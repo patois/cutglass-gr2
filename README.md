@@ -101,6 +101,32 @@ Zooming out reveals the neighboring deck at full opacity. A deck-colored outline
 
 REAL MM maps calibrated record coordinates, selected diameter, contact radius and zoom to signed angular travel. Equal-distance tangential strokes nearer the spindle travel farther through the source; radial motion adds no rotation. At twice the zoom, the same screen distance spans half the record distance. ANGLE retains the optional pixel-angle response. VINYL → OVERVIEW TRAVEL defaults to FIXED 100% for new settings, preserving previously saved choices: the same screen arc at the same radial fraction produces the 100%-zoom scratch travel, regardless of displayed zoom. It preserves current zoom/hit geometry and remains independent of DIRECT/STABILIZED tracking. This saved choice is per deck and does not follow Camera Link. For equal-length tangential strokes, inner rings move through more audio than outer rings; half the radius gives roughly twice the travel. Pure radial motion adds none. TOUCH TRACK independently selects DIRECT (reported positions) or STABILIZED (default, accounts for the reported touch grid). FIXED 100% combines with either tracker. For comparing literal physical travel, use a calibrated display with REAL MM at 100% zoom; no setting is a verified SL-1200 match. Camera changes reanchor existing grips rather than generating a scratch. Physical-distance and release comparisons against a reference record remain open; the model does not measure finger force, deformation or slip.
 
+**Experimental RECORD ANGLE** is an additional per-deck choice in Settings →
+VINYL → OVERVIEW TRAVEL. REAL MM, ANGLE and FIXED 100% remain available; the
+factory default and existing saved selections remain unchanged. RECORD ANGLE
+requests one record revolution for one complete angular turn outside its hold
+region, independent of zoom, size and single/combined framing. Its basic angular
+law agrees with REAL MM; the additions are spindle protection and touch feedback.
+DIRECT/STABILIZED tracking and CURRENT/PREVIOUS interpolation remain independent.
+
+While touched, a small contact marker, radial guide and central hold ring show
+what is being tracked. The oldest contact drives rotation; other contacts have
+subdued markers. The hold radius starts at 4 mm and conservatively covers a
+larger reported touch-cell half-diagonal when needed. Leaving hold requires 25%
+extra radius, and the first outside sample reanchors without travel. An observed
+straight chord through that region holds instead of inferring a half-turn.
+Lift from hold has zero release momentum. Existing angular release fitting is
+used elsewhere. The label and scratch markers continue following the audio
+playhead; the contact guide follows touch and captures no input. Feedback ends
+when the contact is released.
+
+The opt-in is saved separately from the legacy geometry fields so an older
+geometry reader can still restore the prior mode and camera. No audio buffer,
+resampler, interpolation default, source, mixer or mechanical parameter changes
+are made by selecting the mode. Physical scratch feel, touch resolution, frame
+timing and end-to-end latency still require instrument validation.
+
+
 See [scratch travel calibration](TRAVEL_CALIBRATION.md) for the numerical
 reference, repeatable checks and remaining ruler/finger measurements. No
 reference turntable is needed for the geometric checks.
@@ -160,7 +186,7 @@ art), **INDUSTRIAL** (road-case hardware and stencil labels), and **ARCADE**
 artwork. Existing saved themes retain their names and appearance. All sixteen
 choices apply to both decks together. Their original source artwork is included;
 the builder prepares bounded caches before playback. Added texture storage is
-49,966,080 bytes (about 47.7 MiB): twelve independent chassis surfaces, twelve labels, twelve fader caps and twelve per-deck surface atlases. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; playback retains one record-surface pass and no asset preparation. The verified display calibration is preserved.
+49,966,080 bytes (about 47.7 MiB): twelve independent chassis surfaces, twelve labels, twelve fader caps and twelve per-deck surface atlases. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH and ORBITAL rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every theme retains one record-surface pass. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
 
 
 Drag the chassis pitch fader to change that deck’s pitch. VINYL → PITCH RANGE selects a saved per-deck ±8% or ±10% limit; changing the maximum preserves the fader position and scales the current pitch proportionally (+4% at ±8% becomes +5% at ±10%). Touch and encoder edits share the limit. Palette is app-wide and always applies to both decks, regardless of CAMERA LINK; each palette retains distinct Deck 1/Deck 2 artwork. Settings previews both actual records. Older standalone label/material preferences are replaced by the saved theme.

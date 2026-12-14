@@ -15,6 +15,13 @@ class Tests(unittest.TestCase):
         for name in ('entry/launch.sh','launch.sh','cutglass.py','audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py','libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'):
             p=root/name;p.parent.mkdir(exist_ok=True);p.write_text('fixture')
         (root/'entry/gr2-app.json').write_text(json.dumps(dict(id='cutglass-gr2',boot_compatible=True,command=['/bin/bash','launch.sh'])))
+    def test_record_angle_dependency_is_required_only_by_new_controllers(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            (src/'controls.py').write_text('from record_angle import hold_contact')
+            with self.assertRaisesRegex(ValueError,'record-angle'):bundle.pack(src,root/'app.tar.gz')
+            (src/'record_angle.py').write_text('fixture')
+            bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
     def test_update_preserves_loop_and_custom_settings(self):
         with tempfile.TemporaryDirectory() as name:
             t=Path(name);src=t/'src';self.source(src);archive=t/'app.tar.gz';prefix=t/'install'
@@ -74,7 +81,7 @@ class Tests(unittest.TestCase):
             root=Path(td);src=root/'src';self.source(src)
             (src/'theme_art.py').write_text('fixture');(src/'theme_layouts.py').write_text('fixture');(src/'pixel_material.py').write_text('fixture')
             with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,root/'app.tar.gz')
-            assets=src/'theme-art';assets.mkdir();(assets/'provenance.json').write_text('{}');(assets/'risograph-skin-b.argb.z').write_bytes(b'fixture')
+            assets=src/'theme-art';assets.mkdir();(assets/'provenance.json').write_text('{}');(assets/'risograph-lighting.argb.z').write_bytes(b'fixture');(assets/'risograph-skin-b.argb.z').write_bytes(b'fixture')
             for theme in ('dub','bauhaus','risograph','orbital','industrial','arcade'):
                 for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'):(assets/(theme+'-'+part+'.argb.z')).write_bytes(b'fixture')
             for part in ('fwd',):(assets/('arcade-'+part+'-b.argb.z')).write_bytes(b'fixture')

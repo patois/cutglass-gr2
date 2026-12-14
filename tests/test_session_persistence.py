@@ -28,13 +28,15 @@ class Tests(unittest.TestCase):
             c.combined_zoom=.3+i*.1;c.combined_pan_x=11+i;c.combined_pan_y=-20-i
             c.output_latency_us=12000;c.settings_page=4
             c.geometry.pan_x=20+i;c.geometry.pan_y=-12-i;c.geometry.focus='INNER';c.geometry.orientation='TOP'
-            c.geometry.fixed_zoom_travel=False;c.geometry.overview_scale=False
+            c.geometry.fixed_zoom_travel=False;c.geometry.overview_scale=False;c.geometry.record_angle=i==0
         r=SessionControls(cs)
         session=PerformanceSession.__new__(PerformanceSession)
         session.controllers=cs;session.router=r;session.deferred_routes=None
         session.audio=SimpleNamespace(mix=.37)
         session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
         saved=session.preference_value();_,decks,selected,mix=normalize_preferences(saved)
+        self.assertEqual([d['record_angle'] for d in decks],[True,False])
+        self.assertTrue(all('record_angle' not in d['geometry'] for d in decks))  # Older geometry readers retain their camera and old mode.
         self.assertEqual(mix,.37)
         restored=[]
         for prefs in decks:

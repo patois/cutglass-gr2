@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: MIT
+"""Independent ideal-coordinate gesture tests; no instrument fidelity claim."""
+from pathlib import Path
+import math
+import sys
+import unittest
+from types import SimpleNamespace
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from geometry import Geometry,TRAVEL_MODES,settings_rows
+from controls import Controls
+from session_controls import SessionControls
+from deck_scene import geometries
+from record_angle import draw_guide
+from settings_ui import value,help_default
+from test_controls import Audio
+
+class Tests(unittest.TestCase):
+    def gesture(self,zoom=1,size=12,combined=False,sign=1,radius=20):
+        a=Audio();c=Controls(a,lambda _:None,Geometry(size=size,overview_zoom=zoom,record_angle=True))
+        other=Controls(Audio(),lambda _:None)
+        router=SessionControls((c,other));router.choose_view(2 if combined else 0)
+        if combined:c.combined_zoom=zoom;c.combined_pan_x=50;c.combined_pan_y=0
+        g=geometries((c,other),0)[0]
+        # Use the real scene inverse/hit routing with ideal subpixel positions.
+        for i in range(49):
+            angle=.7+sign*i*math.tau/48
+            p=g.overview_project(radius*math.cos(angle),radius*math.sin(angle))
+            router.message(dict(type='touch_contact',event=['down' if i==0 else 'move',7,*p],precise=p,timestamp=20+i*.008))
+        p=g.overview_project(radius*math.cos(.7),radius*math.sin(.7))
+        router.message(dict(type='touch_contact',event=['up',7,*p],precise=p,timestamp=20+48*.008+.004))
+        return c,a
+    def test_old_defaults_flags_and_saved_choices_remain_unchanged(self):
+        self.assertEqual(Geometry().travel_mode,'FIXED 100%')
+        self.assertEqual(Geometry.from_preferences({}).travel_mode,'FIXED 100%')
+        positional=Geometry(154.,86.,12,'OUTER','VERTICAL',True,False,1.,.4,12.,-8.)
+        self.assertEqual((positional.travel_mode,positional.overview_zoom,positional.pan_x,positional.pan_y),('REAL MM',.4,12.,-8.))
+        self.assertEqual(Geometry.from_preferences(dict(overview_scale=False)).travel_mode,'ANGLE')
+        for mode in TRAVEL_MODES[:3]:
+            g=Geometry();g.travel_mode=mode;flags=(g.fixed_zoom_travel,g.overview_scale)
+            restored=Geometry.from_preferences(dict(g.__dict__))
+            self.assertEqual(restored.travel_mode,mode)
+            g.travel_mode='RECORD ANGLE';self.assertEqual((g.fixed_zoom_travel,g.overview_scale),flags)
+            self.assertEqual(Geometry.from_preferences(dict(g.__dict__)).travel_mode,'RECORD ANGLE')
+            g.travel_mode=mode;self.assertEqual(g.__dict__,restored.__dict__)
+    def test_full_turn_and_release_match_across_sizes_zoom_and_views(self):
+        speeds=[]
+        for combined in (False,True):
+            for size in (7,10,12):
+                for zoom in (.15,.4,1):
+                    for sign in (-1,1):
+                        with self.subTest(combined=combined,size=size,zoom=zoom,sign=sign):
+                            c,a=self.gesture(zoom,size,combined,sign)
+                            self.assertAlmostEqual(sum(v for k,v in a.calls if k==11),sign*86400,places=7)
+                            speed=[v for k,v in a.calls if k==13][-1]
+                            self.assertGreater(sign*speed,0);speeds.append(sign*speed)
+                            self.assertFalse(c.contacts)
+        self.assertLess(max(speeds)-min(speeds),1e-8)
+    def test_uncertainty_is_angular_even_when_legacy_fixed_flag_is_saved(self):
+        for zoom in (.15,.5,1,2):
+            g=Geometry(overview_zoom=zoom,record_angle=True)
+            baseline=Geometry(overview_zoom=zoom,fixed_zoom_travel=False,overview_scale=True)
+            p=g.overview_project(50,30)
+            for a,b in zip(g.touch_noise(*p,0,(1,1)),baseline.touch_noise(*p,0,(1,1))):self.assertAlmostEqual(a,b,places=8)
+    def test_spindle_hold_hysteresis_resume_and_unsafe_crossing_do_not_jump(self):
+        g=Geometry(overview_zoom=.3,record_angle=True);a=Audio();c=Controls(a,lambda _:None,g)
+        def touch(phase,x,y,t):
+            p=g.overview_project(x,y);c.touch([phase,1,*p],t,precise=p,geometry=g,record_only=True)
+        touch('down',20,0,10);a.calls.clear()
+        touch('move',-20,0,10.008)  # No sample at the spindle: reject the crossing chord.
+        self.assertTrue(c.contacts[1][1].suspended);self.assertFalse(any(k==11 for k,v in a.calls))
+        touch('move',3,0,10.016);touch('move',4.5,0,10.024)
+        self.assertTrue(c.contacts[1][1].suspended)
+        touch('move',6,0,10.032);self.assertFalse(c.contacts[1][1].suspended)
+        self.assertIn((22,1),a.calls);self.assertEqual([v for k,v in a.calls if k==11],[0])
+        touch('move',6,1,10.040);touch('up',6,1,10.044)
+        self.assertLess(abs(sum(v for k,v in a.calls if k==11)),3000)
+    def test_lift_from_hold_region_has_no_invented_release_fling(self):
+        g=Geometry(record_angle=True);a=Audio();c=Controls(a,lambda _:None,g)
+        for phase,x,y,t in (('down',20,0,10),('move',3,0,10.008),('up',-20,0,10.016)):
+            p=g.overview_project(x,y);c.touch([phase,8,*p],t,precise=p,geometry=g,record_only=True)
+        self.assertEqual([v for k,v in a.calls if k==13],[0]);self.assertFalse(c.contacts)
+    def test_setting_touch_and_operator_keep_all_four_choices(self):
+        c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(1)
+        c.set('mass',.22);c.set('slip',.11);c.set('pitch',.03);before=dict(c.values);c.audio.calls.clear()
+        x,y,w,h=dict(settings_rows(1))['travel']
+        c.touch(['down',8,x+30,y+30],10);c.touch(['up',8,x+30,y+30],10.01)
+        self.assertEqual(c.geometry.travel_mode,'RECORD ANGLE')
+        c.focus='travel';c.settings_level='EDIT';c.turn('OP',-1,10.02)
+        self.assertEqual(c.geometry.travel_mode,'REAL MM')
+        c.shift=True;c.turn('OP',1,10.03);self.assertEqual(c.geometry.travel_mode,'RECORD ANGLE')
+        self.assertEqual(value(c,'travel'),'RECORD ANGLE');self.assertEqual(help_default(c,'travel'),'FIXED 100%')
+        self.assertEqual(c.values,before);self.assertFalse(any(k in (16,17,18,20,21,38) for k,v in c.audio.calls))
+    def test_guide_is_transient_opt_in_and_does_not_change_audio_or_artwork(self):
+        g=Geometry(record_angle=True,overview_zoom=.3);a=Audio();c=Controls(a,lambda _:None,g)
+        calls=[];d=SimpleNamespace(line=lambda *args:calls.append(('line',args)),rect=lambda *args:calls.append(('rect',args)))
+        before=dict(g.__dict__);draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
+        p=g.overview_project(20,0);c.touch(['down',7,*p],10,geometry=g,record_only=True)
+        audio_before=list(a.calls);draw_guide(d,c,g,(150,200,150))
+        self.assertEqual([x[0] for x in calls],['line','line','rect']);self.assertEqual(a.calls,audio_before);self.assertEqual(g.__dict__,before)
+        calls.clear();g.record_angle=False;draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
+    def test_new_mode_is_per_deck_and_independent_of_camera_link_and_interpolation(self):
+        cs=[Controls(Audio(),lambda _:None) for i in range(2)];r=SessionControls(cs)
+        cs[0].visuals_linked=True;cs[0].geometry.travel_mode='RECORD ANGLE';r.sync_shared(0)
+        self.assertEqual(cs[1].geometry.travel_mode,'FIXED 100%')
+        self.assertEqual([c.scratch_interpolation for c in cs],['CURRENT','CURRENT'])
+    def test_reported_cell_near_spindle_holds_and_guide_reflects_its_support(self):
+        g=Geometry(record_angle=True,overview_zoom=.15);a=Audio();c=Controls(a,lambda _:None,g)
+        p=g.overview_project(8,0);c.touch(['down',1,*p],10,precise=p,quantum=(16,16),geometry=g,record_only=True)
+        m=c.contacts[1][1];self.assertTrue(m.suspended);self.assertGreater(m.guard_radius_mm,8)
+        calls=[];d=SimpleNamespace(line=lambda pts,color:calls.append(pts),rect=lambda *args:None)
+        draw_guide(d,c,g,(150,200,150));self.assertEqual(len(calls),1)
+        self.assertAlmostEqual(calls[0][0][0]-g.overview_project(0,0)[0],m.guard_radius_mm*1.25*g.px*g.overview_zoom)
+        p=g.overview_project(20,0);c.touch(['move',1,*p],10.008,precise=p,quantum=(16,16),geometry=g,record_only=True)
+        self.assertFalse(c.contacts[1][1].suspended);self.assertEqual([v for k,v in a.calls if k==11],[0])
+    def test_hold_support_uses_the_active_projection_zoom(self):
+        g=Geometry(record_angle=True,zoom=1,overview_zoom=.15);a=Audio();c=Controls(a,lambda _:None,g);c.view=1
+        x,y=g.project(8,0);g.pan_x+=(500-x)/g.px;g.pan_y+=(300-y)/g.py
+        p=g.project(8,0);c.touch(['down',1,*p],10,precise=p,quantum=(16,16))
+        self.assertIn(1,c.contacts);self.assertFalse(c.contacts[1][1].suspended)
+        self.assertEqual(c.contacts[1][1].guard_radius_mm,4)
+    def test_passive_spindle_contact_remains_held_safely_after_driver_release(self):
+        g=Geometry(record_angle=True,overview_zoom=.3);a=Audio();c=Controls(a,lambda _:None,g)
+        for ident,x in ((1,20),(2,3)):
+            p=g.overview_project(x,0);c.touch(['down',ident,*p],10,geometry=g,record_only=True)
+        p=g.overview_project(20,0);c.touch(['up',1,*p],10.008,geometry=g,record_only=True)
+        self.assertTrue(c.contacts[2][1].suspended)
+        self.assertFalse(any(k==13 for k,v in a.calls))
+        p=g.overview_project(20,0);c.touch(['up',2,*p],10.016,geometry=g,record_only=True)
+        self.assertEqual([v for k,v in a.calls if k==13],[0]);self.assertFalse(c.contacts)
+    def test_saved_opt_in_rejects_non_boolean_values(self):
+        for bad in (1,'yes',None):
+            with self.assertRaises(ValueError):Geometry(record_angle=bad)
+
+if __name__=='__main__':unittest.main()

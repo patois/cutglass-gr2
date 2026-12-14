@@ -85,7 +85,7 @@ int deck_prepare_theme_chassis(int id,double left,double top,double width,double
    points[inner][0]=165*x;points[inner][1]=165*y;points[outer][0]=edge*x;points[outer][1]=edge*y;
   }
   const int order[6]={0,1,2,0,2,3};
-  for(int j=0;j<6;j++){double x=points[order[j]][0],y=points[order[j]][1],*v=theme_chassis[id][i*6+j];v[0]=x;v[1]=y;v[2]=(x-left)/width;v[3]=(y-top)/height;}
+  for(int j=0;j<6;j++){double x=points[order[j]][0],y=points[order[j]][1],*v=theme_chassis[id][i*6+j];v[0]=x;v[1]=y;v[2]=fmax(0,fmin(1,(x-left)/width));v[3]=fmax(0,fmin(1,(y-top)/height));}
  }
  theme_chassis_ready[id]=1;return 1;
 }
@@ -580,6 +580,77 @@ int deck_reference_surface_vertices(DeckVertex *vertices,int maximum,double cx,d
  return count;
 }
 
+/* UI-only UV rotation and fixed illumination; source motion/audio are untouched. */
+int deck_reference_motion_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,int black,double angle){
+ if(!isfinite(angle))return 0;
+ int count=deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,black);
+ double co=cos(angle),si=sin(angle),tile=black?2:1;
+ for(int i=30;i<count;i++){
+  double x=(vertices[i].u*3-tile-.5)*2.08,y=(vertices[i].v-.5)*2.08;
+  vertices[i].u=(float)((tile+.5+(x*co+y*si)/2.08)/3);
+  vertices[i].v=(float)(.5+(-x*si+y*co)/2.08);
+ }
+ return count;
+}
+/* Fixed illumination is sampled once, before playback. The colored pressing
+ * keeps its existing draw batch; only its UVs follow record rotation. */
+#define REFERENCE_SECTORS 64
+#define REFERENCE_RINGS 24
+#define REFERENCE_VERTICES (30+REFERENCE_SECTORS*REFERENCE_RINGS*6)
+static DeckVertex reference_lit_cache[4][3][REFERENCE_VERTICES-30];
+static int reference_lit_ready;
+static const double reference_radii[3]={87.3,125.4,150.8};
+static DeckVertex reference_lit_point(const uint32_t *light,int slot,double radius,double distance,double angle){
+ double x=distance*cos(angle),y=distance*sin(angle);
+ double u=.5+x/radius/2.08,v=.5+y/radius/2.08;
+ double lx=fmax(0,fmin(247,u*248-.5)),ly=fmax(0,fmin(247,v*248-.5));
+ int x0=(int)lx,y0=(int)ly,x1=x0<247?x0+1:x0,y1=y0<247?y0+1:y0;double fx=lx-x0,fy=ly-y0;
+ int offset=slot/2*248*496+slot%2*248;uint8_t rgb[3];
+ for(int c=0;c<3;c++){
+  int shift=16-c*8;
+  double a=((light[offset+y0*496+x0]>>shift)&255)*(1-fx)+((light[offset+y0*496+x1]>>shift)&255)*fx;
+  double b=((light[offset+y1*496+x0]>>shift)&255)*(1-fx)+((light[offset+y1*496+x1]>>shift)&255)*fx;
+  rgb[c]=(uint8_t)lround(a*(1-fy)+b*fy);
+ }
+ return (DeckVertex){(float)x,(float)y,rgb[0],rgb[1],rgb[2],255,(float)((1+u)/3),(float)v};
+}
+int deck_reference_prepare_lighting(const uint32_t *light,int size){
+ if(!light || size!=496)return 0;
+ for(int slot=0;slot<4;slot++)for(int size_index=0;size_index<3;size_index++){
+  double radius=reference_radii[size_index];int count=0;
+  for(int ring=0;ring<REFERENCE_RINGS;ring++)for(int sector=0;sector<REFERENCE_SECTORS;sector++){
+   double a=sector*6.2831853071795864769/REFERENCE_SECTORS,b=(sector+1)*6.2831853071795864769/REFERENCE_SECTORS;
+   double inner=3.6+(radius+3-3.6)*ring/REFERENCE_RINGS,outer=3.6+(radius+3-3.6)*(ring+1)/REFERENCE_RINGS;
+   DeckVertex points[4]={reference_lit_point(light,slot,radius,inner,a),reference_lit_point(light,slot,radius,outer,a),reference_lit_point(light,slot,radius,outer,b),reference_lit_point(light,slot,radius,inner,b)};
+   const int order[6]={0,1,2,0,2,3};
+   for(int j=0;j<6;j++)reference_lit_cache[slot][size_index][count++]=points[order[j]];
+  }
+ }
+ reference_lit_ready=1;return 1;
+}
+int deck_reference_lit_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot){
+ if(!reference_lit_ready || !vertices || maximum<REFERENCE_VERTICES || !isfinite(angle) || slot<0 || slot>3)return 0;
+ int size_index=-1;for(int i=0;i<3;i++)if(fabs(radius-reference_radii[i])<1e-6)size_index=i;
+ if(size_index<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,0))return 0;
+ double co=cos(angle),si=sin(angle);
+ for(int i=0;i<REFERENCE_VERTICES-30;i++){
+  DeckVertex v=reference_lit_cache[slot][size_index][i];double x=v.x/radius,y=v.y/radius;
+  v.x=(float)(cx+v.x*sx);v.y=(float)(cy+v.y*sy);
+  v.u=(float)((1.5+(x*co+y*si)/2.08)/3);v.v=(float)(.5+(-x*si+y*co)/2.08);
+  vertices[i+30]=v;
+ }
+ return REFERENCE_VERTICES;
+}
+int deck_reference_apply_lighting(uint32_t *material,const uint32_t *light,int size,int slot){
+ if(!material || !light || size!=352 || slot<0 || slot>3)return 0;
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  uint32_t *p=material+(size_t)y*size*3+size+x;unsigned a=*p>>24;
+  int lx=slot%2*248+(int)((x+.5)*248/size),ly=slot/2*248+(int)((y+.5)*248/size);uint32_t l=light[ly*496+lx];
+  unsigned r=(((*p>>16)&255)*((l>>16)&255)+127)/255,g=(((*p>>8)&255)*((l>>8)&255)+127)/255,b=((*p&255)*(l&255)+127)/255;
+  *p=(a<<24)|(r<<16)|(g<<8)|b;
+ }
+ return 1;
+}
 int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
  if(!vertices || maximum<768 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
  static double unit[2][64][2];static unsigned phase_offset[2][64];static uint8_t light[2][2048][3];static int ready;

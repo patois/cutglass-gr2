@@ -174,12 +174,15 @@ class PhysicalArtwork:
             from theme_art import REFERENCE_MATERIAL_SIZE as tile
             black=vinyl_color=='BLACK' and PRESSINGS[theme][3][0 if label.endswith('/1') else 1]!='BLACK'
             material=display.theme_materials[label]
-            vertices,count=display.audio.reference_surface_vertices(g,black,overview)
+            from theme_art import LIGHTING_SLOTS
+            moving=label in LIGHTING_SLOTS and hasattr(display,'reference_lighting') and not black
+            vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label]) if moving else display.audio.reference_surface_vertices(g,black,overview)
             if not display.textured_vertices(material,vertices,count):
+                if moving:raise RuntimeError('Cannot draw reference surface')
                 x,y=project(-180,-180);right,lower=project(180,180)
                 display.blit(material,x,y,right-x,lower-y,source=(0,0,tile,tile))
                 extent=g.radius*1.04;x,y=project(-extent,-extent);right,lower=project(extent,extent)
-                display.blit(material,x,y,right-x,lower-y,source=((2 if black else 1)*tile,0,tile,tile))
+                display.blit(material,x,y,right-x,lower-y,math.degrees(angle) if moving else 0,source=((2 if black else 1)*tile,0,tile,tile))
         elif pixel or printed:
             orbital=theme=='ORBITAL' and vinyl_color!='BLACK' and hasattr(display,'orbital_material')
             material=display.orbital_material if orbital else display.print_material if printed else display.pixel_material

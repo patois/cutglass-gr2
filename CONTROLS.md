@@ -178,7 +178,7 @@ OFF. Enum selectors cycle unless the row specifies directional selection.
 | TOUCH TRACK | Clockwise STABILIZED (default); counterclockwise DIRECT. STABILIZED accounts for the reported touch grid; DIRECT follows reported positions. Independent of the travel mapping below. |
 | RECORD MASS | Adjust 35–250 g. |
 | SLIPMAT | Adjust modeled friction, 0.01–0.35. |
-| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100%. FIXED 100% keeps source travel per screen arc equal to 100% zoom at the same radial fraction. For the same stroke length, inner rings move through more audio than outer rings; radial motion adds none. Default FIXED 100% for new settings, preserving saved modes. Per deck; independent of DIRECT/STABILIZED tracking and View Link. |
+| OVERVIEW TRAVEL | Cycle REAL MM / ANGLE / FIXED 100% / RECORD ANGLE by tapping or turning Operator in value editing. Clockwise advances; counterclockwise returns; Shift keeps the same discrete choices. Factory default remains FIXED 100%; saved selections retain their meaning. RECORD ANGLE is experimental, per deck and independent of Camera Link, touch tracking and audio interpolation. |
 | VINYL TRIM | Adjust 0–100%. Same parameter as TOP5. |
 | PITCH RANGE | Cycle ±8% / ±10%, per deck. Changing range preserves fader position and proportionally rescales nonzero pitch. |
 | VINYL CUT | Adjust 0–100% vinyl branch level without stopping the motor. |
@@ -524,10 +524,10 @@ position is received the handle is hidden and the readout says FADER --.
 
 ### Scratch travel modes
 
-This graphics update retains the installed REAL MM / ANGLE / FIXED 100% choices
-and their saved settings for the live interpolation comparison. The separately
-requested angular-only change is still pending. Both interpolation choices use
-the same selected travel law and touch tracking.
+REAL MM / ANGLE / FIXED 100% retain their existing behavior. RECORD ANGLE
+is an additional experimental option. Both interpolation choices remain available
+with every travel mode. Selecting the experiment does not select an interpolation
+policy or change the factory travel default.
 
 Settings → VINYL → SCRATCH INTERPOLATION is a saved, shared CURRENT / PREVIOUS
 A/B choice for both decks, independent of Camera Link. CURRENT is the unchanged
@@ -545,3 +545,29 @@ Illustrated FWD/REV controls retain their original per-theme finish and correcte
 FWD lettering. The pressed face uses the same lettering and fixed outer border,
 with a shallow inset shadow; text stays at the same pixel position. Holding both controls still
 tracks independent contacts; artwork does not change their mechanical action.
+
+
+**Experimental RECORD ANGLE** is an additional per-deck choice in Settings →
+VINYL → OVERVIEW TRAVEL. REAL MM, ANGLE and FIXED 100% remain available; the
+factory default and existing saved selections remain unchanged. RECORD ANGLE
+requests one record revolution for one complete angular turn outside its hold
+region, independent of zoom, size and single/combined framing. Its basic angular
+law agrees with REAL MM; the additions are spindle protection and touch feedback.
+DIRECT/STABILIZED tracking and CURRENT/PREVIOUS interpolation remain independent.
+
+While touched, a small contact marker, radial guide and central hold ring show
+what is being tracked. The oldest contact drives rotation; other contacts have
+subdued markers. The hold radius starts at 4 mm and conservatively covers a
+larger reported touch-cell half-diagonal when needed. Leaving hold requires 25%
+extra radius, and the first outside sample reanchors without travel. An observed
+straight chord through that region holds instead of inferring a half-turn.
+Lift from hold has zero release momentum. Existing angular release fitting is
+used elsewhere. The label and scratch markers continue following the audio
+playhead; the contact guide follows touch and captures no input. Feedback ends
+when the contact is released.
+
+The opt-in is saved separately from the legacy geometry fields so an older
+geometry reader can still restore the prior mode and camera. No audio buffer,
+resampler, interpolation default, source, mixer or mechanical parameter changes
+are made by selecting the mode. Physical scratch feel, touch resolution, frame
+timing and end-to-end latency still require instrument validation.

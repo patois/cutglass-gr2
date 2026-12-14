@@ -45,6 +45,7 @@ class Geometry:
     overview_zoom:float=None
     pan_x:float=0.0
     pan_y:float=0.0
+    record_angle:bool=False
     @classmethod
     def from_preferences(cls,value):
         saved=dict(value) if isinstance(value,dict) else {}
@@ -57,6 +58,7 @@ class Geometry:
         if self.overview_zoom is None:self.overview_zoom=self.zoom*self.overview_fit
         if not (math.isfinite(self.overview_zoom) and .01<=self.overview_zoom<=16):raise ValueError('Invalid overview size')
         if not (math.isfinite(self.zoom) and .01<=self.zoom<=16 and math.isfinite(self.pan_x) and abs(self.pan_x)<=360 and math.isfinite(self.pan_y) and abs(self.pan_y)<=360):raise ValueError('Invalid vinyl camera')
+        if type(self.record_angle) is not bool:raise ValueError('Invalid record-angle mode')
         if type(self.fixed_zoom_travel) is not bool:raise ValueError('Invalid fixed travel mode')
         if type(self.overview_scale) is not bool:raise ValueError('Invalid overview travel mode')
         if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
@@ -104,13 +106,16 @@ class Geometry:
         return math.atan2(b,a),math.hypot(a,b)
     @property
     def travel_mode(self):
-        return 'FIXED 100%' if self.fixed_zoom_travel else 'REAL MM' if self.overview_scale else 'ANGLE'
+        return 'RECORD ANGLE' if self.record_angle else 'FIXED 100%' if self.fixed_zoom_travel else 'REAL MM' if self.overview_scale else 'ANGLE'
     @travel_mode.setter
     def travel_mode(self,value):
-        if value not in ('REAL MM','ANGLE','FIXED 100%'):raise ValueError('Invalid travel mode')
+        if value not in TRAVEL_MODES:raise ValueError('Invalid travel mode')
+        self.record_angle=value=='RECORD ANGLE'
+        if self.record_angle:return  # Preserve the old mode's flags while trying the new mode.
         self.fixed_zoom_travel=value=='FIXED 100%';self.overview_scale=value!='ANGLE'
     def scratch_delta(self,previous,angle,view):
         delta=math.atan2(math.sin(angle-previous),math.cos(angle-previous))
+        if self.record_angle:return delta
         if self.fixed_zoom_travel:return delta*(self.overview_zoom if view==0 else self.zoom)
         if view!=0 or self.overview_scale:return delta
         # Optional legacy pixel-angle response. REAL MM uses calibrated world
@@ -144,10 +149,10 @@ class Geometry:
         qx,qy=quantum
         if view==0:
             qx*=metric/(px*lens);qy*=metric/(py*lens)
-            factor=1 if self.overview_scale else px*py/((px*math.cos(angle))**2+(py*math.sin(angle))**2)
+            factor=1 if self.record_angle or self.overview_scale else px*py/((px*math.cos(angle))**2+(py*math.sin(angle))**2)
         else:qx/=px*zoom;qy/=py*zoom;factor=1
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
-        if self.fixed_zoom_travel:factor=self.overview_zoom if view==0 else self.zoom
+        if self.fixed_zoom_travel and not self.record_angle:factor=self.overview_zoom if view==0 else self.zoom
         sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
         bound=0
         for ox in (-quantum[0]/2,quantum[0]/2):
@@ -164,6 +169,8 @@ class Geometry:
             return math.atan2(dy,dx),math.hypot(dx,dy),4*OVERVIEW_RADIUS/self.radius,OVERVIEW_RADIUS
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
+
+TRAVEL_MODES=('REAL MM','ANGLE','FIXED 100%','RECORD ANGLE')
 
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS')
 SETTINGS_TABS=tuple((20,110+i*60,180,50) for i in range(len(SETTINGS_PAGES)))

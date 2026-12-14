@@ -28,6 +28,8 @@ def pack(source,output):
             files[name]=path.read_bytes()
             # Builder umask must not make installed runtime files unreadable.
             modes[name]=0o755 if path.stat().st_mode&0o111 else 0o644
+    if b'from record_angle import' in files.get('controls.py',b'') and 'record_angle.py' not in files:
+        raise ValueError('Missing record-angle integration module')
     manifest=dict(format=1,app=APP_ID,files={n:digest(d) for n,d in files.items()})
     identity=digest(json.dumps(manifest,sort_keys=True).encode())
     manifest['identity']=identity
@@ -80,7 +82,7 @@ def inspect(archive):
     if 'theme_art.py' in seen:
         required.update(('theme-art/provenance.json','theme_layouts.py','pixel_material.py'))
         required.update('theme-art/'+theme+'-'+part+'.argb.z' for theme in ('dub','bauhaus','risograph','orbital','industrial','arcade') for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'))
-        required.add('theme-art/arcade-fwd-b.argb.z')
+        required.update(('theme-art/arcade-fwd-b.argb.z','theme-art/risograph-lighting.argb.z'))
     if 'playlist.py' in seen:
         required.update(('decoder/ffmpeg','decoder/ffprobe','decoder/provenance.json',
                          'decoder/licenses/COPYING.LGPLv2.1','decoder/licenses/LICENSE.md'))

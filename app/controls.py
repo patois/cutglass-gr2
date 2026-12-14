@@ -9,6 +9,7 @@ import time
 from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
+from record_angle import hold_contact
 from device_lights import LIGHT_RANGES
 from crossfader import FADER_CURVES,curve_code,crossfade_gains
 from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
@@ -16,7 +17,7 @@ from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
 from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
-from geometry import LOAD_CONFIRM_BUTTONS,Geometry,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
+from geometry import LOAD_CONFIRM_BUTTONS,Geometry,TRAVEL_MODES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -136,6 +137,7 @@ class Controls:
         x0,x1=self.geometry.fader_track;shift=self.content_bounds[0]
         return x0+shift,x1+shift
     def restore(self,preferences):
+        self.geometry.record_angle=preferences.get('record_angle') is True
         camera=preferences.get('combined_camera',{})
         if isinstance(camera,dict):
             for key in ('zoom','pan_x','pan_y'):
@@ -419,7 +421,7 @@ class Controls:
             self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='travel':
-            modes=('REAL MM','ANGLE','FIXED 100%');self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+1)%3])
+            modes=TRAVEL_MODES;self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+1)%len(modes)])
         elif key=='black_vinyl':self.black_vinyl=not self.black_vinyl
         elif key=='theme':self.set_theme(THEMES[(THEMES.index(self.theme)+1)%len(THEMES)])
         elif key=='source_to_live':
@@ -666,7 +668,7 @@ class Controls:
             self.output_latency_us=next((x for x in choices if x>current),current) if delta>0 else next((x for x in reversed(choices) if x<current),current)
             self.action('geometry');return
         if key=='travel':
-            modes=('REAL MM','ANGLE','FIXED 100%');self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+int(delta))%3])
+            modes=TRAVEL_MODES;self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+int(delta))%len(modes)])
             return
         if key=='black_vinyl':
             if self.black_vinyl!=(delta>0):self.setting(key)
@@ -713,10 +715,12 @@ class Controls:
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)
         self.audio.drag(*arguments,source_time=motion.samples[-1][0])
-    def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp):
+    def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp,*,geometry=None,quantum=None,view=0):
         if not any(c[0]=='disk' for c in self.contacts.values()):self.audio.set(10,1)
         motion=Motion(angle,timestamp,half_width)
-        if radius<=deadzone:motion.suspend(angle,timestamp,half_width)
+        if geometry is not None and geometry.record_angle:
+            hold_contact(geometry,('disk',motion,x,y),x,y,angle,radius,deadzone,view,timestamp,half_width,quantum)
+        elif radius<=deadzone:motion.suspend(angle,timestamp,half_width)
         self.contacts[ident]=('disk',motion,x,y)
     def open_marker_picker(self):
         self.marker_picker=MARKER_STYLES.index(self.marker_style)
@@ -785,20 +789,26 @@ class Controls:
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
             if old and old[0]=='disk':
-                if phase=='up' and owner==ident and radius>deadzone:
+                safe=True
+                if geometry.record_angle:
+                    safe=not hold_contact(geometry,old,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None) and not old[1].suspended
+                if phase=='up' and safe and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
                         delta=old[1].move(angle,timestamp,geometry.scratch_delta(old[1].angle,angle,view),half_width)
                         self.drag(old[1],delta,noise)
                 if not any(c[0]=='disk' for c in self.contacts.values()):
                     if phase=='up':
-                        released=Motion.stamp(timestamp);speed=old[1].release(released) if radius>deadzone else 0
+                        released=Motion.stamp(timestamp);speed=old[1].release(released) if radius>deadzone and safe else 0
                         self.last_release=dict(speed=speed,timestamp=released,motion_age=released-old[1].last_motion,cadence=old[1].cadence)
                         self.audio.set(13,speed)
                     else:self.audio.set(10,0)
                 elif owner==ident:
                     successor=next(k for k,v in self.contacts.items() if v[0]=='disk')
                     self.contacts[successor]=('disk',Motion(self.contacts[successor][1].angle,timestamp,self.contacts[successor][1].halves[-1]),*self.contacts[successor][2:]);self.audio.set(22,1)
+                    if geometry.record_angle:
+                        following=self.contacts[successor];a,r,d,_=geometry.contact(following[2],following[3],view)
+                        if r<=d:following[1].suspend(a,timestamp,following[1].halves[-1])
             elif old and old[0]=='button' and phase=='up':
                 if 746<=x<1010 and int((y-SIDE_TOP)//SIDE_STEP)==old[2] and (y-SIDE_TOP)%SIDE_STEP<SIDE_HEIGHT:self.activate(old[1])
             elif old and old[0]=='ui' and phase=='up' and inside(old[2],x,y):
@@ -817,7 +827,7 @@ class Controls:
             return
         if phase=='down':
             if record_only:
-                if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp)
+                if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view)
                 return
             if self.help:self.help=False;return
             if self.view!=2 and 0<=y<TOP_HEIGHT and 0<=x<1024:
@@ -846,12 +856,16 @@ class Controls:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
             if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:
-                self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp);return
+                self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view);return
             return
         if phase=='move' and ident in self.contacts:
             c=self.contacts[ident]
             if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
             elif c[0]=='disk':
+                if geometry.record_angle:
+                    if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None):
+                        self.contacts[ident]=('disk',c[1],sx,sy);return
+                    if c[1].suspended:self.audio.set(22,1)
                 if radius<=deadzone:
                     c[1].suspend(angle,timestamp,half_width);return
                 delta=c[1].move(angle,timestamp,geometry.scratch_delta(c[1].angle,angle,view),half_width)

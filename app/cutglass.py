@@ -13,6 +13,7 @@ from artwork import PhysicalArtwork
 from capture_health import waiting_source
 from crossfader import draw_curve,draw_position
 from dj_eq import draw_bank
+from record_angle import draw_guide as draw_record_angle_guide
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects,COMBINED_SPLIT
 from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
 
@@ -69,6 +70,7 @@ def draw(d,c,s,angle):
                             d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,INK if held else DIM,scale)
                         amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
                         if amount>0 and not themed:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
+                draw_record_angle_guide(d,controllers[index],scene[index],t['live'] if index==0 else t['vinyl'])
                 if any(contact[0]=='rim' for contact in contacts):
                     with d.opacity(1):
                         d.line([scene[index].overview_project(165*math.cos(a*math.tau/96),165*math.sin(a*math.tau/96)) for a in range(97)],t['live'] if index==0 else t['vinyl'])
@@ -85,6 +87,7 @@ def draw(d,c,s,angle):
     else:
         camera=Geometry(**c.geometry.__dict__)
         d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range)
+        draw_record_angle_guide(d,c,camera,t['accent'])
     draw_bank(d,c,t)
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.

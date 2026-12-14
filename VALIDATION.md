@@ -5035,3 +5035,119 @@ Updated packaged candidate:
 `f2b7f717b971a0d0252da9f094dab6c88cb3735cb2ebc6e72f6a3f851dfca95f`.
 Prepared pixels/provenance and bundle verification passed. It remains
 uninstalled for visual review; the unit retains the validated live A/B build.
+
+
+## Experimental record-angle source checks — 2026-12-14
+
+Additive opt-in RECORD ANGLE retains the three existing travel modes, defaults
+and saved legacy flags. The opt-in is serialized outside the old geometry
+dictionary, preserving compatibility with older geometry readers. New-mode
+touch protection and visual feedback are gated by that flag; the audio engine,
+release estimator, buffering, sources, mixer and interpolation policies are
+unchanged. No physical deployment/testing was performed for this branch.
+
+- 407 Python tests passed. New coverage checks ideal full-turn source requests
+  and equal release estimates across single/combined views, 7/10/12-inch records,
+  15/40/100% zoom and both directions, plus angular uncertainty, safe spindle
+  crossings, hold exit hysteresis, coarse-cell support, source projection choice,
+  lift from hold and independent passive-contact handoff.
+- Tests verify all four choices via touch/Operator, unchanged factory and saved
+  modes, preserved sound parameters while selecting the new mode, strict booleans,
+  full session persistence and read-only, transient, opt-in visual feedback.
+- 54 complete legacy gesture-command traces matched parent `efad4aa`
+  byte for byte: three modes × three record sizes × three zooms × two
+  directions, including stops, center crossings, wrap, cell metadata and release.
+  This is source/controller command equivalence, not a physical audio recording.
+- The full source suite includes existing settings help/layout, capture ownership,
+  artwork/cache, persistence and packaging tests. New packing validation prevents
+  omission of the record-angle integration module while leaving older controller
+  bundles compatible.
+
+Hardware feel, performance and latency remain unverified. The next acceptance
+step requires the pinned native ARM64 build and instrument testing with backed-up
+owner data. No claim of superiority or turntable equivalence follows from these
+software results.
+
+
+## Integrated record angle and reference graphics — 2026-12-14
+
+Implemented the additive RECORD ANGLE change from 4334aa1 while discarding the
+pending global angular override. REAL MM, ANGLE and FIXED 100% retain their
+transfer laws, defaults and persistence. No audio-engine/interpolation policy
+was changed. The new flag is per deck and serialized outside the legacy
+geometry dictionary. Controls, contextual guide and explicit Settings help
+cover all four choices.
+
+The final runtime is `b6e088ae5343927c78f4a942126ad7bed06f1f88e2a5ce1efb68f31d803ea371`.
+The complete pinned native Debian 12 ARM64 source build passed: 409 Python
+tests, all required C checks, input ABI, controller/audio, queue delivery,
+signed-rate/release probes, decoder capabilities and actual file/session
+pipelines. New native tests check angle-dependent UVs, fixed illumination
+colors and unchanged geometry for all three record sizes/four lighting slots,
+spindle preservation, buffer bounds and static fallback channel multiplication.
+An independent comparison reproduced 54 legacy complete gesture-command
+traces byte for byte against the unchanged parent. These are software results.
+
+The approved reference PNGs are unchanged. RISOGRAPH/ORBITAL surface detail
+rotates under fixed cached vertex colors in one surface batch. All preparation
+runs in the builder or before audio starts. The GPU texture total remains
+49,966,080 bytes; the native lighting vertex cache is 2,211,840 bytes. The
+static reference path remains for software renderers. BAUHAUS preserves its
+original grid outside the pressing and reconstructs only concealed grid spans.
+
+A physical investigation also found missing caps on BAUHAUS A/B and RISOGRAPH
+A. Their computed chassis UVs reached about -6e-17. The instrument's SDL API
+rejected these values with an out-of-bounds UV error; clamping accepted them.
+The source now clamps only UVs to [0,1] and tests the three actual reference
+bounds with strict limits. Final physical captures confirm the original cap
+artwork is visible again without changing its geometry or adding a draw call.
+
+Physical instrument checks used the launcher's input feed and synthetic file
+fixtures. They exercised all four travel choices per deck via touch and
+Operator, five injected contacts and independent release, CURRENT/PREVIOUS
+held-stroke deferral/next-grab adoption, and saved RECORD ANGLE/PREVIOUS after
+closing and reopening. The injected contact test validates application routing
+on the instrument; it is not a new five-finger touchscreen acceptance test.
+Prior same-task checks exercised both decks' FWD/REV and pitch endpoints,
+focus retention and MAC/SETTINGS entry in all six illustrated themes. Final
+rendering was rechecked after the UV fix.
+
+For both RISOGRAPH and ORBITAL, final framebuffer captures covered both records
+at four phases separated by measured quarter turns (0.25 revolution each).
+Surface detail/labels rotated while the broad reflections remained fixed in
+scene space. BAUHAUS framebuffer inspection confirmed continuous exterior grid
+lines and visible FWD/REV caps. This is framebuffer/source comparison, not owner
+visual acceptance or a physical camera measurement of panel color.
+
+Matched performance checks used two playing synthetic FILE decks, combined
+view, settled background workers, a five-second theme settling interval and
+approximately eight seconds of status samples per theme. The same fixture and
+reset sequence was used before and after the change. Every measured output
+underrun counter remained zero. Draw costs include the fixed-light mesh:
+
+| Theme | Baseline draw ms | Final draw ms | Final fps | Worst sampled p95 frame ms |
+| --- | ---: | ---: | ---: | ---: |
+| SILVER | 13.64 | 13.96 | 59.94 | 17.36 |
+| BAUHAUS | 11.68 | 11.80 | 59.94 | 16.80 |
+| RISOGRAPH | 11.65 | 13.33 | 59.94 | 16.99 |
+| ORBITAL | 11.64 | 13.31 | 59.94 | 16.90 |
+| SILVER (end) | 13.84 | 14.03 | 59.94 | 17.59 |
+
+
+These short samples do not establish endurance, arbitrary-load headroom, audio
+fidelity, scratch authenticity or end-to-end latency. The interpolation A/B
+check separately confirmed native active/pending state and unchanged held
+ownership; no listening preference is claimed.
+
+Before testing, the stopped application's complete data and userdata trees,
+normal entry/metadata and install marker were archived and independently
+verified. After tests, all original files and modes were restored and checked
+against the backup before reopening. Both existing WAVs decoded completely
+with the bundled source-built decoder and retained their SHA-256 checksums
+after reopening. All saved preferences match after allowing the added false
+RECORD ANGLE flag. Diagnostic launch changes were removed, the normal launcher
+entry was restored exactly, and the final tested runtime was reopened normally.
+The stock OS remained read-only throughout.
+
+Owner-operated visual/touch/scratch/listening acceptance remains pending.
+Every travel mode and both interpolation choices are retained for that review.
