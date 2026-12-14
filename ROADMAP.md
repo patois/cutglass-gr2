@@ -12,7 +12,8 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 Item 6's **numerical audit and selected physical ruler/finger checks pass**;
 broader acceptance remains partial. Audio investigation resumed on 2026-12-14
-after an unattended FILE playback freeze; see the investigation below.
+after an unattended FILE playback freeze and is now paused at the owner's
+request pending reproduction; see the investigation below.
 The owner confirms the 50/20 mm rulers and temporary 30/60/10 mm
 markers, signed REAL MM / 100% strokes on 7/10/12-inch records without jumps,
 and a stationary finger during zoom changes. Valid 7/12-inch native traces agree
@@ -27,7 +28,7 @@ See [the physical evidence](VALIDATION.md#physical-travel-markers-and-finger-che
 and [calibration reference](TRAVEL_CALIBRATION.md). Other travel modes, a broader
 physical matrix, independent sensor accuracy and reference-deck feel remain open.
 
-### Unattended FILE freeze — investigation partial, 2026-12-14
+### Unattended FILE freeze — investigation paused, 2026-12-14
 
 The reported complete freeze is **not reproduced or fixed**. The first
 track had played unattended; earlier Operator use and occasional scratching
@@ -49,15 +50,19 @@ different driver contents in the boot image and root module tree, not which
 is vendor-stock. Cutglass has no bundled/per-app USB controller driver.
 An attempted persistent module-selection correction changed a root module and
 six dependency indexes, but reboot still loaded the unchanged boot image's
-driver. The boot image/configuration were not changed. The OS is read-only;
-an exact rollback is prepared and awaits explicit authorization because the
-owner now forbids writable OS remounts. Saved application data, captures,
+driver. The boot image/configuration were not changed. The owner explicitly
+authorized a one-time rollback: the original module and all 13 saved module
+indexes now match independent pre-task backups, and the OS backup directory
+created by the experiment is removed. Reboot verified both the root and boot
+filesystems read-only, with the original boot driver still active. The owner
+prohibits further writable OS remounts. Saved application data, captures,
 preferences, entry/manifest and package hashes were restored and verified.
 
-Next: resolve the outstanding OS-file rollback decision, retain the existing
-OS driver, and investigate unattended FILE playback with bounded diagnostics
-in writable application/data storage. Do not introduce per-app driver switching
-or further OS/boot edits. See [the evidence and limits](VALIDATION.md#unattended-file-freeze-and-usb-driver-identity--2026-12-14).
+The owner stopped root-cause investigation and will report if the freeze can
+be reproduced. Do not continue testing until requested. Retain the existing
+OS driver; do not introduce per-app driver switching or OS/boot edits.
+Any future diagnostic artifacts belong in writable application/data storage.
+See [the evidence and limits](VALIDATION.md#unattended-file-freeze-and-usb-driver-identity--2026-12-14).
 
 ### Item 6 follow-up tests — session-close handoff
 
@@ -1320,7 +1325,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 1 | P0 | Cue seams, retained C1 profiles and known stops installed; finite full-stream cue/dual-scratch/replacement passes; broader acceptance open | All source gates pass. Normal physical protocol runs pass every frame of 32 recalls, both three-minute dual-scratch streams and both 35.16-second held-replacement streams at unchanged waveform/rate limits, with zero added underruns. First isolate the retained 1.279-second application input-age spike during replacement; waveform passes do not establish responsiveness. Then prioritize broader ordinary musical/source/mixing, independent analog/reference listening and complete physical touch-to-output checks. Extreme paired-rate/output-worker pressure remains bounded separately behind core acceptance. Preserve reconstruction, raw travel, source timing and existing limits. See current evidence above and AUDIO_BENCHMARK.md; finite application PCM does not establish overall sound/latency acceptance. |
 | 7 | P0 | Retained onset/finish profiles, delivery recovery and analytic joins implemented; physical latency/reference feel pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Resolve the observed application input-age spike during replacement. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Cue seams, load-stop/rollback and held adoption validated finitely; broader source/mixing/listening acceptance pending | All 32 cue transitions and continuous held-replacement PCM pass the original gates during peer scratching; new loads remain stopped. Isolate the 1.279-second input-age spike during replacement/diagnostic load before accepting timing. Broaden material, bidirectional joins, source/mixing changes and rapid policy/cue work under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader coverage. Record audible results and timing/counters together; protocol/application PCM passes do not establish manual or analog acceptance. |
-| 2 | P0 | USB remedy validated finitely; endurance/recovery pending | Extend mixed/shared analog/USB and independent FILE/cross-deck workloads; check fresh known signals, isolation and receive/hardware progress. Exercise interruption/recovery without silently changing system configuration. |
+| 2 | P0 | USB receive stall reproduced; investigation paused pending owner reproduction | The earlier runtime driver comparison did not establish persistence or vendor-stock provenance. The pre-task OS state is restored and read-only; keep its existing driver and do not implement per-app switching. Resume the unattended FILE freeze investigation only when the owner requests it. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |

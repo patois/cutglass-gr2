@@ -4813,9 +4813,16 @@ Before the owner's new read-only restriction, a persistent selection attempt
 removed the root-tree override after verification/backups and regenerated six
 module-index files. Reboot still loaded the unchanged boot image's driver.
 No kernel image, boot configuration or initramfs was edited. The root filesystem
-is read-only again. An exact module/index rollback was prepared and audited
-without applying it; execution awaits explicit authorization under the new rule.
+was returned read-only after reboot. The owner then explicitly authorized a
+one-time rollback of those earlier changes. The original module and all 13
+saved module-index files matched the independent pre-task backup after rollback;
+the created OS backup directory was removed. A second reboot and read-only
+verification confirmed the same hashes, unchanged boot image, original active
+boot-driver source version, and read-only root and boot mounts. This restoration
+is complete; the prohibition on further writable OS remounts remains in force.
 Application captures, exact saved preferences, entry/manifest, launcher config
 and installed package were restored and checksum-verified. No production
 application code, control mapping or audio default changed. Full-freeze cause,
 unattended endurance and broader memory-leak exclusion remain unresolved.
+The owner stopped root-cause investigation pending a reproduction report.
+No per-app driver integration is requested or implemented.
