@@ -6032,3 +6032,12 @@ erratic-scratch listening check and independent PHONO headroom investigation.
 No audible-fidelity, hand-operated encoder/touch or analog-output acceptance is
 inferred from rendering or counters. The prior shutdown pause is superseded by
 the owner's explicit request for physical testing in this session.
+
+
+Final physical-screen inspection confirms the silent Deck 1 endpoint shows
+`0% CUT`, with the physical handle at the opposite end. The installed manifest
+is rechecked, the saved cue is ON, output is active with zero underruns, and
+Deck 1 runs while Deck 2 is stopped/focused. A bounded two-minute observation
+sees no fader movement or Deck 2 contacts; it supplies no new sweep/listening
+acceptance or scratch-audio evidence. Await the owner's observation rather than
+inferring an audible result from the idle counters.

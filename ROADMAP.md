@@ -24,7 +24,9 @@ native source build also passes its required native and decoded-source gates.
 Software rendering covers every palette/curve, both branches, muted outlines,
 readout spacing and OFF restoration. On the physical instrument, application-
 feed Settings taps and screenshots check the new card/help; OFF and ON both
-survive reopening. The verified installer preserves preferences and launcher
+survive reopening. The silent endpoint is also inspected on the physical screen.
+A two-minute observation sees no fader movement or contacts and adds no owner
+sweep/listening evidence. The verified installer preserves preferences and launcher
 metadata; both saved recording hashes remain unchanged. Output reports zero
 underruns after reopening. Detailed evidence: [VALIDATION.md](VALIDATION.md#mixer-fader-cut-cue--2026-12-15).
 
