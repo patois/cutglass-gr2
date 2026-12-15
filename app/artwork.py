@@ -75,8 +75,11 @@ def chassis_letters(pixels,theme):
         left=round(x*1024/453)-(len(text)*6*scale//2 if center else 0)
         lettering(pixels,1024,600,left,round(y*600/360),text,color or ink,scale)
     word(405,22,'CUTGLASS',3,True)
-    word(405,45,'DIRECT DRIVE',1,True)
-    word(405,54,'TURNTABLE SYSTEM',1,True)
+    word(405,45,'SUGAR / HI-FI LOW MORALS' if theme=='SUGAR' else 'DIRECT DRIVE',1,True)
+    word(405,54,'HANDLE WITH ATTITUDE' if theme=='SUGAR' else 'TURNTABLE SYSTEM',1,True)
+    if theme=='SUGAR':
+        from sugar_art import chassis_print
+        chassis_print(pixels)
     for y,name in ((117,'FWD'),(172,'REV')):
         word(405,y,name,2,True,NOIR_CHASSIS['cap_ink'] if theme=='NOIR' else (40,48,47));word(405,y+16,'HOLD',1,True,NOIR_CHASSIS['cap_ink'] if theme=='NOIR' else (40,48,47))
     word(405,215,'PITCH',1,True)
@@ -153,6 +156,9 @@ class PhysicalArtwork:
                     if theme=='SILVER':silver_wordmark(pixels,size)
                     elif theme=='NOIR':silver_wordmark(pixels,size,ink,.38)
                     else:centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
+                    if theme=='SUGAR':
+                        from sugar_art import label_print
+                        label_print(pixels,size,index)
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)

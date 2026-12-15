@@ -26,6 +26,7 @@ PRESSINGS.update({
  'INDUSTRIAL':((225,213,181),(28,31,31),(200,112,37),('BLACK','BLACK'),('FIELD 01','CALIBRATION 02')),
  'ARCADE':((20,34,41),(235,239,197),(108,223,173),('BLACK','BLACK'),('DAYBREAK','NIGHT CITY')),
 })
+PRESSINGS['SUGAR']=((255,240,222),(100,30,62),(205,88,133),('ROSE','BLACK'),('SOFT POWER','HARD FEELINGS'))
 LABELS=tuple(f'{theme}/{deck}' for theme in PRESSINGS for deck in (1,2))
 
 def label_key(theme,index=0):return f'{theme}/{index+1}'
@@ -56,7 +57,9 @@ def label_pixels(theme,index,size=216):
             # Ornament stays clear of the main typography and spindle.
             a=math.atan2(yy,xx);edge=r>85;top=yy< -74;foot=yy>66
             mark=False
-            if theme=='SILVER':
+            if theme=='SUGAR':
+                mark=(94<r<96 or 99<r<100) if index==0 else ((top or foot) and (int((xx+108)/9)%2==0) and (int((yy+108)/9)%2==0))
+            elif theme=='SILVER':
                 mark=94<r<96 or 98<r<99 or -48<yy< -4
             elif theme=='CLUB':
                 mark=(edge and int((a+math.pi)*(8 if index==0 else 13)/math.tau)%2==0) if index==0 else ((top or foot) and abs((xx+yy*.7)%24-12)<4)

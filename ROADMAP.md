@@ -8,6 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## SUGAR theme and compact monitor width — 2026-12-16
+
+**Implemented; software validation complete; physical acceptance pending.**
+HORIZONTAL STACKED now matches each HORIZONTAL L/R lane's 496-pixel width,
+centered at x=264, retaining the requested 39/38-pixel half-heights and
+77-pixel total stack. Warning spacing fits the narrower header. Bar reservation,
+read-only touch-through overlays and record geometry are retained.
+SUGAR adds a coordinated light pink interface/chassis, raspberry ink, original
+ribbon prints, cream SOFT POWER / HARD FEELINGS labels and ROSE / BLACK vinyl.
+Illustration generation runs only at startup using the existing texture path.
+No external artwork or character assets are included.
+
+All 504 existing Python checks pass with generated artwork, including all
+bottom-bar combinations and monitor warnings. Appearance review is exploratory;
+it establishes no physical display/touch, audio or instrument compatibility
+claim. The physical instrument's installed runtime has not been changed.
+
 ## Centered half-width stacked monitors — 2026-12-15
 
 **Implemented and visually checked in software; physical testing deferred by

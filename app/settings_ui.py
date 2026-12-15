@@ -74,7 +74,7 @@ HINTS={
     'travel':'RECORD ANGLE follows rotation at any zoom. It holds near the spindle to avoid jumps. Other modes retain their response. Per deck; factory default stays FIXED 100%.',
     'input_gain':'Settings-only capture gain for analog, USB or other-deck input. FILE and existing history keep their levels. RIGHT1 / TOP5 adjust vinyl playback trim. Master and Phones are separate.',
     'cut':'A second gain on this deck vinyl signal, multiplied by VINYL TRIM. 0% mutes that signal; the motor and recording continue. 100% adds no attenuation. It stays per deck.',
-    'monitors':'Choose horizontal lanes or vertical edges. STACKED uses two short full-width lanes, Deck 1 above Deck 2. OFF hides them.',
+    'monitors':'Choose horizontal lanes or vertical edges. STACKED centers two half-height lanes, each as wide as one L/R lane, Deck 1 above Deck 2. OFF hides them.',
     'beats':'Estimate original source tempo, then apply pitch and RPM. Scratching, holds and braking do not change BPM. File analysis runs in the background.',
     'button_popups':'Show brief result messages for performance buttons. Settings has no popup. Shared across decks; turning this off leaves button actions active.',
     'encoder_overlay':'Show or hide the right-hand EQ/utility encoder panel. When visible it follows OVERLAY OPACITY. Physical encoders and the EQ bank button keep working when hidden.',
@@ -92,7 +92,7 @@ HINTS={
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
 CHOICES=dict(radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
-    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE',cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
+    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR',cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',

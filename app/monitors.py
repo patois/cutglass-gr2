@@ -86,7 +86,7 @@ def draw_monitors(d,c,t):
                 for ch,shade in ((0,color),(1,second)):scope(deck.audio,peaks,ch,left,baseline,(bottom-top)*.48*gain,top,bottom,shade)
             d.text(left,y+5,'DECK'+str(i+1)+' / '+source,color,1)
             d.text(left+132 if compact else left,y+5 if compact else y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
-            if cue:d.text(left+(380 if compact else 132),y+5,cue['tag']+' '+cue['text'],color if cue['warning'] else dim,1)
+            if cue:d.text(left+(344 if compact else 132),y+5,cue['tag']+' '+cue['text'],color if cue['warning'] else dim,1)
             future=max(left,min(right,head+(end-wave.vinyl_head)/count*(right-left)))
             if future<right:
                 if simple:d.rect(future,top,right-future,bottom-top,t['panel'])
