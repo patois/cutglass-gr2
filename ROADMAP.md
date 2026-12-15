@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Image creation required for new scratch markers — 2026-12-16
+
+**Documented.** AGENTS.md now also requires the imagegen skill with high effort
+for new scratch-marker artwork. Review contrast/legibility on actual themed
+records across size, zoom, rotation and placement; retain geometry,
+touch-through, existing styles and startup-only asset preparation.
+Validation: instruction review and whitespace check; no runtime changes/tests.
+
 ## Image creation required for new themes — 2026-12-16
 
 **Documented.** AGENTS.md requires the imagegen image-creation skill with high

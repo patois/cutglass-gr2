@@ -406,3 +406,17 @@ readable contrast and consistent detail. A palette swap or a few decorative
 motifs alone do not satisfy a new-theme request. Review the complete result
 against RISOGRAPH and ORBITAL, including both decks and supported visual-quality
 modes, while preserving control geometry, touch alignment and performance.
+
+
+## New scratch marker artwork
+
+Whenever the owner requests new scratch markers, use the imagegen
+image-creation skill with high effort for original marker artwork and
+refinement, following the same tool/quality rules as new themes. Do not
+substitute code-only shapes or recoloring for the image-creation workflow.
+Develop and inspect the artwork on the actual themed records at representative
+sizes, zoom levels and rotation angles. Check contrast and legibility on light,
+dark and colored vinyl, including OUTER / INNER / LABEL placement, and preserve
+record-space rotation, calibrated geometry and touch-through behavior. Prepare
+bounded transparent assets before playback; do not generate or load artwork
+per frame. Preserve existing marker styles unless replacement is requested.
