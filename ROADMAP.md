@@ -32,7 +32,9 @@ exact final anchors without clipping. See [detailed validation](VALIDATION.md#ex
 
 Prepared, verified runtime identity:
 `844dde56bf10effaa07541f2620435299e1669fd9044cf3b8b8ecc071136ca54`.
-It is not installed yet. Earlier installation identities below remain historical.
+It is not installed yet. The actual-bundle reinstall check preserved synthetic
+user data and owner-added metadata; the source export excludes runtime/build
+artifacts. Earlier installation identities below remain historical.
 Next: notify the owner that the build is ready, then install/test when the
 physical instrument is available. Physical latency, touch/feel/listening and
 performance acceptance remain pending; 6 ms is not a calibrated sensor delay.

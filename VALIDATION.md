@@ -5751,7 +5751,11 @@ Verified prepared runtime identity:
 Verified local test archive SHA-256:
 `754774db7ae6d66e24da8dd24dc479ec2da458357aca981eeaee6e47073727d3`.
 Both manifest verification and comparison of the builder/local source locks
-passed. No prebuilt runtime is added to source commits or source exports.
+passed. Reinstalling the actual bundle into a temporary local fixture preserved
+synthetic user data and owner-added launcher metadata and selected the expected
+runtime identity. The committed source export was checked to include prediction
+source and exclude build directories, runtime archives and shared libraries.
+No prebuilt runtime is added to source commits or source exports.
 
 No physical-device session or update has yet been performed for this revision.
 The owner requested notification when ready for physical testing. Next is an
