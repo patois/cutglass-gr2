@@ -6576,3 +6576,18 @@ underruns across the short smoke check. One rendering sample reported 45.28 fps;
 this is not a performance benchmark or audio-fidelity acceptance. No manual
 physical-control or reflection-realism acceptance is claimed. Owner comparison
 is pending; the preceding direction remains recoverable from Git history.
+
+
+## Full reflection trial rollback — 2026-12-15
+
+The owner rejected the opposite-direction trial, reporting missing visible
+vinyl structure. Restored the exact pre-trial renderer and source lock. The physical instrument
+now runs the previously validated runtime
+`a49b2db6e50e98202023441508cc86e3631218aa390d63a3c24e2da02f137216`.
+The installer verified all runtime checksums, unchanged preferences, both
+recordings and launcher metadata. Reopening restored the prior motor states;
+output was active with zero reported underruns. Source hash verification and
+exact comparison to the pre-trial renderer/lock passed. No full rebuild or
+manual visual acceptance is claimed for this rollback.
+The report is an owner observation; the cause has not been independently
+established. Lighting realism across all tables awaits the owner's reference.

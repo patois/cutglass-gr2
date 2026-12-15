@@ -8,23 +8,21 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Full reflection direction trial — 2026-12-15
+## Full reflection direction trial reverted — 2026-12-15
 
-**Implemented, validated and installed; owner visual acceptance pending.**
-Current runtime: `d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`.
-At the owner's request,
-reverse the angle driving FULL's moving gloss and RISOGRAPH/ORBITAL colored
-normal response. Keep fixed illumination, rotating artwork/labels, Performance
-rendering, geometry, brightness bounds and render costs unchanged. This is a
-visual comparison, not a claim that counter-rotation is physically accurate.
-All 495 Python checks, the complete native Debian 12 ARM64 build gates and
-graphics ASan/UBSan checks pass. On the physical instrument, the installer
-verified every runtime file, unchanged preferences, both recordings and launcher
-metadata. Cutglass reopened in FULL with both prior motor states restored.
-Two fresh display captures and active output passed a short protocol-driven
-smoke check with zero reported output underruns. This does not establish
-reflection realism; owner visual acceptance or reverting remains pending.
-[Validation](VALIDATION.md#full-reflection-direction-trial--2026-12-15).
+**Reverted; previous runtime restored on the physical instrument.** The owner rejected the
+opposite-direction trial and reported loss of the visible vinyl structure.
+Restore the exact preceding renderer and build instructions. The intended
+question concerns realistic lighting across all tables; wait for the owner's
+video reference before another rendering change. No cause of the reported
+structure loss is established by this rollback.
+
+Restored runtime:
+`a49b2db6e50e98202023441508cc86e3631218aa390d63a3c24e2da02f137216`.
+The installer verified all files, unchanged preferences, both recordings and
+launcher metadata. Cutglass reopened with prior motor states restored and
+active output reporting zero underruns. Source matches the pre-trial renderer
+and checksum lock exactly; no new rendering behavior was introduced.
 
 ## RISOGRAPH grain in theme colors and stronger Full lighting — 2026-12-15
 
