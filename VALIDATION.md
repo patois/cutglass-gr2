@@ -5976,3 +5976,16 @@ trim settings. Every installed runtime file remains manifest-correct and the
 reopened output has zero underruns. No operational device backup was created.
 Owner-operated listening/feel and analog-output delivery remain separate,
 unverified acceptance gates; application PCM and counters do not settle them.
+
+
+### Owner-requested session close — 2026-12-15
+
+The owner reported being absent and requested shutdown and a follow-up tomorrow.
+The real-contact observation process completed with zero captured gestures.
+Cutglass received SIGTERM and its process exited; saved data was flushed with
+sync. The physical system accepted `systemctl poweroff`. Three subsequent new
+SSH connections timed out, and each corresponding TCP port check also timed
+out. This is accepted-shutdown/offline evidence, not independent electrical
+power-state measurement. No stock filesystem was remounted or modified. The
+audio acceptance question remains open and work is paused at the owner's
+request. A new reminder could not be created with the available session tools.

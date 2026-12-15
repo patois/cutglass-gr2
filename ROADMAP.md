@@ -8,6 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Session closed at owner request — 2026-12-15
+
+**Paused; owner listening acceptance remains pending.** The owner was not
+attending and requested closing the session, shutting down the physical GR-2
+and asking again tomorrow. The bounded owner-contact observation window ended
+without contacts; it supplies no new listening evidence. Cutglass was closed
+cleanly, saved data flushed, and the physical system accepted `systemctl
+poweroff`. Three subsequent independent SSH/TCP checks timed out. This confirms
+loss of remote reachability after the accepted shutdown; electrical power
+removal cannot be verified remotely. The stock OS remained read-only.
+
+The tested runtime and restored settings/recordings from the preceding section
+remain the handoff state. Resume with the owner's listening result for Deck 2
+erratic scratching, retaining the separate PHONO headroom question. No automatic
+follow-up was scheduled because reminder creation was unavailable in the
+session. Do not resume unattended audio testing while this session is paused.
+
 ## Erratic-scratch read-head jump — 2026-12-15
 
 **Implemented, installed and validated through the physical GR-2 application
