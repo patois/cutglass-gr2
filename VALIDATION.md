@@ -6550,3 +6550,29 @@ playlists, selection, marker position/style and initial motor states. Both
 capture recordings remain SHA-256 verified and launcher metadata unchanged;
 final output underrun telemetry is zero. No stock OS writes/remounts are used.
 Owner visual acceptance remains pending.
+
+
+## Full reflection direction trial — 2026-12-15
+
+Implemented and installed trial runtime
+`d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`.
+FULL's gloss phase uses the negative record angle; the RISOGRAPH/ORBITAL
+colored normal response reverses its sine phase. Pressing UVs, labels, fixed
+illumination, Performance mode, geometry and brightness bounds are unchanged.
+This deliberately compares the opposite shimmer direction; it is not a
+physically established correction.
+
+All 495 Python checks and the complete native Debian 12 ARM64 build gates
+passed. Host graphics checks passed with strict compiler warnings and separately
+under AddressSanitizer/UndefinedBehaviorSanitizer, including periodic phase
+closure, tiny negative angles, bounded reflections and dark outer bands.
+
+Physical instrument checks were protocol-driven. The verified atomic installer
+preserved preferences byte-for-byte, both recording checksums and launcher
+metadata; every installed runtime file matched its manifest. The app reopened
+in the existing NOIR/FULL setup with both previous running motor states restored.
+Two fresh display captures succeeded, output remained active and reported zero
+underruns across the short smoke check. One rendering sample reported 45.28 fps;
+this is not a performance benchmark or audio-fidelity acceptance. No manual
+physical-control or reflection-realism acceptance is claimed. Owner comparison
+is pending; the preceding direction remains recoverable from Git history.

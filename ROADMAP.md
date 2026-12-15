@@ -8,6 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Full reflection direction trial — 2026-12-15
+
+**Implemented, validated and installed; owner visual acceptance pending.**
+Current runtime: `d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`.
+At the owner's request,
+reverse the angle driving FULL's moving gloss and RISOGRAPH/ORBITAL colored
+normal response. Keep fixed illumination, rotating artwork/labels, Performance
+rendering, geometry, brightness bounds and render costs unchanged. This is a
+visual comparison, not a claim that counter-rotation is physically accurate.
+All 495 Python checks, the complete native Debian 12 ARM64 build gates and
+graphics ASan/UBSan checks pass. On the physical instrument, the installer
+verified every runtime file, unchanged preferences, both recordings and launcher
+metadata. Cutglass reopened in FULL with both prior motor states restored.
+Two fresh display captures and active output passed a short protocol-driven
+smoke check with zero reported output underruns. This does not establish
+reflection realism; owner visual acceptance or reverting remains pending.
+[Validation](VALIDATION.md#full-reflection-direction-trial--2026-12-15).
+
 ## RISOGRAPH grain in theme colors and stronger Full lighting — 2026-12-15
 
 **Implemented and installed; owner visual acceptance pending.** Current runtime:

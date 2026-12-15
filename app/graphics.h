@@ -650,7 +650,7 @@ int deck_reference_motion_vertices(DeckVertex *vertices,int maximum,double cx,do
 }
 /* Full-quality sheen for artwork with baked illumination, including black vinyl.
  * Shared normalized corners are prepared before playback. The stationary light
- * bends with one broad rotating surface slope; the rim receives no added light. */
+ * bends with a counter-rotating slope for the direction trial; the rim stays dark. */
 #define SHEEN_SECTORS 64
 #define SHEEN_RINGS 8
 #define SHEEN_VERTICES (SHEEN_SECTORS*SHEEN_RINGS*6)
@@ -682,7 +682,7 @@ int deck_prepare_vinyl_sheen(void){
 }
 int deck_vinyl_sheen_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle){
  if(!sheen_ready || !vertices || maximum<SHEEN_VERTICES || !isfinite(cx+cy+sx+sy+radius+angle) || sx<=0 || sy<=0 || radius<=3.6)return 0;
- double turn=angle/6.2831853071795864769;turn-=floor(turn);
+ double turn=-angle/6.2831853071795864769;turn-=floor(turn);
  double phase=turn*SHEEN_PHASES;if(phase>=SHEEN_PHASES)phase=0;
  int lower=(int)phase,count=0;double fraction=phase-lower;
  for(int ring=0;ring<SHEEN_RINGS;ring++)for(int sector=0;sector<SHEEN_SECTORS;sector++){
@@ -697,7 +697,7 @@ int deck_vinyl_sheen_vertices(DeckVertex *vertices,int maximum,double cx,double 
 }
 
 /* Fixed illumination and RISOGRAPH/ORBITAL relief responses are prepared before playback.
- * Surface normals turn with the pressing beneath the stationary light. */
+ * The Full direction trial reverses only the normal response, not pressing UVs. */
 #define REFERENCE_SECTORS 64
 #define REFERENCE_RINGS 24
 #define REFERENCE_VERTICES (30+REFERENCE_SECTORS*REFERENCE_RINGS*6)
@@ -771,7 +771,7 @@ static int reference_lighting_vertices(DeckVertex *vertices,int maximum,double c
  double co=cos(angle),si=sin(angle);
  float response[REFERENCE_CORNERS][3];
  if(relief){
-  double phase[2]={co,si};
+  double phase[2]={co,-si};
   for(int j=0;j<REFERENCE_CORNERS;j++)for(int c=0;c<3;c++){
    const float *a=reference_relief[slot][size_index][j][c];
    double delta=a[0]*phase[0]+a[1]*phase[1];
