@@ -75,7 +75,7 @@ class Controls:
         self.browser=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load';self.vinyl_copy_review=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
-        self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True
+        self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None]
         self.scratch_prediction=False;self.scratch_prediction_active=False;self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
         self.encoder_overlay=True;self.button_popups=True;self.button_popup=None
         self.settings_help=None
@@ -489,8 +489,14 @@ class Controls:
             self.reset_camera()
         elif name=='START':self.audio.set(0,not s.playing)
         elif name=='CUE':
-            self.audio.set(1,1);self.notice='CUE SET / CAPTURE CONTINUES'
-        elif name=='CLEAR CUE':self.audio.set(37,1);self.notice='CUE CLEARED / PLAYBACK UNCHANGED'
+            self.flush_grip()
+            self.audio.set(1,1)
+            from cue_marker import place
+            placed=place(self)
+            if not placed:self.cue_markers[int(bool(self.file_info['mode']))]=None
+            self.notice='CUE SET AT FINGER' if placed else 'CUE SET / CAPTURE CONTINUES'
+        elif name=='CLEAR CUE':
+            self.audio.set(37,1);self.cue_markers[int(bool(self.file_info['mode']))]=None;self.notice='CUE CLEARED / PLAYBACK UNCHANGED'
         elif name=='RPM TOGGLE':self.set('rpm',100/3 if self.values['rpm']>40 else 45)
         elif name=='QUARTZ':self.set('pitch',0)
         elif name=='INPUT':self.action('input')

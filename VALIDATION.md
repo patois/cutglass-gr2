@@ -5856,3 +5856,29 @@ control feel, actual sensor behavior or long-run audio fidelity.
 
 Original preference values matched after restoration/reopening, launcher metadata
 was byte-identical and both saved WAV hashes matched. Synthetic files were removed.
+
+## Finger-position cues — 2026-12-15
+
+Runtime `404c7beee80c3af82f4350fc5790f10917b3fdcfa63d6ac9bb45e58b1375eaca`
+passed all 480 Python checks and the full pinned native Debian 12 ARM64 build.
+Native session integration places a held cue, renders it, seeks away, recalls
+it to the original angle and clears it. Synthetic checks cover signed source
+travel/wrap, first-remaining-contact ownership, cache resets versus replacement,
+expired/cleared cues, independent decks/modes and exact radius projection.
+An additional 45 calibrated size/zoom/angle placements matched the touch point.
+
+On the physical GR-2, application-feed replay placed a cue with two contacts
+held; neither contact was released by Record. The screenshot ring centered on
+the first supplied point (625.79, 425.64). After removing that contact, moving
+the remaining finger and pressing Record, the screenshot ring centered on the
+new point (458.04, 236.71). With contacts released, Shift+Play moved to the file
+start and Preset returned to source position 1,076,661.0637807061; the recalled
+screenshot ring retained the same position. LIVE/FILE cues and opposite-deck
+cues remained independent; Shift+Record cleared only the active cue and left
+the held contact active. Final sampled rendering was approximately 59.94 FPS,
+with zero output xruns/clipping. These are protocol-driven instrument checks,
+not human touch alignment/feel, sensor timing or listening acceptance.
+
+The original preference values matched after restoration/reopening, launcher
+metadata was byte-identical and both saved recording hashes matched. Synthetic
+tracks were removed. The source-only export excludes runtime/build artifacts.

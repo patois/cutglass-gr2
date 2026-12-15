@@ -104,7 +104,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | FX | Toggle CAMERA LINK linking; lit means linked absolute layout edits within this view family. | Same. |
 | EQ | Toggle DJ EQ / utility bank. Lit means EQ; new settings default to DJ EQ/lit; the saved bank is restored on reopening. | Same. |
 | MAC | Open/close the focused deck’s file browser. | Same. |
-| Record | Set the focused deck's cue; capture continues. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
+| Record | Set the focused deck's cue; capture continues. With a finger on vinyl, also place the visual cue under the first remaining finger. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
 | Preset | Cancel a pending track preview; otherwise recall the focused deck cue. | Cancel a pending track preview; otherwise open the browser. |
 | Menu | Open Settings. | Export up to the latest 30 seconds of the focused deck's captured history to `data/capture-deck1.wav` or `data/capture-deck2.wav`. |
@@ -587,3 +587,21 @@ at that moment, so Play/Stop changes made during decoding or a held-record
 wait are retained. The other deck is unaffected. Failed or superseded loads
 do not restore an older transport state. A new playlist still cues its start;
 repeat/order restaging and track selection retain their existing position rules.
+
+### Finger-position cue placement
+
+Press Record while touching the focused deck's vinyl to set the playback cue
+and place its visual cue at that finger. A small ring marks the exact touched
+radius; the first scratch marker aligns with its angle. The marker follows the
+source in both directions and returns to that angle when Preset recalls the cue.
+The selected marker style/count stay unchanged; the cue ring is visible even
+when decorative markers are hidden. With several contacts, the first finger
+still touching that deck owns placement. Other fingers and the held grip stay
+active. A suspended spindle contact sets the audio cue without placing a visual
+marker because its angle is ambiguous.
+
+With no vinyl contact, Record retains ordinary cue-set behavior. Shift+Record
+clears both the audio cue and its visual placement for the active LIVE/FILE mode.
+Each deck and mode has its own runtime cue placement; it is not saved across
+reopening. Expired cues and replaced files invalidate the old marker. Browser
+Record selection and guide preview retain their existing actions.

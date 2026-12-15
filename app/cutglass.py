@@ -14,6 +14,7 @@ from capture_health import waiting_source
 from crossfader import draw_curve,draw_position
 from dj_eq import draw_bank
 from record_angle import draw_guide as draw_record_angle_guide
+from cue_marker import state as cue_marker_state,draw as draw_cue_marker
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects,COMBINED_SPLIT
 from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
 
@@ -55,10 +56,11 @@ def draw(d,c,s,angle):
             with d.opacity(alpha),d.clip(getattr(scene[index],'scene_clip',None)):
                 size=controllers[index].geometry.size
                 if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
-                status=states[index];contacts=tuple(controllers[index].contacts.values())
+                status=states[index];contacts=tuple(controllers[index].contacts.values());cue_marker=cue_marker_state(controllers[index])
                 held_controls=sum(int(any(c[0]=='nudge' and c[1]==pad for c in contacts))<<(pad-4) for pad in (4,5))
                 with d.opacity(1):
-                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range,held_controls=held_controls)
+                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range,held_controls=held_controls,marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
+                    draw_cue_marker(d,scene[index],cue_marker,t['live'] if index==0 else t['vinyl'])
                 with d.opacity(1):
                     contacts=tuple(controllers[index].contacts.values())
                     pressure=getattr(status,'nudge_pressure',0)
@@ -91,8 +93,9 @@ def draw(d,c,s,angle):
         for index in (1-selected,selected):
             draw_record_angle_guide(d,controllers[index],scene[index],t['live'] if index==0 else t['vinyl'])
     else:
-        camera=Geometry(**c.geometry.__dict__)
-        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range)
+        camera=Geometry(**c.geometry.__dict__);cue_marker=cue_marker_state(c)
+        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range,marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
+        draw_cue_marker(d,camera,cue_marker,t['vinyl'])
         draw_record_angle_guide(d,c,camera,t['accent'])
     draw_bank(d,c,t)
     d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000

@@ -10,6 +10,7 @@ class Audio:
     def __init__(self):self.calls=[]
     def set(self,k,v):self.calls.append((k,v))
     def drag(self,frames,seconds,velocity,sigma=0,half=0,*,source_time=None):self.calls.append((11,frames));self.interval=seconds;self.noise=(sigma,half);self.source_time=source_time
+    def scopes(self,*args,**kwargs):return None,None,SimpleNamespace(cue_valid=False,file_mode=0,file_epoch=0,cue_position=0,vinyl_head=0)
     def status(self):return SimpleNamespace(playing=False,recording=False,cue_valid=False)
 class Tests(unittest.TestCase):
     def setUp(self):self.a=Audio();self.c=Controls(self.a,lambda _:None)

@@ -8,6 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Finger-position cue placement — 2026-12-15
+
+**Implemented, installed and checked through the physical GR-2 application
+feed; owner-operated touch feel remains to be tried.** Record on a held vinyl sets the playback cue and positions its
+visual cue under the first remaining finger. A small ring marks the touch radius
+and the first decorative scratch marker aligns with its angle. Signed source
+coordinates keep the marker aligned through reverse motion and cue recall.
+Each deck and LIVE/FILE mode owns its placement; no-touch Record, Shift+Record
+clear, browser selection and guide preview retain their existing actions.
+All 480 Python checks and the pinned native Debian 12 ARM64 build pass,
+including real native cue placement/recall and rendering. Physical protocol
+checks verified two held contacts, first-remaining-finger placement, exact
+source-position recall, Shift clear while held, and independent deck/LIVE/FILE
+cues. Screenshots confirmed the cue ring at the supplied contact coordinates
+and its unchanged position after recall. Output xruns/clipping remained zero.
+These checks do not establish actual finger/sensor feel. The guide remains
+Shift+MIX. Popup opacity is still deferred. Placement lasts for the current
+runtime session, like the audio cue.
+
+Installed runtime `404c7beee80c3af82f4350fc5790f10917b3fdcfa63d6ac9bb45e58b1375eaca`;
+archive SHA-256 `5c9ac2c93f871353034b11afe606ecf391983a034d4e4e0cc9937c297f1058ba`.
+The original preference values, launcher metadata and both saved recordings
+were restored and verified after reopening; synthetic fixtures were removed.
+This installation supersedes earlier runtime identities below.
+
 ## Operator controls and motor-preserving loads — 2026-12-15
 
 **Implemented, installed and checked on the physical GR-2.** Plain Operator
@@ -33,9 +58,7 @@ instrument, not owner-operated encoder/touch feel acceptance. Original preferenc
 values, launcher metadata and both saved recordings were verified unchanged after
 restoring/reopening; synthetic audio was removed. Source export excludes binaries.
 
-Next active request: Record while touching vinyl should place its visual cue
-under the first remaining finger and set the playback cue together. Existing
-cue set with no contact and Shift+Record clear must remain available.
+The subsequent finger-position cue task is tracked above.
 
 ## Experimental scratch prediction — 2026-12-15
 

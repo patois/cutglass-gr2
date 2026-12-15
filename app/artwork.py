@@ -155,7 +155,7 @@ class PhysicalArtwork:
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0,marker_angle=None):
         project=g.overview_project if overview else g.project
         theme=label.split('/')[0];textures=getattr(display,'chassis_textures',{});chassis=textures.get(label,textures.get(theme,display.metal_texture)) if theme in ART_THEMES else textures.get(theme,display.metal_texture)
         record=theme_layout(theme,0 if label.endswith('/1') else 1);box=record['box'] if record else BASE
@@ -211,12 +211,12 @@ class PhysicalArtwork:
         texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
         # The 216-pixel texture has a 104-pixel printed radius and padding.
         r=min(record['label_world'] if record else 50,g.radius*.5)*108/104
-        if record:draw_scratch_markers(display,g,angle,record_lines,marker_style,overview,pixel=pixel)
+        if record:draw_scratch_markers(display,g,angle if marker_angle is None else marker_angle,record_lines,marker_style,overview,pixel=pixel)
         corners=record_quad(project,r,angle)
         if not display.textured_quad(texture,corners):
             x,y=project(-r,-r);right,lower=project(r,r)
             display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
-        if not record:draw_scratch_markers(display,g,angle,record_lines,marker_style,overview,pixel=pixel)
+        if not record:draw_scratch_markers(display,g,angle if marker_angle is None else marker_angle,record_lines,marker_style,overview,pixel=pixel)
         limit=pitch_range/100;y=278-max(-limit,min(limit,pitch))/limit*26
         thumbs=getattr(display,'fader_thumbs',{});thumb=thumbs.get(label,thumbs.get(theme))
         if thumb is not None and record:

@@ -363,3 +363,8 @@ motor state at actual adoption, including Play/Stop changes during decoding or
 held-record deferral. Do not force a running motor off or a stopped one on.
 Keep per-deck transport independent. The requested popup-opacity consistency
 change remains deferred until its separate task.
+
+Owner-approved finger cue direction (2026-12-15): Record on a held vinyl sets
+both the playback cue and a visual cue at the first remaining contact. Preserve
+normal cue set without touch, Shift+Record clear, independent contacts/decks and
+LIVE/FILE bookmarks. Guide stays Shift+MIX; no new button remapping requested.

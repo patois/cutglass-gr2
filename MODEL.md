@@ -468,3 +468,13 @@ PCM/diagnostic equality in signed/tracker fixtures. ON has synthetic tests for
 steady lead, final anchors and release, reversal/stale/stop behavior, logical
 track/repeat boundaries, queue non-consumption and independent decks. Those
 checks do not establish end-to-end physical latency or listening/feel acceptance.
+
+Finger-placed cues use the existing native cue position and source-head snapshot.
+Record on a held vinyl captures the first remaining contact's angle and physical
+radius. Its ring and decorative marker phase follow signed source displacement
+at 86,400 frames per turn; cue recall therefore restores the placed angle even
+when native display rotation has continued. The per-deck LIVE/FILE anchors are
+runtime state. Native cue validity and successfully adopted playlist identity
+invalidate stale placements; ordinary cache refills do not. This is display
+state around the existing cue command, without an additional seek, contact
+release, motor change or audio interpolation change.

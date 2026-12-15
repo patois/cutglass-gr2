@@ -411,3 +411,9 @@ on first touch or changing the measured cue/gesture. Each deck latches the
 choice on its next grab. Prediction is bounded at track and sample-window
 edges; it cannot advance a queue by itself. Physical feel remains to be tested.
 See [the full reference](CONTROLS.md#global-audio-scratch-prediction).
+
+Press Record while touching vinyl to set both the playback cue and a visual cue
+under that finger. With several fingers, the first remaining contact sets the
+location. Preset recalls that cue; Shift+Record clears it. Without a vinyl touch,
+Record keeps its normal cue-set action. Placement is independent per deck and
+LIVE/FILE mode, and lasts for the current session.

@@ -211,6 +211,23 @@ def application(library,decoder):
             assert session.files[1].snapshot()['mode'] and c.audio.status().cue_valid
             c.activate('RECALL');assert abs(c.audio.status().position-RATE//2)<1
 
+            # Cue placement uses native cue/head coordinates and remains aligned
+            # after a seek/recall, without releasing the held contact.
+            from cue_marker import state as cue_marker_state
+            from deck_scene import geometries
+            c.change_view(0);g=geometries(session.controllers,1)[1]
+            x,y=g.overview_project(65,0)
+            c.touch(['down',778,x,y],20,geometry=g,record_only=True)
+            c.activate('CUE');marker=cue_marker_state(c)
+            assert marker is not None and abs(marker[0])<1e-8 and abs(marker[1]-65)<1e-8
+            assert 778 in c.contacts and c.audio.status().held
+            draw(d,c,c.audio.status(),0)
+            c.touch(['cancel',778,x,y],20.1,geometry=g,record_only=True)
+            assert session.files[1].source.seek(RATE//4)
+            c.activate('RECALL');marker=cue_marker_state(c)
+            assert marker is not None and abs(marker[0])<1e-8
+            c.activate('CLEAR CUE');assert cue_marker_state(c) is None
+
         finally:
             if d:d.close()
             session.close()
