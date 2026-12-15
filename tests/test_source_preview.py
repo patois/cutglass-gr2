@@ -101,11 +101,13 @@ if __name__=='__main__':unittest.main()
 
 class ManualOperatorTests(unittest.TestCase):
     setUp=Tests.setUp
-    def push(self,c,shift=False):
+    def push(self,c,shift=True):
         c.shift=shift;c.button('OP_PUSH',True);c.shift=False;c.button('OP_PUSH',False)
+    def turn_input(self,c,delta,stamp):
+        c.shift=True;c.turn('OP',delta,stamp);c.shift=False
     def test_operator_waits_indefinitely_until_push_and_never_edits_focus(self):
         c=self.s.controllers[1];before=dict(c.values)
-        c.turn('OP',-1,10)
+        self.turn_input(c,-1,10)
         self.assertEqual(c.source_pending,'usb');self.assertTrue(c.source_manual)
         self.s.poll_sources(float('inf'));self.assertEqual(c.source,'analog')
         self.assertEqual(c.values,before)
@@ -121,32 +123,49 @@ class ManualOperatorTests(unittest.TestCase):
             file.snapshot=snapshot
         self.s.poll_files()
         self.s.files[1].mode=self.s.files[1].desired=True
-        c=self.s.controllers[1];c.turn('OP',-1,10)
+        c=self.s.controllers[1];self.turn_input(c,-1,10)
         self.assertEqual(c.source_pending,'analog')
         self.s.poll_files()
         self.assertTrue(c.source_manual);self.assertEqual(c.source_pending,'analog')
-        c.turn('OP',-1,10.01);self.assertEqual(c.source_pending,'usb')
+        self.turn_input(c,-1,10.01);self.assertEqual(c.source_pending,'usb')
     def test_file_mode_operator_previews_and_requires_push_to_leave_file(self):
         c=self.s.controllers[1];self.s.files[1].mode=self.s.files[1].desired=True;c.file_info['mode']=True
-        c.turn('OP',-1,10)
+        self.turn_input(c,-1,10)
         self.assertEqual(c.source_pending,'analog');self.assertTrue(c.source_manual)
         self.s.poll_sources(float('inf'));self.assertTrue(self.s.files[1].mode)
         self.push(c);self.assertFalse(self.s.files[1].mode);self.assertEqual(c.source,'analog')
     def test_deck_change_and_input_loss_cancel_manual_selection(self):
         c=self.s.controllers[1]
         for cancel in (lambda:self.s.router.select(0),c.reset_input,lambda:c.change_view(2)):
-            self.s.router.select(1);c.view=0;c.turn('OP',-1,10)
+            self.s.router.select(1);c.view=0;self.turn_input(c,-1,10)
             cancel();self.s.poll_sources(float('inf'));self.push(c)
             self.assertEqual(c.source,'analog');self.assertIsNone(c.source_pending)
     def test_press_owns_candidate_and_shift_state(self):
-        c=self.s.controllers[1];c.turn('OP',-1,10);c.button('OP_PUSH',True)
-        c.turn('OP',-1,11);c.button('OP_PUSH',False)
+        c=self.s.controllers[1];self.turn_input(c,-1,10);c.shift=True;c.button('OP_PUSH',True);c.shift=False
+        self.turn_input(c,-1,11);c.button('OP_PUSH',False)
         self.assertEqual(c.source,'analog');self.assertEqual(c.source_pending,'other')
         self.push(c);self.assertEqual(c.source,'analog');self.assertEqual(c.source_preview_error,'FEEDBACK LOOP')
-        c.turn('OP',1,12);self.push(c,shift=True)
-        self.assertIsNone(c.source_pending);self.assertTrue(self.s.files[1].desired)
+        self.turn_input(c,1,12);self.push(c,shift=False)
+        self.assertEqual(c.source_pending,'file');self.assertFalse(self.s.files[1].desired)
+        self.push(c);self.assertIsNone(c.source_pending);self.assertTrue(self.s.files[1].desired)
     def test_timed_input_gesture_supersedes_manual_preview(self):
-        c=self.s.controllers[1];c.turn('OP',-1,10)
+        c=self.s.controllers[1];self.turn_input(c,-1,10)
         c.shift=True;c.turn('RIGHT1',-1,11);c.shift=False
         self.assertFalse(c.source_manual);self.s.poll_sources(float('inf'))
         self.assertEqual(c.source,'analog')
+
+    def test_plain_live_turn_and_shift_push_without_preview_are_inert(self):
+        c=self.s.controllers[1];before=dict(c.values)
+        c.turn('OP',-4,10);self.push(c)
+        self.assertIsNone(c.source_pending);self.assertFalse(self.s.files[1].desired)
+        self.assertEqual(c.values,before)
+        self.push(c,shift=False);self.assertTrue(self.s.files[1].desired)
+
+    def test_switching_operator_layers_cancels_the_previous_kind_of_preview(self):
+        from test_file_controls import Deck
+        c=self.s.controllers[1];c.file_deck=Deck();c.file_info['mode']=True
+        self.s.files[1].mode=self.s.files[1].desired=True
+        c.turn('OP',-1,10);self.assertIsNotNone(c.op_track_pending);self.assertIsNone(c.source_pending)
+        self.turn_input(c,-1,11);self.assertIsNone(c.op_track_pending);self.assertEqual(c.source_pending,'analog')
+        c.turn('OP',-1,12);self.assertIsNone(c.source_pending);self.assertIsNotNone(c.op_track_pending)
+        self.push(c,shift=False);self.assertEqual(c.file_deck.seeks,1);self.assertTrue(self.s.files[1].mode)

@@ -17,6 +17,7 @@ def main(library,decoder_dir):
     lib=C.CDLL(str(Path(library).resolve()));p=C.c_void_p
     lib.pipeline_open.argtypes=[];lib.pipeline_open.restype=p
     lib.pipeline_close.argtypes=[p];lib.pipeline_close.restype=None
+    lib.pipeline_playing.argtypes=[p];lib.pipeline_playing.restype=C.c_int
     lib.deck_set.argtypes=[p,C.c_int,C.c_double];lib.deck_set.restype=None
     handle=lib.pipeline_open();assert handle
     source=NativeFileSource(SimpleNamespace(lib=lib,handle=handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*5)
@@ -39,7 +40,21 @@ def main(library,decoder_dir):
         with tempfile.TemporaryDirectory(prefix='cutglass-replacement-') as td:
             paths=[Path(td)/name for name in ('one.wav','two.wav','three.wav')]
             for i,path in enumerate(paths):tone(path,RATE,RATE,frequency=613+i*307)
+            # First adoption preserves the running state already present in LIVE.
             deck.load([paths[0]]);wait(lambda:deck.snapshot()['phase']=='READY');assert source.status().mode
+            assert lib.pipeline_playing(handle)
+            # Adoption uses the current motor state, not the state captured at
+            # load request time. Include running/stopped and held deferral.
+            for initial,latest,held in ((False,False,False),(True,True,False),(False,True,False),(True,False,False),(False,True,True),(True,False,True)):
+                lib.deck_set(handle,0,int(initial))
+                if held:lib.deck_set(handle,10,1)
+                blocked(paths[0]);lib.deck_set(handle,0,int(latest));released.set()
+                if held:
+                    time.sleep(.15);assert deck.snapshot()['phase']=='LOADING'
+                    lib.deck_set(handle,10,0)
+                wait(lambda:deck.snapshot()['phase']=='READY')
+                assert bool(lib.pipeline_playing(handle))==latest
+            lib.deck_set(handle,0,1)
             deck.set_mode(False);old=deck.playlist;blocked(paths[1]);stays_live();assert deck.playlist is old
             released.set();wait(lambda:deck.snapshot()['phase']=='READY');assert source.status().mode
             assert deck.snapshot()['paths']==(str(paths[1]),)

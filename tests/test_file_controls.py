@@ -53,7 +53,7 @@ class Tests(unittest.TestCase):
         self.assertEqual([call for call in self.audio.calls if call[0]==10],[(10,1),(10,0)])
     def test_operator_direction_and_no_acceleration_for_file_choices(self):
         self.c.file_deck=Deck();self.c.file_info.update(mode=True,names=('a','b'))
-        self.c.shift=True
+        self.c.shift=False
         self.c.turn('OP',-1,10);self.c.turn('OP',-1,10.01);self.c.turn('OP',1,10.02)
         self.c.turn('OP',-3,10.03);self.c.shift=False
         self.assertEqual(self.c.file_deck.turns,[1,1,-1,3]);self.assertEqual(self.c.values['pitch'],0)
@@ -63,22 +63,22 @@ class Tests(unittest.TestCase):
     def test_file_operator_previews_inputs_without_seeking_or_releasing(self):
         self.c.file_deck=Deck();self.c.file_info['mode']=True
         self.c.touch(['down',3,512,200],11)
-        self.c.turn('OP',-1,11.01);self.release('OP_PUSH')
+        self.c.shift=True;self.c.turn('OP',-1,11.01);self.release('OP_PUSH');self.c.shift=False
         self.assertIn('input_manual',self.actions);self.assertEqual(self.c.file_deck.turns,[])
         self.assertEqual(self.c.file_deck.seeks,0);self.assertEqual(self.c.contacts[3][0],'disk')
     def test_track_push_works_with_shift_held_or_released(self):
         for held in (False,True):
             self.c.file_deck=Deck();self.c.file_info['mode']=True
-            self.c.shift=True;self.c.turn('OP',-1,11)
+            self.c.shift=False;self.c.turn('OP',-1,11)
             self.c.shift=held;self.release('OP_PUSH');self.c.shift=False
             self.assertEqual(self.c.file_deck.seeks,1);self.assertNotIn('file_mode',self.actions)
     def test_track_candidate_invalidates_after_press_changes_or_replacement(self):
         self.c.file_deck=Deck();self.c.file_info['mode']=True
         for change in ('turn','replace','input','view','loss'):
-            self.c.view=0;self.c.shift=True;self.c.turn('OP',-1,11);self.c.button('OP_PUSH',True)
+            self.c.view=0;self.c.shift=False;self.c.turn('OP',-1,11);self.c.button('OP_PUSH',True)
             if change=='turn':self.c.turn('OP',-1,11.01)
             elif change=='replace':self.c.file_deck.sequence+=1
-            elif change=='input':self.c.shift=False;self.c.turn('OP',-1,11.01)
+            elif change=='input':self.c.shift=True;self.c.turn('OP',-1,11.01)
             elif change=='view':self.c.change_view(2)
             else:self.c.reset_input()
             self.c.shift=False;self.c.button('OP_PUSH',False)
@@ -91,11 +91,11 @@ class Tests(unittest.TestCase):
         self.shifted_preset();self.assertEqual(self.c.view,0)
         self.c.button('SHIFT',True);self.c.button('PLAY',True);self.c.button('SHIFT',False);self.c.button('PLAY',False)
         self.assertIn('live',self.actions);self.assertIn((14,1),self.audio.calls)
-    def test_shift_operator_switches_source_using_press_time_modifier(self):
+    def test_plain_operator_toggles_mode_using_press_time_modifier(self):
         self.c.file_deck=Deck();self.c.file_info.update(mode=True,names=('a','b'))
         self.c.set('pitch',.03);self.audio.calls.clear()
-        self.c.button('SHIFT',True);self.c.button('OP_PUSH',True)
-        self.c.button('SHIFT',False);self.c.button('OP_PUSH',False)
+        self.c.button('OP_PUSH',True);self.c.button('SHIFT',True)
+        self.c.button('OP_PUSH',False);self.c.button('SHIFT',False)
         self.assertIn('file_mode',self.actions);self.assertEqual(self.c.file_deck.seeks,0)
         self.assertEqual(self.c.values['pitch'],.03);self.assertFalse(any(key in (2,14,15) for key,value in self.audio.calls))
     def test_shift_play_resets_file_source_instead_of_switching_to_live(self):
@@ -107,6 +107,6 @@ class Tests(unittest.TestCase):
 
     def test_settings_file_actions_do_not_edit_sound(self):
         before=dict(self.c.values);self.release('MAC');self.loaded();self.assertEqual(self.c.view,3)
-        self.c.browser_action('BACK');self.c.shift=True;self.release('OP_PUSH');self.c.shift=False;self.assertIn('file_mode',self.actions)
+        self.c.browser_action('BACK');self.c.shift=False;self.release('OP_PUSH');self.assertIn('file_mode',self.actions)
         self.assertEqual(self.c.values,before)
 if __name__=='__main__':unittest.main()

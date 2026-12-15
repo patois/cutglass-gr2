@@ -48,10 +48,10 @@ def main(library,decoder):
             assert audio.decks[0].status().position==held
             audio.decks[0].set(10,0);wait(lambda:files[0].snapshot()['phase']=='READY')
             assert source[0].status().mode and source[1].status().mode
-            assert not any(deck.status().playing for deck in audio.decks)
+            assert audio.decks[0].status().playing and not audio.decks[1].status().playing
             audio.decks[1].set(0,1)
             files[0].load([paths[0]]);wait(lambda:files[0].snapshot()['phase']=='READY')
-            assert not audio.decks[0].status().playing and audio.decks[1].status().playing
+            assert audio.decks[0].status().playing and audio.decks[1].status().playing
             for i in range(2):
                 values=(C.c_float*2)();assert lib.session_fixture_cached(audio.decks[i].handle,1000,values)
                 truth=Decoder(decoder).read(files[i].playlist.tracks[0],1000,1)
@@ -108,7 +108,7 @@ def application(library,decoder):
         try:
             wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].values['pitch']==.02 and session.controllers[0].values['input_gain']==1.5
-            assert not any(c.audio.status().playing for c in session.controllers) and session.audio.mix==0
+            assert session.controllers[0].audio.status().playing and not session.controllers[1].audio.status().playing and session.audio.mix==0
             assert [c.source for c in session.controllers]==['usb','analog']
             assert all(c.geometry.width_mm==153.6 and not c.geometry.overview_scale for c in session.controllers)
             def button(name,down):session.router.message(dict(type='panel',event=['button',name,down],timestamp=10))
@@ -263,14 +263,14 @@ def application(library,decoder):
             assert session.files[0].snapshot()['mode'] and session.files[0].snapshot()['desired']
             assert 'FEEDBACK LOOP' in session.controllers[0].notice
             session.router.choose_view(0);c=session.controllers[0]
-            c.turn('OP',-1,20);session.poll_sources(float('inf'))
+            c.shift=True;c.turn('OP',-1,20);session.poll_sources(float('inf'))
             assert c.source_pending=='analog' and session.files[0].snapshot()['mode']
-            c.button('OP_PUSH',True);c.button('OP_PUSH',False);session.poll_files()
+            c.button('OP_PUSH',True);c.shift=False;c.button('OP_PUSH',False);session.poll_files()
             assert c.source=='analog' and not session.files[0].snapshot()['mode']
-            c.turn('OP',-3,21);c.button('OP_PUSH',True);c.button('OP_PUSH',False)
+            c.shift=True;c.turn('OP',-3,21);c.button('OP_PUSH',True);c.shift=False;c.button('OP_PUSH',False)
             wait(lambda:session.files[0].snapshot()['mode']);session.poll_files()
             selected=session.files[0].snapshot()['selected'];before_position=c.audio.status().position
-            c.shift=True;c.turn('OP',1 if selected else -1,22);c.shift=False
+            c.shift=False;c.turn('OP',1 if selected else -1,22)
             assert session.files[0].snapshot()['selected']!=selected and c.audio.status().position==before_position
             assert c.op_track_pending is not None
             c.button('OP_PUSH',True);c.button('OP_PUSH',False)

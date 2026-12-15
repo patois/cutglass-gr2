@@ -75,8 +75,8 @@ class Tests(unittest.TestCase):
         self.button('MOD',True);self.button('MOD',False)
         self.assertFalse(c.requested_zoom_compensation);self.assertEqual(c.zoom_value,zoom)
     def test_press_time_deck_and_modifier_are_retained(self):
-        self.button('SHIFT',True);self.button('OP_PUSH',True)
-        self.button('SHIFT',False);self.switch();self.button('OP_PUSH',False)
+        self.button('OP_PUSH',True);self.button('SHIFT',True)
+        self.switch();self.button('OP_PUSH',False);self.button('SHIFT',False)
         self.assertIn('file_mode',self.actions[0]);self.assertNotIn('file_mode',self.actions[1])
     def test_cross_deck_transport_chord_and_consumed_releases(self):
         self.button('PLAY',True);self.switch();self.button('PRESET',True)

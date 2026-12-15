@@ -42,9 +42,9 @@ def main(library,decoder_dir):
             deck.load(paths);time.sleep(.4);assert not source.status().mode
             lib.pipeline_tick(handle,50);lib.deck_set(handle,10,0)
             wait(lambda:deck.snapshot()['phase']=='READY');s=source.status();assert s.mode and s.total==RATE*12
-            assert not lib.pipeline_playing(handle)
-            lib.pipeline_tick(handle,8);assert source.status().position==0
-            lib.deck_set(handle,0,1)
+            assert lib.pipeline_playing(handle)
+            assert source.status().position==0
+            lib.pipeline_tick(handle,8);assert source.status().position>0
             boundary=deck.snapshot();assert boundary['track_start']==0 and boundary['track_end']==RATE*2 and boundary['has_next']
             # Read the cross-track source and phase-encoded groove directly
             # from native retained cells against an independent full decode.
@@ -78,8 +78,7 @@ def main(library,decoder_dir):
             deck.load(paths[:2]);deck.load(paths[3:])
             wait(lambda:deck.snapshot()['phase']=='READY' and len(deck.snapshot()['names'])==3)
             assert source.status().total==RATE*6 and source.status().position==0
-            assert not lib.pipeline_playing(handle)
-            lib.deck_set(handle,0,1)
+            assert lib.pipeline_playing(handle)
             lib.pipeline_tick(handle,64);advanced=source.status().position;time.sleep(.4)
             assert source.status().position==advanced  # no duplicate queued adoption/reset
             # The renderer crosses repeated joins in continuous coordinates;

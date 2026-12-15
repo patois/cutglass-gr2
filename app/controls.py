@@ -561,7 +561,7 @@ class Controls:
             self.pressed[name]=self.shift
             if name=='PRESET':self.track_cancel_button=self.view in (0,1) and self.op_track_pending is not None
             if name=='OP_PUSH':
-                self.op_source_press=(self.source_pending if self.source_manual and not self.shift and self.view in (0,1) else None)
+                self.op_source_press=(self.source_pending if self.source_manual and self.shift and self.view in (0,1) else None)
                 self.op_track_press=self.op_track_pending if self.view in (0,1) and self.file_info['mode'] else None
             if name in ('PLAY','PRESET') and all(k in self.pressed for k in ('PLAY','PRESET')):
                 self.pressed['PLAY']=self.pressed['PRESET']=None
@@ -599,14 +599,16 @@ class Controls:
                 if self.track_action=='QUEUE NEXT':self.encoder_popup=('OP','queued_track',time.monotonic()+2)
                 elif self.encoder_popup and self.encoder_popup[1]=='track':self.encoder_popup=None
             return
-        if name=='OP_PUSH' and fine:self.cancel_record_contacts();self.action('file_mode');return
         if name=='PRESET' and fine:self.open_browser();return
         if self.view==3:
             if name=='OP_PUSH':self.browser.activate();return
             if name=='PRESET':self.browser_action('LOAD');return
         if name=='OP_PUSH' and self.view in (0,1):
-            if self.op_source_press is not None and self.op_source_press==self.source_pending:
-                self.action('input_confirm')
+            if fine:
+                if self.op_source_press is not None and self.op_source_press==self.source_pending:
+                    self.action('input_confirm')
+            elif not (self.source_manual and self.source_pending is not None):
+                self.cancel_record_contacts();self.action('file_mode')
             self.op_source_press=None
             return
         if name in ('WIN','MAC'):return
@@ -651,13 +653,15 @@ class Controls:
             if self.view==3 and self.browser:self.browser.navigate(int(delta));return
             if self.view in (0,1) and not self.calibrating:
                 if 'OP_PUSH' in self.pressed:self.pressed['OP_PUSH']=None
-                if self.shift and self.file_info['mode'] and self.file_deck:
+                if self.shift:
+                    if self.op_track_pending is not None:self.cancel_manual_source()
+                    self.op_source_press=None;self.source_steps=int(delta);self.action('input_manual');return
+                if self.file_info['mode'] and self.file_deck:
                     self.cancel_manual_source();self.source_pending=self.source_cursor=None;self.source_preview_error=''
                     self.op_track_pending=self.file_deck.select(delta)
                     self.track_preview_deadline=time.monotonic()+5
-                    self.encoder_popup=('OP','track',self.track_preview_deadline);return
-                if self.op_track_pending is not None:self.cancel_manual_source()
-                self.op_source_press=None;self.source_steps=int(delta);self.action('input_manual');return
+                    self.encoder_popup=('OP','track',self.track_preview_deadline)
+                return
         top=TOP;right=RIGHT
         if self.calibrating and name.startswith('TOP'):
             keys=('width_mm','height_mm',None,None,None);key=keys[int(name[3:])-1]

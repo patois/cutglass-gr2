@@ -8,11 +8,11 @@ The target is the Technics SL-1200MK2. Published constraints inform an averaged 
 
 WIN selects Deck 1, FIL selects Deck 2, and MIX shows both decks. Its number appears at the far left of the compact top strip, and the corresponding monitor lane is highlighted. Controls act on the selected deck. A finger already holding a record remains attached to that deck when selection changes; releasing another deck's contact does not release it. Operator never applies tempo nudge.
 
-In LIVE or FILE, turn Operator to preview this deck’s input and push to apply it; waiting never changes the source. Utility Shift+RIGHT1 or Settings → INPUT → INPUT SOURCE also selects analog, USB, the other deck or FILE. Choosing FILE opens the browser if no playlist exists; leaving FILE returns to the chosen live source. FILE retains the last valid hardware/deck background recording route. In FILE, Shift+Operator turn selects a track silently; the next push loads or queues it according to GLOBAL FILES, with or without Shift held. Normal turning returns to input preview. Shift+Operator push without a pending track switches LIVE/FILE. A deck can record the other deck's individual signal before the global crossfader and peak protection. A FILE deck can feed the other deck even when its own background capture records that deck. Reciprocal capture is allowed while at least one deck actually plays FILE; two LIVE decks cannot record each other. Returning the last FILE deck to LIVE is rejected until an input route changes, preserving its FILE playback. Background capture continues, and saved reciprocal routes restore after the required FILE head is ready. The combined output is never a recording source.
+In LIVE or FILE, Shift+Operator previews this deck’s input; Shift+push confirms it, even if Shift is released before Operator. Waiting never applies a source. Utility Shift+RIGHT1 and Settings → INPUT → INPUT SOURCE retain their timed selection. Plain Operator turn selects tracks in FILE, and push loads or queues the selected track using GLOBAL FILES. Without a preview, plain push toggles LIVE/FILE and opens the browser if needed; plain turn in LIVE does nothing. Plain push leaves a pending input preview untouched. Starting a different Operator workflow cancels the previous draft. Sources remain analog, USB, the other deck and FILE. Reciprocal background capture is allowed while at least one actual FILE head breaks the audible dependency; returning both decks to LIVE is rejected until an input changes. Background capture continues, and the combined output is never a recording source.
 
 **Settings → DECK 1/2 → INPUT → SOURCE TO LIVE** is a per-deck toggle, default OFF. OFF preserves the playhead when changing recording input. ON moves LIVE playback to the newest captured position once enough samples from the new input exist for reconstruction; a held record waits for release. Turning it off cancels a delayed jump. FILE playback keeps its position; a source change updates its saved LIVE bookmark instead. Unavailable inputs do not trigger a jump into old-source samples.
 
-Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. Select a LIVE input with Operator and push to confirm. These actions preserve motor state.
+Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. Select a LIVE input with Shift+Operator and Shift+push to confirm. These actions preserve motor state.
 
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 
@@ -32,7 +32,7 @@ Kernel-reserved memory is accounted for when selecting a tier. Hardware capture 
 
 Open the selected deck's browser with MAC or Shift + Preset. Touch files or turn Operator and push to select them. Operator also reaches the bottom PARENT, ALL HERE, CLEAR, LOAD and BACK actions; rotating only highlights them and push activates the selected action. Shift+Operator push goes to the parent directory, or back to the previous menu from the filesystem root. Selections are numbered in playlist order; Operator opens folders, ALL HERE adds supported files in the folder, CLEAR clears the draft selection, and LOAD or Preset loads the playlist. Back returns without replacing the active record.
 
-WAV, AIFF, FLAC and MP3 files form one continuous 48 kHz stereo virtual record, allowing scratches across track joins in either direction. Decoder/resampling/cache work runs outside the audio renderer. Replacement adoption is atomic and waits for release of the held record; failed loading preserves the previous playlist. In FILE performance mode Shift+Operator turn selects a track silently and the next push loads it now or queues it according to GLOBAL FILES. Each deck remembers LIVE/FILE positions and cues while switching; reopening restores each playlist and its remembered playing track stopped, retaining the selection cursor. Source decoding is built from pinned FFmpeg source; see [BUILDING.md](BUILDING.md) and [NOTICES.md](NOTICES.md).
+WAV, AIFF, FLAC and MP3 files form one continuous 48 kHz stereo virtual record, allowing scratches across track joins in either direction. Decoder/resampling/cache work runs outside the audio renderer. Replacement adoption is atomic and waits for release of the held record; failed loading preserves the previous playlist. In FILE performance mode Operator turn selects a track silently and the next push loads it now or queues it according to GLOBAL FILES. Each deck remembers LIVE/FILE positions and cues while switching; reopening restores each playlist and its remembered track/cursor without forcing a motor-state change. Source decoding is built from pinned FFmpeg source; see [BUILDING.md](BUILDING.md) and [NOTICES.md](NOTICES.md).
 
 See [ROADMAP.md](ROADMAP.md) for the consolidated roadmap, handoff and current validation limits.
 
@@ -49,8 +49,8 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Right row 3 | EQ: Deck 1 Low / Deck 2 Low; utility: free / SLIP grip |
 | Right row 4 | EQ: Deck 1 Trim / Deck 2 Trim; utility: monitor amplitude / time |
 | Fader | Left: Deck 1; right: Deck 2; pickup after a saved target change |
-| Operator turn | Performance: preview input source; FILE Shift+turn: select track; Settings/browser: navigate or edit |
-| Operator push | Performance: confirm input/track preview; Settings/browser: enter/activate |
+| Operator turn | FILE: select track; LIVE: no action; Shift: preview input source; Settings/browser: navigate or edit |
+| Operator push | Confirm FILE track; without a preview, toggle LIVE/FILE; Settings/browser: enter/activate |
 | WIN / FIL / MIX / ENV | Deck 1 / Deck 2 / Both decks / Pitch reset (Shift: 33⅓–45 RPM) |
 | MOD / FX / EQ / MAC | Zoom compensation / Camera link / EQ–utility bank / File browser |
 | Play / Record | Start/stop selected motor / Set cue |
@@ -60,7 +60,7 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Shift + MIX | Contextual control guide |
 | Shift + Record | Clear the current mode cue without moving playback |
 | Shift + Play / Preset | LIVE: jump live; FILE: reset to start / Open files |
-| Shift + Operator push | Settings/browser: parent; performance: confirm a pending FILE track; otherwise LIVE/FILE |
+| Shift + Operator push | Performance: confirm input preview or pending FILE track; no preview: no action. Settings/browser: parent |
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
 | Shift + continuous encoder | Half travel, no acceleration; crossed neutral snaps. Utility PAN selects vertical with moderate acceleration; utility ZOOM retains fine zoom. |
 
@@ -336,7 +336,7 @@ Focused zoom/pan stays inside its deck's half.
 
 Vinyl colors follow the shared palette and deck-specific pressing; ALWAYS BLACK VINYL overrides both surfaces while retaining label artwork.
 
-A successfully loaded file or playlist is cued at its start with Play off, while reopening restores each deck’s remembered playing track stopped and retains its separate selection cursor. Loading does not start the motor, affect the other deck, or stop existing playback if preparation fails. Repeat/order changes and track seeks preserve transport state.
+A loaded file or playlist is cued at its start while preserving the motor state at adoption: running stays running and stopped stays stopped. Play/Stop changes during decoding or a held-record wait remain effective. Reopening restores the remembered track/cursor without forcing transport, and loading does not affect the other deck. Failed/superseded loads, repeat/order changes and track seeks retain the current motor state.
 
 BEAT COUNTERS estimate original-source tempo, scaled by nominal RPM/pitch.
 Scratching, holding and braking do not change the estimate or synchronize
@@ -355,7 +355,7 @@ and FADER -- is shown. Pressed buttons, contacts, diagnostic overlays and active
 transport are transient rather than saved settings.
 
 
-CURRENT is the only scratch interpolation policy; the selector and PREVIOUS path have been removed. Older saved preferences cannot reactivate it. Per-deck EQ bands/trim and global CLASSIC/ISOLATOR type persist even though MIXER no longer duplicates the physical EQ bank. Global FILES saves repeat, order and track-selection action once; each deck restores its own playlist, playing track and selection cursor stopped on restart.
+CURRENT is the only scratch interpolation policy; the selector and PREVIOUS path have been removed. Older saved preferences cannot reactivate it. Per-deck EQ bands/trim and global CLASSIC/ISOLATOR type persist even though MIXER no longer duplicates the physical EQ bank. Global FILES saves repeat, order and track-selection action once; each deck restores its own playlist, playing track and selection cursor without a forced motor stop.
 
 DISPLAY → DYNAMIC MARKER switches the live touch marker, spoke and spindle ring
 on or off for both decks in every scratch travel mode and single/combined view.

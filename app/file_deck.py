@@ -339,7 +339,7 @@ class FileDeck:
                             if self.stop.is_set() or self.sequence!=sequence:break
                             target=self._adoption_target(playlist,request)
                             if not self._prepared_at(stage,target,playlist.frames):continue
-                            epoch=self.source.adopt(stage.handle,self.desired,target,True,stop=request.previous is None)
+                            epoch=self.source.adopt(stage.handle,self.desired,target,True)
                             if epoch:
                                 selected=playlist.single if playlist.repeat=='SINGLE' else 0
                                 if request.cue:selected=chosen

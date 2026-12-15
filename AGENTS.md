@@ -347,3 +347,19 @@ CURRENT is the sole interpolation policy; retain only reserved native ABI
 compatibility fields/ignored requests. MIXER contains vinyl trim/cut; physical
 DJ EQ bands/trim persist per deck and CLASSIC/ISOLATOR type globally. All eight
 EQ encoders use Shift fine; keep contextual help and CONTROLS.md aligned.
+
+
+Latest owner direction (2026-12-15), superseding earlier Operator/load rules:
+In performance, plain Operator selects FILE tracks and push confirms the
+pending track (either Shift state). Plain push with no preview toggles
+LIVE/FILE; plain turn in LIVE is inert. Shift+Operator previews inputs in LIVE
+and FILE, and Shift+push confirms the input selected at press time. A pending
+manual input preview makes plain push inert, preventing an accidental mode
+switch after releasing Shift. Shift+push with no preview is inert. Preserve
+Settings/browser/dialog navigation, discrete choices, preview cancellation,
+press-time modifier/deck/candidate ownership and launcher recovery.
+All ordinary file/playlist loads, replacements and restorations preserve the
+motor state at actual adoption, including Play/Stop changes during decoding or
+held-record deferral. Do not force a running motor off or a stopped one on.
+Keep per-deck transport independent. The requested popup-opacity consistency
+change remains deferred until its separate task.

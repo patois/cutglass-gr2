@@ -5836,3 +5836,23 @@ scratching, particularly back-and-forth turns and release. Actual sensor-to-soun
 latency, pressure/noise behavior and whether prediction feels tighter remain
 unverified. The separate popup-opacity request was explicitly deferred and is
 recorded in ROADMAP.md; opacity behavior was not changed in this session.
+
+## Operator swap and motor-preserving loading — 2026-12-15
+
+Runtime `db864a024a03a5e12a3f8e5c7201baf28a6f4652476aaf503d1b512b75d18f27`
+passed the pinned native Debian 12 ARM64 build and all 474 Python checks. Actual
+decoded native tests cover first adoption, running/stopped replacements, transport
+changes during decoding and held deferral; adoption retains the latest state.
+
+On the physical GR-2, application-feed replay checked plain track preview/push,
+Shift source preview/confirmation with Shift released before push-up, plain-push
+input guard, LIVE/FILE toggle, inert LIVE turning and empty Shift push, unchanged
+Settings navigation and Shift+MIX guide open/close. Four track selections retained
+running/stopped states across both decks. Four browser-confirmed loads covered one
+and three synthetic files, each motor state, and each deck. Stopped motor velocity
+was zero; running samples remained approximately 1.0. No new output xruns/clipping.
+These checks validate the physical app path; they do not establish human-operated
+control feel, actual sensor behavior or long-run audio fidelity.
+
+Original preference values matched after restoration/reopening, launcher metadata
+was byte-identical and both saved WAV hashes matched. Synthetic files were removed.

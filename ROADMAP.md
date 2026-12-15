@@ -8,6 +8,35 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Operator controls and motor-preserving loads — 2026-12-15
+
+**Implemented, installed and checked on the physical GR-2.** Plain Operator
+previews FILE tracks; push confirms. Shift+Operator previews input sources;
+Shift+push confirms the press-owned candidate even when Shift is released first.
+Plain push without a preview toggles LIVE/FILE. Plain push cannot apply or dismiss
+an input draft. Settings/browser/dialog navigation retains its existing meaning.
+The guide remains Shift+MIX; Shift+Settings remains capture export.
+
+Ordinary file/playlist loads, replacements and restoration preserve the current
+motor state at adoption, including transport changes while decoding or waiting
+for a held record. Each deck remains independent. All 474 Python checks and the
+full pinned native Debian 12 ARM64 build passed, including decoded load/session
+checks and gated transport changes with held adoption.
+
+Installed runtime `db864a024a03a5e12a3f8e5c7201baf28a6f4652476aaf503d1b512b75d18f27`;
+archive SHA-256 `7d73c961cd148f3653bf951e5baf28f330f330081cdd52eef8699b5078c697d9`.
+Physical application-feed replay verified normal track selection, shifted source
+confirmation/release order, mode toggles, settings navigation, guide open/close,
+and single-file/three-file browser loads with both motor states on both decks.
+Output xruns and clipping stayed zero. These were protocol-driven checks on the
+instrument, not owner-operated encoder/touch feel acceptance. Original preference
+values, launcher metadata and both saved recordings were verified unchanged after
+restoring/reopening; synthetic audio was removed. Source export excludes binaries.
+
+Next active request: Record while touching vinyl should place its visual cue
+under the first remaining finger and set the playback cue together. Existing
+cue set with no contact and Shift+Record clear must remain available.
+
 ## Experimental scratch prediction — 2026-12-15
 
 **Installed and validated through the physical GR-2's application/input path;

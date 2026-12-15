@@ -80,7 +80,7 @@ class Tests(unittest.TestCase):
         c.focus='order';c.turn('OP',-2,11);self.assertEqual(c.order,'RANDOM');seed=c.shuffle_seed
         c.restore(dict(repeat='SINGLE',order='RANDOM',shuffle_seed=seed))
         self.assertEqual((c.repeat,c.order,c.shuffle_seed),('SINGLE','RANDOM',seed))
-        c.change_view(0);c.focus='repeat';actions.clear();c.turn('OP',-1,12)
+        c.change_view(0);c.focus='repeat';actions.clear();c.shift=True;c.turn('OP',-1,12)
         self.assertEqual(c.repeat,'SINGLE');self.assertEqual(actions,['input_manual'])
 
 if __name__=='__main__':unittest.main()

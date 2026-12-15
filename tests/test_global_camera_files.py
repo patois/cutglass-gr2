@@ -67,7 +67,7 @@ class Tests(unittest.TestCase):
     def test_queue_confirm_keeps_held_record_and_tracks_global_action(self):
         c=Controls(Audio(),lambda _:None);c.file_deck=Deck();c.file_info.update(mode=True,names=('a','b'))
         c.track_action='QUEUE NEXT';point=c.geometry.overview_project(90,0)
-        c.touch(['down',1,*point],10);c.shift=True;c.turn('OP',-1,10.1);c.shift=False
+        c.touch(['down',1,*point],10);c.shift=False;c.turn('OP',-1,10.1)
         c.button('OP_PUSH',True);c.button('OP_PUSH',False)
         self.assertEqual(c.file_deck.action,'QUEUE NEXT');self.assertEqual(c.contacts[1][0],'disk')
         self.assertTrue(c.record_members())
@@ -99,20 +99,18 @@ class Tests(unittest.TestCase):
         self.assertEqual([text.split(':')[0] for _,text,_,_ in rows],['3','4','5','6','7'])
         self.assertEqual(rows[2][3],2);self.assertEqual(rows[0][2],rows[4][2]);self.assertEqual(rows[1][2],rows[3][2]);self.assertNotEqual(rows[2][2],rows[1][2])
         with patch('controls.time.monotonic',return_value=100) as now:
-            c.shift=True;c.turn('OP',-1,10);c.shift=False
+            c.shift=False;c.turn('OP',-1,10)
             self.assertEqual(c.track_preview_deadline,105)
             c.button('OP_PUSH',True);now.return_value=106;c.expire_track_preview()
             self.assertIsNone(c.op_track_pending);self.assertIsNone(c.encoder_popup)
             c.button('OP_PUSH',False);self.assertEqual(c.file_deck.seeks,0)
-            c.shift=True;c.turn('OP',-1,11);c.shift=False
+            c.shift=False;c.turn('OP',-1,11)
             c.button('PRESET',True);c.button('PRESET',False)
             self.assertIsNone(c.op_track_pending);self.assertEqual(c.file_deck.seeks,0)
     def test_other_control_cancels_the_hidden_track_confirmation(self):
         cs,r=self.make();c=cs[0];c.file_deck=Deck();c.file_info.update(mode=True,names=('a','b'))
         for control in ('TOP1','RIGHT2'):
-            r.message(dict(type='panel',event=['button','SHIFT',True]))
             r.message(dict(type='panel',event=['turn','OP',-1],timestamp=10))
-            r.message(dict(type='panel',event=['button','SHIFT',False]))
             self.assertIsNotNone(c.op_track_pending)
             r.message(dict(type='panel',event=['turn',control,1],timestamp=11))
             self.assertIsNone(c.op_track_pending)

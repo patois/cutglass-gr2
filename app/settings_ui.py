@@ -334,7 +334,7 @@ def draw_track_preview(d,c,t):
         columns=int((w-114)/(6*scale));text=text if len(text)<=columns else text[:columns-2]+'..'
         d.text(x+24,ry+4,text,color,scale)
         if badge:d.text(x+w-82,ry+8,badge,t['accent'] if offset==0 else color,1)
-    d.text(x+20,y+222,'SHIFT+OP: SELECT / PUSH: '+c.track_action,t['accent'],1)
+    d.text(x+20,y+222,'OP: SELECT / PUSH: '+c.track_action,t['accent'],1)
     d.text(x+20,y+241,'PRESET: CANCEL / CLOSES AFTER 5S IDLE',t['dim'],1)
 
 def draw_compensation_feedback(d,c,t,until):
@@ -371,7 +371,7 @@ def draw_encoder_popup(d,c,t):
         draw_choice_cards(d,c,t,key,x+20,y+91,w-40,89)
         if key=='fader_curve':hint='ACTIVE CURVE / APPLIED IMMEDIATELY'
         elif c.source_preview_error:hint=c.source_preview_error+' / KEEP TURNING'
-        elif c.source_pending is not None:hint='PREVIEW / PUSH OP TO APPLY' if c.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
+        elif c.source_pending is not None:hint='PREVIEW / SHIFT+PUSH OP TO APPLY' if c.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
         else:hint='ACTIVE INPUT'
         d.text(x+20,y+194,hint,t['accent'] if not c.source_preview_error else (232,90,70),1)
 

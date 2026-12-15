@@ -83,4 +83,5 @@ class Tests(unittest.TestCase):
     def test_fx_links_visuals_and_operator_retains_confirmation_action(self):
         actions=[];self.c[0].action=actions.append;self.button('EFX')
         self.assertEqual(actions,['geometry']);self.assertTrue(self.c[0].visuals_linked);self.turn(2);self.assertNotIn('input',actions)
+        self.r.message(dict(type='panel',event=['button','SHIFT',True]))
         self.r.message(dict(type='panel',event=['turn','OP',-1],timestamp=11));self.assertEqual(actions[-1],'input_manual')

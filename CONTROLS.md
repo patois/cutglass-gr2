@@ -89,10 +89,10 @@ Sound, sources, record size and scratch mapping remain independent.
 | RIGHT6 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
 | RIGHT8 | SCOPE WINDOW: 128–65,536 frames; no audio-time or playback change. |
-| Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Shift turns remain discrete. Waiting never applies it. |
-| Shift+Operator turn, FILE | Select a track silently; turning does not seek. Five fading rows keep the selection centered, with up to two tracks on either side. PLAY/NEXT identify playing/queued tracks. It expires and cancels after five idle seconds; Preset cancels immediately. |
-| Operator push, LIVE or FILE | Confirm the input or FILE-track preview selected before the push. With no preview, do nothing. Global FILES / TRACK SELECT ACTION chooses LOAD NOW (default) or QUEUE NEXT. Loading jumps now; queueing replaces this deck’s pending next track after the current track. Play state is preserved, and confirmation works after releasing Shift. Queueing preserves held records. |
-| Shift+Operator push | Confirm a pending FILE track; otherwise toggle LIVE/FILE and open the browser if needed. |
+| Operator turn, FILE | Select a track silently; turning does not seek. Five fading rows show neighbors and playing/queued tracks. Preset or five idle seconds cancels. Choices remain discrete without acceleration. In LIVE, plain turn does nothing. |
+| Operator push, LIVE or FILE | Confirm a pending FILE track using Global FILES / TRACK SELECT ACTION: LOAD NOW or QUEUE NEXT. Either Shift state can confirm that track. With no preview, toggle LIVE/FILE and open the browser if needed. A pending manual input preview makes plain push do nothing. Queueing preserves held records; loading preserves motor state. |
+| Shift+Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Waiting never applies it. Starting input selection cancels a track draft; plain FILE turning switches back to track selection. |
+| Shift+Operator push | Confirm the input selected at press time. Shift must be held when pressing; releasing Shift first does not change confirmation. A pending FILE track can also be confirmed. With no preview, do nothing. |
 
 | Button | Normal | With Shift |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ underlying deck. Use Settings → CAMERA → RESET VIEW to restore framing. Drag
 vertically to edit it; SPEED selects between its two RPM values. Tap a deck
 badge to select it without grabbing the vinyl.
 
-Performance Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged. Utility Shift+RIGHT1 retains its timed preview workflow. FX controls visual linking; select an input with Operator to leave FILE.
+Performance Shift+Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged. Utility Shift+RIGHT1 retains its timed preview workflow. FX controls visual linking; select an input with Shift+Operator to leave FILE.
 
 Cue positions appear as solid CUE lines in both horizontal and vertical source monitors, with directional edge flags when outside the window. Expired or cleared cues disappear. FILE playlists show dashed track boundaries and T1/T2 labels, LOOP for single-track repeats and END at the finite end; dense boundaries are reduced to readable screen bins. These marks do not alter the vinyl artwork. Input and crossfader popups use four choice cards; zoom compensation uses two. Active and pending choices have distinct indicators, and curve graphs retain their proportions. FILE track selection uses five fading rows.
 
@@ -209,7 +209,7 @@ preferences. WIN/FIL choose the candidate, Operator turn reviews pages and
 push applies; touch USE DECK 1 / USE DECK 2 also applies. Until a choice is
 made, the original preferences file is not overwritten; closing the app leaves
 it intact. The original complete preferences are backed up in app data before
-conversion. Older per-deck FILE policies use the previously focused deck’s repeat/order globally; ordered track indices are remapped to retain track identity. Playlists, playing-track index and selection cursor are saved per deck, restored stopped. Queue choices also restore per deck. Shared fields on legacy deck copies cannot override the canonical
+conversion. Older per-deck FILE policies use the previously focused deck’s repeat/order globally; ordered track indices are remapped to retain track identity. Playlists, playing-track index and selection cursor are saved per deck; loading/restoring them preserves the current motor state. Queue choices also restore per deck. Shared fields on legacy deck copies cannot override the canonical
 global record after migration.
 
 ## Settings contextual help
@@ -306,8 +306,8 @@ are frozen when the dialog opens.
 | Touch YES / NO | Choose and execute that answer on release inside the button. |
 
 Cancel keeps the current record/transport. YES requests preparation, then
-returns to performance; successful adoption starts the new record stopped at
-zero. Input loss or a deck change cancels pending confirmation safely.
+returns to performance; successful adoption cues the new record at zero while preserving the motor
+state at adoption, including Play/Stop changes made during preparation. Input loss or a deck change cancels pending confirmation safely.
 
 ## Top-row result messages
 
@@ -576,3 +576,14 @@ a promise of 6 ms lower physical latency. Compare OFF and ON on the instrument
 before drawing conclusions about feel. Native diagnostics expose the temporary
 source-frame offset and requested/active policy separately from the measured
 head position. No new physical shortcut is assigned.
+
+
+### File loading and motor state
+
+Loading a file or playlist, replacing it, restoring it or applying a prepared
+track preserves the motor's current running/stopped state. A running motor
+keeps running and a stopped motor stays stopped. The adoption uses the state
+at that moment, so Play/Stop changes made during decoding or a held-record
+wait are retained. The other deck is unaffected. Failed or superseded loads
+do not restore an older transport state. A new playlist still cues its start;
+repeat/order restaging and track selection retain their existing position rules.

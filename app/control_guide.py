@@ -118,9 +118,9 @@ def controls(c):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))
     result.append(Control('FADER','fader',(28,480,500,91),'DECK MIX','SAME',f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}',
                           'Physical crossfader: left Deck 1, right Deck 2. Pickup waits for the saved target; The selected gain law is shown beside the fader.','Same global crossfade; Shift does not change it.'))
-    result.append(Control('OP','encoder',(537,480,89,91),'INPUT','TRACK' if file else 'LIVE/FILE',str(c.file_info.get('selected',0)+1) if file and (c.shift or c.guide_shift or c.op_track_pending is not None) else source_value,
-                          'Turn to preview input in LIVE or FILE. Only push applies it. After Shift+turn selects a FILE track, push follows Global FILES: '+('QUEUE NEXT' if c.track_action=='QUEUE NEXT' else 'LOAD NOW')+'.',
-                          'In FILE, Shift+turn selects a track; the next push loads or queues it using Global FILES, even after releasing Shift. Five fading rows show neighbors; Preset or five idle seconds cancels. Without a pending track, Shift+push toggles LIVE/FILE.'))
+    result.append(Control('OP','encoder',(537,480,89,91),'TRACK' if file else 'LIVE/FILE','INPUT',str(c.file_info.get('selected',0)+1) if file and (not (c.shift or c.guide_shift) or c.op_track_pending is not None) else source_value,
+                          'In FILE, turn to preview a track silently; push follows Global FILES: '+c.track_action+'. Five rows show neighbors; Preset or five idle seconds cancels. A pending track confirms with either Shift state. Without a preview, push toggles LIVE/FILE; turning in LIVE does nothing.',
+                          'Shift+turn previews analog, USB, other deck or FILE in either mode; Shift+push confirms the input selected when pressed, even if Shift is released first. Waiting never applies it. Plain push leaves an input preview unchanged; Shift+push without a preview does nothing.'))
     bottom=(('SHIFT','SHIFT','FINE','Hold with another control for its alternate function or fine adjustment.','The on-screen Show Shift button previews labels without holding physical Shift.'),
             ('REC','CUE SET','CLEAR CUE','Set the focused deck cue. Recording continues.','Clear this deck cue in the current LIVE/FILE mode. Playback and held contacts continue; the other mode cue is retained.'),
             ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',
