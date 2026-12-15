@@ -66,14 +66,36 @@ class Tests(unittest.TestCase):
             self.c[0].set('pitch',pitch);self.assertTrue(self.router.led_state()['ENV'])
             self.button('ENV',True);self.button('ENV',False);self.assertFalse(self.router.led_state()['ENV'])
         self.c[1].set('pitch',.01);self.switch();self.assertTrue(self.router.led_state()['ENV'])
-    def test_shift_zoom_edits_opacity_and_free_encoder_does_not_change_sound(self):
+    def test_bottom_left_edits_opacity_without_changing_zoom_or_slipmat(self):
         c=self.c[0];zoom=c.zoom_value;before=dict(c.values)
-        self.button('SHIFT',True);self.router.message(dict(type='panel',event=['turn','RIGHT5',-1],timestamp=10));self.button('SHIFT',False)
+        self.button('SHIFT',True);self.router.message(dict(type='panel',event=['turn','RIGHT7',-1],timestamp=10));self.button('SHIFT',False)
         self.assertEqual(c.zoom_value,zoom);self.assertAlmostEqual(c.values['scope_opacity'],.99)
-        changed=dict(c.values);self.router.message(dict(type='panel',event=['turn','RIGHT5',5],timestamp=11))
+        changed=dict(c.values);self.router.message(dict(type='panel',event=['turn','RIGHT7',5],timestamp=11))
         self.assertGreater(c.values['scope_opacity'],changed['scope_opacity']);self.assertEqual(c.values['slip'],before['slip'])
         self.button('MOD',True);self.button('MOD',False)
         self.assertFalse(c.requested_zoom_compensation);self.assertEqual(c.zoom_value,zoom)
+    def test_utility_bottom_rows_keep_scope_and_slipmat_ownership_and_fine_mode(self):
+        assignments=(('RIGHT5','scope_gain',1.3),('RIGHT6','scope_time',3000),
+                     ('RIGHT7','scope_opacity',.6),('RIGHT8','slip',.15))
+        for selected in (0,1):
+            self.router.select(selected);c=self.c[selected];other=self.c[1-selected]
+            for name,key,initial in assignments:
+                for direction in (-1,1):
+                    changes=[]
+                    for shifted in (False,True):
+                        c.set(key,initial);self.router.sync_shared(selected)
+                        before=dict(c.values);peer=dict(other.values);zoom=c.zoom_value
+                        self.button('SHIFT',shifted)
+                        self.router.message(dict(type='panel',event=['turn',name,direction],timestamp=10+len(changes)*2))
+                        self.button('SHIFT',False)
+                        changes.append(abs(c.values[key]-initial))
+                        self.assertGreater((c.values[key]-initial)*direction,0,(selected,name,shifted))
+                        self.assertEqual({k:v for k,v in c.values.items() if k!=key},{k:v for k,v in before.items() if k!=key})
+                        self.assertEqual(c.zoom_value,zoom)
+                        self.assertEqual(c.encoder_popup[:2],(name,key))
+                        if key=='scope_opacity':peer[key]=c.values[key]
+                        self.assertEqual(other.values,peer,(selected,name,shifted))
+                    self.assertLess(changes[1],changes[0],(selected,name))
     def test_press_time_deck_and_modifier_are_retained(self):
         self.button('OP_PUSH',True);self.button('SHIFT',True)
         self.switch();self.button('OP_PUSH',False);self.button('SHIFT',False)

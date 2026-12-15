@@ -440,6 +440,12 @@ is also limited to half the remaining distance to the latest measured anchor.
 Its slew is at most half the base speed per sample, with a 0.25-frame minimum
 when room remains in the 64x resampler-rate budget. An offset on the old side
 of a newly reversed anchor withdraws gradually rather than snapping across it.
+A same-direction anchor that suddenly moves closer also changes only the
+requested offset. The existing offset retires through that same slew limiter;
+it may temporarily extend past the new half-distance target while converging.
+Clipping it to the new target after slewing created single-sample read-head
+jumps and fictitious pickup speeds during irregular scratches; that projection
+is removed. Actual track/cache/history bounds remain authoritative.
 Boundary clipping is authoritative. Withdrawal can produce a corrective sound;
 this remains an experimental policy, not validated physical latency removal.
 

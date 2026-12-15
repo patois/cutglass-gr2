@@ -53,6 +53,25 @@ static void reversal_stop_and_stale(void){
  double offset=scratch_prediction_tick(&p,1,1,10600,1,10000,0,20000,1600);
  assert(before>200 && fabs(offset-before)<=.501); // No snap on a new reverse report.
 }
+static void contracting_target(void){
+ /* A new same-direction report can replace a distant anchor with one close
+  * to the read head. The existing lead must retire through the slew limiter;
+  * projecting it onto the new target instantly creates a fictitious speed. */
+ for(int sign=-1;sign<=1;sign+=2){
+  ScratchPrediction p={0};
+  for(int n=0;n<3;n++)scratch_prediction_report(&p,sign*480,480,n*480,0);
+  for(int n=0;n<600;n++)scratch_prediction_tick(&p,1,1,10000,sign,10000+sign*3000,0,20000,1000);
+  double before=p.offset;assert(sign*before>200);
+  for(int n=0;n<1000;n++){
+   double offset=scratch_prediction_tick(&p,1,1,10000,sign,10000+sign,0,20000,1000);
+   assert(fabs(offset-before)<=.500001);
+   assert(sign*offset>=0 && sign*offset<=sign*before);
+   before=offset;
+  }
+  assert(fabs(p.offset)<=.500001);
+ }
+ puts("PASS: a contracting measured target retires existing lead without a read-head snap");
+}
 static void boundaries_and_latching(void){
  FileCache c;assert(file_cache_init(&c,8192));assert(file_cache_reset(&c,1,30000,0));
  uint64_t starts[]={0,10000,20000};assert(file_cache_layout(&c,starts,3,30000));
@@ -119,4 +138,4 @@ static void independent_decks(void){
  assert(s->deck[1]->held && s->deck[1]->prediction.offset< -200);
  session_core_close(s);
 }
-int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();boundaries_and_latching();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}
+int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();contracting_target();boundaries_and_latching();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}

@@ -24,10 +24,12 @@ static void scratch_prediction_report(ScratchPrediction *p,double delta,double f
 }
 static double scratch_prediction_tick(ScratchPrediction *p,int active,int held,double base,double rate,double target,double lo,double hi,uint64_t clock){
  double wanted=0;
- if(active && p->run>=3 && rate*p->last_rate>0 && clock>=p->last_report && clock-p->last_report<=fmax(1440,2*p->cadence) && lo<=base && base<=hi){
+ if(active && held && p->run>=3 && rate*p->last_rate>0 && clock>=p->last_report && clock-p->last_report<=fmax(1440,2*p->cadence) && lo<=base && base<=hi){
   wanted=fabs(rate)<=32?fmax(-960,fmin(960,rate*288)):0;
-  /* Never lead beyond the latest measured anchor, including a terminal
-   * stationary endpoint. A report reversal withdraws the old lead first. */
+  /* Aim inside the latest measured anchor, including a terminal stationary
+   * endpoint. Withdraw an existing lead through the same bounded slew when
+   * a new anchor contracts; clipping the offset to that anchor after slewing
+   * would turn a routine report into an instantaneous read-head jump. */
   if(rate>0)wanted=fmin(wanted,fmax(0,(target-base)*.5));
   else wanted=fmax(wanted,fmin(0,(target-base)*.5));
  }
@@ -38,10 +40,6 @@ static double scratch_prediction_tick(ScratchPrediction *p,int active,int held,d
   * those bounds into a neighbouring track or into unavailable data. */
  if(base<lo || base>hi || lo>hi)offset=0;
  else offset=fmax(lo-base,fmin(hi-base,offset));
- if(held && offset*(target-base)>0){
-  double a=fmin(0,(target-base)*.5),b=fmax(0,(target-base)*.5);
-  offset=fmax(a,fmin(b,offset));
- }
  p->offset=fabs(offset)<1e-10?0:offset;return p->offset;
 }
 #endif

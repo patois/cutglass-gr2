@@ -103,7 +103,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.values,before);self.assertEqual(self.c.contacts[1][0],'disk')
         self.c.touch(['move',1,30,220],10.2);self.assertEqual(self.c.values,before)
     def test_monitor_opacity_has_encoder_settings_and_saved_value(self):
-        self.c.shift=True;self.c.turn('RIGHT5',-1,10);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.99)
+        self.c.shift=True;self.c.turn('RIGHT7',-1,10);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.99)
         self.assertEqual(self.c.values['level'],.8)
         self.c.restore(dict(values=dict(scope_opacity=.3)))
         self.assertEqual(self.c.values['scope_opacity'],.3)
@@ -126,11 +126,11 @@ class Tests(unittest.TestCase):
             self.c.settings_category(page);self.c.set('pitch',0)
             self.c.turn('TOP1',1,10);self.assertAlmostEqual(self.c.values['pitch'],.0008)
             before=self.c.values['level'];self.c.set('scope_opacity',.8)
-            self.c.shift=True;self.c.turn('RIGHT5',-1,11);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.79)
+            self.c.shift=True;self.c.turn('RIGHT7',-1,11);self.c.shift=False;self.assertAlmostEqual(self.c.values['scope_opacity'],.79)
             self.assertEqual(self.c.values['level'],before)
-            self.assertEqual(self.c.encoder_popup[:2],('RIGHT5','scope_opacity'))
+            self.assertEqual(self.c.encoder_popup[:2],('RIGHT7','scope_opacity'))
     def test_encoder_popup_does_not_capture_record_touch(self):
-        self.c.turn('RIGHT7',1,10);before=dict(self.c.values)
+        self.c.turn('RIGHT5',1,10);before=dict(self.c.values)
         self.c.touch(['down',1,512,250],10.1)
         self.assertEqual(self.c.contacts[1][0],'disk');self.assertEqual(self.c.values,before)
     def test_env_toggles_rpm_once_on_release_with_or_without_shift(self):
@@ -154,10 +154,10 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.values['input_gain'],gain);self.assertEqual(actions,['input_step'])
         self.assertEqual(self.c.source_steps,1)
     def test_slip_is_live_and_fine_and_right2_selects_the_shared_curve(self):
-        old=self.c.values['slip'];self.c.turn('RIGHT6',1,10)
+        old=self.c.values['slip'];self.c.turn('RIGHT8',1,10)
         changed=self.c.values['slip'];self.assertGreater(changed,old)
         self.assertIn((17,changed),self.a.calls)
-        self.c.set('slip',old);self.c.shift=True;self.c.turn('RIGHT6',1,11)
+        self.c.set('slip',old);self.c.shift=True;self.c.turn('RIGHT8',1,11)
         self.assertAlmostEqual(self.c.values['slip']-old,(changed-old)/2)
         before=dict(self.c.values);self.c.turn('RIGHT2',1,12)
         self.assertEqual(self.c.values,before);self.assertEqual(self.c.fader_curve,'SHARP')
@@ -333,7 +333,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.values['pitch'],grouped)
     def test_fine_unity_center_and_logarithmic_controls_are_reachable(self):
         self.c.shift=True;self.c.change_view(2);self.c.settings_level='EDIT'
-        for key,encoder,value,direction,target in (('input_gain','OP',.99,-1,1),('mix','OP',.499,-1,.5),('scope_gain','RIGHT7',.99,1,1),('scope_time','RIGHT8',2040,1,2048),('level','TOP5',.0003,-1,0)):
+        for key,encoder,value,direction,target in (('input_gain','OP',.99,-1,1),('mix','OP',.499,-1,.5),('scope_gain','RIGHT5',.99,1,1),('scope_time','RIGHT6',2040,1,2048),('level','TOP5',.0003,-1,0)):
             self.c.set(key,value);self.c.turn(encoder,direction,10)
             self.assertEqual(self.c.values[key],target)
         before=self.c.values['pitch'];self.c.turn('TOP1',0,11);self.assertEqual(self.c.values['pitch'],before)

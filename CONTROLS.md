@@ -30,8 +30,8 @@ Utility bank:
 | --- | --- | --- |
 | 1 | RIGHT1: input gain; Shift: input source | RIGHT2: crossfader curve |
 | 2 | RIGHT3: PAN X; Shift: PAN Y | RIGHT4: zoom; Shift: fine |
-| 3 | RIGHT5: overlay opacity; Shift: fine | RIGHT6: SLIP |
-| 4 | RIGHT7: scope gain | RIGHT8: scope window |
+| 3 | RIGHT5: scope gain; Shift: fine | RIGHT6: scope window; Shift: fine |
+| 4 | RIGHT7: overlay opacity; Shift: fine | RIGHT8: SLIP; Shift: fine |
 
 Operator is the encoder beside the physical fader and has a push switch. The
 other encoders have no supported push function. Printed FX/EQ/Menu correspond
@@ -84,11 +84,11 @@ Sound, sources, record size and scratch mapping remain independent.
 | Shift+RIGHT1 (utility) | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
 | RIGHT2 (utility) | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
 | RIGHT3 | PAN: horizontal normally; Shift pans vertically. Both use moderate acceleration and 1.25–2.5% viewport steps. INVERT PAN reverses both axes. |
-| RIGHT5 | Shared OVERLAY OPACITY, 0–100%; Shift fine. Deck 1 Low in the DJ EQ bank. |
 | RIGHT4 | VINYL ZOOM: 5–100%; 100% is calibrated actual size. Smaller proportional steps with acceleration capped at 2×. Shift gives fine zoom adjustment. |
-| RIGHT6 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
-| RIGHT7 | SCOPE GAIN: waveform display amplitude, 0.25–8×; no audio gain change. |
-| RIGHT8 | SCOPE WINDOW: 128–65,536 frames; no audio-time or playback change. |
+| RIGHT5 | SCOPE GAIN: waveform display amplitude, 0.25–8×; Shift fine. No audio gain change. |
+| RIGHT6 | SCOPE WINDOW: 128–65,536 frames; Shift fine. No audio-time or playback change. |
+| RIGHT7 | Shared OVERLAY OPACITY, 0–100%; Shift fine. |
+| RIGHT8 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | Operator turn, FILE | Select a track silently; turning does not seek. Five fading rows show neighbors and playing/queued tracks. Preset or five idle seconds cancels. Choices remain discrete without acceleration. In LIVE, plain turn does nothing. |
 | Operator push, LIVE or FILE | Confirm a pending FILE track using Global FILES / TRACK SELECT ACTION: LOAD NOW or QUEUE NEXT. Either Shift state can confirm that track. With no preview, toggle LIVE/FILE and open the browser if needed. A pending manual input preview makes plain push do nothing. Queueing preserves held records; loading preserves motor state. |
 | Shift+Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Waiting never applies it. Starting input selection cancels a track draft; plain FILE turning switches back to track selection. |

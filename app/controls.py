@@ -29,7 +29,7 @@ if path:
     except (OSError,ImportError,AttributeError):pass
 
 TOP=['pitch','rpm','torque','brake','level']
-RIGHT=['input_gain','fader_curve','pan_x','zoom','scope_opacity','slip','scope_gain','scope_time']
+RIGHT=['input_gain','fader_curve','pan_x','zoom','scope_gain','scope_time','scope_opacity','slip']
 RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,1),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 RANGES.update(LIGHT_RANGES)
 RANGES.update(eq_low=(-1,1),eq_mid=(-1,1),eq_high=(-1,1),eq_trim=(0,2))

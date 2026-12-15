@@ -53,7 +53,7 @@ def panel_help(c):
     return (
         'CUTGLASS / PANEL MAP / '+('EQ ON' if eq else 'UTILITY / EQ OFF'),
         'TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL',
-        'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: GAIN/CURVE PAN/ZOOM OPACITY/SLIP SCOPE',
+        'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: GAIN/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',
         'ROWS: HIGH MID LOW TRIM / SHIFT: FINE' if eq else 'SHIFT: INPUT / PAN Y / FINE ZOOM / FINE',
         'FADER: DECK 1 <-> DECK 2 CROSSFADE',
         'OP: SELECT / EDIT; PUSH: CONFIRM / LOAD-QUEUE',
@@ -100,10 +100,10 @@ def controls(c):
            ('XFADE CURVE',c.fader_curve,'Choose the global crossfader curve: SHARP for cuts, EQUAL POWER for smooth mixing, LINEAR for straight fades, or legacy BLEND. The preview shows both deck gains.'),
            ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
            ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table from 5% to 100%; 100% is calibrated size. Shift gives fine zoom adjustment. MOD toggles zoom compensation. Zoom alone does not move playback. VINYL / SCRATCH RESPONSE selects STANDARD, SPINDLE GUARD or LEGACY ANGLE. ZOOM COMPENSATION ON keeps finger-distance sensitivity across zoom; OFF follows the pictured record. A held scratch continues beyond the rim until release. DISPLAY / DYNAMIC MARKER toggles contact feedback for all travel modes. Multiple fingers form one radius-weighted grip and can hand off without a jump.'),
-           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Adjust the shared opacity of monitors, readouts and the encoder panel. Shift gives fine adjustment. Touch continues through overlays.'),
-           ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'),
            ('SCOPE GAIN',f'{v["scope_gain"]:.2f}X','Change waveform display height in DETAILED or SIMPLE style without changing audio gain. Choose the style in Global Settings / MONITORS.'),
-           ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'))
+           ('SCOPE TIME',f'{v["scope_time"]/48:.1f} MS','Change the waveform display time window without changing audio.'),
+           ('OPACITY',f'{v["scope_opacity"]*100:.0f}%','Adjust the shared opacity of monitors, readouts and the encoder panel. Shift gives fine adjustment. Touch continues through overlays.'),
+           ('SLIP',f'{v["slip"]:.3f}','Adjust slipmat friction: higher grip couples record and platter more strongly. This changes feel and audio mechanics, not camera position.'))
     if c.encoder_bank=='DJ EQ':
         from dj_eq import EQ_KEYS,gain_label
         decks=getattr(c,'theme_decks',(c,c))
@@ -112,7 +112,7 @@ def controls(c):
                      'Adjust Deck '+str(i%2+1)+' stereo '+('trim after EQ.' if i//2==3 else EQ_KEYS[i//2][3:]+' band. Shared type: '+c.eq_type+'. Positions stay fixed when the type changes.')) for i in range(8))
     for i,(label,value,detail) in enumerate(right):
         result.append(Control('RIGHT'+str(i+1),'encoder',(782+(i%2)*112,183+(i//2)*81,108,77),label,'FINE' if c.encoder_bank=='DJ EQ' else 'INPUT' if i==0 else 'PAN Y' if i==2 else 'FINE' if i==3 else 'FINE' if i==4 else 'SAME' if i==1 else 'FINE',value,detail,
-                              'Fine adjustment of this deck EQ or trim: half travel, no acceleration.' if c.encoder_bank=='DJ EQ' else 'Choose analog, USB, other deck or FILE. A FILE head can break a reciprocal route. This preview applies when the popup closes.' if i==0 else 'Fine camera zoom: half travel, no acceleration; capped at 100%.' if i==3 else 'Fine overlay opacity: half travel, no acceleration.' if i==4 else 'Pan vertically with moderate acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 and c.encoder_bank=='UTILITY' else 'Half travel without acceleration.'))
+                              'Fine adjustment of this deck EQ or trim: half travel, no acceleration.' if c.encoder_bank=='DJ EQ' else 'Choose analog, USB, other deck or FILE. A FILE head can break a reciprocal route. This preview applies when the popup closes.' if i==0 else 'Fine camera zoom: half travel, no acceleration; capped at 100%.' if i==3 else 'Fine overlay opacity: half travel, no acceleration.' if i==6 else 'Pan vertically with moderate acceleration; INVERT PAN still applies.' if i==2 else 'Same global curve selection; choices stay discrete. Shift does not change the fader.' if i==1 and c.encoder_bank=='UTILITY' else 'Half travel without acceleration.'))
     for i,(ident,label,detail) in enumerate((('PHONES','PHONES','Shared headphone volume, always available even with LIVE CONTROLS off. This is not independent deck cueing.'),
                                            ('MASTER','MASTER','Shared main listening volume, always available even with LIVE CONTROLS off and independent of focused deck.'))):
         result.append(Control(ident,'encoder',(782+i*112,64,108,99),label,'SAME','SHARED',detail,'Same shared volume control.'))

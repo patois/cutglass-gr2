@@ -79,7 +79,7 @@ class Tests(unittest.TestCase):
                     self.assertIn('D1 LEFT / D2 RIGHT',words)
                     self.assertIn('HIGH MID LOW TRIM / SHIFT: FINE',words)
                 else:
-                    self.assertIn('GAIN/CURVE PAN/ZOOM OPACITY/SLIP SCOPE',words)
+                    self.assertIn('GAIN/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',words)
                     self.assertIn('INPUT / PAN Y / FINE ZOOM / FINE',words)
                 self.assertEqual(len(panel_help(c)),12)
                 self.assertTrue(all(104+len(line)*12<=946 for line in panel_help(c)))
@@ -128,6 +128,28 @@ class Tests(unittest.TestCase):
         right_labels={None:'FREE','fader_curve':'XFADE CURVE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
         self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
+    def test_utility_bottom_rows_keep_values_and_shift_help_with_their_parameters(self):
+        c=self.r.current;c.encoder_bank='UTILITY'
+        c.values.update(scope_gain=2.5,scope_time=4800,scope_opacity=.37,slip=.125)
+        for view in (0,1,2):
+            c.scene_view=view
+            for file in (False,True):
+                c.file_info['mode']=file
+                for shifted in (False,True):
+                    c.guide_shift=shifted
+                    bottom=[self.item('RIGHT'+str(i)) for i in range(5,9)]
+                    self.assertEqual([(i.label,i.value) for i in bottom],
+                                     [('SCOPE GAIN','2.50X'),('SCOPE TIME','100.0 MS'),
+                                      ('OPACITY','37%'),('SLIP','0.125')])
+                    self.assertEqual([i.shifted for i in bottom],['FINE']*4)
+                    self.assertIn('Fine overlay opacity',bottom[2].shift_detail)
+                    self.assertIn('Half travel',bottom[3].shift_detail)
+                    self.assertIn('slipmat friction',bottom[3].detail)
+                    draw(Drawing(),c)
+        c.encoder_bank='DJ EQ'
+        self.assertEqual([self.item('RIGHT'+str(i)).label for i in range(5,9)],
+                         ['D1 LOW','D2 LOW','D1 TRIM','D2 TRIM'])
+
     def test_dismissal_cancels_pending_help_tap_without_navigation(self):
         self.open();c=self.r.current
         self.tap(self.item('TOP1').rect)

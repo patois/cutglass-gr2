@@ -8,6 +8,48 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Erratic-scratch read-head jump — 2026-12-15
+
+**Implemented, installed and validated through the physical GR-2 application
+feed; audible acceptance remains open.** With scratch prediction enabled,
+closer same-direction targets could discard the existing lead instantly. Actual
+Deck 2 captures show spurious 28x/221x pickup speeds on moderate reversing
+strokes. Lead now retires through its bounded slew instead of snapping to the
+new target. Source travel, timing, pickup, gain and saved prediction choice stay
+unchanged. See [detailed evidence](VALIDATION.md#erratic-scratch-prediction-snap-and-utility-rows--2026-12-15).
+
+The full native source build passes all 482 Python tests and required native
+and decoded-source integration gates. Installed runtime
+`0f8c7fa98b42eee69fb7a27603b9a46957207e2c67ba86851b0f14f324dfdd3b`
+is manifest-verified. Seven physical application-feed strokes plus a
+multi-contact handoff add zero output underruns/clipped samples. Loud-passage
+6/12 Hz peaks are now 1.010244x / 3.391588x; irregular motion peaks at 8.698372x,
+without the earlier prediction spikes. Full-trim PHONO still activates the
+existing peak limiter on some strokes. This fixes a demonstrated discontinuity;
+owner listening and the separate PHONO headroom question remain open. Original
+preferences, launcher metadata, view/transport and both saved recording hashes
+are restored/verified after reopening. Next:
+reassess the reported harsh buzzing with the fixed build and capture any
+remaining owner-operated failure before changing the pickup or gain policy.
+
+## Utility encoder lower-row swap — 2026-12-15
+
+**Implemented, installed and checked through the physical GR-2 application
+feed; owner-operated feel remains unverified.** Utility row 3 is now monitor gain/window (RIGHT5/RIGHT6), and row 4
+is overlay opacity/slipmat friction (RIGHT7/RIGHT8). Shift fine adjustment moves
+with each parameter. DJ EQ retains its existing High/Mid/Low/Trim rows and deck
+columns. Performance, Settings and browser control references, contextual-guide
+labels/live values/Shift explanations and setting help agree with the new map.
+[CONTROLS.md](CONTROLS.md) remains the complete control reference.
+
+The 22 contextual-guide checks pass, including the new lower-row values/help
+check in all single/combined and LIVE/FILE contexts, drawing fit, and unchanged
+DJ EQ labels. All 15 Settings-help checks pass. The complete native source build passes all 482 Python checks and required native gates.
+Sixteen physical application-feed cases pass all four moved encoders on both
+focused decks with both directions and fine mode; the DJ EQ bottom-right trim
+assignment remains unchanged. These checks do not establish owner-operated
+encoder feel; the existing panel-event reference remains applicable.
+
 ## Finger-position cue placement — 2026-12-15
 
 **Implemented, installed and checked through the physical GR-2 application

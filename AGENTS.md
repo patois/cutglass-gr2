@@ -368,3 +368,8 @@ Owner-approved finger cue direction (2026-12-15): Record on a held vinyl sets
 both the playback cue and a visual cue at the first remaining contact. Preserve
 normal cue set without touch, Shift+Record clear, independent contacts/decks and
 LIVE/FILE bookmarks. Guide stays Shift+MIX; no new button remapping requested.
+
+Owner direction (2026-12-15): swap Utility/tool right-bank rows 3 and 4.
+RIGHT5/RIGHT6 are monitor gain/window; RIGHT7/RIGHT8 are overlay opacity/slipmat,
+so slipmat is bottom right. Shift fine adjustment follows each parameter.
+Preserve the DJ EQ bank's existing High/Mid/Low/Trim rows and deck columns.

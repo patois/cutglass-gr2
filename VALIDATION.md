@@ -5882,3 +5882,97 @@ not human touch alignment/feel, sensor timing or listening acceptance.
 The original preference values matched after restoration/reopening, launcher
 metadata was byte-identical and both saved recording hashes matched. Synthetic
 tracks were removed. The source-only export excludes runtime/build artifacts.
+
+## Erratic-scratch prediction snap and Utility rows — 2026-12-15
+
+The owner reported distortion and harsh buzzing on Deck 2 while scratching
+erratically. Inspection of the physical GR-2 found prediction enabled, PHONO
+playback, STABILIZED tracking, full vinyl trim, a stopped FILE head on Deck 2,
+and Deck 1 playing from its peer. The crossfader selected Deck 2. Tests retained
+that audio setup; no source recordings or operational helpers are included here.
+
+Four protocol-driven four-second strokes on the running instrument covered
+2/6/12 Hz smooth reversals and deterministic irregular jumps. Every run added
+zero output underruns and clipped samples. This does not establish clean audio:
+the 6 Hz diagnostic contained a 28.1555x read speed and a 0.504761-full-scale
+adjacent PCM step; the 12 Hz diagnostic contained a 221.5076x speed and an abrupt
+approximately 222-source-frame read-position jump while the surrounding base
+motion was about -0.9x. The latter is a reconstruction discontinuity, not a
+measured high-speed finger movement. The 12 Hz and irregular runs also activated
+the existing peak limiter. Disabling prediction through Settings and repeating
+the 6/12 Hz strokes removed those spikes: maxima 0.677103x / 2.403895x. The
+owner's prediction preference was restored after the comparison.
+
+The native predictor already slewed its requested correction but then projected
+the resulting offset onto half the new target distance. A closer same-direction
+anchor could instantly discard hundreds of frames of existing lead. That jump
+also entered the PHONO pickup as fictitious record velocity. The fix constrains
+the requested correction before slewing and retires the existing lead gradually;
+actual track/cache/history bounds remain authoritative. Measured source targets,
+base travel, scheduling, grip handling, pickup/EQ/limiter models and saved sound
+preferences are unchanged. During convergence, the existing lead can temporarily
+extend beyond the newly requested half-distance limit; MODEL.md states this
+explicitly.
+
+The new signed target-contraction regression fails on the previous predictor
+and passes with the fix, alongside all existing prediction tests. An additional
+native renderer comparison used identical 6/12 Hz sinusoidal source commands
+with prediction off/on and checked identical base positions every sample. The
+old 6 Hz renderer adds up to 51.4940x of fictitious speed; the fixed renderer's
+added component is bounded at 0.509409x / 0.945665x, with total rates at
+1.528225x / 2.820714x. These are synthetic software measurements, distinct from
+the physical-instrument application-feed captures above.
+
+Utility rows 3/4 are swapped with all modifiers: RIGHT5/RIGHT6 now control
+monitor gain/window; RIGHT7/RIGHT8 control overlay opacity/slipmat. DJ EQ retains
+its existing rows and deck columns. Control reference, guide live values and
+Shift explanations, Settings help, and mapping checks follow the new order.
+
+The complete pinned native Debian 12 ARM64 build passes: 482 Python tests,
+the prediction regression and every required native audio, motion, resampler,
+source/cue/queue, decoder, file and two-deck integration gate. Its verified
+runtime source lock exactly matches the committed application/test inputs.
+Installed runtime identity:
+`0f8c7fa98b42eee69fb7a27603b9a46957207e2c67ba86851b0f14f324dfdd3b`.
+Every installed file matches the verified bundle manifest.
+
+Physical application-feed validation of that runtime, with prediction ON:
+
+| Workload | Maximum diagnostic read rate | Output underruns / clipped samples added |
+| --- | ---: | ---: |
+| Initial passage, 2 Hz | 0.304381x | 0 / 0 |
+| Initial passage, 6 Hz | 1.029715x | 0 / 0 |
+| Initial passage, 12 Hz | 3.475342x | 0 / 0 |
+| Initial passage, irregular steps | 8.346686x | 0 / 0 |
+| Original louder passage, 6 Hz | 1.010244x | 0 / 0 |
+| Original louder passage, 12 Hz | 3.391588x | 0 / 0 |
+| Original louder passage, irregular steps | 8.698372x | 0 / 0 |
+| Two-contact grip, first-finger release, add another, handoff | 3.438309x | 0 / 0 |
+
+The original louder-passage starting point was revisited through ordinary
+playback, within about 0.72 seconds of the original position; this is a nearby
+musical section, not a phase-identical PCM A/B. The fixed 6 Hz capture's largest
+adjacent PCM step is 0.0845337; its 12 Hz counterpart is 0.147888. No capture
+contains the earlier tens/hundreds-times prediction-speed spikes. No gain
+reduction, optional HF protection or source replacement was applied to obtain
+these results. Some full-trim PHONO strokes still engage the existing peak
+limiter; fixing the read-head discontinuity does not settle that separate
+headroom/design issue or prove all audible harshness is resolved.
+
+Sixteen physical application-feed mapping cases cover all four moved Utility
+encoders on both focused decks, normal/fine modes and paired positive/negative
+turns. Each edits only its intended parameter, and slipmat remains deck-owned.
+The DJ EQ bottom-right encoder still edits Deck 2 trim. These checks exercise
+the actual running application on the physical instrument, not hand-operated
+encoder feel or fresh electrical panel identification. The existing physical
+panel event/direction reference was not changed.
+
+After testing, original preferences (including the original Settings page),
+launcher metadata, selected Deck 2 view and transport state (Deck 1 running,
+Deck 2 stopped) were restored and verified after reopening. Both saved WAV
+recordings match their original SHA-256 values. Prediction remains ON as the
+owner had configured it, with HF protection still OFF and original PHONO/EQ/
+trim settings. Every installed runtime file remains manifest-correct and the
+reopened output has zero underruns. No operational device backup was created.
+Owner-operated listening/feel and analog-output delivery remain separate,
+unverified acceptance gates; application PCM and counters do not settle them.
