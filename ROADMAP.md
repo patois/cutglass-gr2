@@ -10,8 +10,8 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Experimental scratch prediction — 2026-12-15
 
-**Implemented, natively built and software validated; ready for an authorized
-physical test session.** GLOBAL / AUDIO / SCRATCH PREDICTION is a saved global
+**Installed and validated through the physical GR-2's application/input path;
+owner-operated feel/listening A/B remains pending.** GLOBAL / AUDIO / SCRATCH PREDICTION is a saved global
 OFF/ON choice, default OFF, independently latched on each deck's next grab.
 NEXT GRAB identifies a held-policy change. Prediction adds a temporary read-head
 lead after coherent, timely motion, up to 6 ms and capped at 20 ms of source
@@ -30,14 +30,33 @@ next-grab behavior and independent decks. Four additional OFF-mode comparisons
 were byte-identical to prior PCM/diagnostics; four fast-stroke cases retained
 exact final anchors without clipping. See [detailed validation](VALIDATION.md#experimental-scratch-prediction-toggle--2026-12-15).
 
-Prepared, verified runtime identity:
+Installed, verified runtime identity:
 `844dde56bf10effaa07541f2620435299e1669fd9044cf3b8b8ecc071136ca54`.
-It is not installed yet. The actual-bundle reinstall check preserved synthetic
-user data and owner-added metadata; the source export excludes runtime/build
-artifacts. Earlier installation identities below remain historical.
-Next: notify the owner that the build is ready, then install/test when the
-physical instrument is available. Physical latency, touch/feel/listening and
-performance acceptance remain pending; 6 ms is not a calibrated sensor delay.
+Physical protocol checks passed for the toggle, signed movement, repeated
+back-and-forth/angle wrapping, five independent feed contacts, separate decks,
+held-policy edits, first/last track edges and queued adoption after release.
+DIGITAL/PHONO paths and shared-output HF reduction were exercised; no output
+underruns or clipping were added. Matched back-and-forth replay observed about
+0.374/0.409 ms mean native render CPU per block with prediction OFF/ON. These
+are finite app-path measurements, not sensor/gesture latency or feel acceptance.
+See [physical evidence](VALIDATION.md#physical-scratch-prediction-session--2026-12-15).
+
+The original preference values, selected view/deck and launcher metadata were
+restored and checked after reopening; both saved recordings matched their
+original hashes. Synthetic tracks were removed. Cutglass is open with prediction
+and HF limiting OFF. Earlier installation identities below are historical.
+The source export excludes runtime/build artifacts. Next: owner compares OFF/ON
+with normal finger-operated back-and-forth scratching. Actual sensor-to-audio
+latency and perceived improvement remain unmeasured; 6 ms is an engineering
+preset rather than calibrated sensor delay.
+
+## Deferred owner request: popup opacity — 2026-12-15
+
+**Requested for later; not implemented in this task.** Make popups adhere to
+the existing opacity setting. Audit the popup drawing paths so the setting is
+applied consistently, including the compact zoom-compensation feedback.
+Preserve their existing interaction behavior. No popup-opacity behavior was
+changed during the prediction implementation or physical testing.
 
 ## Earlier touch-delay compensation feasibility — 2026-12-15
 

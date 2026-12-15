@@ -5757,12 +5757,82 @@ runtime identity. The committed source export was checked to include prediction
 source and exclude build directories, runtime archives and shared libraries.
 No prebuilt runtime is added to source commits or source exports.
 
-No physical-device session or update has yet been performed for this revision.
-The owner requested notification when ready for physical testing. Next is an
-available instrument session: validate saved/default toggle state, signed
+At the source-build checkpoint, no physical-device session or update had yet
+been performed for this revision. The owner requested notification when ready;
+the subsequent physical results below supersede that pending status. The
+planned instrument session covered: validate saved/default toggle state, signed
 motion/stops/reversals and release, independent contacts/decks, file boundaries
 and queues, PHONO/DIGITAL behavior, existing peak/HF protection, and actual
 render/output-underrun performance before requesting owner feel/listening A/B.
 Measured end-to-end touch latency and an improvement in perceived response
 remain unverified. Withdrawal/boundary clipping can alter a transient, so
 software bounds must not be presented as turntable-fidelity acceptance.
+
+
+## Physical scratch prediction session — 2026-12-15
+
+Authorized testing used the physical GR-2, kernel 6.6.78-v8-fastgoodix+, with the
+existing launcher owning input and shared Master/Phones volume. Installed and
+manifest-verified runtime:
+`844dde56bf10effaa07541f2620435299e1669fd9044cf3b8b8ecc071136ca54`.
+Cutglass was closed cleanly, updated through its verified installer, and reopened
+through the running launcher. The stock OS was not remounted or modified.
+
+Controlled synthetic WAV tracks and timestamped protocol replay through the
+existing launcher input feed were used. This exercises the actual application,
+renderer, native audio and ALSA output on the instrument. It is not owner-operated
+touchscreen/sensor validation, a physical contact-latency measurement or listening
+acceptance. No personal audio was copied into source or deliverables.
+
+Observed results:
+- Global Audio showed all six cards within the native 1024x600 framebuffer.
+  SCRATCH PREDICTION touch-card edits updated both decks and were autosaved.
+  DIGITAL forward/reverse replay produced roughly +287.802/-288.814 source-frame
+  offsets near 1x, converging to zero after release. OFF replay retained zero
+  offset. These are digital trajectory observations, not measured physical lead.
+- Five independent protocol contacts remained active together; releasing one
+  left four held and able to continue, followed by a clean final release.
+  Separate contacts on both decks remained independently held/released.
+- Editing the global choice from Deck 2 while Deck 1 remained held retained
+  Deck 1's active policy until its next grab; the new grab latched OFF.
+- At the last track boundary, a queued first track remained pending throughout
+  held outward movement and adopted only after normal release. A reverse stroke
+  at the first track stayed at that boundary rather than wrapping. Repeat-instance
+  bounds retain their native-suite coverage; no new physical repeat-mode claim
+  is made from these particular application checks.
+- Each OFF/ON back-and-forth replay contained 600 reports over six seconds:
+  angular displacement 0.8 rad about a 3 rad center at 1.7 Hz (10.2 cycles),
+  repeatedly crossing the atan2 wrap. ON offsets sampled from status ranged
+  from -700.888 to +705.169 source frames, within the 960-frame cap; OFF offsets
+  were zero. Both runs settled to zero lead without held contacts or extra
+  output underruns/clipping.
+- Mean native render CPU in those finite replay windows was 374.465 us/block
+  OFF and 408.945 us/block ON; final display rates were approximately 59.94 Hz
+  in both. These short counter-based windows are not a worst-case timing bound.
+  Five-contact/combined-view observations also included lower display rates
+  around 55.6/52.5 Hz; no matched regression claim is inferred from them.
+- The physical fader selected Deck 2 for the output-specific checks. At the
+  controlled test trim, the shared HF limiter reported 3.748 dB of high-band
+  reduction during synthetic playback. PHONO forward/reverse replay at reduced
+  vinyl trim produced about 230-frame peak offsets and returned to zero.
+  No acoustic safety or cartridge-fidelity claim follows from those measurements.
+
+All replay stages ended without active contacts. The monitored output reported
+zero underruns and zero clipping throughout the session. Capture-wait status on
+unfed input routes was kept separate from output health. Shared volume routing
+remained launcher-owned; no new physical volume-control operation was claimed.
+
+The original setup was restored before the final reopen. All original preference
+values compared equal afterward, including playlist configuration and selected
+view/deck. The launcher manifest matched its original bytes. Both saved recording
+files matched their original hashes; the synthetic tracks were removed. No
+operational device-data backup was created. Cutglass is open on the installed
+runtime with prediction and HF limiting OFF, READY file states and no held
+contacts. The final observed display rate was approximately 59.57 Hz, with zero
+output underruns/clipping after reopening.
+
+Remaining acceptance: the owner should compare normal finger-operated OFF/ON
+scratching, particularly back-and-forth turns and release. Actual sensor-to-sound
+latency, pressure/noise behavior and whether prediction feels tighter remain
+unverified. The separate popup-opacity request was explicitly deferred and is
+recorded in ROADMAP.md; opacity behavior was not changed in this session.
