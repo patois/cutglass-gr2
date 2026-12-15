@@ -380,3 +380,20 @@ inputs for as long as that manual input popup is visible, in LIVE and FILE.
 Once it closes, normal FILE track selection / inert LIVE turning resumes.
 Shift+push still confirms the press-owned input; plain push remains inert
 while a manual input preview is pending. Timed input previews are unchanged.
+
+
+## New theme quality standard
+
+Whenever the owner requests a new theme, use RISOGRAPH and ORBITAL as the
+mandatory references for polish, completeness and design effort. Inspect both
+implementations and their rendered appearance before designing the new theme.
+Use the same vinyl record foundation and quality: preserve calibrated record
+geometry, grooves, track bands, rim/strobe detail, rotating labels, material
+response and lighting/reflections, with coordinated theme-specific pressings.
+Give the deck layout, chassis material/artwork, lamp, buttons, pitch control,
+typography and both decks the same care and completeness as those references.
+Carry the design through the interface, monitors, Settings and previews with
+readable contrast and consistent detail. A palette swap or a few decorative
+motifs alone do not satisfy a new-theme request. Review the complete result
+against RISOGRAPH and ORBITAL, including both decks and supported visual-quality
+modes, while preserving control geometry, touch alignment and performance.

@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## New theme quality standard — 2026-12-16
+
+**Documented.** AGENTS.md now requires every requested new theme to match
+RISOGRAPH and ORBITAL in polish and completeness, using the same vinyl record
+foundation and equal care for deck layout, materials, lamp, controls, typography
+and interface integration. Review both decks and supported visual-quality modes
+against those references. Validation: reviewed the instruction and checked the
+documentation diff for whitespace errors. No application changes or runtime
+tests were made for this documentation-only task.
+
 ## SUGAR theme and compact monitor width — 2026-12-16
 
 **Implemented; software validation complete; physical acceptance pending.**
