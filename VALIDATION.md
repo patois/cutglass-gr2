@@ -6114,3 +6114,123 @@ Texture cache storage remains 49,966,080 bytes.
 Owner-operated visual acceptance and the separate scratch listening/PHONO
 headroom review remain open. No audio-engine or gain-policy change is part
 of this revision.
+
+
+## PHONO headroom and irregular FILE stress — 2026-12-15
+
+Testing uses the physical GR-2 and its existing installed runtime
+`daf8ed5b310457a64e2da0a81c965a131a3459623910f9238b7d99c8b2dae03a`.
+No production source, installed audio binary, interpolation, buffering, peak/HF
+protection or persistent gain policy is changed. Raw audio/input traces are
+retained only on the instrument; this record contains numerical results, with
+no source-recording names, music, paths or private operational infrastructure.
+
+### Live application-feed stress
+
+48 timed FILE strokes compare PHONO/DIGITAL with two deterministic seeds:
+slow stop, whip reversal, irregular steps, sparse bursts, small reversals,
+two-contact grip, center handoff, rapid regrab, triangle, large sinusoid,
+stop-then-jump and staggered grip membership. The tested deck has full vinyl
+trim/cut, existing near-flat EQ and HF protection OFF. The other deck is muted
+through its EQ trim during the diagnostic to isolate the tested branch. Both
+motors are stopped for the stroke tests. Existing scratch travel, zoom
+compensation, tracking and prediction settings are retained. The modes use nearby
+musical positions, not phase-identical input; the separate replay below removes
+that ambiguity. PHONO has nonzero protection-count deltas in 13/24 cases;
+DIGITAL has none in 24. Every case adds zero output underruns/clipped samples.
+
+16 additional cases exercise source-grid-quantized center crossings, spirals,
+opposed grips, regrabs during reversal, FILE track starts, replacement requested
+while held, transport changes while held and focus changes while held, in both
+pickup modes. These add zero underruns/clipped samples, and no unexplained
+source step above the stated threshold. Three PHONO cases engage protection;
+the DIGITAL cases do not. These workflow cases use differing musical passages,
+some quiet; they are not a level-matched sound comparison. Button/menu helper
+operations deliberately introduce 70–122 ms producer gaps in some cases; those
+are stress inputs, not measured hardware latency or natural touch timing.
+
+Two further PHONO strokes continuously traverse forward/reverse for 45 seconds
+each. They advance 121.2203 and rewind 119.8890 source seconds. The forward run
+observes 33 distinct reported cache-bound pairs; the reverse run retains one
+valid window. One-second status samples report boundary 0 throughout. Six fresh
+four-second diagnostic captures cover the traversal; their analyzed portions
+show no moving-signal attenuation, unexplained source step or added underrun/
+clipping. This is sampled evidence, not proof that no short miss could occur
+outside a captured window.
+
+The frame analysis uses the last 2.3 seconds of each four-second capture to
+exclude the preceding test. A source step is flagged if its absolute displacement
+exceeds both adjacent reported speed magnitudes by more than one source frame,
+excluding declared source transitions. All 64 short cases have zero such flags;
+the largest excess is about 0.151 frame. The first 48 cases reach 12.6951x.
+The workflow stress reaches about 22x under deliberately bursty input. No
+suspicious zero-output run exceeds one sample under the probe's nonzero-source,
+nonzero-speed, active-gain criterion. Neither that criterion nor the sparse
+status sampling establishes general cache/kernel/disconnection correctness.
+
+### Exact-trajectory compute replay on the instrument
+
+A standalone native probe built from the same engine source opens no ALSA or
+input devices. It decodes a bounded source window using the installed decoder
+and holds that PCM only in device memory. It renders FILE cache data at the
+captured per-sample source positions and speeds, with the original level/cut,
+EQ and mixer contribution. Prediction is not applied twice. This bypasses the
+input planner to isolate reconstruction/pickup/mixer behavior; it is compute
+replay, distinct from the live application-feed tests.
+
+Decoded source samples match the diagnostic raw samples with RMS error 0.
+Seven PHONO trajectories are replayed in both pickup modes. Full-trim PHONO
+replay differs from delivered PCM by 4.15e-6 to 8.80e-6 full-scale RMS, consistent
+with 16-bit quantization. Known transition windows are excluded from the PCM
+residual measurement. This supports the implemented pickup/guard chain as the
+source of these waveforms; it does not establish perceptual cartridge fidelity.
+
+| Captured motion | DIGITAL pre-guard peak | PHONO pre-guard peak | PHONO maximum protection |
+| --- | ---: | ---: | ---: |
+| Slow stop | 0.6931 | 0.3271 | 0 dB |
+| Whip reversal | 0.6957 | 1.00034 | 0.01165 dB |
+| Irregular steps, seed 0 | 0.6898 | 1.7004 | 4.6198 dB |
+| Sparse bursts | 0.6862 | 1.7747 | 4.9914 dB |
+| Small reversals | 0.2475 | 0.1756 | effectively 0 dB |
+| Large sinusoid | 0.6882 | 1.0786 | 0.6656 dB |
+| Stop then jump | 0.7010 | 1.8413 | 5.3110 dB |
+| Irregular steps, seed 1 | 0.3416 | 0.8991 | effectively 0 dB |
+
+The last row is important: PHONO's peak is 8.407 dB above DIGITAL on identical
+source/motion with no active peak reduction. Its largest pre-guard adjacent
+sample change is 0.65010 versus DIGITAL 0.33193. Sparse bursts reach a pre-guard
+adjacent sample change of 1.40860; delivered PCM reaches 0.91727. The measured
+PHONO response and its transients precede the limiter, so limiter engagement
+alone does not describe the change in sound. The replay faithfully reproduces
+the existing linear velocity/RIAA pickup model; a nominal 1x cancellation test
+does not guarantee unity gain during irregular motion.
+
+For three exact replays only, halving vinyl trim gives these PHONO peaks:
+sparse bursts 0.88737, stop/jump 0.92063, non-limited irregular steps 0.44957.
+No peak reduction remains in those replays. Half trim is -6.0206 dB, not a
+universal headroom guarantee, an authenticity result or a selected fix. It
+reduces level while retaining the model's intrinsic transient response.
+
+### Preservation and remaining acceptance
+
+Each physical sweep restores original preferences from memory, verifies global
+and per-deck sound/camera/source/playlist settings, restores initial transport
+and selection, and verifies both saved WAV hashes plus launcher metadata.
+No operational user-data backup is created. Output remains active with zero
+underruns/clipped samples after reopening. Stock mounts are never remounted
+writable and no packages are installed on the instrument.
+
+The reproduced issue is insufficient PHONO headroom for these full-trim dynamic
+strokes, with substantial gain/tone changes also present before limiting. The
+broader tests do not reproduce a separate FILE cache/read-head discontinuity.
+The exact owner-reported harsh buzz still needs correlation with an owner-
+operated gesture; no analog-output listening result or complete touchscreen
+kernel-overflow/disconnection test is claimed. No new audio fix is deployed.
+
+
+A final two-minute observation of the restored application sees no owner Deck 2
+contacts and produces no new owner-operated captures. It provides no additional
+listening evidence. The owner was asked to identify a recurrence so that a real
+failure gesture can be correlated with these measurements; that response is
+still pending. Scripted and compute-only results must not be substituted for
+that missing correlation.

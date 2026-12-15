@@ -8,6 +8,44 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## PHONO headroom and irregular FILE stress investigation — 2026-12-15
+
+**PHONO gain/headroom behavior reproduced; exact owner-reported buzz remains
+awaiting correlation. No new audio change deployed.** The installed runtime
+remains `daf8ed5b310457a64e2da0a81c965a131a3459623910f9238b7d99c8b2dae03a`,
+including the earlier scratch-prediction fix.
+
+66 scripted cases on the physical GR-2 cover irregular reversals, sparse reports,
+small oscillations, stop/jump motion, rapid regrabs, grip membership, quantized
+center crossings/spirals, opposed grips, FILE starts, replacement while held,
+transport/focus changes and continuous forward/reverse cache traversal. Output
+underrun/clipped counters stay at zero. No unexplained source step exceeding one
+frame is found in the analyzed windows, and no sustained unexpected zero-output
+run is found by the probe. Continuous traversal observes 33 distinct forward
+cache-bound pairs, no sampled cache miss and no moving attenuation in the six
+fresh diagnostic windows. These are physical application-feed checks, not
+owner-operated touchscreen/feel or analog-output acceptance.
+
+Matched compute-only native replay on the instrument isolates the pickup model
+from FILE decoding, motion and the limiter. Source samples match exactly, and
+PHONO replay matches delivered PCM to quantization-scale residuals. Identical
+stop/jump motion produces a 1.8413-full-scale PHONO peak versus 0.7010 DIGITAL,
+requiring 5.311 dB peak protection. A different irregular stroke produces PHONO
+0.8991 versus DIGITAL 0.3416 (8.407 dB peak difference) with no limiter reduction:
+the change is already present before protection. Temporary 50% trim in replay
+removes limiting for the three checked trajectories; this is a bounded diagnostic
+comparison, not a chosen gain policy or a deployed fix.
+
+All modified settings, original transport, launcher metadata and both saved
+recordings are restored/verified after each physical sweep. Raw audio and input
+traces remain on the instrument; no personal captures are included in source or
+exports. [Detailed measurements and limits](VALIDATION.md#phono-headroom-and-irregular-file-stress--2026-12-15).
+Next: correlate the exact owner-heard buzz with a real gesture and review PHONO
+transient gain/headroom without conflating it with a new FILE read-head fault.
+No universal clean-audio or authentic-turntable conclusion is established. A
+final two-minute observation sees no owner contacts and adds no listening
+acceptance; the request for a real recurrence remains pending.
+
 ## Bold cut cue and shared popup opacity — 2026-12-15
 
 **Implemented and installed; owner visual acceptance pending.** This supersedes
