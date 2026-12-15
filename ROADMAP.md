@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Centered half-width stacked monitors — 2026-12-15
+
+**Implemented and visually checked in software; physical testing deferred by
+owner request.** HORIZONTAL STACKED uses two 504-pixel-wide lanes centered at
+x=260..764, replacing the former 1008-pixel span. Heights (39/38 pixels), bottom
+bar reservation and touch-through behavior are preserved. Other layouts are
+unchanged. All 50 control/layout and four monitor-rendering checks pass,
+including content bounds with warnings, timing labels and all bottom-bar states.
+A live browser preview was opened for owner layout review. These software
+checks establish no instrument timing, touch, audio or compatibility claim.
+The physical instrument remains on its previously installed runtime.
+
 ## Input popup retains Operator selection — 2026-12-15
 
 **Implemented, validated and installed.** Current runtime: `f32d4b586ca639590aaff6b879797edb263b6844113b2c3ead8bc3996680caf9`.

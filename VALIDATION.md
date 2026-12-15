@@ -6683,3 +6683,19 @@ file selection, active input and LIVE/FILE mode unchanged. Plain push remained
 inert; closing the popup cancelled the draft. The original view was restored
 and output reported zero underruns. These were protocol-driven checks, not
 manual panel operation or a listening/endurance acceptance run.
+
+
+## Centered half-width stacked monitors — 2026-12-15
+
+HORIZONTAL STACKED rectangles are now (260,y,504,39) and (260,y+39,504,38).
+Both are centered at x=512 and retain their existing height and lower-bar
+reservation. Other layouts, inverse touch geometry and overlay interaction
+remain unchanged. Updated existing layout/content-bound checks passed: 50
+control tests and four monitor rendering tests. The rendering fixture's former
+1008-pixel lane detector was updated to recognize the new 504-pixel lanes.
+
+A live software browser preview was opened and its rendered layout inspected:
+two narrow lanes are centered below the decks, with labels and waveform
+contents contained inside each lane. This is exploratory layout validation
+only. The owner explicitly deferred physical-device testing; no device access,
+installation, instrument measurements or physical acceptance was performed.

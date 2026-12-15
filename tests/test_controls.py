@@ -47,8 +47,8 @@ class Tests(unittest.TestCase):
         for fader in (False,True):
             for transport in (False,True):
                 top,bottom=monitor_rects('HORIZONTAL STACKED',fader,transport)
-                # Full-width stack, half its original 154-pixel total height.
-                self.assertEqual((top[0],top[2],bottom[0],bottom[2]),(8,1008,8,1008))
+                # Half-width stack centered on the screen; heights stay unchanged.
+                self.assertEqual((top[0],top[2],bottom[0],bottom[2]),(260,504,260,504))
                 self.assertEqual(top[0]+top[2]/2,512)
                 self.assertEqual(top[3]+bottom[3],77)
                 self.assertEqual(top[1],monitor_rects('HORIZONTAL',fader,transport)[0][1])

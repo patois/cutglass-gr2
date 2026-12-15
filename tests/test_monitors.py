@@ -22,7 +22,7 @@ class Tests(unittest.TestCase):
                 assert left<=x<=x+w<=left+width,(x,w,self.lane)
                 assert top<=y<=y+h<=top+height,(y,h,self.lane)
             def rect(self,x,y,w,h,color):
-                if w==1008 and h in (38,39):self.lane=(x,y,w,h)
+                if w==504 and h in (38,39):self.lane=(x,y,w,h)
                 self.bounds(x,y,w,h)
             def alpha_rect(self,x,y,w,h,*args):self.bounds(x,y,w,h)
             def line(self,points,color):
