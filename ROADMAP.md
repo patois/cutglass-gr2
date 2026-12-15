@@ -8,9 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Full reflection trial reopened for comparison — 2026-12-15
+
+**Trial reinstalled on the physical instrument at the owner's request; visual
+acceptance pending.** Installed runtime:
+`d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`,
+built from the reflection trial recorded in commit `71e7cb6`. The source renderer
+remains reverted; reopening this existing build does not accept its lighting
+behavior or introduce another rendering change. Installer checks confirmed all
+runtime files, preserved preferences, both recordings and launcher metadata;
+prior motor states were restored on reopening, with zero output underruns.
+FULL is selected for the owner's comparison. No new build or manual visual
+acceptance is claimed. The previous renderer remains available for rollback.
+
 ## Full reflection direction trial reverted — 2026-12-15
 
-**Reverted; previous runtime restored on the physical instrument.** The owner rejected the
+**Source reverted; earlier instrument rollback, superseded by the comparison above.** The owner rejected the
 opposite-direction trial and reported loss of the visible vinyl structure.
 Restore the exact preceding renderer and build instructions. The intended
 question concerns realistic lighting across all tables; wait for the owner's
@@ -26,7 +39,7 @@ and checksum lock exactly; no new rendering behavior was introduced.
 
 ## RISOGRAPH grain in theme colors and stronger Full lighting — 2026-12-15
 
-**Implemented and installed; owner visual acceptance pending.** Current runtime:
+**Implemented and previously installed; superseded by the comparison above.** Earlier runtime:
 `a49b2db6e50e98202023441508cc86e3631218aa390d63a3c24e2da02f137216`.
 The earlier original-theme rework was too subtle for the owner. The ten original
 themes now use RISOGRAPH's actual separated groove/grain texture, neutralized
