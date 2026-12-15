@@ -6041,3 +6041,76 @@ Deck 1 runs while Deck 2 is stopped/focused. A bounded two-minute observation
 sees no fader movement or Deck 2 contacts; it supplies no new sweep/listening
 acceptance or scratch-audio evidence. Await the owner's observation rather than
 inferring an audible result from the idle counters.
+
+
+## Bold cut cue and shared popup opacity — 2026-12-15
+
+The revised cue replaces the earlier grey fade with thick outlined strips,
+expanded final-20% shrinking travel, amber/red warning colors, contrast-backed
+readouts and an exact-zero CUT badge. Existing bar/touch geometry, physical
+handle/pickup target and toggle are retained. The complete cue still follows
+global overlay opacity. OFF renders the original thin rails and percentages.
+
+Popup opacity is now one complete-panel setting: fixed translucent popup
+backings are removed, 100% is opaque, and 0% hides performance feedback without
+changing actions. Button, encoder, source/route/curve/track, compensation and
+loading messages follow it. The compensation timer multiplies global opacity
+once; neighboring track rows keep their relative fade. Full-screen Settings,
+browsers, help and confirmation dialogs retain their normal rendering.
+
+Host and native Python suites pass all 488 tests. The full pinned native
+Debian 12 ARM64 source build passes its native motor/read-head, resampler,
+mixer, graphics, routing and decoded-file integration gates. New/updated checks
+cover warning colors, exact silence, expanded/mirrored strip travel and OFF
+restoration; all palette/curve/readout fit checks still pass. SDL compositing
+checks cover popup text, backing, accents and choices at 0/50/100%, including
+source, curve, track and compensation previews. Software line rasterization
+may place graph edges one pixel differently on window versus texture targets;
+the curve-edge check permits that spatial tolerance while checking opacity.
+A separate bright-background 50% render verifies contrast of empty/half-filled
+cue strips. The actual bar progression was also inspected at half opacity.
+
+Installed runtime:
+`daf8ed5b310457a64e2da0a81c965a131a3459623910f9238b7d99c8b2dae03a`.
+Every installed runtime file matches the bundle manifest. The installer leaves
+preferences and launcher metadata unchanged, and both saved recording hashes
+match their pre-update values. Reopened output reports zero underruns.
+Physical application-feed checks completed on the running GR-2:
+
+| Overlay opacity | Deck 1 gain (LINEAR saved mix target) | Result |
+| --- | --- | --- |
+| 100% | 0% | Exact frame/empty-trough pixels verified; CUT badge inspected |
+| 50% | 0% | CUT badge and empty strip inspected over actual artwork |
+| 50% | 5% | Short red strip and contrast-backed readout inspected |
+| 50% | 10% | Half-width amber strip and readout inspected |
+| 0% | 10% | Performance feedback hidden; Settings remains readable |
+
+Each case also captures source/track previews and button/encoder feedback.
+Source preview cancellation leaves both active input routes unchanged; track
+preview cancellation leaves playback selections safe. Source popup crops were
+visually checked at 100/50/0%: solid panel, whole-panel fade and complete hiding.
+Settings remains usable at zero opacity. These are protocol-driven UI checks
+on the physical instrument, not hand-operated fader sweeps. Saved audio mix
+targets exercise the actual native gains while the launcher retains live ADC
+ownership and the handle continues to show its actual position.
+
+The helper initially accepted stale pre-reopen status and assumed diagnostic
+geometry was directly constructible; corrected freshness/geometry handling
+completed the remaining cases. No application fix or audio change was needed.
+Both recordings and launcher metadata remain byte/hash unchanged, and the
+modified global/deck sound/camera settings are restored from memory. No
+operational user-data backup was created. Original transport is restored:
+Deck 1 running, Deck 2 stopped/focused. All five cases report zero output underruns; final reopening also reports
+zero clipped samples.
+
+A settled matched-setting cue OFF/ON comparison takes four successive reports
+after ten seconds of settling in each state. Both average about 59.94 fps.
+Mean draw time is 13.972–13.984 ms OFF and 14.097–14.124 ms ON; frame p95 is
+16.989–16.997 ms OFF and 16.806–16.997 ms ON. Each report has zero output
+underruns. Earlier post-reopen readings were lower and are not used as the
+settled comparison. This bounded sample is not a general timing guarantee.
+Texture cache storage remains 49,966,080 bytes.
+
+Owner-operated visual acceptance and the separate scratch listening/PHONO
+headroom review remain open. No audio-engine or gain-policy change is part
+of this revision.

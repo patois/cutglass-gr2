@@ -11,7 +11,7 @@ from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
-from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane
+from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane,draw_gain_readout
 from dj_eq import draw_bank
 from record_angle import draw_guide as draw_record_angle_guide
 from cue_marker import state as cue_marker_state,draw as draw_cue_marker
@@ -156,18 +156,22 @@ def draw_readouts(d,c,s,t):
         cue=c.fader_cut_cue
         left_color,left_label=gain_cue(live_gain,live_color,cue)
         right_color,right_label=gain_cue(vinyl_gain,VINYL,cue)
-        d.text(x0,fader_y+4,f'A / DECK 1 {left_label}',left_color,1)
-        label=f'DECK 2 {right_label} / B';d.text(x1-len(label)*6,fader_y+4,label,right_color,1)
+        draw_gain_readout(d,x0,fader_y+4,f'A / DECK 1 {left_label}',left_color,live_gain,cue)
+        label=f'DECK 2 {right_label} / B';draw_gain_readout(d,x1-len(label)*6,fader_y+4,label,right_color,vinyl_gain,cue)
         physical_fraction=None if c.previous is None else c.previous/65535
         label=('FADER --' if physical_fraction is None else f'FADER {physical_fraction*100:.0f}%')+' / '+c.fader_curve;d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
         d.rect(x0,fader_y+21,x1-x0,3,(49,57,58))
-        draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
-        draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK)
+        if not cue:
+            draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
+            draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK,mirror=True)
         for i in range(11):
             x=x0+(x1-x0)*i/10;major=i in (0,5,10)
             d.rect(x,fader_y+(15 if major else 18),1,13 if major else 7,DIM)
         for fraction,label in ((0,'0%'),(.5,'50%'),(1,'100%')):
             x=x0+(x1-x0)*fraction;d.text(x-len(label)*3,fader_y+31,label,DIM,1)
+        if cue:
+            draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
+            draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK,mirror=True)
         draw_position(d,c,x0,x1,fader_y,INK,t['accent'])
         side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else f'PICKUP {mix*100:.0f}%' if c.pickup else 'A D1 / B D2'
         curve_left=content_right-102;side_left=max(x1+16,legend_left);side_chars=max(1,int((curve_left-side_left-8)//6))
@@ -218,7 +222,9 @@ def draw_overlays(d,c,t):
             d.text(104,116+i*33,line,WHITE if i else TEAL,2)
     if c.view==0 and c.file_info['phase']=='LOADING':
         left,right=c.content_bounds;done,total=c.file_info.get('progress',(0,0))
-        d.alpha_rect(right-242,78,228,27,INK,200);d.text(right-230,88,f'LOADING FILES {done}/{total}',TEAL,1)
+        if c.values['scope_opacity']>0:
+            with d.opacity(c.values['scope_opacity']):
+                d.alpha_rect(right-242,78,228,27,INK,255);d.text(right-230,88,f'LOADING FILES {done}/{total}',TEAL,1)
     if c.view==3 and hasattr(c,'deck_index'):d.text(850,20,'DECK '+str(c.deck_index+1),TEAL,2)
     draw_encoder_popup(d,c,t)
     from button_feedback import draw as draw_button_feedback

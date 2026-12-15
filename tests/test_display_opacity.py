@@ -204,3 +204,59 @@ class Tests(unittest.TestCase):
                 self.assertEqual(pixel(150,150),(10,20,30))
                 self.assertEqual(pixel(200,200),(70,80,90))
         finally:d.close()
+
+    def test_performance_popups_composite_every_element_with_shared_opacity(self):
+        from controls import Controls
+        from test_controls import Audio
+        from palette import deck_palette
+        from settings_ui import draw_encoder_popup
+        from button_feedback import draw as draw_button
+        from unittest.mock import patch
+        c=Controls(Audio(),lambda _:None);t=deck_palette(c.theme)
+        c.file_info.update(names=('FIRST','SECOND','THIRD'),selected=1,current=0)
+        c.button_popup=('ENV / QUARTZ','PITCH 0.00%',200)
+        d=Display();base=(90,120,160)
+        try:
+            with tempfile.TemporaryDirectory() as root:
+                def render(kind,opacity):
+                    c.values['scope_opacity']=opacity;d.palette['background']=base;d.clear()
+                    if kind=='button':draw_button(d,c,t)
+                    else:
+                        c.encoder_popup=('OP',kind,200);draw_encoder_popup(d,c,t)
+                    path=Path(root)/'popup.ppm';d.screenshot(path)
+                    return path.read_bytes().split(b'\n255\n',1)[1]
+                for kind in ('button','pitch','source','fader_curve','track','zoom_compensation'):
+                    with patch('settings_ui.time.monotonic',return_value=100),patch('button_feedback.time.monotonic',return_value=100):
+                        full=render(kind,1);hidden=render(kind,0);half=render(kind,.5)
+                    self.assertEqual(hidden,bytes(base)*(1024*600),kind)
+                    changed=[i for i,(a,b) in enumerate(zip(full,hidden)) if a!=b]
+                    self.assertGreater(len(changed),100,kind)
+                    # Text, choice cards, backing and accents all fade once.
+                    for i in changed[::max(1,len(changed)//1000)]:
+                        error=abs(half[i]-(full[i]+hidden[i])/2)
+                        if kind=='fader_curve' and error>2:
+                            # SDL's software line rasterizer can shift a graph
+                            # edge one pixel between window and texture targets.
+                            pixel=i//3;x=pixel%1024;y=pixel//1024;channel=i%3
+                            neighbors=[((y+dy)*1024+x+dx)*3+channel for dy in (-1,0,1) for dx in (-1,0,1)]
+                            self.assertTrue(any(abs(half[i]-(full[j]+hidden[i])/2)<=2 for j in neighbors),(kind,i))
+                        else:self.assertLessEqual(error,2,(kind,i))
+        finally:d.close()
+
+    def test_gain_cue_keeps_a_clear_empty_shape_over_bright_art_at_half_opacity(self):
+        from crossfader import draw_gain_lane,draw_gain_readout,gain_cue
+        d=Display()
+        try:
+            d.palette['background']=(240,220,200);d.clear()
+            with d.opacity(.5):
+                shade,label=gain_cue(0,(144,198,179))
+                draw_gain_readout(d,40,40,'DECK 1 '+label,shade,0,True)
+                draw_gain_lane(d,40,70,200,(144,198,179),0,True,(12,20,16))
+                draw_gain_lane(d,40,100,200,(144,198,179),.1,True,(12,20,16))
+            with tempfile.TemporaryDirectory() as root:
+                path=Path(root)/'cue.ppm';d.screenshot(path);raw=path.read_bytes().split(b'\n255\n',1)[1]
+                def pixel(x,y):return tuple(raw[(y*1024+x)*3:(y*1024+x)*3+3])
+                self.assertGreater(sum(pixel(50,68))-sum(pixel(50,71)),250)
+                self.assertGreater(sum(pixel(50,101))-sum(pixel(200,101)),100)
+                self.assertEqual(pixel(300,71),(240,220,200))
+        finally:d.close()

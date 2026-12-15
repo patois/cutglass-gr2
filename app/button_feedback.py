@@ -22,9 +22,17 @@ def result(c,name,shifted,scene):
 def draw(d,c,t):
     popup=c.button_popup
     if not c.button_popups or not popup or time.monotonic()>=popup[2]:return
+    opacity=c.values['scope_opacity']
+    if opacity<=0:return
+    with d.opacity(opacity):_draw(d,c,t)
+
+
+def _draw(d,c,t):
+    popup=c.button_popup
+    if not c.button_popups or not popup or time.monotonic()>=popup[2]:return
     title,label,_=popup
     left,right=c.content_bounds;w=min(440,right-left-24);x=(left+right-w)/2;y=78
-    d.alpha_rect(x,y,w,88,t['ink'],220)
-    d.alpha_rect(x,y,3,88,t['accent'],230)
+    d.alpha_rect(x,y,w,88,t['ink'],255)
+    d.alpha_rect(x,y,3,88,t['accent'],255)
     d.text(x+18,y+13,title,t['dim'],2)
     d.text(x+18,y+43,label,t['text'],max(1,min(3,int((w-36)/(max(1,len(label))*6)))))

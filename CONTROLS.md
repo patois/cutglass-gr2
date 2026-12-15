@@ -607,10 +607,21 @@ reopening. Expired cues and replaced files invalidate the old marker. Browser
 Record selection and guide preview retain their existing actions.
 
 GLOBAL → DISPLAY → **FADER CUT CUE** (default ON, saved for both decks)
-gradually dims each mixer-bar lane and its percentage toward grey below 20%
-actual crossfader gain. At exactly zero it shows **0% CUT** and an outlined
-lane; tiny nonzero gains read **<1%**. The cue follows the selected gain curve,
-including SHARP cut lag. The physical-position handle and pickup target stay
-visible. OFF restores the constant-color bar. Audio and control behavior are
-unchanged; the bar remains read-only. Tap the card to toggle, or use Operator
-value editing; its ? explains the choice. Hiding FADER BAR also hides this cue.
+shows thick, outlined gain strips. Each strip uses its full width to show the
+last 20% of crossfader gain: it shrinks toward silence and shifts through amber
+and red. At zero, a bright **0% CUT** badge replaces the low-gain percentage.
+Tiny nonzero gains read **<1%**. Contrast plates keep the feedback visible over
+artwork when semi-transparent. Both strips follow the selected crossfader curve,
+including SHARP cut lag. Physical-position/pickup markers stay above the strips.
+OFF restores the original thin rails and constant-color percentages. Audio,
+controls and touch-through are unchanged. Tap the card to toggle, or use
+Operator value editing; ? explains the choice. Hiding FADER BAR hides the cue.
+
+**OVERLAY OPACITY** now also controls button messages, encoder readouts,
+source/route/curve previews, track previews, zoom-compensation feedback and file
+loading banners. Text, borders and backing fade together: 100% is opaque and
+0% hides these performance popups. Timed zoom feedback also retains its exit
+fade. Track-neighbor rows retain their relative fading. Settings, browsers,
+help and confirmation dialogs keep their normal readable appearance. Utility
+RIGHT7 adjusts the shared opacity (Shift fine), including its own popup;
+physical controls and preview/confirmation actions remain active when hidden.

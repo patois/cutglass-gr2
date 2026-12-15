@@ -49,7 +49,7 @@ HINTS={
     'latency':'Choose the requested audio buffer. Smaller buffers allow less buffering; larger ones give more scheduling room. Reopen the app to apply.',
     'pitch':"Adjust this deck's speed above or below the selected RPM. The pitch range sets its limit. Shift gives fine adjustment and an exact zero.",
     'level':"Set this deck's vinyl level before mixing. Master and Phones remain your shared listening-volume controls.",
-    'scope_opacity':'Shared by both decks. Fade monitors, lower readouts and the encoder panel together. Utility RIGHT7 adjusts it; Shift is fine. At 0% overlays disappear.',
+    'scope_opacity':'Fade monitors, bars, encoder panel and performance popups together. Shared; RIGHT7 edits, Shift is fine. At 0% these hide. Settings, browsers, help and confirmations stay readable.',
     'scope_gain':'Make the displayed waveform taller or shorter. This changes the display only, not the recorded or listening level.',
     'scope_time':'Choose how much audio time the waveform shows. A shorter window reveals detail; a longer one shows more context. Audio is unchanged.',
     'tracking':'DIRECT follows touch positions; STABILIZED accounts for the touch grid. ZOOM COMPENSATION controls distance across zoom levels. Radius still matters with either tracker.',
@@ -76,7 +76,7 @@ HINTS={
     'button_popups':'Show brief result messages for performance buttons. Settings has no popup. Shared across decks; turning this off leaves button actions active.',
     'encoder_overlay':'Show or hide the right-hand EQ/utility encoder panel. When visible it follows OVERLAY OPACITY. Physical encoders and the EQ bank button keep working when hidden.',
     'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',
-    'fader_cut_cue':'Dim each mixer lane and readout below 20% gain; show CUT only at zero. Shared visual cue follows the crossfader curve. Turn off for constant colors.',
+    'fader_cut_cue':'Below 20% gain, bold strips shrink toward silence and turn amber/red. CUT has a contrast badge. Shared visual cue respects overlay opacity. Off restores thin rails.',
     'fader_bar':'Show or hide the Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',
     'size':'Choose the record diameter. This changes both its displayed size and the dimensions used for calibrated scratching.',
     'pan_x':'Move the focused deck left or right in record millimetres. Each deck keeps its own framing in the combined view.',
@@ -319,8 +319,8 @@ def draw_track_preview(d,c,t):
     """Five fixed rows keep the press-owned candidate centered; no touch capture."""
     info=c.file_info;names=info.get('names',());selected=info.get('selected',0)
     left,right=c.content_bounds;w=min(560,right-left-24);x=(left+right-w)/2;y=150;h=264
-    d.alpha_rect(x,y,w,h,t['ink'],220)
-    d.alpha_rect(x,y,3,h,t['accent'],230)
+    d.alpha_rect(x,y,w,h,t['ink'],255)
+    d.alpha_rect(x,y,3,h,t['accent'],255)
     d.text(x+20,y+16,'FILE TRACKS / DECK '+str(getattr(c,'deck_index',0)+1),t['dim'],2)
     for row,offset in enumerate(range(-2,3)):
         index=selected+offset;ry=y+49+row*32
@@ -347,19 +347,29 @@ def draw_compensation_feedback(d,c,t,until):
     if c.pending_zoom_compensation is not None:label+=' > '+requested+' / NEXT GRAB'
     left,right=c.content_bounds;width=len(label)*9+24;x=(left+right-width)/2
     fade=max(0,min(1,(until-time.monotonic())/.25))
-    with d.opacity(fade):
-        d.alpha_rect(x,44,width,30,t['ink'],205)
+    opacity=fade*c.values['scope_opacity']
+    if opacity<=0:return
+    with d.opacity(opacity):
+        d.alpha_rect(x,44,width,30,t['ink'],255)
         d.text(x+12,53,label,t['accent'],1.5)
 
 def draw_encoder_popup(d,c,t):
     popup=c.encoder_popup
     if not popup or time.monotonic()>=popup[2]:return
+    if popup[1]=='zoom_compensation':draw_compensation_feedback(d,c,t,popup[2]);return
+    opacity=c.values['scope_opacity']
+    if opacity<=0:return
+    with d.opacity(opacity):_draw_encoder_popup(d,c,t)
+
+
+def _draw_encoder_popup(d,c,t):
+    popup=c.encoder_popup
+    if not popup or time.monotonic()>=popup[2]:return
     hardware,key,_=popup
     if key=='track':draw_track_preview(d,c,t);return
-    if key=='zoom_compensation':draw_compensation_feedback(d,c,t,popup[2]);return
     left,right=c.content_bounds;w=420;h=214 if key in ('source','route_error','fader_curve') else 114;x=(left+right-w)/2;y=190
-    d.alpha_rect(x,y,w,h,t['ink'],210)
-    d.alpha_rect(x,y,3,h,t['accent'],220)
+    d.alpha_rect(x,y,w,h,t['ink'],255)
+    d.alpha_rect(x,y,3,h,t['accent'],255)
     d.text(x+20,y+18,'INPUT ROUTE BLOCKED' if key=='route_error' else NAMES.get(key,key.upper()),t['dim'],2)
     target=c
     if hardware and hardware.startswith('DECK'):

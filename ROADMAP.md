@@ -8,6 +8,39 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Bold cut cue and shared popup opacity — 2026-12-15
+
+**Implemented and installed; owner visual acceptance pending.** This supersedes
+the subtle grey fade described in the earlier cut-cue entry. FADER CUT CUE now
+uses 10-pixel outlined strips, expanding the last 20% of gain into visible
+shrinking travel, with amber/red warning colors, contrast-backed percentages
+and a bright exact-zero CUT badge. It retains the saved toggle, existing bar
+geometry and physical/pickup markers. OFF retains the original thin rails.
+
+The separately authorized popup-opacity task is implemented: button messages,
+encoder/source/route/curve/track previews, zoom-compensation feedback and file
+loading banners now follow OVERLAY OPACITY as complete panels, including text
+and backing. 100% is opaque; 0% hides these performance messages. Timed zoom
+feedback retains its exit fade without nested opacity layers. Settings,
+browsers, help and confirmations retain their normal readable appearance.
+Audio, input routing, preview/confirm actions and saved sound settings are
+unchanged. CONTROLS.md and Settings help describe the policy.
+
+All 488 host/native Python checks pass; the full native Debian 12 ARM64 source
+build passes all required native/decoded-file gates. Numerical SDL checks cover
+0/50/100% popup compositing, source/curve/track cards and timed zoom feedback;
+a bright-background 50% render verifies the stronger cue's contrasting shape.
+Physical runtime is manifest-verified:
+`daf8ed5b310457a64e2da0a81c965a131a3459623910f9238b7d99c8b2dae03a`.
+The verified update preserves preferences, both saved recordings and launcher
+metadata. Output reports zero underruns. Five physical opacity/saved-mix cases pass at 0/50/100% opacity, with source
+and track cancellation preserved and Settings readable. Settled cue OFF/ON
+comparisons both report about 59.94 fps with zero output underruns. Owner
+configuration, both recordings and launcher metadata are restored/verified.
+See [VALIDATION.md](VALIDATION.md#bold-cut-cue-and-shared-popup-opacity--2026-12-15).
+Owner acceptance of the revised appearance and the separate Deck 2 scratch
+listening/PHONO headroom questions remain open.
+
 ## Mixer fader cut cue and resumed acceptance — 2026-12-15
 
 **Implemented and installed; owner visual/listening acceptance pending.**

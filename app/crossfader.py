@@ -62,20 +62,34 @@ def draw_position(d,c,x0,x1,top,ink,accent):
 
 
 def gain_cue(gain,color,enabled=True):
-    """Fade the last 20% of gain to grey; CUT means exact transfer-law silence."""
+    """Use amber/red near silence; CUT means exact transfer-law silence."""
     if not enabled:return color,f'{gain*100:.0f}%'
     amount=max(0.,min(1.,gain/.2))
-    muted=(100,108,109)
-    shade=tuple(round(a+(b-a)*amount) for a,b in zip(muted,color))
-    # Avoid a rounded 0% implying silence before the branch actually closes.
+    low,high=((255,65,45),(255,200,45)) if amount<.5 else ((255,200,45),color)
+    blend=amount*2 if amount<.5 else (amount-.5)*2
+    shade=tuple(round(a+(b-a)*blend) for a,b in zip(low,high))
     label='0% CUT' if gain==0 else '<1%' if gain<.005 else f'{gain*100:.0f}%'
     return shade,label
 
 
-def draw_gain_lane(d,x,y,width,color,gain,enabled,ink):
-    shade,_=gain_cue(gain,color,enabled)
-    rail=tuple(int(channel*.4) for channel in shade)
-    if enabled and gain==0:
-        d.rect(x,y,width,3,rail)
-        d.rect(x+1,y+1,width-2,1,ink)
-    else:d.rect(x,y,width,2,rail)
+def draw_gain_readout(d,x,y,label,color,gain,enabled):
+    """Give low-gain text its own contrast plate inside the shared opacity layer."""
+    if enabled and gain<.2:
+        width=len(label)*6+6
+        d.rect(x-3,y-3,width,13,(245,245,235))
+        d.rect(x-2,y-2,width-2,11,color if gain==0 else (7,11,15))
+        if gain>0:d.rect(x-2,y+7,width-2,2,color)
+        color=(7,11,15) if gain==0 else (255,255,245)
+    d.text(x,y,label,color,1)
+
+
+def draw_gain_lane(d,x,y,width,color,gain,enabled,ink,*,mirror=False):
+    if not enabled:
+        d.rect(x,y,width,2,tuple(int(channel*.4) for channel in color));return
+    shade,_=gain_cue(gain,color)
+    # Expand the final 20% into a full lane of travel, so shape carries the cue
+    # even when the complete overlay is composited over bright artwork.
+    d.rect(x,y-2,width,10,(235,240,235))
+    d.rect(x+1,y-1,width-2,8,(7,11,15))
+    fill=(width-4)*max(0.,min(1.,gain/.2))
+    if fill>0:d.rect(x+width-2-fill if mirror else x+2,y,fill,6,shade)

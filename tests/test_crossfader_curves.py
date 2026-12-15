@@ -42,26 +42,27 @@ class Tests(unittest.TestCase):
         a.shift=True;a.turn('RIGHT2',1,10);router.sync_shared(0)
         self.assertEqual(a.fader_curve,'BLEND');self.assertEqual(b.fader_curve,'BLEND')
 
-    def test_gain_cue_gradually_fades_only_below_twenty_percent(self):
+    def test_gain_cue_warning_colors_exact_cut_and_off_restoration(self):
         color=(220,180,140)
         for gain in (.2,.5,1):self.assertEqual(gain_cue(gain,color)[0],color)
-        self.assertEqual(gain_cue(0,color),((100,108,109),'0% CUT'))
-        previous=(100,108,109)
-        for i in range(1,201):
-            shade,label=gain_cue(i/1000,color)
-            self.assertTrue(all(a<=b for a,b in zip(previous,shade)))
-            self.assertNotIn('CUT',label);previous=shade
+        self.assertEqual(gain_cue(0,color),((255,65,45),'0% CUT'))
+        self.assertEqual(gain_cue(.1,color)[0],(255,200,45))
+        for i in range(1,201):self.assertNotIn('CUT',gain_cue(i/1000,color)[1])
         self.assertEqual(gain_cue(.001,color)[1],'<1%')
         for gain in (0,.001,.1,1):
             self.assertEqual(gain_cue(gain,color,False),(color,f'{gain*100:.0f}%'))
 
-    def test_zero_lane_is_outlined_and_off_restores_solid_lane(self):
+    def test_bold_lane_expands_last_twenty_percent_and_mirrors_decks(self):
         from types import SimpleNamespace
         rects=[];d=SimpleNamespace(rect=lambda *args:rects.append(args))
-        for enabled,gain,count in ((True,0,2),(True,.1,1),(False,0,1)):
-            rects.clear();draw_gain_lane(d,10,20,100,(220,180,140),gain,enabled,(11,15,18))
-            self.assertEqual(len(rects),count)
-            if count==2:self.assertEqual(rects[-1],(11,21,98,1,(11,15,18)))
+        for mirror in (False,True):
+            for gain,width in ((0,0),(.05,24),(.1,48),(.2,96),(1,96)):
+                rects.clear();draw_gain_lane(d,10,20,100,(220,180,140),gain,True,(11,15,18),mirror=mirror)
+                self.assertEqual(rects[:2],[(10,18,100,10,(235,240,235)),(11,19,98,8,(7,11,15))])
+                self.assertEqual(len(rects),3 if width else 2)
+                if width:self.assertEqual(rects[-1][:4],(108-width if mirror else 12,20,width,6))
+        rects.clear();draw_gain_lane(d,10,20,100,(220,180,140),0,False,(11,15,18))
+        self.assertEqual(rects,[(10,20,100,2,(88,72,56))])
 
     def test_readout_cue_uses_audio_gain_not_unpicked_physical_position(self):
         from types import SimpleNamespace
@@ -89,7 +90,7 @@ class Tests(unittest.TestCase):
                         self.assertEqual(len(labels),2)
                         for item,gain,color in zip(labels,gains,(t['live'],t['vinyl'])):
                             shade,label=gain_cue(gain,color,enabled)
-                            self.assertIn(label,item[2]);self.assertEqual(item[3],shade)
+                            self.assertIn(label,item[2]);self.assertEqual(item[3],(7,11,15) if enabled and gain==0 else (255,255,245) if enabled and gain<.2 else shade)
                         headers=sorted([a for a in words if a[1]==565],key=lambda a:a[0])
                         for a,b in zip(headers,headers[1:]):self.assertLessEqual(a[0]+len(a[2])*6,b[0])
                         self.assertFalse(any(k==15 for k,v in c.audio.calls))

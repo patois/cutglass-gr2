@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 import math
 import unittest
+from contextlib import nullcontext
 from types import SimpleNamespace
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
@@ -17,6 +18,7 @@ from test_controls import Audio
 class Drawing:
     def __init__(self):self.words=[]
     def rect(self,*args):pass
+    def opacity(self,amount):return nullcontext()
     def alpha_rect(self,*args):pass
     def line(self,*args):pass
     def text(self,x,y,text,color,scale=2):
