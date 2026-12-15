@@ -5989,3 +5989,46 @@ out. This is accepted-shutdown/offline evidence, not independent electrical
 power-state measurement. No stock filesystem was remounted or modified. The
 audio acceptance question remains open and work is paused at the owner's
 request. A new reminder could not be created with the available session tools.
+
+
+## Mixer fader cut cue — 2026-12-15
+
+The new global DISPLAY / FADER CUT CUE preference defaults ON, saves once in
+schema 4 global settings and restores ON for missing/invalid values. Both decks
+share it independently of Camera Link. OFF restores the previous constant-color
+readout/solid lanes. ON interpolates only the last 20% of each crossfader gain
+toward grey, with an outlined lane and `0% CUT` only at exact zero. A rounded
+percentage cannot falsely report silence: gains below 0.5% read `<1%`.
+
+Validation completed:
+
+- Host Python suite: 486 tests pass, using the prepared source artwork cache.
+- Native Debian 12 ARM64 full source build: 486 Python tests plus all required
+  native audio, motion, mixer, graphics, routing and decoded-file integration
+  gates pass. No binary repackaging or engine change was used.
+- Added regression checks cover monotonic fade/20% threshold, exact silence
+  versus tiny nonzero gain, OFF restoration, zero-lane outline, all palettes
+  and curves at both ends/center, independent physical/pickup rendering,
+  readout spacing and Settings touch/Operator/global persistence.
+- Existing Settings help and contextual-guide checks pass, including the new
+  card's explanation, choices, factory default and help text fit.
+- Software-rendered bar progression and the ten-card DISPLAY layout inspected.
+- Physical GR-2 application-feed checks: DISPLAY card/help screenshots captured;
+  touch toggles save OFF/ON and each survives a controlled return/reopening.
+  These checks exercise the running instrument; they do not establish owner-
+  operated touch alignment, physical fader feel or visual preference.
+- Installer preserves existing preferences and launcher metadata. After checks,
+  original sound/preferences are restored from memory with the new cue ON.
+  Both saved WAV hashes and launcher metadata remain unchanged. No operational
+  user-data backup was created. Reopened output reports zero underruns/clipped
+  samples. Stock filesystem mounts were never remounted writable.
+
+Runtime `29cdd9466e0888844348de9b8074d770b1270748f6e543ef122f5881fc7e83d3`
+is verified against its installed manifest. The physical fader remains driven by
+the launcher's live ADC feed; application-feed attempts to hold synthetic fader
+positions do not override that feed and are not counted as a physical sweep.
+Owner-operated gain-cue acceptance remains pending, alongside the resumed Deck 2
+erratic-scratch listening check and independent PHONO headroom investigation.
+No audible-fidelity, hand-operated encoder/touch or analog-output acceptance is
+inferred from rendering or counters. The prior shutdown pause is superseded by
+the owner's explicit request for physical testing in this session.

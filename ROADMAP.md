@@ -8,6 +8,35 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Mixer fader cut cue and resumed acceptance — 2026-12-15
+
+**Implemented and installed; owner visual/listening acceptance pending.**
+GLOBAL → DISPLAY → FADER CUT CUE is a saved global ON/OFF preference, default
+ON. Below 20% crossfader gain, each mixer lane and its percentage gradually
+fade toward grey; exactly zero shows `0% CUT` and an outlined lane. Tiny
+nonzero gains show `<1%`. The cue follows BLEND, SHARP (including cut lag),
+EQUAL POWER and LINEAR. OFF restores the constant-color bar. Physical-position
+and pickup markers, geometry, touch-through, audio and mappings are unchanged.
+Settings has explicit help, choices/default and touch/Operator editing.
+
+Host and native Debian 12 ARM64 builds pass all 486 Python checks; the complete
+native source build also passes its required native and decoded-source gates.
+Software rendering covers every palette/curve, both branches, muted outlines,
+readout spacing and OFF restoration. On the physical instrument, application-
+feed Settings taps and screenshots check the new card/help; OFF and ON both
+survive reopening. The verified installer preserves preferences and launcher
+metadata; both saved recording hashes remain unchanged. Output reports zero
+underruns after reopening. Detailed evidence: [VALIDATION.md](VALIDATION.md#mixer-fader-cut-cue--2026-12-15).
+
+Installed runtime:
+`29cdd9466e0888844348de9b8074d770b1270748f6e543ef122f5881fc7e83d3`.
+The earlier shutdown pause is superseded by the owner's request to resume
+physical testing. Original sound configuration is restored with the new cue ON,
+Deck 1 running and Deck 2 stopped/focused for the erratic-scratch listening
+check. Manual fader-cue acceptance and the report of any remaining scratch
+buzzing are pending; PHONO headroom remains a separate unresolved review.
+This change makes no audio-engine or gain-policy changes.
+
 ## Session closed at owner request — 2026-12-15
 
 **Paused; owner listening acceptance remains pending.** The owner was not

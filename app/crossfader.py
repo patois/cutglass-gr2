@@ -59,3 +59,23 @@ def draw_position(d,c,x0,x1,top,ink,accent):
     if texture is not None:d.blit(texture,thumb-9,top+17,18,9,90)
     else:
         d.rect(thumb-6,top+14,13,15,(170,179,174));d.rect(thumb-1,top+15,2,13,ink)
+
+
+def gain_cue(gain,color,enabled=True):
+    """Fade the last 20% of gain to grey; CUT means exact transfer-law silence."""
+    if not enabled:return color,f'{gain*100:.0f}%'
+    amount=max(0.,min(1.,gain/.2))
+    muted=(100,108,109)
+    shade=tuple(round(a+(b-a)*amount) for a,b in zip(muted,color))
+    # Avoid a rounded 0% implying silence before the branch actually closes.
+    label='0% CUT' if gain==0 else '<1%' if gain<.005 else f'{gain*100:.0f}%'
+    return shade,label
+
+
+def draw_gain_lane(d,x,y,width,color,gain,enabled,ink):
+    shade,_=gain_cue(gain,color,enabled)
+    rail=tuple(int(channel*.4) for channel in shade)
+    if enabled and gain==0:
+        d.rect(x,y,width,3,rail)
+        d.rect(x+1,y+1,width-2,1,ink)
+    else:d.rect(x,y,width,2,rail)

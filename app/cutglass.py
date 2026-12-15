@@ -11,7 +11,7 @@ from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
-from crossfader import draw_curve,draw_position
+from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane
 from dj_eq import draw_bank
 from record_angle import draw_guide as draw_record_angle_guide
 from cue_marker import state as cue_marker_state,draw as draw_cue_marker
@@ -153,12 +153,16 @@ def draw_readouts(d,c,s,t):
         fader_y=lower_bars_top(c.fader_bar,c.transport_bar)
         d.rect(content_left,fader_y,content_right-content_left,39,INK)
         live_color=t['live']
-        d.text(x0,fader_y+4,f'A / DECK 1 {live_gain*100:.0f}%',live_color,1)
-        label=f'DECK 2 {vinyl_gain*100:.0f}% / B';d.text(x1-len(label)*6,fader_y+4,label,VINYL,1)
+        cue=c.fader_cut_cue
+        left_color,left_label=gain_cue(live_gain,live_color,cue)
+        right_color,right_label=gain_cue(vinyl_gain,VINYL,cue)
+        d.text(x0,fader_y+4,f'A / DECK 1 {left_label}',left_color,1)
+        label=f'DECK 2 {right_label} / B';d.text(x1-len(label)*6,fader_y+4,label,right_color,1)
         physical_fraction=None if c.previous is None else c.previous/65535
         label=('FADER --' if physical_fraction is None else f'FADER {physical_fraction*100:.0f}%')+' / '+c.fader_curve;d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
         d.rect(x0,fader_y+21,x1-x0,3,(49,57,58))
-        d.rect(x0,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in live_color));d.rect((x0+x1)/2,fader_y+21,(x1-x0)/2,2,tuple(int(x*.4) for x in VINYL))
+        draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
+        draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK)
         for i in range(11):
             x=x0+(x1-x0)*i/10;major=i in (0,5,10)
             d.rect(x,fader_y+(15 if major else 18),1,13 if major else 7,DIM)

@@ -200,7 +200,7 @@ DECK_PAGES=(0,1,2,10)
 SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','size','copy_vinyl'),
                ('level','cut'),
-               ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups'),
+               ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue'),
                ('monitors','scope_style','scope_opacity','beats','link_scope_gain','link_scope_window'),
                ('visuals_linked','camera_family','invert_pan','camera_both_zoom','camera_both_pan_x','camera_both_pan_y','camera_both_reset','camera_both_actual'),
                ('repeat','order','track_action'),

@@ -15,7 +15,7 @@ from labels import label_key,vinyl_color
 from settings_scope import scope
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
-NAMES=dict(scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM COMPENSATION',copy_vinyl='COPY VINYL SETUP',scratch_guide='DYNAMIC MARKER',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
+NAMES=dict(fader_cut_cue='FADER CUT CUE',scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM COMPENSATION',copy_vinyl='COPY VINYL SETUP',scratch_guide='DYNAMIC MARKER',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
 HINTS={
     'scratch_prediction':'Experimental: leads established scratch motion by up to 6 ms. Bounded at stops and track edges. No first-touch seek. Shared choice; edits apply next grab. Compare OFF before judging feel.',
     'hf_limiter':'Tame strong treble above 4 kHz in the shared output. Both channels reduce together; bass stays in its own band. Peak protection stays on. Not a safe-volume guarantee.',
@@ -76,6 +76,7 @@ HINTS={
     'button_popups':'Show brief result messages for performance buttons. Settings has no popup. Shared across decks; turning this off leaves button actions active.',
     'encoder_overlay':'Show or hide the right-hand EQ/utility encoder panel. When visible it follows OVERLAY OPACITY. Physical encoders and the EQ bank button keep working when hidden.',
     'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',
+    'fader_cut_cue':'Dim each mixer lane and readout below 20% gain; show CUT only at zero. Shared visual cue follows the crossfader curve. Turn off for constant colors.',
     'fader_bar':'Show or hide the Deck 1/Deck 2 crossfade readout. The physical mixer fader remains active.',
     'size':'Choose the record diameter. This changes both its displayed size and the dimensions used for calibrated scratching.',
     'pan_x':'Move the focused deck left or right in record millimetres. Each deck keeps its own framing in the combined view.',
@@ -96,7 +97,7 @@ CHOICES=dict(scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',
     size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM',
     visuals_linked='UNLINKED / LINKED',
     calibration='OPEN DISPLAY RULER')
-for _key in ('black_vinyl','transport_bar','fader_bar','encoder_overlay','button_popups','beats','source_to_live','end_warning','ask_load','invert_pan'):
+for _key in ('black_vinyl','transport_bar','fader_bar','fader_cut_cue','encoder_overlay','button_popups','beats','source_to_live','end_warning','ask_load','invert_pan'):
     CHOICES[_key]='OFF / ON'
 
 NAMES['camera_family']='EDIT VIEW'
@@ -143,7 +144,7 @@ def help_default(c,key):
     return dict(scratch_prediction='OFF',hf_limiter='OFF',track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
         black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='FIXED 100%',
         eq_type='CLASSIC',latency='6MS',fader_curve='BLEND',monitors='HORIZONTAL L/R',
-        transport_bar='ON',fader_bar='ON',encoder_overlay='ON',button_popups='ON',beats='ON',source_to_live='OFF',
+        transport_bar='ON',fader_bar='ON',fader_cut_cue='ON',encoder_overlay='ON',button_popups='ON',beats='ON',source_to_live='OFF',
         end_warning='ON',ask_load='ON',invert_pan='OFF',visuals_linked='UNLINKED',
         size='12 IN',repeat='OFF',order='FORWARD',zoom='FIT TO VIEW',
         pan_x='0MM',pan_y='0MM',width_mm='154MM',height_mm='86MM').get(key)
@@ -228,7 +229,7 @@ def value(c,key):
     if key=='size':return str(c.geometry.size)+' IN'
     if key=='focus':return c.geometry.focus
     if key in ('width_mm','height_mm'):return f'{getattr(c.geometry,key):.2f}MM'
-    if key in ('scratch_guide','black_vinyl','beats','transport_bar','fader_bar','encoder_overlay','button_popups','source_to_live','end_warning','ask_load','invert_pan'):return 'ON' if getattr(c,key) else 'OFF'
+    if key in ('scratch_guide','black_vinyl','beats','transport_bar','fader_bar','fader_cut_cue','encoder_overlay','button_popups','source_to_live','end_warning','ask_load','invert_pan'):return 'ON' if getattr(c,key) else 'OFF'
     if key in ('source','theme','cartridge','fader_curve'):return str(getattr(c,key)).upper()
     return numeric_value(key,c.values[key])
 

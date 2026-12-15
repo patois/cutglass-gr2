@@ -605,3 +605,12 @@ clears both the audio cue and its visual placement for the active LIVE/FILE mode
 Each deck and mode has its own runtime cue placement; it is not saved across
 reopening. Expired cues and replaced files invalidate the old marker. Browser
 Record selection and guide preview retain their existing actions.
+
+GLOBAL → DISPLAY → **FADER CUT CUE** (default ON, saved for both decks)
+gradually dims each mixer-bar lane and its percentage toward grey below 20%
+actual crossfader gain. At exactly zero it shows **0% CUT** and an outlined
+lane; tiny nonzero gains read **<1%**. The cue follows the selected gain curve,
+including SHARP cut lag. The physical-position handle and pickup target stay
+visible. OFF restores the constant-color bar. Audio and control behavior are
+unchanged; the bar remains read-only. Tap the card to toggle, or use Operator
+value editing; its ? explains the choice. Hiding FADER BAR also hides this cue.

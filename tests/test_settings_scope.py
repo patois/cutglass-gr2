@@ -28,6 +28,27 @@ class Tests(unittest.TestCase):
         return session
     def button(self,r,name):
         for down in (True,False):r.message(dict(type='panel',event=['button',name,down],timestamp=10))
+    def test_fader_cut_cue_touch_operator_global_save_restore(self):
+        from geometry import settings_rows
+        from settings_ui import value,help_default,help_limits
+        s=self.make();a,b=s.controllers
+        self.assertTrue(a.fader_cut_cue);self.assertEqual(help_default(a,'fader_cut_cue'),'ON')
+        self.assertEqual(help_limits(a,'fader_cut_cue'),'OFF / ON')
+        a.change_view(2);a.settings_category(3)
+        x,y,w,h=dict(settings_rows(3))['fader_cut_cue']
+        a.touch(['down',8,x+40,y+30],10);a.touch(['up',8,x+40,y+30],10.1)
+        self.assertFalse(a.fader_cut_cue);s.router.sync_shared(0)
+        self.assertFalse(b.fader_cut_cue);self.assertEqual(value(b,'fader_cut_cue'),'OFF')
+        saved=s.preference_value();self.assertIs(saved['global_settings']['fader_cut_cue'],False)
+        self.assertTrue(all('fader_cut_cue' not in deck for deck in saved['decks']))
+        for prefs in normalize_preferences(saved)[1]:
+            restored=Controls(Audio(),lambda _:None);restored.restore(prefs)
+            self.assertFalse(restored.fader_cut_cue)
+        a.focus='fader_cut_cue';a.settings_level='EDIT';a.turn('OP',-1,11)
+        self.assertTrue(a.fader_cut_cue);a.turn('OP',1,12);self.assertFalse(a.fader_cut_cue)
+        for prefs in ({},{'fader_cut_cue':'false'}):
+            a.restore(prefs);self.assertTrue(a.fader_cut_cue)
+
     def test_global_and_deck_areas_have_no_mixed_scope_cards(self):
         self.assertEqual(set(GLOBAL_PAGES)|set(DECK_PAGES),set(range(len(SETTINGS_KEYS))))
         self.assertFalse(set(GLOBAL_PAGES)&set(DECK_PAGES))

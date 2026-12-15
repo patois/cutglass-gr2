@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from crossfader import FADER_CURVES,crossfade_gains,curve_code,curve_lines,curve_plot_rect
+from crossfader import FADER_CURVES,crossfade_gains,curve_code,curve_lines,curve_plot_rect,gain_cue,draw_gain_lane
 from controls import Controls
 from test_controls import Audio
 from session_controls import SessionControls
@@ -41,3 +41,55 @@ class Tests(unittest.TestCase):
             self.assertEqual(b.fader_curve,curve);self.assertIn((23,curve_code(curve)),a.audio.calls)
         a.shift=True;a.turn('RIGHT2',1,10);router.sync_shared(0)
         self.assertEqual(a.fader_curve,'BLEND');self.assertEqual(b.fader_curve,'BLEND')
+
+    def test_gain_cue_gradually_fades_only_below_twenty_percent(self):
+        color=(220,180,140)
+        for gain in (.2,.5,1):self.assertEqual(gain_cue(gain,color)[0],color)
+        self.assertEqual(gain_cue(0,color),((100,108,109),'0% CUT'))
+        previous=(100,108,109)
+        for i in range(1,201):
+            shade,label=gain_cue(i/1000,color)
+            self.assertTrue(all(a<=b for a,b in zip(previous,shade)))
+            self.assertNotIn('CUT',label);previous=shade
+        self.assertEqual(gain_cue(.001,color)[1],'<1%')
+        for gain in (0,.001,.1,1):
+            self.assertEqual(gain_cue(gain,color,False),(color,f'{gain*100:.0f}%'))
+
+    def test_zero_lane_is_outlined_and_off_restores_solid_lane(self):
+        from types import SimpleNamespace
+        rects=[];d=SimpleNamespace(rect=lambda *args:rects.append(args))
+        for enabled,gain,count in ((True,0,2),(True,.1,1),(False,0,1)):
+            rects.clear();draw_gain_lane(d,10,20,100,(220,180,140),gain,enabled,(11,15,18))
+            self.assertEqual(len(rects),count)
+            if count==2:self.assertEqual(rects[-1],(11,21,98,1,(11,15,18)))
+
+    def test_readout_cue_uses_audio_gain_not_unpicked_physical_position(self):
+        from types import SimpleNamespace
+        from cutglass import draw_readouts
+        from palette import deck_palette,THEMES
+        from unittest.mock import patch
+        words=[];rects=[]
+        d=SimpleNamespace(profile={},text=lambda *args:words.append(args),rect=lambda *args:rects.append(args),line=lambda *args:None)
+        c=Controls(Audio(),lambda _:None);c.transport_bar=False;c.values['scope_opacity']=0
+        c.previous=32768;c.pickup=True
+        status=SimpleNamespace(error=b'',velocity=0,boundary=0,clipping=False,limiting=False)
+        for theme in THEMES:
+            c.theme=theme;t=deck_palette(theme)
+            for curve in FADER_CURVES:
+                c.fader_curve=curve
+                for mix in (0,.001,.1,.5,.9,.999,1):
+                    c.values['mix']=mix
+                    for enabled in (False,True):
+                        c.fader_cut_cue=enabled;words.clear();rects.clear()
+                        with patch('cutglass.draw_position') as position:
+                            draw_readouts(d,c,status,t)
+                        self.assertEqual(position.call_count,1)
+                        gains=crossfade_gains(mix,curve,c.values['cut_lag'])
+                        labels=[a for a in words if 'DECK 1 ' in a[2] or 'DECK 2 ' in a[2]]
+                        self.assertEqual(len(labels),2)
+                        for item,gain,color in zip(labels,gains,(t['live'],t['vinyl'])):
+                            shade,label=gain_cue(gain,color,enabled)
+                            self.assertIn(label,item[2]);self.assertEqual(item[3],shade)
+                        headers=sorted([a for a in words if a[1]==565],key=lambda a:a[0])
+                        for a,b in zip(headers,headers[1:]):self.assertLessEqual(a[0]+len(a[2])*6,b[0])
+                        self.assertFalse(any(k==15 for k,v in c.audio.calls))
