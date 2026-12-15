@@ -159,7 +159,7 @@ Preserve the retained originals/NOIR and shared pitch faders. Prepare bounded
 chassis/sleeve textures before audio starts; do not generate or load artwork
 in playback or add per-frame render passes. Gate physical acceptance on matched
 before/after frame timing and zero new output underruns during representative
-playback. The expanded shared-material cache budget is 50,998,272 bytes. Keep
+playback. The expanded shared-material cache budget is 60,425,216 bytes (including SUGAR, six lighting maps and the marker atlas). Keep
 original PNG asset boards and reproducible cache generation in source exports.
 
 Latest owner direction, 2026-12-14: retain all original theme finishes,
@@ -247,7 +247,7 @@ All six theme fidelity ports are authorized. Preserve the ten retained themes.
 RISOGRAPH A/B chassis must be distinct; keep full artwork under actual lamp,
 fader and buttons. ARCADE must have a coherent complete pixel housing with no
 legacy metal corners. The approved artwork remains the fidelity reference.
-The extended shared-material cache budget is 50,998,272 bytes; physical frame
+The extended shared-material cache budget is 60,425,216 bytes (including SUGAR, six lighting maps and the marker atlas); physical frame
 and audio-underrun comparisons remain required. Do not equate protocol-driven
 playback checks with owner-operated feel, touch or listening acceptance.
 
@@ -450,3 +450,14 @@ The owner-approved SUGAR redesign (demos/theme-concepts/sugar-v2.png) is also a
 reference for quality, material feel and visual finish, alongside RISOGRAPH
 and ORBITAL. It is not a requirement for other themes to copy its pink style,
 illustrations or subject matter. Each theme must retain its own character.
+
+## FWD/REV pressed artwork
+
+Use the imagegen image-creation skill with high effort whenever creating or
+redesigning FWD/REV pressed states. Design a convincing, restrained material
+and depth response rather than applying a generic procedural darkening effect.
+Inspect normal and pressed artwork together on the actual themed decks at
+performance size. Preserve the correct FWD/REV lettering, alignment, legibility,
+border and alpha footprint; pressing must not move or deform the control.
+Both states must use the same texture/sampling and draw/hit geometry. Prepare
+both states before playback and retain the existing shared chassis draw batch.

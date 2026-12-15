@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Image-created FWD/REV pressed states — 2026-12-16
+
+**Requirement documented; artwork redesign in progress.** AGENTS.md requires
+high-effort imagegen artwork for pressed states, with restrained physical depth,
+stable correct typography, alignment/alpha footprint and shared draw geometry.
+Review both states on the actual decks at performance size. This entry does not
+claim the existing pressed artwork has already been replaced or accepted.
+Validation for this instruction addition: review and whitespace check.
+
 ## Theme dimensions and quality reference — 2026-12-16
 
 **Documented.** AGENTS.md requires designing within actual DJ deck dimensions,
