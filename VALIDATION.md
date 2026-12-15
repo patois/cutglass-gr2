@@ -6655,3 +6655,31 @@ These injected events bypass panel switches and the touch sensor. Manual feel,
 fast-scratch listening, kernel overflow/disconnection and full physical sensor
 acceptance remain unverified. No stock OS or launcher integration was modified
 by this application update.
+
+
+## Input popup retains Operator selection — 2026-12-15
+
+The visible manual input-source popup now retains Operator turns after Shift
+is released, in LIVE and FILE. The condition requires a pending manual input,
+a current source popup and an unexpired display deadline. Hidden/replaced,
+expired and timed previews retain normal Operator behavior. Shift+push still
+confirms the press-owned candidate; plain push remains inert. The popup hint
+and contextual Operator label/value reflect input selection. README corrects
+older references that called FILE-track selection Shift+Operator.
+
+All 504 host Python checks passed with the documented prepared artwork cache.
+Regression cases cover Shift release in LIVE/FILE, safe browsing through a
+blocked route, no automatic application, plain-push safety, restoration of
+track selection after closing the popup and exclusions for timed/hidden/
+replaced/expired popups. Existing press ownership, cancellation and guide-fit
+checks pass. The complete pinned native Debian 12 ARM64 build also passed.
+
+Installed runtime: `f32d4b586ca639590aaff6b879797edb263b6844113b2c3ead8bc3996680caf9`. The verified installer preserved
+preferences, both saved recordings and launcher metadata, and checked every
+runtime file against its manifest. Physical application-feed checks exercised
+Deck 1 LIVE and Deck 2 FILE: Shift+Operator opened input selection, Shift was
+released, and another Operator turn advanced the input candidate while leaving
+file selection, active input and LIVE/FILE mode unchanged. Plain push remained
+inert; closing the popup cancelled the draft. The original view was restored
+and output reported zero underruns. These were protocol-driven checks, not
+manual panel operation or a listening/endurance acceptance run.

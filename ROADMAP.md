@@ -8,10 +8,25 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Input popup retains Operator selection — 2026-12-15
+
+**Implemented, validated and installed.** Current runtime: `f32d4b586ca639590aaff6b879797edb263b6844113b2c3ead8bc3996680caf9`.
+Shift+Operator opens
+manual input selection; unshifted Operator continues selecting inputs while
+that popup is visible, in LIVE and FILE. Shift+push still confirms the
+press-owned candidate; plain push remains inert. Hidden, replaced and timed
+popups retain normal Operator behavior. Control feedback and documentation
+reflect the visible input context. All 504 Python checks and the complete
+native Debian 12 ARM64 build gates pass. Physical protocol checks on Deck 1
+LIVE and Deck 2 FILE verified continued input selection after releasing Shift,
+no track selection or source application, inert plain push and cancellation
+on closing the popup. There were zero reported output underruns; installation
+preserved preferences, both recordings and launcher metadata.
+
 ## Scratch Guide and per-grip Radius Lock — 2026-12-15
 
 **Implemented, validated and installed; owner touch-feel acceptance pending.**
-Current runtime: `a54581052ce64066b488d163ac2f2707262c4d51eefdc8dce8fd6ca62378457b`.
+Earlier runtime: `a54581052ce64066b488d163ac2f2707262c4d51eefdc8dce8fd6ca62378457b`.
 DISPLAY / SCRATCH GUIDE replaces the DYNAMIC MARKER label and draws the same
 contact arc with zoom compensation ON and OFF. Its saved preference/global
 scope/default are preserved. Settings help and the control guide use the new

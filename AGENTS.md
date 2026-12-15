@@ -373,3 +373,10 @@ Owner direction (2026-12-15): swap Utility/tool right-bank rows 3 and 4.
 RIGHT5/RIGHT6 are monitor gain/window; RIGHT7/RIGHT8 are overlay opacity/slipmat,
 so slipmat is bottom right. Shift fine adjustment follows each parameter.
 Preserve the DJ EQ bank's existing High/Mid/Low/Trim rows and deck columns.
+
+Owner direction (2026-12-15): Shift+Operator opens manual input-source
+selection. After releasing Shift, plain Operator turns must keep selecting
+inputs for as long as that manual input popup is visible, in LIVE and FILE.
+Once it closes, normal FILE track selection / inert LIVE turning resumes.
+Shift+push still confirms the press-owned input; plain push remains inert
+while a manual input preview is pending. Timed input previews are unchanged.

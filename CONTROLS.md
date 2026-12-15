@@ -89,9 +89,9 @@ Sound, sources, record size and scratch mapping remain independent.
 | RIGHT6 | SCOPE WINDOW: 128–65,536 frames; Shift fine. No audio-time or playback change. |
 | RIGHT7 | Shared OVERLAY OPACITY, 0–100%; Shift fine. |
 | RIGHT8 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
-| Operator turn, FILE | Select a track silently; turning does not seek. Five fading rows show neighbors and playing/queued tracks. Preset or five idle seconds cancels. Choices remain discrete without acceleration. In LIVE, plain turn does nothing. |
+| Operator turn, FILE | While a manual input popup is visible, continue selecting inputs even without Shift. Otherwise select a track silently; turning does not seek. Five fading rows show neighbors and playing/queued tracks. Preset or five idle seconds cancels. Choices remain discrete without acceleration. In LIVE, plain turn does nothing. |
 | Operator push, LIVE or FILE | Confirm a pending FILE track using Global FILES / TRACK SELECT ACTION: LOAD NOW or QUEUE NEXT. Either Shift state can confirm that track. With no preview, toggle LIVE/FILE and open the browser if needed. A pending manual input preview makes plain push do nothing. Queueing preserves held records; loading preserves motor state. |
-| Shift+Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Waiting never applies it. Starting input selection cancels a track draft; plain FILE turning switches back to track selection. |
+| Shift+Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Waiting never applies it. Starting input selection cancels a track draft; release Shift and keep turning Operator while the input popup is visible. After it closes, plain FILE turning resumes track selection. |
 | Shift+Operator push | Confirm the input selected at press time. Shift must be held when pressing; releasing Shift first does not change confirmation. A pending FILE track can also be confirmed. With no preview, do nothing. |
 
 | Button | Normal | With Shift |

@@ -84,6 +84,11 @@ class Controls:
         self.op_track_pending=None;self.op_track_press=None
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
+    def operator_input_popup(self):
+        return bool(self.source_manual and self.source_pending is not None
+                    and self.encoder_popup and self.encoder_popup[1]=='source'
+                    and time.monotonic()<self.encoder_popup[2])
+    @property
     def locked_radius_mm(self):
         return self._locked_radius_mm if self.record_members() else None
     def contact_weight_radius(self,geometry,x,y,view=0):
@@ -680,7 +685,7 @@ class Controls:
             if self.view==3 and self.browser:self.browser.navigate(int(delta));return
             if self.view in (0,1) and not self.calibrating:
                 if 'OP_PUSH' in self.pressed:self.pressed['OP_PUSH']=None
-                if self.shift:
+                if self.shift or self.operator_input_popup:
                     if self.op_track_pending is not None:self.cancel_manual_source()
                     self.op_source_press=None;self.source_steps=int(delta);self.action('input_manual');return
                 if self.file_info['mode'] and self.file_deck:

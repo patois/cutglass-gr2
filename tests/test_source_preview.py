@@ -161,11 +161,40 @@ class ManualOperatorTests(unittest.TestCase):
         self.assertEqual(c.values,before)
         self.push(c,shift=False);self.assertTrue(self.s.files[1].desired)
 
-    def test_switching_operator_layers_cancels_the_previous_kind_of_preview(self):
+    def test_visible_input_popup_keeps_plain_file_turns_until_closed(self):
         from test_file_controls import Deck
         c=self.s.controllers[1];c.file_deck=Deck();c.file_info['mode']=True
         self.s.files[1].mode=self.s.files[1].desired=True
         c.turn('OP',-1,10);self.assertIsNotNone(c.op_track_pending);self.assertIsNone(c.source_pending)
         self.turn_input(c,-1,11);self.assertIsNone(c.op_track_pending);self.assertEqual(c.source_pending,'analog')
-        c.turn('OP',-1,12);self.assertIsNone(c.source_pending);self.assertIsNotNone(c.op_track_pending)
+        c.turn('OP',-1,12);self.assertEqual(c.source_pending,'usb');self.assertIsNone(c.op_track_pending)
+        self.assertEqual(len(c.file_deck.turns),1)
+        c.change_view(2);c.change_view(0)
+        c.turn('OP',-1,13);self.assertIsNone(c.source_pending);self.assertIsNotNone(c.op_track_pending)
         self.push(c,shift=False);self.assertEqual(c.file_deck.seeks,1);self.assertTrue(self.s.files[1].mode)
+
+    def test_shift_release_keeps_live_source_selection_and_plain_push_is_inert(self):
+        c=self.s.controllers[1];before=dict(c.values)
+        self.turn_input(c,-1,10)
+        c.turn('OP',-1,11)
+        self.assertEqual(c.source_pending,'other');self.assertTrue(c.operator_input_popup)
+        self.assertEqual(c.source_preview_error,'FEEDBACK LOOP')
+        c.turn('OP',1,12)
+        self.assertEqual(c.source_pending,'usb')
+        self.s.poll_sources(float('inf'));self.push(c,shift=False)
+        self.assertEqual(c.source,'analog');self.assertEqual(c.source_pending,'usb')
+        self.assertEqual(c.values,before)
+        self.push(c);self.assertEqual(c.source,'usb');self.assertFalse(c.operator_input_popup)
+
+    def test_hidden_and_timed_input_popups_do_not_capture_plain_operator(self):
+        from test_file_controls import Deck
+        c=self.s.controllers[1];c.file_deck=Deck();c.file_info['mode']=True
+        self.s.files[1].mode=self.s.files[1].desired=True
+        for popup in (None,('RIGHT4','zoom',float('inf')),('OP','source',0)):
+            self.turn_input(c,-1,10);c.encoder_popup=popup
+            c.turn('OP',-1,11)
+            self.assertIsNotNone(c.op_track_pending);self.assertIsNone(c.source_pending)
+            c.cancel_track_preview()
+        self.s.preview_source(1,1,manual=False)
+        c.turn('OP',-1,12)
+        self.assertIsNotNone(c.op_track_pending);self.assertIsNone(c.source_pending)
