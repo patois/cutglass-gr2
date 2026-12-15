@@ -8,9 +8,19 @@ Global Settings → DISPLAY → VISUAL QUALITY selects PERFORMANCE (default) or
 FULL for both decks. PERFORMANCE targets 60 fps using lean lighting meshes and
 batched waveform drawing while retaining full-resolution artwork, stereo scopes,
 labels, cues and touch geometry. FULL keeps finer shading and adds the subtle
-rotating surface reflection on RISOGRAPH and ORBITAL. Both modes retain the selected
+rotating surface reflection in every theme, including black vinyl. Both modes retain the selected
 scope style and identical audio/control behavior. The ? help explains the
 tradeoff; actual frame rate depends on the view and workload.
+
+The ten original themes use a shared vinyl surface with fine grooves, four
+track divisions, a quiet runout and a dark lead-in/rim. Their palette colors
+stay intact. This detail is prepared in the existing textures at startup and
+appears in both quality modes.
+
+Global DISPLAY → MARKER POSITION places rotating scratch markers on OUTER
+grooves (default), INNER grooves or the LABEL. It is saved for both decks and
+works with every marker style. Marker count, rotation phase and audio cues stay
+independent.
 
 Capture input gain is Settings → DECK 1 / DECK 2 → INPUT only. Utility RIGHT1
 and TOP5 control that deck's VINYL TRIM for LIVE history and FILE playback;
@@ -236,7 +246,7 @@ art), **INDUSTRIAL** (road-case hardware and stencil labels), and **ARCADE**
 artwork. Existing saved themes retain their names and appearance. All sixteen
 choices apply to both decks together. Their original source artwork is included;
 the builder prepares bounded caches before playback. Added texture storage is
-49,966,080 bytes (about 47.7 MiB): twelve independent chassis surfaces, twelve labels, twelve fader caps and twelve per-deck surface atlases. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH and ORBITAL rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every theme retains one record-surface pass. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
+49,966,080 bytes (about 47.7 MiB): twelve independent chassis surfaces, twelve labels, twelve fader caps and twelve per-deck surface atlases. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH and ORBITAL rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every theme retains one base record-surface pass. FULL adds one restrained specular pass for baked-light artwork and black vinyl; RISOGRAPH/ORBITAL colored pressings vary their existing light batch. The added reflection fades to zero at the outer edge. PERFORMANCE adds no reflection pass. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
 
 
 Drag the chassis pitch fader to change that deck’s pitch. VINYL → PITCH RANGE selects a saved per-deck ±8% or ±10% limit; changing the maximum preserves the fader position and scales the current pitch proportionally (+4% at ±8% becomes +5% at ±10%). Touch and encoder edits share the limit. Palette is app-wide and always applies to both decks, regardless of CAMERA LINK; each palette retains distinct Deck 1/Deck 2 artwork. Settings previews both actual records. Older standalone label/material preferences are replaced by the saved theme.

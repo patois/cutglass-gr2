@@ -3,20 +3,29 @@
 #define CUTGLASS_GRAPHICS_H
 static uint32_t artwork_rgba(double r,double g,double b,int a){return ((uint32_t)a<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;}
 static double artwork_shine(double dx,double dy,double radius){double a=fabs((dx+dy)/(fmax(1,radius)*1.4142135623730951));double a2=a*a,a4=a2*a2,a8=a4*a4;return a8*a8*a8;}
-/* Heritage pressing: fine grooves, quiet track bands and broad fixed sheen.
- * This is baked into the existing record and tint textures at startup. */
-static double artwork_record_value(double dx,double dy,double r,double radius){
- double a=atan2(dy,dx),fan=pow(fabs(cos(a+.64)),10);
- double groove=fmod(r,.36)/.36<.35?-2.7:1.0;
- double value=9+fan*12+artwork_shine(dx,dy,r)*5+groove;
- double runout=fmin(50,radius*.5)+4;
- if(r<runout)value=8+fan*4+groove*.35;
- else{
-  const double joins[5]={.411,.557,.716,.855,.962};
-  for(int i=0;i<5;i++)if(fabs(r/radius-joins[i])<.002)value-=4;
+/* Heritage pressing: a lead-in, four track divisions, fine concentric grooves
+ * and a quieter runout. Prepared in the original startup textures; the same
+ * material underlies all ten original themes and their colored pressings. */
+static double artwork_record_value(double dx,double dy,double r,double radius,double footprint){
+ double a=atan2(dy,dx),fan=pow(fabs(cos(a+.64)),10),runout=fmin(50,radius*.5)+4;
+ double attenuation=fmax(0,1-footprint/1.4);
+ double groove=cos(r*6.2831853071795864769/1.4)*1.8*attenuation;
+ double value=13+fan*12+artwork_shine(dx,dy,r)*5+groove;
+ if(r<runout){
+  value=8+fan*5+groove*.25;
+  value+=fmax(0,1-fabs(r-(runout-2.5))/.8)*3;
+ }else{
+  double span=fmax(1,radius-3-runout),position=(r-runout)/span;
+  /* Broad, low-contrast density changes read at small camera sizes too. */
+  value+=1.2*cos(position*6.2831853071795864769*4);
+  const double joins[4]={.19,.43,.70,.90};
+  for(int i=0;i<4;i++)value-=5.5*fmax(0,1-fabs(r-(runout+span*joins[i]))/.95);
  }
- if(r>radius-1.0)value-=3;
- return fmax(3,value);
+ if(r>radius-2.6){
+  double edge=fmax(0,fmin(1,(radius-r)/2.6));
+  value=(7+fan*4)*(1-edge)+value*edge;
+ }
+ return fmax(3,fmin(35,value));
 }
 /* Fixed lamp at the original chassis' angled strobe aperture. Evaluated only
  * while preparing artwork and angular lookup tables, never by audio workers. */
@@ -169,6 +178,25 @@ int deck_scratch_marker_vertices(DeckVertex *vertices,int maximum,double cx,doub
   }
  }
  return m.count;
+}
+/* Reposition the existing style without changing its angle, count or phase. */
+int deck_scratch_marker_position_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int count,int style,double inner,double outer){
+ if(!isfinite(inner+outer) || inner<3.6 || outer<=inner || outer>radius)return 0;
+ int length=deck_scratch_marker_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,count,style);
+ if(!length)return 0;
+ const double bounds[5][2]={{.38,.95},{.38,.95},{.46,.98},{.822,.918},{.77,.95}};
+ double low=bounds[style][0],high=bounds[style][1];
+ double scale=fmin(1,(outer-inner)/(radius*(high-low))),center=radius*(low+high)*.5;int per_marker=length/count;
+ for(int marker=0;marker<count;marker++){
+  double a=angle+marker*6.2831853071795864769/count,co=cos(a),si=sin(a);
+  for(int j=0;j<per_marker;j++){
+   DeckVertex *v=vertices+marker*per_marker+j;
+   double x=(v->x-cx)/sx,y=(v->y-cy)/sy;
+   double tangent=(x*co+y*si)*(style?scale:1),distance=(inner+outer)*.5+(x*si-y*co-center)*scale;
+   v->x=(float)(cx+(tangent*co+distance*si)*sx);v->y=(float)(cy+(tangent*si-distance*co)*sy);
+  }
+ }
+ return length;
 }
 int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
  if(!vertices || maximum<6 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
@@ -346,7 +374,7 @@ void deck_artwork(uint32_t *pixels,int width,int height,int physical,double px,d
     color=artwork_rgba(178,184,184,255);
    }else{
     double groove=fmod(r,3.8)<.8?4:0;
-    value=physical?artwork_record_value(dx,dy,r,record_radius):17+shine*19+groove+1.5*sin(r*.18);color=artwork_rgba(value,value+3,value+1,255);
+    value=physical?artwork_record_value(dx,dy,r,record_radius,1/fmax(px,py)):17+shine*19+groove+1.5*sin(r*.18);color=artwork_rgba(value,value+3,value+1,255);
    }
   }
   pixels[y*width+x]=color;
@@ -395,7 +423,7 @@ void deck_vinyl(uint32_t *pixels,int size,double radius){
  for(int y=0;y<size;y++)for(int x=0;x<size;x++){
   double dx=(x+.5)*360./size-180,dy=(y+.5)*360./size-180,r=hypot(dx,dy);
   if(r>=radius || r<3.6){pixels[y*size+x]=0;continue;}
-  double value=145+artwork_record_value(dx,dy,r,radius)*3.1;
+  double value=145+artwork_record_value(dx,dy,r,radius,360./size)*3.1;
   int alpha=(int)fmin(255,(radius-r)*size/360.*255);
   pixels[y*size+x]=artwork_rgba(value,value,value,alpha);
  }
@@ -420,14 +448,14 @@ int deck_record_atlas(uint32_t *pixels,int size,double radius){
     double value=19+(fmod(r,.9)<.2?5:0);base=artwork_rgba(value,value+1,value,255);
    }else if(r<3.6)base=artwork_rgba(178,184,184,255);
    else{
-    record=artwork_record_value(dx,dy,r,radius);have_record=1;
+    record=artwork_record_value(dx,dy,r,radius,360./size);have_record=1;
     base=artwork_rgba(record,record+3,record+1,255);
    }
   }
   double tx=(x+.5)*360./size-180,ty=(y+.5)*360./size-180;
   double tr=dx==tx && dy==ty?r:hypot(tx,ty);
   if(tr<radius && tr>=3.6){
-   double value=145+(have_record && dx==tx && dy==ty?record:artwork_record_value(tx,ty,tr,radius))*3.1;
+   double value=145+(have_record && dx==tx && dy==ty?record:artwork_record_value(tx,ty,tr,radius,360./size))*3.1;
    int alpha=(int)fmin(255,(radius-tr)*size/360.*255);
    tint=artwork_rgba(value,value,value,alpha);
   }
@@ -592,6 +620,39 @@ int deck_reference_motion_vertices(DeckVertex *vertices,int maximum,double cx,do
  }
  return count;
 }
+/* Full-quality sheen for artwork with baked illumination, including black vinyl.
+ * Shared normalized corners are prepared before playback. The stationary light
+ * bends with one broad rotating surface slope; the rim receives no added light. */
+#define SHEEN_SECTORS 64
+#define SHEEN_RINGS 8
+#define SHEEN_VERTICES (SHEEN_SECTORS*SHEEN_RINGS*6)
+static float sheen_corners[(SHEEN_RINGS+1)*(SHEEN_SECTORS+1)][5];
+static int sheen_ready;
+int deck_prepare_vinyl_sheen(void){
+ for(int ring=0;ring<=SHEEN_RINGS;ring++)for(int sector=0;sector<=SHEEN_SECTORS;sector++){
+  double r=.30+.70*ring/SHEEN_RINGS,a=sector*6.2831853071795864769/SHEEN_SECTORS;
+  double co=cos(a),si=sin(a),light=cos(a+.64),fan=pow(light,10);
+  double slope=-10*sin(a+.64)*pow(light,9),fade=fmin(1,(1-r)/.125)*fmin(1,(r-.30)/.125);
+  float *v=sheen_corners[ring*(SHEEN_SECTORS+1)+sector];
+  v[0]=(float)(r*co);v[1]=(float)(r*si);v[2]=(float)(5*fan*fade);
+  v[3]=(float)(.65*slope*co*r*fade);v[4]=(float)(.65*slope*si*r*fade);
+ }
+ sheen_ready=1;return 1;
+}
+int deck_vinyl_sheen_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle){
+ if(!sheen_ready || !vertices || maximum<SHEEN_VERTICES || !isfinite(cx+cy+sx+sy+radius+angle) || sx<=0 || sy<=0 || radius<=3.6)return 0;
+ double ca=cos(angle),sa=sin(angle);int count=0;
+ for(int ring=0;ring<SHEEN_RINGS;ring++)for(int sector=0;sector<SHEEN_SECTORS;sector++){
+  int a=ring*(SHEEN_SECTORS+1)+sector,b=a+SHEEN_SECTORS+1,indices[6]={a,b,b+1,a,b+1,a+1};
+  for(int j=0;j<6;j++){
+   const float *v=sheen_corners[indices[j]];
+   int alpha=(int)lround(fmax(0,fmin(12,v[2]+v[3]*ca+v[4]*sa)));
+   vertices[count++]=(DeckVertex){(float)(cx+v[0]*radius*sx),(float)(cy+v[1]*radius*sy),255,255,255,(uint8_t)alpha,0,0};
+  }
+ }
+ return count;
+}
+
 /* Fixed illumination and RISOGRAPH/ORBITAL relief responses are prepared before playback.
  * Surface normals turn with the pressing beneath the stationary light. */
 #define REFERENCE_SECTORS 64

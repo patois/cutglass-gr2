@@ -24,6 +24,39 @@ class Tests(unittest.TestCase):
     def tap(self,rect,ident=1,cancel=False):
         x,y,w,h=rect;self.c.touch(['down',ident,x+w/2,y+h/2],10)
         self.c.touch(['cancel' if cancel else 'up',ident,x+w/2,y+h/2],10.1)
+    def test_position_touch_operator_global_restore_and_audio_independence(self):
+        from scratch_markers import MARKER_POSITIONS,marker_radii
+        rect=dict(settings_rows(3))['marker_position'];before=copy.deepcopy(self.c.values)
+        self.assertEqual(self.c.marker_position,'OUTER')
+        for expected in ('INNER','LABEL','OUTER'):
+            self.tap(rect);self.assertEqual(self.c.marker_position,expected)
+        self.c.focus='marker_position';self.c.settings_level='EDIT'
+        self.c.turn('OP',-1,12);self.assertEqual(self.c.marker_position,'INNER')
+        self.c.turn('OP',-8,13);self.assertEqual(self.c.marker_position,'LABEL')
+        self.c.turn('OP',1,14);self.assertEqual(self.c.marker_position,'INNER')
+        self.c.button('SHIFT',True);self.c.turn('OP',1,15);self.c.button('SHIFT',False)
+        self.assertEqual(self.c.marker_position,'OUTER')
+        other=Controls(Audio(),lambda _:None);router=SessionControls((self.c,other))
+        self.c.marker_position='LABEL';router.sync_shared(0);self.assertEqual(other.marker_position,'LABEL')
+        session=PerformanceSession.__new__(PerformanceSession);session.controllers=(self.c,other);session.router=router;session.deferred_routes=None
+        session.audio=SimpleNamespace(mix=.5);session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
+        saved=session.preference_value();decks=__import__('session_app').normalize_preferences(saved)[1]
+        restored=Controls(Audio(),lambda _:None);restored.restore(decks[0]);self.assertEqual(restored.marker_position,'LABEL')
+        restored.restore({'marker_position':'INVALID'});self.assertEqual(restored.marker_position,'OUTER')
+        self.assertEqual(self.c.values,before);self.assertFalse(self.audio.calls)
+        from theme_layouts import layout
+        from palette import PALETTES
+        for theme in PALETTES:
+            for side in (0,1):
+                spec=layout(theme,side)
+                for radius in (87.3,125.4,150.8):
+                    label=min(spec['label_world'] if spec else 50,radius*.5)
+                    bounds={p:marker_radii(radius,label,p) for p in MARKER_POSITIONS}
+                    self.assertLess(bounds['LABEL'][1],label)
+                    self.assertGreater(bounds['INNER'][0],label)
+                    self.assertLess(bounds['INNER'][1],bounds['OUTER'][0])
+                    self.assertLess(bounds['OUTER'][1],radius)
+
     def test_renamed_card_opens_five_previews_and_touch_commits_without_audio_edits(self):
         from settings_ui import NAMES
         self.assertEqual(NAMES['marker_style'],'SCRATCH MARKER');self.assertEqual(len(MARKER_STYLES),5)

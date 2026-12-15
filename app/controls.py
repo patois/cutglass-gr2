@@ -17,7 +17,7 @@ from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
-from scratch_markers import MARKER_STYLES,MARKER_CARDS,MARKER_BACK
+from scratch_markers import MARKER_POSITIONS,MARKER_STYLES,MARKER_CARDS,MARKER_BACK
 from geometry import LOAD_CONFIRM_BUTTONS,Geometry,settings_keys,TRAVEL_MODES,SCRATCH_RESPONSES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,settings_pages,settings_tabs,GLOBAL_PAGES,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
@@ -75,7 +75,7 @@ class Controls:
         self.browser=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load';self.vinyl_copy_review=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
-        self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None]
+        self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None]
         self.scratch_prediction=False;self.scratch_prediction_active=False;self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
         self.encoder_overlay=True;self.button_popups=True;self.button_popup=None
         self.settings_help=None
@@ -181,6 +181,7 @@ class Controls:
         self.visual_quality=preferences.get('visual_quality') if preferences.get('visual_quality') in ('FULL','PERFORMANCE') else 'PERFORMANCE'
         self.black_vinyl=preferences.get('black_vinyl') is True
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'SILVER'
+        self.marker_position=preferences.get('marker_position') if preferences.get('marker_position') in MARKER_POSITIONS else 'OUTER'
         self.marker_style=preferences.get('marker_style') if preferences.get('marker_style') in MARKER_STYLES else 'LINE'
         self.marker_picker=None
         self.pitch_range=preferences.get('pitch_range') if type(preferences.get('pitch_range')) is int and preferences['pitch_range'] in (8,10) else 8
@@ -434,6 +435,7 @@ class Controls:
             self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None;self.pressed={key:None for key in self.pressed}
             return
         if key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
+        elif key=='marker_position':self.marker_position=MARKER_POSITIONS[(MARKER_POSITIONS.index(self.marker_position)+1)%3]
         elif key=='visual_quality':self.visual_quality='FULL' if self.visual_quality=='PERFORMANCE' else 'PERFORMANCE'
         elif key in ('encoder_overlay','button_popups','scratch_guide','fader_cut_cue'):
             setattr(self,key,not getattr(self,key))
@@ -696,6 +698,8 @@ class Controls:
             return
         if key=='record_lines':
             self.set(key,self.values[key]+int(delta));return
+        if key=='marker_position':
+            self.marker_position=MARKER_POSITIONS[max(0,min(2,MARKER_POSITIONS.index(self.marker_position)+int(delta)))];self.action('geometry');return
         if key=='marker_style':
             self.marker_style=MARKER_STYLES[(MARKER_STYLES.index(self.marker_style)+int(delta))%len(MARKER_STYLES)];self.action('geometry');return
         if key=='pitch_range':
@@ -993,9 +997,9 @@ class Controls:
                         self.focus=key;self.settings_index=settings_keys(self).index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('camera_family','track_action','visual_quality') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('camera_family','track_action','visual_quality','marker_position') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

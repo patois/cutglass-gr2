@@ -8,9 +8,63 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Heritage vinyl, all-theme Full reflections and marker placement — 2026-12-15
+
+**Implemented and installed; owner appearance acceptance pending.** Current runtime:
+`c49d43cf154b846f0b1658a19e8d6f6e6bdaa47562dfed6b66cb74c552e4bab9`.
+The ten original themes now have clearer concentric grooves, four track
+divisions, a quiet runout and a dark lead-in/rim, preserving their colors.
+This structure is prepared in the existing startup textures in both modes;
+there are no additional texture uploads or Performance drawing passes.
+The six reference themes retain their original pressing artwork.
+
+FULL enables a smooth, record-angle-driven reflection in all 16 themes,
+including neutral BLACK overrides. RISOGRAPH/ORBITAL colored pressings retain
+their existing normal-response batch. Other surfaces use one restrained
+specular layer (3,072 vertices per visible deck, alpha at most 12/255, zero at
+the outer edge). A shared 11,700-byte coefficient cache and a 61,440-byte vertex
+buffer per deck are prepared before playback. PERFORMANCE skips that layer
+and retains the earlier mesh/rim and waveform optimizations.
+
+Global DISPLAY / MARKER POSITION adds saved OUTER (default), INNER and LABEL
+choices, independent of style/count and Camera Link. Touch cycles; Operator
+edits discrete choices with Shift retaining that behavior. Placement follows
+each theme's actual label radius and record size. All five styles appear above
+the label when selected, preserving rotation/cue phase and the independent
+finger cue ring. Settings help, the illustrated guide and CONTROLS.md agree.
+
+Bounded shared line/text/color caches reduce repeated renderer preparation;
+SDL fixture comparisons retain identical pixels across 12 theme/marker scenes
+with transparent overlays. Full-resolution artwork remains intact. A smaller-
+texture diagnostic did not consistently resolve the legacy fitted-view cost and
+is not part of this update. The 60 fps target remains workload dependent;
+the final fitted two-deck sample measures PERFORMANCE at 52.44 fps for SILVER,
+50.16 for CLASSIC, 59.69 for RISOGRAPH and 59.90 for ORBITAL. FULL samples are
+48.52 fps for SILVER and 53.27 for ORBITAL. The original themes' fitted view
+still falls short of 60 fps; further renderer work remains. The earlier saved-
+zoom sweep was near 60 in PERFORMANCE, so these rates are view/workload limits,
+not universal theme frame rates. No added output underruns occurred during
+sampled runs.
+
+All 494 host checks, the complete pinned native Debian 12 ARM64 build gates
+and graphics ASan/UBSan checks pass. Native checks cover all supported record
+sizes, bounded/dark-rim material, reflection phase closure and stationary
+geometry, and all five marker styles in all three positions at multiple angles
+with eight markers. Device results and remaining acceptance limits are recorded
+in [VALIDATION.md](VALIDATION.md#heritage-vinyl-all-theme-reflections-and-marker-placement--2026-12-15).
+
+Physical application-feed checks pass for all three positions on both decks,
+Operator direction/Shift choices, context help and LABEL/DOT persistence after
+reopening. Full captures cover all themes plus RISOGRAPH/ORBITAL neutral BLACK;
+the label sticker is visible above the artwork. Saved cameras, parameters,
+palette/quality/style/position, routes, playlists, selection and motor states
+are restored. Both recordings and launcher metadata remain hash/byte verified.
+These checks do not replace owner visual, panel-feel or multitouch acceptance.
+
+
 ## Settings capture gain, direct Vinyl Trim and ORBITAL reflections — 2026-12-15
 
-**Implemented and installed; owner visual acceptance pending.** Current runtime:
+**Earlier implementation and physical validation; superseded by the update above.** Earlier runtime:
 `7c14ae44581a4255f04ca486ce95e45f0bf448678d0b47aecc06b6ea04b8d121`.
 Capture INPUT GAIN
 is now Settings / DECK 1 or DECK 2 / INPUT only. Utility RIGHT1 edits selected-
@@ -42,8 +96,7 @@ pending route can apply when Settings opens. Gain/trim, palette, quality, bank,
 playback state, recordings and launcher metadata were restored; Deck 1 returns
 to LIVE/USB and Deck 2 to FILE. The owner expressed no preference for Deck 2's
 background capture route, which is left Analog. This was a test-cleanup issue,
-not a change to the existing timed-preview behavior. No other reflection theme
-is enabled.
+not a change to the existing timed-preview behavior. Other reflection themes were not enabled at that checkpoint.
 [Detailed validation](VALIDATION.md#settings-capture-gain-direct-trim-and-orbital-full-reflections--2026-12-15).
 
 ## Visual Quality: Performance / Full — 2026-12-15

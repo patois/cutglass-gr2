@@ -6416,3 +6416,77 @@ check.
 Application-feed actions on the physical instrument are distinct from manual
 finger/panel operation and listening acceptance. No all-load FPS or analog
 fidelity claim is made. Owner visual acceptance of ORBITAL remains pending.
+
+## Heritage vinyl, all-theme reflections and marker placement — 2026-12-15
+
+Source/native build checks: all 494 Python checks and the complete pinned native
+Debian 12 ARM64 build gates pass, including native graphics, ABI, controller,
+file/session, DSP and synthetic audio checks. Host graphics ASan/UBSan checks
+also pass. Native cases cover the three supported record sizes, finite/dark-rim
+material values and visible track divisions, unsaturated tint material,
+reflection phase closure, fixed geometry, bounded alpha and zero outer-edge
+light. Earlier Performance reference-light outer-ring identity checks remain
+passing. Marker cases exercise all five styles in three positions, eight
+markers and multiple phases at every size, including label containment and
+invalid arguments. Compact DOT/TAPE markers retain their size when the chosen
+annulus permits; long styles shorten to fit.
+
+The ten original themes share the reworked groove/track-band/runout/lead-in
+material in the existing textures, with no added texture storage or Performance
+surface pass. All 16 themes and neutral BLACK receive Full reflections;
+RISOGRAPH/ORBITAL colored materials retain their original response batch.
+Other materials add one restrained specular pass before the rotating labels
+and markers. Its alpha is limited to 12/255, with no added light at the rim.
+Source and tests retain actual-angle rather than elapsed-time animation.
+
+Shared line-point/text-span/color caches preserve pixel output. Twelve SDL
+fixture scenes (SILVER, CLASSIC, RISOGRAPH and ARCADE, each with OUTER/INNER/LABEL
+markers and 43% overlay opacity) are byte-identical before/after the renderer
+cache changes. These are software render comparisons, not evidence of physical
+audio, timing, controls or touch fidelity. The smaller-texture diagnostic was
+not retained: it did not consistently resolve the physical fitted-view cost.
+Full-resolution artwork and existing texture budgets remain unchanged.
+
+Physical instrument measurements use the launcher application feed and actual
+SDL/OpenGL ES output. They are protocol-driven UI/render checks, not owner-
+operated acceptance. Final installed identity:
+`c49d43cf154b846f0b1658a19e8d6f6e6bdaa47562dfed6b66cb74c552e4bab9`.
+The installer verifies all 160 runtime file hashes, leaves preference bytes and
+launcher metadata intact, preserves both capture recordings by SHA-256, and
+reopens with audio output active. Runtime provenance matches the final checked
+source lock.
+
+Both motors run in the fitted two-deck view with the retained detailed monitor
+settings. Each final measurement waits six seconds after navigation, then takes
+the median of three fresh one-second telemetry samples (the frame telemetry
+window holds 240 frames). These are finite application frame-rate samples;
+they do not establish end-to-end latency or audio fidelity.
+
+| Theme | PERFORMANCE fps | Mean draw ms | FULL fps | Mean draw ms |
+| --- | ---: | ---: | ---: | ---: |
+| SILVER | 52.44 | 16.27 | 48.52 | 17.96 |
+| CLASSIC | 50.16 | 16.69 | Not sampled in final pass | — |
+| RISOGRAPH | 59.69 | 14.46 | Not sampled in final pass | — |
+| ORBITAL | 59.90 | 14.36 | 53.27 | 16.85 |
+
+No added output underruns occur during the sampled runs. PERFORMANCE's 60 fps
+target is not yet met in the fitted original-theme view. An earlier all-theme
+sweep in the saved zoomed view measured 59.70–59.94 fps in PERFORMANCE; view,
+monitor and source workload matter. Do not treat either sample set as a
+universal frame-rate guarantee or as an isolated causal comparison of the cache
+changes. Further renderer work is needed to close the original-theme fitted-
+view gap while retaining the current visuals.
+
+Final device UI checks pass for shared OUTER/INNER/LABEL touch cycling, Operator
+clockwise/counterclockwise selection and Shift's unchanged discrete choices.
+The context-help capture shows current/default/allowed values and readable text;
+its toggle retains edit mode. All 16 themes have Full-mode captures, with
+additional neutral BLACK captures for RISOGRAPH/ORBITAL. The DOT label capture
+shows the marker above the artwork on both decks at its retained readable size.
+LABEL/DOT persist for both decks through controlled shutdown/reopening. Test
+cleanup restores the saved palette/quality/style/position, both camera families,
+parameter values, source routes, playlists, selection and initial motor states.
+Both original recordings and launcher metadata remain byte/hash verified;
+final output underrun telemetry is zero. No stock OS writes or remounts are
+used. Owner visual acceptance, hands-on feel and new manual physical-panel or
+multitouch acceptance are not established by these protocol checks.

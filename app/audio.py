@@ -175,6 +175,12 @@ class Audio:
         self.marker_native=self.lib.deck_scratch_marker_vertices
         self.marker_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int,C.c_int]
         self.marker_native.restype=C.c_int
+        self.marker_position_native=self.lib.deck_scratch_marker_position_vertices
+        self.marker_position_native.argtypes=self.marker_native.argtypes+[C.c_double,C.c_double];self.marker_position_native.restype=C.c_int
+    def positioned_scratch_marker_vertices(self,cx,cy,sx,sy,radius,angle,count,style,inner,outer):
+        self.prepare_scratch_markers()
+        length=self.marker_position_native(self.marker_buffer,1024,cx,cy,sx,sy,radius,angle,int(count),MARKER_STYLES.index(style),inner,outer)
+        return self.marker_buffer,length
     def scratch_marker_vertices(self,cx,cy,sx,sy,radius,angle,count,style):
         self.prepare_scratch_markers()
         length=self.marker_native(self.marker_buffer,1024,cx,cy,sx,sy,radius,angle,int(count),MARKER_STYLES.index(style))
@@ -225,6 +231,12 @@ class Audio:
         return self.pixel_surface_buffer,count
     def prepare_reference_surface(self):
         self.prepare_pixel_surface()
+        self.lib.deck_prepare_vinyl_sheen.restype=C.c_int
+        self.lib.deck_prepare_vinyl_sheen()
+        self.vinyl_sheen_native=self.lib.deck_vinyl_sheen_vertices
+        self.vinyl_sheen_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6
+        self.vinyl_sheen_native.restype=C.c_int
+        self.vinyl_sheen_buffer=C.create_string_buffer(3072*20)
         self.reference_surface_native=self.lib.deck_reference_motion_vertices
         self.reference_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int,C.c_double];self.reference_surface_native.restype=C.c_int
         self.reference_lit_native=self.lib.deck_reference_lit_vertices
@@ -234,6 +246,11 @@ class Audio:
         self.reference_surface_buffer=C.create_string_buffer(9246*20)
         self.reference_fast_native=self.lib.deck_reference_fast_vertices
         self.reference_fast_native.argtypes=self.reference_lit_native.argtypes;self.reference_fast_native.restype=C.c_int
+    def vinyl_sheen_vertices(self,geometry,angle,overview=True):
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.vinyl_sheen_native(self.vinyl_sheen_buffer,3072,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,float(angle))
+        return self.vinyl_sheen_buffer,count
     def prepare_reference_lighting(self,light):
         fn=self.lib.deck_reference_prepare_lighting;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
         if not fn(light,496):raise ValueError('Invalid reference lighting cache')

@@ -2,6 +2,7 @@
 """Scratch-marker choices and shared performance/Settings rendering."""
 import math
 
+MARKER_POSITIONS=('OUTER','INNER','LABEL')
 MARKER_STYLES=('LINE','STRIPE','ARROW','DOT','TAPE')
 MARKER_CARDS=tuple((40+i*192,150,176,276) for i in range(5))
 MARKER_BACK=(20,530,184,44)
@@ -12,20 +13,30 @@ MARKER_HINTS=(('FINE RADIAL LINE','ORIGINAL STYLE'),
               ('PAPER TAPE TAB','WITH CENTER MARK'))
 
 
-def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True,pixel=False):
+def marker_radii(radius,label_radius,position):
+    if position=='LABEL':return max(5,label_radius*.45),label_radius*.88
+    if position=='INNER':
+        inner=max(label_radius+3,radius*.44)
+        return inner,min(radius*.73,inner+radius*.22)
+    return radius*.76,radius*.96
+
+
+def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True,pixel=False,position='OUTER',label_radius=None):
     if not count:return
+    inner,outer=marker_radii(geometry.radius,min(50,geometry.radius*.5) if label_radius is None else label_radius,position)
     if style=='LINE':
-        # Retain the original one-pixel marker and its exact rotation phase.
+        # Keep a one-pixel line and the original angular phase at every position.
         project=geometry.overview_project if overview else geometry.project
         for marker in range(count):
             a=angle-math.pi/2+marker*math.tau/count
-            display.line([project(geometry.radius*.38*math.cos(a),geometry.radius*.38*math.sin(a)),
-                          project(geometry.radius*.95*math.cos(a),geometry.radius*.95*math.sin(a))],(231,241,230) if pixel else (137,137,123))
+            display.line([project(inner*math.cos(a),inner*math.sin(a)),
+                          project(outer*math.cos(a),outer*math.sin(a))],(231,241,230) if pixel else (137,137,123))
         return
     project=geometry.overview_project if overview else geometry.project
     cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
-    vertices,length=display.audio.scratch_marker_vertices(cx,cy,geometry.px*zoom,geometry.py*zoom,
-                                                         geometry.radius,angle,count,style)
+    fn=getattr(display.audio,'positioned_scratch_marker_vertices',display.audio.scratch_marker_vertices)
+    bounds=(inner,outer) if hasattr(display.audio,'positioned_scratch_marker_vertices') else ()
+    vertices,length=fn(cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,angle,count,style,*bounds)
     display.colored_vertices(vertices,length)
 
 
@@ -34,6 +45,9 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
     from labels import label_key
     from vinyl_colors import VINYL_COLORS
     key=label_key(controller.theme,getattr(controller,'deck_index',0))
+    from theme_layouts import layout
+    record=layout(controller.theme,getattr(controller,'deck_index',0))
+    label_radius=min(record['label_world'] if record else 50,150.8*.5)
     if key in getattr(display,'theme_materials',{}):
         from pixel_material import reference_preview
         from labels import vinyl_color
@@ -54,7 +68,9 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
         record=layout(controller.theme,getattr(controller,'deck_index',0));label_size=size*record['label_world']/180*108/104 if record else size*.28
         display.blit(texture,x+(size-label_size)/2,y+(size-label_size)/2,label_size,label_size)
     if hasattr(display,'audio') and hasattr(display.audio,'scratch_marker_vertices'):
-        vertices,count=display.audio.scratch_marker_vertices(x+size/2,y+size/2,size/360,size/360,150.8,0,1,style)
+        fn=getattr(display.audio,'positioned_scratch_marker_vertices',display.audio.scratch_marker_vertices)
+        bounds=marker_radii(150.8,label_radius,getattr(controller,'marker_position','OUTER')) if hasattr(display.audio,'positioned_scratch_marker_vertices') else ()
+        vertices,count=fn(x+size/2,y+size/2,size/360,size/360,150.8,0,1,style,*bounds)
         display.colored_vertices(vertices,count)
 
 

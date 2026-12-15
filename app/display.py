@@ -46,6 +46,15 @@ class Point(C.Structure):
     _fields_=[('x',C.c_int),('y',C.c_int)]
 
 
+@lru_cache(maxsize=256)
+def line_points(points):
+    return (Point*len(points))(*(Point(int(x),int(y)) for x,y in points))
+
+@lru_cache(maxsize=1024)
+def text_spans(text,color,colors):
+    return tuple(deck_spans(text,color,colors))
+
+
 class Rect(C.Structure):
     _fields_=[('x',C.c_int),('y',C.c_int),('w',C.c_int),('h',C.c_int)]
 
@@ -261,6 +270,13 @@ class Display:
             right=max(v.x for v in points);bottom=max(v.y for v in points);v=points[0]
             self.alpha_rect(left,top,right-left,bottom-top,(v.r,v.g,v.b),v.a)
 
+    def additive_vertices(self,buffer,count):
+        if count<=0 or not self.geometry_text:return
+        self.flush()
+        self.s.SDL_SetRenderDrawBlendMode(self.renderer,2)
+        try:return self.geometry_text(self.renderer,None,C.cast(buffer,C.POINTER(Vertex)),count,None,0)==0
+        finally:self.s.SDL_SetRenderDrawBlendMode(self.renderer,0)
+
     @contextmanager
     def clip(self,rect=None):
         if rect is None:
@@ -277,9 +293,9 @@ class Display:
     @contextmanager
     def opacity(self,amount):
         """Composite a complete monitor layer once, including its background."""
-        self.flush()
         if amount>=1:
             yield;return
+        self.flush()
         if not hasattr(self,'opacity_texture'):
             texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,2,1024,600)
             if not texture:raise RuntimeError(self.s.SDL_GetError().decode())
@@ -287,7 +303,7 @@ class Display:
             self.s.SDL_SetTextureBlendMode(texture,1)
         previous=self.s.SDL_GetRenderTarget(self.renderer)
         if self.s.SDL_SetRenderTarget(self.renderer,self.opacity_texture):raise RuntimeError(self.s.SDL_GetError().decode())
-        self.s.SDL_SetRenderDrawColor(self.renderer,0,0,0,0);self.s.SDL_RenderClear(self.renderer)
+        self.color((0,0,0),0);self.s.SDL_RenderClear(self.renderer)
         try:yield
         finally:
             self.flush()
@@ -304,7 +320,10 @@ class Display:
             if self.s.SDL_RenderCopyEx(self.renderer,texture,C.byref(area) if area is not None else None,C.byref(target),angle,None,0):raise RuntimeError(self.s.SDL_GetError().decode())
         finally:
             if color is not None:self.s.SDL_SetTextureColorMod(texture,255,255,255)
-    def color(self, color):self.s.SDL_SetRenderDrawColor(self.renderer,*color,255)
+    def color(self,color,alpha=255):
+        rgba=(*color,int(alpha))
+        if getattr(self,'draw_color',None)!=rgba:
+            self.s.SDL_SetRenderDrawColor(self.renderer,*rgba);self.draw_color=rgba
     def flush(self):
         if self.pending:
             self.color(self.pending_color)
@@ -318,7 +337,7 @@ class Display:
         self.pending.append(Rect(int(x),int(y),int(w),int(h)))
     def alpha_rect(self,x,y,w,h,color,alpha):
         self.flush();self.s.SDL_SetRenderDrawBlendMode(self.renderer,1)
-        self.s.SDL_SetRenderDrawColor(self.renderer,*color,int(alpha))
+        self.color(color,alpha)
         rect=Rect(int(x),int(y),int(w),int(h))
         self.s.SDL_RenderFillRect(self.renderer,C.byref(rect))
         self.s.SDL_SetRenderDrawBlendMode(self.renderer,0)
@@ -326,7 +345,7 @@ class Display:
         if len(points)<2:return
         self.flush()
         self.color(color)
-        pts=(Point*len(points))(*(Point(int(x),int(y)) for x,y in points))
+        pts=line_points(tuple(points))
         self.s.SDL_RenderDrawLines(self.renderer,pts,len(points))
     def native_line(self,points,count,color):
         if count<2:return
@@ -350,7 +369,7 @@ class Display:
         points=audio.scope_points(peaks,channel,left,baseline,gain,minimum,maximum,vertical)
         self.native_line(C.cast(points,C.POINTER(Point)),len(peaks)//2,color)
     def text(self,x,y,text,color=TEXT,scale=2):
-        for label,ink in deck_spans(str(text).upper(),color,getattr(self,'deck_colors',None)):
+        for label,ink in text_spans(str(text).upper(),tuple(color),getattr(self,'deck_colors',None)):
             self.text_run(x,y,label,ink,scale);x+=len(label)*6*scale
     def text_run(self,x,y,text,color,scale):
         self.flush()

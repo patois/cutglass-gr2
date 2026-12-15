@@ -48,6 +48,30 @@ class PrintedAssets(PixelAssets):
         self.print_tints.append(tint);return object(),222
 
 class Tests(unittest.TestCase):
+    def test_full_reflections_cover_every_theme_and_black_without_changing_performance(self):
+        from palette import PALETTES
+        from labels import PRESSINGS
+        from theme_art import ART_THEMES
+        d=Assets();g=Geometry();art=PhysicalArtwork(d,g);seen=[]
+        d.audio.vinyl_sheen_native=True
+        d.audio.vinyl_sheen_vertices=lambda geometry,angle,overview:(seen.append((geometry,angle,overview)) or object(),3072)
+        d.additive_vertices=lambda vertices,count:d.calls.append(('reflection',count))
+        d.audio.pixel_strobe_vertices=d.audio.strobe_vertices
+        d.audio.reference_surface_vertices=lambda *args,**kwargs:(object(),222)
+        d.reference_lighting=True
+        d.theme_materials={theme+'/'+str(side):object() for theme in ART_THEMES for side in (1,2)}
+        for theme in PALETTES:
+            for side in (1,2):
+                label=theme+'/'+str(side);d.record_labels[label]=object()
+                for color in (PRESSINGS[theme][3][side-1],'BLACK'):
+                    for mode in ('FULL','PERFORMANCE'):
+                        d.calls.clear();seen.clear()
+                        art.draw(d,g,-.7,.3,base=True,overview=True,label=label,vinyl_color=color,visual_quality=mode)
+                        native=theme in ('RISOGRAPH','ORBITAL') and color!='BLACK'
+                        self.assertEqual(len(seen),int(mode=='FULL' and not native),(theme,side,color,mode))
+                        if seen:self.assertEqual(seen,[(g,-.7,True)])
+                        self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1)
+
     def test_accelerated_cache_uses_same_storage_and_one_surface_draw_for_every_color(self):
         d=Assets();g=Geometry();art=PhysicalArtwork(d,g)
         self.assertEqual(d.created,[(4096,2048)]);self.assertEqual(d.prepared,[('atlas',g.radius)])

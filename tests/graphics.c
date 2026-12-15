@@ -80,7 +80,78 @@ static void record_atlas_checks(void){
  assert(!deck_record_surface_vertices(v,54,0,0,1,1,150.8,2048,256,255,255,1));
  assert(deck_record_surface_vertices(v,54,0,0,1,1,5,16,255,255,255,1)==12);
 }
+static void marker_position_checks(void){
+ DeckVertex v[1024],cycle[1024];
+ const double radii[3]={87.3,125.4,150.8};
+ for(int size=0;size<3;size++)for(int style=0;style<5;style++)for(int place=0;place<3;place++)for(int phase=0;phase<8;phase++){
+  double radius=radii[size],label=fmin(50,radius*.5),inner=place==0?radius*.76:place==1?fmax(label+3,radius*.44):label*.45;
+  double outer=place==0?radius*.96:place==1?fmin(radius*.73,inner+radius*.22):label*.88,angle=phase*.71;
+  int count=deck_scratch_marker_position_vertices(v,1024,512,300,1.3,.8,radius,angle,8,style,inner,outer);
+  assert(count>0 && count<=1024);
+  assert(deck_scratch_marker_position_vertices(cycle,1024,512,300,1.3,.8,radius,angle+6.283185307179586,8,style,inner,outer)==count);
+  for(int j=0;j<count;j++){
+   double r=hypot((v[j].x-512)/1.3,(v[j].y-300)/.8);
+   assert(isfinite(r) && r>=inner-1 && r<=outer+1);
+   assert(fabs(v[j].x-cycle[j].x)<.0001 && fabs(v[j].y-cycle[j].y)<.0001);
+   if(place==2)assert(r<label);
+   else assert(r>label);
+  }
+ }
+ assert(!deck_scratch_marker_position_vertices(v,1024,0,0,1,1,150.8,0,1,0,100,50));
+ assert(!deck_scratch_marker_position_vertices(v,1024,0,0,1,1,150.8,0,1,0,NAN,50));
+}
+static void heritage_structure_checks(void){
+ const double radii[3]={87.3,125.4,150.8},joins[4]={.19,.43,.70,.90};
+ for(int size=0;size<3;size++){
+  double radius=radii[size],runout=fmin(50,radius*.5)+4,span=radius-3-runout;
+  for(int track=0;track<4;track++){
+   double r=runout+span*joins[track];
+   double gap=artwork_record_value(r,0,r,radius,.17578125);
+   double sides=(artwork_record_value(r-2.4,0,r-2.4,radius,.17578125)+artwork_record_value(r+2.4,0,r+2.4,radius,.17578125))/2;
+   assert(gap<sides-1);
+  }
+  for(int a=0;a<64;a++){
+   double angle=a*6.2831853071795864769/64;
+   double inner=artwork_record_value(radius*.8*cos(angle),radius*.8*sin(angle),radius*.8,radius,.17578125);
+   double edge=artwork_record_value(radius*cos(angle),radius*sin(angle),radius,radius,.17578125);
+   assert(edge<inner && edge<12);
+   for(int r=4;r<radius;r++){
+    double value=artwork_record_value(r*cos(angle),r*sin(angle),r,radius,.17578125);
+    assert(isfinite(value) && value>=3 && value<=35 && 145+value*3.1<255);
+   }
+  }
+ }
+}
+static void vinyl_sheen_checks(void){
+ DeckVertex a[SHEEN_VERTICES],b[SHEEN_VERTICES],cycle[SHEEN_VERTICES];
+ assert(deck_prepare_vinyl_sheen());
+ for(int size=0;size<3;size++){
+  double radius=reference_radii[size];
+  for(int phase=0;phase<12;phase++){
+   double angle=phase*.37;
+   assert(deck_vinyl_sheen_vertices(a,SHEEN_VERTICES,512,300,1.3,.8,radius,angle)==SHEEN_VERTICES);
+   assert(deck_vinyl_sheen_vertices(b,SHEEN_VERTICES,512,300,1.3,.8,radius,angle+3.141592653589793)==SHEEN_VERTICES);
+   assert(deck_vinyl_sheen_vertices(cycle,SHEEN_VERTICES,512,300,1.3,.8,radius,angle+6.283185307179586)==SHEEN_VERTICES);
+   int changed=0;
+   for(int j=0;j<SHEEN_VERTICES;j++){
+    assert(a[j].x==b[j].x && a[j].y==b[j].y);
+    assert(!memcmp(a+j,cycle+j,sizeof(DeckVertex)));
+    assert(a[j].a<=12 && a[j].r==255 && a[j].g==255 && a[j].b==255);
+    double r=hypot((a[j].x-512)/1.3,(a[j].y-300)/.8)/radius;
+    assert(r<=1.000001 && r>=.299999);
+    if(r>.99999 || r<.30001)assert(a[j].a==0);
+    changed+=a[j].a!=b[j].a;
+   }
+   assert(changed>100);
+  }
+ }
+ assert(!deck_vinyl_sheen_vertices(a,SHEEN_VERTICES-1,0,0,1,1,150.8,0));
+ assert(!deck_vinyl_sheen_vertices(a,SHEEN_VERTICES,0,0,1,1,150.8,NAN));
+}
 int main(void){
+ vinyl_sheen_checks();
+ heritage_structure_checks();
+ marker_position_checks();
  record_atlas_pixel_checks();
  record_atlas_checks();
  uint32_t labels[5][216*216];
