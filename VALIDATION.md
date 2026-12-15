@@ -6591,3 +6591,21 @@ exact comparison to the pre-trial renderer/lock passed. No full rebuild or
 manual visual acceptance is claimed for this rollback.
 The report is an owner observation; the cause has not been independently
 established. Lighting realism across all tables awaits the owner's reference.
+
+
+## Full reflection direction accepted — 2026-12-15
+
+After the rollback, the owner requested displaying the new version again.
+The verified installer restored runtime
+`d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`
+on the physical instrument. It verified all runtime files, preserved
+preferences, both recording checksums and launcher metadata, restored prior
+motor states and reported zero output underruns. FULL was selected.
+The owner then confirmed preferring this current version and requested
+retaining and committing it. This supersedes the earlier rejection and
+pending visual acceptance; it does not independently establish optical realism.
+
+The accepted renderer and source lock are restored exactly from `71e7cb6`,
+whose full build and graphics checks are recorded above. Source checksums and
+exact renderer comparison were verified again at acceptance; no new rendering
+implementation, rebuild or physical test is claimed in this acceptance step.

@@ -8,38 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Full reflection trial reopened for comparison — 2026-12-15
+## Counter-rotating Full reflections accepted — 2026-12-15
 
-**Trial reinstalled on the physical instrument at the owner's request; visual
-acceptance pending.** Installed runtime:
-`d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`,
-built from the reflection trial recorded in commit `71e7cb6`. The source renderer
-remains reverted; reopening this existing build does not accept its lighting
-behavior or introduce another rendering change. Installer checks confirmed all
-runtime files, preserved preferences, both recordings and launcher metadata;
-prior motor states were restored on reopening, with zero output underruns.
-FULL is selected for the owner's comparison. No new build or manual visual
-acceptance is claimed. The previous renderer remains available for rollback.
+**Implemented and installed; owner visual acceptance confirmed.** The owner
+preferred the current opposite-direction reflections after comparing the builds
+on the physical instrument and requested retaining and committing this version.
+Installed runtime:
+`d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`.
+The renderer and source checksum lock now match the installed, previously
+validated trial from `71e7cb6` exactly. FULL reverses the moving gloss phase
+and RISOGRAPH/ORBITAL colored normal response; fixed lighting and pressing
+UV/label rotation retain their prior behavior. PERFORMANCE is unchanged.
 
-## Full reflection direction trial reverted — 2026-12-15
-
-**Source reverted; earlier instrument rollback, superseded by the comparison above.** The owner rejected the
-opposite-direction trial and reported loss of the visible vinyl structure.
-Restore the exact preceding renderer and build instructions. The intended
-question concerns realistic lighting across all tables; wait for the owner's
-video reference before another rendering change. No cause of the reported
-structure loss is established by this rollback.
-
-Restored runtime:
-`a49b2db6e50e98202023441508cc86e3631218aa390d63a3c24e2da02f137216`.
-The installer verified all files, unchanged preferences, both recordings and
-launcher metadata. Cutglass reopened with prior motor states restored and
-active output reporting zero underruns. Source matches the pre-trial renderer
-and checksum lock exactly; no new rendering behavior was introduced.
+The existing validation includes all 495 Python checks, the complete native
+Debian 12 ARM64 build gates and graphics ASan/UBSan checks. The latest physical
+reinstallation verified all runtime files and preserved preferences, both
+recordings and launcher metadata; prior motor states were restored with zero
+reported output underruns. This acceptance records the owner's visual
+preference, not measured optical accuracy or new audio/control acceptance.
+No additional rendering changes or device installation are needed.
+The intermediate rollback and renewed comparison remain recorded in Git and
+[VALIDATION.md](VALIDATION.md#full-reflection-direction-accepted--2026-12-15).
 
 ## RISOGRAPH grain in theme colors and stronger Full lighting — 2026-12-15
 
-**Implemented and previously installed; superseded by the comparison above.** Earlier runtime:
+**Implemented and previously installed; superseded by the accepted version above.** Earlier runtime:
 `a49b2db6e50e98202023441508cc86e3631218aa390d63a3c24e2da02f137216`.
 The earlier original-theme rework was too subtle for the owner. The ten original
 themes now use RISOGRAPH's actual separated groove/grain texture, neutralized
