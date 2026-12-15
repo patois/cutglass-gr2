@@ -12,10 +12,12 @@ rotating surface reflection in every theme, including black vinyl. Both modes re
 scope style and identical audio/control behavior. The ? help explains the
 tradeoff; actual frame rate depends on the view and workload.
 
-The ten original themes use a shared vinyl surface with fine grooves, four
-track divisions, a quiet runout and a dark lead-in/rim. Their palette colors
-stay intact. This detail is prepared in the existing textures at startup and
-appears in both quality modes.
+The ten original themes reuse RISOGRAPH's actual separated groove texture,
+neutralized and tinted with each theme's existing vinyl colors. Their chassis,
+labels and platter remain their own. The textured pressing rotates with the
+record in both modes. FULL adds fine stationary-light shading, rotating normal
+variation and a more visible curved gloss reflection; PERFORMANCE uses lean
+fixed-light shading. Texture preparation stays before playback.
 
 Global DISPLAY → MARKER POSITION places rotating scratch markers on OUTER
 grooves (default), INNER grooves or the LABEL. It is saved for both decks and

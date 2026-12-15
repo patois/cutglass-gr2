@@ -80,6 +80,42 @@ static void record_atlas_checks(void){
  assert(!deck_record_surface_vertices(v,54,0,0,1,1,150.8,2048,256,255,255,1));
  assert(deck_record_surface_vertices(v,54,0,0,1,1,5,16,255,255,255,1)==12);
 }
+static void risograph_heritage_checks(void){
+ int tile=352,size=128;uint32_t *source=malloc((size_t)tile*tile*3*4),*atlas=malloc((size_t)size*size*2*4),*base=malloc((size_t)size*size*2*4),*light=malloc((size_t)496*496*4);
+ assert(source && atlas && base && light);
+ for(int y=0;y<tile;y++)for(int x=0;x<tile*3;x++)source[y*tile*3+x]=artwork_rgba(80,x/tile==1?120:80,x/tile==1?160:80,255);
+ for(int n=0;n<496*496;n++)light[n]=artwork_rgba(80,140,200,255);
+ assert(deck_reference_prepare_lighting(light,496));
+ DeckVertex v[REFERENCE_VERTICES],cycle[REFERENCE_VERTICES];
+ const int colors[4][3]={{42,45,43},{211,56,68},{49,109,214},{238,229,205}};
+ for(int ri=0;ri<3;ri++){
+  double radius=reference_radii[ri];assert(deck_record_atlas(base,size,radius));assert(deck_risograph_record_atlas(atlas,size,radius,source,tile));
+  int changed=0;
+  for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+   double r=hypot((x+.5)*360/size-180,(y+.5)*360/size-180);int a=y*size*2+x;
+   if(r>=radius || r<3.6){assert(atlas[a]==base[a] && atlas[a+size]==base[a+size]);continue;}
+   uint32_t material=atlas[a+size];int red=(material>>16)&255,green=(material>>8)&255,blue=material&255;
+   assert(red==green && green==blue && (material>>24)==(base[a+size]>>24));
+   if(r<radius-3)assert(red>=223 && red<=224);
+   changed+=atlas[a]!=base[a];
+  }
+  assert(changed>100);
+  for(int full=0;full<=1;full++)for(int slot=0;slot<2;slot++)for(int color=0;color<4;color++){
+   const int *rgb=colors[color];int count=deck_heritage_surface_vertices(v,REFERENCE_VERTICES,512,300,1.3,.8,radius,.37,slot,rgb[0],rgb[1],rgb[2],full);
+   assert(count==(full?REFERENCE_VERTICES:REFERENCE_FAST_VERTICES));
+   assert(deck_heritage_surface_vertices(cycle,REFERENCE_VERTICES,512,300,1.3,.8,radius,.37+6.283185307179586,slot,rgb[0],rgb[1],rgb[2],full)==count);
+   for(int j=0;j<count;j++){
+    assert(!memcmp(v+j,cycle+j,sizeof(DeckVertex)));
+    if(j<30){assert(v[j].u<=.5 && v[j].r==255);continue;}
+    assert(v[j].u>=.5 && v[j].u<=1 && v[j].v>=0 && v[j].v<=1);
+    assert(v[j].r==200*rgb[0]/255 && v[j].g==200*rgb[1]/255 && v[j].b==200*rgb[2]/255);
+   }
+  }
+ }
+ assert(!deck_risograph_record_atlas(atlas,size,150.8,NULL,tile));
+ assert(!deck_heritage_surface_vertices(v,REFERENCE_VERTICES,0,0,1,1,150.8,0,2,255,255,255,1));
+ free(source);free(atlas);free(base);free(light);
+}
 static void marker_position_checks(void){
  DeckVertex v[1024],cycle[1024];
  const double radii[3]={87.3,125.4,150.8};
@@ -132,19 +168,24 @@ static void vinyl_sheen_checks(void){
    assert(deck_vinyl_sheen_vertices(a,SHEEN_VERTICES,512,300,1.3,.8,radius,angle)==SHEEN_VERTICES);
    assert(deck_vinyl_sheen_vertices(b,SHEEN_VERTICES,512,300,1.3,.8,radius,angle+3.141592653589793)==SHEEN_VERTICES);
    assert(deck_vinyl_sheen_vertices(cycle,SHEEN_VERTICES,512,300,1.3,.8,radius,angle+6.283185307179586)==SHEEN_VERTICES);
-   int changed=0;
+   int changed=0,peak=0,delta=0;
    for(int j=0;j<SHEEN_VERTICES;j++){
     assert(a[j].x==b[j].x && a[j].y==b[j].y);
     assert(!memcmp(a+j,cycle+j,sizeof(DeckVertex)));
-    assert(a[j].a<=12 && a[j].r==255 && a[j].g==255 && a[j].b==255);
+    assert(a[j].a<=48 && a[j].r==255 && a[j].g==255 && a[j].b==255);
     double r=hypot((a[j].x-512)/1.3,(a[j].y-300)/.8)/radius;
     assert(r<=1.000001 && r>=.299999);
-    if(r>.99999 || r<.30001)assert(a[j].a==0);
+    if(r>.98499 || r<.30001)assert(a[j].a==0);
     changed+=a[j].a!=b[j].a;
+    if(a[j].a>peak)peak=a[j].a;
+    if(abs(a[j].a-b[j].a)>delta)delta=abs(a[j].a-b[j].a);
    }
-   assert(changed>100);
+   assert(changed>100 && peak>=30 && delta>=10);
   }
  }
+ assert(deck_vinyl_sheen_vertices(a,SHEEN_VERTICES,0,0,1,1,150.8,-1e-18)==SHEEN_VERTICES);
+ assert(deck_vinyl_sheen_vertices(b,SHEEN_VERTICES,0,0,1,1,150.8,0)==SHEEN_VERTICES);
+ assert(!memcmp(a,b,sizeof(a)));
  assert(!deck_vinyl_sheen_vertices(a,SHEEN_VERTICES-1,0,0,1,1,150.8,0));
  assert(!deck_vinyl_sheen_vertices(a,SHEEN_VERTICES,0,0,1,1,150.8,NAN));
 }
@@ -152,6 +193,7 @@ int main(void){
  vinyl_sheen_checks();
  heritage_structure_checks();
  marker_position_checks();
+ risograph_heritage_checks();
  record_atlas_pixel_checks();
  record_atlas_checks();
  uint32_t labels[5][216*216];

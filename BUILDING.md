@@ -94,7 +94,7 @@ CUTGLASS_THEME_ART_PATH=/tmp/cutglass-theme-art python3 -m unittest discover -s 
 
 The packaged runtime finds its prepared `theme-art/` directory automatically.
 Artwork loading/upload finishes before audio starts; record atlases, draw
-passes and audio memory budgets remain unchanged. The artwork and shared material additions total 49,966,080 cached texture bytes (about 47.7 MiB): twelve chassis surfaces, twelve sleeves, twelve moving fader-cap textures and twelve 1056×352 per-deck surface atlases. Each atlas packs the native platter, reference-derived colored vinyl and neutral black override; it retains one surface draw batch. A shared 496×496 source cache holds the four fixed RISOGRAPH/ORBITAL illumination maps. Before audio starts, native code samples them into bounded per-size vertex colors (2,211,840 bytes); their surface UVs rotate within the existing batch. Global VISUAL QUALITY defaults to PERFORMANCE. It samples the same cached illumination on nine radial bands instead of 24, retaining all four original outer rings and all 64 angular boundary sectors, exact camera/UV mapping and full-resolution textures (3,486 rather than 9,246 submitted vertices). Stereo envelopes aggregate each pair of source columns natively without dropping extrema; SIMPLE's existing four-pixel mono shapes also use native batching. Both styles keep fresh waveforms, labels, cue marks and the saved scope style. Per-deck 8 KiB rectangle buffers are allocated before audio starts. FULL retains the fine mesh and detailed trace path; RISOGRAPH and ORBITAL add the same broad rotating surface-normal variation. Startup caches 468,000 bytes of relief-response coefficients and 18,432 bytes of shared-corner indices. Playback changes vertex color within the existing batch, with no new GPU texture or draw pass. All other themes and BLACK use a Full-only additive specular mesh (3,072 vertices per visible record), submitted before the rotating label and markers. Its one broad surface slope follows record angle; stationary or reversed records freeze or retrace the same reflection. Alpha is bounded at 12/255 and fades to zero at the outer edge. Startup adds 11,700 shared coefficient bytes and a 61,440-byte vertex buffer per deck, with no new texture or audio work. PERFORMANCE skips this pass. Software-renderer lighting fallback stays static. Software renderers without geometry drawing use the startup-composited static reference fallback. Normal FWD/REV caps are composited before upload. Both states are packed into the unused chassis hole and selected by two quads in the existing chassis batch; neither state adds a texture or draw call. The builder uses checked per-deck reference coordinates, removes static platters beneath native surfaces, reconstructs only occluded areas and extracts moving caps with aspect-preserving padding. Native chassis meshes are prepared from each reference case before audio starts. The ten retained themes keep their existing base deck-render path.
+passes and audio memory budgets remain unchanged. The artwork and shared material additions total 49,966,080 cached texture bytes (about 47.7 MiB): twelve chassis surfaces, twelve sleeves, twelve moving fader-cap textures and twelve 1056×352 per-deck surface atlases. Each atlas packs the native platter, reference-derived colored vinyl and neutral black override; it retains one surface draw batch. A shared 496×496 source cache holds the four fixed RISOGRAPH/ORBITAL illumination maps. Before audio starts, native code samples them into bounded per-size vertex colors (2,211,840 bytes); their surface UVs rotate within the existing batch. Global VISUAL QUALITY defaults to PERFORMANCE. It samples the same cached illumination on nine radial bands instead of 24, retaining all four original outer rings and all 64 angular boundary sectors, exact camera/UV mapping and full-resolution textures (3,486 rather than 9,246 submitted vertices). Stereo envelopes aggregate each pair of source columns natively without dropping extrema; SIMPLE's existing four-pixel mono shapes also use native batching. Both styles keep fresh waveforms, labels, cue marks and the saved scope style. Per-deck 8 KiB rectangle buffers are allocated before audio starts. FULL retains the fine mesh and detailed trace path; RISOGRAPH and ORBITAL add the same broad rotating surface-normal variation. Startup caches 468,000 bytes of relief-response coefficients and 18,432 bytes of shared-corner indices. Playback changes vertex color within the existing batch, with no new GPU texture or draw pass. All other themes and BLACK use a Full-only additive specular mesh (3,072 vertices per visible record), submitted before the rotating label and markers. Its one broad surface slope follows record angle; stationary or reversed records freeze or retrace the same reflection. Alpha is bounded at 48/255 and both outer bands remain unlit. Startup adds 80,145 shared normal/light cache bytes and a 61,440-byte vertex buffer per deck, with no new texture or audio work. PERFORMANCE skips this pass. Software-renderer lighting fallback stays static. Software renderers without geometry drawing use the startup-composited static reference fallback. Normal FWD/REV caps are composited before upload. Both states are packed into the unused chassis hole and selected by two quads in the existing chassis batch; neither state adds a texture or draw call. The builder uses checked per-deck reference coordinates, removes static platters beneath native surfaces, reconstructs only occluded areas and extracts moving caps with aspect-preserving padding. Native chassis meshes are prepared from each reference case before audio starts. The ten retained themes keep their platter/chassis textures; their rotating record uses RISOGRAPH-derived grain and neutralized cached lighting in the same atlas surface pass.
 
 ## Source-only export
 
@@ -442,7 +442,7 @@ checks cover global/default persistence, touch/Operator editing, next-grab
 feedback and worker-stage track metadata. The complete file worker/cache suites
 also exercise metadata ownership through actual stage/adoption paths.
 
-The shared procedural pressing for the ten original themes now bakes fine
+The no-atlas fallback procedural pressing for the ten original themes bakes fine
 concentric grooves, four track divisions, runout and dark outer lead-in into
 the same atlas/legacy textures. Texture dimensions, upload count and steady-
 state Performance rendering remain unchanged. Fine-groove contrast is reduced
@@ -459,3 +459,23 @@ state. Opaque opacity contexts do not force a redundant batch flush. These
 caches apply in both quality modes without changing textures, audio, input or
 pixel output; they reduce repeated Python/SDL preparation rather than lowering
 artwork resolution.
+
+The accelerated heritage path now resamples RISOGRAPH's separated material
+into the existing neutral 2048-pixel pressing tile at startup. The second
+material tile supplies the static BLACK fallback; the platter/spindle remain
+unchanged. No additional GPU texture is allocated. Native heritage vertices
+reuse RISOGRAPH's cached lighting, neutralize its illumination hue and apply
+the original palette RGB (neutral dark tint for BLACK). Texture coordinates
+rotate with record angle. PERFORMANCE submits 3,486 vertices; FULL uses 9,246
+and its existing additional gloss pass. A preallocated 184,920-byte vertex
+buffer per deck and one shared 1,486,848-byte source material support this path.
+Software/no-atlas fallback retains legacy rendering.
+
+The shared Full gloss is now sampled from 128 startup-cached normal phases
+with interpolation, rather than a first-order low-contrast perturbation.
+The 3,072-vertex pass remains unchanged. One broad slope bends the stationary
+specular fan; alpha is bounded at 48/255 and both outer bands receive no gloss.
+Normalized points and phase samples total 80,145 bytes, replacing the earlier
+11,700-byte coefficient table. Playback performs no asset work or trigonometric
+lighting evaluation. RISOGRAPH/ORBITAL's colored reference materials retain
+their existing normal-response path.

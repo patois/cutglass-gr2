@@ -463,6 +463,34 @@ int deck_record_atlas(uint32_t *pixels,int size,double radius){
  }
  return 1;
 }
+/* Reuse RISOGRAPH's separated groove texture as neutral reflectance. The
+ * original platter, atlas dimensions and theme tint remain independent. */
+int deck_risograph_record_atlas(uint32_t *pixels,int size,double radius,const uint32_t *source,int tile){
+ if(!source || tile!=352 || !deck_record_atlas(pixels,size,radius))return 0;
+ for(int y=0;y<size;y++)for(int x=0;x<size;x++){
+  double dx=(x+.5)*360./size-180,dy=(y+.5)*360./size-180,r=hypot(dx,dy);
+  if(r>=radius || r<3.6)continue;
+  double u=fmax(0,fmin(tile-1,(.5+dx/radius/2.08)*tile-.5));
+  double v=fmax(0,fmin(tile-1,(.5+dy/radius/2.08)*tile-.5));
+  int x0=(int)u,y0=(int)v,x1=x0<tile-1?x0+1:x0,y1=y0<tile-1?y0+1:y0;
+  double fx=u-x0,fy=v-y0,gray[2]={0,0};
+  for(int material=1;material<=2;material++){
+   const int xx[4]={x0,x1,x0,x1},yy[4]={y0,y0,y1,y1};
+   const double weights[4]={(1-fx)*(1-fy),fx*(1-fy),(1-fx)*fy,fx*fy};
+   for(int k=0;k<4;k++){
+    uint32_t color=source[(size_t)yy[k]*tile*3+material*tile+xx[k]];
+    int red=(color>>16)&255,green=(color>>8)&255,blue=color&255;
+    gray[material-1]+=fmax(red,fmax(green,blue))*weights[k];
+   }
+  }
+  double rim=fmin(1,(radius-r)/2.6),albedo=35+(fmin(255,gray[0]*1.4)-35)*rim;
+  size_t slot=(size_t)y*size*2+x;
+  pixels[slot+size]=artwork_rgba(albedo,albedo,albedo,pixels[slot+size]>>24);
+  double black=7+(gray[1]*.27-7)*rim;
+  pixels[slot]=artwork_rgba(black,black+2,black+1,255);
+ }
+ return 1;
+}
 static void record_surface_quad(DeckVertex *vertices,int *count,double cx,double cy,double sx,double sy,
                                 double left,double top,double right,double bottom,double half,int red,int green,int blue){
  const double points[4][2]={{left,top},{right,top},{right,bottom},{left,bottom}};
@@ -626,27 +654,42 @@ int deck_reference_motion_vertices(DeckVertex *vertices,int maximum,double cx,do
 #define SHEEN_SECTORS 64
 #define SHEEN_RINGS 8
 #define SHEEN_VERTICES (SHEEN_SECTORS*SHEEN_RINGS*6)
-static float sheen_corners[(SHEEN_RINGS+1)*(SHEEN_SECTORS+1)][5];
+#define SHEEN_CORNERS ((SHEEN_RINGS+1)*(SHEEN_SECTORS+1))
+#define SHEEN_PHASES 128
+static float sheen_corners[SHEEN_CORNERS][2];
+static uint8_t sheen_light[SHEEN_PHASES+1][SHEEN_CORNERS];
 static int sheen_ready;
 int deck_prepare_vinyl_sheen(void){
+ /* Keep the last two bands unlit so gloss cannot turn the rim pale. */
+ const double rings[SHEEN_RINGS+1]={.30,.42,.55,.68,.80,.90,.96,.985,1.0};
  for(int ring=0;ring<=SHEEN_RINGS;ring++)for(int sector=0;sector<=SHEEN_SECTORS;sector++){
-  double r=.30+.70*ring/SHEEN_RINGS,a=sector*6.2831853071795864769/SHEEN_SECTORS;
-  double co=cos(a),si=sin(a),light=cos(a+.64),fan=pow(light,10);
-  double slope=-10*sin(a+.64)*pow(light,9),fade=fmin(1,(1-r)/.125)*fmin(1,(r-.30)/.125);
-  float *v=sheen_corners[ring*(SHEEN_SECTORS+1)+sector];
-  v[0]=(float)(r*co);v[1]=(float)(r*si);v[2]=(float)(5*fan*fade);
-  v[3]=(float)(.65*slope*co*r*fade);v[4]=(float)(.65*slope*si*r*fade);
+  double r=rings[ring],a=sector*6.2831853071795864769/SHEEN_SECTORS;
+  int corner=ring*(SHEEN_SECTORS+1)+sector;
+  sheen_corners[corner][0]=(float)(r*cos(a));sheen_corners[corner][1]=(float)(r*sin(a));
+  double fade=fmax(0,fmin(1,(.985-r)/.04))*fmax(0,fmin(1,(r-.30)/.12));
+  for(int phase=0;phase<SHEEN_PHASES;phase++){
+   double relative=a-phase*6.2831853071795864769/SHEEN_PHASES;
+   /* One broad normal variation bends the fixed lamp's specular fan. Radial
+    * falloff makes a curved gloss band rather than a rotating flat gradient. */
+   double bend=.23*(.35+.65*r)*sin(relative),light=cos(a+.64+bend);
+   double l2=light*light,l4=l2*l2,l8=l4*l4;
+   double energy=(26+22*r)*(.80+.20*cos(relative));
+   sheen_light[phase][corner]=(uint8_t)lround(fmin(48,energy*l8*l4*l2*fade));
+  }
  }
+ for(int corner=0;corner<SHEEN_CORNERS;corner++)sheen_light[SHEEN_PHASES][corner]=sheen_light[0][corner];
  sheen_ready=1;return 1;
 }
 int deck_vinyl_sheen_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle){
  if(!sheen_ready || !vertices || maximum<SHEEN_VERTICES || !isfinite(cx+cy+sx+sy+radius+angle) || sx<=0 || sy<=0 || radius<=3.6)return 0;
- double ca=cos(angle),sa=sin(angle);int count=0;
+ double turn=angle/6.2831853071795864769;turn-=floor(turn);
+ double phase=turn*SHEEN_PHASES;if(phase>=SHEEN_PHASES)phase=0;
+ int lower=(int)phase,count=0;double fraction=phase-lower;
  for(int ring=0;ring<SHEEN_RINGS;ring++)for(int sector=0;sector<SHEEN_SECTORS;sector++){
   int a=ring*(SHEEN_SECTORS+1)+sector,b=a+SHEEN_SECTORS+1,indices[6]={a,b,b+1,a,b+1,a+1};
   for(int j=0;j<6;j++){
-   const float *v=sheen_corners[indices[j]];
-   int alpha=(int)lround(fmax(0,fmin(12,v[2]+v[3]*ca+v[4]*sa)));
+   int index=indices[j];const float *v=sheen_corners[index];
+   int alpha=(int)lround(sheen_light[lower][index]*(1-fraction)+sheen_light[lower+1][index]*fraction);
    vertices[count++]=(DeckVertex){(float)(cx+v[0]*radius*sx),(float)(cy+v[1]*radius*sy),255,255,255,(uint8_t)alpha,0,0};
   }
  }
@@ -783,6 +826,24 @@ int deck_reference_fast_vertices(DeckVertex *vertices,int maximum,double cx,doub
  }
  return count;
 }
+/* Match RISOGRAPH's rotating grain and lighting while preserving heritage
+ * platter UVs and each palette's pressing colors. No extra surface pass. */
+int deck_heritage_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot,int red,int green,int blue,int full){
+ if(red<0 || red>255 || green<0 || green>255 || blue<0 || blue>255 || slot<0 || slot>1 || (full!=0 && full!=1))return 0;
+ int count=full?deck_reference_relief_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,slot):deck_reference_fast_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,slot);
+ if(!count)return 0;
+ DeckVertex platter[54];
+ if(!deck_record_surface_vertices(platter,54,cx,cy,sx,sy,radius,2048,red,green,blue,1))return 0;
+ for(int j=0;j<30;j++)vertices[j]=platter[j];
+ for(int j=30;j<count;j++){
+  DeckVertex *v=vertices+j;int light=v->r>v->g?v->r:v->g;if(v->b>light)light=v->b;
+  v->r=(uint8_t)(light*red/255);v->g=(uint8_t)(light*green/255);v->b=(uint8_t)(light*blue/255);
+  v->u=(float)(.75+(v->u*3-1.5)*radius*2.08/720);
+  v->v=(float)(.5+(v->v-.5)*radius*2.08/360);
+ }
+ return count;
+}
+
 int deck_reference_apply_lighting(uint32_t *material,const uint32_t *light,int size,int slot){
  if(!material || !light || size!=352 || slot<0 || slot>3)return 0;
  for(int y=0;y<size;y++)for(int x=0;x<size;x++){

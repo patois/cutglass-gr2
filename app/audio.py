@@ -187,9 +187,11 @@ class Audio:
         return self.marker_buffer,length
     def record_atlas(self,radius,size=2048):
         if type(size) is not int or not 1<=size<=2048:raise ValueError('Invalid record texture size')
-        fn=self.lib.deck_record_atlas;fn.argtypes=[C.c_void_p,C.c_int,C.c_double];fn.restype=C.c_int
+        from theme_art import load,REFERENCE_MATERIAL_SIZE
+        if not hasattr(self,'heritage_grain'):self.heritage_grain=load('RISOGRAPH','material')
+        fn=self.lib.deck_risograph_record_atlas;fn.argtypes=[C.c_void_p,C.c_int,C.c_double,C.c_void_p,C.c_int];fn.restype=C.c_int
         pixels=(C.c_uint32*(size*size*2))()
-        if not fn(pixels,size,radius):raise RuntimeError('Cannot prepare record surface')
+        if not fn(pixels,size,radius,self.heritage_grain,REFERENCE_MATERIAL_SIZE):raise RuntimeError('Cannot prepare record surface')
         return pixels
     def prepare_record_surface(self):
         if hasattr(self,'record_surface_buffer'):return
@@ -197,6 +199,15 @@ class Audio:
         self.record_surface_native=self.lib.deck_record_surface_vertices
         self.record_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int]*5
         self.record_surface_native.restype=C.c_int
+        self.heritage_native=self.lib.deck_heritage_surface_vertices
+        self.heritage_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int]*5;self.heritage_native.restype=C.c_int
+        self.heritage_buffer=C.create_string_buffer(9246*20)
+    def heritage_surface_vertices(self,geometry,tint,angle,slot,overview=True,full=False):
+        self.prepare_record_surface()
+        project=geometry.overview_project if overview else geometry.project
+        cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
+        count=self.heritage_native(self.heritage_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,float(angle),slot,*(tint or (42,45,43)),int(full))
+        return self.heritage_buffer,count
     def record_surface_vertices(self,geometry,tint,overview=True):
         self.prepare_record_surface()
         project=geometry.overview_project if overview else geometry.project

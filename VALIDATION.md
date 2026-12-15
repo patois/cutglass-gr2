@@ -6490,3 +6490,63 @@ Both original recordings and launcher metadata remain byte/hash verified;
 final output underrun telemetry is zero. No stock OS writes or remounts are
 used. Owner visual acceptance, hands-on feel and new manual physical-panel or
 multitouch acceptance are not established by these protocol checks.
+
+## RISOGRAPH grain in theme colors and stronger Full lighting — 2026-12-15
+
+The owner could not distinguish the previous rework and authorized reusing
+RISOGRAPH's actual vinyl texture in each theme's own colors. The accelerated
+original-theme path now resamples that separated material into its existing
+atlas. Neutral material/illumination are multiplied by the unchanged palette
+RGB, with neutral dark BLACK. Chassis, labels, platter and spindle stay their
+own; no GPU texture or additional surface pass is introduced. Grain turns with
+the record in both modes. PERFORMANCE uses the lean 3,486-vertex light mesh;
+FULL uses 9,246 vertices, normal variation and the existing 3,072-vertex gloss
+pass with stronger curved highlights. Its 128 cached phases interpolate by
+record angle; alpha is bounded at 48/255 and both outer bands remain unlit.
+
+All 495 Python checks, the complete pinned native Debian 12 ARM64 build gates
+and host graphics ASan/UBSan checks pass. Added native cases exercise neutral
+RISOGRAPH material extraction, unchanged platter/spindle and alpha coverage,
+palette RGB multiplication, both light slots/modes at all three record sizes,
+UV containment, phase closure, visible specular change and unlit outer bands.
+A tiny negative angle at a phase boundary is explicitly checked; floating-point
+roundoff to phase 128 wraps safely to phase zero. Atlas preparation, material
+loading, light tables and vertex buffers are prepared before audio starts.
+
+The physical matrix/capture pass used runtime
+`044de7cb16d77216d8571b838daaf10cfef43339a000ff6c0b19ac61e702ba83`.
+It captured all ten original themes and moving Full phases for SILVER, CLUB and
+CLASSIC, using the launcher application feed and actual instrument output.
+Stopped Full/Performance captures retain both exact record angles (tolerance
+1e-8 turns), giving a matched-phase comparison. The new grain, theme colors,
+curved Full highlights and dark rims were inspected in representative black,
+ivory, amber and ruby captures. In fitted black-record annuli (70–125 screen
+pixels from centers 223/735,247), the matched quality captures differ by 7.49
+mean luminance levels, with peak 44.72; 26.4% of sampled pixels differ by more
+than 10 levels. This quantifies output contrast, not owner visual acceptance.
+
+With both motors running in the retained fitted two-deck workload, median
+application telemetry after six settling seconds and three one-second samples:
+
+| Theme | PERFORMANCE fps | Mean draw ms | FULL fps | Mean draw ms |
+| --- | ---: | ---: | ---: | ---: |
+| SILVER | 59.95 | 14.75 | 47.36 | 17.80 |
+| CLUB | 59.69 | 14.81 | 47.07 | 17.85 |
+| CLASSIC | 59.94 | 14.77 | 46.86 | 17.96 |
+
+No added output underruns occur during these samples. The retained source
+context differs from the earlier USB/FILE comparison, so these results do not
+isolate the renderer change or establish a universal 60 fps guarantee. They do
+not establish audio fidelity, end-to-end latency or owner-operated touch/feel.
+
+Final installed runtime:
+`a49b2db6e50e98202023441508cc86e3631218aa390d63a3c24e2da02f137216`.
+This adds the negative near-zero phase guard to the measured rendering code.
+Its complete native build gates pass, all 160 installed file hashes are checked,
+and runtime provenance matches the checked source lock. A final physical
+SILVER Full/Performance visual smoke check passes on that build. Both passes
+restore the saved palette/quality, cameras, parameters, source routes,
+playlists, selection, marker position/style and initial motor states. Both
+capture recordings remain SHA-256 verified and launcher metadata unchanged;
+final output underrun telemetry is zero. No stock OS writes/remounts are used.
+Owner visual acceptance remains pending.

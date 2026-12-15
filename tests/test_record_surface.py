@@ -72,6 +72,21 @@ class Tests(unittest.TestCase):
                         if seen:self.assertEqual(seen,[(g,-.7,True)])
                         self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1)
 
+    def test_original_themes_use_rotating_risograph_grain_with_palette_colors(self):
+        from theme_art import ART_THEMES
+        from palette import PALETTES
+        from labels import vinyl_color
+        d=Assets();g=Geometry();art=PhysicalArtwork(d,g);seen=[];d.reference_lighting=True
+        d.audio.heritage_surface_vertices=lambda geometry,tint,angle,slot,overview,full:(seen.append((tint,angle,slot,overview,full)) or object(),9246 if full else 3486)
+        for theme in PALETTES:
+            if theme in ART_THEMES:continue
+            for deck in (0,1):
+                d.record_labels[theme+'/'+str(deck+1)]=object()
+                for quality in ('PERFORMANCE','FULL'):
+                    color=vinyl_color(theme,deck)
+                    art.draw(d,g,-.7,.3,base=True,overview=True,label=theme+'/'+str(deck+1),vinyl_color=color,visual_quality=quality)
+                    self.assertEqual(seen[-1],(VINYL_COLORS[color],-.7,deck,True,quality=='FULL'))
+
     def test_accelerated_cache_uses_same_storage_and_one_surface_draw_for_every_color(self):
         d=Assets();g=Geometry();art=PhysicalArtwork(d,g)
         self.assertEqual(d.created,[(4096,2048)]);self.assertEqual(d.prepared,[('atlas',g.radius)])

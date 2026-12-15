@@ -207,7 +207,9 @@ class PhysicalArtwork:
                 display.blit(material,x,y,right-x,lower-y,color=tint,source=(tile,0,tile,tile))
                 x,y=project(-3.6,-3.6);right,lower=project(3.6,3.6);display.rect(x,y,right-x,lower-y,(187,203,208))
         elif getattr(self,'atlas',None) is not None:
-            vertices,count=display.audio.record_surface_vertices(g,tint,overview)
+            if hasattr(display.audio,'heritage_surface_vertices') and hasattr(display,'reference_lighting'):
+                vertices,count=display.audio.heritage_surface_vertices(g,tint,angle,0 if label.endswith('/1') else 1,overview,full=visual_quality=='FULL')
+            else:vertices,count=display.audio.record_surface_vertices(g,tint,overview)
             if not display.textured_vertices(self.atlas,vertices,count):raise RuntimeError('Cannot draw record surface')
         else:
             x,y=project(-180,-180);right,lower=project(180,180)

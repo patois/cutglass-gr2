@@ -8,9 +8,44 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## RISOGRAPH grain in theme colors and stronger Full lighting — 2026-12-15
+
+**Implemented and installed; owner visual acceptance pending.** Current runtime:
+`a49b2db6e50e98202023441508cc86e3631218aa390d63a3c24e2da02f137216`.
+The earlier original-theme rework was too subtle for the owner. The ten original
+themes now use RISOGRAPH's actual separated groove/grain texture, neutralized
+and applied through their existing vinyl palette colors. Their chassis, labels,
+platters and spindle remain their own. The source grain is resampled into the
+existing startup atlas; no new GPU texture or surface pass is added.
+
+On accelerated renderers, grain rotates with the record in both modes beneath
+stationary cached lighting. PERFORMANCE uses the 3,486-vertex lean mesh. FULL
+uses the 9,246-vertex fine mesh with rotating normal variation and a distinctly
+stronger curved gloss layer. The same 3,072-vertex gloss pass now interpolates
+128 cached normal/light phases (80,145 shared bytes), with alpha capped at
+48/255 and both outer bands unlit. Black stays dark at the rim. RISOGRAPH and
+ORBITAL colored reference surfaces retain their existing response path; other
+reference artwork remains intact. No-atlas fallback retains legacy rendering.
+The global quality selector and OUTER/INNER/LABEL marker setting are unchanged.
+
+All 495 host checks, the complete pinned native Debian 12 ARM64 build gates and
+graphics ASan/UBSan checks pass. Native cases validate neutral source extraction,
+unchanged platter/spindle/alpha mask, palette tinting, both quality meshes,
+UV/phase closure, bounded visible specular change, dark outer bands and tiny
+negative angles at the phase wrap. Ten original-theme captures, paired stopped-
+angle quality captures and moving Full phase captures were checked on the
+physical instrument through the application feed. Full/Performance switching
+preserves stopped record angles. In the retained two-deck workload, PERFORMANCE
+samples are 59.69–59.95 fps and FULL samples 46.86–47.36 fps for SILVER, CLUB and
+CLASSIC, with no added output underruns. Source context differs from the earlier
+USB/FILE comparison; this is not an isolated renderer speedup claim or a frame-
+rate guarantee. Preferences, cameras, sources, playlists, selection, motor
+states, both recordings and launcher metadata are restored/verified.
+[Detailed evidence](VALIDATION.md#risograph-grain-in-theme-colors-and-stronger-full-lighting--2026-12-15).
+
 ## Heritage vinyl, all-theme Full reflections and marker placement — 2026-12-15
 
-**Implemented and installed; owner appearance acceptance pending.** Current runtime:
+**Earlier implementation and physical validation; superseded by the update above.** Earlier runtime:
 `c49d43cf154b846f0b1658a19e8d6f6e6bdaa47562dfed6b66cb74c552e4bab9`.
 The ten original themes now have clearer concentric grooves, four track
 divisions, a quiet runout and a dark lead-in/rim, preserving their colors.
