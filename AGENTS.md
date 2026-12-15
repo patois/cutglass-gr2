@@ -431,3 +431,22 @@ popup opens, rather than a stale cursor, prior cancelled draft or first item.
 Keep active/applied and preview states distinguishable, and preserve the
 popup's confirmation/cancellation and press-time ownership rules. Apply this
 requirement to new and modified multi-choice popups and their input handlers.
+
+## Theme dimensions and implementation reference
+
+Every theme must account for the DJ deck's actual dimensions from the outset.
+Use existing themes as the knowledge base for building a theme: inspect their
+source artwork, per-deck crops, calibrated world bounds, record/spindle/rim
+geometry, controls, lamp, pitch rail/cap, texture preparation and rendering.
+Design each deck's source art at its native proportions (453:360 for a new
+standard deck composition); preserve approved per-deck component proportions
+and uniform scale when mapping source pixels into world coordinates. Fit case,
+record, lamp and controls deliberately within those bounds. Never stretch
+square artwork into a rectangular deck or distort/crop controls to make art fit.
+Validate the complete housing and matching draw/hit geometry on both decks,
+including record sizes and single/combined views.
+
+The owner-approved SUGAR redesign (demos/theme-concepts/sugar-v2.png) is also a
+reference for quality, material feel and visual finish, alongside RISOGRAPH
+and ORBITAL. It is not a requirement for other themes to copy its pink style,
+illustrations or subject matter. Each theme must retain its own character.

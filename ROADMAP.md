@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Theme dimensions and quality reference — 2026-12-16
+
+**Documented.** AGENTS.md requires designing within actual DJ deck dimensions,
+using existing theme source/crops/world bounds/control geometry and rendering
+as the implementation knowledge base. Preserve native proportions and uniform
+scale; review both decks and matching hit geometry. The approved SUGAR concept
+joins RISOGRAPH/ORBITAL as a quality/material/finish reference, without requiring
+other themes to copy its style. Runtime integration remains in progress.
+Validation for this instruction addition: review and whitespace check.
+
 ## Choice popup entry requirement — 2026-12-16
 
 **Documented.** AGENTS.md requires multi-choice popups to open on the current
