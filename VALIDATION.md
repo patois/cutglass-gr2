@@ -6234,3 +6234,113 @@ listening evidence. The owner was asked to identify a recurrence so that a real
 failure gesture can be correlated with these measurements; that response is
 still pending. Scripted and compute-only results must not be substituted for
 that missing correlation.
+
+## Visual Quality modes — 2026-12-15
+
+The owner replaced the proposed individual reflection toggle with global
+DISPLAY / VISUAL QUALITY: PERFORMANCE (default) and FULL, requesting Performance
+as close to 60 fps as practical without substantial visual loss. The choice is
+saved once for both decks. Context help explains the tradeoff and avoids a fixed
+FPS guarantee. Touch switches modes; Operator selection/push enters value edit,
+clockwise chooses FULL, counterclockwise PERFORMANCE, and Shift remains discrete.
+No physical panel mapping changed.
+
+PERFORMANCE retains the full-resolution textures, 64-sector record silhouette,
+camera/UV mapping, text, cue/track marks, controls, source timing and fresh stereo
+waveforms. The reference-lit mesh uses nine radial bands instead of 24,
+retaining all four original outer rings (3,486 vs 9,246 vertices). Two-pixel native stereo envelopes retain every grouped source
+extreme; SIMPLE's original four-pixel mono shapes are generated natively. The
+saved SCOPE STYLE remains effective and is not overwritten. Settings thumbnails
+also use the smaller mesh. Per-deck rectangle buffers are prepared before audio.
+FULL uses the fine mesh and detailed traces. Only colored RISOGRAPH additionally
+uses the simplified single smooth rise/fall reflection following record angle;
+reverse retraces it and stopping freezes it. The initial multi-ripple treatment
+was rejected as too random. Other themes and BLACK receive no new moving relief.
+
+No new GPU texture or draw pass is added. Relief caches total 252,432 CPU bytes;
+each deck adds an 8 KiB rectangle buffer. FULL relief uses a bounded 19,500-byte
+stack response. Audio, data sources and control/contact ownership are unchanged.
+
+Software validation: all 491 host Python checks pass. Native graphics checks
+cover uniform/fixed-light invariance; Full RISOGRAPH phase, closure and bounded
+RGB response; exact original RGB values through the original API; Performance
+angular silhouette, sampled positions/UVs and mesh count for 7/10/12-inch records;
+independent stereo aggregation, transient retention, odd tails, clipping and
+horizontal/vertical transposition; and Simple shape preservation. Python checks
+cover global persistence, invalid/default choices, touch/Operator/Shift handling,
+unchanged audio calls and mode-specific draw routing. Actual SDL software
+renders exercise both native graphics paths and their ctypes bindings with
+synthetic source data, including readable stereo scope traces. These renders are
+layout/integration checks, not physical instrument performance evidence.
+The full pinned Debian 12 ARM64 source build passes all 491 Python checks and
+all required native, controller, decoded-file and session gates. Host graphics
+AddressSanitizer/UndefinedBehaviorSanitizer checks also pass.
+Before the rim correction, a six-band prototype compute-only comparison used
+the same native library, preparing
+the actual RISOGRAPH illumination once and alternates 12 rounds of 1,000 draws
+per path while sweeping record angle. Median process CPU cost is 0.6579 ms for
+Full relief and 0.1745 ms for Performance, saving 0.4834 ms per 12-inch Deck 1
+surface (about 3.8× faster). Counts are 9,246 versus 2,334 vertices, including
+the unchanged platter prefix. These prototype figures exclude SDL submission/GPU work and is not
+an end-to-end frame-rate measurement. Full/Performance Simple monitor renders
+also produce identical SDL software pixels with synthetic audio; this verifies
+the native batching's appearance and ABI, not instrument performance.
+
+The owner identified a pale outside gradient in that six-band prototype. Its
+coarse last band spread white outside-map illumination into the vinyl. The final
+mesh keeps all four outer rings byte-for-byte identical to the original fixed
+lighting mesh, using coarse bands only farther inside: nine bands / 3,486
+vertices. Native tests compare every vertex of the outer annulus against the
+original for all three record sizes and all four light slots. This is a visual
+regression correction, not an accepted quality reduction. A rendered comparison
+confirms the excessive pale ring is removed. Final physical measurements follow.
+
+Verified runtime installed on the physical GR-2:
+`5a346e4362416417598049aabf07b12236826cd8a00e9d00cb720b90fd50c7ad`.
+Every runtime member matches its manifest; the installer preserves preference
+bytes, both saved recordings (hash checked) and launcher metadata. Physical
+application-feed checks verify shared touch selection, clockwise/counterclockwise
+Operator choices and discrete Shift editing. Both FULL and PERFORMANCE survive
+controlled reopening. Saved sound values, source choices, cameras and playlists
+are unchanged; the app is returned to the original view/transport with
+PERFORMANCE selected.
+
+One runtime is sampled PERFORMANCE → FULL → PERFORMANCE with both decks playing,
+using five-second view warmups and six one-second status samples per view. The
+following are medians of the reported rolling windows, not independent samples:
+
+| Mode / phase | Single FPS | Combined FPS | Mean draw, single / combined |
+| --- | ---: | ---: | ---: |
+| Performance, first post-reopen | 47.39 | 50.06 | 19.14 / 17.65 ms |
+| Full | 50.00 | 52.67 | 18.40 / 17.12 ms |
+| Performance, settled repeat | 57.55 | 59.46 | 15.83 / 14.84 ms |
+
+The settled repeat's median 95th-percentile frame interval is 21.90 ms single /
+20.24 ms combined, so occasional stalls remain even near the 60 Hz target.
+Source loading/warmup can materially reduce FPS. Each sampled window adds zero
+output underruns; the final fresh session reports zero. The test does not prove
+all-load 60 fps, touch/audio latency, analog fidelity or listening acceptance.
+Native surface preparation in the settled repeat is about 0.59 ms single /
+0.51 ms combined across the visible surfaces, versus Full 1.41 / 1.33 ms. Scope
+drawing is about 2.31 / 2.08 ms versus Full 3.30 / 2.76 ms; these stage samples
+are indicative rather than a complete isolated cost breakdown.
+
+The physical DISPLAY card and its context-help screenshot are captured for
+layout inspection. The corrected rim retains the exact original outer-annulus
+mesh and lighting values; owner acceptance of the overall look remains pending.
+
+The earlier original/runtime comparisons identified frame-rate variation already
+present without relief. An initial run reached roughly 60 fps; later warm
+simplified-reflection samples measured 49.95 / 52.19 fps (single / combined),
+versus 50.50 / 53.04 fps after reinstalling the original with current preferences.
+Each reported zero added output underruns. The isolated final Full relief
+calculation measured 0.5542 ms original vs 0.6443 ms enabled per 12-inch Deck 1
+mesh (medians of 12 rounds of 1,000 calls, alternating libraries and sweeping
+angle, with the same actual light cache and ctypes overhead). Its 0.0901 ms
+increase alone does not explain the larger FPS variation. The quality mode
+therefore targets the larger mesh and waveform drawing costs as well.
+
+Physical checks below use the application feed and captured display, not manual
+finger/panel operation or analog listening acceptance. Sampled FPS is not an
+all-load guarantee. Owner visual acceptance remains pending; no other theme is
+authorized for new moving reflections.

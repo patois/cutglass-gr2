@@ -117,6 +117,23 @@ class Tests(unittest.TestCase):
                 self.assertEqual(angles[-1],angle);self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1);self.assertEqual(slots[-1],0 if key.startswith('RISOGRAPH') else 2)
             before=len(slots);d.calls.clear();art.draw(d,g,.9,.7,overview=True,base=True,label=key,vinyl_color='BLACK')
             self.assertEqual(angles[-1],0);self.assertEqual(slots[-1],-1);self.assertEqual(len(slots),before+1)
+    def test_quality_draw_reduces_lighting_mesh_and_limits_full_relief_to_risograph(self):
+        from artwork import PhysicalArtwork
+        from test_record_surface import Assets
+        from geometry import Geometry
+        d=Assets();g=Geometry();art=PhysicalArtwork(d,g);calls=[]
+        d.reference_lighting=True;d.audio.reference_fast_native=True;d.theme_materials={key:object() for key in ('RISOGRAPH/1','ORBITAL/1')}
+        def material(*args,**kwargs):calls.append(kwargs);return object(),9246
+        d.audio.reference_surface_vertices=material
+        for key,color in (('RISOGRAPH/1','PRINT BLUE'),('ORBITAL/1','MIDNIGHT')):
+            d.record_labels[key]=object()
+            for mode in ('PERFORMANCE','FULL'):
+                art.draw(d,g,.5,0,label=key,vinyl_color=color,visual_quality=mode)
+                self.assertEqual(bool(calls[-1].get('relief')),mode=='FULL' and key.startswith('RISOGRAPH'))
+                self.assertEqual(bool(calls[-1].get('performance')),mode=='PERFORMANCE')
+            art.draw(d,g,.5,0,label=key,vinyl_color='BLACK',visual_quality='FULL')
+            self.assertFalse(calls[-1].get('relief',False))
+
     def test_invalid_or_oversized_startup_cache_is_rejected(self):
         with tempfile.TemporaryDirectory() as td,patch.dict('os.environ',CUTGLASS_THEME_ART_PATH=td):
             target=Path(td)/'dub-a.argb.z'

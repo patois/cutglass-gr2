@@ -271,6 +271,74 @@ int main(void){
  assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES-1,512,300,1,1,150.8,0,0));
  assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,150.8,NAN,0));
  assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,150.8,0,4));
+ /* A nonuniform stationary light responds to rotating surface normals only
+  * on RISOGRAPH. Full revolutions close and direction follows record phase. */
+ for(int y=0;y<496;y++)for(int x=0;x<496;x++){
+  double px=(x%248)/247.,py=(y%248)/247.;
+  unsigned shade=(unsigned)(60+130*px+35*sin(py*6.283185307179586));
+  lights[y*496+x]=0xff000000u|(shade<<16)|(shade<<8)|shade;
+ }
+ assert(deck_reference_prepare_lighting(lights,496));
+ DeckVertex *cycle=malloc(REFERENCE_VERTICES*sizeof(DeckVertex));assert(cycle);
+ for(int slot=0;slot<4;slot++)for(int ri=0;ri<3;ri++){
+  double radius=reference_radii[ri];int changed=0;
+  assert(deck_reference_relief_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,radius,.37,slot));
+  assert(deck_reference_relief_vertices(lit1,REFERENCE_VERTICES,512,300,1,1,radius,-.73,slot));
+  assert(deck_reference_relief_vertices(cycle,REFERENCE_VERTICES,512,300,1,1,radius,.37+6.2831853071795864769,slot));
+  for(int j=0;j<REFERENCE_VERTICES;j++){
+   assert(lit0[j].x==lit1[j].x && lit0[j].y==lit1[j].y);
+   assert(lit0[j].r==cycle[j].r && lit0[j].g==cycle[j].g && lit0[j].b==cycle[j].b);
+   assert(fabs(lit0[j].u-cycle[j].u)<1e-6 && fabs(lit0[j].v-cycle[j].v)<1e-6);
+   if(j<30)assert(!memcmp(lit0+j,lit1+j,sizeof(DeckVertex)));
+   else {
+    changed+=lit0[j].r!=lit1[j].r;
+    int base=reference_lit_cache[slot][ri][j-30].r;
+    assert(abs((int)lit0[j].r-base)<=18 && abs((int)lit1[j].r-base)<=18);
+   }
+  }
+  assert(slot<2?changed>100:changed==0);
+  if(slot<2){
+   assert(deck_reference_relief_vertices(cycle,REFERENCE_VERTICES,512,300,1,1,radius,.37+3.14159265358979323846,slot));
+   for(int j=30;j<REFERENCE_VERTICES;j++){
+    int base=reference_lit_cache[slot][ri][j-30].r;
+    assert(abs((int)lit0[j].r+cycle[j].r-2*base)<=1);
+   }
+  }
+  /* OFF retains the original stationary light, including every RGB value. */
+  assert(deck_reference_lit_vertices(cycle,REFERENCE_VERTICES,512,300,1,1,radius,.37,slot));
+  for(int j=30;j<REFERENCE_VERTICES;j++){
+   DeckVertex v=reference_lit_cache[slot][ri][j-30];
+   assert(cycle[j].r==v.r && cycle[j].g==v.g && cycle[j].b==v.b);
+  }
+  /* Returning to a previous phase has no timing/history dependency. */
+  assert(deck_reference_relief_vertices(lit1,REFERENCE_VERTICES,512,300,1,1,radius,.37,slot));
+  assert(!memcmp(lit0,lit1,REFERENCE_VERTICES*sizeof(DeckVertex)));
+ }
+ /* Performance preserves the full angular silhouette and sampled texture
+  * coordinates, while reducing interior lighting detail and preserving the outer rings. */
+ for(int slot=0;slot<4;slot++)for(int ri=0;ri<3;ri++){
+  double radius=reference_radii[ri];
+  assert(deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,radius,.37,slot));
+  cycle[REFERENCE_FAST_VERTICES].x=12345;
+  assert(deck_reference_fast_vertices(cycle,REFERENCE_FAST_VERTICES,512,300,1,1,radius,.37,slot)==REFERENCE_FAST_VERTICES);
+  assert(cycle[REFERENCE_FAST_VERTICES].x==12345);
+  /* Keep the outside annulus byte-for-byte identical to the original mesh:
+   * otherwise outside-map white leaks inward over a wide coarse triangle. */
+  assert(!memcmp(cycle+30+5*REFERENCE_SECTORS*6,lit0+30+20*REFERENCE_SECTORS*6,4*REFERENCE_SECTORS*6*sizeof(DeckVertex)));
+  assert(!memcmp(cycle,lit0,30*sizeof(DeckVertex)));
+  int rim[REFERENCE_SECTORS]={0};
+  for(int j=30;j<REFERENCE_FAST_VERTICES;j++){
+   double x=cycle[j].x-512,y=cycle[j].y-300,distance=hypot(x,y);
+   assert(distance>=3.6-1e-4 && distance<=radius+3+1e-4);
+   if(fabs(distance-(radius+3))<1e-4){int k=(int)lround((atan2(y,x)+6.283185307179586)*REFERENCE_SECTORS/6.283185307179586)%REFERENCE_SECTORS;rim[k]=1;}
+   if(j%257==30){int found=0;for(int k=30;k<REFERENCE_VERTICES;k++)if(!memcmp(cycle+j,lit0+k,sizeof(DeckVertex))){found=1;break;}assert(found);}
+  }
+  for(int k=0;k<REFERENCE_SECTORS;k++)assert(rim[k]);
+ }
+ assert(!deck_reference_fast_vertices(cycle,REFERENCE_FAST_VERTICES-1,512,300,1,1,150.8,0,0));
+ assert(!deck_reference_fast_vertices(cycle,REFERENCE_FAST_VERTICES,512,300,1,1,150.8,NAN,0));
+ assert(!deck_reference_fast_vertices(cycle,REFERENCE_FAST_VERTICES,512,300,1,1,150.8,0,4));
+ free(cycle);
  free(lit0);free(lit1);
  assert(!deck_reference_apply_lighting(NULL,lights,352,0));
  assert(!deck_reference_apply_lighting(fallback,lights,351,0));
@@ -287,15 +355,36 @@ int main(void){
  assert(!deck_print_surface_vertices(pixel_mesh,222,512,300,1,1,150.8,256,69,126));
  free(pixel_material);
 
+ /* Two-pixel stereo envelopes retain either column's extreme, an odd tail,
+  * clipping and exact horizontal/vertical transposition without overrun. */
+ int16_t grouped[20]={-32768,0,-200,100,0,32767,-1000,2000,0,0,0,0,0,32767,0,0,-32768,0,0,0};
+ int32_t horizontal[13],vertical_rects[13];horizontal[12]=vertical_rects[12]=12345;
+ assert(deck_scope_envelopes(grouped,5,0,10,50,20,30,70,0,horizontal)==3);
+ assert(horizontal[0]==10 && horizontal[1]==30 && horizontal[2]==2 && horizontal[3]==40);
+ assert(horizontal[8]==14 && horizontal[10]==1 && horizontal[11]==20);
+ assert(deck_scope_envelopes(grouped,5,0,10,50,20,30,70,1,vertical_rects)==3);
+ for(int i=0;i<3;i++){assert(horizontal[i*4]==vertical_rects[i*4+1]);assert(horizontal[i*4+1]==vertical_rects[i*4]);assert(horizontal[i*4+2]==vertical_rects[i*4+3]);assert(horizontal[i*4+3]==vertical_rects[i*4+2]);}
+ assert(horizontal[12]==12345 && vertical_rects[12]==12345);
+ assert(deck_scope_envelopes(grouped,5,1,10,50,20,30,70,0,horizontal)==3);
+ assert(horizontal[1]>30 && horizontal[3]<5);
+ assert(!deck_scope_envelopes(grouped,5,2,10,50,20,30,70,0,horizontal));
+ assert(!deck_scope_envelopes(grouped,5,0,10,50,-1,30,70,0,horizontal));
+ int16_t solid[32]={0};solid[15]=-32768;int32_t solid_rects[9];solid_rects[8]=12345;
+ assert(deck_scope_solid(solid,8,0,0,8,20,1,0,solid_rects)==2);
+ assert(solid_rects[0]==0 && solid_rects[1]==0 && solid_rects[2]==4 && solid_rects[3]==20);
+ assert(solid_rects[4]==4 && solid_rects[5]==9 && solid_rects[6]==4 && solid_rects[7]==1 && solid_rects[8]==12345);
+ assert(deck_scope_solid(solid,8,0,0,20,8,1,1,solid_rects)==2);
+ assert(solid_rects[0]==0 && solid_rects[1]==0 && solid_rects[2]==20 && solid_rects[3]==4);
+ assert(solid_rects[4]==9 && solid_rects[5]==4 && solid_rects[6]==1 && solid_rects[7]==4);
  int16_t peaks[8]={-32768,32767,0,0,-100,100,0,0};int32_t points[8];
  deck_scope_points(peaks,2,0,16,539,30,507,570,points);
  assert(points[0]==16 && points[1]==569 && points[2]==16 && points[3]==509);
  deck_scope_points(peaks,2,1,16,539,30,507,570,points);assert(points[1]==539 && points[3]==539);
  deck_scope_points(peaks,2,0,16,539,240,507,570,points);assert(points[1]==570 && points[3]==507);
- int32_t horizontal[8];
- deck_scope_points(peaks,2,0,152,834,60,784,884,horizontal);
+ int32_t original_horizontal[8];
+ deck_scope_points(peaks,2,0,152,834,60,784,884,original_horizontal);
  deck_scope_points_vertical(peaks,2,0,152,834,60,784,884,points);
- for(int i=0;i<4;i++){assert(points[i*2]==horizontal[i*2+1]);assert(points[i*2+1]==horizontal[i*2]);}
+ for(int i=0;i<4;i++){assert(points[i*2]==original_horizontal[i*2+1]);assert(points[i*2+1]==original_horizontal[i*2]);}
  DeckVertex markers[5280];assert(deck_strobe_vertex_size()==20);
  DeckVertex scratch[1024];
  const int lengths[5]={6,12,18,96,18};

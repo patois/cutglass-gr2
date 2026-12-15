@@ -42,11 +42,12 @@ def preview(display,x,y,size,printed=False,tint=None,orbital=False):
     display.blit(texture,x+(size-record)/2,y+(size-record)/2,record,record,color=tint,source=(tile,0,tile,tile))
     display.rect(x+size/2-.5,y+size/2-.5,1,1,(187,203,208))
 
-def reference_preview(display,key,x,y,size,black=False):
+def reference_preview(display,key,x,y,size,black=False,performance=False):
     from theme_art import REFERENCE_MATERIAL_SIZE as tile,LIGHTING_SLOTS
     texture=display.theme_materials[key]
     if key in LIGHTING_SLOTS and hasattr(display,'reference_lighting') and not black:
-        vertices,count=display.audio.reference_preview_vertices(x,y,size,LIGHTING_SLOTS[key])
+        options={'performance':True} if performance and hasattr(display.audio,'reference_fast_native') else {}
+        vertices,count=display.audio.reference_preview_vertices(x,y,size,LIGHTING_SLOTS[key],**options)
         if not display.textured_vertices(texture,vertices,count):raise RuntimeError('Cannot draw reference preview')
         return
     display.blit(texture,x,y,size,size,source=(0,0,tile,tile))

@@ -31,6 +31,7 @@ class Audio:
         if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
         self.source=source;self.owner=_session;self.deck_index=_deck
         self.policy=dict(_session.deck_policy) if _session else history_policy()
+        self._scope_rects=(C.c_int32*2048)()
         self.lib=_session.lib if _session else C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
         for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_metal',[C.c_void_p,C.c_int,C.c_int],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_label_style',[C.c_void_p,C.c_int,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_diagnostics_range',[C.c_void_p,C.c_void_p,C.c_int,C.POINTER(C.c_uint64)],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_platter_drag',[C.c_void_p]+[C.c_double]*3,None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_stream_motion_delivery',[C.c_void_p]+[C.c_double]*6,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open_flags',[C.c_char_p,C.c_int,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
@@ -228,21 +229,27 @@ class Audio:
         self.reference_surface_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int,C.c_double];self.reference_surface_native.restype=C.c_int
         self.reference_lit_native=self.lib.deck_reference_lit_vertices
         self.reference_lit_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int];self.reference_lit_native.restype=C.c_int
+        self.reference_relief_native=self.lib.deck_reference_relief_vertices
+        self.reference_relief_native.argtypes=self.reference_lit_native.argtypes;self.reference_relief_native.restype=C.c_int
         self.reference_surface_buffer=C.create_string_buffer(9246*20)
+        self.reference_fast_native=self.lib.deck_reference_fast_vertices
+        self.reference_fast_native.argtypes=self.reference_lit_native.argtypes;self.reference_fast_native.restype=C.c_int
     def prepare_reference_lighting(self,light):
         fn=self.lib.deck_reference_prepare_lighting;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
         if not fn(light,496):raise ValueError('Invalid reference lighting cache')
     def apply_reference_lighting(self,material,light,slot):
         fn=self.lib.deck_reference_apply_lighting;fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int];fn.restype=C.c_int
         if not fn(material,light,352,slot):raise ValueError('Invalid reference lighting cache')
-    def reference_preview_vertices(self,x,y,size,slot):
-        count=self.reference_lit_native(self.reference_surface_buffer,9246,x+size/2,y+size/2,size/360,size/360,150.8,0,slot)
+    def reference_preview_vertices(self,x,y,size,slot,performance=False):
+        fn=self.reference_fast_native if performance else self.reference_lit_native
+        count=fn(self.reference_surface_buffer,9246,x+size/2,y+size/2,size/360,size/360,150.8,0,slot)
         return self.reference_surface_buffer,count
-    def reference_surface_vertices(self,geometry,black=False,overview=True,angle=0,light_slot=-1):
+    def reference_surface_vertices(self,geometry,black=False,overview=True,angle=0,light_slot=-1,relief=False,performance=False):
         project=geometry.overview_project if overview else geometry.project
         cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
         if light_slot>=0:
-            count=self.reference_lit_native(self.reference_surface_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,float(angle),light_slot)
+            fn=self.reference_fast_native if performance else self.reference_relief_native if relief and light_slot<2 else self.reference_lit_native
+            count=fn(self.reference_surface_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,float(angle),light_slot)
         else:count=self.reference_surface_native(self.reference_surface_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,int(black),float(angle))
         return self.reference_surface_buffer,count
     def prepare_pixel_surface(self):
@@ -296,6 +303,23 @@ class Audio:
         fn(pixels,1024,600,int(light))
     def label(self,size,style=0):
         pixels=(C.c_uint32*(size*size))();self.lib.deck_label_style(pixels,size,style);return pixels
+    def scope_solid(self,peaks,left,top,width,height,gain,vertical=False):
+        columns=len(peaks)//4;capacity=((columns+3)//4)*4
+        if not hasattr(self,'_scope_rects') or len(self._scope_rects)<capacity:self._scope_rects=(C.c_int32*max(2048,capacity))()
+        if not hasattr(self,'_scope_solid'):
+            self._scope_solid=self.lib.deck_scope_solid
+            self._scope_solid.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_void_p];self._scope_solid.restype=C.c_int
+        count=self._scope_solid(peaks,columns,left,top,width,height,gain,int(vertical),self._scope_rects)
+        return self._scope_rects,count
+    def scope_rects(self,peaks,channel,left,baseline,gain,minimum,maximum,vertical=False):
+        columns=len(peaks)//4;capacity=((columns+1)//2)*4
+        if not hasattr(self,'_scope_rects') or len(self._scope_rects)<capacity:self._scope_rects=(C.c_int32*max(2048,capacity))()
+        if not hasattr(self,'_scope_envelopes'):
+            self._scope_envelopes=self.lib.deck_scope_envelopes
+            self._scope_envelopes.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_int,C.c_void_p];self._scope_envelopes.restype=C.c_int
+        fn=self._scope_envelopes
+        count=fn(peaks,columns,channel,left,baseline,gain,minimum,maximum,int(vertical),self._scope_rects)
+        return self._scope_rects,count
     def scope_points(self,peaks,channel,left,baseline,gain,minimum,maximum,vertical=False):
         columns=len(peaks)//4
         if not hasattr(self,'_scope_points') or len(self._scope_points)!=columns*4:self._scope_points=(C.c_int32*(columns*4))()

@@ -200,7 +200,7 @@ DECK_PAGES=(0,1,2,10)
 SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','size','copy_vinyl'),
                ('level','cut'),
-               ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue'),
+               ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue','visual_quality'),
                ('monitors','scope_style','scope_opacity','beats','link_scope_gain','link_scope_window'),
                ('visuals_linked','camera_family','invert_pan','camera_both_zoom','camera_both_pan_x','camera_both_pan_y','camera_both_reset','camera_both_actual'),
                ('repeat','order','track_action'),
@@ -222,7 +222,7 @@ def settings_rows(page,controller=None):
             for col,deck in enumerate(('both',) if linked else ('d1','d2')):
                 rows.append(('camera_'+deck+'_'+field,(224+col*396,170+row*74,772 if linked else 376,68)))
         return tuple(rows)
-    count=len(SETTINGS_KEYS[page]);step,height=(88,82) if count>8 else (110,104) if count>6 else (150,128)
+    count=len(SETTINGS_KEYS[page]);step,height=(74,68) if count>10 else (88,82) if count>8 else (110,104) if count>6 else (150,128)
     return tuple((key,(224+(i%2)*396,90+(i//2)*step,376,height)) for i,key in enumerate(SETTINGS_KEYS[page]))
 
 def settings_help_rect(page,key,picker=False,controller=None):

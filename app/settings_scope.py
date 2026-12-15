@@ -3,7 +3,7 @@
 from copy import deepcopy
 from device_lights import LIGHT_RANGES
 
-ATTRIBUTES=dict(scratch_prediction='scratch_prediction',hf_limiter='hf_limiter',latency='output_latency_us',theme='theme',black_vinyl='black_vinyl',
+ATTRIBUTES=dict(visual_quality='visual_quality',scratch_prediction='scratch_prediction',hf_limiter='hf_limiter',latency='output_latency_us',theme='theme',black_vinyl='black_vinyl',
     transport_bar='transport_bar',fader_bar='fader_bar',fader_cut_cue='fader_cut_cue',marker_style='marker_style',
     scratch_guide='scratch_guide',encoder_overlay='encoder_overlay',button_popups='button_popups',
     monitors='monitor_layout',scope_style='scope_style',beats='beats',end_warning='end_warning',

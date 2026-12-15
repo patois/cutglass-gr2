@@ -4,6 +4,14 @@ An original stereo scratch sampler with two independent virtual turntables. Each
 
 The target is the Technics SL-1200MK2. Published constraints inform an averaged motor/slipmat model; this is not measured identification of the original electronics or a claim of reference-deck equivalence. See [MODEL.md](MODEL.md), [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md) and [VALIDATION.md](VALIDATION.md) for the model, research, evidence and remaining limits. Scratch fidelity and physical acceptance remain work in progress.
 
+Global Settings → DISPLAY → VISUAL QUALITY selects PERFORMANCE (default) or
+FULL for both decks. PERFORMANCE targets 60 fps using lean lighting meshes and
+batched waveform drawing while retaining full-resolution artwork, stereo scopes,
+labels, cues and touch geometry. FULL keeps finer shading and adds the subtle
+rotating surface reflection on RISOGRAPH only. Both modes retain the selected
+scope style and identical audio/control behavior. The ? help explains the
+tradeoff; actual frame rate depends on the view and workload.
+
 ## Decks and sources
 
 WIN selects Deck 1, FIL selects Deck 2, and MIX shows both decks. Its number appears at the far left of the compact top strip, and the corresponding monitor lane is highlighted. Controls act on the selected deck. A finger already holding a record remains attached to that deck when selection changes; releasing another deck's contact does not release it. Operator never applies tempo nudge.

@@ -49,6 +49,29 @@ class Tests(unittest.TestCase):
         for prefs in ({},{'fader_cut_cue':'false'}):
             a.restore(prefs);self.assertTrue(a.fader_cut_cue)
 
+    def test_visual_quality_is_global_persistent_and_discrete_without_audio_edits(self):
+        from geometry import settings_rows
+        from settings_ui import value,help_default,help_limits,HINTS
+        s=self.make();a,b=s.controllers
+        self.assertEqual(a.visual_quality,'PERFORMANCE');self.assertEqual(help_default(a,'visual_quality'),'PERFORMANCE')
+        self.assertEqual(help_limits(a,'visual_quality'),'PERFORMANCE / FULL');self.assertIn('60 FPS',HINTS['visual_quality'])
+        a.change_view(2);a.settings_category(3)
+        x,y,w,h=dict(settings_rows(3))['visual_quality'];self.assertLess(y+h,548)
+        native=[list(c.audio.calls) for c in (a,b)]
+        for phase in ('down','up'):a.touch([phase,1,x+80,y+40],10)
+        self.assertEqual(a.visual_quality,'FULL');s.router.sync_shared(0)
+        self.assertEqual(b.visual_quality,'FULL');self.assertEqual(value(b,'visual_quality'),'FULL')
+        saved=s.preference_value();self.assertEqual(saved['global_settings']['visual_quality'],'FULL')
+        self.assertTrue(all('visual_quality' not in d for d in saved['decks']))
+        for prefs in normalize_preferences(saved)[1]:
+            c=Controls(Audio(),lambda _:None);c.restore(prefs);self.assertEqual(c.visual_quality,'FULL')
+        a.focus='visual_quality';a.settings_level='EDIT';a.turn('OP',1,11)
+        self.assertEqual(a.visual_quality,'PERFORMANCE');a.shift=True;a.turn('OP',-1,12);self.assertEqual(a.visual_quality,'FULL')
+        a.shift=False
+        self.assertEqual([list(c.audio.calls) for c in (a,b)],native)
+        for prefs in ({},{'visual_quality':'invalid'},{'visual_quality':True}):
+            a.restore(prefs);self.assertEqual(a.visual_quality,'PERFORMANCE')
+
     def test_global_and_deck_areas_have_no_mixed_scope_cards(self):
         self.assertEqual(set(GLOBAL_PAGES)|set(DECK_PAGES),set(range(len(SETTINGS_KEYS))))
         self.assertFalse(set(GLOBAL_PAGES)&set(DECK_PAGES))

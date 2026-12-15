@@ -592,12 +592,17 @@ int deck_reference_motion_vertices(DeckVertex *vertices,int maximum,double cx,do
  }
  return count;
 }
-/* Fixed illumination is sampled once, before playback. The colored pressing
- * keeps its existing draw batch; only its UVs follow record rotation. */
+/* Fixed illumination and RISOGRAPH relief responses are prepared before playback.
+ * Surface normals turn with the pressing beneath the stationary light. */
 #define REFERENCE_SECTORS 64
 #define REFERENCE_RINGS 24
 #define REFERENCE_VERTICES (30+REFERENCE_SECTORS*REFERENCE_RINGS*6)
 static DeckVertex reference_lit_cache[4][3][REFERENCE_VERTICES-30];
+/* One broad, smooth height variation, stored at shared mesh corners. No new texture,
+ * geometry, allocation or render pass is needed during playback. */
+#define REFERENCE_CORNERS ((REFERENCE_RINGS+1)*(REFERENCE_SECTORS+1))
+static float reference_relief[2][3][REFERENCE_CORNERS][3][2];
+static uint16_t reference_corner[REFERENCE_VERTICES-30];
 static int reference_lit_ready;
 static const double reference_radii[3]={87.3,125.4,150.8};
 static DeckVertex reference_lit_point(const uint32_t *light,int slot,double radius,double distance,double angle){
@@ -614,6 +619,28 @@ static DeckVertex reference_lit_point(const uint32_t *light,int slot,double radi
  }
  return (DeckVertex){(float)x,(float)y,rgb[0],rgb[1],rgb[2],255,(float)((1+u)/3),(float)v};
 }
+static void reference_prepare_relief(const uint32_t *light,int slot,int size_index){
+ double radius=reference_radii[size_index],step=radius*2.08*3/248;
+ for(int ring=0;ring<=REFERENCE_RINGS;ring++)for(int sector=0;sector<=REFERENCE_SECTORS;sector++){
+  double angle=sector*6.2831853071795864769/REFERENCE_SECTORS;
+  double distance=3.6+(radius+3-3.6)*ring/REFERENCE_RINGS;
+  double co=cos(angle),si=sin(angle),x=distance*co,y=distance*si,r=distance/radius;
+  DeckVertex samples[4];const double dx[4]={step,-step,0,0},dy[4]={0,0,step,-step};
+  for(int j=0;j<4;j++)samples[j]=reference_lit_point(light,slot,radius,hypot(x+dx[j],y+dy[j]),atan2(y+dy[j],x+dx[j]));
+  double gx[3]={(samples[0].r-samples[1].r)/6.,(samples[0].g-samples[1].g)/6.,(samples[0].b-samples[1].b)/6.};
+  double gy[3]={(samples[2].r-samples[3].r)/6.,(samples[2].g-samples[3].g)/6.,(samples[2].b-samples[3].b)/6.};
+  /* A single broad rise/fall turns once per revolution. Its radial and
+   * tangential slopes bend the stationary light without moving geometry. */
+  double height=.010*r*r*(1-.55*r),derivative=.010*(2*r-1.65*r*r);
+  double phase=angle+slot*.7,ca=cos(phase),sa=sin(phase);
+  for(int c=0;c<3;c++){
+   double radial=gx[c]*co+gy[c]*si,tangent=-gx[c]*si+gy[c]*co;
+   double a=900*radial*derivative,b=-900*height*tangent/r;
+   float *out=reference_relief[slot][size_index][ring*(REFERENCE_SECTORS+1)+sector][c];
+   out[0]=(float)(a*ca+b*sa);out[1]=(float)(a*sa-b*ca);
+  }
+ }
+}
 int deck_reference_prepare_lighting(const uint32_t *light,int size){
  if(!light || size!=496)return 0;
  for(int slot=0;slot<4;slot++)for(int size_index=0;size_index<3;size_index++){
@@ -623,23 +650,77 @@ int deck_reference_prepare_lighting(const uint32_t *light,int size){
    double inner=3.6+(radius+3-3.6)*ring/REFERENCE_RINGS,outer=3.6+(radius+3-3.6)*(ring+1)/REFERENCE_RINGS;
    DeckVertex points[4]={reference_lit_point(light,slot,radius,inner,a),reference_lit_point(light,slot,radius,outer,a),reference_lit_point(light,slot,radius,outer,b),reference_lit_point(light,slot,radius,inner,b)};
    const int order[6]={0,1,2,0,2,3};
-   for(int j=0;j<6;j++)reference_lit_cache[slot][size_index][count++]=points[order[j]];
+   for(int j=0;j<6;j++){
+    int corner=order[j],rr=ring+(corner==1 || corner==2),ss=sector+(corner>=2);
+    reference_corner[count]=(uint16_t)(rr*(REFERENCE_SECTORS+1)+ss);
+    reference_lit_cache[slot][size_index][count++]=points[corner];
+   }
   }
  }
+ for(int slot=0;slot<2;slot++)for(int ri=0;ri<3;ri++)reference_prepare_relief(light,slot,ri);
  reference_lit_ready=1;return 1;
 }
-int deck_reference_lit_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot){
+static int reference_lighting_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot,int relief){
  if(!reference_lit_ready || !vertices || maximum<REFERENCE_VERTICES || !isfinite(angle) || slot<0 || slot>3)return 0;
  int size_index=-1;for(int i=0;i<3;i++)if(fabs(radius-reference_radii[i])<1e-6)size_index=i;
  if(size_index<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,0))return 0;
  double co=cos(angle),si=sin(angle);
+ float response[REFERENCE_CORNERS][3];
+ if(relief && slot<2){
+  double phase[2]={co,si};
+  for(int j=0;j<REFERENCE_CORNERS;j++)for(int c=0;c<3;c++){
+   const float *a=reference_relief[slot][size_index][j][c];
+   double delta=a[0]*phase[0]+a[1]*phase[1];
+   response[j][c]=(float)fmax(-18,fmin(18,delta));
+  }
+ }
  for(int i=0;i<REFERENCE_VERTICES-30;i++){
   DeckVertex v=reference_lit_cache[slot][size_index][i];double x=v.x/radius,y=v.y/radius;
+  if(relief && slot<2){
+   const float *delta=response[reference_corner[i]];
+   v.r=(uint8_t)fmax(0,fmin(255,v.r+delta[0]+.5));
+   v.g=(uint8_t)fmax(0,fmin(255,v.g+delta[1]+.5));
+   v.b=(uint8_t)fmax(0,fmin(255,v.b+delta[2]+.5));
+  }
   v.x=(float)(cx+v.x*sx);v.y=(float)(cy+v.y*sy);
   v.u=(float)((1.5+(x*co+y*si)/2.08)/3);v.v=(float)(.5+(-x*si+y*co)/2.08);
   vertices[i+30]=v;
  }
  return REFERENCE_VERTICES;
+}
+/* Keep the original API/path as the default. Relief is opt-in per draw. */
+int deck_reference_lit_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot){
+ return reference_lighting_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,slot,0);
+}
+int deck_reference_relief_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot){
+ return reference_lighting_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,slot,1);
+}
+/* Performance keeps full-resolution textures, the 64-sector silhouette and
+ * exact camera/UV mapping. Radial interpolation uses coarse inner bands, retaining all four outer
+ * lighting rings to prevent the white outside-map value bleeding inward. */
+#define REFERENCE_FAST_RINGS (REFERENCE_RINGS/4+3)
+#define REFERENCE_FAST_VERTICES (30+REFERENCE_SECTORS*REFERENCE_FAST_RINGS*6)
+int deck_reference_fast_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot){
+ if(!reference_lit_ready || !vertices || maximum<REFERENCE_FAST_VERTICES || !isfinite(angle) || slot<0 || slot>3)return 0;
+ int ri=-1;for(int j=0;j<3;j++)if(fabs(radius-reference_radii[j])<1e-6)ri=j;
+ if(ri<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,0))return 0;
+ double co=cos(angle),si=sin(angle);int count=30;
+ for(int ring=0;ring<REFERENCE_RINGS;){
+  int step=ring<REFERENCE_RINGS-4?4:1;
+  for(int sector=0;sector<REFERENCE_SECTORS;sector++){
+   const DeckVertex *inner=reference_lit_cache[slot][ri]+(ring*REFERENCE_SECTORS+sector)*6;
+   const DeckVertex *outer=reference_lit_cache[slot][ri]+((ring+step-1)*REFERENCE_SECTORS+sector)*6;
+   DeckVertex points[4]={inner[0],outer[1],outer[2],inner[5]};const int order[6]={0,1,2,0,2,3};
+   for(int j=0;j<6;j++){
+    DeckVertex v=points[order[j]];double x=v.x/radius,y=v.y/radius;
+    v.x=(float)(cx+v.x*sx);v.y=(float)(cy+v.y*sy);
+    v.u=(float)((1.5+(x*co+y*si)/2.08)/3);v.v=(float)(.5+(-x*si+y*co)/2.08);
+    vertices[count++]=v;
+   }
+  }
+  ring+=step;
+ }
+ return count;
 }
 int deck_reference_apply_lighting(uint32_t *material,const uint32_t *light,int size,int slot){
  if(!material || !light || size!=352 || slot<0 || slot>3)return 0;
@@ -704,6 +785,35 @@ void deck_scope_points(const int16_t *peaks,int columns,int channel,int left,int
   points[i*4+peak*2]=left+i;
   points[i*4+peak*2+1]=(int32_t)fmax(minimum,fmin(maximum,baseline-peaks[i*4+channel*2+peak]/32768.0*gain));
  }
+}
+/* Stereo-preserving two-pixel envelopes: aggregate both columns before
+ * projection so short transients cannot disappear. SDL_Rect ABI is four ints. */
+int deck_scope_envelopes(const int16_t *peaks,int columns,int channel,int left,int baseline,double gain,int minimum,int maximum,int vertical,int32_t *rects){
+ if(!peaks || !rects || columns<1 || channel<0 || channel>1 || maximum<=minimum || !isfinite(gain) || gain<0)return 0;
+ int count=0;
+ for(int i=0;i<columns;i+=2){
+  int end=i+2<columns?i+2:columns,lo=32767,hi=-32768;
+  for(int j=i;j<end;j++){int a=peaks[j*4+channel*2],b=peaks[j*4+channel*2+1];if(a<lo)lo=a;if(b>hi)hi=b;}
+  int y0=(int)fmax(minimum,fmin(maximum-1,baseline-hi/32768.0*gain));
+  int y1=(int)fmax(y0+1,fmin(maximum,baseline-lo/32768.0*gain));
+  int32_t *r=rects+count++*4;
+  r[0]=vertical?y0:left+i;r[1]=vertical?left+i:y0;r[2]=vertical?y1-y0:end-i;r[3]=vertical?end-i:y1-y0;
+ }
+ return count;
+}
+/* Identical four-pixel mono shapes to the Simple style, generated natively. */
+int deck_scope_solid(const int16_t *peaks,int columns,int left,int top,int width,int height,double gain,int vertical,int32_t *rects){
+ if(!peaks || !rects || columns<1 || width<1 || height<1 || !isfinite(gain) || gain<0)return 0;
+ int length=vertical?height:width;if(length>columns)length=columns;
+ double center=vertical?left+width/2.:top+height/2.,extent=(vertical?width:height)/2.;int count=0;
+ for(int first=0;first<length;first+=4){
+  int end=first+4<length?first+4:length,peak=0;
+  for(int j=first*4;j<end*4;j++){int value=peaks[j];if(value<0)value=-value;if(value>peak)peak=value;}
+  double half=fmin(extent,fmax(.5,peak/32768.*extent*gain));int32_t *r=rects+count++*4;
+  r[0]=vertical?(int)(center-half):left+first;r[1]=vertical?top+first:(int)(center-half);
+  r[2]=vertical?(int)(half*2):end-first;r[3]=vertical?end-first:(int)(half*2);
+ }
+ return count;
 }
 void deck_scope_points_vertical(const int16_t *peaks,int columns,int channel,int top,int baseline,double gain,int minimum,int maximum,int32_t *points){
  deck_scope_points(peaks,columns,channel,top,baseline,gain,minimum,maximum,points);

@@ -336,6 +336,16 @@ class Display:
         if count<1:return
         self.flush();self.color(color)
         self.s.SDL_RenderFillRects(self.renderer,rects,count)
+    def fast_simple_scope(self,audio,peaks,left,top,width,height,gain,color,vertical=False):
+        if not hasattr(audio,'scope_solid'):
+            from monitors import simple_waveform
+            return simple_waveform(self,peaks,left,top,width,height,gain,color,vertical)
+        rects,count=audio.scope_solid(peaks,left,top,width,height,gain,vertical)
+        self.native_rects(C.cast(rects,C.POINTER(Rect)),count,color)
+    def fast_scope(self,audio,peaks,channel,left,baseline,gain,minimum,maximum,color,vertical=False):
+        if not hasattr(audio,'scope_rects'):return self.scope(audio,peaks,channel,left,baseline,gain,minimum,maximum,color,vertical)
+        rects,count=audio.scope_rects(peaks,channel,left,baseline,gain,minimum,maximum,vertical)
+        self.native_rects(C.cast(rects,C.POINTER(Rect)),count,color)
     def scope(self,audio,peaks,channel,left,baseline,gain,minimum,maximum,color,vertical=False):
         points=audio.scope_points(peaks,channel,left,baseline,gain,minimum,maximum,vertical)
         self.native_line(C.cast(points,C.POINTER(Point)),len(peaks)//2,color)

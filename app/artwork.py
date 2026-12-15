@@ -2,6 +2,7 @@
 """Original procedural deck artwork, uploaded once and reused by SDL."""
 import ctypes as C
 import math
+import time
 from display import glyph_rectangles
 from deck_scene import BASE
 from labels import PRESSINGS,label_key,label_pixels,pressing_colors
@@ -155,7 +156,7 @@ class PhysicalArtwork:
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
-    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0,marker_angle=None):
+    def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0,marker_angle=None,visual_quality='PERFORMANCE'):
         project=g.overview_project if overview else g.project
         theme=label.split('/')[0];textures=getattr(display,'chassis_textures',{});chassis=textures.get(label,textures.get(theme,display.metal_texture)) if theme in ART_THEMES else textures.get(theme,display.metal_texture)
         record=theme_layout(theme,0 if label.endswith('/1') else 1);box=record['box'] if record else BASE
@@ -176,8 +177,18 @@ class PhysicalArtwork:
             material=display.theme_materials[label]
             from theme_art import LIGHTING_SLOTS
             moving=label in LIGHTING_SLOTS and hasattr(display,'reference_lighting') and not black
-            vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label]) if moving else display.audio.reference_surface_vertices(g,black,overview)
-            if not display.textured_vertices(material,vertices,count):
+            started=time.perf_counter()
+            if moving and visual_quality=='PERFORMANCE' and hasattr(display.audio,'reference_fast_native'):
+                vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label],performance=True)
+            elif moving and visual_quality=='FULL' and theme=='RISOGRAPH':
+                vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label],relief=True)
+            else:vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label]) if moving else display.audio.reference_surface_vertices(g,black,overview)
+            profile=getattr(display,'profile',None)
+            if profile is not None:profile['surface_prepare_ms']=profile.get('surface_prepare_ms',0)+(time.perf_counter()-started)*1000
+            started=time.perf_counter()
+            drawn=display.textured_vertices(material,vertices,count)
+            if profile is not None:profile['surface_submit_ms']=profile.get('surface_submit_ms',0)+(time.perf_counter()-started)*1000
+            if not drawn:
                 if moving:raise RuntimeError('Cannot draw reference surface')
                 x,y=project(-180,-180);right,lower=project(180,180)
                 display.blit(material,x,y,right-x,lower-y,source=(0,0,tile,tile))

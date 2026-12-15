@@ -8,11 +8,53 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Visual Quality: Performance / Full — 2026-12-15
+
+**Implemented and installed; owner visual acceptance pending.**
+Current verified runtime:
+`5a346e4362416417598049aabf07b12236826cd8a00e9d00cb720b90fd50c7ad`.
+Global DISPLAY / VISUAL QUALITY replaces the proposed individual reflection
+switch. PERFORMANCE defaults on for both decks and targets 60 fps with minimal
+visual loss. FULL keeps fine shading and adds one broad, once-per-revolution
+RISOGRAPH reflection response. Other themes do not receive that new reflection;
+the owner still decides any later rollout.
+
+PERFORMANCE retains full-resolution theme textures and all 64 angular boundary
+vertices, camera/touch geometry, markers, cues, labels and stereo visibility.
+Radial lighting uses coarse interior bands and all four original outer rings
+(9,246 → 3,486 vertices). Native two-pixel stereo envelopes retain either column's extrema;
+SIMPLE uses native batching of its unchanged four-pixel mono shapes. Fresh data
+and the saved scope-style choice remain in both modes. Audio, controls, input
+sampling, DSP settings and the display refresh target are unchanged.
+
+The global choice persists and supports touch and discrete Operator/Shift edits.
+Its context help explains the 60 fps target, visual tradeoff and workload limit.
+Display cards and help fit the existing screen; CONTROLS.md and the illustrated
+Menu guide describe the choice. All 491 host Python checks and native graphics
+checks pass, including exact angular bounds, texture coordinates, independent
+stereo/extrema, odd-column tails, clipping, vertical transposition, global
+persistence and unchanged native audio calls. The full pinned Debian 12 ARM64 source build passes all 491 Python checks and
+all required native, controller, decoded-file and session gates. Host graphics
+AddressSanitizer/UndefinedBehaviorSanitizer checks also pass.
+The corrected Performance build measures 57.55 fps single-deck / 59.46 fps
+combined in the settled repeat, versus Full 50.00 / 52.67 fps in the same
+sequence. The first post-reopen Performance sample is only 47.39 / 50.06 fps;
+loading/warmup and transient stalls remain limits, not a constant-60 guarantee.
+Physical application-feed checks verify touch, Operator/Shift edits, shared
+state, persistence through reopening in both modes and unchanged sound/source/
+camera/playlist preferences. Sampled output underruns remain zero. Both saved
+recordings and launcher metadata survive installation unchanged. The owner-
+reported white rim regression is corrected by retaining the original four
+outer lighting rings. The app is left in PERFORMANCE.
+[Detailed validation and limits](VALIDATION.md#visual-quality-modes--2026-12-15).
+Next: owner judges the simplified RISOGRAPH treatment before any further theme
+work.
+
 ## PHONO headroom and irregular FILE stress investigation — 2026-12-15
 
 **PHONO gain/headroom behavior reproduced; exact owner-reported buzz remains
-awaiting correlation. No new audio change deployed.** The installed runtime
-remains `daf8ed5b310457a64e2da0a81c965a131a3459623910f9238b7d99c8b2dae03a`,
+awaiting correlation. No new audio change deployed.** At the time of this investigation the runtime
+was `daf8ed5b310457a64e2da0a81c965a131a3459623910f9238b7d99c8b2dae03a`,
 including the earlier scratch-prediction fix.
 
 66 scripted cases on the physical GR-2 cover irregular reversals, sparse reports,

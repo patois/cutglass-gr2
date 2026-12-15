@@ -25,6 +25,7 @@ def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
     d.line([(cx+r*math.cos(start+(end-start)*i/n),cy+r*math.sin(start+(end-start)*i/n)) for i in range(n+1)],color)
 
 def draw(d,c,s,angle):
+    d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)
     t=deck_palette(c.theme,getattr(c,'deck_index',0));d.deck_colors=(t['live'],t['vinyl'])
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
     content_left,content_right=c.content_bounds
@@ -59,7 +60,7 @@ def draw(d,c,s,angle):
                 status=states[index];contacts=tuple(controllers[index].contacts.values());cue_marker=cue_marker_state(controllers[index])
                 held_controls=sum(int(any(c[0]=='nudge' and c[1]==pad for c in contacts))<<(pad-4) for pad in (4,5))
                 with d.opacity(1):
-                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range,held_controls=held_controls,marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
+                    d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,pitch_range=controllers[index].pitch_range,held_controls=held_controls,visual_quality=getattr(c,'visual_quality','PERFORMANCE'),marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
                     draw_cue_marker(d,scene[index],cue_marker,t['live'] if index==0 else t['vinyl'])
                 with d.opacity(1):
                     contacts=tuple(controllers[index].contacts.values())
@@ -94,7 +95,7 @@ def draw(d,c,s,angle):
             draw_record_angle_guide(d,controllers[index],scene[index],t['live'] if index==0 else t['vinyl'])
     else:
         camera=Geometry(**c.geometry.__dict__);cue_marker=cue_marker_state(c)
-        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range,marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
+        d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,pitch_range=c.pitch_range,visual_quality=getattr(c,'visual_quality','PERFORMANCE'),marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
         draw_cue_marker(d,camera,cue_marker,t['vinyl'])
         draw_record_angle_guide(d,c,camera,t['accent'])
     draw_bank(d,c,t)

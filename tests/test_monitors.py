@@ -101,3 +101,15 @@ class Tests(unittest.TestCase):
         c.scope_style='DETAILED';c.setting('scope_style');self.assertEqual(c.scope_style,'SIMPLE')
         c.restore(dict(scope_style='SIMPLE'));self.assertEqual(c.scope_style,'SIMPLE')
         c.restore(dict(scope_style='invalid'));self.assertEqual(c.scope_style,'DETAILED')
+
+    def test_performance_preserves_stereo_style_gain_and_live_waveform_updates(self):
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)];calls=[]
+        for deck in decks:deck.audio.scopes=lambda frames,columns,**kw:(None,[0]*columns*4,SimpleNamespace(written=5000,vinyl_head=5000))
+        c=decks[0];c.monitor_decks=decks;c.beats=False;c.scope_style='DETAILED';c.beat_values=((None,0),(None,0))
+        d=SimpleNamespace(profile={},rect=lambda *a:None,line=lambda *a:None,alpha_rect=lambda *a:None,text=lambda *a:None,
+            scope=lambda *a,**kw:calls.append(('full',a[2])),fast_scope=lambda *a,**kw:calls.append(('fast',a[2])))
+        for mode,kind in (('PERFORMANCE','fast'),('FULL','full')):
+            calls.clear();c.visual_quality=mode
+            with patch('monitors.waiting_source',return_value=False),patch('monitors.track_warning',return_value=None):draw_monitors(d,c,deck_palette(c.theme))
+            self.assertEqual(calls,[(kind,0),(kind,1),(kind,0),(kind,1)])
+            self.assertEqual(c.scope_style,'DETAILED')
