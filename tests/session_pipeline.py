@@ -160,7 +160,7 @@ def application(library,decoder):
             for layout in ('HORIZONTAL','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R','OFF'):
                 c.monitor_layout=layout;texts.clear();draw(d,c,c.audio.status(),0);d.present()
                 assert (8,9,'2') in texts
-                for i,label in enumerate(('PITCH','SPEED','STARTUP','BRAKE','LEVEL')):
+                for i,label in enumerate(('PITCH','SPEED','STARTUP','BRAKE','VINYL TRIM')):
                     assert any(word==label and abs(x-TOP_CENTERS[i])<100 for x,y,word in texts)
                 if layout!='OFF':assert any('DECK1' in word.replace(' ','') for x,y,word in texts) and any('DECK2' in word.replace(' ','') for x,y,word in texts)
             # Shift+RIGHT1 includes FILE; Shift+Operator is still a quick mode toggle.

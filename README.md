@@ -8,9 +8,13 @@ Global Settings → DISPLAY → VISUAL QUALITY selects PERFORMANCE (default) or
 FULL for both decks. PERFORMANCE targets 60 fps using lean lighting meshes and
 batched waveform drawing while retaining full-resolution artwork, stereo scopes,
 labels, cues and touch geometry. FULL keeps finer shading and adds the subtle
-rotating surface reflection on RISOGRAPH only. Both modes retain the selected
+rotating surface reflection on RISOGRAPH and ORBITAL. Both modes retain the selected
 scope style and identical audio/control behavior. The ? help explains the
 tradeoff; actual frame rate depends on the view and workload.
+
+Capture input gain is Settings → DECK 1 / DECK 2 → INPUT only. Utility RIGHT1
+and TOP5 control that deck's VINYL TRIM for LIVE history and FILE playback;
+Shift+TOP5 gives fine trim, while Shift+RIGHT1 retains input-source preview.
 
 ## Decks and sources
 
@@ -52,7 +56,7 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Control | Action |
 | --- | --- |
 | Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |
-| Right row 1 | EQ bank: Deck 1 High / Deck 2 High; utility: input gain / crossfader curve |
+| Right row 1 | EQ bank: Deck 1 High / Deck 2 High; utility: selected-deck vinyl trim / crossfader curve |
 | Right row 2 | EQ: Deck 1 Mid / Deck 2 Mid; utility: PAN (Shift: vertical) / zoom (Shift: fine) |
 | Right row 3 | EQ: Deck 1 Low / Deck 2 Low; utility: monitor amplitude / time |
 | Right row 4 | EQ: Deck 1 Trim / Deck 2 Trim; utility: overlay opacity / SLIP grip |

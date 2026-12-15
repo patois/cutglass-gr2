@@ -53,7 +53,7 @@ def panel_help(c):
     return (
         'CUTGLASS / PANEL MAP / '+('EQ ON' if eq else 'UTILITY / EQ OFF'),
         'TOP: PITCH  RPM  STARTUP  BRAKE  LEVEL',
-        'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: GAIN/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',
+        'RIGHT: D1 LEFT / D2 RIGHT' if eq else 'RIGHT: TRIM/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',
         'ROWS: HIGH MID LOW TRIM / SHIFT: FINE' if eq else 'SHIFT: INPUT / PAN Y / FINE ZOOM / FINE',
         'FADER: DECK 1 <-> DECK 2 CROSSFADE',
         'OP: SELECT / EDIT; PUSH: CONFIRM / LOAD-QUEUE',
@@ -90,13 +90,13 @@ def controls(c):
          ('SPEED','45 RPM' if v['rpm']>40 else '33.33 RPM','Clockwise selects 45 RPM; counterclockwise selects 33.33 RPM.'),
          ('STARTUP',f'{v["torque"]:.2f} S','Adjust motor startup time. A shorter time starts the platter sooner.'),
          ('BRAKE',f'{v["brake"]:.2f} S','Adjust motor stopping time. A shorter time brakes sooner.'),
-         ('LEVEL',f'{v["level"]*100:.0f}%','Adjust focused-deck vinyl trim before the global crossfade.'))
+         ('VINYL TRIM',f'{v["level"]*100:.0f}%','Adjust focused-deck vinyl trim before the global crossfade.'))
     for i,(label,value,detail) in enumerate(top):
         result.append(Control('TOP'+str(i+1),'encoder',(28+i*146,121,139,84),label,'FINE' if i!=1 else 'SAME',value,detail,
                               'Half travel without acceleration; crossed neutral values land exactly.' if i!=1 else 'Still selects 33.33 or 45 RPM; no intermediate RPM.'))
     source_value=(c.source_pending.upper()+' PREVIEW') if c.source_pending else ('FILE' if file else c.source.upper())
     if c.source_preview_error:source_value=c.source_preview_error
-    right=(('IN GAIN',source_value if c.shift or c.guide_shift else f'{v["input_gain"]:.2f}X','Adjust newly captured input gain. Shift chooses the input source. An actual FILE deck may feed the other deck; reciprocal LIVE inputs are blocked.'),
+    right=(('VINYL TRIM',source_value if c.shift or c.guide_shift else f'{v["level"]*100:.0f}%','Adjust the focused deck playback trim for LIVE history and FILE audio. TOP5 edits the same trim, with Shift for fine adjustment. Capture gain is Settings / INPUT only. Shift+RIGHT1 previews the input source; the popup applies it when it closes.'),
            ('XFADE CURVE',c.fader_curve,'Choose the global crossfader curve: SHARP for cuts, EQUAL POWER for smooth mixing, LINEAR for straight fades, or legacy BLEND. The preview shows both deck gains.'),
            ('PAN',f'{c.camera_pan("pan_y" if c.shift or c.guide_shift else "pan_x"):+.0f} MM','Pan the focused table horizontally. Hold Shift to pan vertically. INVERT PAN reverses both axes.'),
            ('ZOOM',f'{c.zoom_value*100:.0f}%','Zoom the focused table from 5% to 100%; 100% is calibrated size. Shift gives fine zoom adjustment. MOD toggles zoom compensation. Zoom alone does not move playback. VINYL / SCRATCH RESPONSE selects STANDARD, SPINDLE GUARD or LEGACY ANGLE. ZOOM COMPENSATION ON keeps finger-distance sensitivity across zoom; OFF follows the pictured record. A held scratch continues beyond the rim until release. DISPLAY / DYNAMIC MARKER toggles contact feedback for all travel modes. Multiple fingers form one radius-weighted grip and can hand off without a jump.'),

@@ -6344,3 +6344,75 @@ Physical checks below use the application feed and captured display, not manual
 finger/panel operation or analog listening acceptance. Sampled FPS is not an
 all-load guarantee. Owner visual acceptance remains pending; no other theme is
 authorized for new moving reflections.
+
+
+## Settings capture gain, direct trim and ORBITAL Full reflections — 2026-12-15
+
+Capture INPUT GAIN remains per deck, 0–4×, preserving existing stored values and
+native gain semantics. It is editable through Settings / DECK 1 or DECK 2 /
+INPUT using touch/value editing and Operator (Shift fine). The performance turn
+handler rejects input-gain edits outside Settings, including focused overrides.
+Utility RIGHT1 now changes selected-deck vinyl playback trim, 0–100%, for FILE
+and LIVE history. TOP5 retains that same parameter and Shift-fine adjustment;
+its header and illustrated guide explicitly say VINYL TRIM. Shift+RIGHT1 still
+previews the input source. The utility overlay now follows the implemented rows:
+trim/curve, pan/zoom, scope gain/time, opacity/slip. DJ EQ routing is unchanged.
+
+FULL uses the same smooth relief function for both RISOGRAPH and ORBITAL decks.
+All four lighting slots are prepared before audio starts. The ORBITAL addition
+adds 234,000 CPU cache bytes (468,000 coefficient bytes total, plus 18,432 bytes
+of shared indices). No GPU texture/pass, touch geometry or audio-processing
+change is introduced. PERFORMANCE retains the nine-band mesh with all original
+outer rings; BLACK retains its existing path.
+
+Software: all 492 host Python checks and the complete pinned native Debian 12
+ARM64 source-build gates pass, including native graphics, input ABI, controller
+and decoded-file/session checks. Host graphics ASan/UBSan checks pass. Tests
+verify direct trim in LIVE and FILE, unchanged capture gain on RIGHT1, Settings
+editing, retained Shift source preview, guide labels/fit, and phase-dependent
+Full lighting in all four slots for 7/10/12-inch records with fixed positions,
+full-turn closure, half-turn symmetry and bounded RGB response. Performance
+outer-ring identity and black-path routing checks remain in place.
+
+Verified installed runtime:
+`7c14ae44581a4255f04ca486ce95e45f0bf448678d0b47aecc06b6ea04b8d121`.
+Every runtime member matches its manifest; the installer preserves saved
+preference bytes, both recordings (hash checked) and launcher metadata.
+
+Physical application-feed checks independently focus each deck and change
+Utility RIGHT1 in the requested direction: selected trim changes, peer trim and
+capture gain do not. Shift+TOP5 changes the same trim by a smaller amount.
+Settings / INPUT touch focus plus Operator changes capture gain without changing
+trim. Guide inspection identifies RIGHT1 / VINYL TRIM and leaves trim unchanged
+with LIVE CONTROLS off. Its screenshot shows the updated labels, current values
+and Settings-only capture-gain explanation within the display.
+
+ORBITAL is selected through the actual Settings workflow. With both records
+playing in combined view, six one-second rolling-window samples after a five-
+second view warmup give median Full 59.944 fps / 14.887 ms mean drawing time,
+and Performance 59.943 fps / 12.992 ms mean drawing time. Median reported p95
+frame intervals are 17.193 / 16.935 ms. Neither sampled window adds an output
+underrun. Two real GPU captures per mode show both records at distinct phases;
+the Full rendering and source tests establish the new ORBITAL integration,
+while owner aesthetic acceptance remains pending.
+
+A retained Shift+RIGHT1 preview test incorrectly assumed entering Settings would
+cancel its timed action. The existing timer can apply the pending source once
+the popup closes; the immediate status assertion was stale. Consequently, the
+first cleanup source-equality assertion failed after the parameter, palette,
+quality, bank, transport, saved-recording and metadata restoration steps. The
+checked transition order establishes Deck 1's original LIVE/USB route and Deck
+2's original FILE mode; both are restored through supported application actions.
+Deck 2's prior background capture value was not retained by that failed cleanup.
+The owner stated no preference for it, so it remains Analog. No capture/FILE
+selection logic is changed by this task, and no preference backup is created.
+
+Final state retains the original palette/quality and saved gain/trim values,
+with Deck 1 LIVE/USB and Deck 2 FILE/Analog capture. Both saved recordings and
+launcher metadata match their pre-test hashes/bytes. The retained preview's
+auto-application behavior is documented, not presented as a successful cancel
+check.
+
+Application-feed actions on the physical instrument are distinct from manual
+finger/panel operation and listening acceptance. No all-load FPS or analog
+fidelity claim is made. Owner visual acceptance of ORBITAL remains pending.

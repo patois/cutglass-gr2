@@ -8,16 +8,54 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Settings capture gain, direct Vinyl Trim and ORBITAL reflections — 2026-12-15
+
+**Implemented and installed; owner visual acceptance pending.** Current runtime:
+`7c14ae44581a4255f04ca486ce95e45f0bf448678d0b47aecc06b6ea04b8d121`.
+Capture INPUT GAIN
+is now Settings / DECK 1 or DECK 2 / INPUT only. Utility RIGHT1 edits selected-
+deck VINYL TRIM (0–100%) for LIVE history and FILE playback. TOP5 retains the
+same trim and Shift-fine adjustment; its top-strip label is now explicit.
+Shift+RIGHT1 keeps timed source preview. DJ EQ and shared Master/Phones stay
+unchanged. The utility legend's rows now agree with the actual encoder map.
+
+FULL visual quality extends the same smooth, once-per-revolution reflection
+response to both ORBITAL decks as well as RISOGRAPH. PERFORMANCE keeps the
+nine-band mesh and original four outer lighting rings, and BLACK keeps its
+existing path. No new texture or render pass is added; the extra ORBITAL relief
+coefficients add 234,000 startup cache bytes. Help, control reference and the
+illustrated guide describe the final behavior.
+
+All 492 host checks, the complete pinned native Debian 12 ARM64 build gates and
+host graphics ASan/UBSan checks pass. Native checks exercise all four lighting
+slots at every supported record size, including phase closure, half-turn
+symmetry, bounded RGB and unchanged Performance outer-ring vertices.
+Physical application-feed checks pass on both decks: RIGHT1 changes trim without
+changing capture gain or peer-deck trim; Shift+TOP5 gives finer trim; Settings
+Operator edits capture gain independently. The illustrated guide shows the new
+labels and blocks parameter edits with LIVE CONTROLS off. ORBITAL Full and
+Performance GPU captures were inspected at two record phases; sampled combined-
+view rates are 59.94 fps in both modes, with no added output underruns.
+
+The retained Shift+RIGHT1 timed preview test exposed a cleanup assumption: its
+pending route can apply when Settings opens. Gain/trim, palette, quality, bank,
+playback state, recordings and launcher metadata were restored; Deck 1 returns
+to LIVE/USB and Deck 2 to FILE. The owner expressed no preference for Deck 2's
+background capture route, which is left Analog. This was a test-cleanup issue,
+not a change to the existing timed-preview behavior. No other reflection theme
+is enabled.
+[Detailed validation](VALIDATION.md#settings-capture-gain-direct-trim-and-orbital-full-reflections--2026-12-15).
+
 ## Visual Quality: Performance / Full — 2026-12-15
 
 **Implemented and installed; owner visual acceptance pending.**
-Current verified runtime:
+Runtime validated for that task:
 `5a346e4362416417598049aabf07b12236826cd8a00e9d00cb720b90fd50c7ad`.
 Global DISPLAY / VISUAL QUALITY replaces the proposed individual reflection
 switch. PERFORMANCE defaults on for both decks and targets 60 fps with minimal
 visual loss. FULL keeps fine shading and adds one broad, once-per-revolution
-RISOGRAPH reflection response. Other themes do not receive that new reflection;
-the owner still decides any later rollout.
+RISOGRAPH reflection response. The later ORBITAL rollout is described above; other themes still await owner
+authorization.
 
 PERFORMANCE retains full-resolution theme textures and all 64 angular boundary
 vertices, camera/touch geometry, markers, cues, labels and stereo visibility.
@@ -47,8 +85,8 @@ recordings and launcher metadata survive installation unchanged. The owner-
 reported white rim regression is corrected by retaining the original four
 outer lighting rings. The app is left in PERFORMANCE.
 [Detailed validation and limits](VALIDATION.md#visual-quality-modes--2026-12-15).
-Next: owner judges the simplified RISOGRAPH treatment before any further theme
-work.
+Next: owner visual acceptance; the later authorized ORBITAL rollout is recorded
+above.
 
 ## PHONO headroom and irregular FILE stress investigation — 2026-12-15
 

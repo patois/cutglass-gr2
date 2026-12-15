@@ -81,7 +81,7 @@ class Tests(unittest.TestCase):
                     self.assertIn('D1 LEFT / D2 RIGHT',words)
                     self.assertIn('HIGH MID LOW TRIM / SHIFT: FINE',words)
                 else:
-                    self.assertIn('GAIN/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',words)
+                    self.assertIn('TRIM/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',words)
                     self.assertIn('INPUT / PAN Y / FINE ZOOM / FINE',words)
                 self.assertEqual(len(panel_help(c)),12)
                 self.assertTrue(all(104+len(line)*12<=946 for line in panel_help(c)))
@@ -126,8 +126,8 @@ class Tests(unittest.TestCase):
         for row in range(4):self.assertEqual(self.item('RIGHT'+str(row*2+1)).rect[1],self.item('RIGHT'+str(row*2+2)).rect[1])
     def test_encoder_labels_follow_the_actual_parameter_mapping(self):
         self.r.current.encoder_bank='UTILITY'
-        top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='LEVEL')
-        right_labels={None:'FREE','fader_curve':'XFADE CURVE','input_gain':'IN GAIN','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
+        top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM')
+        right_labels={None:'FREE','fader_curve':'XFADE CURVE','level':'VINYL TRIM','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
         self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
     def test_utility_bottom_rows_keep_values_and_shift_help_with_their_parameters(self):

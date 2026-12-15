@@ -142,17 +142,31 @@ class Tests(unittest.TestCase):
             self.c.button('ENV',False);self.assertEqual(self.c.values['rpm'],45)
             self.c.button('ENV',True);self.c.button('ENV',False)
             self.assertAlmostEqual(self.c.values['rpm'],100/3)
-    def test_pan_axes_zoom_and_shift_gain_source_have_distinct_ownership(self):
+    def test_pan_axes_zoom_and_shift_trim_source_have_distinct_ownership(self):
         x,y,z=self.c.camera_pan('pan_x'),self.c.camera_pan('pan_y'),self.c.zoom_value
         self.c.turn('RIGHT3',1,10)
         self.assertNotEqual(self.c.camera_pan('pan_x'),x);self.assertEqual(self.c.camera_pan('pan_y'),y)
         x=self.c.camera_pan('pan_x');self.c.shift=True;self.c.turn('RIGHT3',1,11)
         self.assertEqual(self.c.camera_pan('pan_x'),x);self.assertNotEqual(self.c.camera_pan('pan_y'),y)
         self.c.shift=False;self.c.turn('RIGHT4',1,12);self.assertNotEqual(self.c.zoom_value,z)
-        self.c.turn('RIGHT1',1,13);gain=self.c.values['input_gain']
+        gain=self.c.values['input_gain'];trim=self.c.values['level'];self.c.turn('RIGHT1',1,13)
+        self.assertGreater(self.c.values['level'],trim);self.assertEqual(self.c.values['input_gain'],gain)
         actions=[];self.c.action=actions.append;self.c.shift=True;self.c.turn('RIGHT1',1,14)
         self.assertEqual(self.c.values['input_gain'],gain);self.assertEqual(actions,['input_step'])
         self.assertEqual(self.c.source_steps,1)
+    def test_capture_gain_settings_only_and_trim_available_for_live_and_file(self):
+        for file in (False,True):
+            c=Controls(Audio(),lambda _:None);c.file_info['mode']=file
+            original=c.values['input_gain'];c.set('level',.4)
+            c.turn('RIGHT1',1,10);self.assertGreater(c.values['level'],.4)
+            self.assertEqual(c.values['input_gain'],original)
+            c.turn('RIGHT1',1,11,key_override='input_gain');self.assertEqual(c.values['input_gain'],original)
+            c.set('level',.4);c.shift=True;c.turn('TOP5',1,12)
+            self.assertGreater(c.values['level'],.4);self.assertLess(c.values['level'],.42)
+            c.shift=False;c.change_view(2);c.settings_category(0);c.focus='input_gain';c.settings_level='EDIT'
+            c.turn('OP',-1,13);self.assertGreater(c.values['input_gain'],original)
+            self.assertEqual(c.focus,'input_gain')
+
     def test_slip_is_live_and_fine_and_right2_selects_the_shared_curve(self):
         old=self.c.values['slip'];self.c.turn('RIGHT8',1,10)
         changed=self.c.values['slip'];self.assertGreater(changed,old)

@@ -272,7 +272,7 @@ int main(void){
  assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,150.8,NAN,0));
  assert(!deck_reference_lit_vertices(lit0,REFERENCE_VERTICES,512,300,1,1,150.8,0,4));
  /* A nonuniform stationary light responds to rotating surface normals only
-  * on RISOGRAPH. Full revolutions close and direction follows record phase. */
+  * on the two reference-lit themes. Full revolutions close and direction follows record phase. */
  for(int y=0;y<496;y++)for(int x=0;x<496;x++){
   double px=(x%248)/247.,py=(y%248)/247.;
   unsigned shade=(unsigned)(60+130*px+35*sin(py*6.283185307179586));
@@ -296,8 +296,8 @@ int main(void){
     assert(abs((int)lit0[j].r-base)<=18 && abs((int)lit1[j].r-base)<=18);
    }
   }
-  assert(slot<2?changed>100:changed==0);
-  if(slot<2){
+  assert(changed>100);
+  {
    assert(deck_reference_relief_vertices(cycle,REFERENCE_VERTICES,512,300,1,1,radius,.37+3.14159265358979323846,slot));
    for(int j=30;j<REFERENCE_VERTICES;j++){
     int base=reference_lit_cache[slot][ri][j-30].r;

@@ -112,7 +112,7 @@ def draw(d,c,s,angle):
             d.rect(3 if c.deck_index==0 else 27,26,14,2,TEAL)
             d.text(5,9,'1',t['live'],2);d.text(17,9,'+',DIM,2);d.text(29,9,'2',t['vinyl'],2)
         else:d.text(8,9,str(c.deck_index+1),t['live'] if c.deck_index==0 else t['vinyl'],2)
-    labels=['PITCH','SPEED','STARTUP','BRAKE','LEVEL']
+    labels=['PITCH','SPEED','STARTUP','BRAKE','VINYL TRIM']
     values=[f'{v["pitch"]*100:+.2f}%', '33.33' if v['rpm']<40 else '45.00',f'{v["torque"]:.2f}S',f'{v["brake"]:.2f}S',f'{v["level"]*100:.0f}%']
     for i,(label,value) in enumerate(zip(labels,values)):
         text=label+' '+value;left=(124 if i==0 else TOP_CENTERS[i])-len(text)*6

@@ -248,7 +248,7 @@ class Audio:
         project=geometry.overview_project if overview else geometry.project
         cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
         if light_slot>=0:
-            fn=self.reference_fast_native if performance else self.reference_relief_native if relief and light_slot<2 else self.reference_lit_native
+            fn=self.reference_fast_native if performance else self.reference_relief_native if relief else self.reference_lit_native
             count=fn(self.reference_surface_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,float(angle),light_slot)
         else:count=self.reference_surface_native(self.reference_surface_buffer,9246,cx,cy,geometry.px*zoom,geometry.py*zoom,geometry.radius,int(black),float(angle))
         return self.reference_surface_buffer,count

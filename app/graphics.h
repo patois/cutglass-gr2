@@ -592,7 +592,7 @@ int deck_reference_motion_vertices(DeckVertex *vertices,int maximum,double cx,do
  }
  return count;
 }
-/* Fixed illumination and RISOGRAPH relief responses are prepared before playback.
+/* Fixed illumination and RISOGRAPH/ORBITAL relief responses are prepared before playback.
  * Surface normals turn with the pressing beneath the stationary light. */
 #define REFERENCE_SECTORS 64
 #define REFERENCE_RINGS 24
@@ -601,7 +601,7 @@ static DeckVertex reference_lit_cache[4][3][REFERENCE_VERTICES-30];
 /* One broad, smooth height variation, stored at shared mesh corners. No new texture,
  * geometry, allocation or render pass is needed during playback. */
 #define REFERENCE_CORNERS ((REFERENCE_RINGS+1)*(REFERENCE_SECTORS+1))
-static float reference_relief[2][3][REFERENCE_CORNERS][3][2];
+static float reference_relief[4][3][REFERENCE_CORNERS][3][2];
 static uint16_t reference_corner[REFERENCE_VERTICES-30];
 static int reference_lit_ready;
 static const double reference_radii[3]={87.3,125.4,150.8};
@@ -657,7 +657,7 @@ int deck_reference_prepare_lighting(const uint32_t *light,int size){
    }
   }
  }
- for(int slot=0;slot<2;slot++)for(int ri=0;ri<3;ri++)reference_prepare_relief(light,slot,ri);
+ for(int slot=0;slot<4;slot++)for(int ri=0;ri<3;ri++)reference_prepare_relief(light,slot,ri);
  reference_lit_ready=1;return 1;
 }
 static int reference_lighting_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot,int relief){
@@ -666,7 +666,7 @@ static int reference_lighting_vertices(DeckVertex *vertices,int maximum,double c
  if(size_index<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,0))return 0;
  double co=cos(angle),si=sin(angle);
  float response[REFERENCE_CORNERS][3];
- if(relief && slot<2){
+ if(relief){
   double phase[2]={co,si};
   for(int j=0;j<REFERENCE_CORNERS;j++)for(int c=0;c<3;c++){
    const float *a=reference_relief[slot][size_index][j][c];
@@ -676,7 +676,7 @@ static int reference_lighting_vertices(DeckVertex *vertices,int maximum,double c
  }
  for(int i=0;i<REFERENCE_VERTICES-30;i++){
   DeckVertex v=reference_lit_cache[slot][size_index][i];double x=v.x/radius,y=v.y/radius;
-  if(relief && slot<2){
+  if(relief){
    const float *delta=response[reference_corner[i]];
    v.r=(uint8_t)fmax(0,fmin(255,v.r+delta[0]+.5));
    v.g=(uint8_t)fmax(0,fmin(255,v.g+delta[1]+.5));
