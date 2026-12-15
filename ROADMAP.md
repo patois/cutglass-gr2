@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Image creation required for new themes — 2026-12-16
+
+**Documented.** AGENTS.md requires the imagegen image-creation skill with high
+effort for every new theme: original artwork, detailed composition/materials,
+visual review and refinement against RISOGRAPH/ORBITAL. Use the highest exposed
+quality/effort setting, or explicit high-quality prompt requirements and careful
+review when the tool has no such setting. Code-only decoration is insufficient.
+Validation: instruction review and whitespace check; no runtime changes/tests.
+
 ## New theme quality standard — 2026-12-16
 
 **Documented.** AGENTS.md now requires every requested new theme to match

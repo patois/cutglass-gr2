@@ -384,8 +384,17 @@ while a manual input preview is pending. Timed input previews are unchanged.
 
 ## New theme quality standard
 
-Whenever the owner requests a new theme, use RISOGRAPH and ORBITAL as the
-mandatory references for polish, completeness and design effort. Inspect both
+Whenever the owner requests a new theme, use the imagegen image-creation skill
+with high effort for original artwork, composition, material detail and
+refinement. Read and follow that skill, use its built-in image-generation tool,
+inspect the results and refine them against the theme references. Use the
+highest effort/quality setting exposed by that tool; if no explicit setting is
+available, require high-quality, carefully detailed output in the prompt and
+perform a thorough visual review. Code-only recoloring or procedural decoration
+does not substitute for this artwork workflow.
+
+Use RISOGRAPH and ORBITAL as the mandatory references for polish, completeness
+and design effort. Inspect both
 implementations and their rendered appearance before designing the new theme.
 Use the same vinyl record foundation and quality: preserve calibrated record
 geometry, grooves, track bands, rim/strobe detail, rotating labels, material
