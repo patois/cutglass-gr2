@@ -13,9 +13,10 @@
 typedef struct {
  float *raw,*groove;
  int capacity;
+ uint64_t *track_starts,track_unit;int track_count;
  uint64_t epoch,total,first,end;
 } FileCache;
-static inline void file_cache_free(FileCache *c){free(c->raw);free(c->groove);memset(c,0,sizeof(*c));}
+static inline void file_cache_free(FileCache *c){free(c->raw);free(c->groove);free(c->track_starts);memset(c,0,sizeof(*c));}
 static inline int file_cache_init(FileCache *c,int capacity){
  memset(c,0,sizeof(*c));
  if(capacity<1 || capacity>INT_MAX/2)return 0;
@@ -26,6 +27,24 @@ static inline int file_cache_init(FileCache *c,int capacity){
 static inline int file_cache_reset(FileCache *c,uint64_t epoch,uint64_t total,uint64_t anchor){
  if(!c->capacity || !epoch || epoch<=c->epoch || !total || total>(UINT64_C(1)<<52) || anchor>total)return 0;
  c->epoch=epoch;c->total=total;c->first=c->end=anchor;return 1;
+}
+/* Configure immutable playlist boundaries on an unpublished worker-owned
+ * cache. Adoption/queue swaps transfer this allocation with the audio cache. */
+static inline int file_cache_layout(FileCache *c,const uint64_t *starts,int count,uint64_t unit){
+ if(!starts || count<1 || !unit || unit>c->total || c->total%unit || starts[0])return 0;
+ for(int i=0;i<count;i++)if(starts[i]>=unit || (i && starts[i]<=starts[i-1]))return 0;
+ uint64_t *copy=malloc((size_t)count*sizeof(*copy));if(!copy)return 0;
+ memcpy(copy,starts,(size_t)count*sizeof(*copy));free(c->track_starts);
+ c->track_starts=copy;c->track_count=count;c->track_unit=unit;return 1;
+}
+static inline int file_cache_track(const FileCache *c,double position,double *lo,double *hi){
+ if(!c->track_count || !c->track_unit || !isfinite(position) || position<0 || position>=(double)c->total)return 0;
+ uint64_t cycle=(uint64_t)position/c->track_unit*c->track_unit;
+ double phase=position-(double)cycle;int left=0,right=c->track_count;
+ while(left+1<right){int middle=left+(right-left)/2;if(c->track_starts[middle]<=phase)left=middle;else right=middle;}
+ *lo=(double)(cycle+c->track_starts[left]);
+ *hi=(double)(cycle+(left+1<c->track_count?c->track_starts[left+1]:c->track_unit))-1;
+ return 1;
 }
 static inline int file_cache_contains(const FileCache *c,uint64_t first,uint64_t count){
  return c->epoch && first>=c->first && first<=c->end && count<=c->end-first;

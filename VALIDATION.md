@@ -5706,3 +5706,59 @@ feature checks were not rerun for these documentation-only findings.
 MODEL.md records why a first-contact seek is distinct from delay reduction and
 the requirements for a future signed, bounded predictor. No compensation value
 is calibrated, and no experimental setting or predictor was installed/enabled.
+
+
+## Experimental scratch prediction toggle — 2026-12-15
+
+Implemented, source-built and software validated. Physical installation and
+listening/touch acceptance are pending. GLOBAL / AUDIO / SCRATCH PREDICTION
+is a saved OFF/ON choice defaulting OFF. A held grip retains its selected
+policy; NEXT GRAB reports a pending edit. Each deck/grip owns its predictor.
+The 6 ms maximum time lead is an engineering preset, not measured sensor delay.
+
+The complete pinned native Debian 12 ARM64 build passed, including all 472
+Python checks, every required native suite, controller/release/multitouch
+checks, actual decoded file publication/replacement/queue/cache workflows and
+the two-deck application integration checks. Its normal source lock, phase
+coefficient verification, pinned decoder source/checksum/build, dependency
+provenance and package verification were retained. No test threshold changed.
+The Linux session-I/O/scheduling checks passed in this build; the earlier host
+scheduling limitation remains historical evidence rather than a current
+failure of the native target build.
+
+The new native gate verifies no first-touch seek, a temporary signed 288-frame
+(6 ms at 1x) steady-motion lead, identical measured heads/targets and release
+compared with OFF, zero correction at settled rest/release, reversal and stale
+input handling, native next-grab latching/status, and independent simultaneous
+decks. FILE fixtures exercise first/middle/last tracks in unrepeated and
+repeated timelines, forward/reverse real traversal, current-track bounds and
+queued-selection non-consumption. Missing FILE metadata yields zero correction;
+invalid metadata is rejected transactionally. Reanchor/cancel resets clear
+prediction. Worker-stage tests cover the logical boundary payload and disposal
+on validation failure, while complete decoded-worker suites cover adoption and
+queue ownership with the new cache metadata.
+
+Additional local synthetic checks, outside the source/runtime build outputs:
+- Four signed 4x/12x fast-stroke cases retained bounded lead and exact final
+  measured anchors. Peak reconstructed rates were 6.452830x and 19.358490x,
+  respectively; no output clipping occurred in these fixtures.
+- Four signed/tracker controller runs with prediction OFF were byte-identical
+  to the prior committed source for delivered PCM, diagnostic trajectories and
+  queue reports. These compare finite generated inputs, not physical feel.
+
+Verified prepared runtime identity:
+`844dde56bf10effaa07541f2620435299e1669fd9044cf3b8b8ecc071136ca54`.
+Verified local test archive SHA-256:
+`754774db7ae6d66e24da8dd24dc479ec2da458357aca981eeaee6e47073727d3`.
+Both manifest verification and comparison of the builder/local source locks
+passed. No prebuilt runtime is added to source commits or source exports.
+
+No physical-device session or update has yet been performed for this revision.
+The owner requested notification when ready for physical testing. Next is an
+available instrument session: validate saved/default toggle state, signed
+motion/stops/reversals and release, independent contacts/decks, file boundaries
+and queues, PHONO/DIGITAL behavior, existing peak/HF protection, and actual
+render/output-underrun performance before requesting owner feel/listening A/B.
+Measured end-to-end touch latency and an improvement in perceived response
+remain unverified. Withdrawal/boundary clipping can alter a transient, so
+software bounds must not be presented as turntable-fidelity acceptance.

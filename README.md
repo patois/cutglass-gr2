@@ -404,3 +404,10 @@ Global → Audio → HF Energy Limiter adds optional stereo-linked treble reduct
 above 4 kHz after mixing. It defaults OFF and is saved globally. The low band
 and recorded sources retain their level; output peak protection stays active.
 See [the full control reference](CONTROLS.md#global-audio-hf-energy-limiter).
+
+Global → Audio → Scratch Prediction adds an experimental, saved OFF/ON choice
+(default OFF). It can lead established scratching by up to 6 ms without seeking
+on first touch or changing the measured cue/gesture. Each deck latches the
+choice on its next grab. Prediction is bounded at track and sample-window
+edges; it cannot advance a queue by itself. Physical feel remains to be tested.
+See [the full reference](CONTROLS.md#global-audio-scratch-prediction).

@@ -126,7 +126,7 @@ def controls(c):
             ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',
              'Return the FILE record to its start without replacing the cue; preserve motor state.' if file else 'Jump to fresh LIVE history; preserve motor state.'),
             ('PRESET','CUE','FILES','Cancel a pending FILE track preview; otherwise recall the focused deck cue if still valid.','Cancel a pending FILE track preview; otherwise open the ordered file browser.'),
-            ('SETTINGS','MENU','EXPORT','Settings has GLOBAL / DECK 1 / DECK 2 areas. Deck VINYL keeps its own setup and can review a copy to the other deck. Global AUDIO includes the shared HF energy limiter (default OFF), which tames strong treble above 4 kHz.','Save up to the latest 30 seconds of this deck history to its capture WAV.'))
+            ('SETTINGS','MENU','EXPORT','Settings has GLOBAL / DECK 1 / DECK 2 areas. Deck VINYL keeps its own setup and can review a copy to the other deck. Global AUDIO offers experimental SCRATCH PREDICTION (default OFF; next grab), plus the shared HF energy limiter. Prediction leads established motion by up to 6 ms without seeking on grab.','Save up to the latest 30 seconds of this deck history to its capture WAV.'))
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(bottom):
         result.append(Control(ident,'button',(638+i*74,511,69,60),label,shifted,'',detail,shift_detail))
     return tuple(result)

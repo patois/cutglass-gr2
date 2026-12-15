@@ -43,7 +43,7 @@ class NativeFileSource:
         self.capacity=cache_frames if cache_frames is not None else audio.policy.get('file_frames',file_cache_policy(audio.policy['total_bytes'])['frames'])
         p=C.c_void_p;u=C.c_uint64;i=C.c_int;d=C.c_double
         signatures=(('deck_file_status_size',[],C.c_uint),('deck_file_status',[p,C.POINTER(FileStatus)],None),
-            ('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
+            ('deck_file_stage_layout',[p,p,i,u],i),('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
             ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
             ('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
@@ -52,10 +52,15 @@ class NativeFileSource:
         if self.lib.deck_file_status_size()!=C.sizeof(FileStatus):raise RuntimeError('File source ABI mismatch')
     def status(self):
         s=FileStatus();self.lib.deck_file_status(self.handle,C.byref(s));return s
-    def stage(self,total,anchor):
+    def stage(self,total,anchor,layout=None):
         stage=self.lib.deck_file_stage(self.capacity,total)
         if not stage:raise DecodeError('Cannot allocate the file scratch window')
         if anchor and not self.lib.deck_file_stage_window(stage,anchor):self.discard(stage);raise DecodeError('Invalid file window')
+        if layout is not None:
+            starts,unit,*_=layout
+            values=(C.c_uint64*len(starts))(*starts)
+            if not self.lib.deck_file_stage_layout(stage,values,len(starts),unit):
+                self.discard(stage);raise DecodeError('Invalid prediction track boundaries')
         return stage
     def discard(self,stage):self.lib.deck_file_discard(stage)
     def checked_mode(self,result):
@@ -290,7 +295,7 @@ class FileDeck:
     def _stage(self,playlist,decoder,position,current):
         lead=min(RATE*2,self.source.capacity//4);first=max(0,int(position)-lead)
         count=min(CHUNK,self.source.capacity//2,playlist.frames-first)
-        stage=self.source.stage(playlist.frames,first)
+        stage=self.source.stage(playlist.frames,first,playlist.boundary_layout)
         try:
             raw,groove=self._window(playlist,decoder,first,count)
             self.source.publish(first,raw,groove,stage=stage,current=current)

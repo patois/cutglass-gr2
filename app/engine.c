@@ -22,6 +22,7 @@
 #include "graphics.h"
 #include "peak_guard.h"
 #include "hf_limiter.h"
+#include "scratch_prediction.h"
 #include "trajectory.h"
 #include "platter_gesture.h"
 #include "phono.h"
@@ -110,14 +111,16 @@ typedef struct {
  TouchTracker tracker;int tracking,tracking_replan_needed;double active_anchor_position,active_anchor_raw,active_raw_target,active_half;uint64_t touch_sequence,active_sequence,tracked_nodes,tracking_replans,tracking_failures,tracking_first_sequence;double touch_sigma,tracking_last_target;
  DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
+ ScratchPrediction prediction;int scratch_prediction,pending_scratch_prediction;
  double gain,motor_velocity,rotation,platter_rotation,release_velocity;
  double mix,mix_current,live_read,live_rate,live_gain,live_level;int live_ready,live_wait;float live_filtered[2]; int hpos;
  CrossfaderGains fader_gains;int fader_curve,fader_transition;double fader_lag;
 } Engine;
 typedef struct {
- double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation,live_lag_seconds,live_rate,mix,reduction_db,phono_wet,touch_sigma,fader_live,fader_vinyl,fader_lag,nudge_pressure,nudge_load,push_pressure;
+ double position,velocity,seconds,rotation,motor_velocity,capacity_seconds,lag_seconds,platter_rotation,live_lag_seconds,live_rate,mix,reduction_db,phono_wet,touch_sigma,fader_live,fader_vinyl,fader_lag,nudge_pressure,nudge_load,push_pressure,scratch_prediction_offset;
  uint64_t captured,played,xruns,clipped,limited,trajectory_replans,trajectory_resumes,tracked_nodes,tracking_replans,tracking_failures,terminal_brakes,flat_holds,motion_extensions,motion_added_frames,motion_max_extension;
  int recording,playing,held,boundary,cue_valid,clipping,limiting,tracking_enabled,tracking_active,fader_curve,platter_held;
+ int scratch_prediction_enabled,scratch_prediction_active;
  int interpolation_previous,interpolation_active_previous;
  int output_buffer_frames,output_period_frames,capture_buffer_frames,capture_period_frames,output_delay_frames,capture_delay_frames,output_avail_frames,capture_avail_frames,output_delay_valid,capture_delay_valid,output_latency_us;
  char error[256];
@@ -146,7 +149,8 @@ static void prepare_source_transition(Engine *e);
 static void file_queue_tick(Engine *e);
 
 
-static void clear_drag_queue(Engine *e){e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
+static void reset_scratch_prediction(Engine *e){e->rotation-=e->prediction.offset/(RATE*1.8);scratch_prediction_reset(&e->prediction);}
+static void clear_drag_queue(Engine *e){reset_scratch_prediction(e);e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
 /* Maximum absolute polynomial velocity on the whole interval, including
  * its interior extremum. Recovery changes time, never clips played samples. */
 static double recovery_peak(double distance,double frames,double v0,double v1){
@@ -418,16 +422,30 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    if(e->velocity<0 || (!e->held && hi-e->position>=fmax(LIVE_DELAY,fabs(e->velocity)+filter_support(e->velocity))))e->live_blocked=0;
    else if(!e->held)next=e->position;
   }
-  int available=record_available(e,e->position,e->velocity);
+  double read_position=e->position,read_velocity=e->velocity,old_offset=e->prediction.offset;
+  if(e->scratch_prediction || old_offset!=0){
+   double lower=fmax(lo,(double)record_cached_first(e)),upper=fmin(hi,(double)record_cached_end(e)-2),track_lo,track_hi;
+   int active=e->scratch_prediction && e->held && !e->pending_release && e->streamed && !e->active_late;
+   if(e->file_mode){
+    if(file_cache_track(&e->files,e->position,&track_lo,&track_hi)){lower=fmax(lower,track_lo);upper=fmin(upper,track_hi);}
+    else{lower=upper=e->position;active=0;} /* Unknown layout: no FILE prediction. */
+   }
+   double support=filter_support(fmin(64,fabs(e->velocity)+8))+2;
+   lower+=support;upper-=support;
+   double offset=scratch_prediction_tick(&e->prediction,active,e->held,e->position,e->velocity,e->target,lower,upper,e->render_clock+(uint64_t)i);
+   read_position+=offset;read_velocity+=offset-old_offset;
+   e->rotation+=(offset-old_offset)/(RATE*1.8);
+  }
+  int available=record_available(e,read_position,read_velocity);
   int valid=e->head_ready && record_end(e)>2 && next>=lo && next<=hi && !e->live_blocked && available;
   if(!valid && e->head_ready)e->boundary=e->file_mode && !available?3:next<lo?1:2;
-  if(e->head_ready && e->position<=lo && e->velocity<=0)e->boundary=1;
-  if(e->head_ready && e->position>=hi && e->velocity>=0)e->boundary=2;
-  int filter_range=fabs(e->velocity)<=FILTER_MAX_SPEED;
-  double guard=fmax(128,filter_range?filter_support(e->velocity):0);
-  double fade=fmax(512,fabs(e->velocity)*96);
-  double edge=smoothstep((hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
-  double speed_gain=smoothstep(fabs(e->velocity)/.02);
+  if(e->head_ready && read_position<=lo && read_velocity<=0)e->boundary=1;
+  if(e->head_ready && read_position>=hi && read_velocity>=0)e->boundary=2;
+  int filter_range=fabs(read_velocity)<=FILTER_MAX_SPEED;
+  double guard=fmax(128,filter_range?filter_support(read_velocity):0);
+  double fade=fmax(512,fabs(read_velocity)*96);
+  double edge=smoothstep((hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
+  double speed_gain=smoothstep(fabs(read_velocity)/.02);
   double amplitude=valid && filter_range && !e->vinyl_pending?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
   // A pickup change briefly needs raw and encoded reconstruction together.
@@ -435,15 +453,15 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   // original independent paths, including their edge/seam handling.
   int phono_active=record_groove(e) && (e->cartridge || e->phono_wet>0 || aligned.wet>0);
   uint64_t groove_end=phono_active?record_groove_end(e):0;double groove_hi=groove_end?(double)groove_end-1:0;
-  int groove_valid=phono_active && valid && groove_end>record_cached_first(e) && e->position>=lo && e->position<=groove_hi;
+  int groove_valid=phono_active && valid && groove_end>record_cached_first(e) && read_position>=lo && read_position<=groove_hi;
   float filtered[2]={0,0},encoded[2]={0,0};int paired=0;
   int digital_active=e->head_ready && record_end(e)>2 && e->gain>0 && (!e->cartridge || e->phono_wet<1);
   #if defined(__aarch64__)
-  if(digital_active && filter_range && available && phono_active && groove_valid && e->velocity!=0)
-   paired=filter_stereo_dual(record_raw(e),record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,e->position,e->velocity,filtered,encoded);
+  if(digital_active && filter_range && available && phono_active && groove_valid && read_velocity!=0)
+   paired=filter_stereo_dual(record_raw(e),record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,read_position,read_velocity,filtered,encoded);
   #endif
   if(digital_active){
-   if(filter_range && available){if(!paired)filter_stereo(record_raw(e),record_capacity(e),record_cached_first(e),record_cached_end(e)-1,e->position,e->velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
+   if(filter_range && available){if(!paired)filter_stereo(record_raw(e),record_capacity(e),record_cached_first(e),record_cached_end(e)-1,read_position,read_velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
    else{filtered[0]=e->last_filtered[0];filtered[1]=e->last_filtered[1];}
   }
   // Groove encoding is capture-time pre-emphasis. The signed velocity pickup
@@ -451,12 +469,12 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   // their decay when the record stops.
   double physical[2]={0,0};
   if(phono_active){
-   if(groove_valid && filter_range && e->velocity!=0 && !paired)
-    filter_stereo(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,e->position,e->velocity,encoded);
-   double groove_edge=smoothstep((groove_hi-e->position-guard)/fade)*smoothstep((e->position-lo-guard)/fade);
+   if(groove_valid && filter_range && read_velocity!=0 && !paired)
+    filter_stereo(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,read_position,read_velocity,encoded);
+   double groove_edge=smoothstep((groove_hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
    double wanted=groove_valid && filter_range && !e->vinyl_pending?e->level*e->cut*groove_edge:0;
    e->phono_gain+=clamp(wanted-e->phono_gain,-1.0/64,1.0/64);
-   for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*e->velocity,0))*aligned.phono_gain;
+   for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*read_velocity,0))*aligned.phono_gain;
   }
   e->phono_wet+=clamp((e->cartridge && record_groove(e)?1:0)-e->phono_wet,-1.0/2400,1.0/2400);
   if(!phono_active){memset(&e->decoder,0,sizeof(e->decoder));memset(&e->phase_decoder,0,sizeof(e->phase_decoder));e->phono_gain=0;}
@@ -501,13 +519,13 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    aligned.tag.reserved=((uint32_t)e->transition_id&SOURCE_TRANSITION_ID_MASK)<<7|(uint32_t)(transition+1);
    e->transition_remaining--;
   }
-  uint64_t index=(uint64_t)e->position;double fraction=e->position-index;float raw[2]={0,0};
+  uint64_t index=(uint64_t)read_position;double fraction=read_position-index;float raw[2]={0,0};
   if(e->head_ready && record_end(e)>2 && available)for(int ch=0;ch<2;ch++){
    float *source=record_raw(e);uint64_t capacity=(uint64_t)record_capacity(e);
    float a=source[(index%capacity)*2+ch],b=source[((index+1)%capacity)*2+ch];raw[ch]=(float)(a+(b-a)*fraction);
   }
   AlignedFrame *fresh=&e->alignment[e->align_cursor];
-  *fresh=(AlignedFrame){.tag={.position=e->position,.velocity=(float)e->velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1]},.phono_gain=e->phono_gain,.wet=e->phono_wet,.fader=e->fader_gains};
+  *fresh=(AlignedFrame){.tag={.position=read_position,.velocity=(float)read_velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1]},.phono_gain=e->phono_gain,.wet=e->phono_wet,.fader=e->fader_gains};
   for(int ch=0;ch<2;ch++){
    fresh->digital[ch]=e->head_ready && record_end(e)>2?filtered[ch]*e->gain:0;
    fresh->live[ch]=e->live_filtered[ch]*e->live_gain*e->live_level;
@@ -733,6 +751,7 @@ FileCache *deck_file_stage(int capacity,uint64_t total){
  if(!file_cache_init(cache,capacity)){free(cache);return NULL;}
  file_cache_reset(cache,1,total,0);return cache;
 }
+int deck_file_stage_layout(FileCache *cache,const uint64_t *starts,int count,uint64_t unit){return cache && file_cache_layout(cache,starts,count,unit);}
 void deck_file_discard(FileCache *cache){if(cache){file_cache_free(cache);free(cache);}}
 int deck_file_stage_window(FileCache *cache,uint64_t anchor){return cache && file_cache_reset(cache,cache->epoch+1,cache->total,anchor);}
 int deck_file_stage_publish(FileCache *cache,uint64_t start,int frames,const float *raw,const float *groove){
@@ -858,10 +877,11 @@ void deck_set(Engine *e,int key,double value){
  case 7:e->input_gain=clamp(value,0,4);break;
  case 8:e->monitor=clamp(value,0,1);break;
  case 9:e->cut=clamp(value,0,1);break;
+ case 40:e->pending_scratch_prediction=value!=0;if(!e->held)e->scratch_prediction=e->pending_scratch_prediction;break;
  case 39:e->hf_limiter.enabled=value!=0;break;
  case 38:/* Retired A/B request: CURRENT is the sole motion policy. */
   break;
- case 10:clear_drag_queue(e);e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
+ case 10:if(e->prediction.offset!=0)prepare_source_transition(e);clear_drag_queue(e);e->scratch_prediction=e->pending_scratch_prediction;e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
  case 11:clear_drag_queue(e);e->target+=value;e->remaining=384;e->curved_drag=0;break;
  case 12:prepare_source_transition(e);clear_drag_queue(e);e->live_blocked=0;e->position=(double)record_first(e)+clamp(value,0,1)*((e->file_mode?record_last(e):live_position(e))-(double)record_first(e));e->target=e->position;e->remaining=0;e->gain=e->phono_gain=0;break;
  case 13:e->release_velocity=clamp(value,-12,12);
@@ -877,7 +897,7 @@ void deck_set(Engine *e,int key,double value){
  case 19:e->mix=clamp(value,0,1);break;
  case 20:e->cartridge=value!=0;break;
  case 21:e->tracking=value!=0;e->tracker.count=0;break;
- case 22:e->tracker.count=0;break;
+ case 22:if(e->prediction.offset!=0)prepare_source_transition(e);e->tracker.count=0;reset_scratch_prediction(e);break;
  case 23:{int curve=value>=0 && value<=3?(int)value:0;if(e->fader_curve!=curve)e->fader_transition=1;e->fader_curve=curve;break;}
  case 24:e->fader_lag=clamp(value,0,5);break;
  case 25:e->vinyl_pending=value!=0;break;
@@ -1003,6 +1023,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
     point.target=clamp(targets[0],(double)record_first(e),record_last(e));
    }else e->tracking_failures++;
   }else e->tracker.count=0;
+  scratch_prediction_report(&e->prediction,displacement,source_frames,e->render_clock,delayed || delivery_age>.035);
   e->tracking_last_target=point.target;
   // A verified late feed resumes over its source interval. A timely sparse
   // report retains deadline joining, so missing unchanged coordinates do not
@@ -1079,7 +1100,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.interpolation_previous=0,.interpolation_active_previous=0,.platter_held=e->platter.held,.push_pressure=e->mechanics.push_pressure,.nudge_pressure=e->mechanics.nudge_pressure,.nudge_load=e->mechanics.nudge_load,.flat_holds=e->flat_holds,.motion_extensions=e->motion_extensions,.motion_added_frames=e->motion_added_frames,.motion_max_extension=e->motion_max_extension,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)};
+ *s=(Status){.scratch_prediction_offset=e->prediction.offset,.scratch_prediction_enabled=e->pending_scratch_prediction,.scratch_prediction_active=e->scratch_prediction,.interpolation_previous=0,.interpolation_active_previous=0,.platter_held=e->platter.held,.push_pressure=e->mechanics.push_pressure,.nudge_pressure=e->mechanics.nudge_pressure,.nudge_load=e->mechanics.nudge_load,.flat_holds=e->flat_holds,.motion_extensions=e->motion_extensions,.motion_added_frames=e->motion_added_frames,.motion_max_extension=e->motion_max_extension,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);

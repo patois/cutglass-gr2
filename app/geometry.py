@@ -205,7 +205,7 @@ SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('visuals_linked','camera_family','invert_pan','camera_both_zoom','camera_both_pan_x','camera_both_pan_y','camera_both_reset','camera_both_actual'),
                ('repeat','order','track_action'),
                ('calibration','screen_brightness','led_brightness','reset_all'),
-               ('latency','eq_type','hf_limiter','fader_curve','cut_lag'),
+               ('latency','eq_type','scratch_prediction','hf_limiter','fader_curve','cut_lag'),
                ('end_warning','warning_lead','ask_load'),
                ('scope_time','scope_gain'))
 def settings_pages(page):return GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES

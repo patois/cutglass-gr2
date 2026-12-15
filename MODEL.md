@@ -362,6 +362,8 @@ need physical listening acceptance before any instrument-fidelity claim.
 
 ## Touch-delay compensation feasibility — 2026-12-15
 
+This review predates the opt-in implementation documented below.
+
 This is an exploratory design review, not an enabled feature or a measured
 latency claim. The owner clarified that the idea is exploratory; no runtime
 behavior or timing constant was changed.
@@ -414,3 +416,55 @@ report age and PCM delay, then compare an explicitly optional prediction mode
 against the current path using holds, reversals, fast spins, signed release,
 multitouch and boundary fixtures. Keep the existing default until those checks
 and physical listening/feel acceptance support a change.
+
+
+## Experimental scratch prediction implementation — 2026-12-15
+
+This opt-in implementation follows the feasibility review above; it does not
+calibrate the sensor or change the 28 ms / 12 ms source scheduler. The saved
+global choice defaults OFF and is latched independently by each deck on a new
+grip. A mid-grip edit applies on the next grab. All fingers on one deck still
+supply one combined measured trajectory.
+
+The native predictor observes signed source displacement/duration without
+modifying those measurements. It requires three same-direction reports with
+successive rate ratios within 0.5..2, durations 2..25 ms, magnitude above 0.02x,
+no detected late delivery and at most 35 ms delivery age. Report confidence
+expires after the larger of 30 ms or two recent source intervals. Stops,
+reversals, ambiguous/reanchored contacts and stale data withdraw/reset confidence.
+
+During established motion, the desired read offset is rendered velocity times
+288 output samples (6 ms at 48 kHz), capped at ±960 source frames (20 ms of
+source audio). Rates beyond 32x receive no requested lead. The requested offset
+is also limited to half the remaining distance to the latest measured anchor.
+Its slew is at most half the base speed per sample, with a 0.25-frame minimum
+when room remains in the 64x resampler-rate budget. An offset on the old side
+of a newly reversed anchor withdraws gradually rather than snapping across it.
+Boundary clipping is authoritative. Withdrawal can produce a corrective sound;
+this remains an experimental policy, not validated physical latency removal.
+
+Reconstruction uses a separate read position and rate, including the offset
+change, in DIGITAL and PHONO paths. Measured position, target, queue/deadlines,
+mechanics and release estimate retain their original values. Record rotation
+and diagnostic source/PCM tags follow the read correction; native status also
+exposes the offset and requested/latched policies explicitly. The lead converges
+to zero at rest/release, so it is not accumulated into permanent source travel.
+Resets with an active correction reuse the existing source-transition tail.
+
+FILE stages carry immutable track starts and repeat-unit length, prepared by
+the file worker before adoption. Cache swaps/retirement transfer/free that
+metadata with their audio storage. A binary search identifies the current track
+instance; no allocation or decoding occurs in rendering. Prediction is bounded
+by that track, the actual retained cache/history, the complete timeline and a
+conservative reconstruction-kernel margin. If the measured head is outside the
+supported interior, its correction is zero. Missing FILE metadata also yields
+zero correction. Queued adoption still uses the measured head and existing
+held/transport/epoch guards; predicted positions never trigger it. Normal real
+scratch travel across boundaries is unchanged. LIVE uses retained/captured
+support and never predicts into future capture.
+
+Default OFF is validated against the previous committed renderer with exact
+PCM/diagnostic equality in signed/tracker fixtures. ON has synthetic tests for
+steady lead, final anchors and release, reversal/stale/stop behavior, logical
+track/repeat boundaries, queue non-consumption and independent decks. Those
+checks do not establish end-to-end physical latency or listening/feel acceptance.

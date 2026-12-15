@@ -432,3 +432,12 @@ post-crossfade processing, unchanged stems/captures, native toggling/status and
 continued output peak protection. Python checks cover Global Audio ownership,
 strict saved-value restoration, touch/Operator editing, help and persistence.
 No extra runtime dependency is needed.
+
+
+`tests/scratch_prediction.c` is a required native gate for experimental read-head
+prediction: no first-touch seek, signed lead, unchanged measured anchors and
+release, reversal/stop/stale handling, first/middle/last and repeated track
+instances, queue non-consumption, native status and independent decks. Python
+checks cover global/default persistence, touch/Operator editing, next-grab
+feedback and worker-stage track metadata. The complete file worker/cache suites
+also exercise metadata ownership through actual stage/adoption paths.

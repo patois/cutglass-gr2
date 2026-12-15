@@ -159,7 +159,7 @@ steal menu focus. Performance bars are absent from Settings.
 | MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. OVERLAY OPACITY adjusts 0–100% for monitors, lower readouts and the encoder panel. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
 | FILES | Global REPEAT: OFF / SINGLE / ALL; TRACK ORDER: FORWARD / REVERSE / RANDOM; TRACK SELECT ACTION: LOAD NOW / QUEUE NEXT, default LOAD NOW. Queues, playlists, current tracks and selection cursors remain per deck. Policy changes prepare off-thread and preserve transport. |
-| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed reference below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. |
+| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. SCRATCH PREDICTION toggles experimental motion lead, default OFF, applying on each deck’s next grab. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed references below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. |
 | WORKFLOW | TRACK END WARNING toggles remaining-track feedback on both lanes. WARNING LEAD adjusts 1–120 source seconds (Operator: 1 second, Shift: 0.5 seconds). ASK BEFORE LOAD toggles file-load confirmation, default ON. |
 | TOOLS | DISPLAY CALIBRATION opens the ruler; SCREEN BRIGHTNESS and LED BRIGHTNESS use actual launcher readback and show errors/unavailable state. RESET ALL SETTINGS opens confirmation, default No, restoring both decks/mixer/views/calibration and 100% brightness while retaining recordings/playlists. |
 
@@ -541,3 +541,38 @@ disabling fades over 10 ms. The high-band detector uses a fixed -18 dBFS RMS
 reference; attack/recovery are automatic. This is not a calibrated safe-volume
 limit. Native status exposes high-band reduction separately from the existing
 output-peak LIMIT indication. Physical listening acceptance remains pending.
+
+
+### Global Audio: scratch prediction
+
+GLOBAL → AUDIO → SCRATCH PREDICTION is a saved global OFF/ON choice, default
+OFF. Tap the card to toggle. Operator push enters value edit; clockwise selects
+ON and counterclockwise OFF. Shift retains the same two choices. Shift+push
+returns to item navigation; normal Settings exit paths remain available. The ?
+button opens optional help without changing the choice. A change during a held
+grip is shown as NEXT GRAB and takes effect on that deck's next initial contact;
+adding or removing another finger does not relatch it.
+
+ON is experimental: after three coherent, timely movement reports, playback
+can lead the rendered measured trajectory by up to 6 ms. The temporary offset
+is capped at 20 ms of source audio, so very fast strokes can receive less than
+6 ms of lead. No seek occurs on first touch. Measured travel, cues, transport,
+release-speed fitting and queue timing are unchanged. Prediction withdraws at
+stops/reversals and is reset on cancellation, input loss, camera reanchor or
+source/head changes. Brief correction while the lead withdraws can change the
+sound; physical feel has not yet been accepted.
+
+FILE prediction stays in the current logical track and retained sample window,
+including the first/last track and repeat instances. It cannot consume a queued
+selection, advance tracks or wrap the playlist by itself. Actual measured
+scratching retains normal traversal behavior. Missing track metadata disables
+FILE prediction safely. LIVE prediction stays within retained/captured audio.
+The setting applies to both independent decks and multi-finger grips, with
+DIGITAL or PHONO pickup; shared Master/Phones and launcher recovery are unchanged.
+Other-deck capture records the resulting rendered deck signal as before.
+
+The 6 ms preset is an engineering choice, not a measured touchscreen delay or
+a promise of 6 ms lower physical latency. Compare OFF and ON on the instrument
+before drawing conclusions about feel. Native diagnostics expose the temporary
+source-frame offset and requested/active policy separately from the measured
+head position. No new physical shortcut is assigned.

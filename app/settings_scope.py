@@ -3,7 +3,7 @@
 from copy import deepcopy
 from device_lights import LIGHT_RANGES
 
-ATTRIBUTES=dict(hf_limiter='hf_limiter',latency='output_latency_us',theme='theme',black_vinyl='black_vinyl',
+ATTRIBUTES=dict(scratch_prediction='scratch_prediction',hf_limiter='hf_limiter',latency='output_latency_us',theme='theme',black_vinyl='black_vinyl',
     transport_bar='transport_bar',fader_bar='fader_bar',marker_style='marker_style',
     scratch_guide='scratch_guide',encoder_overlay='encoder_overlay',button_popups='button_popups',
     monitors='monitor_layout',scope_style='scope_style',beats='beats',end_warning='end_warning',
@@ -69,8 +69,8 @@ class GlobalSettings:
             else:
                 if name=='encoder_bank':target.acceleration.history.clear()
                 setattr(target,name,value)
-                code=dict(eq_type=36,hf_limiter=39).get(name)
-                if code is not None:target.audio.set(code,value if name=='hf_limiter' else value=='ISOLATOR')
+                code=dict(eq_type=36,hf_limiter=39,scratch_prediction=40).get(name)
+                if code is not None:target.audio.set(code,value if name in ('hf_limiter','scratch_prediction') else value=='ISOLATOR')
         for key,value in data['values'].items():
             if target.values[key]==value:continue
             changed=True;target.values[key]=value

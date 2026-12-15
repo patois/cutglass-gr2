@@ -8,7 +8,36 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Touch-delay compensation feasibility — 2026-12-15
+## Experimental scratch prediction — 2026-12-15
+
+**Implemented, natively built and software validated; ready for an authorized
+physical test session.** GLOBAL / AUDIO / SCRATCH PREDICTION is a saved global
+OFF/ON choice, default OFF, independently latched on each deck's next grab.
+NEXT GRAB identifies a held-policy change. Prediction adds a temporary read-head
+lead after coherent, timely motion, up to 6 ms and capped at 20 ms of source
+material. It does not seek on first touch or change measured anchors, cues,
+release-speed fitting, mechanics or the existing source scheduler. Current
+track/cache/history/kernel bounds constrain the correction; prediction cannot
+advance a queue or wrap a repeat instance. Worker-owned track metadata travels
+with staged/queued FILE caches. Source and control details are in MODEL.md and
+[the control reference](CONTROLS.md#global-audio-scratch-prediction).
+
+The full pinned native Debian 12 ARM64 build passed, including all 472 Python
+checks, required native/controller/multitouch tests and decoded FILE/session
+workflows. Added synthetic checks cover signed lead, stops/reversals, stale
+input, release, first/middle/last and repeat boundaries, queue non-consumption,
+next-grab behavior and independent decks. Four additional OFF-mode comparisons
+were byte-identical to prior PCM/diagnostics; four fast-stroke cases retained
+exact final anchors without clipping. See [detailed validation](VALIDATION.md#experimental-scratch-prediction-toggle--2026-12-15).
+
+Prepared, verified runtime identity:
+`844dde56bf10effaa07541f2620435299e1669fd9044cf3b8b8ecc071136ca54`.
+It is not installed yet. Earlier installation identities below remain historical.
+Next: notify the owner that the build is ready, then install/test when the
+physical instrument is available. Physical latency, touch/feel/listening and
+performance acceptance remain pending; 6 ms is not a calibrated sensor delay.
+
+## Earlier touch-delay compensation feasibility — 2026-12-15
 
 **Exploration complete; no runtime change requested after clarification.**
 Goodix lists the previously identified GT911 controller at nominal 100 Hz;
