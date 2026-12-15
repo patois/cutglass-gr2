@@ -8,15 +8,41 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Scratch Guide and per-grip Radius Lock — 2026-12-15
+
+**Implemented, validated and installed; owner touch-feel acceptance pending.**
+Current runtime: `a54581052ce64066b488d163ac2f2707262c4d51eefdc8dce8fd6ca62378457b`.
+DISPLAY / SCRATCH GUIDE replaces the DYNAMIC MARKER label and draws the same
+contact arc with zoom compensation ON and OFF. Its saved preference/global
+scope/default are preserved. Settings help and the control guide use the new
+name consistently.
+
+VINYL / RADIUS LOCK is per deck, saved and default OFF. The first finger fixes
+the sensitivity reference and all guide arcs through radial drift, additional
+fingers and handoff until the grip ends. Reference radii retain safe center
+limits; input loss ends the grip. Edits apply next grab. COPY VINYL SETUP
+includes the preference; active radius/grip state is never saved or copied.
+
+All 502 Python checks and the complete native Debian 12 ARM64 build gates pass.
+Physical protocol-driven checks on each deck exercised five contacts, moved
+and lifted the first finger, retained its 40 mm reference with the other four,
+and selected a fresh 75 mm reference after ending the grip. Matched ON/OFF
+captures had identical guide-colored pixels in the arc region (162 pixels).
+There were zero reported output underruns. Cameras, compensation, guide/radius
+preferences and motor states were restored; both saved recordings and launcher
+metadata passed checksum comparisons. Manual sensor/feel, fast-scratch listening
+and kernel-level disconnect acceptance are not claimed.
+[Detailed validation](VALIDATION.md#scratch-guide-and-radius-lock--2026-12-15).
+
 ## Counter-rotating Full reflections accepted — 2026-12-15
 
-**Implemented and installed; owner visual acceptance confirmed.** The owner
+**Reflection behavior retained; earlier owner visual acceptance confirmed.** The owner
 preferred the current opposite-direction reflections after comparing the builds
 on the physical instrument and requested retaining and committing this version.
-Installed runtime:
+Earlier runtime:
 `d4a1efc39d42b52e013b4e668887546eca29fed5c61f01c99f62457d0ce486f2`.
-The renderer and source checksum lock now match the installed, previously
-validated trial from `71e7cb6` exactly. FULL reverses the moving gloss phase
+The reflection renderer retains the previously validated trial from
+`71e7cb6` exactly. FULL reverses the moving gloss phase
 and RISOGRAPH/ORBITAL colored normal response; fixed lighting and pressing
 UV/label rotation retain their prior behavior. PERFORMANCE is unchanged.
 
@@ -26,7 +52,7 @@ reinstallation verified all runtime files and preserved preferences, both
 recordings and launcher metadata; prior motor states were restored with zero
 reported output underruns. This acceptance records the owner's visual
 preference, not measured optical accuracy or new audio/control acceptance.
-No additional rendering changes or device installation are needed.
+No additional reflection changes were needed for that acceptance.
 The intermediate rollback and renewed comparison remain recorded in Git and
 [VALIDATION.md](VALIDATION.md#full-reflection-direction-accepted--2026-12-15).
 

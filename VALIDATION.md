@@ -6609,3 +6609,49 @@ The accepted renderer and source lock are restored exactly from `71e7cb6`,
 whose full build and graphics checks are recorded above. Source checksums and
 exact renderer comparison were verified again at acceptance; no new rendering
 implementation, rebuild or physical test is claimed in this acceptance step.
+
+
+## Scratch Guide and Radius Lock — 2026-12-15
+
+Installed runtime:
+`a54581052ce64066b488d163ac2f2707262c4d51eefdc8dce8fd6ca62378457b`.
+The shared DISPLAY preference is now labeled SCRATCH GUIDE. Its existing saved
+`scratch_guide` flag, global/default scope and contact tracking are preserved.
+The circular arc is drawn with either zoom-compensation state.
+
+Per-deck VINYL / RADIUS LOCK defaults OFF and is latched at the first contact.
+The first world radius, bounded by the contact's center hold radius, sets
+sensitivity and guide arcs until the grip ends. Calibrated angular increments
+are scaled by the mean actual endpoint radius divided by that reference;
+noise scales with the instantaneous radius/reference ratio. Grip participants
+use the same reference weight. Pure radial motion remains silent. Settings
+edits show NEXT GRAB while held, and COPY VINYL SETUP reviews/copies this eighth
+preference without copying held state. The compact copy review keeps all eight
+rows above its explanation/buttons.
+
+All 502 Python tests and the complete pinned native Debian 12 ARM64 build gates
+passed. Existing guide checks now require the same primitives in all travel
+modes and single/combined views; a beyond-rim path compares ON/OFF geometry.
+New checks cover equal tangential travel at different radii, first-contact
+handoff, center safety, independent deck restoration/copy, strict boolean
+validation, Settings touch/Operator control, deferred changes, input loss and
+matching circular guide paths. The persistence check saves different per-deck
+Radius Lock preferences and restores them independently. An initial host run
+lacked prepared artwork and retained an old seven-row expectation; after
+preparing the documented cache and updating that expectation, all 502 passed.
+
+The verified installer on the physical instrument preserved preferences during
+installation, both recording checksums and launcher metadata; every installed
+runtime file matched its manifest. Protocol-driven application-feed checks
+then exercised five independent contacts on each deck. Moving/lifting the
+first finger left the original 40 mm reference on the other four; ending the
+grip cleared it and a fresh grab selected 75 mm. Matched screen captures with
+compensation OFF/ON had the identical 162-pixel guide-color mask in the arc
+region. This is not a claim that the entire dynamic screen was identical.
+Output reported zero underruns. Test camera/compensation/guide/radius settings
+and both initial motor states were restored, preserving ongoing playlist
+progress; both saved recordings and launcher metadata were verified again.
+These injected events bypass panel switches and the touch sensor. Manual feel,
+fast-scratch listening, kernel overflow/disconnection and full physical sensor
+acceptance remain unverified. No stock OS or launcher integration was modified
+by this application update.

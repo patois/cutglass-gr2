@@ -62,7 +62,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(capture_config(restored),capture_config(a))
                 apply_config(b,capture_config(a))
                 self.assertEqual(capture_config(b),capture_config(a))
-                self.assertEqual(len(review_config(b,capture_config(a))),7)
+                self.assertEqual(len(review_config(b,capture_config(a))),8)
                 self.assertEqual((b.geometry.scratch_response,b.geometry.compensates_zoom),(response,comp))
 
     def test_guard_cell_uncertainty_scales_with_compensated_travel(self):
@@ -105,16 +105,18 @@ class Tests(unittest.TestCase):
         self.assertFalse(any(c[0]=='disk' for d in cs for c in d.contacts.values()))
         self.assertNotIn(8,r.contact_owners)
 
-    def test_path_overlay_appears_only_without_compensation_and_is_read_only(self):
+    def test_scratch_guide_is_identical_with_compensation_on_and_off_and_read_only(self):
         g=Geometry(overview_zoom=.15);c=Controls(Audio(),lambda _:None,g)
         for phase,radius,angle,t in (('down',30,0,10),('move',200,.1,10.008)):
             p=g.overview_project(radius*math.cos(angle),radius*math.sin(angle))
             c.touch([phase,1,*p],t,geometry=g,record_only=True)
         before=list(c.audio.calls);calls=[]
         d=SimpleNamespace(line=lambda pts,color:calls.append(pts),rect=lambda *args:None)
-        draw_guide(d,c,g,(150,200,150));self.assertEqual(len(calls),2)
+        draw_guide(d,c,g,(150,200,150));self.assertEqual(len(calls),3)
+        compensated=list(calls)
         g.zoom_compensation=False;calls.clear();draw_guide(d,c,g,(150,200,150))
         self.assertEqual(len(calls),3)
+        self.assertEqual(calls,compensated)
         self.assertEqual(c.audio.calls,before)
         # Every arc point remains at the held finger's radius, beyond the rim.
         for p in calls[1]:self.assertAlmostEqual(g.contact(*p,0)[1]/g.contact(*p,0)[3]*g.radius,200)

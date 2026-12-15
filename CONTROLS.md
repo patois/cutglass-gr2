@@ -155,7 +155,7 @@ steal menu focus. Performance bars are absent from Settings.
 
 | Category | Cards and actions |
 | --- | --- |
-| DISPLAY | VISUAL QUALITY (default PERFORMANCE, global and saved) switches both decks between PERFORMANCE and FULL. Tap to switch, or select with Operator and push into value edit; clockwise selects FULL, counterclockwise PERFORMANCE. Shift retains these discrete choices. PERFORMANCE targets 60 fps using lean lighting interpolation and batched stereo waveform envelopes; full-resolution artwork, the record silhouette, text, cues, markers and touch geometry remain intact. SIMPLE scope style retains its shapes and uses native batching. FULL retains fine shading and detailed traces, adding moving surface reflection to every theme, including ALWAYS BLACK VINYL. The scope-style preference is preserved in both modes. MARKER POSITION is global and saved: OUTER (default), INNER or LABEL, adapted to each record and its label. Tap to cycle; Operator push enters edit, clockwise moves toward LABEL and counterclockwise toward OUTER without wrapping; Shift keeps these discrete choices. Shift+push backs out. It applies immediately to every scratch-marker style/count, including label placement above the artwork, without moving the audio cue or the separate finger-placed cue ring. The ? help explains the tradeoff and workload-dependent FPS. PALETTE selects any retained palette for both decks; ALWAYS BLACK VINYL overrides vinyl color while retaining artwork. TRANSPORT BAR, FADER BAR, ENCODER OVERLAY and BUTTON POPUPS toggle shared visibility/feedback. MARKER COUNT adjusts 0–8 (tap cycles/wraps, drag/Operator adjusts); SCRATCH MARKER opens the five-style chooser. DYNAMIC MARKER toggles live contact feedback in all views/modes. |
+| DISPLAY | VISUAL QUALITY (default PERFORMANCE, global and saved) switches both decks between PERFORMANCE and FULL. Tap to switch, or select with Operator and push into value edit; clockwise selects FULL, counterclockwise PERFORMANCE. Shift retains these discrete choices. PERFORMANCE targets 60 fps using lean lighting interpolation and batched stereo waveform envelopes; full-resolution artwork, the record silhouette, text, cues, markers and touch geometry remain intact. SIMPLE scope style retains its shapes and uses native batching. FULL retains fine shading and detailed traces, adding moving surface reflection to every theme, including ALWAYS BLACK VINYL. The scope-style preference is preserved in both modes. MARKER POSITION is global and saved: OUTER (default), INNER or LABEL, adapted to each record and its label. Tap to cycle; Operator push enters edit, clockwise moves toward LABEL and counterclockwise toward OUTER without wrapping; Shift keeps these discrete choices. Shift+push backs out. It applies immediately to every scratch-marker style/count, including label placement above the artwork, without moving the audio cue or the separate finger-placed cue ring. The ? help explains the tradeoff and workload-dependent FPS. PALETTE selects any retained palette for both decks; ALWAYS BLACK VINYL overrides vinyl color while retaining artwork. TRANSPORT BAR, FADER BAR, ENCODER OVERLAY and BUTTON POPUPS toggle shared visibility/feedback. MARKER COUNT adjusts 0–8 (tap cycles/wraps, drag/Operator adjusts); SCRATCH MARKER opens the five-style chooser. SCRATCH GUIDE toggles live contact feedback in all views/modes. |
 | MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. OVERLAY OPACITY adjusts 0–100% for monitors, lower readouts and the encoder panel. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
 | FILES | Global REPEAT: OFF / SINGLE / ALL; TRACK ORDER: FORWARD / REVERSE / RANDOM; TRACK SELECT ACTION: LOAD NOW / QUEUE NEXT, default LOAD NOW. Queues, playlists, current tracks and selection cursors remain per deck. Policy changes prepare off-thread and preserve transport. |
@@ -184,9 +184,9 @@ mixer values and camera state remain independent.
 
 ### Copy vinyl setup
 
-COPY VINYL SETUP reviews the seven setup choices from the explicitly selected
+COPY VINYL SETUP reviews the eight setup choices from the explicitly selected
 deck to the other deck: pickup, tracking, mass, slipmat, scratch response,
-zoom compensation and pitch range. The review shows the recipient's current value and the proposed
+zoom compensation, radius lock and pitch range. The review shows the recipient's current value and the proposed
 value for each. The source values and recipient are frozen when opening it.
 APPLY/CANCEL use touch or Operator selection/push; Cancel is initially selected.
 Shift+push or SETTINGS cancels. Selecting the other deck, leaving the view or
@@ -469,17 +469,27 @@ the rim, across the combined-view divider and over other controls until that
 finger releases or cancels; it stays owned by the original deck. Starting
 outside the record does not grab it. Input loss cancels captures safely.
 
-GLOBAL → DISPLAY → DYNAMIC MARKER (default ON) controls read-only feedback for
+GLOBAL → DISPLAY → SCRATCH GUIDE (default ON) controls read-only feedback for
 both decks. Held fingers show contact squares, spindle spokes and center holds,
-including beyond the rim. With compensation OFF, a faint circular arc at each
-active contact's radius illustrates its rotational path. With compensation ON,
-the circular arc is omitted. Changing compensation shows a single 30-pixel-high message beneath the top
+including beyond the rim. A faint circular arc at each active contact's radius
+shows its rotational path, with the same appearance whether zoom compensation
+is ON or OFF. Changing compensation shows a single 30-pixel-high message beneath the top
 bar for 1.1 seconds, fading over the final 0.25 seconds. It identifies the deck
 and active ON/OFF state; a held grip adds the requested state and NEXT GRAB.
 MOD's LED continues to show the active state. Repeated toggles replace the
-message and restart its timer. This feedback remains available with DYNAMIC
-MARKER or BUTTON POPUPS hidden. Settings uses the value card; no delayed hint
+message and restart its timer. This feedback remains available with SCRATCH
+GUIDE or BUTTON POPUPS hidden. Settings uses the value card; no delayed hint
 appears on returning to performance. These overlays never capture touch.
+
+VINYL → RADIUS LOCK (default OFF, per deck) uses the first finger's radius for
+scratch sensitivity and every Scratch Guide arc until all record contacts end.
+Moving inward/outward keeps the same sensitivity to tangential finger travel;
+pure radial motion adds no rotation. Additional fingers share this reference,
+and lifting the first finger does not reset it. The next grab chooses a new
+radius. Spindle holds retain their protection and the reference has a safe
+minimum hold radius. Changing the setting while held shows NEXT GRAB and takes
+effect on the next grip. Input loss cancels the grip; no radius is restored
+from a saved session. COPY VINYL SETUP includes the setting, not a held radius.
 
 SPINDLE GUARD starts with a 4 mm hold radius, enlarged to cover a reported
 touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
@@ -519,8 +529,8 @@ only the corresponding contact or, on full input loss, the whole grip.
 Reports sharing a source timestamp form one audio interval. Unchanged partners
 or fragmented delivery may use a bounded 2 ms input coalescing window; speed
 and release fitting still use source timestamps, independently of display frames.
-The single-finger path retains the CURRENT policy. DYNAMIC
-MARKER draws each finger's spoke/point while enabled, independently of the grip.
+The single-finger path retains the CURRENT policy. SCRATCH
+GUIDE draws each finger's spoke/point while enabled, independently of the grip.
 
 
 ### Global Audio: HF energy limiter

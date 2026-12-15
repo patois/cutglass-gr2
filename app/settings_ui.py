@@ -15,7 +15,7 @@ from labels import label_key,vinyl_color
 from settings_scope import scope
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
-NAMES=dict(marker_position='MARKER POSITION',visual_quality='VISUAL QUALITY',fader_cut_cue='FADER CUT CUE',scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM COMPENSATION',copy_vinyl='COPY VINYL SETUP',scratch_guide='DYNAMIC MARKER',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
+NAMES=dict(marker_position='MARKER POSITION',visual_quality='VISUAL QUALITY',fader_cut_cue='FADER CUT CUE',scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM COMPENSATION',copy_vinyl='COPY VINYL SETUP',scratch_guide='SCRATCH GUIDE',radius_lock='RADIUS LOCK',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='PALETTE',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
 HINTS={
     'marker_position':'Place scratch markers on the outer grooves, inner grooves or record label. Shared by both decks. Rotation, marker count and the audio cue stay unchanged.',
     'scratch_prediction':'Experimental: leads established scratch motion by up to 6 ms. Bounded at stops and track edges. No first-touch seek. Shared choice; edits apply next grab. Compare OFF before judging feel.',
@@ -23,7 +23,7 @@ HINTS={
     'track_action':'LOAD NOW jumps to the confirmed track. QUEUE NEXT plays it after the current track. Shared by both decks; queues and playlists stay independent.',
     'scratch_response':'STANDARD follows angle. SPINDLE GUARD also protects center crossings. LEGACY ANGLE retains the old screen-angle response. Zoom compensation is separate.',
     'zoom_compensation':'ON keeps travel steady across zoom at the same relative radius. OFF follows the pictured record: one circle is one revolution. Nearer the spindle still turns farther.',
-    'copy_vinyl':'Review a copy to the other deck: pickup, tracking, mass, slipmat, response, zoom compensation and pitch range. Sources, mixer and cameras stay independent.',
+    'copy_vinyl':'Review copying pickup, tracking, mass, slipmat, response, zoom compensation, radius lock and pitch range. Sources, mixer and cameras stay independent.',
     'reset_all':'Restore both decks, mixer, views and calibration. Brightness returns to 100%. Stops playback; recordings and loaded playlists stay. Confirmation starts at No.',
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
@@ -36,7 +36,8 @@ HINTS={
     'black_vinyl':"Make both records black while keeping their labels. Turn off to restore each palette's vinyl colors.",
     'theme':'Choose the finish and coordinated vinyl colors for both decks. Each keeps distinct label artwork. Shared regardless of CAMERA LINK.',
     'record_lines':'Tap to cycle through 0-8 scratch markers, or drag/turn Operator to adjust. One follows a revolution easily; zero hides markers.',
-    'scratch_guide':'Show held touch points, spokes and center holds. With zoom compensation OFF, an arc shows the circular path. Shared display only; does not change scratching.',
+    'radius_lock':'Use the first finger radius for scratch sensitivity and circular guides until all fingers lift. Per deck; changes apply on the next grab. Center holds stay protected.',
+    'scratch_guide':'Show held touch points, spokes, center holds and circular paths. Same appearance with zoom compensation ON or OFF. Shared display only; does not change scratching.',
     'marker_style':"Choose the scratch marker's shape. Previews show one marker; Marker Count sets how many appear. This does not move your cue.",
     'repeat':'OFF stops at the record end. SINGLE repeats one track; ALL repeats the playlist. A held record waits until release to apply the change.',
     'order':"Choose the playlist's playing order. RANDOM keeps one shuffled order; REVERSE changes track order, not the direction of the audio.",
@@ -90,7 +91,7 @@ HINTS={
 
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
-CHOICES=dict(marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
+CHOICES=dict(radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE',cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
@@ -143,7 +144,7 @@ def help_default(c,key):
     if key in ('eq_low','eq_mid','eq_high'):return '+0.0DB'
     if key in DEFAULTS:return numeric_value(key,DEFAULTS[key])
     if key=='source':return 'USB' if getattr(c,'deck_index',0)==1 else 'ANALOG'
-    return dict(marker_position='OUTER',visual_quality='PERFORMANCE',scratch_prediction='OFF',hf_limiter='OFF',track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
+    return dict(radius_lock='OFF',marker_position='OUTER',visual_quality='PERFORMANCE',scratch_prediction='OFF',hf_limiter='OFF',track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
         black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='FIXED 100%',
         eq_type='CLASSIC',latency='6MS',fader_curve='BLEND',monitors='HORIZONTAL L/R',
         transport_bar='ON',fader_bar='ON',fader_cut_cue='ON',encoder_overlay='ON',button_popups='ON',beats='ON',source_to_live='OFF',
@@ -220,6 +221,7 @@ def value(c,key):
     if key=='eq_type':return c.eq_type
     if key in ('eq_high','eq_mid','eq_low'):return gain_label(c.values[key],c.eq_type)
     if key=='scratch_response':return c.geometry.scratch_response
+    if key=='radius_lock':return ('ON' if c.radius_lock else 'OFF')+(' / NEXT GRAB' if c.record_members() and c.radius_lock!=(c.locked_radius_mm is not None) else '')
     if key=='zoom_compensation':return ('ON' if c.requested_zoom_compensation else 'OFF')+(' / NEXT GRAB' if c.pending_zoom_compensation is not None else '')
     if key=='travel':return c.geometry.travel_mode
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
@@ -451,7 +453,7 @@ def draw_vinyl_copy_question(d,c,t):
     d.text(220,142,'SETTING',t['dim'],1.5)
     d.text(456,142,'CURRENT',t['dim'],1.5);d.text(652,142,'AFTER COPY',t['accent'],1.5)
     for row,(name,before,after) in enumerate(review['rows']):
-        y=164+row*19
+        y=164+row*(17 if len(review['rows'])>7 else 19)
         d.text(220,y,name,t['dim'],1.5);d.text(456,y,before,t['text'],1.5);d.text(652,y,after,t['accent'],1.5)
     d.text(220,303,review['error'] or 'Range changes preserve pitch-fader position; mixer levels stay.',t['dim'],1)
     for yes,(x,y,w,h) in zip((True,False),LOAD_CONFIRM_BUTTONS):

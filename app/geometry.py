@@ -198,7 +198,7 @@ SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
 GLOBAL_PAGES=(3,4,5,6,8,9,7)
 DECK_PAGES=(0,1,2,10)
 SETTINGS_KEYS=(('source','input_gain','source_to_live'),
-               ('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range','size','copy_vinyl'),
+               ('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','size','copy_vinyl'),
                ('level','cut'),
                ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue','visual_quality','marker_position'),
                ('monitors','scope_style','scope_opacity','beats','link_scope_gain','link_scope_window'),

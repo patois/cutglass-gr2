@@ -114,7 +114,7 @@ class Tests(unittest.TestCase):
                         c.touch(['down',8,*p],10,geometry=g,record_only=True)
                         before=list(c.audio.calls);contact=c.contacts[8];geometry=dict(g.__dict__);calls=[]
                         d=SimpleNamespace(line=lambda *args:calls.append(('line',args)),rect=lambda *args:calls.append(('rect',args)))
-                        draw_guide(d,c,g,(150,200,150));self.assertEqual([x[0] for x in calls],['line']*(2 if g.compensates_zoom else 3)+['rect'])
+                        draw_guide(d,c,g,(150,200,150));self.assertEqual([x[0] for x in calls],['line']*3+['rect'])
                         c.scratch_guide=False;calls.clear();draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
                         self.assertEqual(c.audio.calls,before);self.assertIs(c.contacts[8],contact);self.assertEqual(g.__dict__,geometry)
     def test_dynamic_marker_global_toggle_keeps_held_contact_and_help_is_explicit(self):

@@ -46,13 +46,13 @@ def draw_guide(display,controller,geometry,color):
     for contact in contacts:
         if not contact[1].suspended:
             spokes.extend((contact[2:4],center))
-            if not geometry.compensates_zoom:
-                # A short path around the actual current radius, including
-                # beyond the record rim. It never captures or changes input.
-                angle,radius,_,limit=geometry.contact(*contact[2:4],0)
-                radius=radius/limit*geometry.radius
-                arc=[project(radius*math.cos(angle+i*math.pi/48),radius*math.sin(angle+i*math.pi/48)) for i in range(-8,9)]
-                display.line(arc,quiet)
+            # Use the same circular guide in both compensation modes,
+            # including beyond the rim. It never captures or changes input.
+            angle,radius,_,limit=geometry.contact(*contact[2:4],0)
+            locked=getattr(controller,'locked_radius_mm',None)
+            radius=radius/limit*geometry.radius if locked is None else locked
+            arc=[project(radius*math.cos(angle+i*math.pi/48),radius*math.sin(angle+i*math.pi/48)) for i in range(-8,9)]
+            display.line(arc,quiet)
     if len(spokes)>1:display.line(spokes,quiet)
     for suspended,ink in ((True,quiet),(False,color)):
         for contact in contacts:

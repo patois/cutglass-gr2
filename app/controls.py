@@ -64,6 +64,7 @@ class Controls:
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.grip=None;self.pressed={};self.shift=False;self.focus='pitch';self.help=False
+        self.radius_lock=False;self._locked_radius_mm=None
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
@@ -82,6 +83,21 @@ class Controls:
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.op_track_pending=None;self.op_track_press=None
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
+    @property
+    def locked_radius_mm(self):
+        return self._locked_radius_mm if self.record_members() else None
+    def contact_weight_radius(self,geometry,x,y,view=0):
+        if self._locked_radius_mm is not None:return self._locked_radius_mm
+        _,radius,_,limit=geometry.contact(x,y,view)
+        return radius/limit*geometry.radius
+    def contact_delta(self,contact,geometry,angle,radius,limit,view):
+        delta=geometry.scratch_delta(contact[1].angle,angle,view)
+        if self._locked_radius_mm is not None:
+            _,previous,_,old_limit=geometry.contact(*contact[2:4],view)
+            # Tangential travel / first-contact lever arm. Pure radial motion
+            # remains silent; averaging endpoint radii is symmetric on reversal.
+            delta*=geometry.radius*(previous/old_limit+radius/limit)/2/self._locked_radius_mm
+        return delta
     @property
     def requested_zoom_compensation(self):
         return self.geometry.compensates_zoom if self.pending_zoom_compensation is None else self.pending_zoom_compensation
@@ -168,6 +184,7 @@ class Controls:
         self.audio.set(20,self.cartridge=='PHONO')
         self.encoder_bank='UTILITY' if preferences.get('encoder_bank')=='UTILITY' else 'DJ EQ'
         self.scratch_prediction=preferences.get('scratch_prediction') is True;self.audio.set(40,self.scratch_prediction)
+        self.radius_lock=preferences.get('radius_lock') is True
         self.hf_limiter=preferences.get('hf_limiter') is True;self.audio.set(39,self.hf_limiter)
         self.eq_type='ISOLATOR' if preferences.get('eq_type')=='ISOLATOR' else 'CLASSIC';self.audio.set(36,self.eq_type=='ISOLATOR')
         self.fader_curve=preferences.get('fader_curve') if preferences.get('fader_curve') in FADER_CURVES else 'BLEND';self.audio.set(23,curve_code(self.fader_curve))
@@ -437,7 +454,7 @@ class Controls:
         if key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
         elif key=='marker_position':self.marker_position=MARKER_POSITIONS[(MARKER_POSITIONS.index(self.marker_position)+1)%3]
         elif key=='visual_quality':self.visual_quality='FULL' if self.visual_quality=='PERFORMANCE' else 'PERFORMANCE'
-        elif key in ('encoder_overlay','button_popups','scratch_guide','fader_cut_cue'):
+        elif key in ('encoder_overlay','button_popups','scratch_guide','fader_cut_cue','radius_lock'):
             setattr(self,key,not getattr(self,key))
             if key=='button_popups':self.button_popup=None
         elif key in ('size','focus','orientation'):
@@ -712,7 +729,7 @@ class Controls:
         if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+1.4)
         if key=='visual_quality':
             self.visual_quality='FULL' if delta>0 else 'PERFORMANCE';self.action('geometry');return
-        if key in ('encoder_overlay','button_popups','scratch_guide','fader_cut_cue'):
+        if key in ('encoder_overlay','button_popups','scratch_guide','fader_cut_cue','radius_lock'):
             setattr(self,key,delta>0)
             if key=='button_popups':self.button_popup=None
             self.action('geometry');return
@@ -804,7 +821,7 @@ class Controls:
         if self.grip is None:return
         if geometry is not None:
             for c in self.record_members():
-                _,r,_,limit=geometry.contact(c[2],c[3],0);c[1].grip_radius=r/limit*geometry.radius
+                c[1].grip_radius=self.contact_weight_radius(geometry,*c[2:4])
         self.flush_grip();self.grip.reanchor()
     def flush_grip(self,*,force=True):
         grip=self.grip
@@ -827,11 +844,11 @@ class Controls:
         safe=True
         if geometry.record_angle:
             safe=not hold_contact(geometry,old,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum) and not old[1].suspended
-        old[1].grip_radius=radius/limit*geometry.radius;old[1].grip_noise=noise
+        old[1].grip_radius=self.contact_weight_radius(geometry,sx,sy,view);old[1].grip_noise=noise
         if phase=='up' and safe and radius>deadzone:
             change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
             if abs(change)>1e-8:
-                delta=geometry.scratch_delta(old[1].angle,angle,view)
+                delta=self.contact_delta(old,geometry,angle,radius,limit,view)
                 if geometry.compensates_zoom or old[1].accepts_lift(delta,timestamp):
                     delta=old[1].move(angle,timestamp,delta,half_width)
                     self.grip_drag(old,delta,timestamp,self.record_members()+[old])
@@ -850,12 +867,15 @@ class Controls:
         else:self.audio.set(10,0)
         self.grip=None
     def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp,*,geometry=None,quantum=None,view=0,noise=(0,0)):
-        if not self.record_members():self.scratch_prediction_active=self.scratch_prediction;self.grip=None;self.audio.set(10,1)
+        first=not self.record_members()
+        if first:self.scratch_prediction_active=self.scratch_prediction;self.grip=None;self.audio.set(10,1)
         motion=Motion(angle,timestamp,half_width)
         if geometry is not None and geometry.record_angle:
             hold_contact(geometry,('disk',motion,x,y),x,y,angle,radius,deadzone,view,timestamp,half_width,quantum)
         elif radius<=deadzone:motion.suspend(angle,timestamp,half_width)
-        motion.grip_radius=radius/(geometry.contact(x,y,view)[3])*geometry.radius if geometry is not None else radius
+        actual=radius/(geometry.contact(x,y,view)[3])*geometry.radius if geometry is not None else radius
+        if first:self._locked_radius_mm=max(actual,getattr(motion,'guard_radius_mm',4)) if self.radius_lock else None
+        motion.grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else actual
         motion.grip_noise=noise;motion.grip_id=ident;motion.grip_joined_stamp=Motion.stamp(timestamp)
         self.contacts[ident]=('disk',motion,x,y)
         members=self.record_members()
@@ -933,6 +953,9 @@ class Controls:
         half_width=noise[1]*math.tau/(48000*1.8)
         if noise[0]>0:self.touch_quantum=tuple(quantum)
         angle,radius,deadzone,limit=geometry.contact(sx,sy,view)
+        if self.record_members() and self._locked_radius_mm is not None:
+            scale=radius/limit*geometry.radius/self._locked_radius_mm
+            noise=tuple(v*scale for v in noise);half_width*=scale
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
@@ -945,7 +968,7 @@ class Controls:
                 if phase=='up' and safe and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
-                        delta=geometry.scratch_delta(old[1].angle,angle,view)
+                        delta=self.contact_delta(old,geometry,angle,radius,limit,view)
                         if geometry.compensates_zoom or old[1].accepts_lift(delta,timestamp):
                             delta=old[1].move(angle,timestamp,delta,half_width)
                             self.drag(old[1],delta,noise)
@@ -997,9 +1020,9 @@ class Controls:
                         self.focus=key;self.settings_index=settings_keys(self).index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('camera_family','track_action','visual_quality','marker_position') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('camera_family','track_action','visual_quality','marker_position') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)
@@ -1014,7 +1037,7 @@ class Controls:
             c=self.contacts[ident]
             if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
             elif c[0]=='disk':
-                c[1].grip_radius=radius/limit*geometry.radius;c[1].grip_noise=noise
+                c[1].grip_radius=self.contact_weight_radius(geometry,sx,sy,view);c[1].grip_noise=noise
                 if geometry.record_angle:
                     if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None):
                         self.contacts[ident]=('disk',c[1],sx,sy)
@@ -1026,7 +1049,7 @@ class Controls:
                     if self.grip is not None:
                         self.contacts[ident]=('disk',c[1],sx,sy);self.grip_drag(c,0,timestamp)
                     return
-                delta=c[1].move(angle,timestamp,geometry.scratch_delta(c[1].angle,angle,view),half_width)
+                delta=c[1].move(angle,timestamp,self.contact_delta(c,geometry,angle,radius,limit,view),half_width)
                 if self.grip is not None:self.grip_drag(c,delta,timestamp)
                 elif radius>deadzone:self.drag(c[1],delta,noise)
                 self.contacts[ident]=('disk',c[1],sx,sy)

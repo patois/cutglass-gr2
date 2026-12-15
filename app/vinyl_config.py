@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Copy the per-deck vinyl setup choices without copying performance state."""
-KEYS=('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','pitch_range')
+KEYS=('cartridge','tracking','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range')
 FLAGS=('overview_scale','fixed_zoom_travel','record_angle','zoom_compensation')
 def capture_config(c):
-    return dict(cartridge=c.cartridge,tracking=c.tracking,pitch_range=c.pitch_range,
+    return dict(radius_lock=c.radius_lock,cartridge=c.cartridge,tracking=c.tracking,pitch_range=c.pitch_range,
         mass=c.values['mass'],slip=c.values['slip'],geometry={k:getattr(c.geometry,k) for k in FLAGS})
 def config_busy(c):return any(v[0] in ('disk','rim','nudge','pitch_touch') for v in c.contacts.values())
 def apply_config(c,config):
@@ -16,6 +16,7 @@ def apply_config(c,config):
     for key,value in config['geometry'].items():setattr(c.geometry,key,value)
     if c.pitch_range!=config['pitch_range']:
         focus=c.focus;c.set_pitch_range(config['pitch_range']);c.focus=focus
+    c.radius_lock=config['radius_lock']
     c.preferences_dirty=True
 
 def review_config(target,config):
@@ -23,6 +24,6 @@ def review_config(target,config):
     from geometry import Geometry
     geometry=Geometry(**target.geometry.__dict__)
     for key,v in config['geometry'].items():setattr(geometry,key,v)
-    incoming=dict(cartridge=config['cartridge'],tracking='STABILIZED' if config['tracking'] else 'DIRECT',
+    incoming=dict(radius_lock='ON' if config['radius_lock'] else 'OFF',cartridge=config['cartridge'],tracking='STABILIZED' if config['tracking'] else 'DIRECT',
         mass=f'{config["mass"]*1000:.1f}G',slip=f'{config["slip"]:.3f}',scratch_response=geometry.scratch_response,zoom_compensation='ON' if geometry.compensates_zoom else 'OFF',pitch_range='+/- '+str(config['pitch_range'])+'%')
     return [(NAMES[k],value(target,k),incoming[k]) for k in KEYS]

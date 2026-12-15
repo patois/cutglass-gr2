@@ -297,11 +297,23 @@ After a second finger joins, one aggregate Motion history continues until the
 last contact leaves, even when only a different finger remains. A moving
 successor retains that history; stationary remaining contacts stop stale
 momentum. No new native record grab occurs during transfer, so the latched
-CURRENT/PREVIOUS interpolation choice stays fixed. Complete cancellation or
-input loss discards pending grip work and clears held state. The original
-single-contact path is unchanged.
+CURRENT interpolation policy stays fixed. Complete cancellation or
+input loss discards pending grip work and clears held state. With Radius Lock OFF, the original single-contact path is unchanged.
 
-The optional global DYNAMIC MARKER draws contact points/spokes and the hold
+The optional per-deck RADIUS LOCK (default OFF) fixes `r_lock` from the first
+finger, with the center-hold radius as its minimum. Each existing angular
+increment is multiplied by `(r_previous + r_current) / (2 * r_lock)`, using
+calibrated world radii. Thus the same tangential travel has the first contact's
+sensitivity even after radial drift; pure radial travel contributes zero.
+Its touch-noise bounds scale by `r_current / r_lock` too. Valid fingers share
+constant `r_lock²` weights rather than their changing individual radii. This is
+an optional constant-sensitivity control law, not a measured physical friction
+model. First-finger release does not replace the reference; all record contacts
+must end before the next grab selects a new radius. Camera reanchoring retains
+the world reference, cancellation discards it, and setting edits take effect
+on the next grab. Only the preference is persisted/copied.
+
+The optional global SCRATCH GUIDE draws contact points/spokes and the hold
 ring for every travel mode and view. It never supplies motion or captures
 input. Native PCM equivalence tests cover coherent 2/5-finger motion and moving
 handoff under both interpolation policies and trackers; they do not establish

@@ -165,14 +165,24 @@ the rim, across the combined-view divider and over other controls until that
 finger releases or cancels; it stays owned by the original deck. Starting
 outside the record does not grab it. Input loss cancels captures safely.
 
-GLOBAL → DISPLAY → DYNAMIC MARKER (default ON) controls read-only feedback for
+GLOBAL → DISPLAY → SCRATCH GUIDE (default ON) controls read-only feedback for
 both decks. Held fingers show contact squares, spindle spokes and center holds,
-including beyond the rim. With compensation OFF, a faint circular arc at each
-active contact's radius illustrates its rotational path. With compensation ON,
-the circular arc is omitted. A small fading message shows the deck and active
+including beyond the rim. A faint circular arc at each active contact's radius
+shows its rotational path, with the same appearance whether zoom compensation
+is ON or OFF. A small fading message shows the deck and active
 compensation state, adding the requested state and NEXT GRAB when held. It lasts
-1.1 seconds; MOD's LED continues to show the active state. Hiding DYNAMIC MARKER
+1.1 seconds; MOD's LED continues to show the active state. Hiding SCRATCH GUIDE
 hides touch feedback but keeps compensation messages. Audio and input stay active. These overlays never capture touch.
+
+VINYL → RADIUS LOCK (default OFF, per deck) uses the first finger's radius for
+scratch sensitivity and every Scratch Guide arc until all record contacts end.
+Moving inward/outward keeps the same sensitivity to tangential finger travel;
+pure radial motion adds no rotation. Additional fingers share this reference,
+and lifting the first finger does not reset it. The next grab chooses a new
+radius. Spindle holds retain their protection and the reference has a safe
+minimum hold radius. Changing the setting while held shows NEXT GRAB and takes
+effect on the next grip. Input loss cancels the grip; no radius is restored
+from a saved session. COPY VINYL SETUP includes the setting, not a held radius.
 
 SPINDLE GUARD starts with a 4 mm hold radius, enlarged to cover a reported
 touch-cell half-diagonal when needed. Leaving hold requires 25% extra radius;
@@ -381,7 +391,7 @@ transport are transient rather than saved settings.
 
 CURRENT is the only scratch interpolation policy; the selector and PREVIOUS path have been removed. Older saved preferences cannot reactivate it. Per-deck EQ bands/trim and global CLASSIC/ISOLATOR type persist even though MIXER no longer duplicates the physical EQ bank. Global FILES saves repeat, order and track-selection action once; each deck restores its own playlist, playing track and selection cursor without a forced motor stop.
 
-DISPLAY → DYNAMIC MARKER switches the live touch marker, spoke and spindle ring
+DISPLAY → SCRATCH GUIDE switches the live touch marker, spoke and spindle ring
 on or off for both decks in every scratch travel mode and single/combined view.
 It defaults ON and is saved globally, independently of Camera Link and the
 rotating marker style/count. It only changes drawing. VINYL / SCRATCH RESPONSE
@@ -404,8 +414,8 @@ deck's VINYL setup. Every card identifies its scope. See [the complete control
 reference](CONTROLS.md#settings-global-deck-1-and-deck-2) for every category.
 
 Deck VINYL configurations remain independent, including pickup, tracking,
-mass, slipmat, scratch response, zoom compensation and pitch range.
-COPY VINYL SETUP previews those seven
+mass, slipmat, scratch response, zoom compensation, radius lock and pitch range.
+COPY VINYL SETUP previews those eight
 values for the other deck before applying, defaulting to Cancel. It requires
 the recipient's held contacts to be released and preserves sources, playlists,
 transport/cues, record size, cameras and mixer levels. Changing pitch range
