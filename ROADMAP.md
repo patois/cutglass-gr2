@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Choice popup entry requirement — 2026-12-16
+
+**Documented.** AGENTS.md requires multi-choice popups to open on the current
+selection without advancing or applying it; only the next distinct press/turn
+may advance. Reinitialize from current state on each opening, retaining draft,
+confirmation/cancellation and ownership semantics. This is a documented rule;
+a general audit or runtime rewrite of existing popups is not claimed.
+Validation: instruction review and whitespace check; no runtime changes/tests
+for this documentation addition.
+
 ## Image creation required for new scratch markers — 2026-12-16
 
 **Documented.** AGENTS.md now also requires the imagegen skill with high effort

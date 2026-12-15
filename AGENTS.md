@@ -420,3 +420,14 @@ dark and colored vinyl, including OUTER / INNER / LABEL placement, and preserve
 record-space rotation, calibrated geometry and touch-through behavior. Prepare
 bounded transparent assets before playback; do not generate or load artwork
 per frame. Preserve existing marker styles unless replacement is requested.
+
+## Choice popup entry behavior
+
+Every popup with multiple choices must open on the currently selected item.
+The gesture that invokes the popup must not advance, cycle or apply an option;
+only the next distinct deliberate press or turn may advance the selection.
+Initialize the highlighted item from current application state whenever the
+popup opens, rather than a stale cursor, prior cancelled draft or first item.
+Keep active/applied and preview states distinguishable, and preserve the
+popup's confirmation/cancellation and press-time ownership rules. Apply this
+requirement to new and modified multi-choice popups and their input handlers.
