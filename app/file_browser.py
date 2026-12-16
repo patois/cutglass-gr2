@@ -10,7 +10,7 @@ ROWS=6
 ROW_RECTS=tuple((24,108+i*62,976,56) for i in range(ROWS))
 ACTIONS=((24,518,144,50,'PARENT'),(180,518,180,50,'SELECT ALL'),(372,518,216,50,'CLEAR SELECTION'),(600,518,196,50,'LOAD'),(808,518,192,50,'CLOSE'))
 
-HEADER_ACTIONS=((440,10,174,42,'BOOKMARK'),(626,10,200,42,'FAVOURITES'))
+HEADER_ACTIONS=((196,10,140,42,'FILES'),(342,10,180,42,'BOOKMARKS'),(610,10,216,42,'BOOKMARK'))
 ALL_ACTIONS=(*ACTIONS,*HEADER_ACTIONS)
 
 class Bookmarks:
@@ -112,7 +112,7 @@ class FileBrowser:
         with self.lock:
             self._refresh_favourites()
             _,paths=self.bookmarks.snapshot()
-            return dict(pressed=frozenset(self.held.values()),root=self.root,path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error,favourites=self.favourites,bookmarked=self.path in paths,bookmark_count=len(paths),action=ALL_ACTIONS[self.cursor-len(self.entries)][4] if len(self.entries)<=self.cursor<len(self.entries)+len(ALL_ACTIONS) else None)
+            return dict(pressed=frozenset(self.held.values()),root=self.root,path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error,favourites=self.favourites,bookmarked=self.path in paths,bookmark_count=len(paths),actions=visible_actions(self.favourites),action=visible_actions(self.favourites)[self.cursor-len(self.entries)][4] if len(self.entries)<=self.cursor<len(self.entries)+len(visible_actions(self.favourites)) else None)
     def move(self,delta):
         with self.lock:
             self._refresh_favourites()
@@ -122,7 +122,7 @@ class FileBrowser:
     def navigate(self,delta):
         with self.lock:
             self._refresh_favourites()
-            self.cursor=max(0,min(len(self.entries)+len(ALL_ACTIONS)-1,self.cursor+int(delta)))
+            self.cursor=max(0,min(len(self.entries)+len(visible_actions(self.favourites))-1,self.cursor+int(delta)))
             if self.cursor<len(self.entries):
                 self.offset=max(0,min(self.offset,self.cursor))
                 if self.cursor>=self.offset+ROWS:self.offset=self.cursor-ROWS+1
@@ -198,40 +198,42 @@ class FileBrowser:
             with self.lock:
                 if sequence==self.sequence and not self.favourites:self.entries=tuple(entries);self.error=error;self.loading=False
 
+def visible_actions(bookmarks):
+    return tuple(a for a in ALL_ACTIONS if not bookmarks or a[4]!='BOOKMARK')
+
 def action_label(name,state,shift):
     if name=='LOAD':return ('APPEND' if shift else 'LOAD')+' '+str(len(state['selected']))
-    if name=='BOOKMARK':
-        if shift:return 'REMOVE'
-        return 'BOOKMARKED' if state['bookmarked'] and not state['favourites'] else 'BOOKMARK'
-    if name=='FAVOURITES':
-        if state['favourites']:return 'REMOVE' if shift else 'FILES'
+    if name=='BOOKMARK':return 'REMOVE BOOKMARK' if shift else 'ADD BOOKMARK'
     return name
 
 def draw_browser(d,browser,theme,*,shift=False):
     s=browser.snapshot();ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
-    d.rect(0,0,1024,600,ink);d.text(24,22,'VINYL / FAVOURITES' if s['favourites'] else 'VINYL / FILE PLAYLIST',text,3)
+    d.rect(0,0,1024,600,ink);d.text(24,22,'BROWSER',text,3)
+    d.rect(190,6,338,50,theme['raised'])
     d.text(24,62,str(s['path']).upper()[-115:],dim,1)
     d.text(24,82,'SELECT A FOLDER / SHIFT-SELECT: REMOVE BOOKMARK' if s['favourites'] else 'OP: SELECT / PUSH: OPEN / SHIFT+PUSH: PARENT / PRESET: LOAD',dim,1)
     count=len(s['selected']);label=str(count)+' SELECTED';d.text(1000-len(label)*12,66,label,accent,2)
     if s['loading']:d.text(40,150,'READING FOLDER...',dim,2)
     elif s['error'] and not s['favourites']:d.text(40,150,s['error'].upper()[:76],theme['vinyl'],2)
-    elif not s['entries']:d.text(40,150,'NO FAVOURITES / OPEN A FOLDER AND PRESS BOOKMARK' if s['favourites'] else 'NO SUPPORTED AUDIO FILES / OPEN A FOLDER',dim,2)
+    elif not s['entries']:d.text(40,150,'NO BOOKMARKS / CHOOSE FILES THEN ADD BOOKMARK' if s['favourites'] else 'NO SUPPORTED AUDIO FILES / OPEN A FOLDER',dim,2)
     for i,rect in enumerate(ROW_RECTS):
         index=s['offset']+i
         if index>=len(s['entries']):break
         entry=s['entries'][index];x,y,w,h=rect;active=index==s['cursor'];chosen=s['selection'].get(entry.path)
         d.rect(x,y,w,h,theme['raised'] if entry.path in s['pressed'] else theme['active'] if active else panel)
-        prefix='FAV' if s['favourites'] else 'DIR' if entry.directory else f'{chosen:03d}' if chosen else ' + '
+        prefix='BMK' if s['favourites'] else 'DIR' if entry.directory else f'{chosen:03d}' if chosen else ' + '
         if entry.path in s['pressed']:d.rect(x,y,w,3,accent)
         d.text(x+14,y+18,prefix,accent if chosen or entry.directory else dim,2)
         d.text(x+78,y+18,(str(entry.path)[-71:] if s['favourites'] else entry.name[:71]).upper(),text,2)
     if s['entries']:
         d.text(24,489,f'{min(s["cursor"]+1,len(s["entries"]))} / {len(s["entries"])}',dim,1)
     d.text(170,489,s['error'][:110] if s['favourites'] and s['error'] else 'BOOKMARKS SHARED BY BOTH DECKS' if s['favourites'] else 'SELECTION ORDER = CONTINUOUS RECORD ORDER',dim,1)
-    for x,y,w,h,name in ALL_ACTIONS:
-        d.rect(x,y,w,h,theme['raised'] if name in s['pressed'] else theme['active'] if name=='LOAD' and count else panel)
+    for x,y,w,h,name in s['actions']:
+        selected=(name=='FILES' and not s['favourites']) or (name=='BOOKMARKS' and s['favourites'])
+        d.rect(x,y,w,h,theme['raised'] if name in s['pressed'] else theme['active'] if selected or name=='LOAD' and count else panel)
+        if selected:d.rect(x,y+h-3,w,3,accent)
         if s['action']==name or name in s['pressed']:
             d.line([(x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)],accent)
             d.rect(x,y,w,3,accent)
         label=action_label(name,s,shift)
-        d.text(x+(w-len(label)*12)/2,y+(13 if name in ('BOOKMARK','FAVOURITES') else 18),label,accent if name=='LOAD' else text,2)
+        d.text(x+(w-len(label)*12)/2,y+(13 if name in ('FILES','BOOKMARKS','BOOKMARK') else 18),label,accent if name=='LOAD' else text,2)

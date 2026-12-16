@@ -8,6 +8,36 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Browser navigation buttons and separate bookmark action — 2026-12-16
+
+**Implemented, validated and deployed; owner session restored.**
+FILES and BOOKMARKS are grouped top-bar navigation buttons with a persistent
+accent underline on the active view. FILES is selected by default; clicking
+an already-selected navigation button retains its view/cursor. Selecting a saved
+path opens its folder and selects FILES. Labels stay fixed under Shift.
+ADD BOOKMARK is a separate right-hand top-bar action, visible only in FILES;
+Shift labels it REMOVE BOOKMARK and removes the current folder's shortcut.
+Shift+BOOKMARKS in its active list and Shift+row/Operator retain deletion.
+The hidden add action is excluded from drawing, touch and Operator navigation.
+Pending file selection, shared saved paths and target-deck behavior are retained.
+Help and the complete controls reference describe the new grouping and labels.
+
+All 591 Python tests and native session pipeline checks pass, including selected
+navigation behavior, repeated clicks, active-state/text bounds, add-action
+visibility/inertness and the existing bookmark and file-load ownership checks.
+Verified installed runtime identity:
+`bdf3668f9598efc06420cb0c6a166598a8e9c530504fe76283c9607733730b48`.
+The installer preserved owner data/preferences and launcher metadata; artwork
+and the native audio engine are unchanged. Isolated protocol-driven checks on
+the real GR-2 passed navigation/default/repeated-click behavior, separate add,
+hidden-action inertness, bookmark opening back to FILES, retained pending
+selection, Shift deletion and default FILES on browser reopening. Playlists
+were unchanged and reported xruns were zero. Instrument images confirm the
+grouped navigation, active underline and separate action fit 1024x600. Owner
+preferences and entry were restored. Manual finger/button acceptance remains
+separate. See VALIDATION.md. This supersedes the earlier bookmark header labels
+and installed identity recorded below.
+
 ## Shared folder bookmarks / favourites — 2026-12-16
 
 **Implemented, validated and deployed; owner session restored.**

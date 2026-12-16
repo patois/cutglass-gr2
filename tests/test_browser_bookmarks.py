@@ -44,7 +44,7 @@ class Tests(unittest.TestCase):
         self.c.browser_action('CLEAR SELECTION');self.assertEqual(self.bookmarks.value(),[str(self.a)])
     def test_quick_access_select_opens_saved_folder_without_changing_file_selection(self):
         self.bookmarks.add(self.b);chosen=self.a/'beat.wav';self.browser.set_selection([chosen])
-        self.header('FAVOURITES');self.assertTrue(self.browser.snapshot()['favourites'])
+        self.header('BOOKMARKS');self.assertTrue(self.browser.snapshot()['favourites'])
         self.assertEqual(self.browser.current().path,self.b)
         self.row(0);self.loaded()
         self.assertEqual(self.browser.path,self.b);self.assertFalse(self.browser.snapshot()['favourites'])
@@ -53,37 +53,37 @@ class Tests(unittest.TestCase):
         self.header('BOOKMARK');self.header('BOOKMARK',True,False)
         self.assertEqual(self.bookmarks.value(),[]);self.assertEqual(self.browser.path,self.a)
     def test_shift_favourites_button_removes_highlighted_entry_and_stays_in_list(self):
-        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('FAVOURITES')
-        self.browser.navigate(1);self.header('FAVOURITES',True,False)
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('BOOKMARKS')
+        self.browser.navigate(1);self.header('BOOKMARKS',True,False)
         self.assertEqual(self.bookmarks.snapshot()[1],(self.a,));self.assertTrue(self.browser.snapshot()['favourites'])
         self.assertEqual(self.browser.path,self.a)
     def test_shift_row_removes_instead_of_opening_and_plain_press_ignores_later_shift(self):
-        self.bookmarks.add(self.b);self.header('FAVOURITES');self.row(0,True,False)
+        self.bookmarks.add(self.b);self.header('BOOKMARKS');self.row(0,True,False)
         self.assertEqual(self.bookmarks.value(),[]);self.assertTrue(self.browser.snapshot()['favourites'])
         self.bookmarks.add(self.b);self.row(0,False,True);self.loaded()
         self.assertEqual(self.browser.path,self.b);self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
     def test_operator_can_access_header_select_and_shift_remove_without_touch(self):
-        self.c.turn('OP',-(len(self.browser.snapshot()['entries'])+len(ACTIONS)),10)
+        self.c.turn('OP',-(len(self.browser.snapshot()['entries'])+len(ACTIONS)+2),10)
         self.assertEqual(self.browser.snapshot()['action'],'BOOKMARK')
         self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False)
-        self.c.turn('OP',-1,11);self.assertEqual(self.browser.snapshot()['action'],'FAVOURITES')
+        self.c.turn('OP',1,11);self.assertEqual(self.browser.snapshot()['action'],'BOOKMARKS')
         self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False)
         self.assertTrue(self.browser.snapshot()['favourites'])
         self.c.shift=True;self.c.button('OP_PUSH',True);self.c.shift=False;self.c.button('OP_PUSH',False)
         self.assertEqual(self.bookmarks.value(),[]);self.assertTrue(self.browser.snapshot()['favourites'])
     def test_shift_delete_button_cannot_delete_a_different_bookmark_selected_while_held(self):
-        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('FAVOURITES')
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('BOOKMARKS')
         x,y,w,h,_=HEADER_ACTIONS[1];self.c.shift=True
         self.c.browser_touch('down',8,x+w/2,y+h/2);self.browser.navigate(1)
         self.c.browser_touch('up',8,x+w/2,y+h/2)
         self.assertEqual(self.bookmarks.snapshot()[1],(self.a,self.b))
     def test_shift_operator_cannot_delete_a_different_bookmark_selected_while_held(self):
-        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('FAVOURITES')
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('BOOKMARKS')
         self.c.shift=True;self.c.button('OP_PUSH',True);self.c.turn('OP',-1,12)
         self.c.button('OP_PUSH',False)
         self.assertEqual(self.bookmarks.snapshot()[1],(self.a,self.b))
     def test_missing_drive_bookmark_is_retained_and_can_be_removed(self):
-        self.bookmarks.add(self.b);self.b.rmdir();self.header('FAVOURITES');self.row(0)
+        self.bookmarks.add(self.b);self.b.rmdir();self.header('BOOKMARKS');self.row(0)
         self.assertEqual(self.browser.path,self.a);self.assertTrue(self.browser.snapshot()['favourites'])
         self.assertIn('UNAVAILABLE',self.browser.snapshot()['error'])
         self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
@@ -93,13 +93,13 @@ class Tests(unittest.TestCase):
         store=Bookmarks([str(self.a),str(self.a),str(outside),'relative',None,4,str(self.root/'missing')],root=self.root)
         self.assertEqual(store.snapshot()[1],(self.a,self.root/'missing'))
         self.bookmarks.add(self.b);self.b.rmdir();self.b.symlink_to(outside,target_is_directory=True)
-        self.header('FAVOURITES');self.row(0)
+        self.header('BOOKMARKS');self.row(0)
         self.assertTrue(self.browser.snapshot()['favourites']);self.assertEqual(self.browser.path,self.a)
-        self.header('FAVOURITES',True);self.assertEqual(self.bookmarks.value(),[])
+        self.header('BOOKMARKS',True);self.assertEqual(self.bookmarks.value(),[])
     def test_parent_or_quick_access_returns_to_folder_and_retains_selection(self):
-        self.bookmarks.add(self.b);self.header('FAVOURITES');self.header('FAVOURITES');self.loaded()
+        self.bookmarks.add(self.b);self.header('BOOKMARKS');self.header('FILES');self.loaded()
         self.assertEqual(self.browser.path,self.a);self.assertFalse(self.browser.snapshot()['favourites'])
-        self.header('FAVOURITES');self.browser.action('PARENT');self.loaded()
+        self.header('BOOKMARKS');self.browser.action('PARENT');self.loaded()
         self.assertEqual(self.browser.path,self.a);self.assertFalse(self.browser.snapshot()['favourites'])
     def test_scan_in_flight_cannot_overwrite_favourites(self):
         entered=threading.Event();resume=threading.Event();scan=__import__('os').scandir
@@ -108,7 +108,7 @@ class Tests(unittest.TestCase):
         try:
             with patch('file_browser.os.scandir',held):
                 self.browser.open();self.assertTrue(entered.wait(2))
-                self.header('FAVOURITES');resume.set()
+                self.header('BOOKMARKS');resume.set()
                 self.browser.close()
             self.assertTrue(self.browser.snapshot()['favourites'])
             self.assertEqual(self.browser.snapshot()['entries'],(Entry(self.b,True),))
@@ -118,41 +118,68 @@ class Tests(unittest.TestCase):
         try:
             peer=Controls(Audio(),lambda _:None);peer.browser=other
             router=SessionControls((self.c,peer));self.bookmarks.add(self.a);self.bookmarks.add(self.b)
-            self.header('FAVOURITES');self.browser.navigate(1)
+            self.header('BOOKMARKS');self.browser.navigate(1)
             self.assertTrue(router.toggle_browser_deck());self.assertEqual(router.selected,1)
             self.assertTrue(other.snapshot()['favourites']);self.assertEqual(other.current().path,self.b)
-            peer.browser_action('FAVOURITES',append=True)
+            peer.browser_action('BOOKMARKS',append=True)
             self.assertEqual(self.bookmarks.snapshot()[1],(self.a,))
             self.assertEqual(other.snapshot()['entries'],(Entry(self.a,True),))
         finally:other.close()
     def test_header_mode_change_and_input_loss_cancel_other_held_actions(self):
-        self.bookmarks.add(self.b);self.header('FAVOURITES')
+        self.bookmarks.add(self.b);self.header('BOOKMARKS')
         x,y,w,h=ROW_RECTS[0];self.c.shift=True;self.c.browser_touch('down',9,x+100,y+h/2)
-        self.header('FAVOURITES');self.c.browser_touch('up',9,x+100,y+h/2)
+        self.header('FILES');self.c.browser_touch('up',9,x+100,y+h/2)
         self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
-        self.header('FAVOURITES');self.c.shift=True;self.c.browser_touch('down',9,x+100,y+h/2)
+        self.header('BOOKMARKS');self.c.shift=True;self.c.browser_touch('down',9,x+100,y+h/2)
         self.c.reset_input();self.c.browser_touch('up',9,x+100,y+h/2)
         self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
     def test_scroll_and_delete_do_not_open_stale_captured_entry(self):
         for n in range(9):
             p=self.root/str(n);p.mkdir();self.bookmarks.add(p)
-        self.header('FAVOURITES');self.browser.navigate(7)
+        self.header('BOOKMARKS');self.browser.navigate(7)
         self.assertEqual(self.browser.snapshot()['offset'],2)
         captured=self.browser.current();self.browser.activate(captured,remove=True)
         self.browser.activate(captured);self.assertTrue(self.browser.snapshot()['favourites'])
-    def test_header_draw_fit_held_feedback_and_remove_labels(self):
+    def test_header_navigation_fit_and_held_feedback(self):
         class Drawing:
             def __init__(self):self.words=[];self.rects=[]
             def text(self,x,y,label,*args):self.words.append((x,y,label))
             def rect(self,*v):self.rects.append(v)
             def line(self,*args):pass
         t={k:k for k in ('ink','text','dim','accent','panel','active','raised','vinyl')}
-        self.bookmarks.add(self.b);self.header('FAVOURITES');self.browser.press(1,'FAVOURITES')
+        self.bookmarks.add(self.b);self.header('BOOKMARKS');self.browser.press(1,'BOOKMARKS')
         d=Drawing();draw_browser(d,self.browser,t,shift=True)
         self.assertIn((*HEADER_ACTIONS[1][:4],'raised'),d.rects)
-        for name in ('BOOKMARK','FAVOURITES'):
+        for name in ('FILES','BOOKMARKS'):
             x,y,w,h,_=next(a for a in HEADER_ACTIONS if a[4]==name)
             words=[(px,py,label) for px,py,label in d.words if x<=px<x+w and y<=py<y+h]
             self.assertEqual(len(words),1);px,py,label=words[0]
-            self.assertEqual(label,'REMOVE');self.assertLessEqual(px+len(label)*12,x+w)
+            self.assertEqual(label,name);self.assertLessEqual(px+len(label)*12,x+w)
+        self.assertFalse(any(label in ('ADD BOOKMARK','REMOVE BOOKMARK') for _,_,label in d.words))
         self.assertTrue(any(label==str(self.b).upper() for _,_,label in d.words))
+
+    def test_grouped_navigation_is_selected_and_idempotent_and_add_is_file_only(self):
+        self.assertFalse(self.browser.snapshot()['favourites'])
+        self.assertIn('BOOKMARK',[a[4] for a in self.browser.snapshot()['actions']])
+        self.header('FILES');self.assertFalse(self.browser.snapshot()['favourites'])
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('BOOKMARKS')
+        self.browser.navigate(1);self.header('BOOKMARKS')
+        self.assertTrue(self.browser.snapshot()['favourites']);self.assertEqual(self.browser.current().path,self.b)
+        self.assertNotIn('BOOKMARK',[a[4] for a in self.browser.snapshot()['actions']])
+        self.c.browser_action('BOOKMARK',append=True);self.assertEqual(self.bookmarks.snapshot()[1],(self.a,self.b))
+        self.header('FILES');self.loaded();self.assertEqual(self.browser.path,self.a)
+
+    def test_files_navigation_active_underline_and_separate_add_button_fit(self):
+        class Drawing:
+            def __init__(self):self.words=[];self.rects=[]
+            def text(self,x,y,label,*args):self.words.append((x,y,label))
+            def rect(self,*v):self.rects.append(v)
+            def line(self,*args):pass
+        t={k:k for k in ('ink','text','dim','accent','panel','active','raised','vinyl')}
+        d=Drawing();draw_browser(d,self.browser,t)
+        x,y,w,h,_=HEADER_ACTIONS[0];self.assertIn((x,y,w,h,'active'),d.rects)
+        self.assertIn((x,y+h-3,w,3,'accent'),d.rects)
+        x,y,w,h,_=HEADER_ACTIONS[2]
+        label=next(v for v in d.words if v[2]=='ADD BOOKMARK')
+        self.assertGreaterEqual(label[0],x);self.assertLessEqual(label[0]+len(label[2])*12,x+w)
+        self.assertFalse(any('BOOKMARKED'==label for _,_,label in d.words))

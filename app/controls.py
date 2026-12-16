@@ -16,7 +16,7 @@ from multi_grip import MultiGrip
 from record_angle import hold_contact
 from device_lights import LIGHT_RANGES
 from crossfader import FADER_CURVES,curve_code,crossfade_gains
-from file_browser import ROW_RECTS as FILE_ROWS,ALL_ACTIONS as FILE_ACTIONS
+from file_browser import ROW_RECTS as FILE_ROWS
 from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
@@ -277,15 +277,17 @@ class Controls:
         if changed:self.preferences_dirty=True
     def browser_action(self,name,*,append=None):
         modified=self.shift if append is None else append
-        if name in ('BOOKMARK','FAVOURITES'):
-            self.cancel_browser_gestures()
+        if name in ('FILES','BOOKMARKS','BOOKMARK'):
             state=self.browser.snapshot()
+            if name=='BOOKMARK' and state['favourites']:return
+            self.cancel_browser_gestures()
             if name=='BOOKMARK':
                 if self.browser.bookmark(remove=modified):self.preferences_dirty=True
+            elif name=='FILES':
+                if state['favourites']:self.browser.open()
             elif modified and state['favourites']:
                 if self.browser.activate(remove=True):self.preferences_dirty=True
-            elif state['favourites']:self.browser.open()
-            else:self.browser.show_favourites()
+            elif not state['favourites']:self.browser.show_favourites()
         elif name in ('CLOSE','BACK'):self.browser.set_selection(());self.change_view(self.browser_return)
         elif name in ('CLEAR SELECTION','CLEAR PLAYLIST','CLEAR'):
             self.browser.set_selection(())
@@ -330,7 +332,7 @@ class Controls:
                 index=state['offset']+i
                 if inside(rect,x,y) and index<len(state['entries']):
                     self.contacts[ident]=('file_row',state['entries'][index],rect,y,False,self.shift);self.browser.press(ident,state['entries'][index].path);return
-            for a,b,w,h,name in FILE_ACTIONS:
+            for a,b,w,h,name in state['actions']:
                 if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h),self.shift,(state['favourites'],state['path'],self.browser.current() if state['favourites'] else None));self.browser.press(ident,name);return
         elif phase=='move':
             old=self.contacts.get(ident)
@@ -345,7 +347,7 @@ class Controls:
             if phase=='up' and old and old[0] in ('file_row','file_action') and inside(old[2],x,y):
                 if old[0]=='file_row' and not old[4]:self.browser_activate(old[1],shifted=old[5])
                 elif old[0]=='file_action':
-                    if old[1] in ('BOOKMARK','FAVOURITES'):
+                    if old[1] in ('FILES','BOOKMARKS','BOOKMARK'):
                         state=self.browser.snapshot()
                         if old[4]!=(state['favourites'],state['path'],self.browser.current() if state['favourites'] else None):return
                     self.browser_action(old[1],append=old[3])
@@ -615,7 +617,7 @@ class Controls:
     def button(self,name,down):
         if self.view==3 and self.browser:
             action=self.browser.snapshot()['action']
-            target=('PARENT' if self.shift and action not in ('LOAD','BOOKMARK','FAVOURITES') and not self.browser.snapshot()['favourites'] else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
+            target=('PARENT' if self.shift and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK') and not self.browser.snapshot()['favourites'] else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
             self.browser.press(('panel',name),target if down else None)
         self.expire_track_preview()
         if down and name not in ('SHIFT','OP_PUSH','PRESET'):self.cancel_track_preview()
@@ -697,7 +699,7 @@ class Controls:
             expected=self.browser_op_press;self.browser_op_press=None
             if expected!=(state['favourites'],state['path'],action,self.browser.current()):return
             if state['favourites'] and not action:self.browser_activate(shifted=fine)
-            elif fine and action not in ('LOAD','BOOKMARK','FAVOURITES'):self.browser.action('PARENT')
+            elif fine and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK'):self.browser.action('PARENT')
             elif action:self.browser_action(action,append=fine)
             else:self.browser_activate()
             return

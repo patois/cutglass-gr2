@@ -8359,3 +8359,43 @@ Installer hash/stat inventories verified owner data/preferences and launcher
 metadata preservation. The isolated test restored the original application
 entry and checked the owner preference hash before reopening the owner session.
 Artwork files were unchanged and stock filesystems remained read-only.
+
+## Grouped FILES / BOOKMARKS navigation — 2026-12-16
+
+The former BOOKMARKED/FAVOURITES header is replaced by grouped FILES and
+BOOKMARKS navigation buttons, with an accent underline for the selected view.
+FILES is the default when opening the browser. Both buttons keep stable labels;
+clicking an already-selected button retains the view and cursor. Opening a saved
+path selects FILES at that folder. ADD BOOKMARK is a separate right-hand top-bar
+action shown only in FILES; Shift changes it to REMOVE BOOKMARK. Its hidden
+location in BOOKMARKS is excluded from drawing, touch and Operator action lists.
+Shift+BOOKMARKS in its list retains removal of the highlighted shortcut.
+
+All 591 Python tests pass in native Debian 12 ARM64, alongside the native
+session pipeline integration. Tests cover idempotent navigation, selected-state
+underline, header text bounds, separate add visibility/inertness, Operator access
+and the existing bookmark, path-boundary, selection and modifier-ownership cases.
+The engine and artwork inputs are unchanged; changed Python runtime files and
+locked-source provenance were packed and bundle-verified before install.
+
+On the physical GR-2, an isolated synthetic folder/playlist check used the
+launcher's supported feed. FILES was selected by default; the separate add
+button saved two folders. BOOKMARKS opened their list; selecting BOOKMARKS again
+kept the list and second-row cursor. Touch at the hidden add-button location
+left list mode and bookmark count unchanged. FILES returned to the folder view;
+clicking FILES again retained the folder. Selecting a saved root path switched
+to FILES at that path. Two pending selected files were retained across navigation.
+Shift removal through the separate action and BOOKMARKS navigation key passed,
+including Shift released before touch-up. Closing/reopening the browser selected
+FILES again. Neither fixture playlist changed; reported audio xruns stayed zero.
+Instrument screenshots showed the navigation group, selected underline and
+file-only ADD BOOKMARK action within 1024x600. These are rendered-fit and
+protocol-driven workflow checks, not manual finger alignment/button acceptance
+or audio-fidelity measurements.
+
+Installed runtime identity:
+`bdf3668f9598efc06420cb0c6a166598a8e9c530504fe76283c9607733730b48`.
+Installer inventories verified data/preferences and launcher metadata
+preservation. The isolated test restored the original entry and checked the
+owner preference hash before reopening the owner application. Retained artwork
+was unchanged; stock filesystems remained read-only.
