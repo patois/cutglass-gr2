@@ -7606,3 +7606,25 @@ be confused with a completed browser test. The complete flat/gentle motion and
 full animation/browser validation were not performed before the owner stopped
 the work. Source is archived as rejected/incomplete, not integrated. No further
 rendering or redesign is authorized until a new owner request.
+
+## Current GR-2 baseline committed and tagged — 2026-12-16
+
+At the owner's request, the currently installed physical release was inspected
+read-only and anchored to source commit
+5f46b64093febbd92158b31b0fd2e9ea8db0448a with annotated tag
+gr2-retained-2026-12-16. The current symlink still selects runtime
+58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53.
+Every one of its 389 runtime manifest files matches the installed checksum.
+The installed build provenance source lock matches all 468 relevant application,
+build-tool, test and optional curvature source files in that commit, with zero
+missing files or hash differences. The installed variant uses --curvature-review.
+
+This operation changes Git references/documentation only: no deployment, process
+restart, parameter change, user-data modification or stock filesystem write.
+The earlier native 551-test/build gates and physical validation remain the
+implementation evidence; no new performance or manual gesture test is claimed.
+The tag anchors the installed implementation and build rules. Unused browser
+preview files also appear in whole-source provenance and were subsequently
+edited, so a byte-identical complete provenance/bundle identity is not promised
+by rebuilding the tag. Later rejected experiments remain archived outside the
+installed implementation. Retention is not final vinyl appearance acceptance.

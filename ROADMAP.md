@@ -8,6 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Committed current GR-2 baseline — 2026-12-16
+
+**Retained at the owner's explicit request; device unchanged.** Annotated tag
+`gr2-retained-2026-12-16` identifies runtime source commit
+`5f46b64093febbd92158b31b0fd2e9ea8db0448a`. The installed release is
+`58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53`.
+Read-only inspection verified all 389 installed runtime manifest files and all
+468 application/build-tool/test/optional-renderer source files against that
+commit, with zero mismatches. Rebuild this retained variant with
+`bash build.sh --curvature-review`; omitting that flag selects the different
+normal-build material path. No new build was installed or preferences changed.
+
+The tag retains the approved controls and current BAUHAUS/lamp fixes, including
+the installed earlier option 3 surface response. Later browser studies remain
+unaccepted; ray tracing is rejected and paused. This baseline does not imply
+final vinyl appearance acceptance. The tagged source includes historical unused
+preview files; they are not selected by the retained runtime build. Full source
+provenance also hashes those preview files, so the tag's source archive is an
+implementation baseline, not a claim of identical whole-archive provenance.
+The subsequent main-branch commits document the paused experiments and baseline.
+
 ## Owner paused redesign; retain current GR-2 build — 2026-12-16
 
 **Paused at owner request. Ray-traced appearance rejected.** The owner sees no

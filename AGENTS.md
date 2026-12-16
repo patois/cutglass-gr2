@@ -904,3 +904,15 @@ runtime is 58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53.
 Keeping that build is a pause/comparison decision, not final visual acceptance
 of its vinyl or permission to restart the rejected experiments. Archive source
 and record partial checks accurately; incomplete bakes are not validated designs.
+
+## Committed retained GR-2 baseline — 2026-12-16
+
+The owner explicitly requests committing what is currently on the GR-2. Keep
+annotated tag gr2-retained-2026-12-16 at runtime source commit
+5f46b64093febbd92158b31b0fd2e9ea8db0448a, corresponding to installed release
+58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53.
+The retained variant requires build.sh --curvature-review. Runtime/build/test
+sources match that commit; later rejected browser/ray-tracing experiments are
+not part of the installed renderer. Do not silently substitute the default
+non-curvature variant, restart experiments or treat retention as final vinyl
+appearance acceptance. Preserve the tag and installed release for comparison.
