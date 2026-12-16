@@ -6747,3 +6747,49 @@ Review selected centered stacked monitors and reset only combined framing,
 retaining saved single framing, marker choice and visual-quality setting.
 Independent sensor behavior, listening/fidelity and broad workload endurance
 remain unverified by these cosmetic checks.
+
+
+## 8BIT console theme — 2026-12-16
+
+Completed after the approved SUGAR implementation and its image-created marker/
+pressed-control work. The owner authorized finishing all queued work unattended;
+8BIT is an implemented candidate for later owner visual acceptance, not a claim
+that its specific design has already been manually approved. The original source
+board and high-effort imagegen prompt/refinement are included. Measured independent
+crops retain native source proportions and calibrated record geometry. Nearest
+sampling preserves pixel edges; its pressed caps retain their own letters/color
+while using the image-created pixel-control lighting field. Retained prepared
+texture payloads compare byte-for-byte unchanged against the preceding build.
+
+Runtime `2a6e1d880530dda25c80b1eba4aa29eb1038b20830bf0c0c39ca8e1757388407`
+passed all 517 Python checks, the complete native Debian 12 ARM64 source-build
+suite, package verification and installation. Runtime source modules and the
+embedded source lock match the final source tree. Normal Settings taps clear
+the held-theme feedback instead of carrying it into the menu; a completed
+cycling chord keeps its applied-value feedback and does not change the view.
+
+On the physical GR-2, launcher-feed protocol checks exercised simultaneous
+Deck 1 FWD / Deck 2 REV and independent release, both pitch-slider endpoints on
+both decks with original pitch restored, Always Black Vinyl with colored labels
+retained, INNER/LABEL/original marker placement and both visual-quality modes.
+Captures show complete fitted cases and readable controls in the combined
+12-inch view. Other record sizes and their control geometry pass software checks;
+manual sensor/button/feel confirmation is separate.
+
+| Theme / quality | Median reported FPS | Largest sampled p95 frame | Added underruns |
+| --- | ---: | ---: | ---: |
+| ARCADE / PERFORMANCE | 59.75 | 19.95 ms | 0 |
+| 8BIT / PERFORMANCE | 59.94 | 19.17 ms | 0 |
+| ARCADE / FULL | 48.19 | 26.72 ms | 0 |
+| 8BIT / FULL | 49.14 | 26.15 ms | 0 |
+
+Each finite sample used four seconds settling plus eight seconds collection in
+the same combined playback context. FULL is not a 60-FPS claim. There were no
+reported application errors or new underruns across the checks. The final state
+has SUGAR selected, FULL quality and the owner's DOT / OUTER marker and black
+preference restored, no contacts held and original pitch values restored. Saved
+recording and launcher-entry hashes match their initial task values; installer
+checks also verified unchanged preference bytes. The earlier requested stacked
+monitors and fitted combined review remain selected; saved single framing is
+retained. Broad workload endurance and independent listening/fidelity remain
+outside this cosmetic validation.

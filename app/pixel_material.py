@@ -17,7 +17,7 @@ def prepare(display):
             for i,part in enumerate(('material','material-b'),1):
                 pixels=load(theme,part);key=theme+'/'+str(i)
                 if not supported and key in LIGHTING_SLOTS:display.audio.apply_reference_lighting(pixels,light,LIGHTING_SLOTS[key])
-                display.theme_materials[key]=display.texture(REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE,pixels,linear=theme!='ARCADE')
+                display.theme_materials[key]=display.texture(REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE,pixels,linear=theme not in ('ARCADE','8BIT'))
         from marker_assets import TEXTURE_BYTES
         display.renderer_info['theme_texture_bytes']=EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES+LIGHTING_BYTES+TEXTURE_BYTES
         display.renderer_info['theme_material']='single-batch moving surface / fixed light' if supported else 'static reference fallback'

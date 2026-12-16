@@ -117,9 +117,9 @@ class PhysicalArtwork:
                                 spec.extend(((px+.5)/1024,(py+.5)/600,(px+sw-.5)/1024,(py+sh-.5)/600))
                         display.audio.prepare_theme_controls(theme,side-1,spec)
                         key=theme+'/'+str(side)
-                        display.chassis_textures[key]=display.texture(1024,600,pixels,linear=theme!='ARCADE')
+                        display.chassis_textures[key]=display.texture(1024,600,pixels,linear=theme not in ('ARCADE','8BIT'))
                         if side==1:display.chassis_textures[theme]=display.chassis_textures[key]
-                        display.fader_thumbs[key]=display.texture(128,64,load_art(theme,'thumb'+('-b' if side==2 else '')),linear=theme!='ARCADE')
+                        display.fader_thumbs[key]=display.texture(128,64,load_art(theme,'thumb'+('-b' if side==2 else '')),linear=theme not in ('ARCADE','8BIT'))
                         if side==1:display.fader_thumbs[theme]=display.fader_thumbs[key]
                     continue
                 pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
@@ -149,7 +149,7 @@ class PhysicalArtwork:
                 for index,title in enumerate(titles):
                     pixels=label_pixels(theme,index,size)
                     if theme in ART_THEMES:
-                        display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=theme!='ARCADE')
+                        display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=theme not in ('ARCADE','8BIT'))
                         continue
                     if theme=='NOIR':_,ink,_=pressing_colors(theme,index)
                     centered_lettering(pixels,size,size,43,title,ink)
@@ -172,8 +172,8 @@ class PhysicalArtwork:
         else:display.blit(chassis,0,0,1024,600)
         tint=VINYL_COLORS.get(vinyl_color)
         reference=record and hasattr(display,'theme_materials')
-        pixel=theme=='ARCADE' and (hasattr(display,'pixel_material') or reference)
-        printed=theme in ART_THEMES and theme!='ARCADE' and hasattr(display,'print_material')
+        pixel=theme in ('ARCADE','8BIT') and (hasattr(display,'pixel_material') or reference)
+        printed=theme in ART_THEMES and theme not in ('ARCADE','8BIT') and hasattr(display,'print_material')
         if reference:
             from theme_art import REFERENCE_MATERIAL_SIZE as tile
             black=vinyl_color=='BLACK' and PRESSINGS[theme][3][0 if label.endswith('/1') else 1]!='BLACK'
@@ -252,13 +252,14 @@ class PhysicalArtwork:
         if theme in ART_THEMES and abs(project(60,0)[0]-project(0,0)[0])<36:return
         scale=max(1,round(abs(project(0,4.2)[1]-project(0,0)[1])/7))
         if theme in ART_THEMES:scale=max(1.25,min(1.6,abs(project(60,0)[0]-project(0,0)[0])/42))
+        if theme=='8BIT':scale=max(1,round(scale))
         if record:
             sx,sy,sw,sh=record['slot'];th=record['thumb'][3];xw=sx-10
             for text,wy in (('+'+str(pitch_range),sy+th/2),('0',sy+sh/2),('-'+str(pitch_range),sy+sh-th/2)):
                 x,y=project(xw,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
-            if theme!='SUGAR':
+            if theme not in ('SUGAR','8BIT'):
                 x,y=project(sx-26,sy-19);display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)
-            if pixel:
+            if pixel and theme!='8BIT':
                 small=max(1,min(1.25,scale*.8))
                 for text,wy in ((f'RANGE {pitch_range}%',sy+sh+7),(f'TARGET {pitch*100:+.2f}%',sy+sh+18)):
                     x,y=project(sx+sw/2,wy);display.text(x-len(text)*3*small,y,text,ink,small)

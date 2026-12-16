@@ -8,10 +8,39 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## 8BIT theme completed after SUGAR — 2026-12-16
+
+**Implemented, source-built and installed; owner visual/manual acceptance
+pending.** Current runtime:
+`2a6e1d880530dda25c80b1eba4aa29eb1038b20830bf0c0c39ca8e1757388407`.
+The owner requested a separate 8-bit gaming theme after SUGAR, then authorized
+autonomous completion of all queued work. 8BIT adds original gray console
+housings, red/blue caps, stepped rims/lamps and PLAYER 1 spacecraft / PLAYER 2
+castle labels. Each housing has independent measured world/source bounds and
+nearest-neighbor artwork sampling. Existing themes' prepared texture payloads
+are byte-for-byte unchanged. Their source proportions, IDs and data paths stay
+intact. Image-created pixel-control relief preserves 8BIT's own print/colors.
+The expanded texture budget is 68,752,896 bytes; audio budgets are unchanged.
+Normal SETTINGS release also clears the held-theme feedback before opening the
+menu; cycling still retains its result feedback and current context.
+
+All 517 Python checks and the complete native Debian 12 ARM64 build gates pass.
+The built provenance's source lock and runtime source modules match this tree.
+Physical protocol checks verified both pixel nudge buttons, independent release,
+both slider endpoints with pitch restoration, black override, marker placement,
+full case fit and both quality modes. Matched samples: PERFORMANCE 59.75 FPS
+ARCADE / 59.94 8BIT; FULL 48.19 / 49.14 FPS, with zero added reported underruns
+or application errors. Saved recordings and launcher entry checksums still
+match their initial task values. The owner's quality, marker selection/position,
+black override and pitch values were restored; SUGAR is left showing on the
+instrument. Switch/sensor feel, broad endurance and independent audio fidelity
+are not established by these protocol/cosmetic checks.
+[Detailed validation](VALIDATION.md#8bit-console-theme--2026-12-16).
+
 ## Approved SUGAR, cue stickers and theme shortcut — 2026-12-16
 
 **Implemented, built and installed; owner hardware feel/appearance acceptance
-remains separate from protocol checks.** Current runtime:
+remains separate from protocol checks.** Validated predecessor runtime:
 `812b38cabe70939e62f8649b69fb83fe61abd861270978261dade2306ccfbc78`.
 The approved SUGAR concept now supplies distinct measured A/B housings, labels,
 ceramic caps, lamp and pitch artwork, with the same separated record-material
@@ -2382,8 +2411,8 @@ not be re-created simply because their broader acceptance gate stays open.
 | 18 | P1 | Planned; first-five-minutes guide pending | Add a concise start-to-first-scratch/two-deck workflow using the accepted default profile (17), including loading or live input, cue/play, crossfade, Settings/Help and the stereo/headphone-cue limitation. Link CONTROLS.md and the existing illustrated guide; validate the walkthrough on the physical instrument. |
 | 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, onboarding guide and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
-| 14 | P3 | Theme integration/Silver Heritage implemented; final cosmetic acceptance deferred behind core gates | Address concrete owner findings; confirm latest help readability and both-deck appearance across all ten palettes. No pending theme migration/install task. Defer discretionary appearance work behind clean sound, latency and representative feel/listening acceptance; address concrete legibility/accessibility defects when found. |
-| 13 | P3 | Ten palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
+| 14 | P3 | Theme integration/Silver Heritage implemented; final cosmetic acceptance deferred behind core gates | Address concrete owner findings; confirm latest help readability and both-deck appearance across all eighteen palettes. No pending theme migration/install task. Defer discretionary appearance work behind clean sound, latency and representative feel/listening acceptance; address concrete legibility/accessibility defects when found. |
+| 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
 | 16 | Future | Independent headphone cueing unsupported; deferred | The current onboard stereo path does not provide an independent deck feed to Phones. A separate output path would need routing implementation and physical validation; no compatibility or delivery promise is made. See README.md. State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
 

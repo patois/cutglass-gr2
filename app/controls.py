@@ -651,6 +651,8 @@ class Controls:
             return
         if name in ('WIN','MAC'):return
         if name=='SETTINGS':
+            for controller in getattr(self,'theme_decks',(self,)):
+                if controller.encoder_popup and controller.encoder_popup[1]=='theme':controller.encoder_popup=None
             if fine:self.activate('SAVE')
             else:self.toggle_settings()
             return

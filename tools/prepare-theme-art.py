@@ -10,7 +10,7 @@ import tempfile
 import zlib
 
 ROOT=Path(__file__).resolve().parents[1]
-THEMES=('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE','SUGAR')
+THEMES=('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE','SUGAR','8BIT')
 
 def png(path):
     data=path.read_bytes()
@@ -59,10 +59,10 @@ def prepare(output):
             raw=temp/'source.rgba';raw.write_bytes(rgba);del rgba
             for part,name,w,h,mask in parts:
                 target=temp/'output.argb'
-                subprocess.run([str(helper),str(raw),str(width),str(height),str(part),str(w),str(h),str(mask),str(target),str(int(theme=='ARCADE')),str(split or width*2//3)],check=True)
+                subprocess.run([str(helper),str(raw),str(width),str(height),str(part),str(w),str(h),str(mask),str(target),str(int(theme in ('ARCADE','8BIT'))),str(split or width*2//3)],check=True)
                 data=target.read_bytes();assert len(data)==w*h*4
                 name=theme.lower()+'-'+name+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
-                manifest[name]=dict(source=str(path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme=='ARCADE' else 'bilinear',aspect='contain' if part>=4 else 'native chassis' if part==3 else 'square sleeve')
+                manifest[name]=dict(source=str(path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme in ('ARCADE','8BIT') else 'bilinear',aspect='contain' if part>=4 else 'native chassis' if part==3 else 'square sleeve')
 
         import sys
         sys.path.insert(0,str(ROOT/'app'))
@@ -102,12 +102,12 @@ def prepare(output):
                     values=[kind,*box,*record['thumb_source'],*record['slot_source'],*record['overlay'],int(theme in ('DUB','ORBITAL','INDUSTRIAL','ARCADE'))]
                     config.write_text(' '.join(map(str,values))+' '+str(fallback_raw)+' '+str(fw)+' '+str(fh)+' '+' '.join(map(str,(*record['center'],record['outer_radius'],*buttons,(-1 if 4<=kind<=7 and controls is not None else THEMES.index(theme)),index,*(record.get('repair_grid') or (0,0,0,0,0,0))))) )
                     target=temp/'output.argb'
-                    subprocess.run([str(helper),str(source_raw),str(source_width),str(source_height),'3',str(w),str(h),str(mask),str(target),str(int(theme=='ARCADE')),str(source_width*2//3),str(config)],check=True)
+                    subprocess.run([str(helper),str(source_raw),str(source_width),str(source_height),'3',str(w),str(h),str(mask),str(target),str(int(theme in ('ARCADE','8BIT'))),str(source_width*2//3),str(config)],check=True)
                     data=target.read_bytes()
                     if kind==8:
                         lights.append((data,str(path.relative_to(ROOT/'app/theme_art')),hashlib.sha256(path.read_bytes()).hexdigest()));continue
                     name=theme.lower()+'-'+name+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
-                    manifest[name]=dict(source=str(source_path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme=='ARCADE' else 'bilinear',aspect='reference cap; identical pressed typography' if kind>=4 else 'reference pressing atlas' if kind==3 else 'reference crop; uniform physical scale',crop=box,generator_sha256=hashlib.sha256((ROOT/'tools/prepare-theme-art.c').read_bytes()).hexdigest())
+                    manifest[name]=dict(source=str(source_path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme in ('ARCADE','8BIT') else 'bilinear',aspect='reference cap; identical pressed typography' if kind>=4 else 'reference pressing atlas' if kind==3 else 'reference crop; uniform physical scale',crop=box,generator_sha256=hashlib.sha256((ROOT/'tools/prepare-theme-art.c').read_bytes()).hexdigest())
     packed=bytearray(b'\xff'*(496*744*4))
     assert len(lights)==6, len(lights)
     for slot,(raw,source,digest) in enumerate(lights):

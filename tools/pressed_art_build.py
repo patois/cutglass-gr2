@@ -34,7 +34,8 @@ def prepare(output,decode_png,themes):
         maps=[]
         for col,name in enumerate(('fwd','rev')):
             l,t,r,b=component_box(rgba,width,height,col*width//2,row*height//7,(col+1)*width//2,(row+1)*height//7)
-            normal=list(struct.unpack('<8064I',zlib.decompress((output/(theme.lower()+'-'+name+'.argb.z')).read_bytes())))
+            normal_theme='ARCADE' if theme=='8BIT' else theme
+            normal=list(struct.unpack('<8064I',zlib.decompress((output/(normal_theme.lower()+'-'+name+'.argb.z')).read_bytes())))
             occupied=[(i%112,i//112) for i,p in enumerate(normal) if p>>24>200]
             nl=min(x for x,y in occupied);nr=max(x for x,y in occupied);nt=min(y for x,y in occupied);nb=max(y for x,y in occupied)
             gain=[]

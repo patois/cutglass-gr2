@@ -32,9 +32,9 @@ class Tests(unittest.TestCase):
             self.assertGreater(checked,100)
 
     def test_artwork_storage_is_bounded_and_sleeves_keep_the_original_hole(self):
-        self.assertLess(EXTRA_TEXTURE_BYTES,36*1024**2)
+        self.assertLess(EXTRA_TEXTURE_BYTES,41*1024**2)
         from marker_assets import TEXTURE_BYTES
-        self.assertLessEqual(EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES+PRESSED_CONTROL_BYTES+LIGHTING_BYTES+TEXTURE_BYTES,60425216)
+        self.assertLessEqual(EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES+PRESSED_CONTROL_BYTES+LIGHTING_BYTES+TEXTURE_BYTES,68752896)
         self.assertNotEqual(bytes(load('RISOGRAPH','skin')),bytes(load('RISOGRAPH','skin-b')))
         seen=set()
         for theme in ART_THEMES:
@@ -78,7 +78,8 @@ class Tests(unittest.TestCase):
                 with patch('artwork.load_art',side_effect=AssertionError('render-time artwork load')):
                     art.draw(d,g,.3,.5,overview=True,base=True,label=theme+'/'+str(i),vinyl_color='BLACK')
                 self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1)
-                self.assertEqual(calls[-1],theme in ('RISOGRAPH','ORBITAL','SUGAR'))
+                from labels import PRESSINGS
+                self.assertEqual(calls[-1],PRESSINGS[theme][3][i-1]!='BLACK')
     def test_button_press_retains_its_footprint_and_recesses_the_same_material(self):
         for theme in ART_THEMES:
             for side in ('','-b'):

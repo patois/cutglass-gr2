@@ -159,7 +159,7 @@ Preserve the retained originals/NOIR and shared pitch faders. Prepare bounded
 chassis/sleeve textures before audio starts; do not generate or load artwork
 in playback or add per-frame render passes. Gate physical acceptance on matched
 before/after frame timing and zero new output underruns during representative
-playback. The expanded shared-material cache budget is 60,425,216 bytes (including SUGAR, six lighting maps and the marker atlas). Keep
+playback. The expanded shared-material cache budget is 68,752,896 bytes (including SUGAR and 8BIT, six lighting maps and the marker atlas). Keep
 original PNG asset boards and reproducible cache generation in source exports.
 
 Latest owner direction, 2026-12-14: retain all original theme finishes,
@@ -247,7 +247,7 @@ All six theme fidelity ports are authorized. Preserve the ten retained themes.
 RISOGRAPH A/B chassis must be distinct; keep full artwork under actual lamp,
 fader and buttons. ARCADE must have a coherent complete pixel housing with no
 legacy metal corners. The approved artwork remains the fidelity reference.
-The extended shared-material cache budget is 60,425,216 bytes (including SUGAR, six lighting maps and the marker atlas); physical frame
+The extended shared-material cache budget is 68,752,896 bytes (including SUGAR and 8BIT, six lighting maps and the marker atlas); physical frame
 and audio-underrun comparisons remain required. Do not equate protocol-driven
 playback checks with owner-operated feel, touch or listening acceptance.
 

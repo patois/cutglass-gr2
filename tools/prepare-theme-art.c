@@ -170,7 +170,7 @@ int main(int argc,char **argv){
      int cap=0;for(int n=0;n<2;n++){int *b=buttons+n*4;if(x>=b[0]-3 && x<b[0]+b[2]+3 && y>=b[1]-3 && y<b[1]+b[3]+3)cap=1;}
      /* These prints already contain the intended surrounding artwork. The
       * fallback pressing is not a replacement for visible grid/hand details. */
-     if((style==1 || style==2 || style==6) && !occluded && !cap)continue;
+     if((style==1 || style==2 || style==6 || style==7) && !occluded && !cap)continue;
      if(!occluded && !cap && (x<box[0]+12 || x>=box[0]+box[2]-12 || y<box[1]+12 || y>=box[1]+box[3]-12 || hypot(x-pcx,y-pcy)>pr*1.04))continue;
      if(x<left || x>=left+cw || y<top || y>=top+ch)continue;
      int fx=(int)bounded((x-left)/cw*fw,0,fw-1),fy=(int)bounded((y-top)/ch*fh,0,fh-1);
@@ -184,22 +184,23 @@ int main(int argc,char **argv){
      }
     }
    }
-   if(style!=6)clean_text(source,sw,sh,slot[0]-65,slot[1]-34,130,25,light);
-   if(style==6){
+   if(style!=6 && style!=7)clean_text(source,sw,sh,slot[0]-65,slot[1]-34,130,25,light);
+   if(style==6 || style==7){
     /* Clear the three fixed source numerals completely, including pale serif
      * antialiasing. Interpolate the adjacent enamel within each small label
      * field; retain the approved PITCH masthead and surrounding illustration. */
-    for(int k=0;k<3;k++){
+    for(int k=0;k<(style==7?1:3);k++){
      int middle=(int)round(slot[1]+thumb[3]/2.+k*(slot[3]-thumb[3])/2.);
      int left=slot[0]-67,right=slot[0]-10;
-     for(int y=middle-14;y<=middle+14;y++)if(y>=0 && y<sh && left>=0 && right<sw){
+     int first=style==7?slot[1]+2:middle-14,last=style==7?slot[1]+slot[3]-2:middle+14;
+     for(int y=first;y<=last;y++)if(y>=0 && y<sh && left>=0 && right<sw){
       unsigned char a[3],b[3];
       for(int c=0;c<3;c++){a[c]=source[((size_t)y*sw+left)*4+c];b[c]=source[((size_t)y*sw+right)*4+c];}
       for(int x=left+1;x<right;x++)for(int c=0;c<3;c++)source[((size_t)y*sw+x)*4+c]=(unsigned char)lround((a[c]*(right-x)+b[c]*(x-left))/(double)(right-left));
      }
     }
    }else clean_text(source,sw,sh,slot[0]-70,slot[1]-8,60,slot[3]+16,light);
-   if(nearest){
+   if(nearest && style!=7){
     clean_pixel_panel(source,sw,sh,slot[0]-78,slot[1]-34,130,25);
     clean_pixel_panel(source,sw,sh,slot[0]-70,slot[1]-8,60,slot[3]+16);
     clean_pixel_panel(source,sw,sh,slot[0]-78,slot[1]+slot[3]+5,130,38);

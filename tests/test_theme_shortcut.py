@@ -25,6 +25,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(self.cs[0].theme_cycle_used)
     def test_normal_press_and_shift_export_retain_press_time_ownership(self):
         self.button('SETTINGS',True);self.button('SETTINGS',False);self.assertEqual(self.cs[0].view,2)
+        self.assertIsNone(self.cs[0].encoder_popup)
         self.button('SETTINGS',True);self.button('SETTINGS',False);self.assertEqual(self.cs[0].view,0)
         called=[];self.cs[0].activate=lambda action:called.append(action)
         self.button('SHIFT',True);self.button('SETTINGS',True);self.button('SHIFT',False)

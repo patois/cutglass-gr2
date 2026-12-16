@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import zlib
 
-ART_THEMES=('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE','SUGAR')
+ART_THEMES=('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE','SUGAR','8BIT')
 # Chassis print, cap print, light track ticks, native cap treatment.
 ART_STYLES={
  'DUB':((244,229,190),(48,41,28),False,0),
@@ -16,6 +16,7 @@ ART_STYLES={
  'INDUSTRIAL':((233,225,199),(237,226,194),False,4),
  'ARCADE':((217,244,227),(18,35,32),False,5),
  'SUGAR':((102,27,59),(102,27,59),False,6),
+ '8BIT':((21,25,39),(255,237,210),True,7),
 }
 SKIN_SIZE=(1024,600)
 LABEL_SIZE=(216,216)

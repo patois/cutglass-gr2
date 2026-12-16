@@ -92,6 +92,8 @@ def inspect(archive):
     if 'legacy_caps.py' in seen:required.add('theme-art/orbital-press-gain.argb.z')
     if 'theme-art/sugar-skin.argb.z' in seen:
         required.update('theme-art/sugar-'+part+'.argb.z' for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'))
+    if 'theme-art/8bit-skin.argb.z' in seen:
+        required.update('theme-art/8bit-'+part+'.argb.z' for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'))
     if 'playlist.py' in seen:
         required.update(('decoder/ffmpeg','decoder/ffprobe','decoder/provenance.json',
                          'decoder/licenses/COPYING.LGPLv2.1','decoder/licenses/LICENSE.md'))

@@ -92,7 +92,7 @@ HINTS={
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
 CHOICES=dict(radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
-    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR',cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
+    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',
@@ -303,7 +303,7 @@ def draw_palette_preview(d,c,t,x,y,size=54):
         if hasattr(d,'theme_materials') and label_key(theme,index) in d.theme_materials:
             from pixel_material import reference_preview
             reference_preview(d,label_key(theme,index),px,y+13,size,black=target.vinyl_color=='BLACK' and vinyl_color(theme,index)!='BLACK',performance=getattr(c,'visual_quality','PERFORMANCE')=='PERFORMANCE')
-        elif theme=='ARCADE' and hasattr(d,'pixel_material'):
+        elif theme in ('ARCADE','8BIT') and hasattr(d,'pixel_material'):
             from pixel_material import preview
             preview(d,px,y+13,size)
         elif theme in ('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL') and hasattr(d,'print_material'):
