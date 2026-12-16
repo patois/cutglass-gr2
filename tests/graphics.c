@@ -190,21 +190,21 @@ static void vinyl_sheen_checks(void){
  assert(!deck_vinyl_sheen_vertices(a,SHEEN_VERTICES,0,0,1,1,150.8,NAN));
 }
 static void sugar_extension_checks(void){
- uint32_t *light=malloc((size_t)496*744*4);assert(light);
- for(int y=0;y<744;y++)for(int x=0;x<496;x++){
+ uint32_t *light=malloc((size_t)496*992*4);assert(light);
+ for(int y=0;y<992;y++)for(int x=0;x<496;x++){
   int slot=y/248*2+x/248;unsigned shade=80+slot*20;
   light[y*496+x]=0xff000000u|(shade<<16)|((shade/2)<<8)|(shade/3);
  }
- assert(deck_reference_prepare_lighting(light,744));
+ assert(deck_reference_prepare_lighting(light,992));
  uint32_t *material=malloc((size_t)352*352*3*4);assert(material);
- for(int slot=4;slot<6;slot++){
+ for(int slot=4;slot<8;slot++){
   for(int n=0;n<352*352*3;n++)material[n]=0xff808080u;
-  assert(deck_reference_apply_lighting_slots(material,light,352,slot,6));
+  assert(deck_reference_apply_lighting_slots(material,light,352,slot,8));
   assert(material[176*1056+528]!=0xff808080u);
  }
  free(material);
  DeckVertex *a=malloc((REFERENCE_VERTICES+1)*sizeof(*a)),*b=malloc((REFERENCE_VERTICES+1)*sizeof(*b));assert(a && b);
- for(int slot=4;slot<6;slot++)for(int size=0;size<3;size++){
+ for(int slot=4;slot<8;slot++)for(int size=0;size<3;size++){
   a[REFERENCE_VERTICES].x=b[REFERENCE_VERTICES].x=12345;
   assert(deck_reference_lit_vertices(a,REFERENCE_VERTICES,512,300,1.3,.8,reference_radii[size],.37,slot)==REFERENCE_VERTICES);
   assert(deck_reference_relief_vertices(b,REFERENCE_VERTICES,512,300,1.3,.8,reference_radii[size],.37,slot)==REFERENCE_VERTICES);
@@ -212,7 +212,7 @@ static void sugar_extension_checks(void){
   assert(a[REFERENCE_VERTICES].x==12345 && b[REFERENCE_VERTICES].x==12345);
   assert(deck_reference_fast_vertices(a,REFERENCE_VERTICES,512,300,1.3,.8,reference_radii[size],-.73,slot)==REFERENCE_FAST_VERTICES);
  }
- assert(!deck_reference_lit_vertices(a,REFERENCE_VERTICES,512,300,1,1,150.8,0,6));
+ assert(!deck_reference_lit_vertices(a,REFERENCE_VERTICES,512,300,1,1,150.8,0,8));
  for(int id=12;id<14;id++){
   assert(deck_prepare_theme_chassis(id,-200,-172,456,366));
   assert(deck_theme_chassis_vertices(a,REFERENCE_VERTICES,id,512,300,1,1)==216);

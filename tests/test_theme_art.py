@@ -34,7 +34,7 @@ class Tests(unittest.TestCase):
     def test_artwork_storage_is_bounded_and_sleeves_keep_the_original_hole(self):
         self.assertLess(EXTRA_TEXTURE_BYTES,41*1024**2)
         from marker_assets import TEXTURE_BYTES
-        self.assertLessEqual(EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES+PRESSED_CONTROL_BYTES+LIGHTING_BYTES+TEXTURE_BYTES,68752896)
+        self.assertLessEqual(EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES+PRESSED_CONTROL_BYTES+LIGHTING_BYTES+TEXTURE_BYTES,69244928)
         self.assertNotEqual(bytes(load('RISOGRAPH','skin')),bytes(load('RISOGRAPH','skin-b')))
         seen=set()
         for theme in ART_THEMES:
@@ -63,6 +63,30 @@ class Tests(unittest.TestCase):
                     color=pixels[y*width+tile*2+x]
                     self.assertEqual((color>>16)&255,(color>>8)&255)
                     self.assertEqual(color&255,(color>>8)&255)
+    def test_8bit_rotating_body_has_no_baked_directional_glare(self):
+        import math
+        tile=REFERENCE_MATERIAL_SIZE;width=tile*3
+        for side in ('material','material-b'):
+            pixels=load('8BIT',side)
+            for radius in (.60,.72,.84,.93):
+                values=[]
+                for i in range(120):
+                    angle=i*math.tau/120
+                    x=round((.5+radius*math.cos(angle)/2.08)*tile-.5)
+                    y=round((.5+radius*math.sin(angle)/2.08)*tile-.5)
+                    p=pixels[y*width+tile+x]
+                    self.assertEqual((p>>16)&255,(p>>8)&255)
+                    self.assertEqual(p&255,(p>>8)&255)
+                    values.append(p&255)
+                self.assertLessEqual(max(values)-min(values),40)
+        # Colored directional illumination lives in its separate two slots.
+        from theme_art import LIGHTING_SLOTS,LIGHTING_SIZE
+        light=load('RISOGRAPH','lighting')
+        for name in ('8BIT/1','8BIT/2'):
+            slot=LIGHTING_SLOTS[name];offset=slot//2*248*LIGHTING_SIZE+slot%2*248
+            colors=[light[offset+y*LIGHTING_SIZE+x]&0xffffff for y in range(32,216,8) for x in range(32,216,8)]
+            self.assertGreater(len(set(colors)),100)
+
     def test_reference_material_draw_has_one_surface_pass_and_no_render_time_preparation(self):
         from artwork import PhysicalArtwork
         from test_record_surface import Assets
@@ -128,25 +152,25 @@ class Tests(unittest.TestCase):
         from test_record_surface import Assets
         from geometry import Geometry
         d=Assets();g=Geometry();art=PhysicalArtwork(d,g)
-        d.theme_materials={key:object() for key in ('RISOGRAPH/1','ORBITAL/1')};d.reference_lighting=object();angles=[];slots=[]
+        d.theme_materials={key:object() for key in ('RISOGRAPH/1','ORBITAL/1','8BIT/1','8BIT/2')};d.reference_lighting=object();d.audio.pixel_strobe_vertices=d.audio.strobe_vertices;angles=[];slots=[]
         def material(geometry,black,overview,angle=0,light_slot=-1):angles.append(angle);slots.append(light_slot);return object(),9246 if light_slot>=0 else 222
         d.audio.reference_surface_vertices=material
-        for key,color in (('RISOGRAPH/1','PRINT BLUE'),('ORBITAL/1','MIDNIGHT')):
+        for key,color in (('RISOGRAPH/1','PRINT BLUE'),('ORBITAL/1','MIDNIGHT'),('8BIT/1','PIXEL RED'),('8BIT/2','PIXEL BLUE')):
             d.record_labels[key]=object()
             for angle in (.3,-.6):
                 d.calls.clear();art.draw(d,g,angle,.7,overview=True,base=True,label=key,vinyl_color=color)
-                self.assertEqual(angles[-1],angle);self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1);self.assertEqual(slots[-1],0 if key.startswith('RISOGRAPH') else 2)
+                self.assertEqual(angles[-1],angle);self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1);self.assertEqual(slots[-1],{'RISOGRAPH/1':0,'ORBITAL/1':2,'8BIT/1':6,'8BIT/2':7}[key])
             before=len(slots);d.calls.clear();art.draw(d,g,.9,.7,overview=True,base=True,label=key,vinyl_color='BLACK')
             self.assertEqual(angles[-1],0);self.assertEqual(slots[-1],-1);self.assertEqual(len(slots),before+1)
     def test_quality_draw_keeps_fast_mesh_and_full_risograph_orbital_relief(self):
         from artwork import PhysicalArtwork
         from test_record_surface import Assets
         from geometry import Geometry
-        d=Assets();g=Geometry();art=PhysicalArtwork(d,g);calls=[]
-        d.reference_lighting=True;d.audio.reference_fast_native=True;d.theme_materials={key:object() for key in ('RISOGRAPH/1','ORBITAL/1')}
+        d=Assets();g=Geometry();art=PhysicalArtwork(d,g);d.audio.pixel_strobe_vertices=d.audio.strobe_vertices;calls=[]
+        d.reference_lighting=True;d.audio.reference_fast_native=True;d.theme_materials={key:object() for key in ('RISOGRAPH/1','ORBITAL/1','8BIT/1','8BIT/2')}
         def material(*args,**kwargs):calls.append(kwargs);return object(),9246
         d.audio.reference_surface_vertices=material
-        for key,color in (('RISOGRAPH/1','PRINT BLUE'),('ORBITAL/1','MIDNIGHT')):
+        for key,color in (('RISOGRAPH/1','PRINT BLUE'),('ORBITAL/1','MIDNIGHT'),('8BIT/1','PIXEL RED'),('8BIT/2','PIXEL BLUE')):
             d.record_labels[key]=object()
             for mode in ('PERFORMANCE','FULL'):
                 art.draw(d,g,.5,0,label=key,vinyl_color=color,visual_quality=mode)

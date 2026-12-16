@@ -6860,3 +6860,40 @@ owner's request. The installed runtime remains the prior recorded build.
 
 No new native build, runtime bundle, installation or physical-device checks
 were performed for this change. Instrument testing remains deferred.
+
+
+## 8BIT clearance and separated lighting — 2026-12-16
+
+Installed runtime `4c70d5e7de8cf1176bbef5bae38b50f3fa8fd08e3dd8a7b458b959199447b3d3`. All 534 Python tests passed on the host and in
+the complete required native Debian 12 ARM64 source build. Installer verification,
+source-lock provenance and changed runtime modules matched the source tree.
+Native lighting checks cover eight map slots and preserve older four/six-map
+interfaces. Geometry checks cover both decks, all three record sizes, button/
+rail bounds and component clearance. A new cache check rejects directional
+painted glare in 8BIT's rotating body; its colored light maps remain separate.
+One base surface batch is retained in both modes, with FULL using its relief
+path. PERFORMANCE uses cached fixed illumination with rotating texture detail.
+
+On the physical GR-2, launcher-input protocol checks verified SCHEME in Settings,
+the 400 ms hint's early/late captures, suppression while holding inside Settings,
+corrected 8BIT button hits and releases, and restored preferences/playback intent.
+The harness uses saved display calibration; FWD/REV use push-pressure telemetry.
+Actual screenshots were inspected for clearance, complete records, both quality
+modes and feedback. These are injected-input/visual checks, not manual sensor
+or control-feel acceptance.
+
+Combined-view short timing samples, six reports after three warm-up reports:
+
+| Quality | Before mean FPS / p95 ms | After mean FPS / p95 ms | Reported underruns |
+| --- | --- | --- | --- |
+| PERFORMANCE | 59.94 / 16.93 | 59.94 / 16.90 | 0 / 0 |
+| FULL | 59.21 / 19.27 | 55.61 / 21.52 | 0 / 0 |
+
+FULL's denser relief path costs additional frame time. Measurements are short
+observations, not an endurance/fidelity claim. The 114 non-8BIT prepared pixel
+payloads and the original six illumination slots remained byte-identical.
+Saved capture WAVs and launcher entry checksums were unchanged through install/
+testing. Installer preference bytes were preserved. SUGAR, FULL, combined view,
+Deck 1 focus and the owner's tested settings were restored. Stock OS stayed
+read-only. The held-button redesign was removed before this build; its browser
+studies are retained solely for a future owner-requested implementation.

@@ -8,6 +8,42 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## 8BIT clearance/reflections, SCHEME naming and retained study — 2026-12-16
+
+**Implemented, source-built, installed and protocol-validated.** Current
+runtime: `4c70d5e7de8cf1176bbef5bae38b50f3fa8fd08e3dd8a7b458b959199447b3d3`.
+8BIT's reference artwork and matching control boxes now leave a visible rim
+clearance (minimum 4.014 world mm). Its rotating body is neutral groove/grain,
+with the illustrated colored illumination separated into two additional fixed
+light maps. PERFORMANCE rotates detail below cached lighting; FULL adds the
+angle-dependent relief response in the existing surface batch. The base has
+no baked directional glare. The bounded material budget is 69,244,928 GPU bytes.
+Settings now calls the existing saved theme selector SCHEME. The prior 400 ms
+hold hint and suppression inside Settings are also deployed and checked.
+
+All 534 Python tests and full native Debian 12 ARM64 gates passed. Physical
+protocol checks verified the Settings label, delayed/suppressed hint screenshots,
+8BIT control hits/releases and both quality modes. Six-sample combined-view
+before/after means: PERFORMANCE 59.94 / 59.94 FPS; FULL 59.21 / 55.61 FPS.
+Reported underruns stayed zero. These short measurements do not establish
+endurance or independent audio fidelity. Recordings/launcher entry checksums
+are unchanged; the owner's SUGAR/FULL combined view and settings were restored.
+The 114 non-8BIT pixel payloads and original six lighting slots are byte-identical.
+
+**Held-button redesign: postponed by the owner.** Both implementation attempts
+were rejected and removed; the held-state renderer/builder is unchanged. The
+exact retained browser reference is [held-controls-preview.html](demos/held-controls-preview.html),
+with the two original studies and their [reference notes](demos/theme-concepts/HELD_CONTROLS_STUDY.md).
+AGENTS.md records the deferment, study-fidelity requirement and ongoing learning
+rule. Resume only on a new owner request.
+
+**SUGAR paired hardware coherence: in progress.** The owner identified unequal
+left/right button clearance and requested matching component dimensions and
+spacing. The new AGENTS.md rule also requires complete authentic discs and
+paired-layout audits. SUGAR's shared control-column correction is the next
+active task; it is not part of this installed build yet.
+[Detailed validation](VALIDATION.md#8bit-clearance-and-separated-lighting--2026-12-16).
+
 ## Delayed SETTINGS hint and Settings suppression — 2026-12-16
 
 **Implemented and software-validated; deliberately not installed or tested on

@@ -272,7 +272,8 @@ class Audio:
         if not fn(light,LIGHTING_HEIGHT):raise ValueError('Invalid reference lighting cache')
     def apply_reference_lighting(self,material,light,slot):
         fn=self.lib.deck_reference_apply_lighting_slots;fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int];fn.restype=C.c_int
-        if not fn(material,light,352,slot,6):raise ValueError('Invalid reference lighting cache')
+        from theme_art import LIGHTING_SLOTS
+        if not fn(material,light,352,slot,len(LIGHTING_SLOTS)):raise ValueError('Invalid reference lighting cache')
     def reference_preview_vertices(self,x,y,size,slot,performance=False):
         fn=self.reference_fast_native if performance else self.reference_lit_native
         count=fn(self.reference_surface_buffer,9246,x+size/2,y+size/2,size/360,size/360,150.8,0,slot)

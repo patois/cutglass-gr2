@@ -159,7 +159,7 @@ Preserve the retained originals/NOIR and shared pitch faders. Prepare bounded
 chassis/sleeve textures before audio starts; do not generate or load artwork
 in playback or add per-frame render passes. Gate physical acceptance on matched
 before/after frame timing and zero new output underruns during representative
-playback. The expanded shared-material cache budget is 68,752,896 bytes (including SUGAR and 8BIT, six lighting maps and the marker atlas). Keep
+playback. The expanded shared-material cache budget is 69,244,928 bytes (including SUGAR and 8BIT, eight lighting maps and the marker atlas). Keep
 original PNG asset boards and reproducible cache generation in source exports.
 
 Latest owner direction, 2026-12-14: retain all original theme finishes,
@@ -247,7 +247,7 @@ All six theme fidelity ports are authorized. Preserve the ten retained themes.
 RISOGRAPH A/B chassis must be distinct; keep full artwork under actual lamp,
 fader and buttons. ARCADE must have a coherent complete pixel housing with no
 legacy metal corners. The approved artwork remains the fidelity reference.
-The extended shared-material cache budget is 68,752,896 bytes (including SUGAR and 8BIT, six lighting maps and the marker atlas); physical frame
+The extended shared-material cache budget is 69,244,928 bytes (including SUGAR and 8BIT, eight lighting maps and the marker atlas); physical frame
 and audio-underrun comparisons remain required. Do not equate protocol-driven
 playback checks with owner-operated feel, touch or listening acceptance.
 
@@ -473,3 +473,123 @@ popups inside Settings, including while turning. Subsequent turns cycle choices,
 or edit numeric values. Show the setting name, new value, scope and type in a
 popup. Preserve source preview/application rules and menu context. Never repeat
 reset, copy, export or calibration actions through this shortcut.
+
+## Deck component clearance
+
+Deck controls and other independent components must never overlap or touch.
+Keep visible chassis clearance between the complete platter/strobe rim and
+button bezels, including their held-state borders/shadows; separate buttons,
+pitch rails/caps, lamps and case edges deliberately. Rework the composition
+when clearance is insufficient rather than shrinking calibrated vinyl or
+allowing touch regions to cover neighboring controls. Keep source artwork,
+world coordinates, rendering and hit geometry aligned on both decks. Check
+all record sizes, single/combined views, monitor docks and both button states.
+Add geometry regression checks for any discovered collision. Theme-specific
+record materials must retain the reference schemes' rotating surface and
+lighting paths in both quality modes, preserving their sampling/material
+character and the distinct PERFORMANCE/FULL shading capabilities.
+
+## Keep scheme preferences and implementation lessons current
+
+Whenever development or owner feedback reveals a new preference about scheme
+aesthetics or implementation (design, materials, layout, rendering, sampling,
+geometry, interactions, performance or asset preparation), record the reusable
+insight in this file during the same task. Apply it when creating or revising
+any subsequent scheme; do not make the owner repeat the same corrections.
+Read these accumulated lessons and inspect existing reference implementations
+before proposing a design. State which newer direction supersedes conflicting
+older guidance rather than retaining contradictory current requirements.
+
+Current lessons: the Settings selector is called SCHEME, retaining existing
+saved theme keys. Clear chassis space must separate independent components;
+REV must never touch a record or its full strobe rim. Use matching artwork,
+draw and touch geometry rather than resizing calibrated vinyl to hide a layout
+problem. Each new or reworked scheme must retain moving record detail under its
+separate lighting map, with FULL's additional relief response; pixel art keeps
+nearest-neighbor sampling and its own material language.
+Held FWD/REV should look physically seated in their recesses with restrained
+inner-edge occlusion and material-specific highlights. Preserve the released
+cap's exact lettering, baseline, border footprint and ink; avoid flat dimming,
+muddy overlays, swollen black frames and generic recoloring. Show close-up
+released/held comparisons in a browser before implementing an appearance
+proposal, covering older schemes too; retain distinct original finishes.
+The owner approved the four-scheme held-depth study on 2026-12-16; the ten original
+schemes' companion study was subsequently approved in the same session.
+
+Retained-scheme materials are specific: SILVER, CLUB, CLASSIC, EMBER, ARCTIC,
+PLUM, SIGNAL, DESERT and PAPER retain their original satin-silver caps; PAPER
+does not imply paper-colored caps. NOIR retains graphite caps and cream ink.
+Use the approved original-scheme study for their held depth instead of treating
+them as ORBITAL or redesigning their released state. The owner approved this
+companion study on 2026-12-16.
+
+Animated reference materials require a matched separated pressing and fixed
+illumination map for each deck. Register new map slots in the builder, Python
+loader, native lighting/relief bounds, fallback compositor and tests together;
+keep older lighting ABIs supported. Rotation/detail and fixed illumination
+must share the existing surface batch. Check matched before/after physical
+frame timing and reported underruns when changing this rendering path.
+
+## Approved UI studies are implementation targets
+
+Whenever a UI element study is presented and the owner agrees to it, implement
+the result as close as possible to the approved study: material, silhouette,
+proportions, typography, bevels, lighting, depth and surrounding placement.
+Do not silently substitute a cheaper approximation such as a flat overlay or
+a luminance-only mask when the study shows a complete shaped/recessed control.
+Compare the actual rendered result directly against the approved study before
+claiming completion. Preserve functional behavior and align draw/hit geometry
+with the approved visual proportions. If an earlier implementation constraint
+prevents fidelity, revise the implementation rather than lowering visual quality.
+The owner rejected the lighting-only held-cap approximation on 2026-12-16;
+full material/depth fidelity to the approved studies takes precedence over that
+approach and over older instructions to preserve every released-cap pixel.
+
+## Held-button work postponed — 2026-12-16
+
+The owner postponed the FWD/REV held-state redesign after rejecting its actual
+rendered implementation. Keep the existing runtime cap implementation; do not
+resume or deploy a held-state redesign without a new owner request. The earlier
+concept approvals are reference approvals, not current implementation approval.
+
+The exact visual reference to retain is
+`demos/held-controls-preview.html`, with
+`demos/theme-concepts/held-controls-v2.png` and
+`demos/theme-concepts/held-controls-originals-v2.png`. Preserve these studies
+unchanged for the owner's future request. They show the desired released/held
+materials, full shaped cap, bevel, shallow recess and controlled shadows.
+The lighting-only mask and the later full-cap atlas/rendering attempt were
+rejected; neither is an accepted substitute for these studies. On resumption,
+compare the actual rendered controls in deck context against this exact page
+before claiming fidelity. This postponement supersedes the earlier current
+implementation approvals in this file. Continue independent scheme/layout
+fixes only; those must not silently change the held-button design.
+
+Reference-lighting terminology must be precise: PERFORMANCE rotates record
+texture coordinates beneath precomputed deck-fixed lighting colors; it does
+not independently animate the highlight shape/intensity. FULL adds an
+angle-dependent relief/shading response. Do not describe cached PERFORMANCE
+lighting as a physical real-time reflection simulation. Remove painted glare
+from a moving base material before applying its lighting map, rather than
+stacking a new highlight over an existing baked one.
+
+## Complete records and coherent paired-deck hardware
+
+For every new or revised scheme, inspect every element in the actual rendered
+interface against the existing quality references. Vinyl must look authentic,
+complete and fully rendered: a continuous whole disc with its proper edge,
+grooves, label, spindle and illumination. Reject broken/missing sectors,
+clipping, partial-disc source crops, stretched circles and duplicate baked
+record/reflection layers. Check every record size and camera/view configuration.
+
+Within a scheme, corresponding hardware must have matching dimensions,
+proportions and distances on both decks. Use one shared physical layout for
+buttons, control columns, rails/caps, lamps, rims and component clearances;
+keep draw geometry and touch targets consistent with it. Separate label art
+and decorative illustrations may differ, but must not cause accidental hardware
+layout drift. SUGAR's left FWD/REV being closer to the rim than Deck 2 is a
+known example of a layout defect, not an intentional artistic difference.
+Leave a deliberate visible gap and check paired components side by side.
+Aesthetics and functional usability are both required; a coherent interface
+is part of completion, not optional final polish. This matching-hardware rule
+supersedes earlier allowances for uncoordinated per-deck control proportions.

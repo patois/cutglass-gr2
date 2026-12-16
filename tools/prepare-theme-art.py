@@ -85,7 +85,7 @@ def prepare(output):
                 side='-b' if index else ''
                 cx,cy,radius=record['label_source'];radius*=108/104;label_box=(round(cx-radius),round(cy-radius),round(radius*2),round(radius*2))
                 jobs=[(0,'skin'+side,record['crop'],1024,600,0),(1,('b' if index else 'a'),label_box,216,216,1),(2,'thumb'+side,record['thumb_source'],128,64,0),(3,'material'+side,label_box,1056,352,0)]
-                if theme in ('RISOGRAPH','ORBITAL','SUGAR'):jobs.append((8,'lighting',label_box,248,248,0))
+                if theme in ('RISOGRAPH','ORBITAL','SUGAR','8BIT'):jobs.append((8,'lighting',label_box,248,248,0))
                 scale=166/record['outer_radius'];cx,cy=record['center'];buttons=[]
                 for n,(x,y,w,h) in enumerate(record['buttons']):
                     box=(round(cx+x/scale),round(cy+y/scale),round(w/scale),round(h/scale));buttons.extend(box)
@@ -108,13 +108,13 @@ def prepare(output):
                         lights.append((data,str(path.relative_to(ROOT/'app/theme_art')),hashlib.sha256(path.read_bytes()).hexdigest()));continue
                     name=theme.lower()+'-'+name+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
                     manifest[name]=dict(source=str(source_path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme in ('ARCADE','8BIT') else 'bilinear',aspect='reference cap; identical pressed typography' if kind>=4 else 'reference pressing atlas' if kind==3 else 'reference crop; uniform physical scale',crop=box,generator_sha256=hashlib.sha256((ROOT/'tools/prepare-theme-art.c').read_bytes()).hexdigest())
-    packed=bytearray(b'\xff'*(496*744*4))
-    assert len(lights)==6, len(lights)
+    packed=bytearray(b'\xff'*(496*992*4))
+    assert len(lights)==8, len(lights)
     for slot,(raw,source,digest) in enumerate(lights):
         for y in range(248):
             at=((slot//2*248+y)*496+slot%2*248)*4;packed[at:at+248*4]=raw[y*248*4:(y+1)*248*4]
     name='risograph-lighting.argb.z';(output/name).write_bytes(zlib.compress(packed,9))
-    manifest[name]=dict(width=496,height=744,sources=[(source,digest) for raw,source,digest in lights],pixel_sha256=hashlib.sha256(packed).hexdigest(),filter='bilinear',aspect='six fixed illumination maps')
+    manifest[name]=dict(width=496,height=992,sources=[(source,digest) for raw,source,digest in lights],pixel_sha256=hashlib.sha256(packed).hexdigest(),filter='bilinear',aspect='eight fixed illumination maps')
     from pressed_art_build import prepare as prepare_pressed
     manifest.update(prepare_pressed(output,png,THEMES))
     from marker_art_build import prepare as prepare_markers

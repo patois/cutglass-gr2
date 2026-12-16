@@ -76,6 +76,17 @@ static int reference_material(FILE *out,const unsigned char *source,int sw,int s
      }
      for(int c=0;c<3;c++)rgb[c]=lighting?fmin(255,smooth[c]*255/160):bounded(rgb[c]/fmax(8,smooth[c])*160,0,255);
     }
+    if(pixel && separated && !lighting){
+     /* 8BIT's illustrated glare belongs only to its fixed-light map. Build
+      * a neutral rotating groove/grain body, never another painted highlight. */
+     int gx=(int)floor(nx*124),gy=(int)floor(ny*124),seed=(int)cx;
+     unsigned hash=(unsigned)gx*73856093u^(unsigned)gy*19349663u^(unsigned)seed*83492791u;
+     double band=fmod(nr*19,1)<.23?-17:4;
+     double fine=fmod(nr*126,1)<.16?-9:0;
+     double body=160+band+fine+(int)(hash%9)-4;
+     if(nr>.977)body=135;
+     for(int c=0;c<3;c++)rgb[c]=tile==2?18:body;
+    }
     if(tile==2){double hi=fmax(rgb[0],fmax(rgb[1],rgb[2])),lo=fmin(rgb[0],fmin(rgb[1],rgb[2]));double v=(rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722)*((hi-lo)>hi*.25?.32:.85);for(int c=0;c<3;c++)rgb[c]=v;}
     color=artwork_rgba(rgb[0],rgb[1],rgb[2],(int)fmin(255,(1-nr)*size/2.08*255));
    }
@@ -156,7 +167,7 @@ int main(int argc,char **argv){
   }
   if(kind==3 || kind==8){
    if(!restore_pressing(source,sw,sh,pcx,pcy,pr,overlay,nearest)){fclose(output);free(source);return 3;}
-   int ok=(kind==8?dw==dh:dw==dh*3) && reference_material(output,source,sw,sh,dh,nearest,pcx,pcy,pr,box[2]/2.,style==2 || style==3 || style==6,kind==8);
+   int ok=(kind==8?dw==dh:dw==dh*3) && reference_material(output,source,sw,sh,dh,nearest,pcx,pcy,pr,box[2]/2.,style==2 || style==3 || style==6 || style==7,kind==8);
    if(fclose(output))ok=0;
    free(source);return ok?0:4;
   }

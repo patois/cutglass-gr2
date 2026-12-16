@@ -23,6 +23,25 @@ class Tests(unittest.TestCase):
                 self.assertGreater(record['label_world'],50)
                 self.assertLess(record['label_world'],80)
 
+    def test_deck_components_keep_clearance_from_platter_and_each_other(self):
+        import math
+        for theme,pair in REFERENCE_LAYOUTS.items():
+            for side,record in enumerate(pair):
+                components=(*record['buttons'],record['slot'])
+                for rect in components:
+                    x,y,w,h=rect
+                    distance=math.hypot(max(x,0,-x-w),max(y,0,-y-h))
+                    # Full-size platter/strobe boundary is fixed at 166 mm.
+                    self.assertGreater(distance-166,2,(theme,side,rect))
+                    if theme=='8BIT':self.assertGreaterEqual(distance-166,4,(side,rect))
+                    left,top,ww,hh=record['box']
+                    self.assertGreaterEqual(x,left);self.assertLessEqual(x+w,left+ww)
+                    self.assertGreaterEqual(y,top);self.assertLessEqual(y+h,top+hh)
+                for i,(x,y,w,h) in enumerate(components):
+                    for xx,yy,ww,hh in components[i+1:]:
+                        gap=max(xx-x-w,x-xx-ww,yy-y-h,y-yy-hh)
+                        self.assertGreater(gap,0,(theme,side))
+
     def test_reference_buttons_and_pitch_hit_geometry_for_every_theme_deck_and_size(self):
         for theme,pair in REFERENCE_LAYOUTS.items():
             for size in (7,10,12):

@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
     def test_press_shows_current_then_turns_cycle_default_theme(self):
         self.button('SETTINGS',True)
         self.assertEqual(self.cs[0].theme,'SILVER');self.assertEqual(self.cs[0].quick_setting_popup['key'],'theme')
-        self.assertEqual(popup_content(self.cs[0],self.cs[0].quick_setting_popup),('PALETTE','SILVER','GLOBAL / CHOICE'))
+        self.assertEqual(popup_content(self.cs[0],self.cs[0].quick_setting_popup),('SCHEME','SILVER','GLOBAL / CHOICE'))
         self.turn(-1);self.assertEqual([c.theme for c in self.cs],[THEMES[1]]*2)
         self.turn(1);self.assertEqual([c.theme for c in self.cs],['SILVER']*2)
         self.turn(1);self.assertEqual([c.theme for c in self.cs],[THEMES[-1]]*2)

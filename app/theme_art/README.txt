@@ -29,9 +29,9 @@ pixel, source and generator hashes are recorded. Rebuilding needs no external
 image library, network service or model. The PNGs are corresponding source
 artwork; no personal recordings or third-party logos occur.
 
-Sixteen chassis textures, labels, pitch caps and material atlases, six fixed
-lighting maps and the shared cue-sticker atlas use 68,752,896 GPU bytes (about
-65.6 MiB), shared across record sizes. This includes the approved SUGAR pair and the separate 8BIT pair;
+Sixteen chassis textures, labels, pitch caps and material atlases, eight fixed
+lighting maps and the shared cue-sticker atlas use 69,244,928 GPU bytes (about
+66.0 MiB), shared across record sizes. This includes the approved SUGAR pair and the separate 8BIT pair;
 the original six illustrated themes retain their artwork and material paths. All asset
 preparation precedes audio startup. Audio history/file-cache budgets and the
 retained ten themes' deck materials remain intact.

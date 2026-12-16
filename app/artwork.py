@@ -183,7 +183,7 @@ class PhysicalArtwork:
             started=time.perf_counter()
             if moving and visual_quality=='PERFORMANCE' and hasattr(display.audio,'reference_fast_native'):
                 vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label],performance=True)
-            elif moving and visual_quality=='FULL' and theme in ('RISOGRAPH','ORBITAL','SUGAR'):
+            elif moving and visual_quality=='FULL' and theme in ('RISOGRAPH','ORBITAL','SUGAR','8BIT'):
                 vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label],relief=True)
             else:vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label]) if moving else display.audio.reference_surface_vertices(g,black,overview)
             profile=getattr(display,'profile',None)

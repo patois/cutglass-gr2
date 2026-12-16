@@ -701,11 +701,11 @@ int deck_vinyl_sheen_vertices(DeckVertex *vertices,int maximum,double cx,double 
 #define REFERENCE_SECTORS 64
 #define REFERENCE_RINGS 24
 #define REFERENCE_VERTICES (30+REFERENCE_SECTORS*REFERENCE_RINGS*6)
-static DeckVertex reference_lit_cache[6][3][REFERENCE_VERTICES-30];
+static DeckVertex reference_lit_cache[8][3][REFERENCE_VERTICES-30];
 /* One broad, smooth height variation, stored at shared mesh corners. No new texture,
  * geometry, allocation or render pass is needed during playback. */
 #define REFERENCE_CORNERS ((REFERENCE_RINGS+1)*(REFERENCE_SECTORS+1))
-static float reference_relief[6][3][REFERENCE_CORNERS][3][2];
+static float reference_relief[8][3][REFERENCE_CORNERS][3][2];
 static uint16_t reference_corner[REFERENCE_VERTICES-30];
 static int reference_lit_ready;
 static int reference_lighting_slots=4;
@@ -746,9 +746,9 @@ static void reference_prepare_relief(const uint32_t *light,int slot,int size_ind
   }
  }
 }
-/* Fixed 496-pixel stride; size is the height of two or three 248-pixel rows. */
+/* Fixed 496-pixel stride; size is the height of two, three or four 248-pixel rows. */
 int deck_reference_prepare_lighting(const uint32_t *light,int size){
- if(!light || (size!=496 && size!=744))return 0;
+ if(!light || (size!=496 && size!=744 && size!=992))return 0;
  reference_lighting_slots=size/248*2;
  for(int slot=0;slot<reference_lighting_slots;slot++)for(int size_index=0;size_index<3;size_index++){
   double radius=reference_radii[size_index];int count=0;
@@ -848,7 +848,7 @@ int deck_heritage_surface_vertices(DeckVertex *vertices,int maximum,double cx,do
 }
 
 int deck_reference_apply_lighting_slots(uint32_t *material,const uint32_t *light,int size,int slot,int slots){
- if(!material || !light || size!=352 || (slots!=4 && slots!=6) || slot<0 || slot>=slots)return 0;
+ if(!material || !light || size!=352 || (slots!=4 && slots!=6 && slots!=8) || slot<0 || slot>=slots)return 0;
  for(int y=0;y<size;y++)for(int x=0;x<size;x++){
   uint32_t *p=material+(size_t)y*size*3+size+x;unsigned a=*p>>24;
   int lx=slot%2*248+(int)((x+.5)*248/size),ly=slot/2*248+(int)((y+.5)*248/size);uint32_t l=light[ly*496+lx];
