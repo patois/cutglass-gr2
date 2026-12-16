@@ -12,13 +12,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from theme_art import ART_THEMES,EXTRA_TEXTURE_BYTES,REFERENCE_MATERIAL_BYTES,REFERENCE_MATERIAL_SIZE,PRESSED_CONTROL_BYTES,LIGHTING_BYTES,load
 
 class Tests(unittest.TestCase):
-    def test_sugar_preserves_approved_pitch_lettering_in_both_source_crops(self):
+    def test_sugar_preserves_approved_pitch_lettering_in_shared_columns(self):
         from theme_layouts import layout
         path=Path(__file__).resolve().parents[1]/'tools/prepare-theme-art.py'
         spec=importlib.util.spec_from_file_location('sugar_source',path)
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
-        width,height,source=module.png(path.parents[1]/'app/theme_art/reference/sugar.png')
-        for side in (0,1):
+        width,height,source=module.png(path.parents[1]/'app/theme_art/reference/sugar-case-underlay-v2.png')
+        left_pixels=load('SUGAR','skin')
+        for side in (1,):
             record=layout('SUGAR',side);left,top,cw,ch=record['crop'];sx,sy,_,_=record['slot_source']
             pixels=load('SUGAR','skin-b' if side else 'skin');checked=0
             for y in range(round((sy-30-top)*600/ch),round((sy-10-top)*600/ch),2):
@@ -27,9 +28,28 @@ class Tests(unittest.TestCase):
                     x0,y0=int(fx),int(fy);dx,dy=fx-x0,fy-y0
                     expected=[round(sum(source[(yy*width+xx)*4+c]*wx*wy for yy,wy in ((y0,1-dy),(y0+1,dy)) for xx,wx in ((x0,1-dx),(x0+1,dx)))) for c in range(3)]
                     actual=pixels[y*1024+x]
+                    self.assertEqual(actual,left_pixels[y*1024+x])
                     self.assertTrue(all(abs(((actual>>shift)&255)-value)<=1 for shift,value in zip((16,8,0),expected)))
                     checked+=1
             self.assertGreater(checked,100)
+
+    def test_sugar_shares_original_cap_art_without_changing_the_held_design(self):
+        for part in ('fwd','rev','fwd-down','rev-down'):
+            self.assertEqual(bytes(load('SUGAR',part)),bytes(load('SUGAR',part+'-b')))
+
+    def test_each_record_material_is_a_complete_disc(self):
+        import math
+        tile=REFERENCE_MATERIAL_SIZE;width=tile*3
+        for theme in ART_THEMES:
+            for side in ('material','material-b'):
+                pixels=load(theme,side)
+                for color in (1,2):
+                    for radius in (.10,.35,.60,.85,.96):
+                        for n in range(120):
+                            a=n*math.tau/120
+                            x=round((.5+radius*math.cos(a)/2.08)*tile-.5)
+                            y=round((.5+radius*math.sin(a)/2.08)*tile-.5)
+                            self.assertGreater(pixels[y*width+color*tile+x]>>24,245,(theme,side,color,radius,n))
 
     def test_artwork_storage_is_bounded_and_sleeves_keep_the_original_hole(self):
         self.assertLess(EXTRA_TEXTURE_BYTES,41*1024**2)

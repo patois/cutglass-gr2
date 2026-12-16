@@ -78,7 +78,9 @@ def prepare(output):
             for index,record in enumerate(pair):
                 fallback=ROOT/'app/theme_art/decks'/f"{theme.lower()}-{'right' if index else 'left'}.png"
                 if record.get('same_source_underlay'):
-                    fw,fh=record['crop'][2:];_,_,source_pixels=png(path);left,top=record['crop'][:2]
+                    fw,fh=record['crop'][2:];underlay=path.with_name(record.get('control_underlay',path.name))
+                    uw,uh,source_pixels=png(underlay);assert (uw,uh)==(width,height);left,top=record['crop'][:2]
+                    underlay_raw=temp/'underlay.rgba';underlay_raw.write_bytes(source_pixels)
                     rgba=bytearray().join(source_pixels[((top+y)*width+left)*4:((top+y)*width+left+fw)*4] for y in range(fh))
                 else:fw,fh,rgba=png(fallback)
                 fallback_raw=temp/'fallback.rgba';fallback_raw.write_bytes(rgba);del rgba
@@ -88,10 +90,13 @@ def prepare(output):
                 if theme in ('RISOGRAPH','ORBITAL','SUGAR','8BIT'):jobs.append((8,'lighting',label_box,248,248,0))
                 scale=166/record['outer_radius'];cx,cy=record['center'];buttons=[]
                 for n,(x,y,w,h) in enumerate(record['buttons']):
-                    box=(round(cx+x/scale),round(cy+y/scale),round(w/scale),round(h/scale));buttons.extend(box)
-                    for down in (0,1):jobs.append((4+n*2+down,('rev' if n else 'fwd')+('-down' if down else '')+side,box,112,72,0))
+                    box=record.get('button_sources',())[n] if 'button_sources' in record else (round(cx+x/scale),round(cy+y/scale),round(w/scale),round(h/scale));buttons.extend(box)
+                    cap_box=pair[1]['button_sources'][n] if theme=='SUGAR' else box
+                    for down in (0,1):jobs.append((4+n*2+down,('rev' if n else 'fwd')+('-down' if down else '')+side,cap_box,112,72,0))
                 for kind,name,box,w,h,mask in jobs:
                     source_path,source_raw,source_width,source_height=path,raw,width,height
+                    if kind==0 and record.get('control_underlay'):
+                        source_path,source_raw,source_width,source_height=underlay,underlay_raw,uw,uh
                     if 4<=kind<=7 and controls is not None:
                         col=int(kind>=6);x0=col*pw//2;x1=(col+1)*pw//2;y0=index*ph//2;y1=(index+1)*ph//2
                         occupied=[(x,y) for y in range(y0,y1) for x in range(x0,x1) if controls[(y*pw+x)*4+3]>200]
@@ -100,7 +105,8 @@ def prepare(output):
                         source_path,source_raw,source_width,source_height=controls_path,control_raw,pw,ph
                     config=temp/'reference.txt'
                     values=[kind,*box,*record['thumb_source'],*record['slot_source'],*record['overlay'],int(theme in ('DUB','ORBITAL','INDUSTRIAL','ARCADE'))]
-                    config.write_text(' '.join(map(str,values))+' '+str(fallback_raw)+' '+str(fw)+' '+str(fh)+' '+' '.join(map(str,(*record['center'],record['outer_radius'],*buttons,(-1 if 4<=kind<=7 and controls is not None else THEMES.index(theme)),index,*(record.get('repair_grid') or (0,0,0,0,0,0))))) )
+                    material_geometry=record.get('material_source_geometry',(*record['center'],record['outer_radius'])) if kind in (3,8) else (*record['center'],record['outer_radius'])
+                    config.write_text(' '.join(map(str,values))+' '+str(fallback_raw)+' '+str(fw)+' '+str(fh)+' '+' '.join(map(str,(*material_geometry,*buttons,(-1 if 4<=kind<=7 and controls is not None else THEMES.index(theme)),index,*(record.get('repair_grid') or (0,0,0,0,0,0))))) )
                     target=temp/'output.argb'
                     subprocess.run([str(helper),str(source_raw),str(source_width),str(source_height),'3',str(w),str(h),str(mask),str(target),str(int(theme in ('ARCADE','8BIT'))),str(source_width*2//3),str(config)],check=True)
                     data=target.read_bytes()
@@ -108,6 +114,8 @@ def prepare(output):
                         lights.append((data,str(path.relative_to(ROOT/'app/theme_art')),hashlib.sha256(path.read_bytes()).hexdigest()));continue
                     name=theme.lower()+'-'+name+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
                     manifest[name]=dict(source=str(source_path.relative_to(ROOT/'app/theme_art')),source_sha256=hashlib.sha256(source_path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=w,height=h,filter='nearest' if theme in ('ARCADE','8BIT') else 'bilinear',aspect='reference cap; identical pressed typography' if kind>=4 else 'reference pressing atlas' if kind==3 else 'reference crop; uniform physical scale',crop=box,generator_sha256=hashlib.sha256((ROOT/'tools/prepare-theme-art.c').read_bytes()).hexdigest())
+    from sugar_layout_build import prepare as prepare_sugar
+    prepare_sugar(output,manifest,REFERENCE_LAYOUTS['SUGAR'])
     packed=bytearray(b'\xff'*(496*992*4))
     assert len(lights)==8, len(lights)
     for slot,(raw,source,digest) in enumerate(lights):

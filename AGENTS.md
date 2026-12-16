@@ -581,6 +581,8 @@ complete and fully rendered: a continuous whole disc with its proper edge,
 grooves, label, spindle and illumination. Reject broken/missing sectors,
 clipping, partial-disc source crops, stretched circles and duplicate baked
 record/reflection layers. Check every record size and camera/view configuration.
+Distinguish intentional user zoom/viewport clipping from missing or corrupt disc
+geometry.
 
 Within a scheme, corresponding hardware must have matching dimensions,
 proportions and distances on both decks. Use one shared physical layout for
@@ -593,3 +595,18 @@ Leave a deliberate visible gap and check paired components side by side.
 Aesthetics and functional usability are both required; a coherent interface
 is part of completion, not optional final polish. This matching-hardware rule
 supersedes earlier allowances for uncoordinated per-deck control proportions.
+
+Evaluate study proportions at actual performance size, including smaller zooms
+and the paired view. A visually wide/short cap must not lose its hit target
+through the existing minimum projected touch-size checks. Keep usable target
+size and neighboring clearance together when fitting a study into the deck;
+verify simultaneous contacts and release behavior after a layout change.
+
+Start paired-layout checks with the housing bounds and spindle anchor, not
+just the buttons. Equal button world coordinates do not fix unequal platter
+to case-edge margins. SUGAR's original left/right source spindle offsets were
+different; the right-hand housing/spindle relationship is the reference. Keep
+material/label extraction coordinates independent of display-layout anchors,
+and use clean case backgrounds when moving a native platter so no baked rim or
+record crescent remains behind it. Verify the default paired projection gives
+matching case/record scale and equal screen-half-relative spindle positions.

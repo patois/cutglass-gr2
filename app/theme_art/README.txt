@@ -49,3 +49,13 @@ the source crops supply their own control underlays. Preserve PITCH source
 lettering and replace its source numeral column with dynamic range ticks. Its
 pressed-cap lighting is derived from the image-created pixel-control field,
 while retaining its own normal pixels, colors, print and alpha footprint.
+
+SUGAR uses the right-hand reference housing and spindle relationship on both
+decks, with shared cap dimensions, rim clearance, pitch rail/thumb geometry and
+label diameter. `sugar-case-underlay-v2.png` is an image-created clean case plate
+with baked records/rims and old caps removed. Native records render above it;
+record materials, lighting and label art are extracted independently from their
+original source coordinates. The left pitch/control-column print reuses the
+right column in world space. Decorative artwork remains distinct. Original cap
+and state artwork is reused on both decks; the held redesign is postponed.
+See `tools/sugar_layout_build.py` and the SUGAR prompt record.

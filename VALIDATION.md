@@ -6897,3 +6897,58 @@ testing. Installer preference bytes were preserved. SUGAR, FULL, combined view,
 Deck 1 focus and the owner's tested settings were restored. Stock OS stayed
 read-only. The held-button redesign was removed before this build; its browser
 studies are retained solely for a future owner-requested implementation.
+
+
+## SUGAR housing and spindle coherence — 2026-12-16
+
+The owner identified excess left-case-to-vinyl distance on Deck 1. An initial
+button-only correction aligned control coordinates but retained the mismatched
+housing/spindle anchors; that was incomplete and superseded before this commit.
+The final source-built runtime is
+`618e20122e73418d8f47ec4bae17a3d27be5f022e212e585b978b0e4a9b36b15`.
+It uses the original right housing/spindle layout for both decks. Left case to
+platter-rim distance is 21.475524 mm on both; cap rim clearance is 14 mm on both.
+Case bounds, cap/slider dimensions and label diameter are shared. Source
+material/label coordinates remain independent of display anchors. An image-created
+case-only plate removes old baked discs/rims and cap positions; the right
+reference pitch/control print is shared in world coordinates. Distinct case
+illustrations and original record/label materials remain.
+
+Software: all 538 Python tests pass locally and in the native Debian 12 ARM64
+build, with all required native DSP, mechanics, graphics, routing, file-worker,
+decoder and application checks passing. New checks cover paired housing/spindle
+projection, common hardware geometry, shared original cap sprites/lettering and
+sampled whole-disc material alpha. Both SUGAR label/material payloads and all
+lighting pixels are byte-identical to the previous source-built runtime; all
+non-SUGAR prepared pixel payloads are also unchanged. Bundle verification and
+exact source-lock/module comparison passed.
+
+Physical instrument: the installed screenshot was inspected with complete
+discs, no residual baked rim crescents, equal left-edge clearances and spindle
+centers exactly one screen half apart. Protocol-injected touch events through
+the launcher feed verified all four FWD/REV hits and release, simultaneous
+opposing cap holds with one released independently, and both pitch-slider
+endpoints with restoration of the original values. This establishes runtime
+geometry and contact routing, not fresh manual finger-alignment acceptance.
+SUGAR/FULL combined view, Deck 1 focus, pitch and transport intent were restored.
+Capture WAV and launcher entry checksums stayed unchanged; installer preference
+bytes were preserved. No stock OS writes were performed. The held-button
+redesign is deferred and its renderer/builder is unchanged.
+
+Timing: the first six-sample corrected-build observation was PERFORMANCE
+59.95 FPS / 19.23 ms p95 and FULL 45.09 FPS / 26.55 ms p95, with zero reported
+underruns. The older 59.94 / 53.12 FPS checkpoint was not sufficient to attribute
+a regression. A controlled restart comparison used the same saved playback,
+combined view, focus, contacts and quality choices, with three warmup reports
+and twelve sampled reports per mode on each build:
+
+| Mode | Previous runtime FPS / p95 ms | Corrected runtime FPS / p95 ms |
+| --- | --- | --- |
+| PERFORMANCE | 52.71 / 25.85 | 53.48 / 25.46 |
+| FULL | 45.76 / 26.53 | 45.85 / 26.05 |
+
+Both runs reported zero underruns. A separate corrected-build repeat measured
+59.95 / 44.75 FPS, showing workload/window variation; do not treat these short
+samples as a fixed frame-rate guarantee or audio-fidelity/endurance test.
+The final verified installation is the corrected runtime above, restored to
+SUGAR/FULL combined view with Deck 1 focus and no active contacts.

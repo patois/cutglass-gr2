@@ -24,3 +24,27 @@ petal pink while retaining print texture and cream labels. Replace side-by-side
 waveforms with centered stacked monitors, each half-height and the width of one
 horizontal L/R lane. Keep the lower status bar and all component proportions.
 No character, third-party logo or borrowed mascot is included.
+
+
+## Paired housing and control correction — 2026-12-16
+
+The owner identified unequal spindle-to-case margins, as well as button spacing.
+Use the right deck's housing/spindle relationship for both decks. Preserve the
+original record material and label extraction positions independently of the
+new display anchors. Existing released/held cap artwork is retained; the
+separate held-state redesign remains postponed.
+
+Built-in imagegen, imagegen skill, HIGH EFFORT prompt specification: edit the
+original SUGAR board as a clean case underlay. Remove both complete records,
+platter/rim assemblies, labels and spindles, plus all four FWD/REV ceramic caps
+and their shadows. Fill the fields with matching pink enamel and grain.
+Preserve the exact 1639×960 canvas, case edges, lamps, pitch controls,
+illustrations and remaining text. No ghost record edge or new hardware.
+The selected output is `app/theme_art/reference/sugar-case-underlay-v2.png`.
+It supplies case skins only. Both native complete discs, labels and light maps
+still come from the original SUGAR board and their original extraction anchors.
+The left pitch/control column reuses the right column at identical world
+coordinates. Both decks share housing bounds, spindle offset, cap sizes,
+14 mm world rim clearance, rail/thumb geometry and label diameter. Decorative
+illustrations remain distinct. The original cap/state treatment is reused,
+not replaced with the deferred study.

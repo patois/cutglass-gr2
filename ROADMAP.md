@@ -8,9 +8,36 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## SUGAR housing, spindle and paired hardware — 2026-12-16
+
+**Implemented, source-built, installed and protocol-validated; owner visual
+acceptance pending.** Current runtime:
+`618e20122e73418d8f47ec4bae17a3d27be5f022e212e585b978b0e4a9b36b15`.
+Both decks now use the right reference's housing bounds and spindle offset,
+with equal 21.476 mm world clearance from the left case edge to the platter rim.
+Shared FWD/REV dimensions and 14 mm rim clearance, pitch rails/thumbs and label
+size accompany that common frame. Original record/label extraction coordinates
+are independent of display anchors; their prepared pixels and lighting are
+unchanged. An image-created clean case plate removes old baked platters/rims
+and caps, preventing duplicate record crescents. Decorative case art remains
+distinct. The held-button redesign remains postponed.
+
+All 538 Python tests and required native Debian 12 ARM64 gates passed. The
+physical screenshot shows matching case/rim margins and spindle positions.
+Protocol-driven checks on the instrument verified all four cap hits/releases,
+independent simultaneous release and both pitch endpoints/restoration. No
+reported underruns; recordings and launcher entry checksums unchanged, installer
+preference bytes preserved. SUGAR/FULL combined view and Deck 1 focus restored.
+Matched restart samples showed PERFORMANCE 52.71 / 53.48 FPS and FULL
+45.76 / 45.85 FPS before/after, with zero reported underruns. Short samples
+are not endurance or audio-fidelity acceptance. The earlier button-only
+correction was incomplete and is superseded here.
+AGENTS.md records the housing-first/source-anchor lesson and whole-record audit.
+[Detailed validation](VALIDATION.md#sugar-housing-and-spindle-coherence--2026-12-16).
+
 ## 8BIT clearance/reflections, SCHEME naming and retained study — 2026-12-16
 
-**Implemented, source-built, installed and protocol-validated.** Current
+**Implemented, source-built, installed and protocol-validated.** Checkpoint
 runtime: `4c70d5e7de8cf1176bbef5bae38b50f3fa8fd08e3dd8a7b458b959199447b3d3`.
 8BIT's reference artwork and matching control boxes now leave a visible rim
 clearance (minimum 4.014 world mm). Its rotating body is neutral groove/grain,
@@ -37,11 +64,8 @@ with the two original studies and their [reference notes](demos/theme-concepts/H
 AGENTS.md records the deferment, study-fidelity requirement and ongoing learning
 rule. Resume only on a new owner request.
 
-**SUGAR paired hardware coherence: in progress.** The owner identified unequal
-left/right button clearance and requested matching component dimensions and
-spacing. The new AGENTS.md rule also requires complete authentic discs and
-paired-layout audits. SUGAR's shared control-column correction is the next
-active task; it is not part of this installed build yet.
+At this checkpoint SUGAR paired hardware coherence was still in progress.
+The SUGAR housing/spindle correction above supersedes that pending status.
 [Detailed validation](VALIDATION.md#8bit-clearance-and-separated-lighting--2026-12-16).
 
 ## Delayed SETTINGS hint and Settings suppression — 2026-12-16

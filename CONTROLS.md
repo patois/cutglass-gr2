@@ -58,6 +58,10 @@ keeps its press-owned audio-export action. The shortcut is disabled in load
 confirmation, display calibration and guide inspection with LIVE CONTROLS OFF.
 Input loss cancels the chord. Master/Phones and launcher recovery are unchanged.
 
+SUGAR uses the same housing-to-spindle layout on both decks. FWD/REV have equal
+dimensions and rim clearance, and both pitch sliders share the same rail/cap geometry.
+Touch targets follow those positions. Label artwork remains distinct.
+
 Unless a page override below says otherwise:
 
 - Controls edit the focused deck. Touching the other record, rim or pitch fader

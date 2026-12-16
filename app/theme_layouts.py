@@ -220,6 +220,25 @@ REFERENCE_LAYOUTS['8BIT']=[{'crop': (20, 111, 790, 647),
   'overlay': (0, 0, 0, 0),
   'same_source_underlay': True}]
 
+# One right-hand-reference housing/spindle anchor and hardware layout for SUGAR.
+# Retain the original material/label source coordinates independently: moving
+# the housing anchor must never crop or miscenter the rotating record artwork.
+_sugar=REFERENCE_LAYOUTS['SUGAR']
+_sugar_case=_sugar[1]['box'];_sugar_radius=_sugar[1]['outer_radius']
+_sugar_slot=_sugar[1]['slot'];_sugar_thumb=_sugar[1]['thumb']
+_sugar_label=_sugar[1]['label_world']
+_sugar_buttons=tuple((180.,y,w,h) for x,y,w,h in _sugar[1]['buttons'])
+for _record in _sugar:
+    _scale=166/_record['outer_radius'];_cx,_cy=_record['center']
+    _record['material_source_geometry']=(*_record['center'],_record['outer_radius'])
+    _record['button_sources']=tuple((round(_cx+x/_scale),round(_cy+y/_scale),round(w/_scale),round(h/_scale)) for x,y,w,h in _record['buttons'])
+    _record['control_underlay']='sugar-case-underlay-v2.png'
+    _record['box']=_sugar_case;_record['outer_radius']=_sugar_radius
+    _left,_top,_,_=_record['crop'];_scale=166/_sugar_radius
+    _record['center']=(_left-_sugar_case[0]/_scale,_top-_sugar_case[1]/_scale)
+    _record['buttons']=_sugar_buttons;_record['slot']=_sugar_slot
+    _record['thumb']=_sugar_thumb;_record['label_world']=_sugar_label
+
 def layout(theme,index=0):
     pair=REFERENCE_LAYOUTS.get(theme)
     return pair[index] if pair else None

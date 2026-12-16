@@ -42,6 +42,30 @@ class Tests(unittest.TestCase):
                         gap=max(xx-x-w,x-xx-ww,yy-y-h,y-yy-hh)
                         self.assertGreater(gap,0,(theme,side))
 
+    def test_sugar_uses_one_paired_hardware_column(self):
+        a,b=REFERENCE_LAYOUTS['SUGAR']
+        for name in ('box','outer_radius','buttons','slot','thumb','label_world'):
+            self.assertEqual(a[name],b[name],name)
+        for x,y,w,h in a['buttons']:
+            self.assertGreaterEqual(x-166,14)
+            self.assertLess(x+w,min(r['box'][0]+r['box'][2] for r in (a,b)))
+        self.assertNotEqual(a['label_source'],b['label_source'])
+        self.assertNotEqual(a['button_sources'],b['button_sources'])
+
+    def test_sugar_spindles_and_case_edges_share_the_same_paired_frame(self):
+        a,b=REFERENCE_LAYOUTS['SUGAR']
+        self.assertAlmostEqual(a['box'][0]+166,b['box'][0]+166)
+        self.assertEqual(tuple(a['center'][i]-a['crop'][i] for i in (0,1)),
+                         tuple(b['center'][i]-b['crop'][i] for i in (0,1)))
+        self.assertNotEqual(a['material_source_geometry'],(*a['center'],a['outer_radius']))
+        cs=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        for c in cs:c.theme='SUGAR'
+        SessionControls(cs,scene_view=2)
+        left,right=geometries(cs,0)
+        for point in ((0,0),(-166,0),(166,0),(180,0)):
+            x,y=left.overview_project(*point);xx,yy=right.overview_project(*point)
+            self.assertAlmostEqual(xx-x,512);self.assertAlmostEqual(yy,y)
+
     def test_reference_buttons_and_pitch_hit_geometry_for_every_theme_deck_and_size(self):
         for theme,pair in REFERENCE_LAYOUTS.items():
             for size in (7,10,12):
