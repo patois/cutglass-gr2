@@ -8238,3 +8238,38 @@ Final runtime identity:
 Installer hash/stat inventories verified owner data/preferences and launcher
 metadata preservation; vinyl artwork files were unchanged. Stock filesystems
 remained read-only.
+
+## Shift input opening and browser deck targeting — 2026-12-16
+
+Runtime `41af4ae2608c2a98f0d857bc7bc7a96423e22274c4139a505fa7c4ac1686e9c1`
+contains both requested shortcuts. Shift+Operator push opens a persistent input
+selector at the current source; release of that opening push does not apply the
+choice. Shift+MAC toggles the target only while the browser is active, preserving
+its folder, cursor and pending file selection. The destination deck owns later
+LOAD/CLEAR PLAYLIST actions. Held actions are cancelled and load confirmation
+blocks retargeting. Outside the browser, Shift+MAC opens it normally.
+
+All 570 Python tests pass in the native Debian 12 ARM64 environment, including
+source-selection ownership, cancelled push release, one-toggle-per-press,
+selection transfer and destination-only load dispatch. Native two-deck session
+pipeline integration also passes. Existing native engine and artwork inputs
+were unchanged; locked-source provenance and changed Python runtime files were
+updated, packed and verified before install. No new audio-fidelity claim follows
+from these UI changes.
+
+On the physical GR-2, an isolated synthetic playlist exercised the shortcuts
+through the launcher's supported input feed. Shift+Operator push opened FILE
+selection without applying on release; plain turn and push then selected and
+confirmed. Shift+MAC outside the browser opened without changing deck. Three
+browser target switches retained the selected file and folder depth; a repeated
+held press did not toggle again, and releasing Shift before MAC caused no close.
+LOAD confirmation blocked target changes. Confirming loaded the synthetic file
+only into the target deck; the other playlist retained its one track. Ordinary
+MAC open/close still worked. Reported audio xruns remained zero. These are
+protocol-driven instrument workflow checks, not owner-operated button tests or
+post-DAC audio measurements.
+
+Installer inventories verified data/preferences and launcher metadata
+preservation. The isolated test restored the original entry and verified the
+owner preference hash before reopening the owner application. Retained vinyl
+artwork files were unchanged. Stock filesystems remained read-only.

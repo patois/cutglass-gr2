@@ -8,6 +8,34 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Input selector opening and browser target shortcut — 2026-12-16
+
+**Implemented, validated and deployed; owner application restored.**
+In performance, Shift+Operator push opens this deck's persistent input selector
+at its current source. Releasing the opening push does not apply or switch inputs.
+It cancels a pending track draft. Plain turn/push then selects/confirms as before;
+Shift+turn remains available. An already-visible input selector retains push
+confirmation. Settings/browser Operator behavior is unchanged.
+
+While the file browser is active, Shift+MAC toggles its target deck, preserving
+the folder, cursor and pending file selection. The DECK label identifies the
+destination for LOAD and CLEAR PLAYLIST. Held browser actions are cancelled;
+duplicate held presses do not toggle again. Load confirmation blocks target
+changes. Outside the browser, Shift+MAC opens it normally. Normal MAC closes it.
+Help and the complete controls reference describe both changes.
+
+All 570 Python tests and native two-deck session pipeline checks pass. Runtime
+identity `41af4ae2608c2a98f0d857bc7bc7a96423e22274c4139a505fa7c4ac1686e9c1`
+is installed; installer inventories verify owner data/preferences and launcher
+metadata preservation. Native engine and retained artwork are unchanged.
+The earlier deferred test/deploy request was superseded by the owner's request
+to deploy these two fixes together. Instrument protocol checks passed input
+opening/confirmation, three browser target toggles with selection retained,
+correct-deck loading, duplicate-press suppression, modifier-release ordering,
+confirmation blocking and ordinary browser close. Isolated test data was used;
+owner preferences and entry were restored. These are protocol-driven checks on
+the real instrument, not hand-operated shortcut acceptance. See VALIDATION.md.
+
 ## Operator detents and input chooser ownership — 2026-12-16
 
 **Implemented, tested and deployed; owner-counted detent check passed.**

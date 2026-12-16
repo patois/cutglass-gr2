@@ -88,6 +88,18 @@ class SessionControls:
         target.settings_index=cursor
         if focus in settings_keys(target):target.focus=focus
         self.refresh_scene_contacts()
+    def toggle_browser_deck(self):
+        old=self.current;target=self.controllers[1-self.selected]
+        if old.view!=3 or old.load_question is not None or not old.browser or not target.browser:return False
+        if not target.browser.copy_navigation_from(old.browser):return False
+        old.browser.set_selection(())
+        old.change_view(old.browser_return)
+        self.select(1-self.selected)
+        target.browser_return=target.view if target.view!=3 else target.browser_return
+        target.change_view(3)
+        for c in self.controllers:c.button_popup=None;c.encoder_popup=None
+        self.sync_shared(self.selected)
+        return True
     @property
     def current(self):return self.controllers[self.selected]
     @property
@@ -375,6 +387,10 @@ class SessionControls:
                     self.button_feedback(name,self.selected,shifted)
                 elif not down:self.view_buttons.discard(name)
                 self.sync_shared(self.selected);return
+            if name=='MAC' and down and name not in self.button_owners and self.current.shift and self.toggle_browser_deck():
+                self.button_owners[name]=self.selected
+                self.current.pressed[name]=None
+                return
             if name=='OP_PUSH' and 'SETTINGS' in self.button_owners:index=self.button_owners['SETTINGS']
             if down:
                 if name in self.recovery:

@@ -633,7 +633,11 @@ class Controls:
             if name=='PRESET':self.track_cancel_button=self.view in (0,1) and self.op_track_pending is not None
             if name=='OP_PUSH':
                 self.op_source_press=None
-                if self.operator_input_popup and self.view in (0,1):
+                if self.shift and self.view in (0,1) and not self.operator_input_popup:
+                    self.source_steps=0;self.action('input_manual')
+                    # Opening owns the whole push; release must not apply it.
+                    self.op_source_press=(None,)
+                elif self.operator_input_popup and self.view in (0,1):
                     owned=self.action('input_hold')
                     # Standalone controllers have no timed route owner. An
                     # expired chooser still consumes this press safely.

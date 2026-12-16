@@ -40,6 +40,17 @@ class FileBrowser:
             if path is not None:self.path=self.safe_path(path) or self.root
             self.sequence+=1;self.loading=True;self.error='';self.entries=();self.cursor=self.offset=0
         self.event.set()
+    def copy_navigation_from(self,other):
+        state=other.snapshot()
+        if self.safe_path(state['path'])!=state['path']:return False
+        with self.lock:
+            self.sequence+=1;self.held.clear()
+            self.path=state['path'];self.entries=state['entries']
+            self.cursor=state['cursor'];self.offset=state['offset']
+            self.selected=list(state['selected']);self._index_selection()
+            self.error=state['error'];self.loading=state['loading']
+        if state['loading']:self.event.set()
+        return True
     def close(self):self.stop.set();self.event.set();self.thread.join(timeout=1)
     def snapshot(self):
         with self.lock:return dict(pressed=frozenset(self.held.values()),root=self.root,path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error,action=ACTIONS[self.cursor-len(self.entries)][4] if len(self.entries)<=self.cursor<len(self.entries)+len(ACTIONS) else None)

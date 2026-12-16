@@ -115,9 +115,9 @@ Sound, sources, record size and scratch mapping remain independent.
 | RIGHT7 | Shared OVERLAY OPACITY, 0–100%; Shift fine. |
 | RIGHT8 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
 | Operator turn, FILE | While any input chooser is visible, plain turn continues selecting inputs; it becomes persistent until confirmation. Otherwise select a track silently; turning does not seek. Five fading rows show neighbors and playing/queued tracks. Preset or the POPUP TIME browsing timeout (five seconds at MEDIUM) cancels. Choices remain discrete without acceleration. In LIVE, plain turn does nothing. |
-| Operator push, LIVE or FILE | Confirm a pending FILE track using Global FILES / TRACK SELECT ACTION: LOAD NOW or QUEUE NEXT. Either Shift state can confirm that track. With no preview, toggle LIVE/FILE and open the browser if needed. A visible input chooser owns plain push: confirm its press-time candidate without Shift. Queueing preserves held records; loading preserves motor state. |
+| Operator push, LIVE or FILE | Confirm a pending FILE track using Global FILES / TRACK SELECT ACTION: LOAD NOW or QUEUE NEXT. Shift+push opens input selection instead. With no preview, toggle LIVE/FILE and open the browser if needed. A visible input chooser owns plain push: confirm its press-time candidate without Shift. Queueing preserves held records; loading preserves motor state. |
 | Shift+Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Waiting never applies it. Starting input selection cancels a track draft; release Shift and keep turning Operator while the input popup is visible. After it closes, plain FILE turning resumes track selection. |
-| Shift+Operator push | Confirm the input selected at press time. Shift is not required once the chooser is open; its press-time candidate remains owned until release. A pending FILE track can also be confirmed. With no preview, do nothing. |
+| Shift+Operator push | Open this deck’s input selector at the current input without changing the route. Release Shift, turn Operator to select, then push to confirm. If the input chooser is already visible, confirm its press-time candidate on release. Opening cancels a pending track draft. |
 
 | Button | Normal | With Shift |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | MOD | Toggle focused-deck zoom compensation; lit when active. During a held grip, defer the change until release/next grab. A small fading message shows the active state and NEXT GRAB for a queued change. | Same. |
 | FX | Toggle CAMERA LINK linking; lit means linked absolute layout edits within this view family. | Same. |
 | EQ | Toggle DJ EQ / utility bank. Lit means EQ; new settings default to DJ EQ/lit; the saved bank is restored on reopening. | Same. |
-| MAC | Open/close the focused deck’s file browser. | Same. |
+| MAC | Open/close the focused deck’s file browser. | While the browser is active, toggle its target deck, preserving the folder and selected files. Otherwise open the focused deck’s browser as usual. |
 | Record | Set the focused deck's cue; capture continues. With a finger on vinyl, also place the visual cue under the first remaining finger. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
 | Preset | Cancel a pending track preview; otherwise recall the focused deck cue. | Cancel a pending track preview; otherwise open the browser. |
@@ -319,7 +319,8 @@ stays there. This is the application's browser boundary, not an OS sandbox.
 | Record | Toggle the highlighted file; no cue is set here. |
 | Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
 | Preset | LOAD appends selected files; may open confirmation. |
-| Shift+Preset / MAC | Close and return to the opening view. MAC has the same action with Shift; no popup. |
+| Shift+Preset / MAC | Close and return to the opening view; no popup. |
+| Shift+MAC | Switch the target deck while retaining the folder, cursor and pending file selection. The DECK label identifies the destination. LOAD and CLEAR PLAYLIST then affect that deck. Held browser actions are cancelled; duplicate held presses do not toggle again. Load confirmation blocks target changes. Outside the browser, open it normally. |
 | Menu | Open Settings; Shift+Menu exports capture. |
 | WIN / FIL / MIX | Return to the respective performance view. |
 | ENV / MOD / FX / EQ / Play | Retain normal performance actions and modifiers. |
