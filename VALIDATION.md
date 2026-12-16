@@ -6699,3 +6699,51 @@ two narrow lanes are centered below the decks, with labels and waveform
 contents contained inside each lane. This is exploratory layout validation
 only. The owner explicitly deferred physical-device testing; no device access,
 installation, instrument measurements or physical acceptance was performed.
+
+
+## SUGAR and image-created controls — 2026-12-16
+
+The owner approved the detailed SUGAR concept as the artwork target and as a
+quality/material/finish reference, not a template for other themes' subject
+matter. Its original PNG, measured per-deck crops and image-creation prompt are
+included. Runtime `812b38cabe70939e62f8649b69fb83fe61abd861270978261dade2306ccfbc78`
+adds the complete illustrated pair, original cue stickers and the SETTINGS +
+Operator shortcut. Pressed-cap relief comes from an image-created source board,
+with original print/alpha protected and the retained housings using the same
+shared-batch path. No dynamic texture generation or new audio work is added.
+
+All 517 Python checks pass; the full native Debian 12 ARM64 source build,
+its numerical/audio/graphics/workflow gates, packaging and installer verification
+pass. Added checks cover marker radial bounds at all record sizes/positions,
+rotation closure, count 0/1/4/8 and single-batch/storage reuse, corrupt atlas
+rejection, protected cap print/alpha and texture-hole packing, six native light
+slots, original PITCH source pixels and chord direction/context/ownership/input
+loss/modifier safety. Older four-map native APIs remain covered.
+
+On the physical GR-2, protocol-driven checks verified opening the theme popup
+on its current selection, subsequent turns applying SUGAR to both decks and
+release retaining the current view; all five marker choices applied through
+the actual picker with count preserved and the owner's choice restored. Source
+screenshots confirmed both complete fitted cases and the new glyph/material
+artwork. Simultaneous left FWD/right REV, pressure settling after release and
+cleared independent contacts passed on SUGAR, SILVER, RISOGRAPH, ORBITAL and
+ARCADE. These were injected launcher-feed events on the instrument, not claims
+of owner-operated switch/touch/feel acceptance.
+
+In matched combined-view playback, the four finite samples were:
+
+| Theme / quality | Median reported FPS | Largest sampled p95 frame | Added underruns |
+| --- | ---: | ---: | ---: |
+| ORBITAL / PERFORMANCE | 59.84 | 20.94 ms | 0 |
+| SUGAR / PERFORMANCE | 59.97 | 20.17 ms | 0 |
+| ORBITAL / FULL | 52.72 | 21.81 ms | 0 |
+| SUGAR / FULL | 52.83 | 22.65 ms | 0 |
+
+Each followed a four-second settling interval and eight-second collection
+window. FULL is not a 60-FPS claim. There were no reported application errors.
+The final pressed-art pass also added zero reported underruns. Recording and
+launcher metadata checksums matched; installation preserved preference bytes.
+Review selected centered stacked monitors and reset only combined framing,
+retaining saved single framing, marker choice and visual-quality setting.
+Independent sensor behavior, listening/fidelity and broad workload endurance
+remain unverified by these cosmetic checks.

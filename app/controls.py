@@ -63,7 +63,7 @@ class Controls:
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
-        self.contacts={};self.grip=None;self.pressed={};self.shift=False;self.focus='pitch';self.help=False
+        self.contacts={};self.grip=None;self.pressed={};self.theme_cycle_used=False;self.shift=False;self.focus='pitch';self.help=False
         self.radius_lock=False;self._locked_radius_mm=None
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
@@ -556,7 +556,7 @@ class Controls:
         self.load_question=None;self.vinyl_copy_review=None
         self.marker_picker=None
         self.guide_shift=False;self.guide_live=False;self.button_popup=None
-        self.contacts.clear();self.grip=None;self.pressed.clear();self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
+        self.contacts.clear();self.grip=None;self.pressed.clear();self.theme_cycle_used=False;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         self.expire_track_preview()
@@ -591,6 +591,10 @@ class Controls:
                 self.pressed={key:value for key,value in self.pressed.items() if value is not None}
             elif name in self.pressed:return
             self.pressed[name]=self.shift
+            if name=='SETTINGS':
+                self.theme_cycle_used=False
+                if not self.shift and self.load_question is None and not self.calibrating:
+                    self.encoder_popup=('OP','theme',time.monotonic()+2)
             if name=='PRESET':self.track_cancel_button=self.view in (0,1) and self.op_track_pending is not None
             if name=='OP_PUSH':
                 self.op_source_press=(self.source_pending if self.source_manual and self.shift and self.view in (0,1) else None)
@@ -599,6 +603,8 @@ class Controls:
                 self.pressed['PLAY']=self.pressed['PRESET']=None
             return
         fine=self.pressed.pop(name,None)
+        if name=='SETTINGS' and self.theme_cycle_used:
+            self.theme_cycle_used=False;return
         if fine is None:return
         if self.load_question is not None:
             if name in ('OP_PUSH','PRESET'):self.answer_load(False if fine else self.load_yes)
@@ -665,6 +671,13 @@ class Controls:
         if name!='OP':self.cancel_track_preview()
         if self.guide_preview(('turn',name,delta)):return
         self.settings_help_interaction()
+        if name=='OP' and self.pressed.get('SETTINGS') is False and self.load_question is None and not self.calibrating:
+            self.theme_cycle_used=True
+            steps=int(-delta)
+            if steps:self.set_theme(THEMES[(THEMES.index(self.theme)+steps)%len(THEMES)])
+            for controller in getattr(self,'theme_decks',(self,)):
+                controller.encoder_popup=('OP','theme',time.monotonic()+2)
+            self.action('geometry');return
         if self.help and self.view==0:self.guide_selected=name
         if self.marker_picker is not None:
             if name=='OP':self.marker_picker=(self.marker_picker-int(delta))%len(MARKER_STYLES)

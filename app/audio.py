@@ -155,6 +155,10 @@ class Audio:
         for theme_index,pair in enumerate(REFERENCE_LAYOUTS.values()):
             for index,record in enumerate(pair):
                 if not prep(theme_index*2+index,*record['box']):raise ValueError('Invalid reference chassis bounds')
+        from theme_layouts import LEGACY_THEMES,THEME_LAYOUT_IDS
+        from deck_scene import BASE
+        for theme in LEGACY_THEMES:
+            if not prep(THEME_LAYOUT_IDS[theme,0],*BASE):raise ValueError('Invalid retained chassis bounds')
         self.theme_chassis_native=self.lib.deck_theme_chassis_controls_vertices
         self.theme_chassis_native.argtypes=[C.c_void_p,C.c_int,C.c_int]+[C.c_double]*4+[C.c_int];self.theme_chassis_native.restype=C.c_int
     def prepare_theme_controls(self,theme,index,spec):
@@ -264,10 +268,11 @@ class Audio:
         return self.vinyl_sheen_buffer,count
     def prepare_reference_lighting(self,light):
         fn=self.lib.deck_reference_prepare_lighting;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
-        if not fn(light,496):raise ValueError('Invalid reference lighting cache')
+        from theme_art import LIGHTING_HEIGHT
+        if not fn(light,LIGHTING_HEIGHT):raise ValueError('Invalid reference lighting cache')
     def apply_reference_lighting(self,material,light,slot):
-        fn=self.lib.deck_reference_apply_lighting;fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int];fn.restype=C.c_int
-        if not fn(material,light,352,slot):raise ValueError('Invalid reference lighting cache')
+        fn=self.lib.deck_reference_apply_lighting_slots;fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_int,C.c_int];fn.restype=C.c_int
+        if not fn(material,light,352,slot,6):raise ValueError('Invalid reference lighting cache')
     def reference_preview_vertices(self,x,y,size,slot,performance=False):
         fn=self.reference_fast_native if performance else self.reference_lit_native
         count=fn(self.reference_surface_buffer,9246,x+size/2,y+size/2,size/360,size/360,150.8,0,slot)

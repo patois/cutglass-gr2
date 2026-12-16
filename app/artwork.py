@@ -75,11 +75,8 @@ def chassis_letters(pixels,theme):
         left=round(x*1024/453)-(len(text)*6*scale//2 if center else 0)
         lettering(pixels,1024,600,left,round(y*600/360),text,color or ink,scale)
     word(405,22,'CUTGLASS',3,True)
-    word(405,45,'SUGAR / HI-FI LOW MORALS' if theme=='SUGAR' else 'DIRECT DRIVE',1,True)
-    word(405,54,'HANDLE WITH ATTITUDE' if theme=='SUGAR' else 'TURNTABLE SYSTEM',1,True)
-    if theme=='SUGAR':
-        from sugar_art import chassis_print
-        chassis_print(pixels)
+    word(405,45,'DIRECT DRIVE',1,True)
+    word(405,54,'TURNTABLE SYSTEM',1,True)
     for y,name in ((117,'FWD'),(172,'REV')):
         word(405,y,name,2,True,NOIR_CHASSIS['cap_ink'] if theme=='NOIR' else (40,48,47));word(405,y+16,'HOLD',1,True,NOIR_CHASSIS['cap_ink'] if theme=='NOIR' else (40,48,47))
     word(405,215,'PITCH',1,True)
@@ -90,6 +87,8 @@ def chassis_letters(pixels,theme):
 
 class PhysicalArtwork:
     def __init__(self,display,geometry):
+        from marker_assets import prepare as prepare_markers
+        prepare_markers(display)
         self.key=geometry.size
         if not hasattr(display,'chassis_textures'):
             master=display.audio.metal_artwork();display.chassis_textures={}
@@ -126,7 +125,8 @@ class PhysicalArtwork:
                 pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
                 if theme=='NOIR':pixels=display.audio.chassis_finish(master,NOIR_CHASSIS['color'],NOIR_CHASSIS['finish'])
                 display.audio.pitch_track(pixels,theme=='SILVER' or sum(palette['panel'])>384)
-                display.chassis_textures[theme]=display.texture(1024,600,chassis_letters(pixels,theme),linear=True)
+                from legacy_caps import prepare as prepare_legacy_caps
+                display.chassis_textures[theme]=display.texture(1024,600,prepare_legacy_caps(display,chassis_letters(pixels,theme),theme),linear=True)
             display.metal_texture=display.chassis_textures['SILVER']
         if hasattr(display.audio,'pixel_material'):
             from pixel_material import prepare
@@ -156,9 +156,6 @@ class PhysicalArtwork:
                     if theme=='SILVER':silver_wordmark(pixels,size)
                     elif theme=='NOIR':silver_wordmark(pixels,size,ink,.38)
                     else:centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
-                    if theme=='SUGAR':
-                        from sugar_art import label_print
-                        label_print(pixels,size,index)
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
@@ -169,7 +166,7 @@ class PhysicalArtwork:
         if base:
             x,y=project(box[0],box[1]);right,lower=project(box[0]+box[2],box[1]+box[3])
             display.rect(x+3,y+4,right-x,lower-y,(3,6,8))
-            vertices,count=display.audio.custom_chassis_vertices(g,theme,0 if label.endswith('/1') else 1,overview,held_controls) if record and hasattr(display.audio,'custom_chassis_vertices') else display.audio.chassis_vertices(g,overview)
+            vertices,count=display.audio.custom_chassis_vertices(g,theme,0 if label.endswith('/1') else 1,overview,held_controls) if (record or getattr(display,'legacy_controls_ready',False)) and hasattr(display.audio,'custom_chassis_vertices') else display.audio.chassis_vertices(g,overview)
             if not display.textured_chassis(chassis,vertices,count):display.blit(chassis,x,y,right-x,lower-y)
             if theme not in ART_THEMES:display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
         else:display.blit(chassis,0,0,1024,600)
@@ -186,7 +183,7 @@ class PhysicalArtwork:
             started=time.perf_counter()
             if moving and visual_quality=='PERFORMANCE' and hasattr(display.audio,'reference_fast_native'):
                 vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label],performance=True)
-            elif moving and visual_quality=='FULL' and theme in ('RISOGRAPH','ORBITAL'):
+            elif moving and visual_quality=='FULL' and theme in ('RISOGRAPH','ORBITAL','SUGAR'):
                 vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label],relief=True)
             else:vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label]) if moving else display.audio.reference_surface_vertices(g,black,overview)
             profile=getattr(display,'profile',None)
@@ -259,7 +256,8 @@ class PhysicalArtwork:
             sx,sy,sw,sh=record['slot'];th=record['thumb'][3];xw=sx-10
             for text,wy in (('+'+str(pitch_range),sy+th/2),('0',sy+sh/2),('-'+str(pitch_range),sy+sh-th/2)):
                 x,y=project(xw,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
-            x,y=project(sx-26,sy-19);display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)
+            if theme!='SUGAR':
+                x,y=project(sx-26,sy-19);display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)
             if pixel:
                 small=max(1,min(1.25,scale*.8))
                 for text,wy in ((f'RANGE {pitch_range}%',sy+sh+7),(f'TARGET {pitch*100:+.2f}%',sy+sh+18)):

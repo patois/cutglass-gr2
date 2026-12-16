@@ -4,6 +4,7 @@ VINYL_COLORS={
     'BLACK':None,
     'IVORY':(238,229,205),
     'ROSE':(224,130,165),
+    'SUGAR INK':(60,25,40),
     'RUBY':(211,56,68),
     'COBALT':(49,109,214),
     'JADE':(54,174,139),

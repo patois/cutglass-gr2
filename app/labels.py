@@ -26,7 +26,7 @@ PRESSINGS.update({
  'INDUSTRIAL':((225,213,181),(28,31,31),(200,112,37),('BLACK','BLACK'),('FIELD 01','CALIBRATION 02')),
  'ARCADE':((20,34,41),(235,239,197),(108,223,173),('BLACK','BLACK'),('DAYBREAK','NIGHT CITY')),
 })
-PRESSINGS['SUGAR']=((255,240,222),(100,30,62),(205,88,133),('ROSE','BLACK'),('SOFT POWER','HARD FEELINGS'))
+PRESSINGS['SUGAR']=((255,240,222),(100,30,62),(205,88,133),('ROSE','SUGAR INK'),('SOFT POWER','HARD FEELINGS'))
 LABELS=tuple(f'{theme}/{deck}' for theme in PRESSINGS for deck in (1,2))
 
 def label_key(theme,index=0):return f'{theme}/{index+1}'

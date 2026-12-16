@@ -22,7 +22,7 @@ PALETTES.update({
  'ARCADE':dict(ink=(11,17,25),panel=(22,30,39),raised=(32,43,51),active=(35,57,57),text=(231,244,227),dim=(154,181,177),live=(117,235,185),live_second=(95,196,163),vinyl=(255,169,132),vinyl_second=(217,144,122),accent=(117,235,185)),
 })
 
-PALETTES['SUGAR']=dict(ink=(249,229,237),panel=(239,194,212),raised=(245,212,225),active=(228,172,196),text=(66,25,48),dim=(112,61,85),live=(156,31,86),live_second=(190,66,119),vinyl=(99,43,105),vinyl_second=(134,72,137),accent=(156,31,86))
+PALETTES['SUGAR']=dict(ink=(48,11,30),panel=(71,19,42),raised=(91,30,55),active=(113,40,67),text=(255,225,236),dim=(211,157,179),live=(255,184,210),live_second=(222,137,173),vinyl=(240,159,192),vinyl_second=(199,117,157),accent=(255,184,210))
 THEMES=tuple(PALETTES)
 NOIR_CHASSIS=dict(finish=2,color=(35,39,44),ink=PALETTES['NOIR']['text'],cap_ink=(231,233,226))
 

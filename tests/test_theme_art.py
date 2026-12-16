@@ -12,9 +12,29 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from theme_art import ART_THEMES,EXTRA_TEXTURE_BYTES,REFERENCE_MATERIAL_BYTES,REFERENCE_MATERIAL_SIZE,PRESSED_CONTROL_BYTES,LIGHTING_BYTES,load
 
 class Tests(unittest.TestCase):
+    def test_sugar_preserves_approved_pitch_lettering_in_both_source_crops(self):
+        from theme_layouts import layout
+        path=Path(__file__).resolve().parents[1]/'tools/prepare-theme-art.py'
+        spec=importlib.util.spec_from_file_location('sugar_source',path)
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        width,height,source=module.png(path.parents[1]/'app/theme_art/reference/sugar.png')
+        for side in (0,1):
+            record=layout('SUGAR',side);left,top,cw,ch=record['crop'];sx,sy,_,_=record['slot_source']
+            pixels=load('SUGAR','skin-b' if side else 'skin');checked=0
+            for y in range(round((sy-30-top)*600/ch),round((sy-10-top)*600/ch),2):
+                for x in range(round((sx-60-left)*1024/cw),round((sx+35-left)*1024/cw),2):
+                    fx=left+(x+.5)*cw/1024-.5;fy=top+(y+.5)*ch/600-.5
+                    x0,y0=int(fx),int(fy);dx,dy=fx-x0,fy-y0
+                    expected=[round(sum(source[(yy*width+xx)*4+c]*wx*wy for yy,wy in ((y0,1-dy),(y0+1,dy)) for xx,wx in ((x0,1-dx),(x0+1,dx)))) for c in range(3)]
+                    actual=pixels[y*1024+x]
+                    self.assertTrue(all(abs(((actual>>shift)&255)-value)<=1 for shift,value in zip((16,8,0),expected)))
+                    checked+=1
+            self.assertGreater(checked,100)
+
     def test_artwork_storage_is_bounded_and_sleeves_keep_the_original_hole(self):
-        self.assertLess(EXTRA_TEXTURE_BYTES,31*1024**2)
-        self.assertLessEqual(EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES+PRESSED_CONTROL_BYTES,50998272)
+        self.assertLess(EXTRA_TEXTURE_BYTES,36*1024**2)
+        from marker_assets import TEXTURE_BYTES
+        self.assertLessEqual(EXTRA_TEXTURE_BYTES+REFERENCE_MATERIAL_BYTES+PRESSED_CONTROL_BYTES+LIGHTING_BYTES+TEXTURE_BYTES,60425216)
         self.assertNotEqual(bytes(load('RISOGRAPH','skin')),bytes(load('RISOGRAPH','skin-b')))
         seen=set()
         for theme in ART_THEMES:
@@ -58,7 +78,7 @@ class Tests(unittest.TestCase):
                 with patch('artwork.load_art',side_effect=AssertionError('render-time artwork load')):
                     art.draw(d,g,.3,.5,overview=True,base=True,label=theme+'/'+str(i),vinyl_color='BLACK')
                 self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1)
-                self.assertEqual(calls[-1],theme in ('RISOGRAPH','ORBITAL'))
+                self.assertEqual(calls[-1],theme in ('RISOGRAPH','ORBITAL','SUGAR'))
     def test_button_press_retains_its_footprint_and_recesses_the_same_material(self):
         for theme in ART_THEMES:
             for side in ('','-b'):

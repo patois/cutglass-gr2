@@ -6,11 +6,11 @@ MARKER_POSITIONS=('OUTER','INNER','LABEL')
 MARKER_STYLES=('LINE','STRIPE','ARROW','DOT','TAPE')
 MARKER_CARDS=tuple((40+i*192,150,176,276) for i in range(5))
 MARKER_BACK=(20,530,184,44)
-MARKER_HINTS=(('FINE RADIAL LINE','ORIGINAL STYLE'),
-              ('BOLD RADIAL STRIPE','DARK KEYLINE'),
-              ('DIRECTIONAL ARROW','POINTS TO THE EDGE'),
-              ('ROUND CUE STICKER','HIGH CONTRAST'),
-              ('PAPER TAPE TAB','WITH CENTER MARK'))
+MARKER_HINTS=(('FINE INDEX STRIP','RUBY TIP'),
+              ('ROUNDED CUE STRIP','INSET INDEX LINE'),
+              ('DIRECTIONAL ARROW','RUBY HEAD MARK'),
+              ('ROUND CUE STICKER','RUBY CENTER'),
+              ('TORN PAPER TAB','PRINTED INDEX'))
 
 
 def marker_radii(radius,label_radius,position):
@@ -24,6 +24,9 @@ def marker_radii(radius,label_radius,position):
 def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True,pixel=False,position='OUTER',label_radius=None):
     if not count:return
     inner,outer=marker_radii(geometry.radius,min(50,geometry.radius*.5) if label_radius is None else label_radius,position)
+    from marker_assets import draw as draw_art
+    project=geometry.overview_project if overview else geometry.project
+    if draw_art(display,project,geometry.radius,inner,outer,angle,count,style):return
     if style=='LINE':
         # Keep a one-pixel line and the original angular phase at every position.
         project=geometry.overview_project if overview else geometry.project
@@ -67,6 +70,10 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
         from theme_layouts import layout
         record=layout(controller.theme,getattr(controller,'deck_index',0));label_size=size*record['label_world']/180*108/104 if record else size*.28
         display.blit(texture,x+(size-label_size)/2,y+(size-label_size)/2,label_size,label_size)
+    from marker_assets import draw as draw_art
+    inner,outer=marker_radii(150.8,label_radius,getattr(controller,'marker_position','OUTER'))
+    project=lambda wx,wy:(x+size/2+wx*size/360,y+size/2+wy*size/360)
+    if draw_art(display,project,150.8,inner,outer,0,1,style):return
     if hasattr(display,'audio') and hasattr(display.audio,'scratch_marker_vertices'):
         fn=getattr(display.audio,'positioned_scratch_marker_vertices',display.audio.scratch_marker_vertices)
         bounds=marker_radii(150.8,label_radius,getattr(controller,'marker_position','OUTER')) if hasattr(display.audio,'positioned_scratch_marker_vertices') else ()

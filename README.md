@@ -239,7 +239,7 @@ Policy changes prepare a cache window in the background and wait for record rele
 
 Loading a replacement while LIVE stays on LIVE until the new record is ready. A failed preparation restores the prior mode choice, while a newer LIVE/FILE choice made during loading takes precedence. Failure produces a brief, touch-through FILE NOT READY popup and an ERROR marker on the Playlist card. Starting a successful replacement clears the stale error feedback.
 
-Settings → GLOBAL → DISPLAY → PALETTE selects the interface palette, original deck-specific label artwork and coordinated vinyl materials together. SILVER combines the original brushed-aluminium Silver Reference chassis with the finer grooves, track bands and paper sleeves of Silver Heritage. A fixed red strobe lamp lights the machined rim while the dots rotate through it. The retained palettes use the refined native chassis, lamp and shared metal pitch control; the six illustrated additions use their own artwork and controls. Vinyl colors remain theme-specific. DISPLAY → ALWAYS BLACK VINYL is a saved, app-wide override for both records, independent of CAMERA LINK. It changes only the vinyl surface; labels and chassis retain their theme. Each palette has two distinct pressings. SILVER is the default for new or invalid preferences. Older differing saved palettes use the selected deck’s valid palette for both decks (then the other valid palette, otherwise SILVER). Select SILVER explicitly to change both decks.
+Settings → GLOBAL → DISPLAY → PALETTE selects the interface palette, original deck-specific label artwork and coordinated vinyl materials together. SILVER combines the original brushed-aluminium Silver Reference chassis with the finer grooves, track bands and paper sleeves of Silver Heritage. A fixed red strobe lamp lights the machined rim while the dots rotate through it. The retained palettes use the refined native chassis, lamp and shared metal pitch control; the seven illustrated additions use their own artwork and controls. Vinyl colors remain theme-specific. DISPLAY → ALWAYS BLACK VINYL is a saved, app-wide override for both records, independent of CAMERA LINK. It changes only the vinyl surface; labels and chassis retain their theme. Each palette has two distinct pressings. SILVER is the default for new or invalid preferences. Older differing saved palettes use the selected deck’s valid palette for both decks (then the other valid palette, otherwise SILVER). Select SILVER explicitly to change both decks.
 
 The original ten palettes retain their individual finishes and label artwork.
 NOIR keeps the studio charcoal finish, steel-blue/copper accents, cream labels
@@ -250,15 +250,16 @@ PAPER II candidate is not included; PAPER retains its original look apart from
 the shared pitch-fader styling.
 
 
-Six additional illustrated themes sit alongside the original ten: **DUB**
+Seven additional illustrated themes sit alongside the original ten: **DUB**
 (walnut/brass and botanical/sunset labels), **BAUHAUS** (flat primary geometry),
 **RISOGRAPH** (paper, ink and collage), **ORBITAL** (star maps and celestial
-art), **INDUSTRIAL** (road-case hardware and stencil labels), and **ARCADE**
-(pixel hardware and landscape/city labels). Each has separate Deck 1/Deck 2
+art), **INDUSTRIAL** (road-case hardware and stencil labels), **ARCADE**
+(pixel hardware and landscape/city labels), and **SUGAR** (pink enamel, silk
+ribbons, ceramic buttons and SOFT POWER / HARD FEELINGS labels). Each has separate Deck 1/Deck 2
 artwork. Existing saved themes retain their names and appearance. All seventeen
 choices apply to both decks together. Their original source artwork is included;
 the builder prepares bounded caches before playback. Added texture storage is
-49,966,080 bytes (about 47.7 MiB): twelve independent chassis surfaces, twelve labels, twelve fader caps and twelve per-deck surface atlases. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH and ORBITAL rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every theme retains one base record-surface pass. FULL adds one restrained specular pass for baked-light artwork and black vinyl; RISOGRAPH/ORBITAL colored pressings vary their existing light batch. The added reflection fades to zero at the outer edge. PERFORMANCE adds no reflection pass. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
+60,425,216 bytes (about 57.6 MiB), including fourteen independent chassis surfaces, fourteen labels, fourteen fader caps, fourteen per-deck surface atlases, six lighting maps and the shared cue-sticker atlas. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL and SUGAR rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every theme retains one base record-surface pass. FULL adds one restrained specular pass for baked-light artwork and black vinyl; RISOGRAPH/ORBITAL/SUGAR colored pressings vary their existing light batch. The added reflection fades to zero at the outer edge. PERFORMANCE adds no reflection pass. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
 
 
 Drag the chassis pitch fader to change that deck’s pitch. VINYL → PITCH RANGE selects a saved per-deck ±8% or ±10% limit; changing the maximum preserves the fader position and scales the current pitch proportionally (+4% at ±8% becomes +5% at ±10%). Touch and encoder edits share the limit. Palette is app-wide and always applies to both decks, regardless of CAMERA LINK; each palette retains distinct Deck 1/Deck 2 artwork. Settings previews both actual records. Older standalone label/material preferences are replaced by the saved theme.
@@ -472,10 +473,28 @@ help and confirmation dialogs keep their normal readable appearance. Utility
 RIGHT7 adjusts the shared opacity (Shift fine), including its own popup;
 physical controls and preview/confirmation actions remain active when hidden.
 
-SUGAR adds blush-pink chassis, raspberry typography, original ribbon prints and
-cream SOFT POWER / HARD FEELINGS record labels. Its ROSE / BLACK pressings keep
-the two decks distinct; ALWAYS BLACK VINYL remains available. Select it with
-Settings → GLOBAL → DISPLAY → PALETTE. SUGAR prints use original procedural
-source, prepared once at startup; no character, logo or downloaded artwork is
-included. The visual direction draws on pink ribbon and gingham stationery
-([reference](https://www.zazzle.com/cute_pink_ribbon_and_gingham_sweet_girly_pattern_notebook-256086612148276126)).
+SUGAR reproduces the owner-approved illustrated concept with separate pink A/B
+housings, satin ribbons, blossoms, ceramic FWD/REV caps, silver pitch sliders,
+ruby lamps and cream SOFT POWER / HARD FEELINGS labels. The original source
+board is included; its measured crops and uniform world scale preserve each
+deck's proportions. Its ROSE / SUGAR INK surfaces share the reference record
+material/lighting path; ALWAYS BLACK VINYL remains available. Select it with
+Settings → GLOBAL → DISPLAY → PALETTE, or hold SETTINGS and turn Operator.
+The press first shows the current theme; turns cycle themes discretely and
+immediately for both decks. Release after cycling keeps the current view/menu.
+An ordinary SETTINGS press still toggles Settings, and Shift+SETTINGS retains
+audio export. The shortcut is inactive in load confirmation, calibration and
+the guide's inspection mode. No character or third-party logo is included.
+
+LINE, STRIPE, ARROW, DOT and TAPE now use original image-created cue stickers:
+ivory paper, graphite edges and ruby index details. Settings previews and the
+record share one startup-cached transparent atlas and one draw batch for up to
+eight markers. Existing names, placement, count and record-space rotation are
+preserved. See [artwork source](app/marker_art/README.md).
+
+FWD/REV pressed faces use image-created material relief while retaining each
+normal cap's lettering, outline and color. The retained ten housings use the
+same image-derived lighting field with their own printed metal caps. Both states
+share the existing chassis texture and geometry batch; there is no colored
+rectangle or generic dark overlay on held buttons. Their hit areas and nudge
+behavior are unchanged.

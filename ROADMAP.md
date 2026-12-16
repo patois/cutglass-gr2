@@ -8,6 +8,40 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Approved SUGAR, cue stickers and theme shortcut — 2026-12-16
+
+**Implemented, built and installed; owner hardware feel/appearance acceptance
+remains separate from protocol checks.** Current runtime:
+`812b38cabe70939e62f8649b69fb83fe61abd861270978261dade2306ccfbc78`.
+The approved SUGAR concept now supplies distinct measured A/B housings, labels,
+ceramic caps, lamp and pitch artwork, with the same separated record-material
+and fixed-light path as RISOGRAPH/ORBITAL. Its printed PITCH legend is retained;
+only source scale numerals are replaced with live range ticks. The former
+procedural pink illustration is removed. New image-created LINE/STRIPE/ARROW/
+DOT/TAPE stickers share one bounded startup atlas and one draw batch. SETTINGS
+press displays the current theme; held Operator turns cycle both decks, with
+release suppression, press-time modifier ownership and retained menu context.
+The contextual guide and complete controls reference document the shortcut.
+
+FWD/REV pressed states now derive from image-created material artwork for all
+illustrated themes and the ten retained housings. Original letters, alpha,
+colors and hit geometry remain; packed pressed caps reuse the chassis batch.
+The expanded texture budget is 60,425,216 bytes, including both SUGAR decks,
+six light maps and the cue-sticker atlas; audio history/cache budgets are intact.
+
+All 517 Python checks and the complete native Debian 12 ARM64 build gates pass.
+Physical protocol checks applied all five markers, retained count/selection,
+verified the theme chord and unchanged view, and exercised simultaneous FWD /
+REV and independent release on SUGAR, SILVER, RISOGRAPH, ORBITAL and ARCADE.
+Matched combined-view playback samples: PERFORMANCE 59.84 FPS ORBITAL / 59.97
+SUGAR; FULL 52.72 / 52.83 FPS. Sampled worst p95 frames were 20.94 / 20.17 ms
+and 21.81 / 22.65 ms respectively, with zero added reported underruns/errors.
+Installation preserved recordings, preferences and launcher metadata. Combined
+framing was reset for complete-deck review and the requested stacked monitors
+selected; saved single-deck framing and the owner's quality/marker choice were
+retained. SUGAR is left visible. These checks do not establish physical switch/
+sensor feel or independent audio fidelity. [Details](VALIDATION.md#sugar-and-image-created-controls--2026-12-16).
+
 ## Image-created FWD/REV pressed states — 2026-12-16
 
 **Requirement documented; artwork redesign in progress.** AGENTS.md requires

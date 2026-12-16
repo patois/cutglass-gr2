@@ -75,10 +75,10 @@ int deck_chassis_vertices(DeckVertex *vertices,int maximum,double cx,double cy,d
  return 216;
 }
 /* Prepare each reference's chassis outline once; only projection runs per frame. */
-static double theme_chassis[12][216][4];
-static int theme_chassis_ready[12];
+static double theme_chassis[32][216][4];
+static int theme_chassis_ready[32];
 int deck_prepare_theme_chassis(int id,double left,double top,double width,double height){
- if(id<0 || id>=12 || !isfinite(left) || !isfinite(top) || !isfinite(width) || !isfinite(height) ||
+ if(id<0 || id>=32 || !isfinite(left) || !isfinite(top) || !isfinite(width) || !isfinite(height) ||
     left>=-165 || top>=-165 || width<330 || height<330 || left+width<=165 || top+height<=165 || width>1024 || height>1024)return 0;
  double angles[36];const double tau=6.2831853071795864769;
  for(int i=0;i<32;i++)angles[i]=i*tau/32;
@@ -99,16 +99,16 @@ int deck_prepare_theme_chassis(int id,double left,double top,double width,double
  theme_chassis_ready[id]=1;return 1;
 }
 int deck_theme_chassis_vertices(DeckVertex *vertices,int maximum,int id,double cx,double cy,double sx,double sy){
- if(!vertices || maximum<216 || id<0 || id>=12 || !theme_chassis_ready[id] || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || sx<=0 || sy<=0)return 0;
+ if(!vertices || maximum<216 || id<0 || id>=32 || !theme_chassis_ready[id] || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || sx<=0 || sy<=0)return 0;
  for(int i=0;i<216;i++){double *v=theme_chassis[id][i];vertices[i]=(DeckVertex){(float)(cx+v[0]*sx),(float)(cy+v[1]*sy),255,255,255,255,(float)v[2],(float)v[3]};}
  return 216;
 }
 /* Both cap states share the chassis texture and geometry batch. The pixels
  * live inside its unused platter hole; no extra texture or render pass. */
-static double theme_controls[12][2][12];
-static int theme_controls_ready[12];
+static double theme_controls[32][2][12];
+static int theme_controls_ready[32];
 int deck_prepare_theme_controls(int id,const double *spec,int length){
- if(id<0 || id>=12 || !spec || length!=24)return 0;
+ if(id<0 || id>=32 || !spec || length!=24)return 0;
  for(int n=0;n<2;n++){
   const double *s=spec+n*12;
   for(int k=0;k<12;k++)if(!isfinite(s[k]))return 0;
@@ -701,13 +701,14 @@ int deck_vinyl_sheen_vertices(DeckVertex *vertices,int maximum,double cx,double 
 #define REFERENCE_SECTORS 64
 #define REFERENCE_RINGS 24
 #define REFERENCE_VERTICES (30+REFERENCE_SECTORS*REFERENCE_RINGS*6)
-static DeckVertex reference_lit_cache[4][3][REFERENCE_VERTICES-30];
+static DeckVertex reference_lit_cache[6][3][REFERENCE_VERTICES-30];
 /* One broad, smooth height variation, stored at shared mesh corners. No new texture,
  * geometry, allocation or render pass is needed during playback. */
 #define REFERENCE_CORNERS ((REFERENCE_RINGS+1)*(REFERENCE_SECTORS+1))
-static float reference_relief[4][3][REFERENCE_CORNERS][3][2];
+static float reference_relief[6][3][REFERENCE_CORNERS][3][2];
 static uint16_t reference_corner[REFERENCE_VERTICES-30];
 static int reference_lit_ready;
+static int reference_lighting_slots=4;
 static const double reference_radii[3]={87.3,125.4,150.8};
 static DeckVertex reference_lit_point(const uint32_t *light,int slot,double radius,double distance,double angle){
  double x=distance*cos(angle),y=distance*sin(angle);
@@ -745,9 +746,11 @@ static void reference_prepare_relief(const uint32_t *light,int slot,int size_ind
   }
  }
 }
+/* Fixed 496-pixel stride; size is the height of two or three 248-pixel rows. */
 int deck_reference_prepare_lighting(const uint32_t *light,int size){
- if(!light || size!=496)return 0;
- for(int slot=0;slot<4;slot++)for(int size_index=0;size_index<3;size_index++){
+ if(!light || (size!=496 && size!=744))return 0;
+ reference_lighting_slots=size/248*2;
+ for(int slot=0;slot<reference_lighting_slots;slot++)for(int size_index=0;size_index<3;size_index++){
   double radius=reference_radii[size_index];int count=0;
   for(int ring=0;ring<REFERENCE_RINGS;ring++)for(int sector=0;sector<REFERENCE_SECTORS;sector++){
    double a=sector*6.2831853071795864769/REFERENCE_SECTORS,b=(sector+1)*6.2831853071795864769/REFERENCE_SECTORS;
@@ -761,11 +764,11 @@ int deck_reference_prepare_lighting(const uint32_t *light,int size){
    }
   }
  }
- for(int slot=0;slot<4;slot++)for(int ri=0;ri<3;ri++)reference_prepare_relief(light,slot,ri);
+ for(int slot=0;slot<reference_lighting_slots;slot++)for(int ri=0;ri<3;ri++)reference_prepare_relief(light,slot,ri);
  reference_lit_ready=1;return 1;
 }
 static int reference_lighting_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot,int relief){
- if(!reference_lit_ready || !vertices || maximum<REFERENCE_VERTICES || !isfinite(angle) || slot<0 || slot>3)return 0;
+ if(!reference_lit_ready || !vertices || maximum<REFERENCE_VERTICES || !isfinite(angle) || slot<0 || slot>=reference_lighting_slots)return 0;
  int size_index=-1;for(int i=0;i<3;i++)if(fabs(radius-reference_radii[i])<1e-6)size_index=i;
  if(size_index<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,0))return 0;
  double co=cos(angle),si=sin(angle);
@@ -805,7 +808,7 @@ int deck_reference_relief_vertices(DeckVertex *vertices,int maximum,double cx,do
 #define REFERENCE_FAST_RINGS (REFERENCE_RINGS/4+3)
 #define REFERENCE_FAST_VERTICES (30+REFERENCE_SECTORS*REFERENCE_FAST_RINGS*6)
 int deck_reference_fast_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int slot){
- if(!reference_lit_ready || !vertices || maximum<REFERENCE_FAST_VERTICES || !isfinite(angle) || slot<0 || slot>3)return 0;
+ if(!reference_lit_ready || !vertices || maximum<REFERENCE_FAST_VERTICES || !isfinite(angle) || slot<0 || slot>=reference_lighting_slots)return 0;
  int ri=-1;for(int j=0;j<3;j++)if(fabs(radius-reference_radii[j])<1e-6)ri=j;
  if(ri<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,0))return 0;
  double co=cos(angle),si=sin(angle);int count=30;
@@ -844,8 +847,8 @@ int deck_heritage_surface_vertices(DeckVertex *vertices,int maximum,double cx,do
  return count;
 }
 
-int deck_reference_apply_lighting(uint32_t *material,const uint32_t *light,int size,int slot){
- if(!material || !light || size!=352 || slot<0 || slot>3)return 0;
+int deck_reference_apply_lighting_slots(uint32_t *material,const uint32_t *light,int size,int slot,int slots){
+ if(!material || !light || size!=352 || (slots!=4 && slots!=6) || slot<0 || slot>=slots)return 0;
  for(int y=0;y<size;y++)for(int x=0;x<size;x++){
   uint32_t *p=material+(size_t)y*size*3+size+x;unsigned a=*p>>24;
   int lx=slot%2*248+(int)((x+.5)*248/size),ly=slot/2*248+(int)((y+.5)*248/size);uint32_t l=light[ly*496+lx];
@@ -853,6 +856,10 @@ int deck_reference_apply_lighting(uint32_t *material,const uint32_t *light,int s
   *p=(a<<24)|(r<<16)|(g<<8)|b;
  }
  return 1;
+}
+/* Retain the four-map ABI for independent/older callers. */
+int deck_reference_apply_lighting(uint32_t *material,const uint32_t *light,int size,int slot){
+ return deck_reference_apply_lighting_slots(material,light,size,slot,4);
 }
 int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
  if(!vertices || maximum<768 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;

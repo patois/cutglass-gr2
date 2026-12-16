@@ -392,6 +392,8 @@ class SessionControls:
                 self.recovery={'PLAY','PRESET'}
                 for button in self.recovery:self.controllers[self.button_owners[button]].pressed[button]=None
             if not down:self.recovery.discard(name)
+        elif kind=='panel' and msg['event'][0]=='turn' and msg['event'][1]=='OP' and 'SETTINGS' in self.button_owners:
+            index=self.button_owners['SETTINGS'];self.controllers[index].message(msg)
         elif kind=='panel' and msg['event'][0]=='turn' and msg['event'][1].startswith('RIGHT') and self.current.encoder_bank=='DJ EQ' and self.current.marker_picker is None and self.current.load_question is None:
             self.current.settings_help_interaction();self.current.cancel_track_preview()
             name=msg['event'][1];number=int(name[5:])-1

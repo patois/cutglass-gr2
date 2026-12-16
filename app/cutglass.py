@@ -68,7 +68,7 @@ def draw(d,c,s,angle):
                     for pad,(x,y,w,h) in pad_rects(scene[index],c):
                         held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
                         deck_color=t['live'] if index==0 else t['vinyl']
-                        themed=controllers[index].theme in ('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE') and getattr(d,'theme_controls_ready',False)
+                        themed=getattr(d,'theme_controls_ready',False)
                         if held and not themed:
                             d.alpha_rect(x,y,w,h,deck_color if held else INK,155 if held else 140)
                             d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],deck_color if held else DIM)

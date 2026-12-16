@@ -189,6 +189,36 @@ static void vinyl_sheen_checks(void){
  assert(!deck_vinyl_sheen_vertices(a,SHEEN_VERTICES-1,0,0,1,1,150.8,0));
  assert(!deck_vinyl_sheen_vertices(a,SHEEN_VERTICES,0,0,1,1,150.8,NAN));
 }
+static void sugar_extension_checks(void){
+ uint32_t *light=malloc((size_t)496*744*4);assert(light);
+ for(int y=0;y<744;y++)for(int x=0;x<496;x++){
+  int slot=y/248*2+x/248;unsigned shade=80+slot*20;
+  light[y*496+x]=0xff000000u|(shade<<16)|((shade/2)<<8)|(shade/3);
+ }
+ assert(deck_reference_prepare_lighting(light,744));
+ uint32_t *material=malloc((size_t)352*352*3*4);assert(material);
+ for(int slot=4;slot<6;slot++){
+  for(int n=0;n<352*352*3;n++)material[n]=0xff808080u;
+  assert(deck_reference_apply_lighting_slots(material,light,352,slot,6));
+  assert(material[176*1056+528]!=0xff808080u);
+ }
+ free(material);
+ DeckVertex *a=malloc((REFERENCE_VERTICES+1)*sizeof(*a)),*b=malloc((REFERENCE_VERTICES+1)*sizeof(*b));assert(a && b);
+ for(int slot=4;slot<6;slot++)for(int size=0;size<3;size++){
+  a[REFERENCE_VERTICES].x=b[REFERENCE_VERTICES].x=12345;
+  assert(deck_reference_lit_vertices(a,REFERENCE_VERTICES,512,300,1.3,.8,reference_radii[size],.37,slot)==REFERENCE_VERTICES);
+  assert(deck_reference_relief_vertices(b,REFERENCE_VERTICES,512,300,1.3,.8,reference_radii[size],.37,slot)==REFERENCE_VERTICES);
+  for(int j=0;j<REFERENCE_VERTICES;j++)assert(a[j].x==b[j].x && a[j].y==b[j].y && isfinite(a[j].u+a[j].v));
+  assert(a[REFERENCE_VERTICES].x==12345 && b[REFERENCE_VERTICES].x==12345);
+  assert(deck_reference_fast_vertices(a,REFERENCE_VERTICES,512,300,1.3,.8,reference_radii[size],-.73,slot)==REFERENCE_FAST_VERTICES);
+ }
+ assert(!deck_reference_lit_vertices(a,REFERENCE_VERTICES,512,300,1,1,150.8,0,6));
+ for(int id=12;id<14;id++){
+  assert(deck_prepare_theme_chassis(id,-200,-172,456,366));
+  assert(deck_theme_chassis_vertices(a,REFERENCE_VERTICES,id,512,300,1,1)==216);
+ }
+ free(a);free(b);free(light);
+}
 int main(void){
  vinyl_sheen_checks();
  heritage_structure_checks();
@@ -295,7 +325,7 @@ int main(void){
   * only UVs select a second copy of the same cap artwork in the chassis atlas. */
  double controls[24]={180,-80,70,44,.2,.3,.3,.4,.4,.3,.5,.4,180,-20,70,44,.2,.5,.3,.6,.4,.5,.5,.6};
  assert(deck_prepare_theme_controls(0,controls,24));
- assert(!deck_prepare_theme_controls(12,controls,24));
+ assert(!deck_prepare_theme_controls(32,controls,24));
  DeckVertex up[229],down[229];up[228].x=down[228].x=12345;
  assert(deck_theme_chassis_controls_vertices(up,228,0,512,300,1,1,0)==228);
  assert(deck_theme_chassis_controls_vertices(down,228,0,512,300,1,1,1)==228);
@@ -550,5 +580,6 @@ int main(void){
   }
   assert(red>4 && neutral>4);
  }
+ sugar_extension_checks();
  free(pixels);puts("PASS: native artwork, independent record/platter radii, stereo scope geometry and gain clipping");
 }

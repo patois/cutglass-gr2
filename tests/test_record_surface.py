@@ -67,7 +67,7 @@ class Tests(unittest.TestCase):
                     for mode in ('FULL','PERFORMANCE'):
                         d.calls.clear();seen.clear()
                         art.draw(d,g,-.7,.3,base=True,overview=True,label=label,vinyl_color=color,visual_quality=mode)
-                        native=theme in ('RISOGRAPH','ORBITAL') and color!='BLACK'
+                        native=theme in ('RISOGRAPH','ORBITAL','SUGAR') and color!='BLACK'
                         self.assertEqual(len(seen),int(mode=='FULL' and not native),(theme,side,color,mode))
                         if seen:self.assertEqual(seen,[(g,-.7,True)])
                         self.assertEqual(len([v for v in d.calls if v[0]=='surface']),1)

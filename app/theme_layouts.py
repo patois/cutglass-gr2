@@ -162,6 +162,35 @@ REFERENCE_LAYOUTS = {'DUB': [{'crop': (38, 142, 752, 528),
              'slot': (235.58522, 59.8526, 19.29227, 73.84282),
              'overlay': (1328, 148, 255, 152)}]}
 
+REFERENCE_LAYOUTS['SUGAR']=[{'crop': (28, 124, 780, 626),
+  'center': (369.5, 419),
+  'outer_radius': 284,
+  'label_source': (369.5, 419, 112.5),
+  'label_world': 65.75704225352112,
+  'box': (-199.60915492957747, -172.42957746478874, 455.9154929577465, 365.90140845070425),
+  'buttons': ((168.63028169014083, -80.0774647887324, 68.38732394366197, 40.91549295774648),
+              (168.63028169014083, -29.225352112676056, 68.38732394366197, 40.91549295774648)),
+  'thumb_source': (720, 542, 34, 23),
+  'thumb': (204.86971830985917, 71.8943661971831, 19.87323943661972, 13.443661971830986),
+  'slot_source': (726, 488, 21, 146),
+  'slot': (208.3767605633803, 40.33098591549296, 12.274647887323944, 85.33802816901408),
+  'overlay': (0, 0, 0, 0),
+  'same_source_underlay': True},
+ {'crop': (834, 124, 780, 626),
+  'center': (1157, 419),
+  'outer_radius': 286,
+  'label_source': (1157, 419, 112.5),
+  'label_world': 65.2972027972028,
+  'box': (-187.47552447552448, -171.2237762237762, 452.72727272727275, 363.34265734265733),
+  'buttons': ((175.86713286713285, -79.51748251748252, 67.9090909090909, 40.62937062937063),
+              (175.86713286713285, -29.02097902097902, 67.9090909090909, 40.62937062937063)),
+  'thumb_source': (1530, 542, 34, 23),
+  'thumb': (216.4965034965035, 71.39160839160839, 19.734265734265733, 13.34965034965035),
+  'slot_source': (1535, 488, 21, 146),
+  'slot': (219.3986013986014, 40.04895104895105, 12.188811188811188, 84.74125874125875),
+  'overlay': (0, 0, 0, 0),
+  'same_source_underlay': True}]
+
 def layout(theme,index=0):
     pair=REFERENCE_LAYOUTS.get(theme)
     return pair[index] if pair else None
@@ -170,3 +199,9 @@ def geometry_layout(g):
     return layout(getattr(g,'art_theme',''),getattr(g,'art_index',0))
 
 THEME_LAYOUT_IDS={(theme,index):n*2+index for n,theme in enumerate(REFERENCE_LAYOUTS) for index in (0,1)}
+
+# Retained palettes share their original housing geometry and one control ID.
+from palette import PALETTES
+LEGACY_THEMES=tuple(theme for theme in PALETTES if theme not in REFERENCE_LAYOUTS)
+for offset,theme in enumerate(LEGACY_THEMES,len(REFERENCE_LAYOUTS)*2):
+    for side in (0,1):THEME_LAYOUT_IDS[theme,side]=offset

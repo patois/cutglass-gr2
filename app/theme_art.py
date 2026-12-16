@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 import zlib
 
-ART_THEMES=('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE')
+ART_THEMES=('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE','SUGAR')
 # Chassis print, cap print, light track ticks, native cap treatment.
 ART_STYLES={
  'DUB':((244,229,190),(48,41,28),False,0),
@@ -15,22 +15,24 @@ ART_STYLES={
  'ORBITAL':((229,222,204),(40,48,47),False,3),
  'INDUSTRIAL':((233,225,199),(237,226,194),False,4),
  'ARCADE':((217,244,227),(18,35,32),False,5),
+ 'SUGAR':((102,27,59),(102,27,59),False,6),
 }
 SKIN_SIZE=(1024,600)
 LABEL_SIZE=(216,216)
 REFERENCE_MATERIAL_SIZE=352
 LIGHTING_SIZE=496
-LIGHTING_BYTES=LIGHTING_SIZE**2*4
-LIGHTING_SLOTS={'RISOGRAPH/1':0,'RISOGRAPH/2':1,'ORBITAL/1':2,'ORBITAL/2':3}
-REFERENCE_MATERIAL_BYTES=12*3*REFERENCE_MATERIAL_SIZE**2*4
+LIGHTING_HEIGHT=744
+LIGHTING_BYTES=LIGHTING_SIZE*LIGHTING_HEIGHT*4
+LIGHTING_SLOTS={'RISOGRAPH/1':0,'RISOGRAPH/2':1,'ORBITAL/1':2,'ORBITAL/2':3,'SUGAR/1':4,'SUGAR/2':5}
+REFERENCE_MATERIAL_BYTES=len(ART_THEMES)*2*3*REFERENCE_MATERIAL_SIZE**2*4
 PRESSED_CONTROL_BYTES=0  # Cap states occupy the unused chassis texture hole.
-CONTROL_SIZES={'fwd':(112,72),'rev':(112,72),'fwd-down':(112,72),'rev-down':(112,72),'thumb':(128,64)}
-EXTRA_TEXTURE_BYTES=(len(ART_THEMES)*(2*1024*600+2*216*216)+12*128*64)*4
+CONTROL_SIZES={'press-gain':(112,72),'fwd':(112,72),'rev':(112,72),'fwd-down':(112,72),'rev-down':(112,72),'thumb':(128,64)}
+EXTRA_TEXTURE_BYTES=(len(ART_THEMES)*(2*1024*600+2*216*216)+len(ART_THEMES)*2*128*64)*4
 
 def load(theme,part):
     base=part.removesuffix('-b')
     if theme not in ART_THEMES or part not in ('skin','skin-b','a','b','material','material-b','lighting') and base not in CONTROL_SIZES:raise ValueError('Unknown theme artwork')
-    width,height=(LIGHTING_SIZE,LIGHTING_SIZE) if part=='lighting' else (REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE) if part.startswith('material') else SKIN_SIZE if part.startswith('skin') else CONTROL_SIZES[base] if base in CONTROL_SIZES else LABEL_SIZE
+    width,height=(LIGHTING_SIZE,LIGHTING_HEIGHT) if part=='lighting' else (REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE) if part.startswith('material') else SKIN_SIZE if part.startswith('skin') else CONTROL_SIZES[base] if base in CONTROL_SIZES else LABEL_SIZE
     root=Path(os.environ.get('CUTGLASS_THEME_ART_PATH') or Path(__file__).with_name('theme-art'))
     path=root/(theme.lower()+'-'+part+'.argb.z')
     decoder=zlib.decompressobj()
