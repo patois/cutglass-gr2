@@ -22,7 +22,12 @@ static void touch_tracker_init(TouchTracker *t,double origin,double sigma,double
  for(int i=1;i<4;i++)t->p[i][i]=1e6;
 }
 static int touch_tracker_step(TouchTracker *t,double measured,double source_frames,double sigma,double half,double out[3]){
- if(!isfinite(measured) || !isfinite(source_frames) || source_frames<96 || source_frames>2400 || !isfinite(sigma) || sigma<=1e-6 || !isfinite(half) || half<sigma){t->count=0;return 0;}
+ if(!isfinite(measured) || !isfinite(source_frames) || source_frames<96 || source_frames>48000 || !isfinite(sigma) || sigma<=1e-6 || !isfinite(half) || half<sigma){t->count=0;return 0;}
+ /* Slow strokes need less unobserved jerk than fast performance gestures.
+  * Scale model noise smoothly with measured speed, retaining a nonzero floor
+  * and the original fast-stroke ceiling. Encoded cell bounds are unchanged. */
+ double rate=fabs(measured-t->origin-t->raw[0])/source_frames;
+ double process=100*fmin(1,fmax(.01,rate*rate*16));
  double h=source_frames/480.,power[8]={1},factorial[]={1,1,2,6};
  for(int k=1;k<8;k++)power[k]=power[k-1]*h;
  double f[TOUCH_STATES][TOUCH_STATES]={{0}};
@@ -35,7 +40,7 @@ static int touch_tracker_step(TouchTracker *t,double measured,double source_fram
  }
  for(int i=0;i<TOUCH_STATES;i++)for(int j=0;j<TOUCH_STATES;j++){
   for(int k=0;k<TOUCH_STATES;k++)p[i][j]+=fp[i][k]*f[j][k];
-  if(i<4 && j<4)p[i][j]+=100*power[7-i-j]/((7-i-j)*factorial[3-i]*factorial[3-j]);
+  if(i<4 && j<4)p[i][j]+=process*power[7-i-j]/((7-i-j)*factorial[3-i]*factorial[3-j]);
  }
  double variance=p[0][0]+sigma*sigma,innovation=measured-t->origin-x[0];
  if(!isfinite(variance) || variance<=0){t->count=0;return 0;}

@@ -118,9 +118,9 @@ Timely touch reports retain source endpoint deadlines, including sparse coordina
 
 The launcher derives display-space source-count widths from its actual axis ranges, applying rotation once. These widths describe the encoded coordinate grid, not touch accuracy, pressure, jitter or scan timing. Cutglass accepts them only with finite source-fraction coordinates. Geometry propagates a uniform independent-axis quantization model through the calibrated polar Jacobian and the overview distance mapping, yielding a source-frame variance scale. Mapped cell corners provide a conservative angular displacement bound. A cell containing the spindle is unsuitable for this calculation. No fixed sensor resolution is assumed by the application.
 
-STABILIZED uses a six-state linear estimator: position, velocity, acceleration and jerk, plus the two preceding positions. Time is normalized to 10 ms and position is in source frames. The motion transition is the constant-jerk Taylor matrix. Continuous white-snap process covariance uses a tuning density of 100 in those normalized units; position-observation variance is the propagated grid variance. These are engineering priors, not a model of measured hand force or the Technics motor. A scalar update conditions current and past positions together. Only unplayed nodes can be revised, and the touch-down audio anchor remains fixed. Replanning an active span preserves its current position/velocity and remaining endpoint time.
+STABILIZED uses a six-state linear estimator: position, velocity, acceleration and jerk, plus the two preceding positions. Time is normalized to 10 ms and position is in source frames. The motion transition is the constant-jerk Taylor matrix. Continuous white-snap process covariance uses a speed-scaled tuning density of 1–100 in those normalized units (`100 * clamp(16 * rate², .01, 1)`), retaining the original fast-stroke ceiling; position-observation variance is the propagated grid variance. These are engineering priors, not a model of measured hand force or the Technics motor. A scalar update conditions current and past positions together. Only unplayed nodes can be revised, and the touch-down audio anchor remains fixed. Replanning an active span preserves its current position/velocity and remaining endpoint time.
 
-Each proposed correction is clipped to its node's supplied encoded-cell bounds. A forward/backward interval-chain projection retains the order of reported positions. Active monotone spans also retain their existing braking allowance so a correction cannot pull the endpoint back through already played audio. Measured neighboring turns still permit a peak between reports. Incompatible cell/order constraints reset the estimator for subsequent input. Explicit zero-displacement reports retain the preceding target and reset prediction; no new input leaves the deck held at its final endpoint. Same-deck contacts now share the aggregate trajectory described below: moving handoff retains its history, while a stationary remaining grip stops stale momentum. DIRECT and absent/invalid metadata retain the previous path.
+Each proposed correction is clipped to its node's supplied encoded-cell bounds. A forward/backward interval-chain projection retains the order of reported positions. Active monotone spans also retain their existing braking allowance so a correction cannot pull the endpoint back through already played audio. Measured neighboring turns still permit a peak between reports. Incompatible cell/order constraints reset the estimator for subsequent input. In the regular queue, explicit zero-displacement reports retain the preceding target and reset prediction; no new input leaves the deck held at its final endpoint. Sparse slow strokes follow the bounded continuation policy below. Same-deck contacts now share the aggregate trajectory described below: moving handoff retains its history, while a stationary remaining grip stops stale momentum. DIRECT bypasses the Gaussian estimator but retains bounded sparse continuation with valid cell metadata. Absent/invalid metadata cannot enable that continuation.
 
 This Gaussian model approximates uniform quantization and ignores additional centroid noise and correlation from the initial relative-angle anchor. Its covariance is not a physical confidence certificate. No algorithm can reconstruct every unknown movement within a source cell. Cell constraints, conservative interpolation and reference measurements remain separate from modeled estimates. The existing release velocity/acceleration estimator is retained; stabilization changes unplayed scratch positions rather than claiming new release-force accuracy.
 
@@ -135,7 +135,7 @@ A timely continuation replans from the current head/velocity at the existing end
 
 The first two spans lack the four-node derivative history. Same-direction onsets use a C1 plateau profile at their original endpoint times, with the supplied endpoint velocities retained. A very short stroke released before playback starts also retains its release position, time and inferred momentum; a stopped short stroke uses symmetric short transitions. This avoids the ordinary Hermite onset hump without changing contact ownership or inferring momentum from insufficient release data. Timely endpoint refinement retains that piecewise C1 profile instead of replacing it with a whole-span cubic. When an already queued successor has the same raw and estimated position and the fitted endpoint derivative is zero, the fixed-time stop profile applies from the start of the preceding moving span. This avoids a compensating speed hump when a stop is already known. Opposing tangents and rational monotone curves retain their existing policy; raw travel, endpoints, source deadlines and output buffering are unchanged.
 
-The 28 ms minimum source-timeline policy and 12 ms initial scheduling reserve remain unchanged. Reducing the delay alone caused large jitter-dependent trajectory errors in the evaluated fixtures. Lower-delay provisional variants also trade away some estimation accuracy and are not enabled. The improvement here removes premature braking inside a continuing stroke; it does not establish a lower end-to-end gesture latency.
+The regular source timeline remains 28 ms. The 2026-12-16 repair removes the separate 12 ms reserve and lands first anchors and policy handoffs at that declared deadline, including initially sparse reports. Reducing the delay alone caused large jitter-dependent trajectory errors in the evaluated fixtures. Lower-delay provisional variants also trade away some estimation accuracy and are not enabled. The improvement here removes premature braking inside a continuing stroke; it does not establish a lower end-to-end gesture latency.
 
 
 ## Optional sharp crossfader contour
@@ -424,8 +424,9 @@ policy. First/last tracks, stopped transport, pending queues, repeat/order modes
 and LIVE retained-history/fresh-capture limits need separate cases. A fixed
 jump plus generic whole-playlist clamping would not meet these requirements.
 
-The existing source scheduler retains a 28 ms minimum timeline delay and 12 ms
-startup reserve. These interact: they are not independent delays to add blindly,
+At this historical feasibility review, the source scheduler retained a 28 ms
+minimum timeline delay and 12 ms startup reserve. The repair below supersedes
+that startup policy. These interact: they are not independent delays to add blindly,
 and they are not measured sensor-to-audio latency. The existing queue comparison
 was rerun for this review. All 40 default cases passed; a 24 ms/12 ms candidate
 missed two relative stabilization checks, while 20 ms/8 ms missed checks in three
@@ -443,7 +444,8 @@ and physical listening/feel acceptance support a change.
 ## Experimental scratch prediction implementation — 2026-12-15
 
 This opt-in implementation follows the feasibility review above; it does not
-calibrate the sensor or change the 28 ms / 12 ms source scheduler. The saved
+calibrate the sensor; at introduction it retained the then-current 28 ms /
+12 ms source scheduler, superseded by the repair below. The saved
 global choice defaults OFF and is latched independently by each deck on a new
 grip. A mid-grip edit applies on the next grab. All fingers on one deck still
 supply one combined measured trajectory.
@@ -540,3 +542,32 @@ now uses the refined endpoint equality and tangent compatibility, both when a
 span begins and when its future neighbor refines it. Genuine opposing tangents
 still permit a turn between equal endpoints. The existing finish profile keeps
 endpoints and source deadlines; no extra buffer or correction noise is added.
+
+## Sparse slow-stroke repair — 2026-12-16
+
+Source intervals now retain 2 ms–1 s of actual report time through both the
+controller and native estimator. A sensor-cell step after a long quiet gap is
+not rewritten as a short burst. Regular-queue first anchors and handoffs land
+28 ms after receipt; the quiet interval is not added as a permanent delay.
+Subsequent source endpoint deadlines advance using actual fractional source
+time. The existing 64-sample audio transport remains separate; these are not
+measurements of fingertip-to-analogue-output latency.
+
+A metadata-bearing same-direction run of at least 300 ms can activate bounded
+slow continuation when reports are more than 25 ms apart. A reversal or rate
+at least 0.5x returns to the queue; an established one-second slow run can
+re-enable continuation. The controller estimates rate on a 100 ms scale,
+damps speed changes, and brakes before the latest cell's leading edge. It can
+lag during acceleration. A contracted/reanchored cell increases deceleration
+before the edge instead of clipping the remaining velocity abruptly. This is
+bounded inference within a quantized measurement model, not recovered unseen
+finger movement. Rejoining the queue restores its 28 ms endpoint deadline.
+Lift joins release speed over 96 samples; cancellation clears the hold.
+
+STABILIZED scales its kinematic model noise with observed speed while retaining
+encoded-cell bounds, independent deck state and existing fast-stroke limits.
+DIRECT keeps its estimator bypass. Prediction requires three coherent reports
+above 0.5x and leaves slow strokes unchanged. The shared near-zero amplitude
+fade now finishes at 0.002x instead of 0.02x; PHONO and ACCURATE retain their
+signed pickup response. Finite declared-motion, PCM and physical-instrument
+checks are recorded in VALIDATION.md; listening/feel acceptance remains open.

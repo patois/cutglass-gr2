@@ -11,6 +11,13 @@ class Tests(unittest.TestCase):
         for i in range(1,7):
             t=i*.01;m.move((speed*t+.5*acceleration*t*t)*NOMINAL_OMEGA,10+t)
         return m
+    def test_sparse_cell_steps_keep_source_time(self):
+        m=Motion(0,10,half_width=.002)
+        for n in range(1,8):
+            m.move(n*.003,10+n*.15,half_width=.002)
+            self.assertAlmostEqual(m.interval,.15)
+            self.assertAlmostEqual(m.path_velocity,.003/.15/NOMINAL_OMEGA)
+
     def test_signed_momentum(self):
         for speed in (-2,-1,1,2):self.assertAlmostEqual(self.gesture(speed).release(10.06),speed,places=5)
     def test_accelerating_push(self):

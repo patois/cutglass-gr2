@@ -24,6 +24,7 @@
 #include "peak_guard.h"
 #include "hf_limiter.h"
 #include "scratch_prediction.h"
+#include "sparse_scratch.h"
 #include "trajectory.h"
 #include "platter_gesture.h"
 #include "phono.h"
@@ -59,9 +60,6 @@ static int audio_mutex_init(pthread_mutex_t *mutex){
  * This is retained diagnostic storage, independent of PCM/touch buffering. */
 #define DIAGNOSTIC_STORAGE_FRAMES (DIAGNOSTIC_FRAMES+RATE/2)
 #define DRAG_QUEUE 64
-#ifndef DRAG_LEAD
-#define DRAG_LEAD (RATE*12/1000)
-#endif
 #define DRAG_BACKLOG_FRAMES (RATE/10)
 #ifndef DRAG_MIN_TIMELINE_DELAY
 #define DRAG_MIN_TIMELINE_DELAY (RATE*28/1000)
@@ -106,6 +104,7 @@ typedef struct {
  PhonoAdvance phase_encoder;PhonoPhase phase_decoder;uint64_t groove_written;
  AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
+ SparseScratch sparse;int sparse_ineligible;double sparse_run_frames,sparse_last_delta;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  int source_jump_pending;uint64_t source_jump_epoch;
  double position,target,remaining,velocity,cue; int cue_set;
@@ -153,7 +152,7 @@ static void file_queue_tick(Engine *e);
 
 
 static void reset_scratch_prediction(Engine *e){e->rotation-=e->prediction.offset/(RATE*1.8);scratch_prediction_reset(&e->prediction);}
-static void clear_drag_queue(Engine *e){reset_scratch_prediction(e);e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
+static void clear_drag_queue(Engine *e){e->sparse=(SparseScratch){0};reset_scratch_prediction(e);e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
 /* Maximum absolute polynomial velocity on the whole interval, including
  * its interior extremum. Recovery changes time, never clips played samples. */
 static double recovery_peak(double distance,double frames,double v0,double v1){
@@ -338,6 +337,9 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   AlignedFrame aligned=e->alignment[e->align_cursor];
   double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch):0;
   if(e->held){
+   if(e->sparse.active){
+    e->velocity=sparse_scratch_tick(&e->sparse,e->position,e->velocity,(double)record_first(e),record_last(e));
+   }else{
    if(e->streamed && e->remaining<=0){
     if(e->drag_wait>0)e->drag_wait--;
     else if(e->drag_count){
@@ -407,6 +409,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
     e->remaining--;e->drag_boundary=e->curved_drag && e->remaining<=0;
    }else{e->velocity=0;e->drag_boundary=0;}
   }
+  }
   if(e->platter.held){
    double speed=platter_tick(&e->platter);
    e->mechanics.platter_omega=speed*MK2_OMEGA;
@@ -454,7 +457,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   double guard=fmax(128,filter_range?filter_support(read_velocity):0);
   double fade=fmax(512,fabs(read_velocity)*96);
   double edge=smoothstep((hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
-  double speed_gain=smoothstep(fabs(read_velocity)/.02);
+  double speed_gain=smoothstep(fabs(read_velocity)/.002);
   double amplitude=valid && filter_range && !e->vinyl_pending?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
   // A pickup change briefly needs raw and encoded reconstruction together.
@@ -898,10 +901,16 @@ void deck_set(Engine *e,int key,double value){
  case 39:e->hf_limiter.enabled=value!=0;break;
  case 38:/* Retired A/B request: CURRENT is the sole motion policy. */
   break;
- case 10:if(e->prediction.offset!=0)prepare_source_transition(e);clear_drag_queue(e);e->scratch_prediction=e->pending_scratch_prediction;e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
+ case 10:e->sparse_ineligible=0;e->sparse_run_frames=e->sparse_last_delta=0;if(e->prediction.offset!=0)prepare_source_transition(e);clear_drag_queue(e);e->scratch_prediction=e->pending_scratch_prediction;e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
  case 11:clear_drag_queue(e);e->target+=value;e->remaining=384;e->curved_drag=0;break;
  case 12:prepare_source_transition(e);clear_drag_queue(e);e->live_blocked=0;e->position=(double)record_first(e)+clamp(value,0,1)*((e->file_mode?record_last(e):live_position(e))-(double)record_first(e));e->target=e->position;e->remaining=0;e->gain=e->phono_gain=0;break;
  case 13:e->release_velocity=clamp(value,-12,12);
+  if(e->sparse.active && e->held && fabs(e->velocity)>1e-6){
+   e->sparse=(SparseScratch){0};e->pending_release=1;
+   double finish=clamp(e->position+48*(e->velocity+e->release_velocity),(double)record_first(e),record_last(e));
+   begin_drag(e,finish,96,e->release_velocity);break;
+  }
+  e->sparse=(SparseScratch){0};
   if(e->held && (e->remaining>0 || e->drag_count || e->drag_wait)){
    e->pending_release=1;
    if(e->streamed && !e->drag_count && e->remaining>0)begin_drag(e,e->drag_end,e->remaining,e->release_velocity);
@@ -914,7 +923,8 @@ void deck_set(Engine *e,int key,double value){
  case 19:e->mix=clamp(value,0,1);break;
  case 20:e->cartridge=value==2?2:value==1?1:0;break;
  case 21:e->tracking=value!=0;e->tracker.count=0;break;
- case 22:if(e->prediction.offset!=0)prepare_source_transition(e);e->tracker.count=0;reset_scratch_prediction(e);break;
+ case 22:if(e->sparse.active){e->target=e->position;sparse_scratch_report(&e->sparse,e->position,0,480,e->sparse.half);}
+  e->sparse_run_frames=e->sparse_last_delta=0;if(e->prediction.offset!=0)prepare_source_transition(e);e->tracker.count=0;reset_scratch_prediction(e);break;
  case 23:{int curve=value>=0 && value<=3?(int)value:0;if(e->fader_curve!=curve)e->fader_transition=1;e->fader_curve=curve;break;}
  case 24:e->fader_lag=clamp(value,0,5);break;
  case 25:e->vinyl_pending=value!=0;break;
@@ -1011,8 +1021,27 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
  if(!isfinite(displacement) || !isfinite(seconds) || !isfinite(end_velocity) || !isfinite(delivery_age) || delivery_age<0)return;
  pthread_mutex_lock(&e->lock);
  if(e->held && !e->pending_release){
-  double old_active_end=e->drag_end;
-  double source_frames=clamp(seconds*RATE,96,2400);
+  double old_active_end=e->drag_end;int sparse_handoff=e->sparse.active;
+  double source_frames=clamp(seconds*RATE,96,48000);
+  /* Sparse, sub-cell movement needs a bounded continuous head rather than
+   * repeatedly replaying a long quiet interval as a short burst. It shares
+   * the measured target and is used only with coordinate-cell metadata. */
+  double measured_rate=displacement/source_frames;
+  if(fabs(displacement)>1e-8 && displacement*e->sparse_last_delta<0){e->sparse_ineligible=1;e->sparse_run_frames=0;}
+  if(fabs(measured_rate)<.5)e->sparse_run_frames+=source_frames;else{e->sparse_ineligible=1;e->sparse_run_frames=0;}
+  if(fabs(displacement)>1e-8)e->sparse_last_delta=displacement;
+  if(e->sparse_run_frames>=48000)e->sparse_ineligible=0;
+  if(!e->sparse_ineligible && (e->sparse.active || end_velocity*displacement>0) && half>0 && isfinite(half) && half<43200 &&
+     ((source_frames>1200 && e->sparse_run_frames>=14400) || e->sparse.active)){
+   if(fabs(measured_rate)<.5 && delivery_age<.035){
+    if(!e->sparse.active){clear_drag_queue(e);e->remaining=0;e->curved_drag=0;e->sparse.active=1;}
+    e->target=clamp(e->target+displacement,(double)record_first(e),record_last(e));
+    sparse_scratch_report(&e->sparse,e->target,displacement,source_frames,half);
+    pthread_mutex_unlock(&e->lock);return;
+   }
+  }
+  if(e->sparse.active){e->sparse=(SparseScratch){0};clear_drag_queue(e);e->remaining=0;e->curved_drag=0;}
+
   int empty=!e->drag_count && e->remaining<=0 && !e->drag_wait;
   int starting=!e->streamed;
   if(starting){clear_drag_queue(e);e->streamed=1;e->delivery_age_base=delivery_age;}
@@ -1049,12 +1078,17 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
   // accumulates artificial delay. Retain the source endpoint's deadline and
   // join its remaining interval from the current held position instead.
   if(fresh){
-   e->prior_valid=0;e->drag_wait=(int)fmax(DRAG_LEAD,DRAG_MIN_TIMELINE_DELAY-point.frames);
+   /* Source time stays intact even when the first changed cell took longer
+    * than the buffer to arrive. Land that measured anchor at the declared
+    * delay; replaying its entire quiet interval would add permanent latency. */
+   e->prior_valid=0;point.frames=fmin(point.frames,DRAG_MIN_TIMELINE_DELAY);
+   if(sparse_handoff)point.frames=DRAG_MIN_TIMELINE_DELAY;
+   e->drag_wait=(int)fmax(0,DRAG_MIN_TIMELINE_DELAY-point.frames);
    e->drag_deadline=e->render_clock+e->drag_wait+point.frames;
   }else{
    e->drag_deadline+=scheduled_frames;
    if(empty){
-    point.frames=recovery?scheduled_frames:clamp(e->drag_deadline-e->render_clock,96,2400);
+    point.frames=recovery?scheduled_frames:clamp(e->drag_deadline-e->render_clock,96,48000);
     if(recovery){extend_motion(e,e->render_clock+point.frames,e->drag_deadline);e->recovery_span=1;}
     e->trajectory_resumes++;
    }

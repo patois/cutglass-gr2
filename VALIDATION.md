@@ -7939,3 +7939,110 @@ source/mapping change or owner-data backup was made. The instrument is available
 This preference change is a mitigation, not a physical slow-scratch acceptance
 or proof that slow sound is repaired. Next work is a dedicated slow/sparse
 trajectory-quality gate and a jointly tested sparse-motion/pause model.
+
+## Sparse slow-stroke repair — 2026-12-16
+
+Final source passes the pinned native Debian 12 ARM64 `--curvature-review`
+build: 553 Python tests, native input ABI, all C suites, signed resampling and
+pickup checks, controller audio, 196 slow replays, multitouch, queue delivery,
+high-rate probes, release, decoding, cache stress and shared session pipeline.
+The source lock matches every build input. No renderer/art assets change.
+
+`slow_audio.py` declares the true source motion before quantization and sends
+change-only, in-bounds grid coordinates through Controls/Geometry/Motion/native
+rendering. Its 36 steady replays cover signed 0.005x–0.25x, both trackers and
+prediction OFF/ON. Another 160 replays cover 0.25/0.5/1/2/4 Hz reversing sweeps,
+including starts from rest. No correlation fit selects a favourable phase.
+Cycle position RMS stays within 1.17 times the reported cell half-width; velocity
+bounds account for differentiating uncertain cell positions over the 28 ms
+regular timeline. Tiny sweeps spanning few cells cannot provide exact velocity.
+Prediction leaves the slow fixtures unchanged in the matched OFF/ON replays.
+
+Comparison with `a292514` uses its matching motion function/native headers and
+the same committed centred-camera fixture, STABILIZED, prediction OFF. Window:
+0.5–2.15 seconds of a 2.4-second stroke. RMS compares against declared finger
+speed, independently of head tags or delivered PCM.
+
+| Declared speed | Previous RMS error | Repaired RMS error | Previous stationary time | Repaired stationary time |
+| --- | --- | --- | --- | --- |
+| 0.005x | 0.01468x | 0.00236x | 87.95% | 0% |
+| 0.01x | 0.01804x | 0.00259x | 73.42% | 0% |
+| 0.025x | 0.01680x | 0.00391x | 15.82% | 0% |
+| 0.05x | 0.01262x | 0.00728x | 0% | 0% |
+| 0.1x | 0.01481x | 0.01137x | 0% | 0% |
+| 0.25x | 0.01383x | 0.01367x | 0% | 0% |
+
+The speed-scaled model noise reduces mean cyclic rate error about 12% over the
+same repaired scheduler with fixed noise; it is not uniformly better in every
+metric. The largest position-RMS increase in that comparison is about 3.7%,
+within the unchanged cell bounds. The existing fast-controller gates pass.
+The queue comparison's 40 default cases pass; 24 ms misses stabilization gates
+and 20 ms misses position/modulation/stabilization gates. Those shorter profiles
+remain test-only; the current probe no longer presents a separate retired
+startup reserve as an active parameter.
+
+New native constructions retain 20/40/80/190 ms source intervals while landing
+the first measured anchor at 28 ms, with a bounded zero-speed finish. Signed
+sparse strokes cover held stops, real turns, release, reanchor, cancellation and
+fast handoff. Tight 0.25x/24-frame cells brake without the former 0.132x–0.179x
+last-sample speed clip; peak step is 0.00130x. The numerical tracker stress now
+includes intervals up to one second in 18000 bounded covariance cases.
+The 8000 monotone stream reports retain zero reverse excursion/rate and zero
+tracker failures. With the new model they no longer happen to create a flat
+span; that incidental coverage-count requirement was removed. Explicit flat-span
+constructions still require their exact hold counts, fixed positions and PCM.
+
+Earlier candidates passed steady cases but exposed tight-bound clipping and
+lag in reversing/start-from-rest comparisons. Both are now regression gated.
+The final source removes the native 50 ms source-time cap and restores the
+28 ms handoff deadline rather than inheriting a long report interval as delay.
+A help-fit failure was corrected without enlarging the card. An exploratory
+camera probe producing off-screen coordinates was rejected; current fixtures
+centre the actual Overview projection and assert every coordinate is on-screen.
+
+Release `2a0559a1216b712a3a29b808354e3221da25602baef4a8648ac29f0b8eaa4180`
+changes only `libcutglass.so`, `motion.py`, setting/guide text and build provenance
+relative to the preceding deployed scratch-fix runtime. Installer verification
+preserves data/preferences and launcher metadata. Physical signal checks use
+the real GR-2, scripted launcher-feed contacts, generated source audio and the
+application's accepted ALSA output buffers. They do not measure capacitive
+sensing, analogue DAC output or human listening/feel. No owner audio is the test
+oracle; test data is isolated and owner entry/preferences are restored.
+
+The final combined physical run passes all 23 cases. The fixture is a generated
+120-second stereo 1 kHz tone at 0.05 FS, with the other deck muted and verified
+unity gain on the tested deck. Mode changes and prediction OFF/ON use supported
+Settings paths. Each slow case submits quantized change-only reports, marks its
+output counter after camera preparation, checks that the scratch contact is
+held, and checks a fixed 0.8–2.2-second interior window. An earlier window marked
+before camera reconstruction included pre-contact playback and was rejected;
+that run is not presented as a passing trajectory check.
+
+| Physical fast 4 Hz stroke | PCM RMS error | Maximum PCM error |
+| --- | --- | --- |
+| DIGITAL | 0.00001245 FS | 0.00003415 FS |
+| PHONO | 0.00001180 FS | 0.00003439 FS |
+| ACCURATE | 0.00001257 FS | 0.00003863 FS |
+
+Each fast mode checks 374392 delivered channel samples. The 18 slow cases cover
+0.005x/0.01x/0.05x/0.1x, including both prediction states at 0.01x and 0.1x.
+Each checks 134400 delivered channel samples. Their maximum PCM error is
+0.00003412 FS; maximum source-step/velocity disagreement is 0.000000015 frames.
+All 0.01x cases have zero stationary fraction and rate RMS at most 0.002412x.
+The largest stationary fraction anywhere in the slow matrix is 0.204%, in one
+0.05x case; no false reversal occurs in the checked windows. These finite
+results do not imply perfect sub-cell finger reconstruction.
+
+A held stroke accelerates from 0.01x to 0.25x before camera reanchor/stop.
+Maximum per-sample speed change is 0.001294x, with source-step error below
+0.000000015 frames. Five independently tracked scripted contacts remain held
+as five, then four after one release, and all release cleanly. Output, analogue
+capture and USB capture report zero underruns in every case. Owner preferences
+and entry bytes are verified restored; the owner application reopens ready.
+
+The final source rebuild corrects report-only compatibility in the historical
+flat-span test and repeats the full native suite. Compared with the physically
+tested package, every runtime code/asset hash is identical; only build
+provenance changes. That verified final package is installed, with data and
+launcher metadata preservation checks repeated. Physical listening, analogue
+loopback and capacitive-touch latency remain unmeasured by this procedure.

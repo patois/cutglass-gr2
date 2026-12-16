@@ -8,9 +8,51 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Sparse slow-stroke repair — 2026-12-16
+
+**Implemented, fully built, physically checked and deployed; listening/feel acceptance remains open.**
+Actual cell-scale source time now survives both the Python estimator and native
+queue: neither turns quiet gaps into short bursts. First anchors and policy
+handoffs land at the declared 28 ms timeline, avoiding the permanent cold-start
+and reversal delay found during expanded testing. Sparse continuation activates
+only after a confirmed monotone run; reversing gestures return to the responsive
+queue. Tight cell bounds trigger braking before the edge rather than a velocity
+clip. Lift, reanchor, cancellation and contacts remain independent per deck.
+
+STABILIZED reduces kinematic model noise at low speed while retaining the
+original fast-stroke ceiling and cell bounds. Prediction requires coherent
+reports above 0.5x and leaves slow strokes unchanged. The shared near-zero fade
+finishes at 0.002x rather than 0.02x. PHONO and ACCURATE retain their separate
+pickup models; controls, renderer and artwork are preserved.
+
+The full native Debian 12 ARM64 build passes 553 Python tests, C suites and
+controller/decoder/session integration checks, including 196 slow-motion replays
+(36 steady signed cases and 160 reversing sweeps, both tracker choices and
+prediction states, with starts from rest). Dedicated C cases cover long source
+time, fixed startup deadlines, tight stops, turns, release, cancellation,
+reanchor and acceleration handoff. The default 28 ms policy passes all 40 queue
+comparison cases; 24/20 ms variants still fail quality gates and remain unused.
+
+In the committed 0.01x fixture, rate RMS error falls from 0.01804x to 0.00259x;
+stationary time falls from 73.4% to zero. At 0.05x, RMS error falls about 42%.
+These are declared software trajectories, not a sensor calibration or proof of
+real-vinyl fidelity. Sensor-cell uncertainty, the slow estimator's response
+tradeoff and physical listening/feel acceptance remain explicit limitations.
+See the dated [evidence](VALIDATION.md#sparse-slow-stroke-repair--2026-12-16).
+
+Final release: `2a0559a1216b712a3a29b808354e3221da25602baef4a8648ac29f0b8eaa4180`.
+All 23 combined checks pass on the real GR-2: three fast pickup checks,
+18 slow OFF/ON cases, a slow-to-fast reanchor/stop and independent five-to-four
+contact tracking. No audio underruns occur. The 0.01x physical cases have no
+repeated stops; every mode produces nonzero output matching its known-signal
+reference. Owner entry/preferences are restored. Final packaging changes only
+test provenance from the physically tested build; runtime code/assets match
+byte-for-byte. The instrument is available. Preserve the immutable retained
+baseline and prior comparison releases.
+
 ## Slow-scratch regression audit — 2026-12-16
 
-**Investigation completed; slow-motion fidelity fails; algorithm repair remains P0.**
+**Historical investigation; superseded by the repair above.**
 The owner reports poor slow scratching in every pickup mode. The comparison
 completed 96 device-free history/long-gap-policy replays and 36 prediction-ON
 replays. Seven native-engine revisions from `0b33c3f` through `a292514` received

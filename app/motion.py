@@ -27,16 +27,17 @@ class Motion:
             self.halves.clear();self.halves.append(half)
             self._full_estimate=(0,0);self.path_velocity=0;self.last_step=0;self.last_motion=t
             return 0
-        elapsed=t-self.samples[-1][0]
-        if elapsed>.05:
-            # The feed reports coordinate changes, not repeated stationary
-            # samples. A held gap is not the duration of the next movement.
-            self.samples.clear();self.samples.append((t-self.cadence,self.travel))
-            previous_half=self.halves[-1];self.halves.clear();self.halves.append(previous_half)
-            elapsed=self.cadence
-        elif 0<elapsed<=.025:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
-        if elapsed>0:self.interval=max(.002,min(.05,elapsed))
         delta=math.atan2(math.sin(angle-self.angle),math.cos(angle-self.angle)) if delta_override is None else delta_override
+        elapsed=t-self.samples[-1][0]
+        # Change-only coordinates can legitimately be hundreds of milliseconds
+        # apart at sub-cell speeds. Preserve source time; never manufacture a
+        # short movement interval after a quiet contact.
+        if elapsed>.05 and (half+self.halves[-1]<=0 or abs(delta)>4*(half+self.halves[-1])):
+            # A large new stroke after a held pause is not a sub-cell step.
+            previous_half=self.halves[-1];self.samples.clear();self.samples.append((t-self.cadence,self.travel))
+            self.halves.clear();self.halves.append(previous_half);elapsed=self.cadence
+        if 0<elapsed<=.025:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
+        if elapsed>0:self.interval=max(.002,min(1.,elapsed))
         self.angle=angle;self.travel+=delta;self.last_step=delta
         if abs(delta)>1e-10:self.last_motion=t
         if t>self.samples[-1][0]:self.samples.append((t,self.travel));self.halves.append(half)

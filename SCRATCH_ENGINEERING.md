@@ -31,7 +31,7 @@ The physical input trace contains fitted endpoint velocities that oppose some me
 
 Position quantization also requires explicit evaluation. Smoothly joining every noisy endpoint can still create pitch modulation. Test a known continuous gesture after realistic coordinate quantization, irregular source intervals and delivery jitter; measure both geometric error and unwanted modulation. Do not equate an improvement relative to an especially poor baseline with high fidelity.
 
-The current queue adds at least a 12 ms scheduling reserve and a minimum 28 ms source-timeline delay for a short first interval to source-interval interpolation. Its complete latency also includes sensor scanning, feed delivery, rendering blocks and audio buffering. These must be measured and budgeted together. Backlogged input is bounded rather than allowed to queue seconds of stale motion.
+The current regular queue lands its first measured anchor at a 28 ms source-timeline delay. The former separate 12 ms minimum reserve is retired; long initial source intervals do not become permanent extra playback delay. Its complete latency also includes sensor scanning, feed delivery, rendering blocks and audio buffering. These must be measured and budgeted together. Backlogged input is bounded rather than allowed to queue seconds of stale motion.
 
 ## Required audio evaluation
 
@@ -139,7 +139,7 @@ A finite physical-input observation contained 3,096 touch reports with source fr
 
 `tools/compare-scratch-queues.py` now compiles the production default and two explicit test-only scheduling profiles, replaying the same 40 complete-controller cases against each profile's declared phase. Existing quality thresholds are shared with the normal controller suite; they are not relaxed for the candidates. The comparison does not search for a favorable phase offset. Successful tool exit means measurement completion and a passing default, not candidate acceptance.
 
-The 28 ms / default-reserve policy passes the existing bounds. A 24 ms minimum with 12 ms reserve fails the required stabilized-position improvement in both 7 Hz quantized cases. A 20 ms minimum / 8 ms reserve additionally fails the smooth unquantized 7 Hz position bound: RMS error rises from approximately 0.27986 to 1.49740 source frames. In its change-only stabilized 7 Hz case, position RMS rises from about 5.34591 to 9.83360 frames and delivered 250 Hz PCM RMS from 0.05994 to 0.10820 full scale. These finite results reject simply lowering the queue constants as a fidelity improvement; production defaults remain unchanged. Reducing delay requires better treatment of sparse/noisy continuation while retaining source endpoints and genuine turns, followed by separate physical listening/timing validation.
+In that historical comparison, the 28 ms / default-reserve policy passed the existing bounds. A 24 ms minimum with 12 ms reserve fails the required stabilized-position improvement in both 7 Hz quantized cases. A 20 ms minimum / 8 ms reserve additionally fails the smooth unquantized 7 Hz position bound: RMS error rises from approximately 0.27986 to 1.49740 source frames. In its change-only stabilized 7 Hz case, position RMS rises from about 5.34591 to 9.83360 frames and delivered 250 Hz PCM RMS from 0.05994 to 0.10820 full scale. These finite results reject simply lowering the queue constants as a fidelity improvement; production defaults remain unchanged. Reducing delay requires better treatment of sparse/noisy continuation while retaining source endpoints and genuine turns, followed by separate physical listening/timing validation.
 
 
 ## Delivery age and whole-gesture recovery
@@ -298,3 +298,43 @@ including sparse coordinate-change reports, tiny-radius motion and genuine
 stop/resume/reversal cases. Matching audio to the engine's own head positions
 only establishes signal transfer; it cannot establish that the generated motion
 is faithful to the finger. Slow quality gates must precede further tuning.
+
+## Sparse slow-stroke repair — 2026-12-16
+
+Cell-scale steps preserve actual source gaps through the controller and native
+queue/estimator, up to one second; the old native 50 ms cap is removed. A large
+multi-cell stroke after a held pause retains the short restart policy, as does
+input without cell metadata. The first regular anchor lands at the declared
+28 ms deadline even if its first coordinate change took longer to arrive.
+Policy handoffs restore that same endpoint delay. Replaying a whole quiet
+interval at startup, or treating a handoff's source interval as a new latency,
+caused lasting phase errors in slow reversing strokes and is now covered by
+regressions. Source time and playback span duration are distinct quantities.
+
+Entry to bounded continuation requires valid metadata, an agreeing signed velocity hint,
+a 300 ms monotone run and a report interval above 25 ms. Reversals or rates at
+least 0.5x return to the ordinary queue. A one-second slow run can re-enable it.
+The controller uses 4800-frame rate/position scales, 240-frame speed damping and
+an acceleration bound. A 960-frame approach to the leading cell edge prevents
+unbounded continuation. A tight/reanchored cell raises deceleration using the
+discrete stopping-distance term `v*v/(2*distance+v)`; the signed 0.25x/24-frame
+stop case peaks at 0.00130x speed change per sample instead of a 0.132x–0.179x
+last-sample clip. Lift joins release speed over 96 frames. No delivered audio
+position is rewritten. This controller cannot observe the true sub-cell path.
+
+STABILIZED's white-snap density scales smoothly from 1 to the original 100
+ceiling with measured speed, reducing low-speed noise without changing cell
+bounds or fast-stroke limits. DIRECT keeps its estimator bypass. The shared
+near-zero gate reaches unity at 0.002x, preserving the DC fade without the old
+0.02x suppression. Experimental lead requires rates above 0.5x and bypasses
+slow strokes.
+
+The expanded regression contains 196 OFF/ON replays: 36 steady signed cases and
+160 reversing sweeps from 0.25 to 4 Hz, including starts from rest and both
+tracker choices. Coordinates stay on-screen. Position is compared to the
+declared source trajectory and the fixed regular timeline; no correlation fit
+selects a favourable phase. Cycle bounds explicitly account for coordinate-cell
+uncertainty when differentiating low-resolution positions. C cases separately
+cover long source time, startup deadlines, tight stops, turns, release,
+reanchor, cancellation and fast handoff. These finite checks are not a claim
+of perfect vinyl realism or physical listening acceptance.

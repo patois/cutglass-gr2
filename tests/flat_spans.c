@@ -110,9 +110,15 @@ int main(void){
   }
  }
  #ifndef FLAT_REPORT_ONLY
- assert(reverse_excursion<1e-6 && reverse_rate<1e-6 && !e->tracking_failures && e->flat_holds>0);
+ assert(reverse_excursion<1e-6 && reverse_rate<1e-6 && !e->tracking_failures);
  #endif
+ // The randomized path need not produce a degenerate stationary span.
+ // Exact flat-hold coverage is asserted in the explicit constructions above.
+#ifndef FLAT_REPORT_ONLY
+ printf("8000 monotone tracked reports: reverse excursion %.9g source frames; reverse rate %.9g; stationary spans %llu\n",reverse_excursion,reverse_rate,(unsigned long long)e->flat_holds);
+#else
  printf("8000 monotone tracked reports: reverse excursion %.9g source frames; reverse rate %.9g\n",reverse_excursion,reverse_rate);
+#endif
  destroy(e);
  #ifdef FLAT_REPORT_ONLY
  puts("REPORT ONLY: measurements above do not constitute passing flat-span quality gates");

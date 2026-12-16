@@ -578,6 +578,23 @@ limit. Native status exposes high-band reduction separately from the existing
 output-peak LIMIT indication. Physical listening acceptance remains pending.
 
 
+### Slow scratching
+
+All three pickups share the repaired change-only touch path. Single-cell steps
+retain their real source intervals, including gaps above 50 ms. Sparse slow
+strokes use a damped rate controller after a confirmed 300 ms same-direction
+run. Regular reports and reversals retain the responsive queued trajectory. The slow controller never
+extrapolates beyond the leading edge of the latest reported coordinate cell.
+It can lag while accelerating, and coasts within that bound when reports stop.
+Its rate estimate uses a 100 ms smoothing scale; this is a resolution/response
+tradeoff, not a measured touchscreen latency or perfect finger reconstruction.
+A new opposite report changes direction; a missing report does not.
+DIRECT and STABILIZED both retain this cell-bound safety; STABILIZED keeps its
+additional tracker on the regular trajectory, with less model noise at low
+speeds. DIGITAL's near-zero fade now
+finishes at 0.2% speed, instead of suppressing slow strokes up to 2% speed.
+PHONO and ACCURATE retain their signed, speed-dependent pickup response.
+
 ### Global Audio: scratch prediction
 
 GLOBAL → AUDIO → SCRATCH PREDICTION is a saved global OFF/ON choice, default
@@ -588,7 +605,8 @@ button opens optional help without changing the choice. A change during a held
 grip is shown as NEXT GRAB and takes effect on that deck's next initial contact;
 adding or removing another finger does not relatch it.
 
-ON is experimental: after three coherent, timely movement reports, playback
+ON is experimental: after three coherent, timely movement reports above 0.5x
+speed, playback
 can lead the rendered measured trajectory by up to 6 ms. The temporary offset
 is capped at 20 ms of source audio, so very fast strokes can receive less than
 6 ms of lead. No seek occurs on first touch. Measured travel, cues, transport,

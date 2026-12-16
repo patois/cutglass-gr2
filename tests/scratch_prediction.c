@@ -113,7 +113,7 @@ static void predicted_position_velocity_agree(void){
    previous=current;have=1;
   }
  }
- assert(e->scratch_prediction && e->prediction.run>0);
+ assert(e->scratch_prediction && e->prediction.run==0); /* Slow reports cannot engage lead. */
  deck_close(e);printf("PASS: prediction source-position steps agree with pickup velocity, worst %.9g frames; full-stream PCM error %.9g\n",worst,pcm_error);
 }
 static void boundaries_and_latching(void){

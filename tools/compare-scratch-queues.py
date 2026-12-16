@@ -29,10 +29,9 @@ def main():
     quality=importlib.util.module_from_spec(spec);spec.loader.exec_module(quality)
     profiles=[]
     with tempfile.TemporaryDirectory(prefix='cutglass-queue-') as scratch:
-        for profile_index,(delay,reserve) in enumerate(((quality.LEAD*1000//quality.RATE,None),(24,12),(20,8))):
+        for profile_index,delay in enumerate((quality.LEAD*1000//quality.RATE,24,20)):
             executable=Path(scratch)/('queue-'+str(delay))
-            defines=[] if reserve is None else ['-DDRAG_MIN_TIMELINE_DELAY=(RATE*'+str(delay)+'/1000)',
-                                                  '-DDRAG_LEAD=(RATE*'+str(reserve)+'/1000)']
+            defines=[] if profile_index==0 else ['-DDRAG_MIN_TIMELINE_DELAY=(RATE*'+str(delay)+'/1000)']
             subprocess.run([args.cc,'-std=c11','-O2','-Wall','-Wextra','-Werror',*defines,
                             str(ROOT/'tests/controller_audio.c'),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
             quality.LEAD=quality.RATE*delay//1000
@@ -51,9 +50,9 @@ def main():
                 if not tracked['pcm_rms']<direct['pcm_rms']*.995:gates.append('stabilized_pcm')
                 if not (tracked['trajectory']['tracked']>0 and tracked['trajectory']['failures']==0):gates.append('tracker')
                 if gates:failures.append(dict(case=24+i,gates=gates))
-            profile=dict(timeline_ms=delay,reserve_ms=reserve,failures=failures,reports=reports)
+            profile=dict(timeline_ms=delay,failures=failures,reports=reports)
             profiles.append(profile)
-            print(json.dumps(dict(timeline_ms=delay,reserve_ms=reserve,cases=len(reports),failures=failures)),flush=True)
+            print(json.dumps(dict(timeline_ms=delay,cases=len(reports),failures=failures)),flush=True)
             if profile_index==0 and failures:raise RuntimeError('Default policy failed existing quality bounds')
     args.out.parent.mkdir(parents=True,exist_ok=True)
     args.out.write_text(json.dumps(dict(sample_rate=48000,transport_frames=64,profiles=profiles),indent=2)+'\n')

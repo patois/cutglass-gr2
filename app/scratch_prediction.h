@@ -12,7 +12,7 @@ typedef struct {
 static void scratch_prediction_reset(ScratchPrediction *p){*p=(ScratchPrediction){0};}
 static void scratch_prediction_report(ScratchPrediction *p,double delta,double frames,uint64_t clock,int late){
  double rate=delta/frames;
- int coherent=!late && frames>=96 && frames<=1200 && fabs(rate)>.02;
+ int coherent=!late && frames>=96 && frames<=1200 && fabs(rate)>.5;
  if(!coherent){p->run=0;p->last_rate=0;}
  else{
   double ratio=p->last_rate!=0?fabs(rate/p->last_rate):0;

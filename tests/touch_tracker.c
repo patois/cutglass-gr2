@@ -29,7 +29,7 @@ int main(void){
    double raw=1e9+1000*sin(n*.13)+(int32_t)random/2147483648.*sigma,out[3];
    for(int k=2;k>0;k--)history[k]=history[k-1];
    history[0]=raw;
-   int count=touch_tracker_step(&t,raw,(double[]){96,192,384,480,576,1200,2400}[n%7],sigma,half,out);assert(count>0);
+   int count=touch_tracker_step(&t,raw,(double[]){96,192,384,480,576,1200,2400,4800,9600,48000}[n%10],sigma,half,out);assert(count>0);
    for(int k=0;k<count;k++)assert(isfinite(out[k]) && fabs(out[k]-history[k])<=half+1e-6);
    for(int i=0;i<TOUCH_STATES;i++){
     assert(t.p[i][i]>=-1e-6);
