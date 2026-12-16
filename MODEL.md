@@ -97,6 +97,16 @@ For nominal-speed source x, the parallel groove ring stores P*x, where P is the 
 
 Our own Python-stdlib design script `tools/design-phono.py` fits the normalized analog magnitude (1+s*318us)/[(1+s*3180us)(1+s*75us)] to a minimum-phase biquad at 48 kHz. No third-party coefficients are copied. Poles and zeros lie strictly inside the unit circle, permitting a stable exact inverse. Maximum magnitude error over a 2001-point logarithmic 20 Hz–20 kHz sweep is below 0.327 dB. The owned fifth-order allpass fit in `tools/design-phono-phase.py` reduces phase error against the same analog reference to below 0.625 degrees over 20 Hz–20 kHz after removing four samples of bulk delay; magnitude is unchanged. Capture uses a finite time-reversed inverse with 123 frames of future input (2.5625 ms). DIGITAL and live branches share the four-sample alignment, while limiter lookahead is 60 samples, preserving 64 samples of total fixed transport delay. Numerical tests cover inverse cancellation, ring validity and branch alignment; these do not establish physical cartridge fidelity. It does not model cartridge loading, stylus compliance, tracking error, groove cutting limits, crosstalk, distortion or wear. Nominal inverse cancellation is a digital property, not evidence that these physical limitations disappear.
 
+ACCURATE is an additional per-deck comparison choice. It retains that PHONO
+drive/replay path and adds an eight-times oversampled loaded-MM electrical
+circuit plus 7950-microsecond replay coupling, level matched at 1 kHz. The
+source-derived circuit, selected load, minimum-phase conversion filters,
+frequency-dependent phase and physical limitations are documented in
+[PHONO_RESEARCH.md](PHONO_RESEARCH.md). The added circuit precedes vinyl
+trim/cut so a cut still mutes its decaying state. Original PHONO, source motion,
+queue timing, fixed transport delay and motor mechanics remain unchanged.
+
+
 The raw and encoded rings retain identical absolute epoch indexing and cyclic capacity. The encoded valid frontier trails raw capture by 123 frames; reads are bounded by that frontier. Encoding runs once per captured sample in capture order; encoded float samples may exceed unity and are not clipped. Live monitoring, source scopes and WAV export read the raw ring. Both rings are budgeted from total installed memory. A failed allocation aborts startup; there is no silent history reduction. The phono mode transition is a 2400-frame linear crossfade. Fully settled modes use one vinyl reconstruction path; the transition briefly runs both. Stereo replay-filter states are independent and decay to exact zero below a negligible threshold to avoid denormal tails. The existing final linked sample-peak guard handles unusually large scratch/mix peaks.
 
 Queued scratch node velocities now use local nonuniform cubic differentiation with one already queued future point. A consistent-curvature policy lets a smooth reversal peak between reports; same-direction streamed spans use the rational monotonicity guard when their polynomial would reverse. This changes neither the scheduling reserve nor the physical-distance mapping. Fresh-stroke/reset/backlog transitions clear the local history. See SCRATCH_ENGINEERING.md for complete-controller measurements and explicit cases where quantized behavior remains poor.

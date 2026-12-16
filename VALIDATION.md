@@ -7628,3 +7628,84 @@ preview files also appear in whole-source provenance and were subsequently
 edited, so a byte-identical complete provenance/bundle identity is not promised
 by rebuilding the tag. Later rejected experiments remain archived outside the
 installed implementation. Retention is not final vinyl appearance acceptance.
+
+## ACCURATE pickup research and comparison mode — 2026-12-16
+
+Implemented the optional per-deck ACCURATE pickup alongside DIGITAL and the
+original PHONO. [PHONO_RESEARCH.md](PHONO_RESEARCH.md) records the primary
+references, circuit equations, component choices and limits. It uses the classic
+Concorde Scratch's published electrical values, a chosen 400 pF total load and
+20 Hz IEC replay coupling. This does not model a complete branded cartridge,
+needle contact, suspension, pressure or surface damage. It does not establish a
+percentage of vinyl fidelity or fix sensor quantization/control-queue delay.
+
+Software checks: all 552 Python checks pass with the prepared source artwork,
+including restoration, per-deck setup copy and editing of the new choice. Native
+ACCURATE checks pass with C11/O2/Wall/Wextra/Werror on the ARM64 builder. Eleven
+frequencies from 5 Hz to 20 kHz give a worst relative spectral residual of
+3.23e-11 against the explicit multirate circuit reference and a worst magnitude
+error of 0.1934 dB against the selected continuous-time circuit. These are finite
+tone cases, not continuous-band bounds. The native suite also checks six signed
+full-engine rates, stopping/decay, channel isolation, invalid requests, ramps,
+variable-speed reversal equivalence to processing the reference PHONO signal,
+cut mute, unchanged read heads/capture and independent live monitoring.
+
+The coefficient reproduction check allows 1e-11 absolute floating-point
+variation across platform math libraries; the observed workstation/ARM64 design
+difference was about 5.11e-13. Runtime uses the committed coefficients.
+
+### Physical CPU measurement
+
+The physical GR-2 ran the isolated source-built engine benchmark with the
+application cleanly closed and the launcher retained. Generated low-level sine
+material only; no audio/input devices opened. One engine, 128 frames per block,
+100 measured blocks after 20 warmups, thread CPU time, pinned to CPU 3:
+
+| Signed-rate magnitude | PHONO mean / max ms | ACCURATE mean / max ms |
+| --- | --- | --- |
+| 1 | 0.143366 / 0.178037 | 0.435909 / 0.474482 |
+| 4 | 0.237299 / 0.266408 | 0.564610 / 0.617594 |
+| 12 | 0.451098 / 0.484222 | 0.817856 / 0.891796 |
+| 32 | 1.043327 / 1.091073 | 1.395316 / 1.512648 |
+| 63.83 | 1.759317 / 2.021723 | 2.069519 / 2.218240 |
+
+The block duration is 2.667 ms. These are single-engine compute measurements,
+not two-deck/ALSA/render deadlines, physical gesture latency or scratch fidelity.
+Two simultaneous extreme-rate engines can exceed the shared deadline; the
+original extreme transition limits also remain. The complete native Debian 12 ARM64 `build.sh --curvature-review` run passes,
+including all Python/native/controller/decoder/cache/session gates and runtime
+packaging. The new native suite also passes workstation AddressSanitizer and
+UndefinedBehaviorSanitizer. Owner listening and real-finger/reference-deck acceptance remain open.
+
+### Installed runtime and physical application checks
+
+Installed and verified release
+`384724c6f3237e32c7fbbd56c10af6ef07b832f79506c5180b6f89f275d51cb4`
+(389 manifest files), preserving rollback release
+`58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53`.
+The installer preserved the full data/userdata file size/mtime inventory,
+preference hash and launcher metadata bytes. No owner-data backup was created.
+All renderer and artwork manifest hashes match the baseline exactly; changed
+files are the audio library, controls.py, control_guide.py, settings_ui.py,
+vinyl_config.py and build provenance. The existing retained curvature variant
+was built explicitly; no paused visual study was resumed.
+
+The physical GR-2 application passed selection of all three pickup modes on
+each deck with peer isolation; Operator value editing and endpoint clamping;
+15 seconds of simultaneous two-deck ACCURATE playback; five injected contacts
+across both decks with continued independent holds after one release; signed
+reversing motion; and ACCURATE persistence through clean shutdown/reopening.
+Output/capture xrun deltas and audio error codes were all zero in the finite
+workload. The final sampled display window was about 42.99 fps with the retained
+FULL renderer; this is not a matched before/after rendering-cost comparison.
+A first workflow attempt stopped because its fixture incorrectly assumed both
+motors were already playing. The corrected run explicitly enabled test playback
+and restored pre-test transport states afterwards.
+
+Application events used the launcher integration feed and bypassed physical
+switches and the touch sensor. They do not prove physical touch scan rate,
+real-finger feel, post-DAC sound or reference-vinyl fidelity. Reopening readiness
+required fresh status from the newly running release, active output and ready
+file caches. Tests restored the original PHONO choices and performance values.
+Cutglass was left reopened and available to the owner. The completed changes
+and evidence are committed, with a source-only archive from that revision.

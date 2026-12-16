@@ -579,3 +579,15 @@ scheme identity enables this review. Normal builds retain the preceding path.
 The audio/core library is compiled unchanged; the optional renderer is separate.
 Source studies, generated-art provenance and rejected/reference designs remain
 separate from instrument appearance acceptance. See ROADMAP.md and VALIDATION.md.
+
+
+## ACCURATE pickup
+
+The normal build includes the original PHONO and optional ACCURATE paths.
+`python3 tools/design-accurate.py --check` reproduces the checked circuit and
+minimum-phase eight-times converter coefficients using only Python's standard
+library. `tests/accurate.c` checks the multirate response, analog-magnitude
+approximation, signed full-engine playback, stereo isolation, stopping and mode
+ramps. Required Python checks cover per-deck restoration, editing and setup copy.
+The extra circuit runs only while ACCURATE is selected or fading out.
+No new runtime or builder dependency is required.

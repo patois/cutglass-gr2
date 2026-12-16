@@ -272,6 +272,18 @@ class Tests(unittest.TestCase):
         self.c.restore(dict(cartridge='invalid',settings_page='1'))
         self.assertEqual(self.c.cartridge,'DIGITAL');self.assertEqual(self.c.settings_page,0)
         self.assertIn((20,False),self.a.calls)
+    def test_accurate_pickup_touch_operator_restore_and_deck_copy(self):
+        self.c.restore(dict(cartridge='ACCURATE'))
+        self.assertEqual(self.c.cartridge,'ACCURATE');self.assertIn((20,2),self.a.calls)
+        self.c.setting('cartridge');self.assertEqual(self.c.cartridge,'DIGITAL')
+        self.c.setting('cartridge');self.assertEqual(self.c.cartridge,'PHONO')
+        self.c.setting('cartridge');self.assertEqual(self.c.cartridge,'ACCURATE')
+        self.c.edit_setting('OP','cartridge',-1,10);self.assertEqual(self.c.cartridge,'PHONO')
+        self.c.edit_setting('OP','cartridge',1,10);self.assertEqual(self.c.cartridge,'ACCURATE')
+        self.c.edit_setting('OP','cartridge',1,10);self.assertEqual(self.c.cartridge,'ACCURATE')
+        from vinyl_config import capture_config,apply_config
+        config=capture_config(self.c);self.c.setting('cartridge');apply_config(self.c,config)
+        self.assertEqual(self.c.cartridge,'ACCURATE');self.assertEqual(self.a.calls[-1],(20,2))
     def test_precise_contact_avoids_display_pixel_rounding(self):
         self.c.view=1;g=self.c.geometry
         points=[g.project(g.radius*.9,offset) for offset in (0,1.234)]

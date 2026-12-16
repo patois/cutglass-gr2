@@ -28,6 +28,7 @@
 #include "platter_gesture.h"
 #include "phono.h"
 #include "phono_phase.h"
+#include "accurate.h"
 #include "touch_tracker.h"
 #include "crossfader.h"
 #include "file_cache.h"
@@ -101,6 +102,7 @@ typedef struct {
  Alsa a; Mechanics mechanics;PlatterGesture platter;BeatFeatures live_beats,vinyl_beats; char input[128],error[256];
  float wave_snapshot[2][(HIST+2)*2];
  float *groove;PhonoFilter encoder,decoder;int cartridge;double phono_wet,phono_gain;
+ AccuratePickup accurate;double accurate_wet;int accurate_ready;
  PhonoAdvance phase_encoder;PhonoPhase phase_decoder;uint64_t groove_written;
  AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
@@ -475,8 +477,16 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    double groove_edge=smoothstep((groove_hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
    double wanted=groove_valid && filter_range && !e->vinyl_pending?e->level*e->cut*groove_edge:0;
    e->phono_gain+=clamp(wanted-e->phono_gain,-1.0/64,1.0/64);
-   for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*read_velocity,0))*aligned.phono_gain;
+   for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*read_velocity,0));
   }
+  /* Keep the reference PHONO path exact. Warm the extra circuit during its
+   * 50 ms fade and let its coupling state decay naturally through stops. */
+  if(e->cartridge==2 || e->accurate_wet>0){
+   e->accurate_ready=1;double modeled[2];accurate_process(&e->accurate,physical,modeled);
+   e->accurate_wet+=clamp((e->cartridge==2?1:0)-e->accurate_wet,-1.0/2400,1.0/2400);
+   for(int ch=0;ch<2;ch++)physical[ch]+=(modeled[ch]-physical[ch])*e->accurate_wet;
+  }else if(e->accurate_ready){memset(&e->accurate,0,sizeof(e->accurate));e->accurate_ready=0;}
+  for(int ch=0;ch<2;ch++)physical[ch]*=aligned.phono_gain;
   e->phono_wet+=clamp((e->cartridge && record_groove(e)?1:0)-e->phono_wet,-1.0/2400,1.0/2400);
   if(!phono_active){memset(&e->decoder,0,sizeof(e->decoder));memset(&e->phase_decoder,0,sizeof(e->phase_decoder));e->phono_gain=0;}
   // The live monitor has an independent, continuous read clock. Re-reading
@@ -896,7 +906,7 @@ void deck_set(Engine *e,int key,double value){
  case 16:e->mechanics.record_mass=clamp(value,.035,.25);break;
  case 17:e->mechanics.friction=clamp(value,.01,.35);break;
  case 19:e->mix=clamp(value,0,1);break;
- case 20:e->cartridge=value!=0;break;
+ case 20:e->cartridge=value==2?2:value==1?1:0;break;
  case 21:e->tracking=value!=0;e->tracker.count=0;break;
  case 22:if(e->prediction.offset!=0)prepare_source_transition(e);e->tracker.count=0;reset_scratch_prediction(e);break;
  case 23:{int curve=value>=0 && value<=3?(int)value:0;if(e->fader_curve!=curve)e->fader_transition=1;e->fader_curve=curve;break;}

@@ -1,0 +1,102 @@
+/* SPDX-License-Identifier: MIT */
+#define main phono_reference_suite
+#include "phono.c"
+#undef main
+static double complex accurate_analog(double f){
+ double complex s=I*2*M_PI*f;
+ double h0=750+47000;
+ return h0/(.450*47000*400e-12*s*s+(.450+750*47000*400e-12)*s+h0)*(s*.007950)/(1+s*.007950);
+}
+static double complex accurate_transfer(double f){
+ double complex h=0;
+ for(int alias=0;alias<ACCURATE_OVERSAMPLE;alias++){
+  double complex z=cexp(-I*2*M_PI*(f+alias*RATE)/(ACCURATE_OVERSAMPLE*RATE)),fir=0;
+  for(int k=0;k<ACCURATE_TAPS;k++)fir+=accurate_fir[k]*cpow(z,k);
+  h+=fir*fir*(accurate_b[0]+accurate_b[1]*z+accurate_b[2]*z*z)/(1+accurate_a[1]*z+accurate_a[2]*z*z)*(accurate_hp_b[0]+accurate_hp_b[1]*z)/(1+accurate_hp_a[1]*z);
+ }
+ return h;
+}
+int main(void){
+ assert(filters_prepare());double worst=0,worst_gain=0;
+ double frequencies[]={5,20,50,100,1000,4000,8000,12000,15000,18000,20000};
+ for(unsigned k=0;k<sizeof(frequencies)/sizeof(*frequencies);k++){
+  double f=frequencies[k];AccuratePickup state={0};double sum=0,energy=0;
+  double complex h=accurate_transfer(f);
+  double gain_error=fabs(20*log10(cabs(h)/(cabs(accurate_analog(f))/cabs(accurate_analog(1000)))));
+  worst_gain=fmax(worst_gain,gain_error);
+  for(int n=0;n<96000;n++){
+   double input[2]={.1*cos(2*M_PI*f*n/RATE),0},out[2];accurate_process(&state,input,out);
+   if(n<48000)continue;
+   double expected=.1*creal(h*cexp(I*2*M_PI*f*n/RATE));
+   sum+=(out[0]-expected)*(out[0]-expected);energy+=expected*expected;
+   assert(out[1]==0 && isfinite(out[0]));
+  }
+  double error=sqrt(sum/energy);worst=fmax(worst,error);assert(error<1e-8);
+  if(gain_error>=.25){fprintf(stderr,"frequency %g gain error %g\n",f,gain_error);return 1;}
+ }
+ // Time-domain stopping: no output drive at rest, coupling and coil decay.
+ AccuratePickup stopped={0};double out[2],zero[2]={0,0};
+ for(int n=0;n<48000;n++){double input[2]={.1,.2};accurate_process(&stopped,input,out);}
+ assert(fabs(out[0])+fabs(out[1])<1e-12);
+ for(int n=0;n<48000;n++)accurate_process(&stopped,zero,out);
+ assert(fabs(out[0])+fabs(out[1])<1e-12);
+ // Entire retained capture/encode/resample/decode path, both directions.
+ double rates[]={-4,-1,-.25,.25,1,4};
+ for(unsigned k=0;k<sizeof(rates)/sizeof(*rates);k++){
+  double speed=rates[k],frequency=1000;Engine *e=fixture();int16_t input[BLOCK*2],pcm[BLOCK*2];
+  for(int n=0;n<e->capacity;n+=BLOCK){
+   for(int i=0;i<BLOCK;i++){input[2*i]=(int16_t)lrint(32768*.02*cos(2*M_PI*frequency*(n+i)/RATE));input[2*i+1]=-input[2*i];}
+   deck_append(e,input,BLOCK);
+  }
+  e->head_ready=e->held=1;deck_set(e,20,2);e->phono_wet=e->phono_gain=e->accurate_wet=1;e->position=RATE*2;
+  double complex h=speed*response(speed*frequency)/response(frequency)*accurate_transfer(speed*frequency);
+  double sum=0,energy=0;
+  for(int n=0;n<128;n++){
+   e->target=e->position+speed*BLOCK;e->remaining=BLOCK;deck_render(e,pcm,BLOCK);
+   if(n<64)continue;
+   for(int i=0;i<BLOCK;i++){
+    double expected=.02*creal(h*cexp(I*2*M_PI*frequency*e->rendered[i].position/RATE));
+    double y=e->rendered_vinyl[2*i];sum+=(y-expected)*(y-expected);energy+=expected*expected;
+    assert(fabs(y+e->rendered_vinyl[2*i+1])<1e-7);
+   }
+  }
+  assert(sqrt(sum/energy)<.003);
+  // Reversible ramps, fixed mode IDs, invalid native requests fail to DIGITAL.
+  deck_set(e,20,1);for(int n=0;n<20;n++)deck_render(e,pcm,BLOCK);assert(e->accurate_wet==0 && e->cartridge==1);
+  deck_set(e,20,2);deck_render(e,pcm,BLOCK);assert(fabs(e->accurate_wet-BLOCK/2400.)<1e-12);
+  deck_set(e,20,NAN);assert(e->cartridge==2); // Nonfinite requests are rejected globally.
+  deck_set(e,20,3);assert(e->cartridge==0);
+  destroy(e);
+ }
+ // The new chain follows actual variable-speed PHONO, including reversals,
+ // without changing head motion, captured audio or the independent live path.
+ Engine *pair[2]={fixture(),fixture()};int16_t input[BLOCK*2],pcm[2][BLOCK*2];
+ for(int n=0;n<RATE*2;n+=BLOCK){
+  for(int j=0;j<BLOCK;j++){input[2*j]=(int16_t)(1000*sin((n+j)*.13));input[2*j+1]=(int16_t)(700*cos((n+j)*.07));}
+  for(int k=0;k<2;k++)deck_append(pair[k],input,BLOCK);
+ }
+ for(int k=0;k<2;k++){
+  Engine *e=pair[k];e->head_ready=e->held=1;e->position=RATE;e->cartridge=k+1;e->phono_wet=e->phono_gain=1;e->accurate_wet=k;
+  for(int j=0;j<PHONO_PHASE_DELAY;j++){e->alignment[j].phono_gain=1;e->alignment[j].wet=1;}
+ }
+ AccuratePickup oracle={0};double moving_error=0;
+ for(int n=0;n<10000;n++){
+  double speed=4*sin(2*M_PI*n/1500.);
+  for(int k=0;k<2;k++){Engine *e=pair[k];e->target=e->position+speed;e->remaining=1;deck_render(e,pcm[k],1);}
+  assert(pair[0]->position==pair[1]->position && pair[0]->velocity==pair[1]->velocity);
+  double in[2]={pair[0]->rendered_vinyl[0],pair[0]->rendered_vinyl[1]},expected[2];accurate_process(&oracle,in,expected);
+  for(int ch=0;ch<2;ch++)moving_error=fmax(moving_error,fabs(expected[ch]-pair[1]->rendered_vinyl[ch]));
+ }
+ if(moving_error>=2e-8){fprintf(stderr,"variable motion residual %g\n",moving_error);return 1;}
+ deck_set(pair[1],9,0);
+ for(int n=0;n<10;n++){pair[1]->target=pair[1]->position+BLOCK;pair[1]->remaining=BLOCK;deck_render(pair[1],pcm[1],BLOCK);}
+ for(int i=0;i<BLOCK*2;i++)assert(pair[1]->rendered_vinyl[i]==0);
+ assert(memcmp(pair[0]->ring,pair[1]->ring,(size_t)pair[0]->capacity*2*sizeof(float))==0);
+ for(int k=0;k<2;k++){pair[k]->mix=pair[k]->mix_current=0;pair[k]->fader_gains=crossfader_gains(0,0,0);}
+ for(int n=0;n<100;n++){
+  for(int k=0;k<2;k++)deck_render(pair[k],pcm[k],BLOCK);
+  if(n>4)assert(memcmp(pcm[0],pcm[1],sizeof(pcm[0]))==0);
+ }
+ destroy(pair[0]);destroy(pair[1]);
+ printf("PASS: ACCURATE 8x circuit: spectral residual %.3g, analog magnitude error %.4f dB (5 Hz--20 kHz); signed engine, stop, stereo, mode/ramp checks\n",worst,worst_gain);
+}

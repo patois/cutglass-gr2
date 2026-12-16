@@ -197,7 +197,7 @@ Settings-only. Shared preferences are independent of Camera Link.
 | Category | Cards and actions |
 | --- | --- |
 | INPUT | INPUT SOURCE previews analog/USB/other deck/FILE, applying after the transient popup as before. INPUT GAIN adjusts 0–4× for new capture. SOURCE TO LIVE toggles the fresh-source LIVE return policy, default OFF. |
-| VINYL | PICKUP selects DIGITAL / PHONO. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH RESPONSE selects STANDARD (default), SPINDLE GUARD or LEGACY ANGLE; independent ZOOM COMPENSATION defaults ON. Saved travel behavior is preserved; see the mapping below. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. RECORD SIZE selects 7/10/12 inches and updates the physical record model. COPY VINYL SETUP opens the review described below. |
+| VINYL | PICKUP selects DIGITAL / PHONO / ACCURATE, independently per deck. Touch cycles the three choices; in value-edit mode Operator steps through them with endpoint clamping. PHONO retains the original response; ACCURATE adds an eight-times oversampled loaded-MM circuit and 20 Hz replay coupling. Changes crossfade over 50 ms and autosave. Shift+Operator returns to the parent as usual; there is no confirmation dialog. Held record contacts, transport, fader and the other deck remain active. COPY VINYL SETUP includes this choice. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH RESPONSE selects STANDARD (default), SPINDLE GUARD or LEGACY ANGLE; independent ZOOM COMPENSATION defaults ON. Saved travel behavior is preserved; see the mapping below. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. RECORD SIZE selects 7/10/12 inches and updates the physical record model. COPY VINYL SETUP opens the review described below. |
 | MIXER | VINYL TRIM adjusts 0–100%, also TOP5. VINYL CUT is a second 0–100% gain multiplied by VINYL TRIM: 0% mutes the vinyl signal while motor/capture continue; 100% adds no attenuation. EQ is edited through the physical DJ EQ bank; its per-deck bands/trim and global type persist on exit. CLASSIC uses shelves plus a mid bell (−26..+6 dB); ISOLATOR uses full-kill bands (+6 dB maximum). The fixed splits/shelves are 250 Hz and 2.5 kHz; CLASSIC’s mid bell is 1 kHz. Frequencies are part of the models; per-deck band/trim positions and shared type are saved. |
 | MONITORS | SCOPE WINDOW adjusts 128–65,536 frames (tap cycles presets; drag/Operator supports intermediate values). SCOPE GAIN adjusts 0.25–8× waveform height. Both remain independently editable unless their respective global link switch is ON. These controls affect display only. |
 
@@ -603,7 +603,7 @@ selection, advance tracks or wrap the playlist by itself. Actual measured
 scratching retains normal traversal behavior. Missing track metadata disables
 FILE prediction safely. LIVE prediction stays within retained/captured audio.
 The setting applies to both independent decks and multi-finger grips, with
-DIGITAL or PHONO pickup; shared Master/Phones and launcher recovery are unchanged.
+DIGITAL, PHONO or ACCURATE pickup; shared Master/Phones and launcher recovery are unchanged.
 Other-deck capture records the resulting rendered deck signal as before.
 
 The 6 ms preset is an engineering choice, not a measured touchscreen delay or

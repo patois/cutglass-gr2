@@ -62,7 +62,7 @@ HINTS={
     'eq_mid':'Adjust this deck middle frequencies. Classic uses a 1 kHz bell. Isolator covers 250 Hz to 2.5 kHz. Zero is flat; full left kills the Isolator band.',
     'eq_low':'Adjust this deck low frequencies. Classic uses a 250 Hz shelf. Isolator uses the band below 250 Hz. Zero is flat; full left kills the Isolator band.',
     'eq_trim':'Adjust this deck stereo level after DJ EQ, before crossfade and other-deck recording. Unity is 100%; zero mutes. This trim is independent of vinyl trim.',
-    'cartridge':'DIGITAL uses clean resampling. PHONO adds the modeled record/replay equalization and velocity response.',
+    'cartridge':'DIGITAL: clean resampling. PHONO: signed-speed pickup and RIAA. ACCURATE adds an 8x loaded-MM circuit and 20 Hz replay coupling. A researched A/B model; vinyl equivalence is unverified.',
     'fader_curve':'SHARP gives fast cuts; EQUAL POWER smooth power fades; LINEAR straight fades. BLEND keeps the legacy center-unity response. Utility RIGHT2 selects; the line marks the active mix.',
     'cut_lag':'Choose the silent zone at each end of SHARP. This moves the opening point, not the slope; it still reaches full gain over 1% of total travel.',
     'width_mm':'Enter the lit display width in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
@@ -93,7 +93,7 @@ HINTS={
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
 CHOICES=dict(popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
-    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO',tracking='STABILIZED / DIRECT',
+    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO / ACCURATE',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',

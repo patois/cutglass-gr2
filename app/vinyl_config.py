@@ -9,7 +9,7 @@ def config_busy(c):return any(v[0] in ('disk','rim','nudge','pitch_touch') for v
 def apply_config(c,config):
     """The caller holds the event lock and checks that recipient contacts ended."""
     if config_busy(c):raise ValueError('Recipient deck is held')
-    if c.cartridge!=config['cartridge']:c.cartridge=config['cartridge'];c.audio.set(20,c.cartridge=='PHONO')
+    if c.cartridge!=config['cartridge']:c.cartridge=config['cartridge'];c.audio.set(20,('DIGITAL','PHONO','ACCURATE').index(c.cartridge))
     if c.tracking!=config['tracking']:c.tracking=config['tracking'];c.audio.set(21,c.tracking)
     for key,code in (('mass',16),('slip',17)):
         if c.values[key]!=config[key]:c.values[key]=config[key];c.audio.set(code,config[key])

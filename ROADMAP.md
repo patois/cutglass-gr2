@@ -8,17 +8,45 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Committed current GR-2 baseline — 2026-12-16
+## ACCURATE pickup A/B — 2026-12-16
 
-**Retained at the owner's explicit request; device unchanged.** Annotated tag
+**Implemented, built and installed; finite device workflow checks pass;
+listening/feel awaits owner acceptance.** Settings / DECK / VINYL / PICKUP adds ACCURATE beside
+original PHONO and DIGITAL, saved independently per deck. The added linear
+loaded-MM circuit and IEC replay coupling use eight-times oversampling. PHONO,
+touch motion, motor behavior, fader mapping, original renderer and its retained
+curvature build variant remain available. No cosmetic redesign is resumed.
+
+See [research/model limits](PHONO_RESEARCH.md), [controls](CONTROLS.md) and
+[validation](VALIDATION.md#accurate-pickup-research-and-comparison-mode--2026-12-16).
+The complete native Debian 12 ARM64 build, 552 Python checks, native circuit/
+controller/cache/session suites and sanitizer checks pass. Physical single-engine
+CPU measurement and protocol-driven two-deck playback, five injected contacts/
+independent release, mode editing and reopen/persistence checks pass with zero
+new underruns or audio errors in that finite run. Injected gestures bypass the
+physical sensor and switches. Reference-turntable matching, post-DAC output and
+owner scratch/listening acceptance remain unverified.
+
+Installed release: `384724c6f3237e32c7fbbd56c10af6ef07b832f79506c5180b6f89f275d51cb4`.
+All renderer/art files match the retained baseline; only the audio library, four
+control/help modules and build provenance differ. Installation preserved data,
+preferences and launcher metadata. Tests restored original PHONO choices,
+performance parameter values and pre-test transport states. The app is reopened
+and ready. Completed source and this record are committed together; the usual
+source-only export retains build files/licenses. The retained baseline below
+remains the immutable rollback reference.
+
+## Retained rollback baseline — 2026-12-16
+
+**Historical retained baseline; preserved for rollback after the audio update above.** Annotated tag
 `gr2-retained-2026-12-16` identifies runtime source commit
-`5f46b64093febbd92158b31b0fd2e9ea8db0448a`. The installed release is
+`5f46b64093febbd92158b31b0fd2e9ea8db0448a`. At that baseline the installed release was
 `58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53`.
 Read-only inspection verified all 389 installed runtime manifest files and all
 468 application/build-tool/test/optional-renderer source files against that
 commit, with zero mismatches. Rebuild this retained variant with
 `bash build.sh --curvature-review`; omitting that flag selects the different
-normal-build material path. No new build was installed or preferences changed.
+normal-build material path. That baseline verification installed no new build and changed no preferences.
 
 The tag retains the approved controls and current BAUHAUS/lamp fixes, including
 the installed earlier option 3 surface response. Later browser studies remain

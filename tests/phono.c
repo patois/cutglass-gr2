@@ -122,4 +122,5 @@ int main(void){
  for(int i=0;i<BLOCK*2;i++)assert(exported[i]==12000);
  destroy(e);
  printf("PASS: phono fit max %.6f dB / %.6f degrees; biquad inverse %.2f dBr; %d signed-speed engine cases worst residual %.6f\n",worst,worst_phase,inverse_db,cases,worst_pcm);
+ return 0;
 }

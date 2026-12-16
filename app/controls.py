@@ -186,8 +186,8 @@ class Controls:
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.camera_family='TWO DECKS' if preferences.get('camera_family')=='TWO DECKS' else 'SINGLE'
         self.audio.set(38,False)
-        self.cartridge='PHONO' if preferences.get('cartridge')=='PHONO' else 'DIGITAL'
-        self.audio.set(20,self.cartridge=='PHONO')
+        self.cartridge=preferences.get('cartridge') if preferences.get('cartridge') in ('DIGITAL','PHONO','ACCURATE') else 'DIGITAL'
+        self.audio.set(20,('DIGITAL','PHONO','ACCURATE').index(self.cartridge))
         self.encoder_bank='UTILITY' if preferences.get('encoder_bank')=='UTILITY' else 'DJ EQ'
         self.scratch_prediction=preferences.get('scratch_prediction') is True;self.audio.set(40,self.scratch_prediction)
         self.radius_lock=preferences.get('radius_lock') is True
@@ -489,7 +489,7 @@ class Controls:
                 self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
             self.tracking=not self.tracking;self.audio.set(21,self.tracking)
         elif key=='cartridge':
-            self.cartridge='PHONO' if self.cartridge=='DIGITAL' else 'DIGITAL';self.audio.set(20,self.cartridge=='PHONO')
+            self.cartridge=('DIGITAL','PHONO','ACCURATE')[(('DIGITAL','PHONO','ACCURATE').index(self.cartridge)+1)%3];self.audio.set(20,('DIGITAL','PHONO','ACCURATE').index(self.cartridge))
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='scratch_response':
             modes=SCRATCH_RESPONSES;self.geometry_change('scratch_response',modes[(modes.index(self.geometry.scratch_response)+1)%len(modes)])
@@ -798,8 +798,8 @@ class Controls:
             if self.tracking!=(delta>0):self.setting(key)
             return
         if key=='cartridge':
-            desired='PHONO' if delta>0 else 'DIGITAL'
-            if self.cartridge!=desired:self.setting(key)
+            choices=('DIGITAL','PHONO','ACCURATE');index=choices.index(self.cartridge)
+            self.cartridge=choices[max(0,min(2,index+int(delta)))];self.audio.set(20,choices.index(self.cartridge));self.action('geometry')
             return
         if key=='latency':
             choices=(6000,12000,20000);current=self.output_latency_us
