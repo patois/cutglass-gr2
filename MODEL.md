@@ -97,7 +97,7 @@ For nominal-speed source x, the parallel groove ring stores P*x, where P is the 
 
 Our own Python-stdlib design script `tools/design-phono.py` fits the normalized analog magnitude (1+s*318us)/[(1+s*3180us)(1+s*75us)] to a minimum-phase biquad at 48 kHz. No third-party coefficients are copied. Poles and zeros lie strictly inside the unit circle, permitting a stable exact inverse. Maximum magnitude error over a 2001-point logarithmic 20 Hz–20 kHz sweep is below 0.327 dB. The owned fifth-order allpass fit in `tools/design-phono-phase.py` reduces phase error against the same analog reference to below 0.625 degrees over 20 Hz–20 kHz after removing four samples of bulk delay; magnitude is unchanged. Capture uses a finite time-reversed inverse with 123 frames of future input (2.5625 ms). DIGITAL and live branches share the four-sample alignment, while limiter lookahead is 60 samples, preserving 64 samples of total fixed transport delay. Numerical tests cover inverse cancellation, ring validity and branch alignment; these do not establish physical cartridge fidelity. It does not model cartridge loading, stylus compliance, tracking error, groove cutting limits, crosstalk, distortion or wear. Nominal inverse cancellation is a digital property, not evidence that these physical limitations disappear.
 
-ACCURATE is an additional per-deck comparison choice. It retains that PHONO
+PHONO II is an additional per-deck comparison choice. It retains that PHONO
 drive/replay path and adds an eight-times oversampled loaded-MM electrical
 circuit plus 7950-microsecond replay coupling, level matched at 1 kHz. The
 source-derived circuit, selected load, minimum-phase conversion filters,
@@ -568,6 +568,25 @@ STABILIZED scales its kinematic model noise with observed speed while retaining
 encoded-cell bounds, independent deck state and existing fast-stroke limits.
 DIRECT keeps its estimator bypass. Prediction requires three coherent reports
 above 0.5x and leaves slow strokes unchanged. The shared near-zero amplitude
-fade now finishes at 0.002x instead of 0.02x; PHONO and ACCURATE retain their
+fade now finishes at 0.002x instead of 0.02x; PHONO and PHONO II retain their
 signed pickup response. Finite declared-motion, PCM and physical-instrument
 checks are recorded in VALIDATION.md; listening/feel acceptance remains open.
+
+## Experimental hand observer
+
+HAND FOLLOW / OBSERVER uses weighted polynomial fits to timestamped angular
+coordinate intervals, selecting longer straight windows for steady slow travel
+and shorter curved fits when justified. Positions stay within input cells;
+monotone ordering and the existing bounded trajectory renderer remain active.
+Sparse monotone continuation uses the same observer's rate and leading cell
+bound. Missing or invalid cell metadata falls back to the CURRENT path.
+CURRENT remains the default. This is an angular estimator, not a joint
+2D contact reconstruction or a change to the sensor cadence. Release retains
+the prior estimator. Fast results are mixed; physical finger-ground-truth and
+listening acceptance remain open.
+
+The screen remains a finite gesture surface with compensation enabled. Test
+short reachable arcs as well as long circles: compensation changes angular
+gain, not the physical room available to the finger. The short-stroke comparison
+covers several zooms, compensation states, responses and radii at fixed timing;
+both modes retain fast small-stroke limitations documented in VALIDATION.md.

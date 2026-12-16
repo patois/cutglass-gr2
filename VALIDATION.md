@@ -8046,3 +8046,110 @@ tested package, every runtime code/asset hash is identical; only build
 provenance changes. That verified final package is installed, with data and
 launcher metadata preservation checks repeated. Physical listening, analogue
 loopback and capacitive-touch latency remain unmeasured by this procedure.
+
+## Hand-follow A/B and PHONO II — 2026-12-16
+
+OBSERVER is experimental; CURRENT remains the default. The estimator consumes
+source-time angular coordinate cells, fits straight/curved motion and refines
+unplayed endpoints. The existing bounded trajectory, fixed timeline, independent
+contacts and release estimator remain. It does not reconstruct joint 2D finger
+motion or increase sensor cadence. PICKUP is independent. ACCURATE selections
+restore as PHONO II, using the same native pickup index and DSP.
+
+Fixed-timeline software steady-stroke comparison (rate RMS in normal-speed units,
+STABILIZED, prediction OFF; baseline slow suite verifies OFF/ON identity):
+
+| Target speed | CURRENT | OBSERVER |
+| --- | --- | --- |
+| 0.005× | 0.002360 | 0.001999 |
+| 0.01× | 0.002586 | 0.002328 |
+| 0.025× | 0.003905 | 0.003117 |
+| 0.05× | 0.007284 | 0.005233 |
+| 0.1× | 0.011370 | 0.006034 |
+| 0.25× | 0.013669 | 0.014796 |
+
+These are declared synthetic trajectories with encoded coordinate quantization,
+not measured sensing accuracy. The unchanged CURRENT relative-improvement gates
+pass. OBSERVER passes the same absolute fast quality limits for 16 regular/sparse
+cases, but does not uniformly improve the fast result. Its dedicated replay
+suite also covers nine signed steady and 40 reversing/start-from-rest cases;
+the expanded 196 slow replays pass for OBSERVER as well. Native tests cover
+source-time fitting, coordinate bounds, high source epochs, invalid metadata,
+next-grab latching, release, reanchor and cancellation. Python checks cover per-
+deck scope, autosave/copy, touch/Operator choice and legacy pickup migration.
+
+Original generated audition material uses dry 90/110/130 BPM breaks and isolated
+kick/snare/hat tracks, 48 kHz stereo PCM with a 0.35 FS peak. The generator is
+source-only; generated audio is not included in the repository/export. Transient
+material complements the known-sine numerical checks; neither establishes human
+listening acceptance or analogue DAC-output fidelity.
+
+The screen-limited comparison additionally measures 216 declared short-arc cases:
+25/100% selectable zoom plus a 200% geometry stress fixture (the UI caps at
+100%), compensation OFF/ON, STANDARD/SPINDLE GUARD/LEGACY ANGLE,
+40/100 mm contact radii and 2/4/8 Hz motion, paired CURRENT/OBSERVER with alternating
+DIRECT/STABILIZED and prediction states. Every generated coordinate stays inside
+a reachable central screen patch; actual screen travel is reported. Source-time
+alignment is fixed, without a phase search. All remain finite and source-position
+continuous. A separate declared position-error comparison budget is exceeded in
+13 cases (six CURRENT, seven OBSERVER), all at 8 Hz / 31.25 ms quarter-strokes.
+Those scores are reported as limitations, not converted into passing perceptual
+acceptance or removed from the comparison. The fastest small-stroke behavior
+needs further work. This is a representative option matrix, not every possible
+combination of every setting, and not a physical sensor calibration.
+
+On the physical GR-2, both modes pass the same 23 protocol-driven cases (46
+combined): each pickup's fast known-sine transfer, 18 slow pickup/prediction
+cases, reanchor/stop after slow-to-fast acceleration and independent five-to-four
+contact tracking. No output/capture underruns occur. Maximum known-signal PCM
+error is 0.0000390 FS; maximum source-step consistency error is 8.95e-8 frames.
+Slow idle fraction remains below 0.57% for CURRENT and 0.29% for OBSERVER in these
+runs. At 0.1× with prediction OFF, CURRENT's rate RMS is 0.01184–0.01197× and
+OBSERVER's is 0.00617–0.00694× across pickups. These use generated contacts through
+the launcher feed on the real instrument, not human-finger ground truth.
+
+An earlier run was discarded because a once-per-second status cursor and a
+snapshot requested after motion stopped allowed ordinary playback/stop frames
+into a supposed steady window. Corrected snapshots are requested while motion
+continues, use the final declared one-second window and require capture metadata
+to finish before the scripted motion stops. No phase/velocity search selects a
+favorable window. Each isolated test restores the owner entry/preferences and
+reopens the owner application. PCM means frames accepted by the audio output;
+it does not mean an analogue DAC recording or listening/feel acceptance.
+
+Twelve additional short-arc device configurations (six per hand-follow mode)
+cover compensation OFF/ON × all three scratch responses, with alternating
+STABILIZED/prediction OFF and DIRECT/prediction ON, all three pickups, 4/8 Hz,
+65 mm radius and a ±0.12 radian arc at the actual 32.25% camera zoom. They all
+match the known-sine PCM transfer within 0.0000382 FS, retain source-position
+continuity within 5.97e-8 frames and incur no underruns. This is a representative
+configuration sweep, not an exhaustive physical zoom/setting cross-product.
+
+Sample-to-sample speed-change comparisons remain mixed (normal-speed units):
+
+| Configuration | CURRENT maximum change | OBSERVER maximum change |
+| --- | --- | --- |
+| STANDARD, compensation OFF, STABILIZED, prediction OFF, 8 Hz | 0.01166 | 0.04487 |
+| SPINDLE GUARD, compensation OFF, DIRECT, prediction ON, 4 Hz | 0.10180 | 0.03329 |
+| LEGACY ANGLE, compensation OFF, STABILIZED, prediction OFF, 8 Hz | 0.00426 | 0.04663 |
+| STANDARD, compensation ON, DIRECT, prediction ON, 4 Hz | 0.03395 | 0.01133 |
+| SPINDLE GUARD, compensation ON, STABILIZED, prediction OFF, 8 Hz | 0.00512 | 0.01459 |
+| LEGACY ANGLE, compensation ON, DIRECT, prediction ON, 4 Hz | 0.03453 | 0.03752 |
+
+A diagnostic 0.02 comparison budget is exceeded in three CURRENT and four
+OBSERVER cases; this is reported, not called a perceptual acceptance threshold.
+Sharper braking remains in some configurations, including ones where OBSERVER
+is worse. No original CURRENT regression gate was relaxed. Keep CURRENT as the
+default and OBSERVER experimental; further fast-stroke work and listening/feel
+acceptance remain open. Pickup, tracking and prediction are deliberately varied
+here; use the same pickup/track/settings for a hand-follow A/B on one deck.
+
+Final installed release is
+`ce649443f67a6d359bacc2a600a6cccb9996e38cd374ef791f5eac42055d3380`;
+runtime/artwork are byte-identical to the instrument-tested build, with only
+final source/test provenance changed. The verified installer preserves owner
+data/preferences before the authorized playlist edit. Six generated drum files
+are loaded on both decks. One-deck-at-a-time playback and low-rate scratch
+smoke checks complete with no underruns; both decks are explicitly stopped and
+cued to the 90/110 BPM breaks. Existing pickups and other settings are retained.
+Playlist adoption preserves motor state, so the final stop is explicit.

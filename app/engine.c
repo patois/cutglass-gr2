@@ -31,6 +31,7 @@
 #include "phono_phase.h"
 #include "accurate.h"
 #include "touch_tracker.h"
+#include "hand_observer.h"
 #include "crossfader.h"
 #include "file_cache.h"
 #include "deck_routing.h"
@@ -104,6 +105,7 @@ typedef struct {
  PhonoAdvance phase_encoder;PhonoPhase phase_decoder;uint64_t groove_written;
  AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
+ HandObserver hand;int hand_follow,hand_follow_pending;
  SparseScratch sparse;int sparse_ineligible;double sparse_run_frames,sparse_last_delta;
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  int source_jump_pending;uint64_t source_jump_epoch;
@@ -123,6 +125,7 @@ typedef struct {
  uint64_t captured,played,xruns,clipped,limited,trajectory_replans,trajectory_resumes,tracked_nodes,tracking_replans,tracking_failures,terminal_brakes,flat_holds,motion_extensions,motion_added_frames,motion_max_extension;
  int recording,playing,held,boundary,cue_valid,clipping,limiting,tracking_enabled,tracking_active,fader_curve,platter_held;
  int scratch_prediction_enabled,scratch_prediction_active;
+ int hand_follow_enabled,hand_follow_active;
  int interpolation_previous,interpolation_active_previous;
  int output_buffer_frames,output_period_frames,capture_buffer_frames,capture_period_frames,output_delay_frames,capture_delay_frames,output_avail_frames,capture_avail_frames,output_delay_valid,capture_delay_valid,output_latency_us;
  char error[256];
@@ -152,7 +155,7 @@ static void file_queue_tick(Engine *e);
 
 
 static void reset_scratch_prediction(Engine *e){e->rotation-=e->prediction.offset/(RATE*1.8);scratch_prediction_reset(&e->prediction);}
-static void clear_drag_queue(Engine *e){e->sparse=(SparseScratch){0};reset_scratch_prediction(e);e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
+static void clear_drag_queue(Engine *e){e->hand=(HandObserver){0};e->sparse=(SparseScratch){0};reset_scratch_prediction(e);e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
 /* Maximum absolute polynomial velocity on the whole interval, including
  * its interior extremum. Recovery changes time, never clips played samples. */
 static double recovery_peak(double distance,double frames,double v0,double v1){
@@ -390,7 +393,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    // If it still has not arrived near the endpoint, join a zero-speed finish
    // without changing the endpoint or deadline. Explicit releases bypass it.
    if(e->streamed && e->curved_drag && e->drag_waiting_tangent && !e->terminal_braked && !e->pending_release && !e->drag_count && e->remaining>0 && e->remaining<=DRAG_TERMINAL_BRAKE && e->drag_v1!=0){
-    double endpoint=e->tracking?stop_target(e->position,e->drag_end,e->remaining,e->velocity,e->active_rate_bound,e->active_raw_target,e->active_half):e->drag_end;
+    double endpoint=(e->tracking || (e->hand_follow && e->hand.count))?stop_target(e->position,e->drag_end,e->remaining,e->velocity,e->active_rate_bound,e->active_raw_target,e->active_half):e->drag_end;
     if(endpoint!=e->drag_end){e->prior_delta+=endpoint-e->prior_target;e->prior_target=endpoint;e->tracking_last_target=endpoint;}
     begin_drag(e,endpoint,e->remaining,0);
     drag_profile(e,1);
@@ -898,10 +901,11 @@ void deck_set(Engine *e,int key,double value){
  case 8:e->monitor=clamp(value,0,1);break;
  case 9:e->cut=clamp(value,0,1);break;
  case 40:e->pending_scratch_prediction=value!=0;if(!e->held)e->scratch_prediction=e->pending_scratch_prediction;break;
+ case 41:e->hand_follow_pending=value==1;break;
  case 39:e->hf_limiter.enabled=value!=0;break;
  case 38:/* Retired A/B request: CURRENT is the sole motion policy. */
   break;
- case 10:e->sparse_ineligible=0;e->sparse_run_frames=e->sparse_last_delta=0;if(e->prediction.offset!=0)prepare_source_transition(e);clear_drag_queue(e);e->scratch_prediction=e->pending_scratch_prediction;e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
+ case 10:if(value!=0)e->hand_follow=e->hand_follow_pending;e->sparse_ineligible=0;e->sparse_run_frames=e->sparse_last_delta=0;if(e->prediction.offset!=0)prepare_source_transition(e);clear_drag_queue(e);e->scratch_prediction=e->pending_scratch_prediction;e->held=value!=0;e->curved_drag=0;e->pending_release=0;e->remaining=0;e->target=e->position;e->velocity=0;break;
  case 11:clear_drag_queue(e);e->target+=value;e->remaining=384;e->curved_drag=0;break;
  case 12:prepare_source_transition(e);clear_drag_queue(e);e->live_blocked=0;e->position=(double)record_first(e)+clamp(value,0,1)*((e->file_mode?record_last(e):live_position(e))-(double)record_first(e));e->target=e->position;e->remaining=0;e->gain=e->phono_gain=0;break;
  case 13:e->release_velocity=clamp(value,-12,12);
@@ -923,7 +927,7 @@ void deck_set(Engine *e,int key,double value){
  case 19:e->mix=clamp(value,0,1);break;
  case 20:e->cartridge=value==2?2:value==1?1:0;break;
  case 21:e->tracking=value!=0;e->tracker.count=0;break;
- case 22:if(e->sparse.active){e->target=e->position;sparse_scratch_report(&e->sparse,e->position,0,480,e->sparse.half);}
+ case 22:e->hand=(HandObserver){0};if(e->sparse.active){e->target=e->position;sparse_scratch_report(&e->sparse,e->position,0,480,e->sparse.half);}
   e->sparse_run_frames=e->sparse_last_delta=0;if(e->prediction.offset!=0)prepare_source_transition(e);e->tracker.count=0;reset_scratch_prediction(e);break;
  case 23:{int curve=value>=0 && value<=3?(int)value:0;if(e->fader_curve!=curve)e->fader_transition=1;e->fader_curve=curve;break;}
  case 24:e->fader_lag=clamp(value,0,5);break;
@@ -978,6 +982,13 @@ static void tracked_target(Engine *e,uint64_t sequence,double target){
  * order of measured positions. Forward bounds propagation and a backward
  * selection solve the scalar chain; a completed audio anchor is fixed.
  * This prevents a noisy model from inventing turns in monotone reports. */
+static void observed_velocity(Engine *e,uint64_t sequence,double velocity){
+ for(int i=0;i<e->drag_count;i++){
+  DragPoint *point=&e->drag_queue[(e->drag_first+i)%DRAG_QUEUE];
+  if(point->sequence==sequence){point->velocity=velocity;if(i==0)e->tracking_replan_needed=1;return;}
+ }
+ if(e->curved_drag && e->remaining>0 && e->active_sequence==sequence){e->node_velocity=velocity;e->tracking_replan_needed=1;}
+}
 static int tracking_order(Engine *e,double old_end){
  double *target[DRAG_QUEUE+1],raw[DRAG_QUEUE+1],lo[DRAG_QUEUE+1],hi[DRAG_QUEUE+1],value[DRAG_QUEUE+1];int n=0,active=e->curved_drag && e->remaining>0;
  double anchor=active?e->active_anchor_position:e->position,previous_raw=active?e->active_anchor_raw:e->active_raw_target;
@@ -1026,6 +1037,12 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
   /* Sparse, sub-cell movement needs a bounded continuous head rather than
    * repeatedly replaying a long quiet interval as a short burst. It shares
    * the measured target and is used only with coordinate-cell metadata. */
+  HandObserver hand=e->hand;double hand_targets[3]={0};int hand_count=0;
+  if(e->hand_follow && sigma>1e-6 && half>=sigma && half<43200){
+   if(!hand.count)hand_observer_init(&hand,e->target,half,sigma);
+   hand_count=hand_observer_step(&hand,clamp(e->target+displacement,(double)record_first(e),record_last(e)),source_frames,sigma,half,hand_targets);
+   if(hand_count)end_velocity=hand.velocity;
+  }else if(e->hand_follow)hand=(HandObserver){0};
   double measured_rate=displacement/source_frames;
   if(fabs(displacement)>1e-8 && displacement*e->sparse_last_delta<0){e->sparse_ineligible=1;e->sparse_run_frames=0;}
   if(fabs(measured_rate)<.5)e->sparse_run_frames+=source_frames;else{e->sparse_ineligible=1;e->sparse_run_frames=0;}
@@ -1037,6 +1054,11 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
     if(!e->sparse.active){clear_drag_queue(e);e->remaining=0;e->curved_drag=0;e->sparse.active=1;}
     e->target=clamp(e->target+displacement,(double)record_first(e),record_last(e));
     sparse_scratch_report(&e->sparse,e->target,displacement,source_frames,half);
+    if(hand_count){
+     double direction=hand.velocity>=0?1:-1;
+     e->sparse.target=hand.target;e->sparse.half=fmax(0,half+direction*(e->target-hand.target));e->sparse.rate=hand.velocity;
+    }
+    e->hand=hand;
     pthread_mutex_unlock(&e->lock);return;
    }
   }
@@ -1058,7 +1080,11 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
   e->drag_source_fraction=scheduled-scheduled_frames;
   DragPoint point={.target=e->target,.frames=scheduled_frames,.velocity=clamp(end_velocity,-64,64),.source_frames=source_frames,.raw_target=e->target,.half=isfinite(half) && half>=0 && half<43200?half:0,.sequence=++e->touch_sequence,.delivered_late=delayed};
   e->touch_sigma=isfinite(sigma) && sigma>0?sigma:0;
-  if(e->tracking && e->tracker.count && fabs(displacement)<1e-8){
+  if(hand_count){
+   e->tracked_nodes++;
+   for(int k=hand_count-1;k>0;k--)if(point.sequence>(uint64_t)k){tracked_target(e,point.sequence-k,hand_targets[k]);observed_velocity(e,point.sequence-k,hand.node_velocity[k]);}
+   point.target=hand_targets[0];point.velocity=hand.velocity;
+  }else if(e->tracking && e->tracker.count && fabs(displacement)<1e-8){
    point.target=e->tracking_last_target;e->tracker.count=0;
   }else if(e->tracking && e->target==requested && isfinite(sigma) && isfinite(half) && sigma>1e-6 && half>=sigma && half<43200){
    if(fresh || !e->tracker.count){touch_tracker_init(&e->tracker,e->target-displacement,sigma,half);e->tracking_first_sequence=point.sequence;}
@@ -1103,7 +1129,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    e->drag_deadline=e->render_clock+e->remaining+e->drag_wait+point.frames;
    e->drag_first=0;e->drag_count=1;e->drag_queue[0]=point;
   }else{e->drag_queue[(e->drag_first+e->drag_count)%DRAG_QUEUE]=point;e->drag_count++;}
-  if(e->tracking && point.half>0 && !tracking_order(e,old_active_end))e->tracker.count=0;
+  if((e->tracking || hand_count) && point.half>0 && !tracking_order(e,old_active_end))e->tracker.count=0;
   // A continuation can arrive after this span began but before its endpoint.
   // Rejoin the same endpoint at the SAME deadline from the current position
   // and velocity. Otherwise a provisional terminal zero tangent audibly
@@ -1131,6 +1157,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    begin_drag(e,e->prior_target,duration,tangent);
    if(!e->active_late)drag_profile(e,flat_following?1:profile);
   }
+  e->hand=hand;
  }
  pthread_mutex_unlock(&e->lock);
 }
@@ -1153,7 +1180,7 @@ void deck_playback_history(Engine *e,int16_t *history){
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);
- *s=(Status){.scratch_prediction_offset=e->prediction.offset,.scratch_prediction_enabled=e->pending_scratch_prediction,.scratch_prediction_active=e->scratch_prediction,.interpolation_previous=0,.interpolation_active_previous=0,.platter_held=e->platter.held,.push_pressure=e->mechanics.push_pressure,.nudge_pressure=e->mechanics.nudge_pressure,.nudge_load=e->mechanics.nudge_load,.flat_holds=e->flat_holds,.motion_extensions=e->motion_extensions,.motion_added_frames=e->motion_added_frames,.motion_max_extension=e->motion_max_extension,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)};
+ *s=(Status){.hand_follow_enabled=e->hand_follow_pending,.hand_follow_active=e->hand_follow,.scratch_prediction_offset=e->prediction.offset,.scratch_prediction_enabled=e->pending_scratch_prediction,.scratch_prediction_active=e->scratch_prediction,.interpolation_previous=0,.interpolation_active_previous=0,.platter_held=e->platter.held,.push_pressure=e->mechanics.push_pressure,.nudge_pressure=e->mechanics.nudge_pressure,.nudge_load=e->mechanics.nudge_load,.flat_holds=e->flat_holds,.motion_extensions=e->motion_extensions,.motion_added_frames=e->motion_added_frames,.motion_max_extension=e->motion_max_extension,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e)};
  snprintf(s->error,256,"%s",e->error);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);

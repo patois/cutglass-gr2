@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+"""Stable pickup codes and migration of the former ACCURATE display name."""
+PICKUPS=('DIGITAL','PHONO','PHONO II')
+def normalize(value):
+    if value in ('ACCURATE','PHONOII'):return 'PHONO II'
+    return value if value in PICKUPS else 'DIGITAL'
+def code(value):return PICKUPS.index(normalize(value))

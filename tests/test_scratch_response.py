@@ -62,7 +62,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(capture_config(restored),capture_config(a))
                 apply_config(b,capture_config(a))
                 self.assertEqual(capture_config(b),capture_config(a))
-                self.assertEqual(len(review_config(b,capture_config(a))),8)
+                self.assertEqual(len(review_config(b,capture_config(a))),9)
                 self.assertEqual((b.geometry.scratch_response,b.geometry.compensates_zoom),(response,comp))
 
     def test_guard_cell_uncertainty_scales_with_compensated_travel(self):

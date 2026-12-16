@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: MIT
+from pickup_names import PICKUPS,normalize as normalize_pickup,code as pickup_code
+
 from popup_time import duration as popup_duration
 import importlib.util
 import json
@@ -72,7 +74,7 @@ class Controls:
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.track_preview_deadline=None;self.track_cancel_button=False
-        self.transport_bar=True;self.fader_bar=True;self.fader_cut_cue=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.settings_global_page=3;self.settings_deck_page=1;self.cartridge='DIGITAL';self.camera_family='SINGLE';self.pending_zoom_compensation=None;self.tracking=True;self.touch_quantum=None
+        self.transport_bar=True;self.fader_bar=True;self.fader_cut_cue=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.settings_global_page=3;self.settings_deck_page=1;self.cartridge='DIGITAL';self.camera_family='SINGLE';self.pending_zoom_compensation=None;self.tracking=True;self.hand_follow=self.hand_follow_active="CURRENT";self.touch_quantum=None
         self.track_action='LOAD NOW';self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.visual_quality='PERFORMANCE';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load';self.vinyl_copy_review=None
@@ -186,8 +188,10 @@ class Controls:
         if type(latency) is int and 6000<=latency<=40000:self.output_latency_us=latency
         self.camera_family='TWO DECKS' if preferences.get('camera_family')=='TWO DECKS' else 'SINGLE'
         self.audio.set(38,False)
-        self.cartridge=preferences.get('cartridge') if preferences.get('cartridge') in ('DIGITAL','PHONO','ACCURATE') else 'DIGITAL'
-        self.audio.set(20,('DIGITAL','PHONO','ACCURATE').index(self.cartridge))
+        self.hand_follow="OBSERVER" if preferences.get("hand_follow")=="OBSERVER" else "CURRENT"
+        self.audio.set(41,self.hand_follow=="OBSERVER")
+        self.cartridge=normalize_pickup(preferences.get('cartridge'))
+        self.audio.set(20,PICKUPS.index(self.cartridge))
         self.encoder_bank='UTILITY' if preferences.get('encoder_bank')=='UTILITY' else 'DJ EQ'
         self.scratch_prediction=preferences.get('scratch_prediction') is True;self.audio.set(40,self.scratch_prediction)
         self.radius_lock=preferences.get('radius_lock') is True
@@ -484,12 +488,14 @@ class Controls:
         elif key=='scope_style':self.scope_style='SIMPLE' if self.scope_style=='DETAILED' else 'DETAILED'
         elif key=='fader_curve':
             self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+1)%len(FADER_CURVES)];self.audio.set(23,curve_code(self.fader_curve))
+        elif key=='hand_follow':
+            self.hand_follow='OBSERVER' if self.hand_follow=='CURRENT' else 'CURRENT';self.audio.set(41,self.hand_follow=='OBSERVER')
         elif key=='tracking':
             if any(c[0]=='disk' for c in self.contacts.values()):
                 self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
             self.tracking=not self.tracking;self.audio.set(21,self.tracking)
         elif key=='cartridge':
-            self.cartridge=('DIGITAL','PHONO','ACCURATE')[(('DIGITAL','PHONO','ACCURATE').index(self.cartridge)+1)%3];self.audio.set(20,('DIGITAL','PHONO','ACCURATE').index(self.cartridge))
+            self.cartridge=PICKUPS[(PICKUPS.index(self.cartridge)+1)%3];self.audio.set(20,PICKUPS.index(self.cartridge))
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='scratch_response':
             modes=SCRATCH_RESPONSES;self.geometry_change('scratch_response',modes[(modes.index(self.geometry.scratch_response)+1)%len(modes)])
@@ -794,11 +800,15 @@ class Controls:
         if key=='fader_curve':
             self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+int(delta))%len(FADER_CURVES)]
             self.audio.set(23,curve_code(self.fader_curve));self.action('geometry');return
+        if key=='hand_follow':
+            wanted='OBSERVER' if delta>0 else 'CURRENT'
+            if self.hand_follow!=wanted:self.setting(key)
+            return
         if key=='tracking':
             if self.tracking!=(delta>0):self.setting(key)
             return
         if key=='cartridge':
-            choices=('DIGITAL','PHONO','ACCURATE');index=choices.index(self.cartridge)
+            choices=PICKUPS;index=choices.index(self.cartridge)
             self.cartridge=choices[max(0,min(2,index+int(delta)))];self.audio.set(20,choices.index(self.cartridge));self.action('geometry')
             return
         if key=='latency':
@@ -910,7 +920,7 @@ class Controls:
         self.grip=None
     def hold_record(self,ident,x,y,angle,radius,deadzone,half_width,timestamp,*,geometry=None,quantum=None,view=0,noise=(0,0)):
         first=not self.record_members()
-        if first:self.scratch_prediction_active=self.scratch_prediction;self.grip=None;self.audio.set(10,1)
+        if first:self.hand_follow_active=self.hand_follow;self.scratch_prediction_active=self.scratch_prediction;self.grip=None;self.audio.set(10,1)
         motion=Motion(angle,timestamp,half_width)
         if geometry is not None and geometry.record_angle:
             hold_contact(geometry,('disk',motion,x,y),x,y,angle,radius,deadzone,view,timestamp,half_width,quantum)
@@ -1064,9 +1074,9 @@ class Controls:
                         self.focus=key;self.settings_index=settings_keys(self).index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position','popup_time') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position','popup_time') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('camera_family','track_action','visual_quality','marker_position','popup_time') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('camera_family','track_action','visual_quality','marker_position','popup_time') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

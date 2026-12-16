@@ -1,6 +1,6 @@
-# PHONO and ACCURATE: research, design and limits
+# PHONO and PHONO II: research, design and limits
 
-Research checked 2026-12-16. ACCURATE is the requested comparison mode, not a
+Research checked 2026-12-16. PHONO II (formerly ACCURATE; saved selections migrate automatically) is a comparison mode, not a
 certification of real-vinyl equivalence. There is no defensible percentage of
 "vinyl accuracy" without a matched record/cartridge/mixer, recorded gestures,
 post-DAC comparison and physical latency measurement.
@@ -29,7 +29,7 @@ central; adding coloration cannot repair incorrect gestures.
 [Ortofon's classic Concorde Scratch data](https://ortofon.com/pages/scratch)
 publishes 450 mH inductance, 750 ohm winding resistance, 47 kohm load and a
 200--600 pF recommended capacitive load. This is the **classic** model, not the
-MKII, which has different electrical values. ACCURATE chooses 400 pF total
+MKII, which has different electrical values. PHONO II chooses 400 pF total
 cable/input capacitance within that range; the choice is a model assumption.
 These four values are the extent of the cartridge specification reproduced here.
 
@@ -46,7 +46,7 @@ pickup drive and has independent stereo states. It excludes stylus suspension,
 tracing loss, eddy-current losses, mechanical/electrical interaction and actual
 unit tolerances. It does **not** reproduce a complete Ortofon cartridge response.
 
-ACCURATE also adds `s × .007950 / (1 + s × .007950)`, approximately 20 Hz replay
+PHONO II also adds `s × .007950 / (1 + s × .007950)`, approximately 20 Hz replay
 coupling. This changes very slow drags and low-frequency reversal transients and
 allows stored energy to decay at a stop. A documented example is
 [Soulution's 751 phono manual](https://soulution-audio.com/wp-content/uploads/2017/05/751_UserManual_E.pdf),
@@ -70,10 +70,10 @@ large top-octave frequency warping of a direct 48-kHz circuit and rejects images
 Committed coefficients reproduce with Python's standard library. Runtime uses
 fixed arrays, no allocation, source re-encoding or worker/cache changes.
 
-The extra converter/circuit runs only for ACCURATE and its fade-out. PHONO's
+The extra converter/circuit runs only for PHONO II and its fade-out. PHONO's
 own signal computation remains unchanged, and DIGITAL/PHONO do not acquire a
 new delay line. The existing 64-frame alignment/protection budget and gesture
-queue are unchanged. ACCURATE's minimum-phase converters, cartridge and coupling
+queue are unchanged. PHONO II's minimum-phase converters, cartridge and coupling
 add their own frequency-dependent phase/group delay; there is no linear-phase
 preringing or fixed 32-frame converter scheduling delay. This is not a claim of
 unchanged analog phase or measured end-to-end physical latency.
@@ -86,10 +86,10 @@ changes read-head positions, touch interpolation, pitch, motor or fader mapping.
 
 ## Comparing on the instrument
 
-Settings / focused DECK / VINYL / PICKUP offers DIGITAL, PHONO and ACCURATE.
+Settings / focused DECK / VINYL / PICKUP offers DIGITAL, PHONO and PHONO II.
 Touch cycles them; Operator edits with endpoint clamping. Each deck saves its
 choice and COPY VINYL SETUP carries it. Keep the same source, cue, level, EQ,
-fader law and HF-limiter state, then compare PHONO and ACCURATE on that deck.
+fader law and HF-limiter state, then compare PHONO and PHONO II on that deck.
 Use enough level margin to avoid comparing different amounts of peak reduction.
 Try slow drags, forward/backward baby scratches, fast strokes, stops and release.
 The new choice is also described in Settings help and the contextual guide.

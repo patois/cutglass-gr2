@@ -8,7 +8,51 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Hand-follow A/B, pickup naming and transient audition — 2026-12-16
+
+**Implemented, fully built, physically checked and deployed; listening/feel acceptance remains open.**
+VINYL / HAND FOLLOW adds independent per-deck CURRENT (default) and experimental
+OBSERVER, latched on the next grab and included in autosave/copy. OBSERVER fits
+source-time angular coordinate cells, estimates slow travel/curvature and
+refines unplayed endpoints within their cells. It retains the bounded playback
+trajectory and existing release estimator. Missing metadata uses CURRENT.
+It is not a joint 2D finger observer or a sensor-cadence change.
+
+ACCURATE is now PHONO II; saved names migrate without changing its DSP. PICKUP
+Help briefly distinguishes clean DIGITAL, speed-sensitive PHONO and PHONO II's
+loaded cartridge/20 Hz coupling. Renderer/artwork are preserved. The source
+includes an original dry 90/110/130 BPM break and isolated drum generator for
+transient-rich audition material.
+
+The native Debian 12 ARM64 build passes 556 Python tests, C and integration
+suites, the original CURRENT regressions, OBSERVER motion checks and 216
+screen-limited comparisons across zoom, compensation, scratch response, radius,
+tracker and prediction choices. Both modes retain fastest small-stroke limits:
+13 comparison-budget exceedances occur at 8 Hz, documented rather than treated
+as perceptual acceptance. Steady 0.005×–0.1× fixtures improve with OBSERVER;
+0.25× and fast results are mixed. CURRENT remains the baseline/default.
+
+Both modes pass 46 combined known-signal/contact/reanchor checks on the physical
+instrument with no underruns. Twelve additional short-arc configurations retain
+PCM transfer/position continuity, while their speed-change comparisons are mixed
+and retain sharper braking in some configurations (including OBSERVER regressions). These are protocol-driven runtime/accepted-PCM
+checks, not a sensor calibration or analogue turntable/listening comparison.
+See [detailed results and limits](VALIDATION.md#hand-follow-ab-and-phono-ii--2026-12-16).
+Further work remains on fast short strokes, joint contact reconstruction,
+release estimation and measured human/analogue latency and feel.
+
+Final release: `ce649443f67a6d359bacc2a600a6cccb9996e38cd374ef791f5eac42055d3380`.
+Its runtime/artwork match the physically measured build byte-for-byte; only
+the final test/source provenance differs. Six generated drum tracks are loaded
+on both decks: 90/110/130 BPM dry breaks and isolated kick/snare/hat material.
+Decks 1/2 are cued to the 90/110 BPM tracks and stopped; CURRENT remains selected
+on both, with existing DIGITAL/PHONO II pickups retained. Final transient
+playback/scratch smoke checks complete without underruns. Other preferences,
+recordings and launcher metadata are preserved. The instrument is available.
+
 ## Sparse slow-stroke repair — 2026-12-16
+
+Historical deployed baseline; superseded by the hand-follow comparison above.
 
 **Implemented, fully built, physically checked and deployed; listening/feel acceptance remains open.**
 Actual cell-scale source time now survives both the Python estimator and native

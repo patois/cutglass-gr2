@@ -78,7 +78,7 @@ class Tests(unittest.TestCase):
         for page,keys in enumerate(SETTINGS_KEYS):
             for key in keys:self.assertEqual(key in GLOBAL_KEYS,page in GLOBAL_PAGES,(page,key))
             self.assertEqual([p for p,rect in settings_tabs(page)],list(GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES))
-        self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','copy_vinyl','size'})
+        self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','copy_vinyl','size'})
         self.assertIn('cut',SETTINGS_KEYS[2]);self.assertNotIn('scratch_interpolation',SETTINGS_KEYS[8]);self.assertEqual(SETTINGS_KEYS[6],('repeat','order','track_action'))
     def test_display_preferences_follow_both_decks_without_linking_vinyl(self):
         s=self.make();a,b=s.controllers
