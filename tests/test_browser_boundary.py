@@ -16,7 +16,7 @@ class Tests(unittest.TestCase):
    try:
     self.assertEqual(b.path,root);b.open();end=time.monotonic()+2
     while b.snapshot()['loading'] and time.monotonic()<end:time.sleep(.005)
-    self.assertEqual([e.name for e in b.snapshot()['entries']],['inside.wav'])
+    self.assertEqual([e.name for e in b.snapshot()['entries']],['..','inside.wav'])
     b.action('PARENT');self.assertEqual(b.path,root)
     b.open(root/'escape');self.assertEqual(b.path,root)
     b.set_selection([outside/'secret.wav',root/'inside.wav']);self.assertEqual(b.snapshot()['selected'],(root/'inside.wav',))
@@ -83,3 +83,26 @@ class Tests(unittest.TestCase):
     with b.lock:b.cursor=len(b.entries)+3
     c.button(button,True);c.shift=False;c.button(button,False)
     self.assertEqual(c.question_kind,'append');c.answer_load(False)
+
+ def test_parent_row_is_always_first_in_root_child_empty_loading_and_error(self):
+  from unittest.mock import patch
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td).resolve();child=root/'child';child.mkdir();(root/'a.wav').touch()
+   b=FileBrowser(root,root=root)
+   def ready():
+    end=time.monotonic()+2
+    while b.snapshot()['loading'] and time.monotonic()<end:time.sleep(.005)
+    self.assertFalse(b.snapshot()['loading'])
+   try:
+    for folder in (root,child):
+     b.open(folder);self.assertEqual(b.snapshot()['entries'][0].name,'..');ready()
+     entry=b.snapshot()['entries'][0];self.assertTrue(entry.parent);self.assertTrue(entry.directory)
+     self.assertEqual(entry.path,root)
+     b.action('SELECT ALL');self.assertNotIn(entry.path,b.snapshot()['selected'])
+     b.activate(entry);ready();self.assertEqual(b.path,root)
+    b.action('PARENT');ready();expected=b.path
+    b.activate(b.snapshot()['entries'][0]);ready();self.assertEqual(b.path,expected)
+    with patch('file_browser.os.scandir',side_effect=PermissionError('unavailable')):
+     b.open(child);ready();self.assertEqual([e.name for e in b.snapshot()['entries']],['..'])
+     self.assertIn('unavailable',b.snapshot()['error'])
+   finally:b.close()

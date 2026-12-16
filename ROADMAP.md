@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-16
+# Cutglass roadmap and handoff — 2026-12-17
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -7,6 +7,45 @@ failures and superseded builds; [README.md](README.md) describes current usage
 and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
+
+## Bookmark OPEN / DELETE confirmation and parent rows — 2026-12-17
+
+**Implemented, validated and deployed; owner session restored.**
+BOOKMARKS now has only OPEN and DELETE BOOKMARK on its bottom bar. The file-view
+footer remains exclusive to FILES. OPEN visits the highlighted saved path, like
+tapping its row. The last highlighted bookmark remains selected when Operator
+moves onto an action, so both footer buttons keep an explicit target.
+DELETE BOOKMARK opens a path-specific confirmation, default NO, independently
+of ASK BEFORE LOAD. YES removes only that saved shortcut; cancellation leaves
+it intact and the directory/playlist is never deleted. Existing Shift removal
+shortcuts now also confirm. Empty-list actions do nothing. Preset load/append
+is ignored in BOOKMARKS; MAC and FILES retain close/return navigation. Help and
+the complete control reference are updated.
+
+Every file folder now starts with a `..` parent entry, including while loading,
+when empty/unreadable and at `/media`. It matches PARENT and cannot escape
+`/media`; SELECT ALL ignores it and BOOKMARKS never includes it. Loading/error
+feedback stays below the listing so the parent row remains clear. BOOKMARKS
+shows its bookmark count instead of the pending FILE selection count.
+
+All 597 Python tests and native session pipeline checks pass, including the
+two-action footer, retained target during action focus, OPEN equivalence,
+confirmation default/cancel/frozen target, empty lists and unchanged loading.
+Verified installed runtime identity:
+`1cca608cee2571d86541ee1eac7f7a9d53f36834410d64552e0813be268cbe3c`.
+The installer preserved owner data/preferences and launcher metadata; artwork
+and native engine inputs are unchanged. Isolated protocol-driven checks on
+the real GR-2 passed OPEN by touch/Operator with retained row target, default-NO
+and touch-NO cancellation, YES deleting the exact shortcut, Shift shortcut
+confirmation, Menu cancellation and confirmation with ASK BEFORE LOAD disabled.
+The folder and both fixture playlists remained intact; the removal autosaved.
+First-row `..` navigation worked up through each parent and stopped at `/media`,
+matching PARENT. Instrument images showed the first parent row, only the two
+bookmark footer buttons and the confirmation dialog within 1024x600. Reported
+xruns stayed zero. Owner preferences and entry were restored. These are rendered
+fit and protocol checks, separate from manual finger/button acceptance and audio
+fidelity. See VALIDATION.md. This supersedes earlier bookmark footer/deletion
+behavior and installed identities below.
 
 ## Browser navigation buttons and separate bookmark action — 2026-12-16
 

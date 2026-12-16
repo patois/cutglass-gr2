@@ -270,23 +270,37 @@ class Controls:
         self.browser.clear_pressed();self.browser_op_press=None
         self.contacts={ident:('blocked',) for ident in self.contacts}
         self.pressed={key:None for key in self.pressed}
+    def request_bookmark_delete(self,path):
+        if path is None or path not in self.browser.bookmarks.snapshot()[1]:return
+        self.cancel_browser_gestures()
+        self.load_question=(path,);self.load_yes=False;self.question_kind='bookmark_delete'
     def browser_activate(self,entry=None,*,shifted=False):
         favourites=self.browser.snapshot()['favourites']
-        changed=self.browser.activate(entry,remove=shifted)
+        if favourites and shifted:
+            entry=entry or self.browser.current()
+            if entry:self.request_bookmark_delete(entry.path)
+            return
+        self.browser.activate(entry)
         if favourites:self.cancel_browser_gestures()
-        if changed:self.preferences_dirty=True
     def browser_action(self,name,*,append=None):
         modified=self.shift if append is None else append
-        if name in ('FILES','BOOKMARKS','BOOKMARK'):
+        state=self.browser.snapshot()
+        if state['favourites'] and name in ('PARENT','SELECT ALL','CLEAR SELECTION','LOAD','CLOSE','BACK'):return
+        if name=='DELETE BOOKMARK':
+            if state['favourites']:self.request_bookmark_delete(state['bookmark'])
+        elif name=='OPEN':
+            if state['favourites'] and state['bookmark'] is not None:self.browser_activate(next((e for e in state['entries'] if e.path==state['bookmark']),None))
+        elif name in ('FILES','BOOKMARKS','BOOKMARK'):
             state=self.browser.snapshot()
             if name=='BOOKMARK' and state['favourites']:return
             self.cancel_browser_gestures()
             if name=='BOOKMARK':
-                if self.browser.bookmark(remove=modified):self.preferences_dirty=True
+                if modified:self.request_bookmark_delete(state['path'])
+                elif self.browser.bookmark():self.preferences_dirty=True
             elif name=='FILES':
                 if state['favourites']:self.browser.open()
             elif modified and state['favourites']:
-                if self.browser.activate(remove=True):self.preferences_dirty=True
+                self.request_bookmark_delete(state['bookmark'])
             elif not state['favourites']:self.browser.show_favourites()
         elif name in ('CLOSE','BACK'):self.browser.set_selection(());self.change_view(self.browser_return)
         elif name in ('CLEAR SELECTION','CLEAR PLAYLIST','CLEAR'):
@@ -314,7 +328,10 @@ class Controls:
         self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None
         self.pressed={key:None for key in self.pressed}
         if yes and paths is not None:
-            if kind=='reset':self.action('reset_all')
+            if kind=='bookmark_delete':
+                if paths and self.browser.bookmarks.remove(paths[0]):self.preferences_dirty=True
+                self.browser.snapshot()
+            elif kind=='reset':self.action('reset_all')
             elif kind!='vinyl_copy':self.load_files(paths,append=kind=='append')
     def load_question_touch(self,phase,ident,x,y):
         if phase=='down':
@@ -333,7 +350,7 @@ class Controls:
                 if inside(rect,x,y) and index<len(state['entries']):
                     self.contacts[ident]=('file_row',state['entries'][index],rect,y,False,self.shift);self.browser.press(ident,state['entries'][index].path);return
             for a,b,w,h,name in state['actions']:
-                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h),self.shift,(state['favourites'],state['path'],self.browser.current() if state['favourites'] else None));self.browser.press(ident,name);return
+                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h),self.shift,(state['favourites'],state['path'],state['bookmark'] if state['favourites'] else None));self.browser.press(ident,name);return
         elif phase=='move':
             old=self.contacts.get(ident)
             if old and old[0] in ('file_row','file_action'):self.browser.press(ident,(old[1].path if old[0]=='file_row' else old[1]) if inside(old[2],x,y) else None)
@@ -347,9 +364,9 @@ class Controls:
             if phase=='up' and old and old[0] in ('file_row','file_action') and inside(old[2],x,y):
                 if old[0]=='file_row' and not old[4]:self.browser_activate(old[1],shifted=old[5])
                 elif old[0]=='file_action':
-                    if old[1] in ('FILES','BOOKMARKS','BOOKMARK'):
+                    if old[1] in ('FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN'):
                         state=self.browser.snapshot()
-                        if old[4]!=(state['favourites'],state['path'],self.browser.current() if state['favourites'] else None):return
+                        if old[4]!=(state['favourites'],state['path'],state['bookmark'] if state['favourites'] else None):return
                     self.browser_action(old[1],append=old[3])
     def toggle_settings(self):
         for controller in getattr(self,'theme_decks',(self,)):controller.button_popup=None
@@ -617,7 +634,7 @@ class Controls:
     def button(self,name,down):
         if self.view==3 and self.browser:
             action=self.browser.snapshot()['action']
-            target=('PARENT' if self.shift and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK') and not self.browser.snapshot()['favourites'] else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
+            target=('PARENT' if self.shift and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN') and not self.browser.snapshot()['favourites'] else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' and not self.browser.snapshot()['favourites'] else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
             self.browser.press(('panel',name),target if down else None)
         self.expire_track_preview()
         if down and name not in ('SHIFT','OP_PUSH','PRESET'):self.cancel_track_preview()
@@ -699,7 +716,7 @@ class Controls:
             expected=self.browser_op_press;self.browser_op_press=None
             if expected!=(state['favourites'],state['path'],action,self.browser.current()):return
             if state['favourites'] and not action:self.browser_activate(shifted=fine)
-            elif fine and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK'):self.browser.action('PARENT')
+            elif fine and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN'):self.browser.action('PARENT')
             elif action:self.browser_action(action,append=fine)
             else:self.browser_activate()
             return
@@ -718,7 +735,9 @@ class Controls:
         if name=='PRESET' and fine and self.view!=3:self.open_browser();return
         if self.view==3:
             if name=='OP_PUSH':self.browser_activate();return
-            if name=='PRESET':self.browser_action('LOAD',append=fine);return
+            if name=='PRESET':
+                if not self.browser.snapshot()['favourites']:self.browser_action('LOAD',append=fine)
+                return
         if name=='OP_PUSH' and self.view in (0,1):
             if self.op_source_press is not None:
                 candidate=self.op_source_press[0]

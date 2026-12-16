@@ -8399,3 +8399,58 @@ Installer inventories verified data/preferences and launcher metadata
 preservation. The isolated test restored the original entry and checked the
 owner preference hash before reopening the owner application. Retained artwork
 was unchanged; stock filesystems remained read-only.
+
+## Bookmark actions, confirmed deletion and first parent row — 2026-12-17
+
+BOOKMARKS now has only OPEN and DELETE BOOKMARK in its bottom bar. FILES retains
+its existing five footer actions. OPEN uses the same saved-path activation as a
+row tap. A retained bookmark focus keeps the last highlighted row targeted while
+Operator navigates to a footer/header action. Empty-list actions do nothing and
+hidden file actions cannot load from BOOKMARKS; Preset load/append is ignored
+there. The list displays bookmark count instead of pending FILE selection count.
+
+DELETE BOOKMARK and all existing Shift-removal shortcuts open a confirmation
+with a frozen path, default NO, independently of ASK BEFORE LOAD. YES removes
+only the saved shortcut and refreshes the list. NO, Menu, Shift+push, input loss
+or view/deck changes cancel; the filesystem directory and playlists are never
+deleted. The dialog labels the operation and states that only the shortcut is
+removed. Bookmarks persist through the existing preferences path.
+
+Every file folder has a synthetic directory entry named .. first. Constructor,
+open/loading and successful/error scans all retain it. Its target matches
+PARENT, clamped to /media. It is not a selectable audio file and never appears
+in BOOKMARKS. Scan loading/error feedback is below the listing, clear of the row.
+
+All 597 Python tests pass in native Debian 12 ARM64. Added/updated checks cover
+only the two bookmark footer actions, no hidden load dispatch, OPEN from action
+focus, retained/frozen deletion target, forced confirmation/default NO even with
+load confirmation disabled, cancellation, empty lists, dialog content and
+existing Shift shortcuts. Parent-row checks cover root/child/empty/loading/error
+folders, first position, SELECT ALL exclusion and equality with PARENT. File
+selection gesture tests were updated for the first parent row. Native two-deck
+session pipeline integration also passes. Engine and artwork inputs are
+unchanged; changed Python runtime files and locked-source provenance were packed
+and verified before installation.
+
+Physical GR-2 checks used the launcher's supported feed and isolated synthetic
+folders/preferences. With ASK BEFORE LOAD disabled globally, OPEN activated the
+last highlighted bookmark while Operator focused the footer, and touch OPEN
+visited the surviving saved folder. Two pending FILE selections were retained.
+DELETE from Operator focus asked first; pressing the default NO cancelled with
+both bookmarks intact. Touch YES removed only the selected second shortcut,
+kept its directory and saved the surviving first path. Touch NO and Menu cancel
+of a Shift-removal prompt both retained that path. First-row .. navigation then
+walked up each folder to /media; another .. and PARENT both stayed at /media.
+Neither fixture playlist changed, and reported audio xruns stayed zero. Fresh
+instrument images showed the first UP / .. row, only OPEN and DELETE BOOKMARK
+at the bookmark footer, retained row highlight and the path-specific YES/NO
+confirmation with NO selected. These establish protocol wiring and rendered
+1024x600 fit, not manual finger alignment/button acceptance, physical storage
+failure behavior or post-DAC fidelity.
+
+Installed runtime identity:
+`1cca608cee2571d86541ee1eac7f7a9d53f36834410d64552e0813be268cbe3c`.
+Installer inventories verified data/preferences and launcher metadata
+preservation. The isolated test restored the original entry and verified the
+owner preference hash before reopening the owner application. Retained artwork
+was unchanged; stock filesystems remained read-only.

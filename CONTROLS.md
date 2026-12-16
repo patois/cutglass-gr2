@@ -309,38 +309,58 @@ The focused deck owns the browser. Opening it creates no popup and starts an
 empty pending selection. Browsing is confined to `/media` and its descendants,
 including drives mounted there. Saved outside paths return to `/media`;
 symlinks resolving outside it are hidden and rejected. PARENT at `/media`
-stays there. This is the application's browser boundary, not an OS sandbox.
+stays there. Every file folder also starts with a `..` directory row that does
+exactly the same thing as PARENT, including at `/media`. It stays first even in
+empty, loading or unreadable folders; it is never selected by SELECT ALL and
+does not appear in BOOKMARKS. This is the application's browser boundary, not an
+OS sandbox.
 
 | Control | Function |
 | --- | --- |
-| Operator turn | Move through entries, then PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE / FILES / BOOKMARKS / ADD BOOKMARK (the latter only in FILES); stop at list ends. |
+| Operator turn | Move through entries, then the visible footer/header actions: in FILES, PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE / FILES / BOOKMARKS / ADD BOOKMARK; in BOOKMARKS, OPEN / DELETE BOOKMARK / FILES / BOOKMARKS; stop at list ends. |
 | Operator push | Enter a directory, open a bookmark, toggle a file in the pending selection, or execute the focused action. |
-| Shift+Operator push | In the bookmarks list, delete the highlighted bookmark. On focused FILES/BOOKMARKS/ADD BOOKMARK, use their action below; on LOAD, APPEND. Otherwise parent directory, stopping at `/media`. |
+| Shift+Operator push | On a bookmark row, ask to delete the highlighted bookmark. On OPEN/DELETE BOOKMARK, execute that action. On focused FILES/BOOKMARKS/ADD BOOKMARK, use their action below; on LOAD, APPEND. Otherwise parent directory, stopping at `/media`. |
 | Record | Toggle the highlighted file; no cue is set here. |
 | Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
-| Preset | LOAD replaces the playlist; Shift+Preset appends. May open confirmation. |
+| Preset | In FILES, LOAD replaces the playlist; Shift+Preset appends. May open confirmation. Ignored in BOOKMARKS. |
 | MAC | Close and return to the opening view; no popup. |
 | Shift+MAC | Switch the target deck while retaining the folder, cursor and pending file selection. The DECK label identifies the destination. LOAD and APPEND then affect that deck. Held browser actions are cancelled; duplicate held presses do not toggle again. Load confirmation blocks target changes. Outside the browser, open it normally. |
 | Menu | Open Settings; Shift+Menu exports capture. |
 | WIN / FIL / MIX | Return to the respective performance view. |
 | ENV / MOD / FX / EQ / Play | Retain normal performance actions and modifiers. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 / fader / Phones / Master | Retain normal assignments. |
-| Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark deletes its shortcut. Drag vertically to scroll. |
+| Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark asks to delete its shortcut. Drag vertically to scroll. |
 | Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
 
 The top bar groups FILES and BOOKMARKS as navigation buttons. FILES is selected
 by default when the browser opens; the active view has an accent underline.
 FILES opens the file view at the current folder. BOOKMARKS opens the saved-path
 list. Clicking an already-selected navigation button retains its view/cursor.
-Both labels stay fixed while Shift is held. In BOOKMARKS, Shift+BOOKMARKS removes
-the highlighted bookmark, and Shift+row/Shift+Operator push removes rather than
-opens. Selecting a bookmark normally opens its folder and selects FILES.
+Both labels stay fixed while Shift is held. In BOOKMARKS, Shift+BOOKMARKS asks to remove
+the highlighted bookmark, and Shift+row/Shift+Operator push asks to remove rather
+than opens. Selecting a bookmark normally opens its folder and selects FILES.
 
 ADD BOOKMARK is a separate action on the right of the file view's top bar; it
 is hidden in BOOKMARKS. It saves the current folder once. Hold Shift to change
-its label to REMOVE BOOKMARK and remove that folder's saved shortcut. Deleting
+its label to REMOVE BOOKMARK and ask to remove that folder's saved shortcut. Deleting
 a bookmark never deletes the directory or its contents. All visible header
-buttons are reachable with Operator after the five footer actions.
+buttons are reachable with Operator after the visible footer actions.
+
+BOOKMARKS shows only OPEN and DELETE BOOKMARK on its bottom bar; the file
+selection/loading/close footer is exclusive to FILES. OPEN visits the current
+highlighted folder, exactly like tapping its row. Operator remembers the last
+highlighted bookmark while focusing footer/header actions and keeps that row
+highlighted. Empty-list OPEN/DELETE actions do nothing. MAC remains available
+to close the browser, and FILES returns to file navigation.
+
+Every bookmark deletion, including Shift shortcuts and REMOVE BOOKMARK in FILES,
+opens a confirmation independent of ASK BEFORE LOAD. It defaults to NO and shows
+the frozen path plus "Only the shortcut is removed." YES removes only that saved
+path; NO, Menu, Shift+push, input loss or changing view/deck cancels. Confirmation
+never deletes the directory or changes a playlist, and returns to the same
+browser view. Operator turns choose YES/NO; push or touch confirms the chosen
+answer, using the existing confirmation controls below. The saved target cannot
+change while confirming. The bookmarks list refreshes after successful deletion.
 
 Bookmarks are global to both decks, keep insertion order and autosave with the
 normal preferences; reopening retains them. Resetting sound/display settings
@@ -378,8 +398,9 @@ others active. View changes and input loss clear held feedback.
 
 ## Load-confirmation dialog
 
-Shown when ASK BEFORE LOAD is ON. YES is initially selected; the ordered paths
-are frozen when the dialog opens.
+For load/append, shown when ASK BEFORE LOAD is ON; YES is initially selected.
+Bookmark deletion always uses these controls and starts at NO. The target paths
+and operation are frozen when each dialog opens.
 
 | Control | Function |
 | --- | --- |

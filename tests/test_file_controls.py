@@ -40,12 +40,12 @@ class Tests(unittest.TestCase):
     def test_browser_ordered_selection_and_modal_contacts(self):
         self.c.touch(['down',1,512,200],1);self.shifted_preset();self.loaded()
         self.assertEqual(self.c.view,3);self.assertEqual(self.c.contacts[1][0],'blocked')
-        entries=self.browser.snapshot()['entries'];self.assertEqual([e.name for e in entries],['folder','a.wav','b.mp3'])
-        for ident,row in ((11,1),(12,2)):
+        entries=self.browser.snapshot()['entries'];self.assertEqual([e.name for e in entries],['..','folder','a.wav','b.mp3'])
+        for ident,row in ((11,2),(12,3)):
             x,y,w,h=ROW_RECTS[row];self.c.touch(['down',ident,x+100,y+20],2)
-        self.c.touch(['up',11,150,ROW_RECTS[1][1]+20],2.1)
+        self.c.touch(['up',11,150,ROW_RECTS[2][1]+20],2.1)
         self.assertIn(12,self.c.contacts)
-        self.c.touch(['up',12,150,ROW_RECTS[2][1]+20],2.2)
+        self.c.touch(['up',12,150,ROW_RECTS[3][1]+20],2.2)
         self.assertEqual(self.browser.snapshot()['selected'],(self.root/'a.wav',self.root/'b.mp3'))
         self.browser.action('ALL HERE');self.assertEqual(len(self.browser.snapshot()['selected']),2)
         self.release('PRESET');self.assertIsNotNone(self.c.load_question);self.assertTrue(self.c.load_yes)
@@ -84,7 +84,7 @@ class Tests(unittest.TestCase):
             self.c.shift=False;self.c.button('OP_PUSH',False)
             self.assertEqual(self.c.file_deck.seeks,0);self.assertNotIn('file_mode',self.actions)
     def test_browser_navigation_and_recovery_chord_do_not_load(self):
-        self.shifted_preset();self.loaded();self.c.turn('OP',-1,10)
+        self.shifted_preset();self.loaded();self.c.turn('OP',-2,10)
         self.release('OP_PUSH');self.assertEqual(self.browser.snapshot()['selected'],(self.root/'a.wav',))
         self.c.button('PLAY',True);self.c.button('PRESET',True);self.c.button('PLAY',False);self.c.button('PRESET',False)
         self.assertNotIn('file_load',self.actions)

@@ -449,12 +449,17 @@ def draw_load_question(d,c,t):
     if c.question_kind=='vinyl_copy':
         draw_vinyl_copy_question(d,c,t);return
     reset=c.question_kind=='reset'
-    question='Reset all settings?' if reset else f'Deck {getattr(c,"deck_index",0)+1}: '+('Append files?' if c.question_kind=='append' else 'Replace playlist?')
+    deleting=c.question_kind=='bookmark_delete'
+    question='Delete bookmark?' if deleting else 'Reset all settings?' if reset else f'Deck {getattr(c,"deck_index",0)+1}: '+('Append files?' if c.question_kind=='append' else 'Replace playlist?')
     d.text(512-len(question)*6,231,question,t['text'],2)
     if reset:
         d.text(296,265,'Both decks, mixer, views and calibration.',t['dim'],1)
         d.text(296,280,'Stops playback. Audio files/playlists stay.',t['dim'],1)
         d.text(296,295,'Brightness returns to 100%.',t['dim'],1)
+    if deleting:
+        path=str(c.load_question[0])
+        d.text(296,265,path[-70:],t['dim'],1)
+        d.text(296,285,'Only the shortcut is removed.',t['dim'],1)
     for yes,(x,y,w,h) in zip((True,False),LOAD_CONFIRM_BUTTONS):
         selected=yes==c.load_yes
         d.rect(x,y,w,h,t['active'] if selected else t['raised'])
