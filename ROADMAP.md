@@ -8,6 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## RISOGRAPH option 3 preview — 2026-12-16
+
+**Implemented as an isolated software preview; awaiting owner decision.** The
+owner names the running original-response build **option 1** (`6ec4a523...`) and
+the newer shared-light candidate **option 2** (`ba1d9a2b...`). These names and
+full identities are preserved in AGENTS.md and
+[demos/vinyl-lighting-v3/options.json](demos/vinyl-lighting-v3/options.json).
+The GR-2 remains on option 1; this request does not authorize installing option 3.
+
+[Option 3 RISOGRAPH preview](demos/vinyl-lighting-v3/README.md) adds restrained,
+record-fixed compound curvature to option 2, using its same single scene light
+and distinct blue/red bows, curls and twist. This follows the owner's clarification
+that the vinyl should be slightly bent rather than locally pitted; later schemes
+must also receive their own per-deck profiles. It perturbs only the
+existing light response: no second glare layer, whole-disc wobble or independent
+animation. Both quality modes receive it. A native viewer compares actual
+application rendering for options 1/2/3 with matched angle, exposure and camera,
+including smooth forward/reverse/scratch clips and stopped-angle inspection.
+Native checks cover 120 actual-map cases and unchanged geometry/UVs/alpha.
+Additional prepared normal/gradient arrays use 1,516,592 bytes. No option 3
+hardware performance, audio, touch or appearance acceptance is claimed.
+Next: owner chooses or refines the visible RISOGRAPH result before any broader
+scheme work or device integration. The preceding all-scheme tests below apply
+to option 2, not this new option 3.
+
 ## Approved paired lighting, controls and popup interaction — 2026-12-16
 
 **Current physical comparison build:**

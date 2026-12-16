@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RISOGRAPH · vinyl options 1 / 2 / 3</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui;background:#111317;color:#ece8e0}*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}main{max-width:1800px;padding:24px;margin:auto}h1{font-size:27px;font-weight:550;margin:4px 0 12px}p{color:#bab8b4;max-width:1050px}.tag{color:#dfc8a9;letter-spacing:1px;text-transform:uppercase;font-size:12px}.tools{background:#1b1e23;padding:14px;border:1px solid #44484e;margin:20px 0}label{max-width:100%;flex-wrap:wrap;display:inline-flex;align-items:center;gap:7px;margin:6px 16px 6px 0}select,button{max-width:100%;background:#292c32;color:#eee;border:1px solid #5b6067;border-radius:4px;font:inherit;padding:6px 9px}button{cursor:pointer}input{accent-color:#e4b7a0}.compare{display:grid;grid-template-columns:1fr 1fr;gap:14px}.panel{background:#0e1013;border:1px solid #41454b;padding:12px;min-width:0}.panel h2{font-size:18px;margin:4px 0 10px}.viewport{aspect-ratio:1024/600;overflow:hidden;background:#0f1115;position:relative}.viewport video,.viewport img{width:100%;display:block}.viewport img{position:absolute;inset:0}.close .viewport{aspect-ratio:512/440}.close .viewport video,.close .viewport img{position:absolute;top:-18.1818%;width:200%;max-width:none}.right .viewport video,.right .viewport img{transform:translateX(-50%)}.panel p{font-size:13px;margin:10px 0 0}.native .compare{grid-template-columns:1024px 1024px}.native{overflow:auto}.status{font-size:13px;color:#b1c6b0}#error{color:#ffb1a0}.options{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0}.options article{border-top:1px solid #555;padding-top:10px}.options strong{color:#e6d3b6}a{color:#e6d3b6}@media(max-width:850px){.compare,.options{grid-template-columns:1fr}main{padding:12px}}
+</style>
+<main>
+<div class="tag">Option 3 · new RISOGRAPH surface-response preview · not installed</div>
+<h1>A gentle bend catching one light</h1>
+<p>Option 3 keeps option 2’s separate blue and red pressings and its single scene light. Each record has its own gentle compound curvature. As that curved surface turns, its changing slope subtly bends the same reflection. There is no added glare layer or geometry wobble. The GR-2 stays on option 1.</p>
+<div class="tools">
+<label>Compare <select id="left"><option value="2">Option 2 · newer shared light</option><option value="1">Option 1 · running on GR-2</option></select> with <strong>Option 3</strong></label>
+<label>Quality <select id="quality"><option value="1">FULL</option><option value="0">PERFORMANCE</option></select></label>
+<label>View <select id="view"><option value="left">Deck 1 · enlarged crop</option><option value="right">Deck 2 · enlarged crop</option><option value="both">Both decks</option></select></label>
+<label>Motion <select id="motion"><option value="forward">Forward · 33⅓ RPM</option><option value="reverse">Reverse · 33⅓ RPM</option><option value="scratch">Scratch / reverse</option><option value="stop">Stationary / angle</option></select></label>
+<label>Angle <input id="angle" type="range" min="-360" max="360" step="1" value="41"><output id="degrees">41°</output></label>
+<label><input id="native" type="checkbox">Native scene width</label>
+<div class="status" id="status">Preparing synchronized comparison…</div><div id="error"></div>
+</div>
+<div id="frames" class="close"><div class="compare">
+<article class="panel"><div class="tag" id="leftTag">Option 2</div><h2 id="leftName">Shared light · flat surface response</h2><div class="viewport"><video id="a" muted loop playsinline preload="auto"></video><img id="stillA" hidden alt="Matched preceding option frame"></div><p id="leftNote">Same retained pressing and stationary light. Its surface has no angle-dependent unevenness.</p></article>
+<article class="panel"><div class="tag">Option 3 · proposed</div><h2>Gentle curvature · the same single light</h2><div class="viewport"><video id="b" muted loop playsinline preload="auto"></video><img id="stillB" hidden alt="Matched option 3 frame"></div><p>Blue has a shallow bow with an asymmetric curl; red has a different principal bend, curl and soft twist. Both modes receive the same restrained material response.</p></article>
+</div></div>
+<div class="options"><article><strong>Option 1 · original response</strong><p>The build currently running on the GR-2, with the approved buttons and popup settings. Its previous vinyl lighting/relief is preserved.</p></article><article><strong>Option 2 · newer shared light</strong><p>The retained-pressing lighting candidate you just compared. Directional lighting is separated; FULL adds finer sampling but no rotating relief response.</p></article><article><strong>Option 3 · this preview</strong><p>Option 2 plus gentle, record-fixed compound curvature affecting its existing light. Stop, reverse and scratch use the actual supplied record angle.</p></article></div>
+<p>The clips come from actual application artwork and native rendering code, using identical angles, exposure, camera and speed. They are encoded at 60 frames/s for visual inspection; this is not evidence of GR-2 rendering speed, audio or physical behavior. Cropped deck views are enlarged. Choose “Both decks” to inspect the paired scene.</p>
+</main>
+<script>
+'use strict';const $=id=>document.getElementById(id);let generation=0,images=[],busy=false,dirty=false,activeMotion="forward";
+const videos=[$('a'),$('b')];
+function layout(){const v=$('view').value;$('frames').className=(v==='both'?'':'close ')+(v==='right'?'right ':'')+($('native').checked?'native':'')}
+function info(){const original=$('left').value==='1';$('leftTag').textContent='Option '+$('left').value;$('leftName').textContent=original?'Previous vinyl response':'Shared light · flat surface response';$('leftNote').textContent=original?'Original pressing, lighting and FULL relief from option 1.':'Same retained pressing and stationary light. Its surface has no angle-dependent unevenness.'}
+async function loaded(v){if(v.readyState>=2)return;await new Promise((resolve,reject)=>{v.addEventListener('loadeddata',resolve,{once:true});v.addEventListener('error',()=>reject(Error('Clip could not load')),{once:true})})}
+async function refresh(){const g=++generation;info();const motion=$('motion').value;for(const v of videos)v.pause();
+ if(motion==='stop'){if(activeMotion!=='stop'){let phase=videos[0].currentTime/1.8,angle=activeMotion==='scratch'?1.1*Math.sin(phase*Math.PI*2)+.21*Math.sin(phase*Math.PI*6):(activeMotion==='reverse'?(107/108-phase):phase)*Math.PI*2;angle=(angle*180/Math.PI)%360;$('angle').value=Math.round(angle);$('degrees').value=Math.round(angle)+'°'}activeMotion=motion;for(const id of ['stillA','stillB'])$(id).hidden=false;dirty=true;draw();return}
+ activeMotion=motion;for(const id of ['stillA','stillB'])$(id).hidden=true;
+ const suffix=motion==='forward'?'':'-'+motion;for(let i=0;i<2;i++){const option=i===0?$('left').value:'3';videos[i].src='/clips/option'+option+'-'+$('quality').value+suffix+'.mp4?curvature=2';videos[i].load()}
+ try{await Promise.all(videos.map(loaded));if(g!==generation)return;for(const v of videos)v.currentTime=0;await Promise.all(videos.map(v=>v.play()));$('status').textContent='Matched native-renderer clips · both decks · identical angle, speed, camera and exposure';$('error').textContent=''}catch(e){$('error').textContent=e.message}}
+async function draw(){if(busy||!dirty)return;dirty=false;busy=true;const angle=+$('angle').value*Math.PI/180,full=$('quality').value;
+ try{const data=await Promise.all([$('left').value,'3'].map(async option=>{const r=await fetch('/frame.png?'+new URLSearchParams({option,angle,full}));if(!r.ok)throw Error(await r.text());return URL.createObjectURL(await r.blob())}));await Promise.all(data.map(url=>new Promise((res,rej)=>{const i=new Image();i.onload=res;i.onerror=rej;i.src=url})));for(let i=0;i<2;i++)$('still'+(i?'B':'A')).src=data[i];images.forEach(URL.revokeObjectURL);images=data;$('status').textContent='Matched stopped frames · '+$('angle').value+'° · identical camera and exposure';$('error').textContent=''}catch(e){$('error').textContent=e.message}busy=false;if(dirty)draw()}
+for(const id of ['left','quality','motion'])$(id).addEventListener('change',refresh);$('view').addEventListener('change',layout);$('native').addEventListener('change',layout);
+$('angle').addEventListener('input',()=>{$('degrees').value=$('angle').value+'°';$('motion').value='stop';activeMotion='stop';generation++;videos.forEach(v=>v.pause());for(const id of ['stillA','stillB'])$(id).hidden=false;dirty=true;draw()});
+// Correct a drift larger than one encoded frame; both clips share angle tables.
+function sync(){if($('motion').value!=='stop'&&!videos[0].paused&&!videos[1].paused&&Math.abs(videos[0].currentTime-videos[1].currentTime)>.018)videos[1].currentTime=videos[0].currentTime;requestAnimationFrame(sync)}
+layout();refresh();sync();
+</script></html>

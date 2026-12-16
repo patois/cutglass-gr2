@@ -7271,3 +7271,57 @@ candidate flag), RISOGRAPH/FULL, view 0, combined scene, Deck 2 focus, both deck
 playing, no contacts and zero reported output underruns. The integrated
 `ba1d9a2b...` release remains available. No further automated device gestures
 are pending; the owner can compare the preceding response in motion.
+
+## RISOGRAPH option 3 curvature preview — 2026-12-16
+
+The owner assigns stable comparison names: option 1 is the running original
+vinyl-response build `6ec4a523...`; option 2 is the newer separated-pressing /
+shared-light candidate `ba1d9a2b...`. Full identities are recorded in
+`demos/vinyl-lighting-v3/options.json` and AGENTS.md. Option 3 is an isolated
+RISOGRAPH proposal; no installation or physical test was performed for this
+preview request. The instrument was left on option 1.
+
+The first interpretation used localized shallow patches. The owner clarified
+that the intended material is slightly curved/bent vinyl, with different
+curvature per deck AND per theme. The revised option 3 uses gentle compound
+quadratic/cubic height profiles: blue's principal bow/asymmetric curl differs
+from red's bow/curl/twist. Only normal response changes; calibrated dimensions,
+spindle, material UVs, label rotation, strobe geometry and contacts stay intact.
+No corresponding source artwork, approved buttons, options 1/2 or production
+rendering code changed. Future schemes need individually designed profiles;
+this native preview explicitly accepts RISOGRAPH only.
+
+Startup differentiates each height profile into a 256² normal map and prepares
+spatial derivatives of option 2's same per-deck light response. These maps retain
+its single scene emitter and spatially different paired incident direction.
+For each actual signed record angle, native code samples the material normal,
+rotates it into deck coordinates and bends the existing reflection through those
+derivatives. It has no elapsed-time input, second glare pass or geometry wobble.
+Local illumination response is capped at ±18/255 per channel before multiplication
+with the vinyl. Both quality modes receive the same curvature, with their
+preceding mesh densities. This alone does not establish FULL's visible value.
+Additional prepared normal/gradient arrays occupy 1,516,592 bytes. Option 3
+hardware cost, audio, timing and physical behavior remain unmeasured.
+
+Strict C11 shared-library compilation passes with -Wall -Wextra -Werror.
+120 actual-map cases cover both RISOGRAPH identities, three sizes, black/themed
+vinyl, both qualities and five signed angles. Native checks verify exact option
+2/3 geometry/UV/alpha agreement, response bounds, stopped determinism, angular
+wrap and returning to an angle after reverse travel. All pass on the revised
+curvature implementation; no independent animation can continue after stop.
+
+The visual viewer uses actual PhysicalArtwork.draw paths for all three options
+with matched camera/exposure/angles. Eighteen 60-frame/s H.264 visual clips cover
+three options × two qualities × forward/reverse/scratch. Forward has 108 frames
+per revolution (33⅓ RPM); reverse reorders that sequence; scratch supplies the
+same signed oscillating angle sequence to each renderer. Encoded rate is for
+smooth exploration and is not instrument FPS/timing evidence. Stationary/angle
+inspection renders live native frames. Deck crops are labelled enlarged;
+paired scene/native-width views are available. Generated video/images/libraries
+stay in ignored build storage and outside the source export.
+
+The revised browser checks pass options 1/2/3, both qualities, blue/red/both views,
+forward/reverse/scratch/stop, a negative manually selected angle, stopped-frame
+stability, and 390/1500px responsive layouts with zero script errors. This is
+software-only visual/wiring validation. Owner decision on the curvature remains
+pending; no acceptance or GR-2 performance conclusion is inferred.

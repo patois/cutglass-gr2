@@ -722,3 +722,36 @@ After an application restart, device automation must wait for a fresh status
 report from the requested runtime before sending panel/touch events. A retained
 status file can still describe the stopped process and satisfy broad predicates;
 file presence or an old active-output flag alone is insufficient readiness.
+
+## Vinyl comparison options — 2026-12-16
+
+Keep these owner-assigned names stable:
+- **Option 1**: physical comparison runtime
+  `6ec4a5230c293c61f0a6ef1f09940fd2946976d1407f2e91bd4b2bac5a1b6a2d`:
+  original vinyl response, approved new buttons, Settings hold fix and popup time.
+- **Option 2**: newer retained-pressing/shared-light runtime
+  `ba1d9a2b545466c1df54bae4ee6a06b33b640f223dace71b7f1eb41c0daaa075`:
+  separated albedo/fixed lighting, without angle-dependent unevenness.
+- **Option 3**: RISOGRAPH-only preview under `demos/vinyl-lighting-v3`:
+  option 2 plus gentle record-fixed compound curvature affecting its same
+  single light response. Keep it a preview until the owner decides.
+
+The owner wants occasional unevenness, explicitly restrained: do not overdo it.
+Use the clarified slight-curvature approach below rather than isolated pits
+or conspicuous whole-disc wobble. Blue/red decks keep distinct profiles; their broad light
+stays coherent with one scene emitter. Preserve both preceding options unchanged.
+A browser preview request does not authorize installing option 3 or physical
+instrument testing. Leave the GR-2 on option 1 during this review.
+
+## Option 3 curvature clarification — 2026-12-16
+
+The owner clarified that unevenness means a slightly curved/bent vinyl pressing,
+rather than isolated small surface patches. This supersedes that interpretation
+of the preceding option 3 prototype. Use restrained, coherent compound curvature
+across the pressing, so its slopes bend the existing single-light reflection as
+the material rotates. Each deck AND each theme needs its own curvature profile;
+do not reuse one bow with recoloring or phase offsets across all records.
+RISOGRAPH's blue and red option 3 preview profiles are distinct bows/curls/twists.
+Keep the calibrated spindle, dimensions and contact geometry intact. The visual
+response follows signed record angle, reverses naturally and freezes on stop.
+Option 3 remains an isolated RISOGRAPH proposal awaiting owner decision.
