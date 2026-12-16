@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-15
+# Cutglass roadmap and handoff — 2026-12-16
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -8,10 +8,40 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Last-used Settings shortcut and value feedback — 2026-12-16
+
+**Implemented, source-built, installed and protocol-validated on the physical
+GR-2; manual control feel/appearance acceptance remains with the owner.**
+Current runtime: `8c1f044494e3ed9fdf61e8a3807cd8648674331f825474e4f9ea5cdf9ba285df`.
+Holding SETTINGS and turning Operator now edits the adjustable Settings item
+used last, superseding theme-only cycling. The remembered name, deck/global
+scope and camera family survive reopening. Performance edits do not replace
+that target. The invoking press shows its current value; subsequent turns
+cycle choices, toggle switches or edit numeric values. Feedback shows the
+setting name, new value, scope and type. Source routes retain current-choice
+entry, ACTIVE/PREVIEW cards and timed validation/application. Linked monitor
+and camera settings retain their intended editing source/family. Reset, copy,
+export and calibration actions are excluded. Normal SETTINGS and Shift export
+keep their existing meanings; releasing after editing keeps menu context.
+
+All 529 Python checks and the complete native Debian 12 ARM64 build gates pass.
+Bundle verification, source-lock provenance and changed runtime modules match
+this tree. Physical protocol checks passed choice/toggle/numeric entry and
+feedback, remembered Deck 2 edits with Deck 1 focused, inert Operator push while
+SETTINGS is held, release behavior, persistence across controlled close/reopen,
+and restored settings. An intermediate redraw race was fixed and regression
+tested. Final reported output underruns: zero. Recordings and launcher metadata
+checksums are unchanged. SUGAR is left showing in the combined view, with the
+owner's settings and Deck 1 focus restored. Next step: owner acceptance during
+normal use; switch/sensor feel, endurance and audio fidelity are not established
+by these protocol checks.
+[Detailed validation](VALIDATION.md#last-used-settings-shortcut--2026-12-16);
+[complete control map](CONTROLS.md).
+
 ## 8BIT theme completed after SUGAR — 2026-12-16
 
 **Implemented, source-built and installed; owner visual/manual acceptance
-pending.** Current runtime:
+pending.** Validated predecessor runtime:
 `2a6e1d880530dda25c80b1eba4aa29eb1038b20830bf0c0c39ca8e1757388407`.
 The owner requested a separate 8-bit gaming theme after SUGAR, then authorized
 autonomous completion of all queued work. 8BIT adds original gray console

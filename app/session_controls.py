@@ -371,6 +371,7 @@ class SessionControls:
                     self.button_feedback(name,self.selected,shifted)
                 elif not down:self.view_buttons.discard(name)
                 self.sync_shared(self.selected);return
+            if name=='OP_PUSH' and 'SETTINGS' in self.button_owners:index=self.button_owners['SETTINGS']
             if down:
                 if name in self.recovery:
                     for button in self.recovery:

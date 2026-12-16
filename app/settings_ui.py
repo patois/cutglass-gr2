@@ -358,7 +358,22 @@ def draw_compensation_feedback(d,c,t,until):
         d.alpha_rect(x,44,width,30,t['ink'],255)
         d.text(x+12,53,label,t['accent'],1.5)
 
+def draw_last_setting_popup(d,c,t,popup):
+    from last_setting import popup_content
+    name,label,detail=popup_content(c,popup)
+    left,right=c.content_bounds;w=min(460,right-left-24);x=(left+right-w)/2;y=180
+    d.alpha_rect(x,y,w,132,t['ink'],255);d.alpha_rect(x,y,3,132,t['accent'],255)
+    d.text(x+20,y+18,name,t['dim'],max(1,min(2,int((w-40)/(max(1,len(name))*6)))))
+    d.text(x+20,y+53,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
+    d.text(x+20,y+108,detail,t['accent'],1)
+
+
 def draw_encoder_popup(d,c,t):
+    quick=getattr(c,'quick_setting_popup',None)
+    if quick and time.monotonic()<quick['deadline']:
+        if c.values['scope_opacity']>0:
+            with d.opacity(c.values['scope_opacity']):draw_last_setting_popup(d,c,t,quick)
+        return
     popup=c.encoder_popup
     if not popup or time.monotonic()>=popup[2]:return
     if popup[1]=='zoom_compensation':draw_compensation_feedback(d,c,t,popup[2]);return
@@ -384,12 +399,12 @@ def _draw_encoder_popup(d,c,t):
     d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
 
     if key in ('source','route_error','fader_curve'):
-        draw_choice_cards(d,c,t,key,x+20,y+91,w-40,89)
+        draw_choice_cards(d,target,t,key,x+20,y+91,w-40,89)
         if key=='fader_curve':hint='ACTIVE CURVE / APPLIED IMMEDIATELY'
-        elif c.source_preview_error:hint=c.source_preview_error+' / KEEP TURNING'
-        elif c.source_pending is not None:hint='OP SELECT / SHIFT+PUSH TO APPLY' if c.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
+        elif target.source_preview_error:hint=target.source_preview_error+' / KEEP TURNING'
+        elif target.source_pending is not None:hint='OP SELECT / SHIFT+PUSH TO APPLY' if target.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
         else:hint='ACTIVE INPUT'
-        d.text(x+20,y+194,hint,t['accent'] if not c.source_preview_error else (232,90,70),1)
+        d.text(x+20,y+194,hint,t['accent'] if not target.source_preview_error else (232,90,70),1)
 
 
 def popup_choices(c,key):

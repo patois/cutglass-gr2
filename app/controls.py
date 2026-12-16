@@ -63,7 +63,7 @@ class Controls:
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
-        self.contacts={};self.grip=None;self.pressed={};self.theme_cycle_used=False;self.shift=False;self.focus='pitch';self.help=False
+        self.contacts={};self.grip=None;self.pressed={};self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.quick_setting_edit=False;self.last_setting=dict(key='theme',deck=0,camera_family='SINGLE');self.shift=False;self.focus='pitch';self.help=False
         self.radius_lock=False;self._locked_radius_mm=None
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
@@ -227,6 +227,8 @@ class Controls:
         last=preferences.get('performance_view',self.view)
         self.performance_view=0
         self.focus='pitch'
+        from last_setting import validate
+        self.last_setting=validate(preferences.get('last_setting'))
     def change_view(self,index=None):
         self.cancel_manual_source()
         self.settings_help_interaction()
@@ -358,7 +360,11 @@ class Controls:
         if pitch!=self.values['pitch']:self.set('pitch',pitch)
         self.focus='pitch_range'
         self.action('geometry')
+    def remember_setting(self,key):
+        from last_setting import remember
+        remember(self,key)
     def set(self,key,value,fader=False):
+        if not fader:self.remember_setting(key)
         if key.startswith('camera_') and key!='camera_family':
             from camera_settings import change
             change(self,key,value);self.focus=key;return
@@ -412,6 +418,7 @@ class Controls:
                 self.setting(self.focus)
                 self.settings_level='ITEMS'
             else:self.settings_level='EDIT'
+            self.remember_setting(self.focus)
         else:self.settings_level='ITEMS'
         if self.settings_level=='ITEMS' and not self.calibrating:self.focus=settings_keys(self)[self.settings_index]
         self.acceleration.history.clear()
@@ -430,6 +437,7 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def setting(self,key):
+        self.remember_setting(key)
         if key=='scratch_prediction':
             self.scratch_prediction=not self.scratch_prediction;self.audio.set(40,self.scratch_prediction);self.focus=key;self.action('geometry');return
         if key=='hf_limiter':
@@ -556,7 +564,7 @@ class Controls:
         self.load_question=None;self.vinyl_copy_review=None
         self.marker_picker=None
         self.guide_shift=False;self.guide_live=False;self.button_popup=None
-        self.contacts.clear();self.grip=None;self.pressed.clear();self.theme_cycle_used=False;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
+        self.contacts.clear();self.grip=None;self.pressed.clear();self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         self.expire_track_preview()
@@ -592,9 +600,11 @@ class Controls:
             elif name in self.pressed:return
             self.pressed[name]=self.shift
             if name=='SETTINGS':
-                self.theme_cycle_used=False
-                if not self.shift and self.load_question is None and not self.calibrating:
-                    self.encoder_popup=('OP','theme',time.monotonic()+2)
+                from last_setting import validate,begin
+                self.settings_hold_used=False;self.settings_hold_target=validate(self.last_setting)
+                if not self.shift and self.load_question is None and not self.calibrating:begin(self,self.settings_hold_target)
+            if name=='OP_PUSH' and self.pressed.get('SETTINGS') is False:
+                self.pressed[name]=None;self.settings_hold_used=True;return
             if name=='PRESET':self.track_cancel_button=self.view in (0,1) and self.op_track_pending is not None
             if name=='OP_PUSH':
                 self.op_source_press=(self.source_pending if self.source_manual and self.shift and self.view in (0,1) else None)
@@ -603,8 +613,8 @@ class Controls:
                 self.pressed['PLAY']=self.pressed['PRESET']=None
             return
         fine=self.pressed.pop(name,None)
-        if name=='SETTINGS' and self.theme_cycle_used:
-            self.theme_cycle_used=False;return
+        if name=='SETTINGS' and self.settings_hold_used:
+            self.settings_hold_used=False;self.settings_hold_target=None;return
         if fine is None:return
         if self.load_question is not None:
             if name in ('OP_PUSH','PRESET'):self.answer_load(False if fine else self.load_yes)
@@ -651,8 +661,8 @@ class Controls:
             return
         if name in ('WIN','MAC'):return
         if name=='SETTINGS':
-            for controller in getattr(self,'theme_decks',(self,)):
-                if controller.encoder_popup and controller.encoder_popup[1]=='theme':controller.encoder_popup=None
+            from last_setting import clear
+            clear(self);self.settings_hold_target=None
             if fine:self.activate('SAVE')
             else:self.toggle_settings()
             return
@@ -674,12 +684,8 @@ class Controls:
         if self.guide_preview(('turn',name,delta)):return
         self.settings_help_interaction()
         if name=='OP' and self.pressed.get('SETTINGS') is False and self.load_question is None and not self.calibrating:
-            self.theme_cycle_used=True
-            steps=int(-delta)
-            if steps:self.set_theme(THEMES[(THEMES.index(self.theme)+steps)%len(THEMES)])
-            for controller in getattr(self,'theme_decks',(self,)):
-                controller.encoder_popup=('OP','theme',time.monotonic()+2)
-            self.action('geometry');return
+            from last_setting import adjust
+            self.settings_hold_used=True;adjust(self,-delta,timestamp);return
         if self.help and self.view==0:self.guide_selected=name
         if self.marker_picker is not None:
             if name=='OP':self.marker_picker=(self.marker_picker-int(delta))%len(MARKER_STYLES)
@@ -718,6 +724,9 @@ class Controls:
         elif name=='RIGHT1' and self.shift:key='source'
         elif name=='RIGHT3' and self.shift:key='pan_y'
         if key is None:return
+        self.remember_setting(key)
+        return self.edit_setting(name,key,delta,timestamp)
+    def edit_setting(self,name,key,delta,timestamp):
         if key=='track_action':
             desired='QUEUE NEXT' if delta>0 else 'LOAD NOW'
             if self.track_action!=desired:self.setting(key)
@@ -913,7 +922,8 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def close_marker_picker(self,apply=False):
-        if apply and self.marker_picker is not None:self.marker_style=MARKER_STYLES[self.marker_picker]
+        if apply and self.marker_picker is not None:
+            self.marker_style=MARKER_STYLES[self.marker_picker];self.remember_setting('marker_style')
         self.marker_picker=None;self.settings_level='ITEMS';self.focus='marker_style'
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
@@ -979,6 +989,7 @@ class Controls:
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
+            if old and old[0]=='setting_param' and phase=='up':self.remember_setting(old[1])
             if old and old[0]=='disk' and self.grip is not None:
                 self.release_grip(old,phase,sx,sy,angle,radius,deadzone,limit,geometry,view,timestamp,half_width,quantum if valid else None,noise);return
             if old and old[0]=='disk':

@@ -481,12 +481,15 @@ ruby lamps and cream SOFT POWER / HARD FEELINGS labels. The original source
 board is included; its measured crops and uniform world scale preserve each
 deck's proportions. Its ROSE / SUGAR INK surfaces share the reference record
 material/lighting path; ALWAYS BLACK VINYL remains available. Select it with
-Settings → GLOBAL → DISPLAY → PALETTE, or hold SETTINGS and turn Operator.
-The press first shows the current theme; turns cycle themes discretely and
-immediately for both decks. Release after cycling keeps the current view/menu.
-An ordinary SETTINGS press still toggles Settings, and Shift+SETTINGS retains
-audio export. The shortcut is inactive in load confirmation, calibration and
-the guide's inspection mode. No character or third-party logo is included.
+Settings → GLOBAL → DISPLAY → PALETTE. Hold SETTINGS and turn Operator to
+adjust the Settings item used last, with a popup showing its name, new value,
+scope and type. The press shows the current value; the next turn changes it.
+Choices wrap, switches toggle per detent, and numeric settings use the normal
+encoder response. The remembered deck/global target survives reopening the app;
+performance edits do not replace it. Release after editing keeps the view/menu.
+An ordinary SETTINGS press toggles Settings; Shift+SETTINGS retains audio export.
+The shortcut is inactive in load confirmation, calibration and guide inspection.
+Reset/copy/calibration actions are excluded. No character or third-party logo is included.
 
 LINE, STRIPE, ARROW, DOT and TAPE now use original image-created cue stickers:
 ivory paper, graphite edges and ruby index details. Settings previews and the
@@ -507,4 +510,4 @@ controller caps, stepped rims and ruby lamps. Artwork and Settings previews use
 nearest-neighbor sampling; measured independent deck bounds preserve the record
 calibration and matched touch geometry. Pressed relief comes from the same
 image-created pixel-control artwork with its own print/colors retained. Select
-8BIT in PALETTE or with SETTINGS + Operator. Existing saved themes are retained.
+8BIT in PALETTE (then SETTINGS + Operator can keep cycling it). Existing saved themes are retained.

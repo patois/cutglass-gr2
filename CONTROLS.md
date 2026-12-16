@@ -38,10 +38,18 @@ other encoders have no supported push function. Printed FX/EQ/Menu correspond
 to the input names EFX/PEQ/SETTINGS. The bottom buttons are Shift, Record, Play,
 Preset and Menu.
 
-Hold unshifted SETTINGS and turn Operator to cycle the shared theme for both
-decks, one theme per normalized detent (clockwise next, counterclockwise
-previous, wrapping). Pressing SETTINGS first shows the current theme without
-advancing it. Turns apply immediately and the popup shows the applied theme.
+Hold unshifted SETTINGS and turn Operator to adjust the Settings item used
+last. Entering an item's edit mode or editing it by touch/encoder remembers
+its name and deck/global scope; performance edits do not replace this target.
+The target survives reopening the app; PALETTE is the initial default.
+Pressing SETTINGS first shows its current value without changing it. The next
+turn cycles choices (clockwise next, counterclockwise previous, wrapping),
+toggles switches once per detent in either direction, or adjusts a numeric
+value with normal encoder response. Each change shows its name, new value,
+scope and type (CHOICE / TOGGLE / VALUE). Input routes retain ACTIVE/PREVIEW
+cards, validation and timed application. Camera edits retain their chosen
+single/combined family and deck target. Reset/copy/calibration actions are
+never repeated by this shortcut. Operator push while holding SETTINGS is inert.
 Release after turning keeps the current view and Settings/browser/marker-picker
 context. Normal SETTINGS press/release still toggles Settings; Shift+SETTINGS
 keeps its press-owned audio-export action. The shortcut is disabled in load

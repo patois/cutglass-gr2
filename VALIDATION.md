@@ -6793,3 +6793,49 @@ checks also verified unchanged preference bytes. The earlier requested stacked
 monitors and fitted combined review remain selected; saved single framing is
 retained. Broad workload endurance and independent listening/fidelity remain
 outside this cosmetic validation.
+
+
+## Last-used Settings shortcut — 2026-12-16
+
+Final installed runtime:
+`8c1f044494e3ed9fdf61e8a3807cd8648674331f825474e4f9ea5cdf9ba285df`.
+The theme-only held-SETTINGS shortcut is superseded by last-used adjustable
+Settings editing. CONTROLS.md, README.md, the illustrated guide and AGENTS.md
+now describe the persistent target and name/value/scope/type feedback.
+
+Validation completed:
+
+- All 529 Python tests passed on the host and in the native Debian 12 ARM64
+  source build. Coverage includes corrupt preference fallback and global-schema
+  round trips, performance-focus isolation, current-value popup entry, discrete
+  direction/wrap/toggles, continuous per-deck values, saved camera family,
+  linked monitor/camera editing, frozen press ownership, preserved Settings
+  cursor/marker draft, normal Settings/press-time export semantics, disabled
+  modal/guide contexts, input-loss cancellation and inert held Operator push.
+- Source-route checks retain active/current entry, clear stale drafts, display
+  the owning deck, wait for the full preview interval while that deck is
+  unfocused, and preserve the existing route validation/application paths.
+  These route and linked-camera assertions are software checks.
+- The full required native engine, DSP, input ABI, graphics, motion, file,
+  shared-session and integration gates passed before packaging. The verified
+  bundle's provenance source lock and changed Python modules match the source
+  tree. No artwork, native audio algorithms or native budgets changed.
+- An intermediate physical run exposed a release/redraw race: the popup could
+  be cleared between the visibility check and reading its binding. Drawing now
+  consumes the checked popup snapshot. A regression test clears the popup at
+  that exact boundary; the corrected run passed.
+- Launcher-input protocol checks on the physical GR-2 passed PALETTE current
+  entry/change/release, global black-vinyl toggle/restore, remembered Deck 2
+  tracking edits while Deck 1 was focused, held Operator push without a mode
+  change, numeric warning-lead feedback/restore, and persistence across a
+  controlled close/reopen. Actual device screenshots were inspected for choice
+  and numeric name/value/scope/type feedback. These checks used injected input
+  events, rather than manual switch/encoder/sensor operation.
+- The installer preserved preference bytes during installation. Capture WAVs
+  and launcher entry checksums remained unchanged through update/testing.
+  Tested settings, playback intent, SUGAR, the combined view and Deck 1 focus
+  were restored; PALETTE is left as the remembered shortcut target. Final
+  reported output underruns were zero. The stock OS remained read-only.
+
+Manual appearance/control feel, broad endurance and independent audio fidelity
+remain outside this protocol validation. Owner acceptance remains pending.

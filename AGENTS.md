@@ -461,3 +461,13 @@ performance size. Preserve the correct FWD/REV lettering, alignment, legibility,
 border and alpha footprint; pressing must not move or deform the control.
 Both states must use the same texture/sampling and draw/hit geometry. Prepare
 both states before playback and retain the existing shared chassis draw batch.
+
+## Last-used Settings shortcut
+
+SETTINGS + Operator edits the last-used adjustable Settings item, superseding
+the theme-only shortcut. Remember the target separately from performance focus,
+including its deck/global scope and camera family, and persist it. The invoking
+press shows the current value; subsequent turns cycle choices, toggle switches
+or edit numeric values. Show the setting name, new value, scope and type in a
+popup. Preserve source preview/application rules and menu context. Never repeat
+reset, copy, export or calibration actions through this shortcut.
