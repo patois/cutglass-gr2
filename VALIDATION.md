@@ -7378,3 +7378,53 @@ The revised browser checks pass both gentle/entirely-flat selections, options
 angle input and stopped-frame stability. Responsive checks pass at 390/1500px
 with zero script errors. These are software-only checks; option 1 on the GR-2
 was neither changed nor tested by this preview task.
+
+## Researched all-theme option 3 lift preview — 2026-12-16
+
+Owner requested web research and multiple lift levels across all decks/themes.
+Research context and primary-source links are in demos/vinyl-lighting-v4/RESEARCH.md.
+No reliable measured population distribution of common lift was found.
+WhiteBridge's repair classification lists mild 0.1–1 mm; Pirates Press's 2 mm
+manufacturing allowance and Kuroneko's 0.5 mm ordinary-format flatness condition
+are different limits. The selected preview ceiling is the mild category's 1 mm,
+not the largest manufacturing/specialty exception. This does not certify
+playability for every cartridge or measurement method.
+
+The explicit 36-pressing assignment uses 0, 0.15, 0.25, 0.30, 0.50, 0.75 and
+1.00 mm nominal peak lift above a seated flat reference at 12-inch size. Smaller
+sizes scale down. Nonflat pressings have different harmonic balance, curvature
+axis, secondary/third components and radial progression; three pressings are
+intentionally entirely flat. Each black variant keeps the corresponding
+pressing's physical shape. Materials, light colors/incident differences, labels,
+controls and pixel contours retain their actual scheme/deck sources. A single
+stationary emitter drives normalized GGX/Smith response to shape-derived normals.
+No animation time, unrelated glare pass or artificial slope amplification is used.
+Production renderer and physical installed option 1 were not changed or tested.
+
+Strict C11 shared-library compilation passes. 2,160 actual-map cases cover all
+18 schemes × both identities × black/themed × 3 sizes × both qualities × 5 signed
+angles. They pass exact option 2/3 geometry/UV/alpha and flat comparisons, stopped
+repeatability, wrap and return-to-angle reversibility. Sampled heights are
+nonnegative and never exceed 1.00001 mm, with a flat seated centre. Across all
+36 shapes and sizes, largest sampled height is 0.999984 mm, slope 1.756275°,
+and vertical acceleration at 45 RPM 14.839865 mm/s². Largest observed illumination
+channel difference is 33/255 before material multiplication. Numerical geometry
+is not physical stylus tracking, listening, timing or cartridge certification.
+
+All 324 clips (18 schemes × 3 comparison options × 2 qualities × 3 motions)
+and 18 paired galleries are generated through actual PhysicalArtwork.draw paths.
+Forward uses the same 54 angles per 1.8 s revolution at 30 encoded frames/s;
+reverse reorders the sequence and scratch uses matching signed angle inputs.
+This encoded rate is for visual exploration, not GR-2 FPS evidence. Browser
+checks pass stopped native frames in every scheme, representative moving metal /
+RISOGRAPH / pixel schemes in both qualities, flat override, negative angle,
+blue/red/both framing and 390/1500px responsive layout, with zero script errors.
+
+Prepared normal/height arrays and ready flags occupy 84,934,944 bytes (81.0003
+MiB), versus the earlier RISOGRAPH-only 4,718,608 bytes. The fixed parameter
+source table adds 2,880 bytes; existing option 2 light/geometry arrays are shared.
+This bounded startup allocation is a documented preview increase. Whole-process
+peak memory/driver residency and instrument frame cost remain unmeasured; the
+cost is not implicitly approved for production. Generated libraries, clips,
+images and checks stay under ignored build storage. No device action was taken;
+owner review of this all-theme option 3 proposal is pending.

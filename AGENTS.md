@@ -791,3 +791,26 @@ matches option 2 exactly. Record measured geometric bounds separately from
 unverified cartridge/stylus playability; a bounded visual model is not physical
 tracking certification. Preserve each material's appearance without exaggerating
 normal slopes to force a stronger visible effect.
+
+
+## Researched all-theme lift distribution — 2026-12-16
+
+The owner requests web-researched lift limits and several lift levels distributed
+across every theme/deck. Research found no dependable population measurement of
+common lift. WhiteBridge classifies 0.1–1 mm as mild warp; Pirates Press allows
+up to 2 mm manufacturing warpage, while Kuroneko gives a stricter 0.5 mm ordinary
+format flatness condition. These are different classifications/tolerances, not
+one common value or guarantees of cartridge playability. The all-theme option 3
+preview uses the mild category's maximum, 1 mm, with lower values down to flat.
+Sources, context and measurement limits are preserved in
+`demos/vinyl-lighting-v4/RESEARCH.md`.
+
+Keep the explicit 36-pressing assignment in `profiles.json` stable during owner
+review. Each nonflat profile varies actual shape balance/radial progression as
+well as principal direction. Flat examples are intentional. The numeric value
+is peak lift above a seated flat reference at 12-inch size; smaller sizes scale
+down. This distribution is a visual design choice, not a measured frequency
+of warps in real records. Continue deriving normals from physical height and
+using the same single stationary scene light. The all-theme viewer is an
+extension of option 3, not a new option 4. Do not install it or claim physical
+performance/playability acceptance from this software preview request.

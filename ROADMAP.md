@@ -8,6 +8,30 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Researched all-theme option 3 lift preview — 2026-12-16
+
+**Implemented as an isolated software preview; awaiting owner review.**
+[All-theme viewer](demos/vinyl-lighting-v4/README.md) extends option 3 across all
+18 schemes and both decks. Options 1/2 remain unchanged; the instrument stays
+on option 1. Research distinguishes a vendor's 0.1–1 mm mild-warp category from
+2 mm manufacturing tolerance and a different supplier's 0.5 mm flatness limit.
+No population average/common maximum is claimed. The selected mild-range ceiling
+is 1 mm, with seven levels down to flat across 36 explicit profiles.
+
+Every nonflat pressing has distinct shape balance and radial progression.
+Millimetre heights, seated centre, actual shape normals and one stationary scene
+light are preserved, with both quality/black modes and crisp pixel sampling.
+2,160 native actual-map cases pass, plus all 36 geometric envelopes. All 324
+matched visual clips and 18 paired galleries are generated. Browser checks pass
+all schemes, selected motion/quality combinations, flat reference, stop/negative
+angle and responsive views. Native array storage increases to 84,934,944 bytes;
+this is a measured preview cost, not an approved instrument budget.
+
+Next: owner reviews the distributed lift under the single light. Device
+integration, hardware performance/memory and physical tracking/playability are
+unverified. [Research](demos/vinyl-lighting-v4/RESEARCH.md) and
+[validation](VALIDATION.md#researched-all-theme-option-3-lift-preview--2026-12-16).
+
 ## RISOGRAPH option 3 preview — 2026-12-16
 
 **Implemented as an isolated software preview; awaiting owner decision.** The
