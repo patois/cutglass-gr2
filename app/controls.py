@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: MIT
+from popup_time import duration as popup_duration
 import importlib.util
 import json
 import math
@@ -78,7 +79,7 @@ class Controls:
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None]
         self.scratch_prediction=False;self.scratch_prediction_active=False;self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
-        self.encoder_overlay=True;self.button_popups=True;self.button_popup=None
+        self.encoder_overlay=True;self.button_popups=True;self.popup_time='MEDIUM';self.button_popup=None
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.op_track_pending=None;self.op_track_press=None
@@ -112,7 +113,7 @@ class Controls:
         if enabled==self.geometry.compensates_zoom:self.pending_zoom_compensation=None
         elif self.record_members():self.pending_zoom_compensation=enabled
         else:self.geometry.zoom_compensation=enabled;self.pending_zoom_compensation=None
-        self.encoder_popup=('MOD','zoom_compensation',time.monotonic()+1.1)
+        self.encoder_popup=('MOD','zoom_compensation',time.monotonic()+popup_duration(self,'brief'))
         self.preferences_dirty=True;self.action('geometry')
     def apply_pending_compensation(self):
         if self.pending_zoom_compensation is not None and not self.record_members():
@@ -200,6 +201,8 @@ class Controls:
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
         self.scope_style=preferences.get('scope_style') if preferences.get('scope_style') in ('DETAILED','SIMPLE') else 'DETAILED'
+        from popup_time import select
+        self.popup_time=select(preferences.get('popup_time'))
         self.visual_quality=preferences.get('visual_quality') if preferences.get('visual_quality') in ('FULL','PERFORMANCE') else 'PERFORMANCE'
         self.black_vinyl=preferences.get('black_vinyl') is True
         self.theme=preferences.get('theme') if preferences.get('theme') in THEMES else 'SILVER'
@@ -466,6 +469,9 @@ class Controls:
             return
         if key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
         elif key=='marker_position':self.marker_position=MARKER_POSITIONS[(MARKER_POSITIONS.index(self.marker_position)+1)%3]
+        elif key=='popup_time':
+            from popup_time import CHOICES
+            self.popup_time=CHOICES[(CHOICES.index(self.popup_time)+1)%3]
         elif key=='visual_quality':self.visual_quality='FULL' if self.visual_quality=='PERFORMANCE' else 'PERFORMANCE'
         elif key in ('encoder_overlay','button_popups','scratch_guide','fader_cut_cue','radius_lock'):
             setattr(self,key,not getattr(self,key))
@@ -613,8 +619,12 @@ class Controls:
                 self.pressed['PLAY']=self.pressed['PRESET']=None
             return
         fine=self.pressed.pop(name,None)
-        if name=='SETTINGS' and self.settings_hold_used:
-            self.settings_hold_used=False;self.settings_hold_target=None;return
+        if name=='SETTINGS':
+            # A displayed hold hint owns this gesture even without an edit.
+            # Retain press-time Shift semantics for the separate export action.
+            held_hint=fine is False and self.settings_popup_after>0 and time.monotonic()>=self.settings_popup_after
+            if self.settings_hold_used or held_hint:
+                self.settings_hold_used=False;self.settings_hold_target=None;return
         if fine is None:return
         if self.load_question is not None:
             if name in ('OP_PUSH','PRESET'):self.answer_load(False if fine else self.load_yes)
@@ -644,7 +654,7 @@ class Controls:
             if expected==self.op_track_pending and self.file_info['mode'] and self.file_deck and self.file_deck.confirm_selected(self.track_action,expected=expected):
                 if self.track_action!='QUEUE NEXT':self.cancel_record_contacts()
                 self.op_track_pending=None;self.track_preview_deadline=None
-                if self.track_action=='QUEUE NEXT':self.encoder_popup=('OP','queued_track',time.monotonic()+2)
+                if self.track_action=='QUEUE NEXT':self.encoder_popup=('OP','queued_track',time.monotonic()+popup_duration(self,'detail'))
                 elif self.encoder_popup and self.encoder_popup[1]=='track':self.encoder_popup=None
             return
         if name=='PRESET' and fine:self.open_browser();return
@@ -712,7 +722,7 @@ class Controls:
                 if self.file_info['mode'] and self.file_deck:
                     self.cancel_manual_source();self.source_pending=self.source_cursor=None;self.source_preview_error=''
                     self.op_track_pending=self.file_deck.select(delta)
-                    self.track_preview_deadline=time.monotonic()+5
+                    self.track_preview_deadline=time.monotonic()+popup_duration(self,'track')
                     self.encoder_popup=('OP','track',self.track_preview_deadline)
                 return
         top=TOP;right=RIGHT
@@ -755,7 +765,10 @@ class Controls:
         if key in ('reset_all','copy_vinyl'):return
         if key in ('mass','input_gain') and self.view!=2:return
         self.focus=key
-        if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+1.4)
+        if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+popup_duration(self))
+        if key=='popup_time':
+            from popup_time import CHOICES
+            self.popup_time=CHOICES[(CHOICES.index(self.popup_time)+int(delta))%3];self.action('geometry');return
         if key=='visual_quality':
             self.visual_quality='FULL' if delta>0 else 'PERFORMANCE';self.action('geometry');return
         if key in ('encoder_overlay','button_popups','scratch_guide','fader_cut_cue','radius_lock'):
@@ -1051,9 +1064,9 @@ class Controls:
                         self.focus=key;self.settings_index=settings_keys(self).index(key);self.settings_level='EDIT';break
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position','popup_time') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('camera_family','track_action','visual_quality','marker_position') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('camera_family','track_action','visual_quality','marker_position','popup_time') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

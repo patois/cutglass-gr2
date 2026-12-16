@@ -642,3 +642,83 @@ Renderer preparation lessons from the resumed lighting/control review:
 - Keep one registered lettering layout for both full states. Preserve existing
   sublegends and deck colors; generated generic labels must not introduce new
   legends. State selection changes mechanical depth cues, not label position.
+
+## Owner feedback on the renderer candidate — 2026-12-16
+
+The owner has NOT approved the new lighting direction. The candidate often reads
+as a CD rather than vinyl; motion on the physical instrument must be reviewed
+before deciding. The existing RISOGRAPH vinyl is currently preferred to the
+candidate. The retro/pixel pressing lost its aesthetic fit. Preserve each
+scheme's and each deck's own pressing character, finish, groove language and
+illustrated style; coherent paired illumination must not homogenize the records.
+Distinct per-deck surface styles are welcome when they belong to the artwork.
+Do not treat permission to preview the candidate on the physical GR-2, or its
+installation, as design acceptance. Retain a clear rollback to the preceding
+runtime. Show the current candidate first; further visual revisions follow the
+owner's device review, rather than silently changing the prototype before it is
+seen in motion.
+
+## Approved buttons and retained pressing redesign — 2026-12-16
+
+The owner explicitly approved the new rendered FWD/REV faces and their ordering.
+Keep those exact complete assemblies in the current/default build, including
+held depth, stable labels and matched per-deck ordering. Approval is specific to
+buttons: the uniform/CD-like vinyl redesign is rejected. Restore the preceding
+individual pressings while reworking illumination from those original materials.
+Use their actual groove artwork, colors and finish, with distinct per-deck style;
+do not replace every pressing with one procedural vinyl recipe. Shared light
+must respect those materials rather than homogenize them.
+
+A held SETTINGS gesture belongs to the popup once its 400 ms hint threshold is
+reached. Releasing it must not open Settings, even without turning Operator.
+Only a short click toggles the Settings menu; retain press-time Shift/export,
+modal cancellation, held-button ownership and fresh-gesture recovery.
+
+POPUP TIME is a saved global SHORT/MEDIUM/LONG choice with case-specific reading
+times. Keep informational feedback brief, errors/details longer and browsing
+previews long enough to inspect. Do not change the 400 ms hold threshold or
+input-route auto-application/manual-confirmation timing just to change visibility.
+
+## Approved retained-pressing lighting — 2026-12-16
+
+The owner explicitly approved BOTH the second browser lighting study and the
+current GR-2 build with new buttons and popup settings. This supersedes the
+first uniform/CD-like lighting candidate, which remains rejected. Integrate the
+second study faithfully: retain all 36 original pressing identities, their exact
+separated albedo/light pixels, crisp pixel sampling and the shared scene emitter.
+Keep the original high-resolution metal platter/spindle/strobe rendering rather
+than reducing it to preview resolution. PERFORMANCE and FULL use the same fixed
+response field; FULL refines its sampling. No clock-driven shimmer or added glare.
+This is direction approval; record physical timing, implementation checks and
+owner acceptance of the integrated device result separately.
+
+## FULL must justify its cost — 2026-12-16
+
+During the integrated retained-pressing device review, the owner could not see a
+PERFORMANCE/FULL difference sufficient to justify FULL. Direction approval does
+not close that concern. Do not equate finer mesh sampling alone with a valuable
+quality mode. Any further FULL refinement must visibly improve the same vinyl
+material/light at actual performance size, with a demonstrable benefit for its
+measured cost, without adding unrelated glare or changing scheme identity.
+The owner requested the preceding build back on the physical instrument for a
+comparison after protocol checks; retain both immutable releases and distinguish
+that comparison state from acceptance of the integrated lighting.
+
+## Retain angle-dependent vinyl surface response — 2026-12-16
+
+The owner identifies the missing material cue precisely: unevenness in the vinyl
+must catch/refine a stationary reflection differently as it passes through it,
+so local highlights appear to move. The second integrated study overcorrected
+by retaining only rotating albedo beneath a fixed field; denser FULL sampling
+alone removed the preceding angle-dependent relief response and does not satisfy
+the desired material. Preserve fixed broad scene lighting, while adding restrained
+scheme-specific normal/roughness/surface variation tied to the actual signed
+record angle. It must follow reverse/scratching and stop with the record. Avoid
+independent periodic shimmer, rotating painted glare or universal relief that
+homogenizes the pressings. Show this refinement as a genuine rendered prototype
+before integration. First honor the requested preceding-build comparison.
+
+After an application restart, device automation must wait for a fresh status
+report from the requested runtime before sending panel/touch events. A retained
+status file can still describe the stopped process and satisfy broad predicates;
+file presence or an old active-output flag alone is insufficient readiness.

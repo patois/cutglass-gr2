@@ -7018,3 +7018,256 @@ all-scheme/deck/size/camera/monitor/state coverage; instrument hit alignment,
 independent holds/releases and input-loss cancellation, simultaneous gestures,
 shared volume and return/reopening; matched before/after timings and reported
 underruns. Neither this prototype nor concept approval closes those gates.
+
+
+## Physical visual-review installation — 2026-12-16
+
+The owner explicitly requested seeing the existing candidate on the physical
+GR-2 before deciding. Appearance is **not approved**: recorded feedback says
+CD-like highlights, a preference for the preceding RISOGRAPH vinyl and loss of
+retro/pixel aesthetic fit. AGENTS.md records preserving distinct per-scheme and
+per-deck pressing character. No material revision was substituted before this
+first device review.
+
+Optional review integration connects the same candidate C renderer/artwork to
+the actual application's record angle, quality/black controls, Settings preview,
+per-deck chassis and registered FWD/REV hit bounds. The normal renderer and hits
+remain the default in builds without explicit review assets. Review assets are
+source-derived pixel caches with verified source/file hashes; both audio engine
+and optional renderer were compiled from source in the native Debian 12 ARM64
+builder. The audio-engine source and physical mappings are unchanged.
+
+All 540 Python tests, required native build gates, the 432 native candidate
+combinations and bundle verification passed. Two new software gates verify one
+candidate surface submission with no old additive sheen for every scheme/deck/
+quality/black state and candidate draw/hit bounds without changing default hits.
+Runtime identity: `571e72e055385cd3354f0b2189753e07a2b2a34ab954387933c99f9bf9588f3b`.
+The preceding `618e20122e73418d8f47ec4bae17a3d27be5f022e212e585b978b0e4a9b36b15`
+release remains present for atomic rollback. The verified installer preserved
+preference bytes; recordings and launcher metadata hashes were unchanged. No
+owner-data backups were created. Only writable application/staging storage was
+used; stock OS filesystems were not made writable.
+
+The application reopened with its selection/transport restored. CLUB/FULL,
+combined view, Deck 1 selected, both decks playing, zero contacts was confirmed.
+Physical screenshots show the candidate in the actual live app. Launcher-feed
+protocol checks on the physical instrument verified all four FWD/REV center
+hits/releases, simultaneous Deck 1 FWD plus Deck 2 REV, and cancellation of one
+contact while its peer remained held. All injected contacts were cancelled and
+both push pressures returned to zero. Output underruns stayed zero. These are
+protocol-driven application checks, not owner-operated sensor/touch validation,
+manual visual acceptance or kernel-disconnection tests.
+
+Finite pre-install summaries (12 reports per quality) were PERFORMANCE 59.9429
+FPS / 16.9716 ms mean reported p95 and FULL 54.8923 FPS / 22.0992 ms. Candidate
+summaries were PERFORMANCE 59.5835 FPS / 20.8555 ms and FULL 41.4269 FPS /
+29.0224 ms, zero reported output underruns throughout. Both summaries report
+both decks playing with capture routes other-deck/analog, combined view and
+Deck 1 selected. The pre-install summary did not retain the complete scheme,
+actual FILE/LIVE head, camera and waveform context, so this is not a controlled
+same-scene acceptance comparison. Report intervals contain overlapping rolling
+windows. FULL is visibly more expensive and remains unoptimized; no audio
+fidelity, latency, endurance or performance acceptance is implied.
+
+The running review reports 150,029,312 bytes of tracked texture payloads
+(excluding driver/framebuffer overhead and the separate font atlas), 11,523,600
+bytes of native corner tables and 5,214/13,854 surface vertices per PERFORMANCE/
+FULL deck. It drops replaced chassis/material/legacy-atlas textures. The old
+atlas-count-derived status field says layered; the explicit visual-review flag
+and vertex counts describe the actual single-batch candidate. Startup prepares
+all assets before audio starts. The review remains optional and rollback-ready.
+
+Focused RISOGRAPH on that historical optional package reported PERFORMANCE
+59.94 FPS / mean reported p95 16.93 ms and FULL 50.18 FPS / 21.93 ms, with zero
+reported output underruns. Launcher-feed checks covered both decks' four cap
+centers and independent cancellation; these were not owner finger/feel checks.
+All-scheme physical validation, exact matched performance comparisons, manual
+appearance/gesture/feel and final acceptance remain open. The immediate task is
+to let the owner inspect the existing candidate in motion, then revise or revert
+according to that review.
+
+
+## Approved controls, stock pressings and popup time — 2026-12-16
+
+Owner approved the new rendered buttons/order and rejected uniform/CD-like
+vinyl. The current default build freezes the exact reviewed released/held
+assemblies as 36 per-deck PNG boards with pixel/source SHA-256 provenance.
+The standard-library builder decodes them without resampling/model/font runtime
+dependencies. States share the existing chassis texture hole and native batch;
+draw/hit rectangles come from one bounded function. At the smallest formerly
+usable camera a short visible cap can receive fractional-pixel expansion to the
+24-pixel touch minimum, while retaining clipping and component clearance.
+
+Current physical runtime:
+`6ec4a5230c293c61f0a6ef1f09940fd2946976d1407f2e91bd4b2bac5a1b6a2d`.
+Optional rejected-vinyl flags/assets are absent. On the instrument, the core
+shared-library SHA-256 and all 17 preceding material/light cache SHA-256 values
+match the pre-review `618e20122e73418d8f47ec4bae17a3d27be5f022e212e585b978b0e4a9b36b15`
+release exactly. This establishes restoration of those inputs, not listening
+fidelity. Recordings, installer preference bytes and launcher-entry hashes were
+unchanged. No OS filesystem was made writable or owner-data backup created.
+
+All 547 Python tests and required native Debian 12 ARM64 gates passed. New gates
+verify every frozen cap board's exact pixel digest, both identities' shared
+bounds/clearance, Settings hold-release without Operator across hint/expiry and
+fresh clicks, all three global saved popup profiles, discrete/shared editing
+and compact Settings bounds. Existing mixed-five-contact/rim/hold tests pass.
+
+Physical launcher-feed protocol checks on 8BIT verified all four cap centers,
+press/release signs and independent peer hold after cancelling the other contact.
+All injected contacts were released, with zero push pressure and reported output
+underruns. The earlier review also checked CLUB/RISOGRAPH; those were the older
+optional review package, not complete current all-scheme validation.
+
+A Settings hold with no Operator movement showed its hint; release kept view 0.
+A fresh short click opened Settings. Global DISPLAY / POPUP TIME cycled LONG,
+SHORT, MEDIUM, synchronised both controllers and saved MEDIUM once under
+`global_settings`, with no per-deck duplicates. Mode, current 8BIT scheme,
+combined view, Deck 2 focus and both playing states were restored. A second
+fresh hold targeting POPUP TIME also stayed in performance on release. The
+physical screenshot shows all 13 DISPLAY cards fitting the 1024×600 screen with
+retained label/value font sizes. Reported output underruns remained zero.
+
+Default MEDIUM timings preserve brief zoom feedback 1.1 s, value/button feedback
+1.4 s, detailed/queued feedback 2 s, file errors 3 s and track browsing 5 s.
+SHORT/LONG values are in CONTROLS.md and Settings help. Route-error explanation
+uses the same 2/3/5 s error profile. Source-route auto-apply timing, manual
+confirmation and the 400 ms hold threshold are unchanged. Unit gates establish
+exact durations; physical checks establish selection/global save and gesture
+routing. Owner-operated physical reading/touch comfort remains qualitative.
+
+A second isolated lighting study captures all 36 preceding pressings, separates
+broad illumination from their actual high-frequency material per color channel,
+and aligns each finish's response to one scene emitter. It generates no uniform
+replacement groove recipe. Its 432 native cases pass frozen illumination under
+signed texture travel, stop repeatability and wrap. Browser checks pass every
+scheme/held selection, motion modes, representative sizes/monitor guides and
+390/1500-pixel aspect/overflow with no script errors. Native arrays use 1,092,072
+bytes; surface counts are 3,486/9,246. Source-pose reconstruction mean error is
+under 3.2/255 in the inspected annulus, before deliberate light reorientation.
+This is an isolated study, not installed or physically accepted. Final source
+atlas/high-resolution platter integration and matched physical costs remain open.
+
+
+## Approved retained-pressing integration — 2026-12-16
+
+Owner explicitly approved BOTH the second browser lighting study and the current
+GR-2 build with new buttons and popup settings. This authorizes faithful second
+study integration and supersedes its pending-scope notes above. The rejected
+uniform/CD-like first study is historical, not the current material foundation.
+The restored-pressing `6ec4a523...` checkpoint above was approved on-device;
+appearance acceptance of the newly integrated lighting remains separate.
+
+Source-built native Debian 12 ARM64 runtime installed:
+`ba1d9a2b545466c1df54bae4ee6a06b33b640f223dace71b7f1eb41c0daaa075`
+(383 manifest-verified package files). Installer preference bytes, recording
+hashes and launcher metadata remained unchanged. Both playing states, RISOGRAPH,
+combined view and Deck 2 focus were restored. The preceding immutable runtime
+remains available. No stock OS mount changed and no owner-data backup was made.
+
+The default path uses exact approved source albedo/light pairs for all 36
+identities plus their own black variants. Frozen PNG provenance stores exact
+pixel digests; the standard-library builder converts them without resampling.
+One scene emitter registers each retained material's broad response, with
+different left/right incident angles. The native production wrapper shares the
+study's vertex/lighting implementation and preserves the original 2048px metal
+platter sampling, spindle and lamp/strobe geometry. An empty mat replaces the
+hidden old 12-inch painted record so smaller sizes cannot reveal it underneath.
+FULL receives finer fixed-field sampling; extra generic/additive sheen is gated
+off for this path. Only material coordinates follow the signed record angle.
+This is an art-directed response field, not a measured physical BRDF.
+
+All 549 Python tests passed on host (5.831 s) and the native builder (6.170 s),
+with all required native/audio/file gates. 432 C cases cover every scheme, deck,
+size, black and quality combination: stopped determinism, reverse texture travel
+under unchanged light colors, wrap, bounds and production atlas coordinates.
+The exact cached source pixels, neutral black, guarded atlas cells and separation
+from the full-resolution platter are checked. Actual `PhysicalArtwork.draw`
+passes 864 scheme/deck/size/black/quality/released-held combinations in the
+software renderer, with extra additive sheen explicitly rejected. Frames are
+exploratory visual evidence; they establish no instrument timing/touch/audio claim.
+All-scheme production-atlas galleries and the previous browser/geometry checks
+retain motion, layout and aspect coverage. The exact original studies remain
+unchanged; buttons use the same approved boards in that renderer and production.
+
+Bounded resources: one 4096² RGBA shared atlas = 67,108,864 bytes, prepared native
+light/geometry arrays = 1,092,072 bytes, surface vertices = 3,486 PERFORMANCE /
+9,246 FULL per deck. Startup packs all materials before audio starts; no texture,
+map or decomposition work occurs during playback. The actual software path
+tracks 139,035,648 texture bytes across its full surface/chassis/label set,
+excluding font/driver/framebuffer overhead. The shared atlas replaces per-size
+legacy atlases and per-deck surface textures rather than retaining both sets.
+A matched startup-only software allocation count using the preceding renderer's
+three per-size atlases and original surface caches is 196,379,648 bytes, versus
+139,035,648 for the integrated source (57,344,000 bytes / 54.69 MiB less). Both
+counts use the same chassis/label/cap preparation with no audio opened. This is
+tracked texture payload, not measured driver residency or hardware peak RSS.
+
+A fresh before/after check on the physical GR-2 matched RISOGRAPH, both 12-inch
+records, combined view, Deck 2 focus, both playing, HORIZONTAL STACKED monitors,
+calibration, saved single/combined cameras and framing. Eight status reports per
+quality were averaged after three settling reports. Status windows overlap;
+source samples, instantaneous phase and waveform content were not replayed.
+The first after attempt was discarded after owner navigation interrupted it;
+the completed pass followed the owner's agreement to leave controls untouched.
+
+| Physical RISOGRAPH | Before 6ec4a523 | Integrated ba1d9a2b |
+| --- | ---: | ---: |
+| PERFORMANCE mean reported FPS | 59.916 | 59.794 |
+| PERFORMANCE mean reported p95 frame ms | 17.104 | 20.154 |
+| FULL mean reported FPS | 52.190 | 45.216 |
+| FULL mean reported p95 frame ms | 22.482 | 26.463 |
+| Reported output underruns | 0 | 0 |
+
+FULL's rendering cost is higher; the approved appearance has not been reduced
+to conceal it. These finite observations are not latency, audio fidelity,
+endurance or owner performance acceptance. Manual physical touch/encoder feel,
+listening and acceptance of the integrated appearance remain owner checks.
+
+Owner feedback during this run: the PERFORMANCE/FULL difference is not visibly
+sufficient to justify FULL. The owner requested the preceding build on-device
+for comparison after the checks. Treat the integrated lighting as a retained
+candidate, not final FULL/appearance acceptance; AGENTS.md records the reusable
+requirement that quality modes must deliver visible value for their cost.
+
+The owner clarified that the missing cue is uneven vinyl surface response:
+local highlights should shift as actual rotating roughness/relief passes through
+the fixed reflection. The integrated second study retains rotating albedo but
+has no angle-dependent normal/roughness response; FULL only changes sampling.
+That omission explains the reported lost movement. Restore a subtle response
+specific to each pressing in a new prototype, tied to signed record angle and
+stationary when stopped. Do not silently change the comparison candidate.
+
+
+Completed physical launcher-feed protocol pass on integrated `ba1d9a2b...`:
+all 18 schemes rendered both PERFORMANCE and FULL in the instrument's actual
+combined view. All four cap centers per scheme produced the correct FWD/REV
+signs and released; simultaneous opposite-deck holds survived cancellation of
+one contact independently, then all contacts/push pressure returned to zero.
+Both identities therefore participate in every scheme. Screenshots were captured
+in each quality. All 18 passes reported zero output underruns. This is real
+instrument rendering/protocol evidence, not owner finger/feel acceptance.
+Record-size/black combinations are covered by the native/software matrices;
+this physical pass used 12-inch themed records, not an all-size/all-black panel
+or finger sweep. RISOGRAPH/FULL, combined view, Deck 2 focus and both playing
+states were restored after the pass. Manual listening, physical contact behavior
+and acceptance of the missing surface-response refinement remain open.
+
+The production browser path separately passed all 18 schemes, four held-state
+selections, representative 7/10/12 sizes, every monitor guide, single/combined
+views, stationary/forward/reverse/scratch motion and 390/1500px responsive aspect
+checks, with zero script errors. These remain software visual checks.
+
+
+Comparison state after checks: at the owner's explicit request, atomically
+selected the preceding immutable `6ec4a5230c293c61f0a6ef1f09940fd2946976d1407f2e91bd4b2bac5a1b6a2d`
+release, preserving the approved buttons, Settings hold fix and popup profiles.
+Every old-release manifest member was verified. Installer preference bytes,
+recordings and launcher metadata remained unchanged. A first automation attempt
+mistook retained status for readiness; it was discarded and corrected to wait
+for a fresh report from the requested runtime before panel events. Final
+read-only verification confirms original pressing path (no approved-pressings
+candidate flag), RISOGRAPH/FULL, view 0, combined scene, Deck 2 focus, both decks
+playing, no contacts and zero reported output underruns. The integrated
+`ba1d9a2b...` release remains available. No further automated device gestures
+are pending; the owner can compare the preceding response in motion.

@@ -117,12 +117,21 @@ def pad_rects(g,c):
     if not visible(g):return tuple(result)
     limit=performance_bottom(c.monitor_layout,c.fader_bar,c.transport_bar)
     record=geometry_layout(g)
-    for pad,(x,y,w,h) in enumerate(record['buttons'] if record else PUSH_PADS,4):
+    from visual_review import button_bounds
+    from cap_art import bounds as approved_bounds
+    theme=getattr(g,'art_theme',getattr(c,'theme','SILVER'));index=getattr(g,'art_index',0)
+    buttons=button_bounds(theme,index) or approved_bounds(theme,index)
+    for pad,(x,y,w,h) in enumerate(buttons,4):
         left,top=g.overview_project(x,y);right,bottom=g.overview_project(x+w,y+h)
         sx,sy,sw,sh=getattr(g,'scene_clip',(0,OVERVIEW_TOP,1024,limit-OVERVIEW_TOP))
         left,top=max(sx,left),max(sy,top)
         right,bottom=min(sx+sw,right),min(sy+sh,bottom)
-        if right-left>=24 and bottom-top>=24:result.append((pad,(left,top,right-left,bottom-top)))
+        if right-left>=24 and bottom-top>=20:
+            # Keep short approved caps usable at the former small-camera fit.
+            # At .1 zoom this adds only a fraction of a pixel per edge; retain
+            # clipping and disable targets that become too small to identify.
+            middle=(top+bottom)/2;top=max(sy,OVERVIEW_TOP,min(top,middle-12));bottom=min(sy+sh,limit,max(bottom,middle+12))
+            if bottom-top>=24:result.append((pad,(left,top,right-left,bottom-top)))
     return tuple(result)
 
 def rim_polar(g,x,y):

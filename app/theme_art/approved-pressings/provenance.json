@@ -1,0 +1,745 @@
+{
+  "approval": "2026-12-16: second browser lighting study and current GR-2 controls",
+  "deck_spindles": [
+    [
+      -250,
+      0
+    ],
+    [
+      250,
+      0
+    ]
+  ],
+  "materials": {
+    "8bit-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 1.5832386324153955,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 37.454841253872175,
+      "source": "originals/8bit-1-0.png",
+      "source_axis_degrees": -126.49999999999999
+    },
+    "8bit-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.0,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 90.45484125387217,
+      "source": "originals/8bit-1-1.png",
+      "source_axis_degrees": -179.5
+    },
+    "8bit-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 1.5986489283487018,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -152.13383097156614,
+      "source": "originals/8bit-2-0.png",
+      "source_axis_degrees": 47.5
+    },
+    "8bit-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.0,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 74.86616902843384,
+      "source": "originals/8bit-2-1.png",
+      "source_axis_degrees": -179.5
+    },
+    "arcade-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 3.057464931533661,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -126.54515874612783,
+      "source": "originals/arcade-1-0.png",
+      "source_axis_degrees": 37.50000000000001
+    },
+    "arcade-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 3.0429299930811227,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -126.54515874612783,
+      "source": "originals/arcade-1-1.png",
+      "source_axis_degrees": 37.50000000000001
+    },
+    "arcade-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 3.1151494449211605,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -142.13383097156617,
+      "source": "originals/arcade-2-0.png",
+      "source_axis_degrees": 37.50000000000001
+    },
+    "arcade-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 3.1028665610719917,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -142.13383097156617,
+      "source": "originals/arcade-2-1.png",
+      "source_axis_degrees": 37.50000000000001
+    },
+    "arctic-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.2252441948409719,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/arctic-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "arctic-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/arctic-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "arctic-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.24973305503946508,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/arctic-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "arctic-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/arctic-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "bauhaus-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.24395923922649912,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -52.545158746127825,
+      "source": "originals/bauhaus-1-0.png",
+      "source_axis_degrees": -36.49999999999999
+    },
+    "bauhaus-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.278633168189324,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -53.54515874612781,
+      "source": "originals/bauhaus-1-1.png",
+      "source_axis_degrees": -35.50000000000001
+    },
+    "bauhaus-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.2518168366084364,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -68.13383097156617,
+      "source": "originals/bauhaus-2-0.png",
+      "source_axis_degrees": -36.49999999999999
+    },
+    "bauhaus-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.2803231166260113,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -68.13383097156617,
+      "source": "originals/bauhaus-2-1.png",
+      "source_axis_degrees": -36.49999999999999
+    },
+    "classic-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.19860022076407538,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/classic-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "classic-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/classic-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "classic-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.7229024044023619,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/classic-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "classic-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/classic-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "club-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.2262233686583012,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/club-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "club-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/club-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "club-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.228045331287986,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/club-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "club-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/club-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "desert-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.21425909886147293,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/desert-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "desert-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/desert-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "desert-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.7229024044023619,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/desert-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "desert-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/desert-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "dub-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.19566418139270073,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/dub-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "dub-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17814929863634626,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/dub-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "dub-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.1750363457299921,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 25.866169028433838,
+      "source": "originals/dub-2-0.png",
+      "source_axis_degrees": -130.5
+    },
+    "dub-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.17776490298761957,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 25.866169028433838,
+      "source": "originals/dub-2-1.png",
+      "source_axis_degrees": -130.5
+    },
+    "ember-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.21425909886147293,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/ember-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "ember-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/ember-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "ember-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.260853404110071,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/ember-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "ember-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/ember-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "industrial-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.0871754458491424,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -230.5451587461278,
+      "source": "originals/industrial-1-0.png",
+      "source_axis_degrees": 141.5
+    },
+    "industrial-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.1425387590607347,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -230.5451587461278,
+      "source": "originals/industrial-1-1.png",
+      "source_axis_degrees": 141.5
+    },
+    "industrial-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.26379117258863655,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -245.13383097156617,
+      "source": "originals/industrial-2-0.png",
+      "source_axis_degrees": 140.5
+    },
+    "industrial-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.21680368695362356,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -245.13383097156617,
+      "source": "originals/industrial-2-1.png",
+      "source_axis_degrees": 140.5
+    },
+    "noir-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.19860022076407538,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/noir-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "noir-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/noir-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "noir-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.228045331287986,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/noir-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "noir-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/noir-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "orbital-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.14997789032626985,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -55.54515874612782,
+      "source": "originals/orbital-1-0.png",
+      "source_axis_degrees": -33.50000000000001
+    },
+    "orbital-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.13073880413729208,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -55.54515874612782,
+      "source": "originals/orbital-1-1.png",
+      "source_axis_degrees": -33.50000000000001
+    },
+    "orbital-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.13434538968471813,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -149.13383097156617,
+      "source": "originals/orbital-2-0.png",
+      "source_axis_degrees": 44.5
+    },
+    "orbital-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.06679961516900804,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -253.13383097156617,
+      "source": "originals/orbital-2-1.png",
+      "source_axis_degrees": 148.50000000000003
+    },
+    "paper-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.19860022076407538,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/paper-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "paper-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/paper-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "paper-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.260853404110071,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/paper-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "paper-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/paper-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "plum-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.2262233686583012,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/plum-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "plum-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/plum-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "plum-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.7229024044023619,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/plum-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "plum-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/plum-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "risograph-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.1690995652366941,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/risograph-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "risograph-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.1688795869127155,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/risograph-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "risograph-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.17955225469998723,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/risograph-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "risograph-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.17194804837714944,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/risograph-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "signal-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.22753207750757554,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/signal-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "signal-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/signal-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "signal-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.228045331287986,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/signal-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "signal-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/signal-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "silver-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.19860022076407538,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/silver-1-0.png",
+      "source_axis_degrees": -132.5
+    },
+    "silver-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.17807473397673837,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 43.45484125387218,
+      "source": "originals/silver-1-1.png",
+      "source_axis_degrees": -132.5
+    },
+    "silver-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.228045331287986,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/silver-2-0.png",
+      "source_axis_degrees": -131.5
+    },
+    "silver-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.255784532942103,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 26.866169028433852,
+      "source": "originals/silver-2-1.png",
+      "source_axis_degrees": -131.5
+    },
+    "sugar-1-0": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.10634520939141252,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 38.45484125387219,
+      "source": "originals/sugar-1-0.png",
+      "source_axis_degrees": -127.5
+    },
+    "sugar-1-1": {
+      "lamp_axis_degrees": -89.04515874612783,
+      "original_reconstruction_mean_error": 0.10715962875542343,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": 38.45484125387219,
+      "source": "originals/sugar-1-1.png",
+      "source_axis_degrees": -127.5
+    },
+    "sugar-2-0": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.11676209463099214,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -152.13383097156614,
+      "source": "originals/sugar-2-0.png",
+      "source_axis_degrees": 47.5
+    },
+    "sugar-2-1": {
+      "lamp_axis_degrees": -104.63383097156617,
+      "original_reconstruction_mean_error": 0.06887443771033167,
+      "procedural_groove_replacement": false,
+      "rotation_degrees": -152.13383097156614,
+      "source": "originals/sugar-2-1.png",
+      "source_axis_degrees": 47.5
+    }
+  },
+  "owner_approved": true,
+  "pixel_sha256": {
+    "8bit-1-0-albedo.png": "73340900e0e38b4b702cd57ad0896e4ecd7daef5097d7b0b5c347338878f13ab",
+    "8bit-1-0-light.png": "94455d37243d8831cfb0a83937b118c425d3e75a8e108e798a718dc8edde9c49",
+    "8bit-1-1-albedo.png": "98f5004f96ab942356ec3683e28739425e060e5ad16d533384a345f0caced1e3",
+    "8bit-1-1-light.png": "9e2cb6f6424b489a1d2df815cde8d9a1a5927ce1b6ef4386b35d27c07eac3325",
+    "8bit-2-0-albedo.png": "e4cc4beb82600c937ef6afe8d4d6e83e1553bc593239b0641c34fa229f9c6350",
+    "8bit-2-0-light.png": "dd22b4fe18d90f00faa8c2180cb1f06ab741ce67a7514fbc2ff6e261b3b7da17",
+    "8bit-2-1-albedo.png": "98f5004f96ab942356ec3683e28739425e060e5ad16d533384a345f0caced1e3",
+    "8bit-2-1-light.png": "9e2cb6f6424b489a1d2df815cde8d9a1a5927ce1b6ef4386b35d27c07eac3325",
+    "arcade-1-0-albedo.png": "8e6c32231b505ba48469e321b9359a2bb9a87f168a4e6031441f7512cd987ab3",
+    "arcade-1-0-light.png": "1c1c57f7f03cf429f20735378ce98436643ec13862ec8bc74f1717971f08fa79",
+    "arcade-1-1-albedo.png": "3eb4d868999d1bd57325c1c1e4277e9755b99795dfa12ead94ab1c4e3a01bbb5",
+    "arcade-1-1-light.png": "c42a3d3944d3c85230185c163eddd38684466ccc14e77d227a49f8f461726e53",
+    "arcade-2-0-albedo.png": "0567ecee216145374074964dac55de10bcdc95fe48dbd22c6ac365425ae5885f",
+    "arcade-2-0-light.png": "d370ad223a894aa92a49cc1380b978fcaacc562bf2b0c2bfde2c2c8d9b486eae",
+    "arcade-2-1-albedo.png": "7c1aa7591b0b9051f2d10541fece05872d183d216779a97645972e45539d5fe3",
+    "arcade-2-1-light.png": "02a816bc7b52a64e5999dad0e528a8f4fc4268a17b78d86331dcc43893ada254",
+    "arctic-1-0-albedo.png": "d2dee2f138403e4b88eb9f057a36b506314619680e08f0a74e3e1807641d9931",
+    "arctic-1-0-light.png": "4c64e0d710161f8c31321e218b3e8c4fbaccbc85f1063e9a9e7a9a8239f81291",
+    "arctic-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "arctic-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "arctic-2-0-albedo.png": "748f979d760603db8f02bca236ddb5a34cec197c32be3231479adccb7f2c1012",
+    "arctic-2-0-light.png": "fb12a83b61126fc0cefb3262b1e7a90326387183e38757996025e86ab35e82fa",
+    "arctic-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "arctic-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "bauhaus-1-0-albedo.png": "8d7893ab10170b43bf06d12b4f0137f7d3e10d9032ece1f8fb418019ad216695",
+    "bauhaus-1-0-light.png": "75262c2383ad50586b24b03ad625d591023381d144b8cf59b300cb57a54e96be",
+    "bauhaus-1-1-albedo.png": "c5c6010e170806a80122edee6ccb9b2256da3d4d131a57fff5c3b56922002c51",
+    "bauhaus-1-1-light.png": "cfe760e366fd129a32119ece915901de4745400a998186bd0c26b9873eec0906",
+    "bauhaus-2-0-albedo.png": "08b2610e7eb0453f04c0e20a8afe218e944b6da25e72b7c54337c6a3cdc88e66",
+    "bauhaus-2-0-light.png": "9bc2fe2d7e04aad42348dc490944ee8ec266d5c42807471b4158a2978ed99594",
+    "bauhaus-2-1-albedo.png": "6ceffa4d60c0185f0016f6aa92139c6f1cb77087aa0ca36429bd9bcf46f48ca0",
+    "bauhaus-2-1-light.png": "06bf7cb41c1843af863a5baeb652df4f88d55fe010c222fcdfd5ec30d6498399",
+    "classic-1-0-albedo.png": "ff331b1c88544be01921ae77eecc982ff2f49cd401627c39282c5728c98f86cb",
+    "classic-1-0-light.png": "16460e6624abbdc09fe0587584c306425c25d20c97a6d2f29f9d85ae6191b58c",
+    "classic-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "classic-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "classic-2-0-albedo.png": "fac83dc2e9226af8178b00e2c0f160b826733031e95084b8acc19d70265becae",
+    "classic-2-0-light.png": "8fd2edda37587a78140f1abab4787847d587c751e0ef4bce8c4722ec5232e7b0",
+    "classic-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "classic-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "club-1-0-albedo.png": "c2169961dff9f4c42c52a2710f94b9aeb82622c29df98b4f1fac64a471b9a43d",
+    "club-1-0-light.png": "a4ed78ccca796c1344e41794d578c1e072d6387e7c00073d84be18c7a66b296d",
+    "club-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "club-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "club-2-0-albedo.png": "f09b6759eecefb447da58134c4de3554dec0467936032fdf76e1a1e9be6b454a",
+    "club-2-0-light.png": "35e335198da0a3c16f4b60216b050efa58d0131d98ae5d491ff6def083b9a4ee",
+    "club-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "club-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "desert-1-0-albedo.png": "6f03528b1c95336babb4ba83f94e647d625b1642981f7ab9b2bca18018bddb7f",
+    "desert-1-0-light.png": "c771da18a2d5666a366cf4bcff6589071fa663bacdb1d94b1ea463b10d609dde",
+    "desert-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "desert-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "desert-2-0-albedo.png": "fac83dc2e9226af8178b00e2c0f160b826733031e95084b8acc19d70265becae",
+    "desert-2-0-light.png": "8fd2edda37587a78140f1abab4787847d587c751e0ef4bce8c4722ec5232e7b0",
+    "desert-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "desert-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "dub-1-0-albedo.png": "afe9d6f3b0f3c7102e4ed418546046c49aecbd21b959e5904f8de33bb0a3864b",
+    "dub-1-0-light.png": "19c30faff8ca0f41b16358e66fdacd2d35136c73bee1e3e156fc2d4c0c6ff3a6",
+    "dub-1-1-albedo.png": "31bd5d96acc02c792cb20bf3e7c96f6173a18c046a54890ed40a0b060f918890",
+    "dub-1-1-light.png": "786a6d22cd65d59ee4d101bae7bb157107d33a23e805385d0c23a2fa9c50fd3b",
+    "dub-2-0-albedo.png": "f87b85511f4ee3323b056e5352f1dd5976fc3116acdf1e4786b78c9ebaee19b7",
+    "dub-2-0-light.png": "03358606962431e225b203520a7de625ce61384605ce5053581e8b0ecbad484d",
+    "dub-2-1-albedo.png": "1e086181f48417707ce5f9f190992ad824dcde258614eca0e981389af33debb3",
+    "dub-2-1-light.png": "770c6de08f2760bb464502ad717c6c004b2e08eb5b073b24f767bc593d1074c5",
+    "ember-1-0-albedo.png": "6f03528b1c95336babb4ba83f94e647d625b1642981f7ab9b2bca18018bddb7f",
+    "ember-1-0-light.png": "c771da18a2d5666a366cf4bcff6589071fa663bacdb1d94b1ea463b10d609dde",
+    "ember-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "ember-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "ember-2-0-albedo.png": "063ba78ec2fb769678edf8952047bca0fc6e8fddd704e4b7b49d7b976d9ff3bb",
+    "ember-2-0-light.png": "8bfb1c628d45662bea353227877c3e598121172379de7c931f34a25ba5f10067",
+    "ember-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "ember-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "industrial-1-0-albedo.png": "473133be005e7d271d984a344441423d6491ed0686c969186f26ac7c74f5ae98",
+    "industrial-1-0-light.png": "f77234ea36b0b920016a7587557a054fd3b3c9977db61fd9c7a505aaaba22845",
+    "industrial-1-1-albedo.png": "6abe484edafba5bc1ecf906aa92e3905776b758bb9c2656974f06c4604cb3e20",
+    "industrial-1-1-light.png": "5454ad146449bf2d16f137c9e0045a79733626b342aedaf97e1501d4123d73f2",
+    "industrial-2-0-albedo.png": "ccf5245175836a5ace858dba8ee8c4704927b4d6d6c1979174b0bce4f11f00d2",
+    "industrial-2-0-light.png": "2e79200cf475c3b32a146232b39584180b3600f34705509fdbfa3377b3facffe",
+    "industrial-2-1-albedo.png": "03a4c5e80cb4daa946a3acd1d1da3c636fd23a05930c7cd2c495cc54624d91b8",
+    "industrial-2-1-light.png": "05e6e94f18d0f0d59569a1464f2d8a045e2279d95b4ff45f97458708a0695658",
+    "noir-1-0-albedo.png": "ff331b1c88544be01921ae77eecc982ff2f49cd401627c39282c5728c98f86cb",
+    "noir-1-0-light.png": "16460e6624abbdc09fe0587584c306425c25d20c97a6d2f29f9d85ae6191b58c",
+    "noir-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "noir-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "noir-2-0-albedo.png": "f09b6759eecefb447da58134c4de3554dec0467936032fdf76e1a1e9be6b454a",
+    "noir-2-0-light.png": "35e335198da0a3c16f4b60216b050efa58d0131d98ae5d491ff6def083b9a4ee",
+    "noir-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "noir-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "orbital-1-0-albedo.png": "38d339fca4d733c4792ce75ce314f953359f687af40ff6bc62c8ab6fab7c7ef8",
+    "orbital-1-0-light.png": "61752592f97795e656b67fe706df7a1f6c6c299a02e91bc6a6d9ac1c5c843498",
+    "orbital-1-1-albedo.png": "29cc947a4bb27d50389f62a0f8264dfd8683ebd62c8a814fbce0dd9d867659db",
+    "orbital-1-1-light.png": "19b45ccae79d1f0f95924ec1b0d4e0d71bf9b22918c65ad180200166881a4867",
+    "orbital-2-0-albedo.png": "9630cc4ad3a107166726b4e0679cef8518f46fef7f6cac64a6ea7da732cced87",
+    "orbital-2-0-light.png": "01a1d79f010b99b45b356a0d192283b35bb76728ba47b5902f45a8f7d8f6632f",
+    "orbital-2-1-albedo.png": "287062cf3d7e63042b67c035ea6782962dfe24d8ca6ebb1c5b8f22fab8c1d385",
+    "orbital-2-1-light.png": "331d9a14cee64758ad075ebc517d2f5c7c867e1a99f101575f941ff8e77e19ac",
+    "paper-1-0-albedo.png": "ff331b1c88544be01921ae77eecc982ff2f49cd401627c39282c5728c98f86cb",
+    "paper-1-0-light.png": "16460e6624abbdc09fe0587584c306425c25d20c97a6d2f29f9d85ae6191b58c",
+    "paper-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "paper-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "paper-2-0-albedo.png": "063ba78ec2fb769678edf8952047bca0fc6e8fddd704e4b7b49d7b976d9ff3bb",
+    "paper-2-0-light.png": "8bfb1c628d45662bea353227877c3e598121172379de7c931f34a25ba5f10067",
+    "paper-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "paper-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "pixel-platter.png": "00d7a6f6734a093d12a916469550bde64b0dbf72132aef22fcbba1b6cfca0b2c",
+    "plum-1-0-albedo.png": "c2169961dff9f4c42c52a2710f94b9aeb82622c29df98b4f1fac64a471b9a43d",
+    "plum-1-0-light.png": "a4ed78ccca796c1344e41794d578c1e072d6387e7c00073d84be18c7a66b296d",
+    "plum-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "plum-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "plum-2-0-albedo.png": "fac83dc2e9226af8178b00e2c0f160b826733031e95084b8acc19d70265becae",
+    "plum-2-0-light.png": "8fd2edda37587a78140f1abab4787847d587c751e0ef4bce8c4722ec5232e7b0",
+    "plum-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "plum-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "print-platter.png": "1c4169be3dd73e3627502a188795746280a65aa54aab1ef473c0b9818655a2a1",
+    "risograph-1-0-albedo.png": "4fdee0ab1f2bf709c66e2b09d4c0172b861dbf646371b19dac37f08278b1f5af",
+    "risograph-1-0-light.png": "74c819ac9e137c15ec3bf98c86ce16030a1c75216ddd0d4cc779c75c15f15a3b",
+    "risograph-1-1-albedo.png": "cfa452acd9334fd8044e75a9bd5cc6cfe51caf2c4fa62e7c551860692e0eeae8",
+    "risograph-1-1-light.png": "01e1395aeab60cc28646c5f0454cafa1566d7622ba6ab80947281c3d7bba9703",
+    "risograph-2-0-albedo.png": "2df142f246758389b624bd4002e650bd2c32dc7066a0e7931495434f0916951f",
+    "risograph-2-0-light.png": "dcee378641fb083e60275d5cdf172e1efbaeaa2316d2ecf6d72b53394abf9bd2",
+    "risograph-2-1-albedo.png": "84fc551afc5ecb2b916a37ea3f22fc405c1d67694c802cdaa7e27ac76bb4d415",
+    "risograph-2-1-light.png": "b2895671280ba2330ed1e30cfb99211ebc4125c8c392dd9d63fde201476143b4",
+    "signal-1-0-albedo.png": "6afd2f85f28a90ccffc41093f5bc832c59ae86acdd93aeaea7a940bc3b065995",
+    "signal-1-0-light.png": "86fc7666ee12dbfc2f0f1d33c8990e70455a175e54e8dc5709803bef9b91c19d",
+    "signal-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "signal-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "signal-2-0-albedo.png": "f09b6759eecefb447da58134c4de3554dec0467936032fdf76e1a1e9be6b454a",
+    "signal-2-0-light.png": "35e335198da0a3c16f4b60216b050efa58d0131d98ae5d491ff6def083b9a4ee",
+    "signal-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "signal-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "silver-1-0-albedo.png": "ff331b1c88544be01921ae77eecc982ff2f49cd401627c39282c5728c98f86cb",
+    "silver-1-0-light.png": "16460e6624abbdc09fe0587584c306425c25d20c97a6d2f29f9d85ae6191b58c",
+    "silver-1-1-albedo.png": "67b73c0688ed6bb859edad2ab09d7201a1ca50028de922dd31e2490e11479e16",
+    "silver-1-1-light.png": "432835369c30068a95f1ef6b35a344d5fff24ea78e768f3bd57bee74fc5ec988",
+    "silver-2-0-albedo.png": "f09b6759eecefb447da58134c4de3554dec0467936032fdf76e1a1e9be6b454a",
+    "silver-2-0-light.png": "35e335198da0a3c16f4b60216b050efa58d0131d98ae5d491ff6def083b9a4ee",
+    "silver-2-1-albedo.png": "abea9decb9efd7fc10efb648a46e5f52784e598f3c8b50e157526993ab25f121",
+    "silver-2-1-light.png": "d7b1554803f7b36d14c13ac27f9f8b460272473551eb09f9b4938d2d704d78b7",
+    "sugar-1-0-albedo.png": "add536e2313be6690515c45350388ce3b23cda850c1834fb131e4810287e653a",
+    "sugar-1-0-light.png": "c4311f17ce0f0996913c2e9d30efa0e74acb9d6fb4693500a4ba5c2fef3a99ae",
+    "sugar-1-1-albedo.png": "42fb332820654839051c242e1c3809130fdda3ed626b571b4d81a029e7bc3f22",
+    "sugar-1-1-light.png": "148c19037bf2cd5f1810f08232e87dfca69286363685a416e3d45ddd455c4ee9",
+    "sugar-2-0-albedo.png": "7f9638662a1c3f38d9ed69c02599f81b8edf0d5223c063b27cf8ca45cff92e84",
+    "sugar-2-0-light.png": "736c7a95607be856480a784ac329a3126ff5e3feb8d5190001d5d4165bf46466",
+    "sugar-2-1-albedo.png": "7b2da29a8e5fb26b55289e2012b20afeb9e833fb650e1fdae2431ae38c750d4d",
+    "sugar-2-1-light.png": "864ebbae460d341a0475c4aedde8522e8aab48ab993db96554572c375314f2fa"
+  },
+  "scene_lamp": [
+    -220.0,
+    -1800.0,
+    2200.0
+  ]
+}

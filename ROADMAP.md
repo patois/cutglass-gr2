@@ -8,13 +8,124 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Approved paired lighting, controls and popup interaction — 2026-12-16
+
+**Current physical comparison build:**
+`6ec4a5230c293c61f0a6ef1f09940fd2946976d1407f2e91bd4b2bac5a1b6a2d`.
+At the owner's request the preceding original vinyl response is back, with the
+approved buttons and popup settings. RISOGRAPH/FULL, combined view, Deck 2 focus
+and both playing states are restored; contacts are clear and output underruns
+remain zero. Automated device interactions have finished. The newer candidate
+below remains available for comparison and further material-response work.
+
+**Controls/popup work implemented and approved; lighting candidate requires
+material-response refinement.** The owner explicitly approved both
+the second retained-pressing browser lighting study and the current device build
+with new buttons/popup settings. Retained integrated candidate runtime:
+`ba1d9a2b545466c1df54bae4ee6a06b33b640f223dace71b7f1eb41c0daaa075`.
+The first uniform/CD-like lighting candidate remains rejected. Integrated-device
+appearance/feel acceptance is separate from the approved direction. The owner
+now reports no visible PERFORMANCE/FULL difference sufficient to justify FULL
+and requests the preceding `6ec4a523...` device build for comparison after checks.
+Keep the integrated release available; this feedback is not final acceptance.
+The missing cue is angle-dependent vinyl unevenness/roughness catching the fixed
+reflection. Current albedo motion plus finer sampling omits it. Next lighting
+step: prototype restrained per-pressing surface response using the actual signed
+record angle, preserving the shared broad light, then obtain rendered approval.
+Show the requested preceding-build comparison before changing that candidate.
+
+All 36 original pressing identities retain their actual grooves, grain, colors
+and finish. Directional illumination is separated in all color channels, then
+each material's own response is registered to one scene emitter with different
+incident directions for the two decks. Black variants use their own neutral
+pairs. Record UVs follow signed angle; fixed light colors do not rotate or run
+on a clock. PERFORMANCE and FULL use the same material/field, with finer FULL
+sampling and no extra additive sheen. Pixel sampling/contours remain crisp.
+The original 2048px metal platter, spindle and strobe/lamp sampling remain.
+All sizes share a bounded 64 MiB atlas plus 1,092,072 bytes of prepared native
+arrays; the existing surface and chassis batches are retained. The matched
+software startup allocation count falls by 54.69 MiB; driver/peak hardware
+residency is unmeasured.
+
+The exact approved released/held faces are frozen as 36 corresponding PNG source
+boards. Native clean builds include them by default and decode exact pixels
+without resampling. Shared draw/hit bounds preserve complete recesses, rim/case
+clearance and usable projected target size. Existing press ownership/cancellation
+stays intact. Saved scheme IDs, recordings, installer preference bytes and
+launcher metadata are preserved, with immutable preceding releases for rollback.
+
+Settings hold-release consumes the displayed 400 ms hint even without an
+Operator turn. Only a short click toggles Settings. Global DISPLAY / POPUP TIME
+adds SHORT, MEDIUM (default) and LONG with separate brief/value/detail/error/
+browsing times. It saves globally once and does not alter source-route
+confirmation/application or the hold threshold. All 13 DISPLAY cards fit with
+retained fonts. [Complete values and controls](CONTROLS.md).
+
+All 549 Python tests and required native Debian 12 ARM64 gates pass. Native
+lighting checks cover 432 combinations; the actual application artwork path
+passes 864 scheme/deck/size/black/quality/button cases, with an explicit guard
+against unrelated additive sheen. Browser/geometry checks cover motion and
+monitor/camera layouts. These software results do not establish instrument feel.
+
+Matched physical RISOGRAPH, combined view, 12-inch records and HORIZONTAL
+STACKED monitors: PERFORMANCE 59.92 → 59.79 FPS; FULL 52.19 → 45.22 FPS.
+Reported output underruns remain zero. FULL's cost increase is documented,
+without silently lowering the approved appearance. These are finite rolling
+telemetry samples with matching saved scene/camera/playback context, not identical
+source frames/angles, latency/fidelity or endurance acceptance. Physical launcher-feed checks passed all 18 schemes in both qualities, including
+all four cap hits/releases and independent opposite-deck cancellation, with zero
+reported output underruns. Manual physical feel and integrated-device appearance
+acceptance remain open and are recorded separately in [VALIDATION.md](VALIDATION.md#approved-retained-pressing-integration--2026-12-16).
+
+## Historical first physical candidate preview — 2026-12-16
+
+**Device review authorized; appearance NOT approved.** The owner says the new
+pressings often look like CDs, currently prefers the preceding RISOGRAPH vinyl,
+and finds the retro pressing no longer fits its scheme. Each scheme and each
+deck must keep its own surface character under coherent lighting. AGENTS.md
+records that feedback; no material revision was silently applied before showing
+the existing candidate in motion.
+
+Historical review checkpoint: an optional source-built review package was installed:
+`571e72e055385cd3354f0b2189753e07a2b2a34ab954387933c99f9bf9588f3b`.
+The preceding `618e20122e73418d8f47ec4bae17a3d27be5f022e212e585b978b0e4a9b36b15`
+release is retained for an atomic rollback. The app ID, data paths, recordings,
+preferences and launcher entry are preserved. At that checkpoint normal builds used
+the preceding renderer; the explicit `--visual-review-assets` option enables the
+candidate without creating a saved preference. This is review integration, not
+final design approval or release acceptance.
+
+The candidate is connected to the live record angle, quality/black controls,
+per-deck chassis and FWD/REV hit bounds, with independent contact handling left
+in the existing router. Its Settings previews use the same surfaces. Native
+Debian 12 ARM64 compilation, all 540 Python tests, required native gates and the
+432 candidate combinations pass. The physical installation verifies the runtime
+manifest and unchanged recordings/installer preferences/launcher metadata.
+Current selection and transport were restored for owner review.
+
+Finite readings with both decks playing reported PERFORMANCE 59.58 FPS and FULL
+41.43 FPS, zero reported output underruns. Earlier pre-install readings were
+59.94 / 54.89 FPS; complete identical scheme/source-file/camera context was not
+retained in those summaries, so these are not a controlled acceptance comparison.
+The FULL candidate remains unoptimized and needs investigation before acceptance.
+Its tracked texture payload is 150,029,312 bytes, with 11,523,600 bytes
+of native lighting corners. The former atlas-derived status field says layered;
+the explicit review flag and 5,214/13,854 surface counts identify the actual
+single-batch candidate path. [Evidence](VALIDATION.md#physical-visual-review-installation--2026-12-16).
+
+**Next step:** let the owner review the live candidate first. Then retain,
+revise or revert it according to feedback, emphasizing vinyl rather than CD
+material and preserving RISOGRAPH/retro/per-deck character. Broader all-scheme
+physical checks, strict matched cost comparisons and final fidelity/gesture/
+listening acceptance remain open. No new appearance is declared accepted.
+
 ## Eighteen-scheme lighting and held controls — review candidate, 2026-12-16
 
-**Resumed by explicit owner request. New isolated implementation and rendered
+**Historical prototype checkpoint. New isolated implementation and rendered
 review prepared; final integration and owner acceptance pending.** This resumes
 the previously postponed FWD/REV work and supersedes the older deferment below.
-The current installed runtime remains the SUGAR housing build recorded below.
-No candidate artwork or lighting has been deployed to the instrument.
+At this checkpoint the installed runtime remained the SUGAR housing build.
+The later owner-requested physical review above supersedes this deployment status.
 
 [demos/appearance-redesign](demos/appearance-redesign/README.md) contains the new
 native lighting candidate, offline asset preparation, full image-created
@@ -2565,7 +2676,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 18 | P1 | Planned; first-five-minutes guide pending | Add a concise start-to-first-scratch/two-deck workflow using the accepted default profile (17), including loading or live input, cue/play, crossfade, Settings/Help and the stereo/headphone-cue limitation. Link CONTROLS.md and the existing illustrated guide; validate the walkthrough on the physical instrument. |
 | 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, onboarding guide and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
-| 14 | Owner-requested | Eighteen-scheme lighting/held-control review candidate prepared; integration and acceptance pending | Review the new actual-renderer prototype against the preserved studies, then integrate the approved direction faithfully across both decks, all sizes/qualities and black override. Complete draw/hit, monitor/camera and Settings/fallback coverage, native ARM64 gates and matched physical timing/underrun/gesture checks. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
+| 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; preceding build restored for owner comparison. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
 | 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
 | 16 | Future | Independent headphone cueing unsupported; deferred | The current onboard stereo path does not provide an independent deck feed to Phones. A separate output path would need routing implementation and physical validation; no compatibility or delivery promise is made. See README.md. State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |

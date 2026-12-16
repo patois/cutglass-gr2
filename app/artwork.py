@@ -99,23 +99,8 @@ class PhysicalArtwork:
                     for side,part in ((1,'skin'),(2,'skin-b')):
                         pixels=load_art(theme,part)
                         record=theme_layout(theme,side-1)
-                        bx,by,bw,bh=record['box'];cx=round(-bx/bw*1024);cy=round(-by/bh*600);spec=[]
-                        for n,name in enumerate(('fwd','rev')):
-                            sprite=load_art(theme,name+('-b' if side==2 else ''));sw,sh=CONTROL_SIZES[name]
-                            occupied=[(i%sw,i//sw) for i,pixel in enumerate(sprite) if pixel>>24>200]
-                            l=min(x for x,y in occupied);r=max(x for x,y in occupied);t=min(y for x,y in occupied);b=max(y for x,y in occupied)
-                            x,y,w,h=record['buttons'][n];scale=min(w/(r-l+1),h/(b-t+1))
-                            rect=(x+w/2-(l+r+1)/2*scale,y+h/2-(t+b+1)/2*scale,sw*scale,sh*scale);spec.extend(rect)
-                            for down in (0,1):
-                                source=load_art(theme,name+('-down' if down else '')+('-b' if side==2 else ''))
-                                px,py=cx-120+4+down*120,cy-80+4+n*80
-                                for row in range(sh):
-                                    for col in range(sw):pixels[(py+row)*1024+px+col]=source[row*sw+col]
-                                # All packed pixels remain inside the unrendered chassis hole.
-                                for xx,yy in ((px,py),(px+sw,py),(px+sw,py+sh),(px,py+sh)):
-                                    assert math.hypot(bx+xx*bw/1024,by+yy*bh/600)<150
-                                spec.extend(((px+.5)/1024,(py+.5)/600,(px+sw-.5)/1024,(py+sh-.5)/600))
-                        display.audio.prepare_theme_controls(theme,side-1,spec)
+                        from cap_art import prepare as prepare_caps
+                        pixels=prepare_caps(display,pixels,theme,side-1,record['box'])
                         key=theme+'/'+str(side)
                         display.chassis_textures[key]=display.texture(1024,600,pixels,linear=theme not in ('ARCADE','8BIT'))
                         if side==1:display.chassis_textures[theme]=display.chassis_textures[key]
@@ -125,14 +110,14 @@ class PhysicalArtwork:
                 pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
                 if theme=='NOIR':pixels=display.audio.chassis_finish(master,NOIR_CHASSIS['color'],NOIR_CHASSIS['finish'])
                 display.audio.pitch_track(pixels,theme=='SILVER' or sum(palette['panel'])>384)
-                from legacy_caps import prepare as prepare_legacy_caps
+                from cap_art import prepare as prepare_legacy_caps
                 display.chassis_textures[theme]=display.texture(1024,600,prepare_legacy_caps(display,chassis_letters(pixels,theme),theme),linear=True)
             display.metal_texture=display.chassis_textures['SILVER']
         if hasattr(display.audio,'pixel_material'):
             from pixel_material import prepare
             prepare(display)
-        self.atlas=None
-        if getattr(display,'record_atlas_supported',False):
+        self.atlas=display.pressings.texture if hasattr(display,'pressings') else None
+        if self.atlas is None and getattr(display,'record_atlas_supported',False) and not hasattr(display,'visual_review'):
             pixels=display.audio.record_atlas(geometry.radius)
             try:self.atlas=display.texture(4096,2048,pixels,linear=True)
             except RuntimeError:display.record_atlas_supported=False
@@ -159,14 +144,23 @@ class PhysicalArtwork:
                     centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
                     centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
                     display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
+        from visual_review import REQUESTED,prepare as prepare_review
+        if REQUESTED:
+            if self.atlas is not None:display.drop_texture(self.atlas);self.atlas=None
+            else:
+                display.drop_texture(self.texture);display.drop_texture(self.vinyl_texture)
+            prepare_review(display)
     def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0,marker_angle=None,visual_quality='PERFORMANCE',marker_position='OUTER'):
         project=g.overview_project if overview else g.project
         theme=label.split('/')[0];textures=getattr(display,'chassis_textures',{});chassis=textures.get(label,textures.get(theme,display.metal_texture)) if theme in ART_THEMES else textures.get(theme,display.metal_texture)
+        review=getattr(display,'visual_review',None)
+        if review:chassis=textures[label]
         record=theme_layout(theme,0 if label.endswith('/1') else 1);box=record['box'] if record else BASE
         if base:
             x,y=project(box[0],box[1]);right,lower=project(box[0]+box[2],box[1]+box[3])
             display.rect(x+3,y+4,right-x,lower-y,(3,6,8))
             vertices,count=display.audio.custom_chassis_vertices(g,theme,0 if label.endswith('/1') else 1,overview,held_controls) if (record or getattr(display,'legacy_controls_ready',False)) and hasattr(display.audio,'custom_chassis_vertices') else display.audio.chassis_vertices(g,overview)
+            if review:vertices,count=review.graphics.custom_chassis_vertices(g,theme,0 if label.endswith('/1') else 1,overview,held_controls)
             if not display.textured_chassis(chassis,vertices,count):display.blit(chassis,x,y,right-x,lower-y)
             if theme not in ART_THEMES:display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
         else:display.blit(chassis,0,0,1024,600)
@@ -174,7 +168,13 @@ class PhysicalArtwork:
         reference=record and hasattr(display,'theme_materials')
         pixel=theme in ('ARCADE','8BIT') and (hasattr(display,'pixel_material') or reference)
         printed=theme in ART_THEMES and theme not in ('ARCADE','8BIT') and hasattr(display,'print_material')
-        if reference:
+        if review:
+            vertices,count=review.surface(g,label,angle,vinyl_color=='BLACK',visual_quality=='FULL',overview)
+            if not display.textured_vertices(display.theme_materials[label],vertices,count):raise RuntimeError('Cannot draw visual review surface')
+        elif hasattr(display,'pressings'):
+            vertices,count=display.pressings.surface(g,label,angle,vinyl_color=='BLACK',visual_quality=='FULL',overview)
+            if not display.textured_vertices(display.pressings.texture,vertices,count):raise RuntimeError('Cannot draw approved pressing')
+        elif reference:
             from theme_art import REFERENCE_MATERIAL_SIZE as tile
             black=vinyl_color=='BLACK' and PRESSINGS[theme][3][0 if label.endswith('/1') else 1]!='BLACK'
             material=display.theme_materials[label]
@@ -221,7 +221,7 @@ class PhysicalArtwork:
             if tint is not None:
                 if not display.textured_quad(self.vinyl_texture,record_quad(project,180),tint):
                     display.blit(self.vinyl_texture,x,y,right-x,lower-y,color=tint)
-        native_relief=reference and moving and visual_quality=='FULL'
+        native_relief=bool(review) or hasattr(display,'pressings') or reference and moving and visual_quality=='FULL'
         if visual_quality=='FULL' and not native_relief and hasattr(display.audio,'vinyl_sheen_native') and hasattr(display,'additive_vertices'):
             vertices,count=display.audio.vinyl_sheen_vertices(g,angle,overview)
             display.additive_vertices(vertices,count)

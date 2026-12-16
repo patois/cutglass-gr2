@@ -171,6 +171,21 @@ class Tests(unittest.TestCase):
                     quick.assert_not_called();route.assert_not_called()
                     with patch('settings_ui.time.monotonic',return_value=100.4):draw_encoder_popup(d,c,PALETTES[c.theme])
                     self.assertEqual(quick.call_count+route.call_count,1)
+    def test_shown_hold_hint_consumes_release_without_operator_turn(self):
+        from unittest.mock import patch
+        for key in ('theme','source'):
+            for duration in (.4,.8,3.):
+                with self.subTest(key=key,duration=duration):
+                    self.setUp();self.remember(key);c=self.cs[0];before=c.theme,c.source
+                    with patch('last_setting.time.monotonic',return_value=100):self.button('SETTINGS',True)
+                    with patch('last_setting.time.monotonic',return_value=100+duration):self.button('SETTINGS',False)
+                    self.assertEqual(c.view,0);self.assertEqual((c.theme,c.source),before)
+                    self.assertFalse(c.settings_hold_used)
+                    self.assertNotIn('SETTINGS',c.pressed)
+                    with patch('last_setting.time.monotonic',return_value=110):self.button('SETTINGS',True)
+                    with patch('last_setting.time.monotonic',return_value=110.1):self.button('SETTINGS',False)
+                    self.assertEqual(c.view,2)
+
     def test_quick_press_cancels_hint_and_turn_bypasses_delay(self):
         from contextlib import nullcontext
         from types import SimpleNamespace

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Selected-deck event routing with contact and press-time deck ownership."""
 from input_trace import InputTrace
+from popup_time import duration as popup_duration
 import time
 import math
 from view_transition import ViewSlide
@@ -72,7 +73,7 @@ class SessionControls:
         feedback=result(self.controllers[owner],name,shifted,self.scene_view)
         if feedback is None:return
         title,label=feedback
-        popup=(title,label,time.monotonic()+1.4)
+        popup=(title,label,time.monotonic()+popup_duration(self.current))
         for controller in self.controllers:controller.button_popup=popup
     def select_settings_deck(self,index):
         if index==self.selected:return
@@ -404,6 +405,6 @@ class SessionControls:
             shifted=target.shift;target.shift=self.current.shift
             try:target.turn(name,msg['event'][2],msg.get('timestamp'),key_override=key)
             finally:target.shift=shifted
-            self.current.encoder_popup=('DECK'+str(number%2+1),key,time.monotonic()+1.4)
+            self.current.encoder_popup=('DECK'+str(number%2+1),key,time.monotonic()+popup_duration(self.current))
         else:self.current.message(msg)
         self.sync_shared(index)

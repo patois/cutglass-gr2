@@ -127,6 +127,20 @@ def prepare(output):
     manifest.update(prepare_pressed(output,png,THEMES))
     from marker_art_build import prepare as prepare_markers
     manifest.update(prepare_markers(output,png))
+    approved=ROOT/'app/theme_art/approved-controls'
+    for path in sorted(approved.glob('*.png')):
+        width,height,rgba=png(path)
+        if (width,height)!=(224,112):raise ValueError('Approved control dimensions changed')
+        data=bytearray(len(rgba));data[0::4]=rgba[2::4];data[1::4]=rgba[1::4];data[2::4]=rgba[0::4];data[3::4]=rgba[3::4]
+        name='approved-'+path.stem+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
+        manifest[name]=dict(source='approved-controls/'+path.name,source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=224,height=112,aspect='exact approved full assemblies; no resampling')
+    for path in sorted((ROOT/'app/theme_art/approved-pressings').glob('*.png')):
+        width,height,rgba=png(path)
+        expected=(248,248) if path.stem.endswith('-light') else (352,352)
+        if (width,height)!=expected:raise ValueError('Approved pressing dimensions changed')
+        data=bytearray(len(rgba));data[0::4]=rgba[2::4];data[1::4]=rgba[1::4];data[2::4]=rgba[0::4];data[3::4]=rgba[3::4]
+        name='pressing-'+path.stem+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
+        manifest[name]=dict(source='approved-pressings/'+path.name,source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=width,height=height,aspect='exact approved separated material or illumination')
     (output/'provenance.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
     print('Prepared reference-derived chassis/labels/caps, with per-deck geometry and uniform scale')
 

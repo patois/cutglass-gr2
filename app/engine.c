@@ -20,6 +20,7 @@
 #include "beat_features.h"
 #include "tempo.h"
 #include "graphics.h"
+#include "pressing_light.h"
 #include "peak_guard.h"
 #include "hf_limiter.h"
 #include "scratch_prediction.h"

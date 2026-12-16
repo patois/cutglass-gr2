@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cutglass · retained vinyl / shared-light study</title>
+<style>
+:root{color-scheme:dark;font:15px/1.5 system-ui;background:#111317;color:#ece8e0}*{box-sizing:border-box}body{margin:0}main{max-width:1800px;margin:auto;padding:28px}h1{font-size:26px;font-weight:550;margin:0}h2{font-size:19px;font-weight:550}p{color:#b7b6b5;max-width:1000px}button,select,input{font:inherit;accent-color:#c9b394}button,select{background:#24272d;border:1px solid #52545b;border-radius:4px;padding:7px 10px;color:inherit}button{cursor:pointer}label{display:inline-flex;align-items:center;gap:7px;margin:6px 12px 6px 0}.tools{position:sticky;top:0;background:#17191df5;z-index:5;padding:12px;border:1px solid #363940;margin:24px 0}.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}.compare img{width:100%;height:auto;display:block}.tag{color:#decaac;font-size:12px;letter-spacing:1.2px;text-transform:uppercase}.panel{background:#0e1013;border:1px solid #33363c;padding:12px;min-width:0}figure{margin:0}figcaption{font-size:13px;color:#bbb6ac;margin:7px 0}details{margin:20px 0;padding:12px;border:1px solid #363940}details img{width:100%;max-width:1536px;display:block;margin:12px auto}.deck-size{overflow:auto}.deck-size img{width:1024px;max-width:none;display:block}.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}.gallery img{width:100%;height:auto;display:block}.gallery button{padding:0;text-align:left;background:#14171c;overflow:hidden}.gallery span{display:block;padding:8px 12px}.buttons article{margin:22px 0;border-top:1px solid #363940;padding-top:12px}.buttons img{width:100%;height:auto;display:block}.buttons .actual{width:1024px;max-width:none}#error{color:#ffa392}.status{font-size:13px;color:#a8bca7}a{color:#decaac}@media(max-width:850px){.compare{grid-template-columns:1fr}main{padding:12px}.tools{position:static}}
+</style>
+<main>
+<div class="tag">Approved lighting · retained pressings</div>
+<h1>Original pressing character · one scene light</h1>
+<p>This second native-renderer study uses captures of all 36 preceding pressings, preserving their actual grooves, grain, colors and individual finishes. Their painted directional illumination is separated from rotating material and aligned to one scene lamp. No uniform procedural pressing replaces them. The approved button artwork is unchanged. This study is separate from the instrument build; direction and final integration remain unapproved.</p>
+<details><summary>Preserved approved studies · compare directly</summary><p>References remain unchanged. Concept approval does not establish fidelity of the rendered result below.</p><img src="/studies/held-controls-v2.png" alt="Preserved four-material released and held study"><img src="/studies/held-controls-originals-v2.png" alt="Preserved original-scheme released and held study"></details>
+<div class="tools">
+<label>Scheme <select id="theme"></select></label>
+<label>View <select id="view"><option value="combined">Both decks</option><option value="single">Single deck</option><option value="detail">Control detail</option></select></label>
+<label>Deck <select id="deck"><option value="0">1</option><option value="1">2</option></select></label>
+<label>Record <select id="size"><option>12</option><option>10</option><option>7</option></select> inch</label>
+<label><input type="checkbox" id="black">Always black vinyl</label>
+<label>Hold <select id="held"><option value="0">Released</option><option value="1">FWD</option><option value="2">REV</option><option value="3">Both</option></select></label>
+<br><label>Motion <select id="motion"><option value="stop">Stationary</option><option value="forward">Forward</option><option value="reverse">Reverse</option><option value="scratch">Reverse / scratch</option></select></label>
+<label>Angle <input id="angle" type="range" min="-360" max="360" step="1" value="0"><output id="degrees">0°</output></label>
+<label>Camera <select id="zoom"><option value="1">Fit</option><option value="0.75">75% of fit</option><option value="1.5">150% of fit</option><option value="2">200% of fit</option></select></label>
+<label>Monitor layout <select id="monitor"><option>OFF</option><option>HORIZONTAL L/R</option><option>HORIZONTAL STACKED</option><option>VERTICAL LEFT</option><option>VERTICAL RIGHT</option><option>VERTICAL L/R</option></select></label>
+<div id="status" class="status">Preparing synchronized comparison…</div><div id="error"></div>
+</div>
+<div class="compare">
+<figure class="panel"><div class="tag">Performance · complete fixed illumination</div><img id="performance" width="1024" height="600" alt="New Performance renderer"><figcaption>Rotating grooves and grain, fixed scene light. Decks retain separate material identities.</figcaption></figure>
+<figure class="panel"><div class="tag">Full · same light and exposure</div><img id="full" width="1024" height="600" alt="New Full renderer"><figcaption>Finer sampling of the same illumination and retained material. No extra sheen or time-driven wobble.</figcaption></figure>
+</div>
+<details open><summary>Released / held · selected scheme at enlarged size</summary><p>Left released, right held. Complete recesses, rim and chassis remain visible. Inspect both deck identities against the preserved studies above.</p><div id="selectedButtons"></div></details>
+<details><summary>Actual deck-size rendering · 1024 × 600, no enlargement</summary><p>Horizontal scroll preserves native pixels on a narrow browser window. The same geometry as the comparison above.</p><div class="deck-size"><img id="actual" width="1024" height="600" alt="Native size new renderer"></div></details>
+<h2>Every scheme · new paired renderer</h2><p>Select a frame to inspect its synchronized lighting, record sizes, black pressing and held states above.</p><div class="gallery" id="gallery"></div>
+<details><summary>Every scheme / both decks · released and held control review</summary><p>Each row is a direct rendered comparison. Left released, right held. These are candidate controls, not accepted or deployed results.</p><div class="buttons" id="allButtons"></div></details>
+<p>Only visual exploration is covered here. Monitor guides are quiet illustrative overlays for layout review; production monitor framing and contact routing still require integration checks.</p>
+</main>
+<script>
+'use strict';
+const themes=['SILVER','CLUB','CLASSIC','EMBER','ARCTIC','PLUM','SIGNAL','DESERT','PAPER','NOIR','DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE','SUGAR','8BIT'];
+const $=id=>document.getElementById(id);themes.forEach(t=>$('theme').add(new Option(t,t)));
+let dirty=true,running=false,angle=0,last=performance.now(),motionTime=0,base=0,displayed=0;
+function parameters(){return {theme:$('theme').value,view:$('view').value,deck:$('deck').value,size:$('size').value,black:+$('black').checked,held:$('held').value,zoom:$('zoom').value,monitor:$('monitor').value,angle:angle.toFixed(7)}}
+async function frame(full,p){let r=await fetch('/frame.png?'+new URLSearchParams({...p,full}));if(!r.ok)throw Error(await r.text());return URL.createObjectURL(await r.blob())}
+function showButtons(){let t=$('theme').value.toLowerCase();$('selectedButtons').replaceChildren();for(let d=1;d<=2;d++){let p=document.createElement('p');p.textContent='DECK '+d+' · released / held';let i=document.createElement('img');i.src='/review/'+t+'-'+d+'-buttons.png';i.alt=$('theme').value+' deck '+d+' released and held';$('selectedButtons').append(p,i)}}
+for(const id of ['theme','view','deck','size','black','held','zoom','monitor'])$(id).addEventListener('change',()=>{dirty=true;if(id==='theme')showButtons()});
+$('angle').addEventListener('input',()=>{angle=+$('angle').value*Math.PI/180;base=angle;motionTime=0;dirty=true;$('degrees').value=$('angle').value+'°'});
+$('motion').addEventListener('change',()=>{base=angle;motionTime=0;last=performance.now();dirty=true});
+for(const t of themes){let b=document.createElement('button'),i=document.createElement('img'),s=document.createElement('span');i.src='/review/'+t.toLowerCase()+'.png';i.loading='lazy';i.alt=t+' new paired renderer';s.textContent=t;b.append(i,s);b.onclick=()=>{$('theme').value=t;showButtons();dirty=true;scrollTo({top:0,behavior:'smooth'})};$('gallery').append(b);
+let a=document.createElement('article'),h=document.createElement('h2');h.textContent=t;a.append(h);for(const state of ['', '-held']){let p=document.createElement('p');p.textContent=state?'Held · actual 1024 × 600':'Released · actual 1024 × 600';let wrap=document.createElement('div');wrap.className='deck-size';let im=document.createElement('img');im.className='actual';im.loading='lazy';im.src='/review/'+t.toLowerCase()+state+'.png';im.alt=t+' both decks '+(state?'held':'released');wrap.append(im);a.append(p,wrap)}for(let d=1;d<=2;d++){let p=document.createElement('p');p.textContent='Deck '+d+' · released / held';let im=document.createElement('img');im.loading='lazy';im.src='/review/'+t.toLowerCase()+'-'+d+'-buttons.png';im.alt=t+' deck '+d+' comparison';a.append(p,im)}$('allButtons').append(a)}
+showButtons();
+async function tick(now){let dt=Math.min(.2,(now-last)/1000);last=now;const m=$('motion').value;if(m!=='stop'){motionTime+=dt;angle=base+(m==='scratch'?1.1*Math.sin(motionTime*3.1)+.21*Math.sin(motionTime*8.3):motionTime*(m==='reverse'?-1:1)*1.1);dirty=true}
+if(dirty&&!running){running=true;dirty=false;const p=parameters();try{const urls=await Promise.all([frame(0,p),frame(1,p)]);await Promise.all(urls.map(u=>new Promise((res,rej)=>{const i=new Image();i.onload=res;i.onerror=rej;i.src=u})));for(let j=0;j<2;j++){const im=$(j?'full':'performance');if(im.dataset.url)URL.revokeObjectURL(im.dataset.url);im.src=urls[j];im.dataset.url=urls[j]}$('actual').src=urls[0];$('status').textContent='Matched frame '+(++displayed)+' · angle '+(+p.angle*180/Math.PI).toFixed(1)+'° · same record, camera, exposure and signed angle';$('error').textContent=''}catch(e){$('error').textContent=e.message}running=false}setTimeout(()=>requestAnimationFrame(tick),80)}requestAnimationFrame(tick);
+</script>
+</html>

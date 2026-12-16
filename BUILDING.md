@@ -479,3 +479,90 @@ Normalized points and phase samples total 80,145 bytes, replacing the earlier
 11,700-byte coefficient table. Playback performs no asset work or trigonometric
 lighting evaluation. RISOGRAPH/ORBITAL's colored reference materials retain
 their normal-response path with its angle reversed to give the same counter-rotation.
+
+## Optional physical visual-review build
+
+The eighteen-scheme candidate is unapproved. Normal builds retain the preceding
+appearance. To build the exact candidate for an owner-requested physical review,
+first prepare its source-derived pixels in a workstation/native builder (Python
+3.11, SDL2, a C compiler, binutils/xz and python3-venv; install dependencies only
+in that builder):
+
+```sh
+python3 demos/appearance-redesign/build.py
+build/appearance-prototype/review-venv/bin/python tools/prepare-visual-review.py --output build/visual-review-art
+bash build.sh --visual-review-assets build/visual-review-art
+```
+
+The first command creates a dedicated virtual environment and pins NumPy 2.2.6,
+Pillow 11.3.0 and the checksummed Liberation font input. Native Debian 12 ARM64
+builds remain the primary runtime workflow. Prepared pixel caches may be reused
+from that preparation step on another builder: copy the `visual-review-art`
+directory and pass its location explicitly. The native build verifies every
+prepared file and the source-generator/artwork hashes against the selected source;
+it compiles both the unchanged audio engine and the review renderer from source
+and runs all normal gates plus the 432 native candidate cases. No compiled runtime
+input is substituted. Caches, downloads, compiler outputs and runtime bundles
+are excluded from source exports.
+
+The optional package contains a `review-art/ENABLED` marker, a separately
+source-built renderer library and complete precomputed control/material caches.
+It does not add a saved preference or change saved scheme identities. Surface
+and control preparation completes before audio starts; button hit rectangles
+use the same registered candidate bounds as drawing. Settings previews use the
+same candidate. Default builds without these inputs retain the original renderer
+and hit regions. `CUTGLASS_VISUAL_REVIEW=0` explicitly disables the optional path.
+
+Install using the usual verified installer and preserve the preceding immutable
+release. For rollback, close the application, atomically restore `current` to
+that preceding release and reopen through the launcher. Keep the existing app
+ID, data directory and launcher entry. No OS filesystem needs to become writable.
+Permission to preview/install this candidate is not visual or physical acceptance.
+
+
+## Approved FWD/REV artwork in normal builds
+
+Normal builds now include the owner-approved complete control assemblies while
+using the approved retained-pressing lighting system. The 36 per-deck PNG boards
+in `app/theme_art/approved-controls` are corresponding source artwork, with
+stable FWD/REV lettering, exact released/held pixels and provenance. The native
+standard-library PNG reader converts them to startup caches without resampling
+or font/model dependencies. They occupy the existing unused chassis texture
+hole and reuse its native control batch. Draw and hit rectangles share
+`app/cap_art.py`; no additional runtime texture is allocated for cap states.
+Original image-created boards and full preparation/freeze scripts remain in
+source for deliberate future artwork revisions. `tools/freeze-approved-controls.py`
+regenerates these source boards from the exact reviewed cache; native users do
+not need to run that editorial step for a normal clean build.
+
+## Approved retained-pressing lighting
+
+`app/theme_art/approved-pressings` contains the exact second study's separated
+PNG albedo/light pairs for all 36 deck identities and their own black variants.
+The ordinary standard-library artwork builder checks dimensions and converts
+those source pixels to bounded startup caches; Pillow/NumPy are needed only
+for deliberate editorial regeneration using the preserved study/freeze scripts.
+Source/pixel provenance records the approved capture/separation direction.
+
+`app/pressing_light.h` prepares 1,092,072 bytes of fixed light/geometry arrays.
+The Python startup packs 72 guarded 352px albedos, two illustrated platter tiles
+and the original generated 2048px metal platter into one shared 4096px RGBA atlas
+(67,108,864 bytes). The hidden old 12-inch record is replaced with the proper mat.
+All three record sizes share it. Native geometry remaps UVs in the existing
+surface batch; PERFORMANCE/FULL submit 3,486/9,246 vertices per deck. Filtering
+switches only when changing between pixel and nonpixel schemes. No texture
+creation, map loading, decomposition or image-generation work occurs in playback.
+The original procedural renderer/optional rejected review remain historical
+compatibility paths, not the normal approved pressing path.
+
+Run `tests/pressing_light.c` for 432 native combinations and the full standard
+suite with `CUTGLASS_THEME_ART_PATH` pointing at prepared caches. Exact source
+pixel digests, achromatic black pairs, atlas gutters and platter separation
+are checked by `tests/test_pressing_light.py`. The production atlas can be viewed
+without audio using `demos/vinyl-lighting-v2/viewer.py --production --gallery`.
+
+Measured tracked startup texture payloads with the same chassis/labels/caps and
+all three size caches: preceding surface path 196,379,648 bytes; integrated path
+139,035,648 bytes (54.69 MiB less). This excludes fonts/driver/framebuffer overhead
+and does not establish physical-device peak memory. See VALIDATION.md for the
+finite physical rendering-cost comparison and remaining owner acceptance.

@@ -52,8 +52,9 @@ scope and type (CHOICE / TOGGLE / VALUE). Input routes retain ACTIVE/PREVIEW
 cards, validation and timed application. Camera edits retain their chosen
 single/combined family and deck target. Reset/copy/calibration actions are
 never repeated by this shortcut. Operator push while holding SETTINGS is inert.
-Release after turning keeps the current view and Settings/browser/marker-picker
-context. Normal SETTINGS press/release still toggles Settings; Shift+SETTINGS
+Release after the hold popup appears keeps the current view even without
+turning Operator; releasing after an adjustment also preserves Settings/browser/
+marker-picker context. Only a short SETTINGS click toggles Settings; Shift+SETTINGS
 keeps its press-owned audio-export action. The shortcut is disabled in load
 confirmation, display calibration and guide inspection with LIVE CONTROLS OFF.
 Input loss cancels the chord. Master/Phones and launcher recovery are unchanged.
@@ -113,7 +114,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | RIGHT6 | SCOPE WINDOW: 128–65,536 frames; Shift fine. No audio-time or playback change. |
 | RIGHT7 | Shared OVERLAY OPACITY, 0–100%; Shift fine. |
 | RIGHT8 | SLIP: modeled slipmat friction, 0.01–0.35. Shift gives fine adjustment. Higher grip couples record and platter more strongly. |
-| Operator turn, FILE | While a manual input popup is visible, continue selecting inputs even without Shift. Otherwise select a track silently; turning does not seek. Five fading rows show neighbors and playing/queued tracks. Preset or five idle seconds cancels. Choices remain discrete without acceleration. In LIVE, plain turn does nothing. |
+| Operator turn, FILE | While a manual input popup is visible, continue selecting inputs even without Shift. Otherwise select a track silently; turning does not seek. Five fading rows show neighbors and playing/queued tracks. Preset or the POPUP TIME browsing timeout (five seconds at MEDIUM) cancels. Choices remain discrete without acceleration. In LIVE, plain turn does nothing. |
 | Operator push, LIVE or FILE | Confirm a pending FILE track using Global FILES / TRACK SELECT ACTION: LOAD NOW or QUEUE NEXT. Either Shift state can confirm that track. With no preview, toggle LIVE/FILE and open the browser if needed. A pending manual input preview makes plain push do nothing. Queueing preserves held records; loading preserves motor state. |
 | Shift+Operator turn, LIVE or FILE | Preview analog / USB / other deck / FILE for this deck. Waiting never applies it. Starting input selection cancels a track draft; release Shift and keep turning Operator while the input popup is visible. After it closes, plain FILE turning resumes track selection. |
 | Shift+Operator push | Confirm the input selected at press time. Shift must be held when pressing; releasing Shift first does not change confirmation. A pending FILE track can also be confirmed. With no preview, do nothing. |
@@ -659,3 +660,20 @@ fade. Track-neighbor rows retain their relative fading. Settings, browsers,
 help and confirmation dialogs keep their normal readable appearance. Utility
 RIGHT7 adjusts the shared opacity (Shift fine), including its own popup;
 physical controls and preview/confirmation actions remain active when hidden.
+
+Global DISPLAY / POPUP TIME selects SHORT, MEDIUM (default) or LONG for both decks.
+Tap cycles the choice; Operator changes it discretely in edit mode. It is also
+eligible as the remembered Settings shortcut. Durations, in seconds:
+
+| Popup use | SHORT | MEDIUM | LONG |
+| --- | ---: | ---: | ---: |
+| Brief zoom-compensation feedback | 0.6 | 1.1 | 2 |
+| Encoder values and button results | 0.8 | 1.4 | 2.5 |
+| Detailed Settings value / queued-track feedback | 1.2 | 2 | 3.5 |
+| Errors needing explanation | 2 | 3 | 5 |
+| FILE track browsing preview | 3 | 5 | 8 |
+
+The 400 ms Settings hold threshold stays fixed. Source-route timed application
+and explicit Operator confirmation keep their existing timing. The DISPLAY
+cards fit in seven compact rows while retaining the existing label/value font
+sizes; hold hints remain suppressed inside Settings.

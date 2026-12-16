@@ -1,0 +1,63 @@
+# SPDX-License-Identifier: MIT
+"""Approved source pressings; fixed paired lighting, one bounded startup atlas."""
+import ctypes as C
+import os
+from pathlib import Path
+import zlib
+from palette import THEMES
+
+SIZE=4096
+TILE=352
+CELLS=tuple((x*360+4,y*360+4) for y in range(11) for x in range(11) if x>=6 or y>=6)
+
+def load(name,size):
+ root=Path(os.environ.get('CUTGLASS_THEME_ART_PATH') or Path(__file__).with_name('theme-art'))
+ decoder=zlib.decompressobj();raw=decoder.decompress((root/('pressing-'+name+'.argb.z')).read_bytes(),size*size*4+1)
+ if len(raw)!=size*size*4 or not decoder.eof or decoder.unconsumed_tail or decoder.unused_data:raise ValueError('Invalid approved pressing cache: '+name)
+ return (C.c_uint32*(size*size)).from_buffer_copy(raw)
+
+class Pressings:
+ def __init__(self,display):
+  self.display=display;lib=display.audio.lib
+  self.fn=lib.deck_pressing_surface_vertices;self.fn.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int]*4;self.fn.restype=C.c_int
+  prep=lib.style_prepare;prep.argtypes=[C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
+  self.buffer=C.create_string_buffer(9246*20)
+  pixels=(C.c_uint32*(SIZE*SIZE))()
+  # The stock metal platter is generated at its original 2048px resolution.
+  # An empty mat replaces the hidden painted 12-inch disc in its base tile.
+  platter=(C.c_uint32*(2048*2048*2))()
+  fn=lib.deck_record_atlas;fn.argtypes=[C.c_void_p,C.c_int,C.c_double];fn.restype=C.c_int
+  if not fn(platter,2048,3.600001):raise RuntimeError('Cannot prepare original metal platter')
+  for y in range(2048):C.memmove(C.addressof(pixels)+y*SIZE*4,C.addressof(platter)+y*4096*4,2048*4)
+  del platter
+  def tile(slot,data):
+   x,y=CELLS[slot]
+   for row in range(TILE):C.memmove(C.addressof(pixels)+((y+row)*SIZE+x)*4,C.addressof(data)+row*TILE*4,TILE*4)
+  for ti,theme in enumerate(THEMES):
+   for deck in (0,1):
+    for black in (0,1):
+     stem=f'{theme.lower()}-{deck+1}-{black}';slot=(ti*2+deck)*2+black
+     tile(slot,load(stem+'-albedo',TILE))
+     if not prep(slot,load(stem+'-light',248),248):raise RuntimeError('Cannot prepare approved illumination')
+  tile(72,load('print-platter',TILE));tile(73,load('pixel-platter',TILE))
+  self.texture=display.texture(SIZE,SIZE,pixels,linear=True);self.pixel=False
+  lib.style_cache_bytes.restype=C.c_size_t
+  display.renderer_info.update(approved_pressings=True,pressing_atlas_bytes=SIZE*SIZE*4,pressing_native_bytes=lib.style_cache_bytes(),pressing_surface_vertices=dict(PERFORMANCE=3486,FULL=9246),theme_material='retained pressing / one fixed scene emitter')
+ def vertices(self,cx,cy,sx,sy,radius,angle,key,black,full):
+  theme,side=key.split('/');pixel=theme in ('ARCADE','8BIT')
+  if pixel!=self.pixel:
+   self.display.flush()
+   if self.display.s.SDL_SetTextureScaleMode(self.texture,0 if pixel else 1):raise RuntimeError('Cannot set pressing sampling')
+   self.pixel=pixel
+  count=self.fn(self.buffer,9246,cx,cy,sx,sy,radius,angle,THEMES.index(theme),int(side)-1,int(full),int(black))
+  if count<=0:raise RuntimeError('Invalid approved pressing surface')
+  return self.buffer,count
+ def surface(self,g,key,angle,black,full,overview=True):
+  project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)
+  return self.vertices(cx,cy,g.px*zoom,g.py*zoom,g.radius,float(angle),key,black,full)
+ def preview(self,x,y,size,key,black,full):
+  return self.vertices(x+size/2,y+size/2,size/360,size/360,150.8,0.,key,black,full)
+
+def prepare(display):
+ if not hasattr(display,'pressings'):display.pressings=Pressings(display)
+ display.theme_materials={theme+'/'+str(side):display.pressings.texture for theme in THEMES for side in (1,2)}

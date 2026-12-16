@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: MIT
+ * Retained pressing character, rotating material and one fixed scene emitter. */
+#include <math.h>
+#include <stdint.h>
+#include <stddef.h>
+#include "graphics.h"
+#define STYLE_SLOTS 72
+#define STYLE_RINGS 24
+#define STYLE_SECTORS 64
+#define STYLE_CORNERS ((STYLE_RINGS+1)*(STYLE_SECTORS+1))
+#define STYLE_VERTICES (30+STYLE_RINGS*STYLE_SECTORS*6)
+static float style_xy[3][STYLE_CORNERS][2];
+static uint8_t style_light[STYLE_SLOTS][3][STYLE_CORNERS][3];
+static uint8_t style_ready[STYLE_SLOTS];
+static int style_geometry_ready;
+size_t style_cache_bytes(void){return sizeof(style_xy)+sizeof(style_light)+sizeof(style_ready);}
+int style_prepare(int slot,const uint32_t *map,int size){
+ if(slot<0 || slot>=STYLE_SLOTS || !map || size!=248)return 0;
+ if(!style_geometry_ready){
+  for(int ri=0;ri<3;ri++)for(int ring=0;ring<=STYLE_RINGS;ring++)for(int sector=0;sector<=STYLE_SECTORS;sector++){
+   double radius=reference_radii[ri],distance=3.6+(radius+3-3.6)*ring/STYLE_RINGS,a=sector*6.2831853071795864769/STYLE_SECTORS;
+   int index=ring*(STYLE_SECTORS+1)+sector;style_xy[ri][index][0]=(float)(distance*cos(a));style_xy[ri][index][1]=(float)(distance*sin(a));
+  }
+  style_geometry_ready=1;
+ }
+ for(int ri=0;ri<3;ri++)for(int index=0;index<STYLE_CORNERS;index++){
+  double radius=reference_radii[ri];const float *p=style_xy[ri][index];
+  double x=fmax(0,fmin(247,(.5+p[0]/radius/2.08)*248-.5)),y=fmax(0,fmin(247,(.5+p[1]/radius/2.08)*248-.5));
+  int x0=(int)x,y0=(int)y,x1=x0<247?x0+1:x0,y1=y0<247?y0+1:y0;double fx=x-x0,fy=y-y0;
+  for(int channel=0;channel<3;channel++){
+   int shift=16-channel*8;
+   double top=((map[y0*248+x0]>>shift)&255)*(1-fx)+((map[y0*248+x1]>>shift)&255)*fx,bottom=((map[y1*248+x0]>>shift)&255)*(1-fx)+((map[y1*248+x1]>>shift)&255)*fx;
+   style_light[slot][ri][index][channel]=(uint8_t)lround(top*(1-fy)+bottom*fy);
+  }
+ }
+ style_ready[slot]=1;return 1;
+}
+int style_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+ if(!vertices || maximum<STYLE_VERTICES || !isfinite(cx+cy+sx+sy+radius+angle) || sx<=0 || sy<=0 || theme<0 || theme>=18 || deck<0 || deck>1 || (full!=0 && full!=1) || (black!=0 && black!=1))return 0;
+ int slot=(theme*2+deck)*2+black;
+ if(!style_ready[slot])return 0;
+ int ri=-1;for(int j=0;j<3;j++)if(fabs(radius-reference_radii[j])<1e-6)ri=j;
+ if(ri<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,black))return 0;
+ double co=cos(angle),si=sin(angle);int count=30;const int order[6]={0,1,2,0,2,3};
+ for(int ring=0;ring<STYLE_RINGS;){
+  int step=full || ring>=STYLE_RINGS-4?1:4;
+  for(int sector=0;sector<STYLE_SECTORS;sector++){
+   int corners[4]={ring*(STYLE_SECTORS+1)+sector,(ring+step)*(STYLE_SECTORS+1)+sector,(ring+step)*(STYLE_SECTORS+1)+sector+1,ring*(STYLE_SECTORS+1)+sector+1};
+   for(int j=0;j<6;j++){
+    int index=corners[order[j]];const float *p=style_xy[ri][index];double x=p[0]/radius,y=p[1]/radius;const uint8_t *light=style_light[slot][ri][index];
+    vertices[count++]=(DeckVertex){(float)(cx+p[0]*sx),(float)(cy+p[1]*sy),light[0],light[1],light[2],255,(float)(((black?2.5:1.5)+(x*co+y*si)/2.08)/3),(float)(.5+(-x*si+y*co)/2.08)};
+   }
+  }
+  ring+=step;
+ }
+ return count;
+}
+
+/* Production atlas: a full-resolution common metal platter and guarded
+ * 352px source pressing tiles, all in one 4096px batch. */
+static void pressing_tile(int slot,int *x,int *y){
+ int index=0;
+ for(int row=0;row<11;row++)for(int col=0;col<11;col++){
+  if(row<6 && col<6)continue;
+  if(index++==slot){*x=col*360+4;*y=row*360+4;return;}
+ }
+}
+int deck_pressing_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+ int count=style_surface(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black);
+ if(!count)return 0;
+ int slot=(theme*2+deck)*2+black,x=0,y=0;pressing_tile(slot,&x,&y);
+ for(int i=30;i<count;i++){
+  vertices[i].u=(float)((x+(vertices[i].u*3-(black?2:1))*352)/4096.);
+  vertices[i].v=(float)((y+vertices[i].v*352)/4096.);
+ }
+ if(theme<10){
+  DeckVertex platter[54];
+  if(!deck_record_surface_vertices(platter,54,cx,cy,sx,sy,radius,2048,255,255,255,1))return 0;
+  for(int i=0;i<30;i++){vertices[i]=platter[i];vertices[i].v*=.5f;}
+ }else{
+  pressing_tile(theme==15 || theme==17?73:72,&x,&y);
+  for(int i=0;i<30;i++){
+   vertices[i].u=(float)((x+vertices[i].u*3*352)/4096.);
+   vertices[i].v=(float)((y+vertices[i].v*352)/4096.);
+  }
+ }
+ return count;
+}

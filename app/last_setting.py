@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Remember an adjustable Settings item and reuse its normal editing path."""
 from copy import copy
+from popup_time import duration as popup_duration
 import time
 from geometry import SETTINGS_KEYS
 from settings_scope import scope
@@ -16,7 +17,7 @@ TOGGLES=frozenset(('scratch_prediction','hf_limiter','transport_bar','fader_bar'
     'tracking','zoom_compensation','black_vinyl','source_to_live','visuals_linked',
     'end_warning','ask_load','invert_pan','beats','link_scope_gain','link_scope_window'))
 BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality','scope_style','cartridge'))
-CYCLES=frozenset(('theme','monitors','marker_style','marker_position','size',
+CYCLES=frozenset(('popup_time','theme','monitors','marker_style','marker_position','size',
                  'repeat','order','latency','scratch_response','travel','fader_curve'))
 
 
@@ -46,7 +47,7 @@ def kind(key):
 
 def publish(c,binding,delay=0):
     start=time.monotonic()+delay
-    popup=dict(binding,deadline=start+2)
+    popup=dict(binding,deadline=start+popup_duration(c,'detail'))
     for controller in getattr(c,'theme_decks',(c,)):
         controller.quick_setting_popup=dict(popup);controller.settings_popup_after=start if delay else 0
 
@@ -60,7 +61,7 @@ def begin(c,binding):
     edited.source_pending=edited.source_cursor=None;edited.source_preview_error=''
     clear(c)
     start=time.monotonic()+HOLD_DELAY
-    popup=('DECK'+str(getattr(edited,'deck_index',0)+1),'source',start+2)
+    popup=('DECK'+str(getattr(edited,'deck_index',0)+1),'source',start+popup_duration(c,'detail'))
     for controller in getattr(c,'theme_decks',(c,)):
         controller.encoder_popup=popup;controller.settings_popup_after=start
 
@@ -90,6 +91,9 @@ def cycle(c,key,delta,stamp):
     from scratch_markers import MARKER_POSITIONS
     if key in TOGGLES|BINARY_CHOICES:
         c.setting(key);return
+    if key=='popup_time':
+        from popup_time import CHOICES
+        c.popup_time=CHOICES[(CHOICES.index(c.popup_time)+delta)%3];c.action('geometry');return
     if key=='theme':c.set_theme(THEMES[(THEMES.index(c.theme)+delta)%len(THEMES)]);c.action('geometry');return
     if key=='monitors':c.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(c.monitor_layout)+delta)%len(MONITOR_LAYOUTS)]);return
     if key=='marker_position':c.marker_position=MARKER_POSITIONS[(MARKER_POSITIONS.index(c.marker_position)+delta)%3];c.action('geometry');return
@@ -113,7 +117,7 @@ def adjust(c,delta,stamp):
             from geometry import MONITOR_LAYOUTS,TRAVEL_MODES,SCRATCH_RESPONSES
             from scratch_markers import MARKER_STYLES
             from crossfader import FADER_CURVES
-            periods=dict(theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
+            periods=dict(popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
                          marker_position=3,size=3,repeat=3,order=3,latency=3,
                          scratch_response=len(SCRATCH_RESPONSES),travel=len(TRAVEL_MODES),fader_curve=len(FADER_CURVES))
             for _ in range(abs(steps)%periods.get(key,2)):cycle(edited,key,1 if steps>0 else -1,stamp)

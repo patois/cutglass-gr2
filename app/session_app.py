@@ -2,6 +2,7 @@
 """Persistent two-deck performance session and display/event lifecycle."""
 from collections import deque
 from copy import deepcopy
+from popup_time import duration as popup_duration
 import hashlib
 import tempfile
 import json
@@ -274,7 +275,7 @@ class PerformanceSession:
             c.notice=str(error).upper()[:80]
             if name in ('input','input_next','input_prev','input_step','input_manual','input_confirm','file_mode','file_on','file_off','live'):
                 c.route_error='FEEDBACK LOOP' if 'record each other' in str(error) else c.notice
-                c.encoder_popup=(None,'route_error',time.monotonic()+2)
+                c.encoder_popup=(None,'route_error',time.monotonic()+popup_duration(c,'error'))
             return False
     def poll_files(self):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
@@ -283,7 +284,7 @@ class PerformanceSession:
             prior=self.file_markers[i]
             if marker!=prior:
                 if info['error'] and (prior is None or prior[8]!=info['error']):
-                    c.notice=info['error'].upper()[:80];c.encoder_popup=(None,'file_error',time.monotonic()+3)
+                    c.notice=info['error'].upper()[:80];c.encoder_popup=(None,'file_error',time.monotonic()+popup_duration(c,'error'))
                 elif not info['error'] and c.encoder_popup and c.encoder_popup[1]=='file_error':c.encoder_popup=None
                 if prior is not None and prior[1]!=info['mode']:c.cancel_record_contacts();c.cancel_track_preview()
                 if info['names'] and not self.selection_restored[i]:
@@ -315,7 +316,7 @@ class PerformanceSession:
             from file_timeline import ordered_indices
             count=len(info['paths']);old_order=ordered_indices(count,info.get('order',c.order),info.get('seed',c.shuffle_seed));new_order=ordered_indices(count,c.order,c.shuffle_seed)
             def saved_index(index):return new_order.index(old_order[index]) if type(index) is int and 0<=index<count else index
-            values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
+            values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,scratch_prediction=c.scratch_prediction,hf_limiter=c.hf_limiter,encoder_bank=c.encoder_bank,camera_family=c.camera_family,track_action=c.track_action,fader_curve=c.fader_curve,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,
                 repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,marker_position=c.marker_position,scratch_guide=c.scratch_guide,radius_lock=c.radius_lock,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
@@ -378,7 +379,7 @@ def deck_state(c,s):
         motion_recovery={key:getattr(s,key,0) for key in ('motion_extensions','motion_added_frames','motion_max_extension')},
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
-        contacts=len(c.contacts),values=dict(c.values),last_setting=dict(c.last_setting),quick_setting_popup=c.quick_setting_popup,view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,button_popup=c.button_popup,load_question=c.load_question is not None,question_kind=c.question_kind,vinyl_copy_review=c.vinyl_copy_review,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
+        contacts=len(c.contacts),values=dict(c.values),last_setting=dict(c.last_setting),quick_setting_popup=c.quick_setting_popup,view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,button_popup=c.button_popup,load_question=c.load_question is not None,question_kind=c.question_kind,vinyl_copy_review=c.vinyl_copy_review,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
         control_guide=dict(open=bool(c.help and c.view==0),live=bool(c.help and c.view==0 and c.guide_live),selection=c.guide_selected,shift=bool(c.shift or c.guide_shift)),
         pitch_range=c.pitch_range,pending_zoom_compensation=c.pending_zoom_compensation,camera_family=c.camera_family,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
@@ -465,7 +466,7 @@ def main():
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
-                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
+                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
                     output_latency_us=c.output_latency_us,beat_values=beats.values,beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()

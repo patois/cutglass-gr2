@@ -97,6 +97,15 @@ def inspect(archive):
     if 'playlist.py' in seen:
         required.update(('decoder/ffmpeg','decoder/ffprobe','decoder/provenance.json',
                          'decoder/licenses/COPYING.LGPLv2.1','decoder/licenses/LICENSE.md'))
+    if 'pressing_light.py' in seen:
+        themes=('silver','club','classic','ember','arctic','plum','signal','desert','paper','noir','dub','bauhaus','risograph','orbital','industrial','arcade','sugar','8bit')
+        required.update('theme-art/pressing-'+theme+'-'+str(deck)+'-'+str(black)+'-'+part+'.argb.z' for theme in themes for deck in (1,2) for black in (0,1) for part in ('albedo','light'))
+        required.update(('theme-art/pressing-print-platter.argb.z','theme-art/pressing-pixel-platter.argb.z'))
+    if 'cap_art.py' in seen:
+        required.update('theme-art/approved-'+theme+'-'+str(deck)+'.argb.z' for theme in ('silver','club','classic','ember','arctic','plum','signal','desert','paper','noir','dub','bauhaus','risograph','orbital','industrial','arcade','sugar','8bit') for deck in (1,2))
+    if 'review-art/ENABLED' in seen:
+        required.update(('visual_review.py','libcutglass-review.so','review-art/controls.json','review-art/provenance.json'))
+        required.update('review-art/'+theme+'-'+str(deck)+'-'+part+'.argb.z' for theme in ('silver','club','classic','ember','arctic','plum','signal','desert','paper','noir','dub','bauhaus','risograph','orbital','industrial','arcade','sugar','8bit') for deck in (1,2) for part in ('skin','material'))
     if not required<=seen:raise ValueError('Incomplete application bundle')
     entry=metadata.get('entry/gr2-app.json',{})
     if entry.get('id')!=APP_ID or entry.get('boot_compatible') is not True:raise ValueError('Wrong launcher entry')

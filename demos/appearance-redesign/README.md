@@ -2,8 +2,10 @@
 
 New, isolated implementation for the owner's resumed 2026-12-16 redesign.
 **Review prototype; production integration and owner acceptance pending.**
-The running application, installed build, control router, saved scheme names,
-audio and user data are unchanged. The preserved studies are implementation
+The isolated viewer leaves the application, installed build, control router,
+saved scheme names, audio and user data unchanged. A later explicit owner request
+authorizes the optional physical review package described in BUILDING.md; that
+installation remains unapproved and reversible. The preserved studies are implementation
 targets, not evidence that these rendered candidates have been accepted.
 
 This directory contains original image-created full control assemblies,
