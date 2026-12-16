@@ -226,7 +226,10 @@ class PhysicalArtwork:
             vertices,count=display.audio.vinyl_sheen_vertices(g,angle,overview)
             display.additive_vertices(vertices,count)
         # Rotate all world-sized platter markers in one native/GPU batch.
-        vertices,count=(display.audio.pixel_strobe_vertices if pixel else display.audio.strobe_vertices)(g,platter_angle,bottom,overview)
+        if hasattr(display,'assembly_lamp_ready'):
+            from lamp_light import strobes
+            vertices,count=strobes(display,g,platter_angle,bottom,label,pixel,overview)
+        else:vertices,count=(display.audio.pixel_strobe_vertices if pixel else display.audio.strobe_vertices)(g,platter_angle,bottom,overview)
         display.colored_vertices(vertices,count)
         texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
         # The 216-pixel texture has a 104-pixel printed radius and padding.

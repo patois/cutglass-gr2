@@ -141,6 +141,8 @@ def prepare(output):
         data=bytearray(len(rgba));data[0::4]=rgba[2::4];data[1::4]=rgba[1::4];data[2::4]=rgba[0::4];data[3::4]=rgba[3::4]
         name='pressing-'+path.stem+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
         manifest[name]=dict(source='approved-pressings/'+path.name,source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=width,height=height,aspect='exact approved separated material or illumination')
+    from lamp_layout_build import prepare as prepare_lamps
+    prepare_lamps(output,manifest,REFERENCE_LAYOUTS)
     (output/'provenance.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')
     print('Prepared reference-derived chassis/labels/caps, with per-deck geometry and uniform scale')
 

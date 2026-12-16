@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 #ifndef CUTGLASS_GRAPHICS_H
 #define CUTGLASS_GRAPHICS_H
+#include <stdlib.h>
 static uint32_t artwork_rgba(double r,double g,double b,int a){return ((uint32_t)a<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;}
 static double artwork_shine(double dx,double dy,double radius){double a=fabs((dx+dy)/(fmax(1,radius)*1.4142135623730951));double a2=a*a,a4=a2*a2,a8=a4*a4;return a8*a8*a8;}
 /* Heritage pressing: a lead-in, four track divisions, fine concentric grooves
@@ -29,7 +30,9 @@ static double artwork_record_value(double dx,double dy,double r,double radius,do
 }
 /* Fixed lamp at the original chassis' angled strobe aperture. Evaluated only
  * while preparing artwork and angular lookup tables, never by audio workers. */
+static int artwork_neutral_lamp;
 static void artwork_strobe_light(double x,double y,double *diffuse,double *specular){
+ if(artwork_neutral_lamp){*diffuse=*specular=0;return;}
  double r=hypot(x,y),lx=-156-x,ly=134-y,lz=4,d=hypot(hypot(lx,ly),lz);
  double ux=lx/d,uy=ly/d,uz=lz/d,nx=x/fmax(1,r)*.72,ny=y/fmax(1,r)*.72,nz=.694;
  double beam=pow(fmax(0,(lx*-156+ly*134)/(d*hypot(156,134))),12);
@@ -890,6 +893,73 @@ int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double
  return count;
 }
 
+
+/* Per-assembly lamp geometry. Prepare once from the source skin's aperture. */
+#define LAMP_SLOTS 36
+#define LAMP_SECTORS 64
+#define LAMP_RING_VERTICES (LAMP_SECTORS*3*6)
+static uint8_t lamp_colors[LAMP_SLOTS][6][2048][3];
+static DeckVertex lamp_reflections[LAMP_SLOTS][LAMP_RING_VERTICES];
+static uint8_t lamp_ready[LAMP_SLOTS];
+static void lamp_energy(double lampx,double lampy,double x,double y,double *diffuse,double *specular){
+ double r=hypot(x,y),lx=lampx-x,ly=lampy-y,lz=4,d=hypot(hypot(lx,ly),lz);
+ double ux=lx/d,uy=ly/d,uz=lz/d,nx=x/fmax(1,r)*.72,ny=y/fmax(1,r)*.72,nz=.694;
+ double beam=pow(fmax(0,(lx*lampx+ly*lampy)/(d*hypot(lampx,lampy))),12),falloff=2900/(d*d+700)*beam,half=hypot(hypot(ux,uy),uz+1);
+ *diffuse=falloff*fmax(0,nx*ux+ny*uy+nz*uz);
+ *specular=falloff*pow(fmax(0,(nx*ux+ny*uy+nz*(uz+1))/half),36);
+}
+int deck_prepare_assembly_lamp(int slot,double lampx,double lampy){
+ if(slot<0 || slot>=LAMP_SLOTS || !isfinite(lampx+lampy) || hypot(lampx,lampy)<170 || hypot(lampx,lampy)>270)return 0;
+ const double tau=6.2831853071795864769;
+ for(int row=0;row<6;row++)for(int i=0;i<2048;i++){
+  double radius=row<4?164-row*2.7:160-(row-4)*5,a=i*tau/2048,di,sp;lamp_energy(lampx,lampy,radius*cos(a),radius*sin(a),&di,&sp);
+  double v=(row<4 && row==1?192:row<4?138:154)+(row<4?25:23)*cos(a+2.25),amount=fmin(.92,di*.7+sp);
+  /* A red emitter increases red and suppresses neutral white, rather than
+   * clipping red to white/pink and creating two displaced saturation peaks. */
+  lamp_colors[slot][row][i][0]=(uint8_t)lround(v+(255-v)*amount);
+  lamp_colors[slot][row][i][1]=(uint8_t)lround((v+4)*(1-amount)+32*amount);
+  lamp_colors[slot][row][i][2]=(uint8_t)lround((v+(row<4?0:13))*(1-amount)+10*amount);
+ }
+ int count=0;const int order[6]={0,1,2,0,2,3};
+ for(int ring=0;ring<3;ring++)for(int sector=0;sector<LAMP_SECTORS;sector++){
+  DeckVertex points[4];
+  for(int j=0;j<4;j++){
+   double radius=154+(ring+(j==1 || j==2))*4,a=(sector+(j>=2))*tau/LAMP_SECTORS,di,sp;
+   lamp_energy(lampx,lampy,radius*cos(a),radius*sin(a),&di,&sp);
+   double fade=radius<=154 || radius>=166?0:1,energy=fmin(.60,(di*.22+sp*.6)*fade);
+   points[j]=(DeckVertex){(float)(radius*cos(a)),(float)(radius*sin(a)),255,34,8,(uint8_t)lround(energy*255),4094.5f/4096,4094.5f/4096};
+  }
+  for(int j=0;j<6;j++)lamp_reflections[slot][count++]=points[order[j]];
+ }
+ lamp_ready[slot]=1;return 1;
+}
+int deck_assembly_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,int slot,int pixel){
+ if(slot<0 || slot>=LAMP_SLOTS || !lamp_ready[slot] || (pixel!=0 && pixel!=1))return 0;
+ int count=pixel?deck_pixel_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom):deck_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom);
+ for(int i=0;i<count;i+=6){
+  double x=(vertices[i].x+vertices[i+1].x+vertices[i+2].x+vertices[i+5].x)*.25,y=(vertices[i].y+vertices[i+1].y+vertices[i+2].y+vertices[i+5].y)*.25;
+  double wx=(x-cx)/sx,wy=(y-cy)/sy,r=hypot(wx,wy),a=atan2(wy,wx);if(a<0)a+=6.2831853071795864769;
+  int row=pixel?4+(fabs(r-155)<fabs(r-160)):(int)lround((164-r)/2.7);if(row<0)row=0;if(row>5)row=5;
+  int phase=(int)lround(a*2048/6.2831853071795864769)&2047;
+  for(int j=0;j<6;j++){vertices[i+j].r=lamp_colors[slot][row][phase][0];vertices[i+j].g=lamp_colors[slot][row][phase][1];vertices[i+j].b=lamp_colors[slot][row][phase][2];}
+ }
+ return count;
+}
+int deck_append_lamp_reflection(DeckVertex *vertices,int maximum,int count,double cx,double cy,double sx,double sy,int slot){
+ if(!vertices || !isfinite(cx+cy+sx+sy) || sx<=0 || sy<=0 || count<0 || maximum-count<LAMP_RING_VERTICES || slot<0 || slot>=LAMP_SLOTS || !lamp_ready[slot])return 0;
+ for(int i=0;i<LAMP_RING_VERTICES;i++){DeckVertex v=lamp_reflections[slot][i];v.x=(float)(cx+v.x*sx);v.y=(float)(cy+v.y*sy);vertices[count+i]=v;}
+ return count+LAMP_RING_VERTICES;
+}
+int deck_neutral_record_atlas(uint32_t *pixels,int size,double radius){
+ artwork_neutral_lamp=1;int ok=deck_record_atlas(pixels,size,radius);artwork_neutral_lamp=0;return ok;
+}
+int deck_neutral_reference_platter(uint32_t *pixels,int size,int pixel){
+ if(!pixels || size!=352 || (pixel!=0 && pixel!=1))return 0;
+ uint32_t *base=malloc(512*1024*4);if(!base)return 0;
+ artwork_neutral_lamp=1;int ok=pixel?deck_pixel_material(base,512):deck_print_material(base,512);artwork_neutral_lamp=0;
+ if(ok)for(int y=0;y<size;y++)for(int x=0;x<size;x++)pixels[y*size+x]=base[(int)((y+.5)*512/size)*1024+(int)((x+.5)*512/size)];
+ free(base);return ok;
+}
 void deck_label_style(uint32_t *pixels,int size,int style){
  if(!pixels || size<1)return;
  if(style<0 || style>4)style=0;

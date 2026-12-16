@@ -48,6 +48,15 @@ def build(source):
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'demos/appearance-redesign/check.c'),'-o',str(review_check),'-lm'],check=True)
         subprocess.run([str(review_check)],check=True)
 
+    if os.environ.get('CUTGLASS_CURVATURE_REVIEW')=='1':
+        review=out/'curvature-review';review.mkdir()
+        shutil.copy2(source/'demos/vinyl-lighting-v4/profiles.json',review/'profiles.json')
+        (review/'ENABLED').write_text('Owner-requested option 3 physical review; appearance not accepted.\n')
+        subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror','-ffile-prefix-map='+str(source)+'=.',str(source/'demos/vinyl-lighting-v4/lighting.c'),'-o',str(out/'libcutglass-curvature.so'),'-lm'],check=True)
+        executable=ROOT/'build/curvature-review-check'
+        subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'demos/vinyl-lighting-v4/check.c'),'-o',str(executable),'-lm'],check=True)
+        subprocess.run([str(executable)],check=True)
+
     shutil.copy2(source/'app/launch.sh',out/'launch.sh')
     (out/'entry').mkdir()
     shutil.copy2(source/'app/entry-launch.sh',out/'entry/launch.sh')
@@ -65,7 +74,7 @@ def build(source):
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-shared','-fPIC',
                     str(source/'tests/input_motion_binding.c'),'-o',str(input_binding),'-ldl'],check=True)
     subprocess.run(['python3',str(source/'tests/input_motion_binding.py'),str(input_binding)],check=True)
-    for name in ('scratch_prediction','hf_limiter','hf_limiter_session','dj_eq','dj_eq_session','engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','diagnostics','resampler','resampler_bandwidth','resampler_pair','resampler_dual','pickup_transition','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','file_scratch_boundary','file_queue','interpolation_switch','motion_delivery','waveforms','pressing_light','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','file_deck_routing','deck_routing','render_stem','session_core','session_io','session_recovery','source_jump','source_transition','cross_deck_boundary'):
+    for name in ('scratch_prediction','hf_limiter','hf_limiter_session','dj_eq','dj_eq_session','engine','touch_tracker','phono','phono_phase','phase_alignment','io_timing','diagnostics','resampler','resampler_bandwidth','resampler_pair','resampler_dual','pickup_transition','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','file_scratch_boundary','file_queue','interpolation_switch','motion_delivery','waveforms','pressing_light','lamp_light','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','file_deck_routing','deck_routing','render_stem','session_core','session_io','session_recovery','source_jump','source_transition','cross_deck_boundary'):
         executable=ROOT/'build'/(name+'-test')
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)
@@ -145,7 +154,9 @@ if __name__=='__main__':
     group.add_argument('--source',type=Path,help='Build a source-only export')
     parser.add_argument('--sha256',help='Required SHA256 for a supplied archive')
     parser.add_argument('--visual-review-assets',type=Path,help='Optional source-verified pixel caches for the unapproved physical review')
+    parser.add_argument('--curvature-review',action='store_true',help='Include the owner-requested option 3 physical review, without changing preferences')
     args=parser.parse_args()
+    if args.curvature_review:os.environ['CUTGLASS_CURVATURE_REVIEW']='1'
     if args.visual_review_assets:os.environ['CUTGLASS_VISUAL_REVIEW_ASSETS']=str(args.visual_review_assets.resolve())
     if not args.ref and not args.source:build(SOURCE_ROOT)
     else:

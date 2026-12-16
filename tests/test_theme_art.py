@@ -167,6 +167,20 @@ class Tests(unittest.TestCase):
             brightness=lambda v:max((v>>16)&255,(v>>8)&255,v&255)
             self.assertLess(min(brightness(pixels[y*1024+xx]) for xx in range(x-2,x+3)),80)
             self.assertGreater(brightness(pixels[y*1024+x+12]),160)
+    def test_bauhaus_right_rule_and_blue_boundary_clear_the_controls(self):
+        from theme_layouts import layout
+        rec=layout('BAUHAUS',1);left,top,w,h=rec['crop'];pixels=load('BAUHAUS','skin-b')
+        def color(x,y):
+            px=round((x-left)*1024/w-.5);py=round((y-top)*600/h-.5);v=pixels[py*1024+px]
+            return ((v>>16)&255,(v>>8)&255,v&255)
+        self.assertLess(min(max(color(1500,y)) for y in range(261,267)),80)
+        self.assertGreater(min(color(1500,315)),190)
+        self.assertGreater(min(color(914,290)),160)
+        self.assertGreater(color(914,240)[2],color(914,240)[0]+50)
+        left_rule=(263-layout('BAUHAUS',0)['center'][1])*166/layout('BAUHAUS',0)['outer_radius']
+        right_rule=(263-rec['center'][1])*166/rec['outer_radius']
+        self.assertLess(abs(left_rule-right_rule),.5)
+
     def test_moving_detail_and_fixed_light_share_the_original_surface_batch(self):
         from artwork import PhysicalArtwork
         from test_record_surface import Assets

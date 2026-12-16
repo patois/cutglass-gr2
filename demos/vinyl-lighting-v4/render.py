@@ -87,7 +87,7 @@ def clips(renderers,out,themes):
  for theme in themes:
   print('SCHEME',theme,flush=True);clips_one(renderers,out/theme.lower(),theme)
 
-def serve(renderers,out,port):
+def serve(renderers,out,port,index_name='index.html'):
  from http.server import BaseHTTPRequestHandler,HTTPServer
  from urllib.parse import urlparse,parse_qs
  @lru_cache(maxsize=24)
@@ -100,14 +100,14 @@ def serve(renderers,out,port):
    if name in q:q[name]=float(q[name])
   if q.get('theme','RISOGRAPH') not in THEMES:raise ValueError('Unknown scheme')
   if q.get('full',1) not in (0,1) or q.get('black',0) not in (0,1) or q.get('size',12) not in (7,10,12) or q.get('view','combined') not in ('combined','single') or q.get('deck',0) not in (0,1) or not math.isfinite(q.get('angle',0)) or not .5<=q.get('zoom',1)<=2:raise ValueError('Invalid frame')
-  image=renderers[option].frame(**q);stream=io.BytesIO();image.save(stream,format='PNG');return stream.getvalue()
+  image=renderers[option].frame(**q);stream=io.BytesIO();image.save(stream,format='PNG',compress_level=1);return stream.getvalue()
  class Handler(BaseHTTPRequestHandler):
   def log_message(self,*args):pass
   def do_GET(self):
    url=urlparse(self.path)
    try:
     if url.path=='/frame.png':data=frame(url.query);kind='image/png'
-    elif url.path=='/':data=Path(__file__).with_name('index.html').read_bytes();kind='text/html'
+    elif url.path=='/':data=Path(__file__).with_name(index_name).read_bytes();kind='text/html'
     elif url.path=='/profiles.json':data=Path(__file__).with_name('profiles.json').read_bytes();kind='application/json'
     elif url.path.startswith('/clips/'):
      name=url.path.removeprefix('/clips/')

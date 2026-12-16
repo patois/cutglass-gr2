@@ -8,6 +8,85 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Assembly fixes and revised reflection-contour study — 2026-12-16
+
+**Assembly fixes implemented and installed; owner appearance acceptance pending.**
+Current physical review runtime:
+`58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53`.
+This supersedes the installed-build claim in the historical section below.
+BAUHAUS Deck 2's upper control-column rule and blue boundary are raised to match
+Deck 1's control-column rule. Its approved cap faces/ink are unchanged; their
+chassis surround is recomposed. All 36 lamp assemblies use source-registered
+aperture positions, fixed rim illumination and rotating strobe samples. The
+legacy baked lamp is removed before that replacement, with bounded startup
+lookups and no extra GPU batch/texture. Audio/control mappings are unchanged.
+
+551 Python tests and required native ARM64 gates pass, including 864 lamp cases
+and 2,160 optional curvature cases. Physical protocol checks cycle all 18 schemes
+in both qualities and capture both decks; all report zero output underruns.
+Captures include the actual corrected BAUHAUS, ARCADE and 8BIT assemblies.
+Matched before/after timing and the post-restart repeat are recorded in
+VALIDATION.md: FULL is roughly 41–43 FPS after restart in these contexts,
+with zero output xruns and about 0.4–0.9 ms higher p95 frame time. Initial
+faster results did not repeat; no performance gain is claimed. These
+checks do not establish owner visual approval or manual finger verification.
+Targeted physical protocol checks also pass both-deck cap hits/releases and
+independent peer holds after cancellation in BAUHAUS, ARCADE and 8BIT. Final
+device state is 8BIT / FULL, combined view, Deck 2 selected, both playing,
+with zero contacts.
+
+**Revised option 3 remains an isolated, unaccepted native-rendered study.** The
+owner still finds the installed vinyl response too subtle. The browser study in
+[demos/vinyl-lighting-v4/groove-study.html](demos/vinyl-lighting-v4/groove-study.html)
+compares the previous option 3 against localized gentle edge lift and actual
+normal/half-vector redirection of the same empirical reflection field. The
+0–1 mm assignments, flat centre, original materials, labels and calibrated
+geometry remain. It is not a measured PVC BRDF or stylus simulation. All 2,160
+native cases pass; lossless browser checks cover both qualities, three sizes,
+black vinyl and signed/stopped motion. Owner review of visible contour movement
+is required; numeric differences are not appearance acceptance.
+
+The original all-theme browser's lossless checks now pass all 18 stopped schemes,
+representative forward/reverse/scratch playback in both qualities, responsive
+layout and stopped stability without script errors. The revised viewer's full
+native canvas matches its source PNG byte for byte. Historical H.264 clips are
+not used by either default motion viewer.
+
+## Option 3 physical review and preview-quality correction — 2026-12-16
+
+**Device review explicitly requested; appearance not accepted.** The owner says
+the response is generally much too subtle and wants each record's bend angle /
+location informed by actual vinyl. The exact existing all-theme proposal is now
+packaged as an optional native source build; further visual revisions remain
+separate studies. Initial physical review runtime (superseded above):
+`295fe652c5491fac79a01789d679400a05ee268eaaf5ef0327276643c37f9744`.
+RISOGRAPH/FULL, combined view, both playing: Deck 1 has the assigned 1 mm lift,
+Deck 2 0.5 mm, with distinct profiles. Both comparison options remain immutable.
+Preferences, recordings and launcher metadata were preserved. No stock mount
+was changed. That initial review was subsequently superseded by the assembly-fix audit above.
+
+The optional renderer uses the same source, profiles, native function and atlas
+as the browser proposal. The main core library is byte-identical to option 2.
+550 Python tests and required native ARM64 gates pass, including 2,160 curvature
+cases. Reported output underruns remain zero. Native curvature arrays are
+84,934,944 bytes plus 1,092,072 bytes of separate prepared field/geometry tables;
+this is a measured cost, not performance or final appearance acceptance.
+
+Owner also reports SILVER/CLUB label degradation and rejects quality loss.
+Lossless native label interiors are byte-identical between options 1/3 for
+SILVER, CLUB, CLASSIC, PAPER and NOIR. The presentation path used compressed /
+subsampled lower-rate video. Replace that with lossless native PNG-frame playback
+on one shared 108-angle timeline and native-width inspection; never reduce label
+or material fidelity as a shortcut. Browser/source checks are recorded separately.
+
+An image-creation study in
+[demos/vinyl-lighting-v4/art/ARTWORK.md](demos/vinyl-lighting-v4/art/ARTWORK.md)
+uses actual pressing-plant/renderer references and a high-effort photographic
+brief. It illustrates more readable curvature-directed material reflection;
+it is not the deployed record texture, an instrument screenshot, or proof of
+physical correctness. Next: owner assesses the device and the separate study;
+refine true per-record bends and specular response without exaggerated lift.
+
 ## Researched all-theme option 3 lift preview — 2026-12-16
 
 **Implemented as an isolated software preview; awaiting owner review.**

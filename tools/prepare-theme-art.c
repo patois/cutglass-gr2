@@ -190,6 +190,12 @@ int main(int argc,char **argv){
     }
     free(fallback);
     if(style==1 && side==1){
+     /* Match Deck 1's upper control-column rule. Move the blue block's
+      * lower edge with the rule, clearing the former band behind the caps.
+      * Its vertical grid boundaries are restored immediately below. */
+     unsigned char paper[4];for(int c=0;c<4;c++)paper[c]=source[((size_t)grid[5]*sw+grid[4])*4+c];
+     for(int y=grid[2];y<=317;y++)for(int x=box[0];x<box[0]+box[2];x++)
+      for(int c=0;c<4;c++)source[((size_t)y*sw+x)*4+c]=paper[c];
      for(int y=box[1];y<box[1]+box[3];y++)for(int x=box[0];x<box[0]+box[2];x++)if(x==grid[0] || x==grid[1] || y==grid[2] || y==grid[3]){
       unsigned char *p=source+((size_t)y*sw+x)*4;p[0]=20;p[1]=21;p[2]=18;p[3]=255;
      }

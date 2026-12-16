@@ -814,3 +814,53 @@ of warps in real records. Continue deriving normals from physical height and
 using the same single stationary scene light. The all-theme viewer is an
 extension of option 3, not a new option 4. Do not install it or claim physical
 performance/playability acceptance from this software preview request.
+
+## Owner-requested option 3 device review — 2026-12-16
+
+The owner now explicitly requests option 3 on the physical GR-2. This supersedes
+the preceding browser-only restriction for this review. Keep options 1 and 2 as
+immutable comparison releases, preserve preferences/recordings, and package the
+exact reviewed all-theme curvature pipeline without silently changing its look.
+The owner finds the current response generally much too subtle. They also
+emphasize that the bend angle/location must differ per actual pressing, with
+shapes and reflected light informed by real vinyl references rather than a
+repeated generic warp. Use the high-effort image-creation workflow for further
+material/curvature studies, then compare actual rendering against those studies;
+an illustrative board is not evidence that the instrument renderer matches it.
+Do not treat this device-preview request as final appearance acceptance.
+
+## Preserve preview and label quality — 2026-12-16
+
+The owner reports SILVER and CLUB labels becoming unreadable in the latest
+preview and explicitly rejects image-quality degradation for any scheme.
+Never lower spatial detail, frame sampling, chroma quality, typography or
+material fidelity as a silent preview/performance shortcut. Compare at the same
+angle, camera and actual pixel size; inspect lossless native frames separately
+from browser scaling/video. Native label interiors in matched option 1/3 frames
+for SILVER, CLUB, CLASSIC, PAPER and NOIR are byte-identical; that isolates this
+reported regression to the presentation path, not permission to redesign labels.
+Use lossless native-frame playback with one shared angle timeline for review,
+preserve original pixels via native-width inspection, and retain readable labels
+in the actual instrument. Native and illustrative images must remain distinct.
+
+## Reflection-contour feedback and assembly alignment — 2026-12-16
+
+The owner still cannot see raised vinyl areas passing through the reflection.
+A brightness difference alone does not satisfy this request. Review actual
+moving native frames and the resulting contour deflection; do not infer visual
+success from a nonzero normal or channel-difference statistic. Preserve mild,
+playable-looking lift and an entirely flat seated centre. Further option 3
+studies must stay separate from the installed candidate until owner review.
+The revised study uses distinct localized edge-lift distributions and redirects
+the retained empirical reflection field with the physical half vector. This is
+a material-response approximation, not measured PVC reflectance or a mechanical
+record/stylus simulation. Never imply physical tracking certification.
+
+The reported BAUHAUS rule/blue-boundary and ARCADE/8BIT lamp errors concern the
+physical instrument, not just the browser. Inspect all 36 assemblies. Register
+strobe/rim illumination to each source skin's actual lamp aperture, keep that
+illumination fixed in world coordinates while strobes rotate, and remove the
+legacy baked lamp before applying its registered replacement. Avoid red-channel
+clipping that turns the centre pale and creates false displaced bright shoulders.
+When repairing chassis artwork around approved caps, preserve their opaque
+faces and lettering exactly; recompose only their matching chassis surround.

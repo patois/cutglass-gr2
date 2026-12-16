@@ -7428,3 +7428,147 @@ peak memory/driver residency and instrument frame cost remain unmeasured; the
 cost is not implicitly approved for production. Generated libraries, clips,
 images and checks stay under ignored build storage. No device action was taken;
 owner review of this all-theme option 3 proposal is pending.
+
+## Option 3 physical package, lossless review and assembly fixes — 2026-12-16
+
+The owner explicitly requested option 3 on the physical GR-2, then authorized
+the instrument for investigation of BAUHAUS's right control-column rule and
+ARCADE/8BIT's misplaced lamp reflections, including checking other schemes.
+Initial optional review runtime was
+`295fe652c5491fac79a01789d679400a05ee268eaaf5ef0327276643c37f9744`; its
+core was byte-identical to option 2. Current assembly-fix review runtime is
+`58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53`.
+Its native graphics core changes for registered lamp rendering; audio source
+and control mappings do not change. Options 1 and 2 remain immutable comparison
+releases. The installed curvature is still the previously reviewed all-theme
+GGX response, not the later reflection-contour study. Appearance is not accepted.
+
+Build with the explicit `--curvature-review` flag. Normal builds retain option 2
+without angle-dependent relief. The optional module validates all 36 assigned
+profiles, prepares maps before audio starts, and replaces only the record surface
+function. Native shape arrays occupy 84,934,944 bytes, plus 1,092,072 bytes of
+separately prepared illumination/geometry tables. Peak 12-inch lift is at most
+1 mm, with lower assigned values and flat pressings; this does not certify stylus
+tracking. The owner continues to find this installed response too subtle.
+
+BAUHAUS's right control-column horizontal rule moves from source y315/316 to
+y263/264, along with the blue field's lower boundary. It aligns within 0.5 mm
+of Deck 1's corresponding control-column rule. The complete original calibrated
+record, spindle, cap geometry and hit regions remain. The right cap sheet was
+recomposed over the repaired chassis; every opaque face/letter pixel is checked
+against the approved face. The source PNG and exact provenance are retained.
+
+The shared legacy lamp anchor did not match multiple illustrated apertures.
+Offline source-skin registration now supplies all 36 actual assembly positions.
+Moving strobe samples use those fixed world positions; the static rim response
+uses the same source. Neutral startup platter generation removes baked legacy
+LED lighting first. Red response suppresses neutral white rather than clipping
+its centre pale and leaving displaced saturated shoulders. One cached rim mesh
+uses the existing atlas/batch; no new GPU texture or draw batch is introduced.
+Per native library, lamp table/mesh/ready arrays reserve 2,156,580 bytes, plus a
+4-byte preparation flag; the main library prepares them. The optional curvature
+library also contains that reservation but does not prepare its unused lamp
+tables. Python's surface buffer grows by 35,080 bytes and its new strobe buffer
+is 105,600 bytes. The 64 MiB GPU atlas size is unchanged. The temporary neutral
+platter allocation is 2 MiB and freed during startup. These are source-derived
+array/allocation sizes, not a whole-process resident-memory measurement.
+
+Clean native Debian 12 ARM64 build passes 551 Python tests (6.070 s) and the
+required native/audio/file gates. Its added checks pass 864 per-assembly moving
+strobe cases (metal/pixel, signed angles, fixed light direction, rim-only mesh
+and neutral source) and 2,160 optional curvature cases. Final host run also
+passes all 551 Python tests (6.634 s), strict C11 lamp checks and source checksums.
+
+Physical update verified every runtime manifest member and preserved preference
+bytes during installation, owner recording hashes and launcher metadata. No stock
+mount was made writable, no operational user-data backup was created, and no
+recording was exported. Existing shared Master/Phones and launcher input ownership
+remain. The package starts with active output and zero reported output underruns.
+
+Protocol-driven checks on the real GR-2 cycle all 18 schemes in PERFORMANCE and
+FULL, capturing both actual decks in the combined view: SILVER, CLUB, CLASSIC,
+EMBER, ARCTIC, PLUM, SIGNAL, DESERT, PAPER, NOIR, DUB, BAUHAUS, RISOGRAPH,
+ORBITAL, INDUSTRIAL, ARCADE, SUGAR and 8BIT. All 36 scheme/quality captures have
+zero reported output underruns and no held contacts. Inspected full-size BAUHAUS,
+ARCADE and 8BIT captures and the complete 18-scheme contact sheet. This is actual
+instrument rendering/protocol evidence, not owner visual approval or physical
+finger testing. Software/native fixtures cover the unchanged geometry paths;
+this pass does not claim a new exhaustive physical size/monitor/touch matrix.
+
+Matched runtime comparison uses the same combined camera, HORIZONTAL STACKED
+monitors, two playing decks and unchanged sources. Each sample has three fresh
+settling reports followed by six rolling telemetry reports. The initial corrected
+run gave RISOGRAPH PERFORMANCE 59.69 FPS / p95 17.33 ms and FULL 47.75 / 23.09;
+8BIT PERFORMANCE 59.82 / 17.22 and FULL 49.17 / 23.14. The preceding runtime
+then gave RISOGRAPH PERFORMANCE 56.45 / 22.33 and FULL 41.78 / 28.27; 8BIT
+PERFORMANCE 58.93 / 20.66 and FULL 42.94 / 27.49. All report zero output xruns.
+
+The apparent FULL speed improvement did not reproduce after restarting the
+corrected runtime. A second six-report FULL sample gave:
+
+| Scheme | Preceding FULL FPS / p95 ms | Corrected post-restart FULL FPS / p95 ms | Output xruns |
+| --- | --- | --- | --- |
+| RISOGRAPH | 41.78 / 28.27 | 40.99 / 29.21 | 0 / 0 |
+| 8BIT | 42.94 / 27.49 | 43.09 / 27.88 | 0 / 0 |
+
+These finite, ordered runs do not isolate thermal/frequency/rolling-statistic
+variation or guarantee a frame rate. Record the observed roughly 0.4–0.9 ms p95
+increase after restart, rather than claiming the initial speed gain. No audio
+fidelity or manual scratching conclusion follows from an xrun counter.
+
+The browser presentation regression used lower-rate chroma-subsampled video.
+Lossless native label interiors for SILVER, CLUB, CLASSIC, PAPER and NOIR are
+byte-identical between matched options 1/3; the source labels were not reduced.
+Default motion now predecodes 108 native PNG pairs on one angle timeline, with
+explicit old-bitmap release and native-width inspection. Maximum decoded frame
+payload is 530,841,600 bytes per comparison pair, plus browser overhead; this is
+not an instrument allocation. Exact full-canvas PNG agreement, all 18 stopped
+schemes, representative moving metal/RISOGRAPH/pixel examples in both qualities,
+reverse/scratch/stop, negative angles and 390/1500px layout pass without script
+errors. Historical encoded clips are no longer the default animation source.
+
+Final targeted protocol checks on the installed corrected runtime pass FWD and
+REV hit/release on both decks, simultaneous opposite holds, cancellation of one
+contact while its peer stays held, and complete final release for BAUHAUS, ARCADE
+and 8BIT. All report zero output underruns. These were launcher-input protocol
+checks on the physical instrument, not human finger confirmation or kernel
+input-loss/disconnection testing. The earlier approved control implementation's
+all-theme checks remain historical evidence; no new all-theme finger pass is
+claimed. Final state is 8BIT / FULL, combined view, Deck 2 selected, both playing,
+zero contacts, corrected runtime restored.
+
+## Revised reflection-contour option 3 study — 2026-12-16
+
+The owner still cannot see raised vinyl areas moving through the reflection.
+The next isolated study replaces a brightness-only response with normal-driven
+redirection of the retained empirical reflection field. The surface has localized
+gentle edge lift plus a smaller secondary component, distinct axes/balance per
+pressing, a seated inner 50 mm and the unchanged 0–1 mm assigned peak limits.
+The light/view half vector is rotated into the actual curved tangent plane.
+No slope amplification, unrelated glare overlay or independent animation is used.
+The empirical material-field approximation is not a measured PVC BRDF or an
+elastic record/cartridge simulation. The installed renderer is unchanged by it.
+
+The new high-effort image-created material board and exact prompt/provenance are
+in demos/vinyl-lighting-v4/art/ARTWORK.md. It uses actual pressing-plant and
+RISOGRAPH references as visual guidance. External reference photographs are not
+redistributed; the generated board is clearly illustrative and is not a deployed
+texture, height map or proof that the renderer matches its appearance.
+
+Strict C11 compilation passes. All 2,160 actual-map cases pass unchanged
+geometry/UV/alpha, exact flat reference, signed-angle wrap/return and stopped
+determinism for every theme/deck/size/black/quality combination. Largest sampled
+height is 0.9999994 mm and slope 1.756296°. RISOGRAPH's sampled 45-RPM vertical
+accelerations are 18.96373 / 10.86230 mm/s². Maximum illumination-channel
+difference is 47/255; a numeric difference does not establish visible success.
+The same 84,934,944-byte map allocation is reused, plus 288 bytes of profile
+normalizers. All expensive height/normal generation is at startup.
+
+The separate browser viewer compares the preceding option 3 against the revised
+actual native renderer at identical angle/camera/exposure. Its checks pass exact
+whole-canvas PNG agreement, forward/reverse/scratch/stop, new PERFORMANCE versus
+new FULL, sizes 7/10/12, black vinyl and representative original/illustrated/pixel
+schemes with no script errors. It has been opened for owner review. This is
+software visual exploration only: no new instrument timing, stylus playability
+or physical interaction claim is made for this revised study. Acceptance and
+integration remain pending; approved controls remain in the physical build.

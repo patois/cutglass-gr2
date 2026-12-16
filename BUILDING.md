@@ -566,3 +566,16 @@ all three size caches: preceding surface path 196,379,648 bytes; integrated path
 139,035,648 bytes (54.69 MiB less). This excludes fonts/driver/framebuffer overhead
 and does not establish physical-device peak memory. See VALIDATION.md for the
 finite physical rendering-cost comparison and remaining owner acceptance.
+
+## Option 3 physical curvature review package
+
+`bash build.sh --curvature-review` explicitly includes the exact owner-requested
+all-theme option 3 native pipeline. It compiles the corresponding demo source,
+checks 2,160 native combinations, packages its immutable profile JSON and a
+`curvature-review/ENABLED` marker, and runs all normal source-build gates.
+`app/curvature_review.py` prepares its maps before audio starts and substitutes
+only the existing single-batch record surface function. No preference or saved
+scheme identity enables this review. Normal builds retain the preceding path.
+The audio/core library is compiled unchanged; the optional renderer is separate.
+Source studies, generated-art provenance and rejected/reference designs remain
+separate from instrument appearance acceptance. See ROADMAP.md and VALIDATION.md.

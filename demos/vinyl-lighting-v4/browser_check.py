@@ -8,7 +8,7 @@ async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(headless=True);page=await browser.new_page(viewport={'width':1500,'height':1150});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   await page.goto('http://127.0.0.1:8776');await page.wait_for_function("document.querySelector('#theme').options.length===18")
-  await page.wait_for_function("document.querySelector('#b').currentTime>0.1")
+  await page.wait_for_function('window.losslessReady===true',timeout=120000)
   themes=await page.locator('#theme option').evaluate_all('(opts)=>opts.map(o=>o.value)')
   await page.select_option('#motion','stop');await page.wait_for_function("document.querySelector('#stillB').naturalWidth===1024")
   for theme in themes:
@@ -23,9 +23,9 @@ async def main():
    for quality in ('0','1'):
     await page.select_option('#quality',quality)
     for motion in ('forward','reverse','scratch'):
-     await page.select_option('#motion',motion);await page.wait_for_timeout(650)
+     await page.select_option('#motion',motion);await page.wait_for_function('window.losslessReady===true',timeout=120000);await page.wait_for_timeout(100)
      assert not await page.locator('#error').inner_text()
-     assert await page.locator('#b').evaluate('(v)=>v.readyState>=2')
+     assert await page.locator('#canvasB').evaluate('(v)=>!v.hidden')
   await page.select_option('#curve','2');await page.wait_for_timeout(300);await page.select_option('#curve','3')
   await page.select_option('#motion','stop');await page.wait_for_timeout(750)
   for view in ('left','right','both'):await page.select_option('#view',view)

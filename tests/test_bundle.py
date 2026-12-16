@@ -15,6 +15,14 @@ class Tests(unittest.TestCase):
         for name in ('entry/launch.sh','launch.sh','cutglass.py','audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py','libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'):
             p=root/name;p.parent.mkdir(exist_ok=True);p.write_text('fixture')
         (root/'entry/gr2-app.json').write_text(json.dumps(dict(id='cutglass-gr2',boot_compatible=True,command=['/bin/bash','launch.sh'])))
+    def test_option3_review_requires_complete_explicit_payload(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            (src/'curvature-review').mkdir();(src/'curvature-review/ENABLED').write_text('review')
+            with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,root/'app.tar.gz')
+            (src/'curvature_review.py').write_text('fixture');(src/'libcutglass-curvature.so').write_bytes(b'fixture')
+            (src/'curvature-review/profiles.json').write_text('{}')
+            bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
     def test_record_angle_dependency_is_required_only_by_new_controllers(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src)

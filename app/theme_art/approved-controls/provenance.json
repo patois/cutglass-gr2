@@ -43,9 +43,10 @@
       "width": 224
     },
     "bauhaus-2.png": {
+      "chassis_recomposition": "Owner-requested raised rule/blue-box boundary; every opaque approved cap/letter pixel verified unchanged",
       "height": 112,
-      "pixel_sha256": "d626f821f90e63e335036984b2695bbce8ead2eb2c05bd98c56385adc7468dc0",
-      "sha256": "6bf513a0a6d41409da9ff391d3e24376fa27d6fabd3557042022a711fd495354",
+      "pixel_sha256": "30e89fc9f1783aa9309a37fec5fb135077010ce50b630d46ce5e9f871b3a1431",
+      "sha256": "954f05caa5744913db571649b72b03af5a16b313cc731bcdc5962ba039c80a1c",
       "width": 224
     },
     "classic-1.png": {
