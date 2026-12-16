@@ -7572,3 +7572,37 @@ schemes with no script errors. It has been opened for owner review. This is
 software visual exploration only: no new instrument timing, stylus playability
 or physical interaction claim is made for this revised study. Acceptance and
 integration remain pending; approved controls remain in the physical build.
+
+## Offline ray-tracing study rejected; redesign paused — 2026-12-16
+
+Owner asked for stronger curvature and prerendered ray tracing, then rejected
+the resulting appearance and requested keeping the current physical GR-2 build.
+The bake and viewer were stopped. No device write, release switch or runtime
+installation occurred during this experiment. A read-only check confirms
+retained runtime 58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53.
+The owner decision is a pause, not final acceptance of the retained vinyl.
+
+The archived experiment uses actual Mitsuba 3.9.1 scalar CPU path tracing with
+a displaced polar mesh, geometry-derived normals, anisotropic dielectric
+material, the original separated albedo, one shared world-position area light,
+and calibrated per-deck camera registration. Native labels, controls, rim and
+chassis remain exact pixels; only the vinyl annulus is ray traced. Comparisons
+use flat, 1 mm / 0.5 mm and stronger 2 mm / 1 mm peaks. The stronger setting was
+a requested isolated exaggeration, not a certified playable record.
+
+24 geometric/camera cases passed: radius preservation, bounded lift, supported
+centre, unit normals, signed-angle geometry and identical world emitter transform.
+Sampled mesh maximum lift was 1.99999595 mm, maximum vertex-normal slope 3.302983°.
+Identical repeated stopped Mitsuba renders and preserved native label/assembly
+pixels also passed. These checks do not establish desirable appearance or real
+cartridge tracking. No instrument performance/audio claims follow.
+
+At cancellation the stronger pair had 108 completed hybrid frames, the gentle
+pair 24 and the flat pair one, with 108 native reference frames. Frames use
+96 samples/pixel, 384px ray-traced discs within preserved 1024×600 assemblies,
+and a lossless 108-angle target sequence. The viewer had been opened with actual
+completed stills and render progress; subsequent motion availability must not
+be confused with a completed browser test. The complete flat/gentle motion and
+full animation/browser validation were not performed before the owner stopped
+the work. Source is archived as rejected/incomplete, not integrated. No further
+rendering or redesign is authorized until a new owner request.

@@ -8,6 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Owner paused redesign; retain current GR-2 build — 2026-12-16
+
+**Paused at owner request. Ray-traced appearance rejected.** The owner sees no
+useful visual progress and asks to keep the build currently on the GR-2. The
+offline bake and ray-traced viewer have been stopped. No ray-traced or subsequent
+browser curvature study has been installed. The retained physical runtime is
+`58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53`,
+with the approved buttons and latest BAUHAUS/lamp fixes. A read-only release
+check confirms that identity. This is a pause, not final vinyl acceptance.
+
+The genuine Mitsuba source is archived in demos/vinyl-raytrace with a rejected /
+incomplete status. The stronger pair's 108 native-resolution hybrid frames
+finished; gentle and flat sequences were interrupted. Geometry, camera, fixed
+light and pixel-preservation checks passed; a complete browser/animation
+validation was not performed. Generated frames and engine binaries are excluded
+from source commits/exports. Do not resume rendering or integrate these studies
+until the owner explicitly requests further work.
+
 ## Assembly fixes and revised reflection-contour study — 2026-12-16
 
 **Assembly fixes implemented and installed; owner appearance acceptance pending.**

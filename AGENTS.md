@@ -864,3 +864,43 @@ legacy baked lamp before applying its registered replacement. Avoid red-channel
 clipping that turns the centre pale and creates false displaced bright shoulders.
 When repairing chassis artwork around approved caps, preserve their opaque
 faces and lettering exactly; recompose only their matching chassis surround.
+
+## Prerendered ray tracing and stronger curvature — 2026-12-16
+
+The owner still cannot identify an improvement in the normal-field prototype
+and explicitly asks for more pronounced curvature and ray tracing, clarifying
+that rendering should be prerendered, not real time. Use a genuine offline
+ray/path tracer for this experiment, with geometric surface displacement and
+geometry-derived normals, not another 2D highlight deformation called ray tracing.
+The isolated RISOGRAPH study compares flat, 1 mm / 0.5 mm and stronger 2 mm /
+1 mm peak lifts under one fixed area emitter at the shared world position. This
+explicit request supersedes the earlier 1 mm ceiling only for the labelled
+exploration; it does not waive the playable-looking requirement or establish
+cartridge tracking certification. Keep actual normals consistent with the
+height; never amplify them separately. Concentrate gentle edge lift where it
+can bend a reflection, retain a flat supported centre, and keep each pressing's
+shape/axis distinct. The 2 mm tolerance source is not proof of common lift or
+universal playability.
+
+Prerender asset preparation stays entirely outside playback. Preserve original
+sharp label, control and chassis pixels; clearly identify the hybrid boundary
+when only vinyl is ray traced. Compare ray-traced amplitude variants with
+identical material, light, exposure and camera. A native artistic reference is
+not a physically calibrated exposure match. Verify primary camera ray signs
+and registered world/pixel scale before compositing. Keep stored animation on
+one exact angle timeline, deterministic on stop and reversible by angle.
+Present actual moving renders before claiming visible success; owner acceptance
+and any instrument implementation remain separate. Do not deploy this study
+or infer physical performance from its browser.
+
+## Owner paused the vinyl redesign — 2026-12-16
+
+The owner reports no useful visual progress, rejects the ray-traced appearance,
+and explicitly asks to keep what is currently on the GR-2. Stop the offline bake
+and further visual redesign. Do not resume ray tracing, deploy any browser
+curvature study, or change the retained physical build without a new request.
+Keep the installed approved buttons and current assembly fixes. The retained
+runtime is 58a2ed35a6285adcf4382e3506ce78b047ee927baf5887cfb9bd1caabfb08b53.
+Keeping that build is a pause/comparison decision, not final visual acceptance
+of its vinyl or permission to restart the rejected experiments. Archive source
+and record partial checks accurately; incomplete bakes are not validated designs.
