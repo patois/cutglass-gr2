@@ -7861,3 +7861,81 @@ They verify signal/model transfer and do not close reference-vinyl fidelity,
 end-to-end latency or owner listening acceptance. The original owner application
 is reopened and ready; source and evidence are committed with a source-only
 export.
+
+## Slow-scratch historical comparison — 2026-12-16
+
+The owner reports poor slow scratching in all pickup modes and asks whether an
+algorithm revision made it worse. Completed 96 device-free C history/ablation
+replays plus 36 prediction-ON replays using known constant-speed trajectories,
+idealized 799/479-axis quantization and change-only reports at a nominal 10 ms
+source cadence. The fixed sampled camera/contact geometry is held constant.
+These are software fixtures, not measured physical finger trajectories, sensor
+noise distributions, output recordings or listening acceptance. No owner audio
+or operational input capture is included in source/deliverables.
+
+The same current Controls/Geometry/Motion commands were submitted to source-built
+engines `0b33c3f`, `cbe7117`, `4bd2d3c`, `e52326b`, `5f46b64`, `0379eba` and
+`a292514`. This isolates native planning changes; it does not recreate each
+revision's complete frontend or its original physical settings. DIRECT and
+STABILIZED are both measured. The evaluated window is 0.5--2.15 seconds of a
+2.4-second steady gesture; startup and its intentional final stop are excluded.
+Stationary means absolute rate below 1% of the declared rate.
+
+### Current STABILIZED, prediction OFF
+
+| Declared source rate | Longest coordinate-change gap | Stationary fraction | Maximum rendered rate | Rate RMS error |
+| --- | --- | --- | --- | --- |
+| 0.005x | 190 ms | 87.32% | 0.063316x | 0.013975x |
+| 0.01x | 110 ms | 76.48% | 0.097796x | 0.020498x |
+| 0.025x | 50 ms | 20.01% | 0.092514x | 0.018948x |
+| 0.05x | 30 ms | 0.125% | 0.079579x | 0.011760x |
+| 0.1x | 20 ms | 0% | 0.138575x | 0.014180x |
+| 0.25x | 10 ms | 0% | 0.279102x | 0.013241x |
+
+The retained `5f46b64`, ACCURATE addition `0379eba` and latest `a292514` are
+essentially identical in these prediction-OFF cases. Earlier native revisions
+already have the long stationary portions; some older peak rates are worse.
+This does not support blaming the recent pickup additions for the common base
+slow-motion defect. It does establish poor quality in the declared cases.
+
+### Historical long-gap policy
+
+Source blame places Motion.move's >50 ms gap reset in `82bd6d5` on December 12.
+It replaces the gap with a short estimated cadence and clears prior samples.
+The native source-interval cap is also 50 ms. A controlled ablation removes only
+the frontend gap-reset rule while retaining all other current code. In its
+0.005x STABILIZED case, stationary time falls from 87.32% to 62.91% and rate RMS
+error from 0.013975x to 0.007772x. But the 0.01x ablation's maximum rate rises to
+0.658948x and RMS error to 0.025225x. Simply reverting that rule is therefore not
+a validated repair; pause/resume and native deadline joining need joint treatment.
+The ablation is not a full pre-December-12 runtime comparison.
+
+### Prediction ON
+
+Prediction was introduced in `f2743e1` on December 15 and remains experimental,
+default OFF. In the fixed STABILIZED 0.1x forward fixture:
+
+| Engine | Rate RMS error | Minimum / maximum rendered rate |
+| --- | --- | --- |
+| Retained / ACCURATE addition, prediction ON | 0.057045x | -0.17824x / 0.37156x |
+| Latest, prediction ON | 0.044401x | -0.11619x / 0.34810x |
+| Latest, prediction OFF | 0.014180x | 0.06355x / 0.13858x |
+
+Thus the recent correction reduces the older predictor's error in this case,
+but current prediction remains about 3.13 times worse in RMS rate error than
+OFF and invents reversals in forward-only movement. It is not uniformly better
+than the preceding predictor: in one 0.25x fixture, ON rate RMS error rises from
+0.020897x to 0.022127x, about 5.9%. No blanket regression-free or sound-quality
+claim is justified by the earlier finite crackle checks.
+
+### Instrument mitigation and remaining work
+
+Read-only inspection confirmed prediction ON on both physical decks. Through
+the supported Settings/input feed, switched the saved global choice OFF and
+restored the performance view/focus. Pickups, sources, transport and other sound
+parameters compare unchanged; physical crossfader noise is excluded from that
+parameter comparison. The sampled xrun counter remains zero. No new runtime,
+source/mapping change or owner-data backup was made. The instrument is available.
+This preference change is a mitigation, not a physical slow-scratch acceptance
+or proof that slow sound is repaired. Next work is a dedicated slow/sparse
+trajectory-quality gate and a jointly tested sparse-motion/pause model.

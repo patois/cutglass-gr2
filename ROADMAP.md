@@ -8,6 +8,40 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Slow-scratch regression audit — 2026-12-16
+
+**Investigation completed; slow-motion fidelity fails; algorithm repair remains P0.**
+The owner reports poor slow scratching in every pickup mode. The comparison
+completed 96 device-free history/long-gap-policy replays and 36 prediction-ON
+replays. Seven native-engine revisions from `0b33c3f` through `a292514` received
+identical commands from the current controller and a fixed quantized fixture.
+These isolate engine changes; they are not full historical-UI or hardware tests.
+
+With prediction OFF, the retained baseline, ACCURATE addition and latest fixes
+behave essentially identically in the six tested steady-speed cases. The
+long-standing slow path is poor: at a declared 0.01x forward speed, its read head
+is stationary about 76.5% of the evaluated time and bursts up to about 0.0978x.
+The >50 ms gap rewrite dates to `82bd6d5` on December 12. It can compress sparse
+slow movement into short bursts. Removing that rule alone is insufficient and
+causes a worse peak in another case; an unqualified rollback is not justified.
+
+Experimental prediction, introduced in `f2743e1` on December 15, makes several
+slow cases worse. In the 0.1x case, current prediction-ON rate RMS error is about
+0.0444x versus 0.01418x OFF and includes false reverse motion down to -0.1162x.
+The latest prediction correction improves several rates over its predecessor,
+but one 0.25x fixture's rate error is about 5.9% worse; it is not uniformly better.
+
+Prediction was ON on the instrument. It has now been switched OFF through the
+supported Settings path, preserving pickups, sources, transport and other sound
+parameters, and restoring the view. No new runtime was installed. This is a
+mitigation; slow tracking is not fixed or accepted. The GR-2 is available.
+See [evidence](VALIDATION.md#slow-scratch-historical-comparison--2026-12-16).
+Next: add slow/change-only trajectory-quality gates, then address sparse movement
+and pauses together without reintroducing fast-start, stop or reversal defects.
+Signal-transfer passes at generated read-head positions do not establish faithful
+slow finger tracking. Commit this investigation separately and refresh the
+source-only export; retain the existing immutable releases.
+
 ## Audible scratch crackle follow-up — 2026-12-16
 
 **Reproduced faults corrected and deployed; native and finite physical signal checks pass; listening acceptance remains open.**

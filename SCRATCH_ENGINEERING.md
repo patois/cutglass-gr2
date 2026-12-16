@@ -273,3 +273,28 @@ pickup speed agree. See [the model](MODEL.md#prediction-correction-continuity--2
 This removes a reproduced common-path fault without changing measured anchors
 or adding noise, limiting or buffering. It does not identify every possible
 cause of audible crackle or close owner listening acceptance.
+
+## Slow motion is a separate unresolved quality failure — 2026-12-16
+
+History replay shows the recent retained, ACCURATE and crackle-fix engines have
+essentially identical prediction-OFF behavior for the tested steady slow inputs.
+However, the behavior itself is poor. A change-only quantized 0.01x forward
+gesture produces long stationary portions and bursts nearly ten times its true
+speed. Motion.move's >50 ms rule, introduced in `82bd6d5`, replaces a long report
+interval with an estimated short cadence. Native spans also cap source intervals
+at 50 ms. Slow continuous movement and a genuine pause are therefore not treated
+with an adequate uncertainty-aware model. The sparse cadence problem is not
+solved by a higher-quality PCM resampler or an extra cartridge circuit.
+
+Prediction can amplify the remaining noisy/bursty velocity estimates and retire
+its lead through false reverse motion during a forward-only slow fixture. Its
+recent continuity correction reduces several errors but does not make this
+feature dependable at slow speeds. Prediction is now OFF on the instrument;
+the setting remains available and defaults OFF. This does not resolve the base
+slow-motion defect. See [the audit](VALIDATION.md#slow-scratch-historical-comparison--2026-12-16).
+
+Future validation must compare rendered head motion with a declared slow gesture,
+including sparse coordinate-change reports, tiny-radius motion and genuine
+stop/resume/reversal cases. Matching audio to the engine's own head positions
+only establishes signal transfer; it cannot establish that the generated motion
+is faithful to the finger. Slow quality gates must precede further tuning.
