@@ -14,9 +14,9 @@ from settings_ui import input_lights
 
 class Tests(unittest.TestCase):
     def setUp(self):
-        self.temp=TemporaryDirectory();self.root=Path(self.temp.name)
+        self.temp=TemporaryDirectory();self.root=Path(self.temp.name).resolve()
         self.paths=(self.root/'one.wav',self.root/'two.wav')
-        self.browser=FileBrowser(self.root);self.browser.close()
+        self.browser=FileBrowser(self.root,root=self.root);self.browser.close()
         self.browser.entries=tuple(Entry(p,False) for p in self.paths);self.browser.set_selection(self.paths)
         self.loads=[]
         def action(name):

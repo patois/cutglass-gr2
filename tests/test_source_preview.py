@@ -61,7 +61,7 @@ class Tests(unittest.TestCase):
         self.s.preview_source(1,1);self.s.poll_sources(c.encoder_popup[2]+.01)
         self.assertEqual(c.source,'usb');self.assertEqual(monitor_source(c),'USB')
     def test_file_preview_keeps_an_already_open_empty_browser_open(self):
-        c=self.s.controllers[1];c.view=3;c.browser=SimpleNamespace(open=lambda:None)
+        c=self.s.controllers[1];c.view=3;c.browser=SimpleNamespace(open=lambda:None,clear_pressed=lambda:None)
         self.s.files[1].playlist=None
         self.s.preview_source(1,3);self.s.poll_sources(float('inf'))
         self.assertEqual(c.view,3);self.assertEqual(c.source,'analog')

@@ -148,7 +148,7 @@ def draw_readouts(d,c,s,t):
     x0,x1=c.fader_track;mix=v['mix'];live_gain,vinyl_gain=crossfade_gains(mix,c.fader_curve,v['cut_lag'])
     if not s.error and (c.file_info['mode'] or c.file_info['loading']):
         info=c.file_info
-        message=info['error'] or ('LOADING FILE WINDOW / LIVE CAPTURE CONTINUES' if info['loading'] else 'START OF VIRTUAL RECORD' if s.boundary==1 else 'END OF VIRTUAL RECORD' if s.boundary==2 else f'FILE {info["current"]+1}/{len(info["names"])} '+(info['names'][info['current']] if info['names'] else ''))
+        message=info['error'] or ('PREPARING PLAYLIST' if info['phase']=='LOADING' else 'EMPTY PLAYLIST / MAC: ADD FILES' if not info['names'] else 'LOADING FILE WINDOW / LIVE CAPTURE CONTINUES' if info['loading'] else 'START OF VIRTUAL RECORD' if s.boundary==1 else 'END OF VIRTUAL RECORD' if s.boundary==2 else f'FILE {info["current"]+1}/{len(info["names"])} '+(info['names'][info['current']] if info['names'] else ''))
         if not info['error'] and info.get('queued_track') is not None:message=f'FILE {info["current"]+1}/{len(info["names"])} / NEXT {info["queued_track"]+1}: '+info.get('queued_name','')
     if c.fader_bar:
         fader_y=lower_bars_top(c.fader_bar,c.transport_bar)

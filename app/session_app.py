@@ -106,7 +106,7 @@ class PerformanceSession:
                 file.configure(c.repeat,c.order,c.shuffle_seed,repeat_identity if type(repeat_identity) is int and repeat_identity>=0 else 0)
                 paths=paths_from(prefs);folder=prefs.get('browser_path')
                 browser=FileBrowser(folder if isinstance(folder,str) else Path(paths[0]).parent if paths else None)
-                self.browsers.append(browser);c.browser=browser;browser.set_selection(paths)
+                self.browsers.append(browser);c.browser=browser
                 c.focus='pitch';c.beat_values=((None,0),(None,0))
             # The physical display calibration belongs to the panel, not a deck.
             self.copy_calibration(0)
@@ -243,9 +243,13 @@ class PerformanceSession:
                     target.repeat=c.repeat;target.order=c.order;target.preferences_dirty=True
                     file.configure(c.repeat,c.order,target.shuffle_seed)
                 c.notice='PLAYLIST / '+c.repeat+' / '+c.order;c.preferences_dirty=True
+            elif name=='file_clear':
+                self.cancel_source_preview(index);self.files[index].clear();c.preferences_dirty=True;c.notice='PLAYLIST CLEARED'
             elif name=='file_load':
                 self.cancel_source_preview(index)
-                self.files[index].load(c.load_paths if c.load_paths is not None else self.browsers[index].snapshot()['selected']);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
+                paths=c.load_paths if c.load_paths is not None else self.browsers[index].snapshot()['selected']
+                if any(self.browsers[index].safe_path(path) is None for path in paths):raise ValueError('Choose files inside /media')
+                self.files[index].append(paths);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
             elif name in ('file_mode','file_on','file_off','live'):
                 self.deferred_routes=None
                 self.cancel_source_preview(index)

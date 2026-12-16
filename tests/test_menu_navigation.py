@@ -95,12 +95,12 @@ class BrowserTests(unittest.TestCase):
     def test_operator_reaches_every_browser_action_and_back_preserves_settings_parent(self):
         with TemporaryDirectory() as td:
             root=Path(td);a=root/'one.wav';b=root/'two.wav';a.touch();b.touch()
-            browser=FileBrowser(root);browser.close() # Deterministic directory fixture, no scan thread.
+            browser=FileBrowser(root,root=root);browser.close() # Deterministic directory fixture, no scan thread.
             browser.entries=(Entry(a,False),Entry(b,False))
             actions=[];c=Controls(Audio(),actions.append);c.browser=browser;c.view=3;c.browser_return=2;c.settings_level='ITEMS'
             def push():c.button('OP_PUSH',True);c.button('OP_PUSH',False)
             c.turn('OP',-2,10);self.assertEqual(browser.snapshot()['action'],'PARENT')
-            c.turn('OP',-1,11);self.assertEqual(browser.snapshot()['action'],'ALL HERE')
+            c.turn('OP',-1,11);self.assertEqual(browser.snapshot()['action'],'SELECT ALL')
             self.assertFalse(browser.snapshot()['selected']);push();self.assertEqual(len(browser.snapshot()['selected']),2)
             c.turn('OP',-1,12);push();self.assertFalse(browser.snapshot()['selected']) # CLEAR
             c.turn('OP',-1,13);self.assertEqual(browser.snapshot()['action'],'LOAD')
@@ -108,13 +108,13 @@ class BrowserTests(unittest.TestCase):
             c.turn('OP',-1,14);push();self.assertEqual(c.view,2);self.assertEqual(c.settings_level,'ITEMS')
     def test_parent_chord_changes_directory_without_toggling_source(self):
         with TemporaryDirectory() as td:
-            browser=FileBrowser(Path(td)/'child');browser.close()
+            browser=FileBrowser(Path(td)/'child',root=td);browser.close()
             actions=[];c=Controls(Audio(),actions.append);c.browser=browser;c.view=3
             c.button('SHIFT',True);c.button('OP_PUSH',True);c.button('SHIFT',False);c.button('OP_PUSH',False)
-            self.assertEqual(browser.snapshot()['path'],Path(td));self.assertNotIn('file_mode',actions)
-            browser.path=Path('/');c.browser_return=2
+            self.assertEqual(browser.snapshot()['path'],Path(td).resolve());self.assertNotIn('file_mode',actions)
+            browser.path=browser.root;c.browser_return=2
             c.button('SHIFT',True);c.button('OP_PUSH',True);c.button('SHIFT',False);c.button('OP_PUSH',False)
-            self.assertEqual(c.view,2)
+            self.assertEqual(c.view,3);self.assertEqual(browser.snapshot()['path'],browser.root)
 
 class ColorTests(unittest.TestCase):
     def test_every_theme_highlights_the_selected_deck(self):

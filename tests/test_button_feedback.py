@@ -26,8 +26,8 @@ class Tests(unittest.TestCase):
         self.c[0].source='usb';self.press('EFX');self.assertEqual(self.popup(),('FX / CAMERA LINK','LINKED / ABSOLUTE'))
         self.press('PEQ');self.assertEqual(self.popup()[1],'UTILITY')
         self.press('PEQ');self.assertEqual(self.popup()[1],'DJ EQ')
-        self.press('MAC');self.assertEqual(self.popup(),('MAC / FILES / DECK 1','OPEN' if self.r.current.view==3 else 'CLOSED'))
-        self.press('MAC');self.assertEqual(self.popup(),('MAC / FILES / DECK 1','OPEN' if self.r.current.view==3 else 'CLOSED'))
+        self.press('MAC');self.assertIsNone(self.r.current.button_popup)
+        self.press('MAC');self.assertIsNone(self.r.current.button_popup)
     def test_settings_buttons_clear_prior_messages_without_new_feedback(self):
         for name in ('SETTINGS',):
             self.speed();self.assertIsNotNone(self.r.current.button_popup)

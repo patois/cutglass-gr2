@@ -46,7 +46,7 @@ class NativeFileSource:
             ('deck_file_stage_layout',[p,p,i,u],i),('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
             ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
-            ('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
+            ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.deck_file_status_size()!=C.sizeof(FileStatus):raise RuntimeError('File source ABI mismatch')
@@ -70,6 +70,7 @@ class NativeFileSource:
             if message.startswith('FEEDBACK LOOP'):raise DecodeError(message)
         return result
     def adopt(self,stage,activate,position,replace,*,stop=False):return self.checked_mode(self.lib.deck_file_adopt(self.handle,stage,int(activate),position,int(replace)|(2 if stop else 0)))
+    def clear(self):return bool(self.lib.deck_file_clear(self.handle))
     def mode(self,enabled):return bool(self.checked_mode(self.lib.deck_file_mode(self.handle,int(enabled))))
     def seek(self,frame):return bool(self.lib.deck_file_seek(self.handle,frame))
     def window(self,anchor):return self.lib.deck_file_window(self.handle,anchor)
@@ -129,7 +130,7 @@ class FileDeck:
                     repeat=playlist.repeat if playlist else policy[0],order=playlist.order if playlist else policy[1],seed=playlist.seed if playlist else policy[2],
                     requested_repeat=policy[0],requested_order=policy[1],requested_seed=policy[2],repeat_identity=playlist.indices[playlist.single] if playlist and playlist.repeat=='SINGLE' else policy[3],
                     logical_position=playlist.logical_position(s.position) if playlist else 0,
-                    position=s.position,last_position=s.last_position,mode=bool(s.mode),loading=bool(s.loading),first=s.first,end=s.end,capacity=s.capacity)
+                    position=s.position,last_position=s.last_position,mode=bool(s.mode),loading=bool(playlist is not None and s.loading),first=s.first,end=s.end,capacity=s.capacity)
     def tempo_track(self):
         with self.lock:
             status=self.source.status();playlist=self.playlist
@@ -137,17 +138,36 @@ class FileDeck:
             index=playlist.track_at(status.position)
             looped=playlist.repeat=='SINGLE' or playlist.repeat=='ALL' and len(playlist.tracks)==1
             return True,playlist.tracks[index],looped
-    def load(self,paths,activate=True,*,restore=False):
+    def load(self,paths,activate=True,*,restore=False,append=False):
         paths=tuple(str(path) for path in paths)
         if not paths:raise DecodeError('Choose at least one audio file')
         with self.lock:
             self._cancel_queue_locked()
             prior_desired=self._fallback_mode()
-            if not restore:self.policy=(*self.policy[:3],0)
-            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*self.policy,restore=restore,mode_revision=self.mode_revision,prior_desired=prior_desired);self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.desired=bool(activate)
+            previous=self.playlist if append else None;origin=0
+            if previous is not None:
+                current,origin,_,_=previous.instance(self.source.status().position);self.policy=(*self.policy[:3],previous.indices[current])
+            elif not restore:self.policy=(*self.policy[:3],0)
+            self.sequence+=1;self.request=RecordRequest(self.sequence,paths,*self.policy,previous=previous,origin=origin,restore=restore,mode_revision=self.mode_revision,prior_desired=prior_desired);self.phase='LOADING';self.error='';self.progress=(0,len(paths));self.desired=bool(activate)
             decoder=self.loading_decoder
         if decoder:decoder.cancel()
         self.load_event.set()
+    def append(self,paths):
+        # Include the latest pending request when LOAD is pressed again while
+        # decoding, so a newer append never drops an earlier addition.
+        with self.lock:
+            existing=self.request.paths if self.phase=='LOADING' and self.request else self.playlist.paths if self.playlist else ()
+        self.load((*existing,*map(str,paths)),append=True)
+    def clear(self):
+        with self.operation:
+            with self.lock:
+                if not self.source.clear():raise DecodeError('Release the record before clearing the playlist')
+                self.sequence+=1;self.mode_revision+=1;self._cancel_queue_locked()
+                self.request=self.playlist=self.seek_request=None;self.selected=0
+                self.phase='EMPTY';self.error='';self.progress=(0,0);self.desired=bool(self.source.status().mode)
+                decoder=self.loading_decoder
+        if decoder:decoder.cancel()
+        self.cache_event.set()
     def configure(self,repeat=None,order=None,seed=None,single_identity=None,*,cue=False):
         with self.lock:
             self._cancel_queue_locked()
@@ -318,7 +338,7 @@ class FileDeck:
                 cached=request.previous.canonical if request.previous is not None else ()
                 for index,path in enumerate(paths):
                     if not self._current(sequence):raise DecodeCancelled('File loading cancelled')
-                    if cached:
+                    if index<len(cached) and str(cached[index].path)==path:
                         if identity(cached[index].path)!=cached[index].fingerprint:raise DecodeError('Audio file changed; reload the playlist')
                         tracks.append(cached[index])
                     else:tracks.append(decoder.probe(path))

@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
         with patch('controls.time.monotonic',return_value=100):c.request_zoom_compensation(False)
         self.assertEqual(c.encoder_popup[2],101.1);native=list(c.audio.calls);contacts=dict(c.contacts)
         with patch('settings_ui.time.monotonic',return_value=100.1):draw_encoder_popup(d,c,p)
-        self.assertEqual(len(d.words),1);self.assertEqual(d.words[0][2],'D2 ZOOM COMP OFF')
+        self.assertEqual(len(d.words),1);self.assertEqual(d.words[0][2],'D2 ZOOM-INDEPENDENT TRAVEL OFF')
         self.assertEqual(d.rects[0][3],30);self.assertLess(d.rects[0][2],400);self.assertEqual(d.fades,[1])
         with patch('settings_ui.time.monotonic',return_value=101):draw_encoder_popup(d,c,p)
         self.assertAlmostEqual(d.fades[-1],.4)
@@ -44,7 +44,7 @@ class Tests(unittest.TestCase):
         self.assertIn('ON > OFF / NEXT GRAB',d.words[-1][2]);self.assertTrue(r.led_state()['MOD'])
         with patch('controls.time.monotonic',return_value=100.2):c.request_zoom_compensation(True)
         with patch('settings_ui.time.monotonic',return_value=100.3):draw_encoder_popup(d,c,p)
-        self.assertIsNone(c.pending_zoom_compensation);self.assertEqual(d.words[-1][2],'D1 ZOOM COMP ON')
+        self.assertIsNone(c.pending_zoom_compensation);self.assertEqual(d.words[-1][2],'D1 ZOOM-INDEPENDENT TRAVEL ON')
         c.request_zoom_compensation(False);c.touch(['up',1,*point],10.01);c.apply_pending_compensation()
         self.assertFalse(r.led_state()['MOD']);self.assertFalse(c.geometry.compensates_zoom)
     def test_feedback_is_independent_of_marker_and_other_popup_visibility(self):

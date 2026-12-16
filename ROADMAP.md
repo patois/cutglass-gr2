@@ -8,6 +8,42 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Browser and Settings workflow cleanup — 2026-12-16
+
+**Implemented, validated and deployed; manual UI acceptance remains open.**
+PHONO remains an additional tone choice beside DIGITAL and PHONO II, per owner
+preference. Settings cards drop repeated scope badges. OVERLAY OPACITY moves to
+GLOBAL / DISPLAY with the same shared scope, saved value and RIGHT7 shortcut.
+ZOOM-INDEPENDENT TRAVEL names the former zoom compensation setting; its saved
+key, MOD behavior and next-grab law are unchanged.
+
+The browser stays in `/media`, with saved outside paths clamped there, parent
+navigation stopped there and symlink escapes hidden/rejected. New file selections
+are rechecked before append. This is a browser boundary, not an OS sandbox.
+SELECT ALL selects the current directory. LOAD appends, retaining the current
+track position/motor state and including pending additions. CLEAR PLAYLIST
+empties the actual playlist, cancels pending loads/queues and leaves an active
+FILE head silent without switching to LIVE or disturbing captured history.
+CLOSE discards pending selections. Opening the browser/MAC clears prior popups
+and creates no new one. Touch rows/actions and matching panel action buttons
+highlight independently while held; cancellation, input loss and modal/view
+transitions clear held feedback.
+
+See [the controls](CONTROLS.md#ordered-file-browser) and the dated validation
+entry for test scope and acceptance limits.
+
+The native build/audio/controller checks, all 561 final Python tests and
+file-worker/session integration checks pass. On the real GR-2, an isolated
+protocol-driven workflow verifies the media root, Operator navigation, no MAC
+popup, held highlight, append, close, clear and reload with no underruns. Native
+frames confirm the Display opacity card and held feedback. Owner entry and
+preferences are restored and playlists retained. Human-finger alignment and USB
+hot-plug behavior are not newly certified by these checks.
+
+Final release: `7f9a94504ad2249212fd0de5259400e6fc3b0dfd47f6c8574c59ddb09e490a0d`.
+The instrument is available in Cutglass with both decks stopped and supervised
+launcher/stock return preserved. [Detailed evidence](VALIDATION.md#media-browser-and-settings-cleanup--2026-12-16).
+
 ## Hand-follow A/B, pickup naming and transient audition — 2026-12-16
 
 **Implemented, fully built, physically checked and deployed; listening/feel acceptance remains open.**

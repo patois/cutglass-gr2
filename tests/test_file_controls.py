@@ -24,9 +24,9 @@ class Deck:
         self.seeks+=1;return True
 class Tests(unittest.TestCase):
     def setUp(self):
-        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name)
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name).resolve()
         (self.root/'folder').mkdir();(self.root/'a.wav').write_bytes(b'fixture');(self.root/'b.mp3').write_bytes(b'fixture');(self.root/'ignore.txt').write_text('fixture')
-        self.audio=Audio();self.actions=[];self.c=Controls(self.audio,self.actions.append);self.browser=FileBrowser(self.root);self.c.browser=self.browser
+        self.audio=Audio();self.actions=[];self.c=Controls(self.audio,self.actions.append);self.browser=FileBrowser(self.root,root=self.root);self.c.browser=self.browser
     def tearDown(self):self.browser.close();self.temp.cleanup()
     def loaded(self):
         end=time.monotonic()+2

@@ -69,6 +69,9 @@ class SessionControls:
         self.sync_shared(self.selected)
     def button_feedback(self,name,owner,shifted=False):
         from button_feedback import result
+        if name=='MAC':
+            for c in self.controllers:c.button_popup=None
+            return
         if not self.current.button_popups:return
         feedback=result(self.controllers[owner],name,shifted,self.scene_view)
         if feedback is None:return

@@ -181,7 +181,7 @@ steal menu focus. Performance bars are absent from Settings.
 | Category | Cards and actions |
 | --- | --- |
 | DISPLAY | VISUAL QUALITY (default PERFORMANCE, global and saved) switches both decks between PERFORMANCE and FULL. Tap to switch, or select with Operator and push into value edit; clockwise selects FULL, counterclockwise PERFORMANCE. Shift retains these discrete choices. PERFORMANCE targets 60 fps using lean lighting interpolation and batched stereo waveform envelopes; full-resolution artwork, the record silhouette, text, cues, markers and touch geometry remain intact. SIMPLE scope style retains its shapes and uses native batching. FULL retains fine shading and detailed traces, adding moving surface reflection to every theme, including ALWAYS BLACK VINYL. The scope-style preference is preserved in both modes. MARKER POSITION is global and saved: OUTER (default), INNER or LABEL, adapted to each record and its label. Tap to cycle; Operator push enters edit, clockwise moves toward LABEL and counterclockwise toward OUTER without wrapping; Shift keeps these discrete choices. Shift+push backs out. It applies immediately to every scratch-marker style/count, including label placement above the artwork, without moving the audio cue or the separate finger-placed cue ring. The ? help explains the tradeoff and workload-dependent FPS. SCHEME selects a shared scheme for both decks, including SUGAR (pink enamel, cream ribbon labels and ROSE / SUGAR INK pressings) and 8BIT (gray console housings, red/blue caps and distinct pixel-art records); ALWAYS BLACK VINYL overrides vinyl color while retaining artwork. TRANSPORT BAR, FADER BAR, ENCODER OVERLAY and BUTTON POPUPS toggle shared visibility/feedback. MARKER COUNT adjusts 0–8 (tap cycles/wraps, drag/Operator adjusts); SCRATCH MARKER opens the five-style chooser. SCRATCH GUIDE toggles live contact feedback in all views/modes. |
-| MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. OVERLAY OPACITY adjusts 0–100% for monitors, lower readouts and the encoder panel. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
+| MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
 | FILES | Global REPEAT: OFF / SINGLE / ALL; TRACK ORDER: FORWARD / REVERSE / RANDOM; TRACK SELECT ACTION: LOAD NOW / QUEUE NEXT, default LOAD NOW. Queues, playlists, current tracks and selection cursors remain per deck. Policy changes prepare off-thread and preserve transport. |
 | AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. SCRATCH PREDICTION toggles experimental motion lead, default OFF, applying on each deck’s next grab. Both lead and correction speed are smoothed; switching targets must not step playback speed. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed references below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. |
@@ -197,7 +197,7 @@ Settings-only. Shared preferences are independent of Camera Link.
 | Category | Cards and actions |
 | --- | --- |
 | INPUT | INPUT SOURCE previews analog/USB/other deck/FILE, applying after the transient popup as before. INPUT GAIN adjusts 0–4× for new capture. SOURCE TO LIVE toggles the fresh-source LIVE return policy, default OFF. |
-| VINYL | PICKUP selects DIGITAL / PHONO / PHONO II, independently per deck. Touch cycles the three choices; in value-edit mode Operator steps through them with endpoint clamping. PHONO retains the original response; PHONO II adds an eight-times oversampled loaded-MM circuit and 20 Hz replay coupling. Changes crossfade over 50 ms and autosave. Shift+Operator returns to the parent as usual; there is no confirmation dialog. Held record contacts, transport, fader and the other deck remain active. COPY VINYL SETUP includes this choice. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH RESPONSE selects STANDARD (default), SPINDLE GUARD or LEGACY ANGLE; independent ZOOM COMPENSATION defaults ON. Saved travel behavior is preserved; see the mapping below. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. RECORD SIZE selects 7/10/12 inches and updates the physical record model. COPY VINYL SETUP opens the review described below. |
+| VINYL | PICKUP selects DIGITAL / PHONO / PHONO II, independently per deck. Touch cycles the three choices; in value-edit mode Operator steps through them with endpoint clamping. PHONO retains the original response; PHONO II adds an eight-times oversampled loaded-MM circuit and 20 Hz replay coupling. Changes crossfade over 50 ms and autosave. Shift+Operator returns to the parent as usual; there is no confirmation dialog. Held record contacts, transport, fader and the other deck remain active. COPY VINYL SETUP includes this choice. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH RESPONSE selects STANDARD (default), SPINDLE GUARD or LEGACY ANGLE; independent ZOOM-INDEPENDENT TRAVEL defaults ON. Saved travel behavior is preserved; see the mapping below. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. RECORD SIZE selects 7/10/12 inches and updates the physical record model. COPY VINYL SETUP opens the review described below. |
 | MIXER | VINYL TRIM adjusts 0–100%, also TOP5. VINYL CUT is a second 0–100% gain multiplied by VINYL TRIM: 0% mutes the vinyl signal while motor/capture continue; 100% adds no attenuation. EQ is edited through the physical DJ EQ bank; its per-deck bands/trim and global type persist on exit. CLASSIC uses shelves plus a mid bell (−26..+6 dB); ISOLATOR uses full-kill bands (+6 dB maximum). The fixed splits/shelves are 250 Hz and 2.5 kHz; CLASSIC’s mid bell is 1 kHz. Frequencies are part of the models; per-deck band/trim positions and shared type are saved. |
 | MONITORS | SCOPE WINDOW adjusts 128–65,536 frames (tap cycles presets; drag/Operator supports intermediate values). SCOPE GAIN adjusts 0.25–8× waveform height. Both remain independently editable unless their respective global link switch is ON. These controls affect display only. |
 
@@ -298,37 +298,51 @@ shared physical display calibration, not independent deck parameters.
 | Touch − / + | Change that dimension by 0.1 mm. |
 | Touch DONE | Finish calibration. |
 
+OVERLAY OPACITY lives in GLOBAL / DISPLAY; it remains shared and keeps the
+utility RIGHT7 / Shift-fine shortcut. Settings cards omit per-card scope badges;
+area navigation and focused-setting details still identify context.
+
 ## Ordered file browser
 
-Open with MAC, Shift+Preset, or a FILE request
-without a prepared playlist. The browser belongs to the focused deck.
+Open with MAC, Shift+Preset, or a FILE request without a prepared playlist.
+The focused deck owns the browser. Opening it creates no popup and starts an
+empty pending selection. Browsing is confined to `/media` and its descendants,
+including drives mounted there. Saved outside paths return to `/media`;
+symlinks resolving outside it are hidden and rejected. PARENT at `/media`
+stays there. This is the application's browser boundary, not an OS sandbox.
 
 | Control | Function |
 | --- | --- |
-| Operator turn | Move through directory entries, then PARENT / ALL HERE / CLEAR / LOAD / BACK. Stops at list ends. |
-| Operator push on a directory | Enter the directory. |
-| Operator push on a file | Add/remove it from the ordered selection. |
-| Operator push on a bottom action | Execute that action. |
-| Shift+Operator push | Go to parent directory; at filesystem root, return to the page that opened the browser. |
-| Record | Add/remove the highlighted file; no cue is set here. Does nothing on directories/bottom actions. |
-| Shift+Record | Clear the owning deck’s current LIVE/FILE cue without changing the browser selection or playback. |
-| Preset | Request LOAD of the selected files; may open confirmation. |
-| Shift+Preset | Close browser and return to its opening page. |
-| Menu | Open Settings. Shift+Menu exports capture. |
-| MAC | Close the browser and return to its previous view; Shift has the same action. |
+| Operator turn | Move through entries, then PARENT / SELECT ALL / CLEAR PLAYLIST / LOAD / CLOSE; stop at list ends. |
+| Operator push | Enter a directory, toggle a file in the pending selection, or execute the focused action. |
+| Shift+Operator push | Parent directory; remain in the browser at `/media`. |
+| Record | Toggle the highlighted file; no cue is set here. |
+| Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
+| Preset | LOAD appends selected files; may open confirmation. |
+| Shift+Preset / MAC | Close and return to the opening view. MAC has the same action with Shift; no popup. |
+| Menu | Open Settings; Shift+Menu exports capture. |
 | WIN / FIL / MIX | Return to the respective performance view. |
-| ENV / MOD / FX / EQ / Play | Retain the normal pitch-reset/compensation/visual-link/bank/motor functions; Shift+Play retains its LIVE/FILE start action. |
-| TOP1–TOP5 / RIGHT1–RIGHT8 | Retain their normal parameter assignments. |
-| Physical fader / Phones / Master | Remain active. |
-| Touch a directory/file | Enter / add-remove on release; selection numbers show load order. |
-| Drag directory rows vertically | Scroll without activating the dragged row. |
+| ENV / MOD / FX / EQ / Play | Retain normal performance actions and modifiers. |
+| TOP1–TOP5 / RIGHT1–RIGHT8 / fader / Phones / Master | Retain normal assignments. |
+| Touch directory/file | Enter / toggle on release inside the row. Drag vertically to scroll. |
+| Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
 
-PARENT moves up a directory. ALL HERE appends unselected supported audio files
-from this directory. CLEAR empties the draft selection. LOAD requires at least
-one file. BACK returns without loading. Selection order determines the playlist;
-removing and re-adding a file moves it to the end. Browser edits do not replace
-the playing record until loading succeeds. Returning with BACK preserves the
-opening Settings navigation context.
+SELECT ALL selects supported files in the current folder in their displayed
+order. LOAD always appends the pending selection to the existing playlist,
+including additions still decoding. It preserves the current track position
+and motor state on successful adoption; failed preparation keeps the old
+playlist. Selecting a file already in the playlist adds another occurrence.
+
+CLEAR PLAYLIST immediately empties this deck's playlist and pending selection,
+cancels pending loads/queues and preserves captured LIVE history, motor state
+and the other deck. An active FILE head becomes empty/silent. Use CLEAR PLAYLIST
+before LOAD to replace a playlist. CLOSE discards only pending selections;
+it does not undo a deliberately executed CLEAR PLAYLIST. Load needs at least
+one selected file. Confirmation freezes the files to append.
+
+Rows and action buttons highlight independently while held by touch or the
+corresponding physical action button. Releasing/cancelling one contact leaves
+others active. View changes and input loss clear held feedback.
 
 ## Load-confirmation dialog
 
@@ -463,7 +477,7 @@ position is received the handle is hidden and the readout says FADER --.
 ### Scratch response and zoom compensation
 
 Each deck has independent VINYL settings for **SCRATCH RESPONSE** and
-**ZOOM COMPENSATION**. Tap a card to cycle/toggle, or push Operator to enter
+**ZOOM-INDEPENDENT TRAVEL**. Tap a card to cycle/toggle, or push Operator to enter
 value editing and turn it to choose. Shift retains the same discrete choices;
 push finishes editing and Shift+push goes back. Each card has explicit ? help.
 These settings apply in Deck 1, Deck 2 and combined views, independently of
@@ -475,7 +489,7 @@ Camera Link and TOUCH TRACK.
 | SPINDLE GUARD | The same angular law, with touch-cell-aware center protection, crossing rejection and safe reanchoring. |
 | LEGACY ANGLE | Retains the older screen-pixel angular law for existing users. Unequal X/Y display calibration can make this differ from calibrated angles. |
 
-**ZOOM COMPENSATION ON (default)** preserves audio travel for the same calibrated
+**ZOOM-INDEPENDENT TRAVEL ON (default)** preserves audio travel for the same calibrated
 screen arc at the same relative record radius across zoom levels. A smaller
 record circle therefore produces less than one revolution. **OFF** follows the
 displayed record: one complete circle outside the center hold produces one

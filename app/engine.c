@@ -826,6 +826,14 @@ int deck_file_mode(Engine *e,int enabled){
  if(ok){ok=source_mode_locked(e,mode);if(ok)e->vinyl_pending=0;}
  pthread_mutex_unlock(&e->lock);return ok;
 }
+int deck_file_clear(Engine *e){
+ pthread_mutex_lock(&e->lock);
+ if(e->held){pthread_mutex_unlock(&e->lock);return 0;}
+ if(e->file_mode){prepare_source_transition(e);clear_drag_queue(e);e->head_ready=0;e->position=e->target=0;e->velocity=0;e->remaining=0;e->curved_drag=0;}
+ FileCache previous=e->files;e->files=(FileCache){.epoch=++e->file_epoch};
+ e->source_position[1]=0;e->source_cue_set[1]=0;e->file_queue_id=0;e->file_queue_wait=0;
+ pthread_mutex_unlock(&e->lock);file_cache_free(&previous);return 1;
+}
 void deck_file_error(Engine *e,char *error,int maximum){
  if(!error || maximum<1)return;
  pthread_mutex_lock(&e->lock);snprintf(error,(size_t)maximum,"%s",e->error);pthread_mutex_unlock(&e->lock);

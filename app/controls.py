@@ -237,6 +237,7 @@ class Controls:
         from last_setting import validate
         self.last_setting=validate(preferences.get('last_setting'))
     def change_view(self,index=None):
+        if self.browser:self.browser.clear_pressed()
         self.cancel_manual_source()
         self.settings_help_interaction()
         self.load_question=None;self.vinyl_copy_review=None
@@ -261,13 +262,18 @@ class Controls:
     def open_browser(self):
         if not self.browser:return
         if self.view==3:self.change_view(self.browser_return);return
-        self.browser_return=self.view;self.change_view(3);self.browser.open()
+        self.browser_return=self.view;self.change_view(3);self.browser.set_selection(())
+        for c in getattr(self,'theme_decks',(self,)):c.button_popup=None;c.encoder_popup=None
+        self.browser.open()
     def browser_action(self,name):
-        if name=='BACK':self.change_view(self.browser_return)
+        if name in ('CLOSE','BACK'):self.browser.set_selection(());self.change_view(self.browser_return)
+        elif name in ('CLEAR PLAYLIST','CLEAR'):
+            if self.action('file_clear') is not False:self.browser.set_selection(())
         elif name=='LOAD':
             selected=self.browser.snapshot()['selected']
             if not selected:self.notice='CHOOSE AT LEAST ONE AUDIO FILE';return
             if self.ask_load:
+                self.browser.clear_pressed()
                 self.load_question=tuple(selected);self.load_yes=True;self.question_kind='load'
                 self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None
                 self.pressed={key:None for key in self.pressed}
@@ -302,16 +308,18 @@ class Controls:
             for i,rect in enumerate(FILE_ROWS):
                 index=state['offset']+i
                 if inside(rect,x,y) and index<len(state['entries']):
-                    self.contacts[ident]=('file_row',state['entries'][index],rect,y,False);return
+                    self.contacts[ident]=('file_row',state['entries'][index],rect,y,False);self.browser.press(ident,state['entries'][index].path);return
             for a,b,w,h,name in FILE_ACTIONS:
-                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h));return
+                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h));self.browser.press(ident,name);return
         elif phase=='move':
             old=self.contacts.get(ident)
+            if old and old[0] in ('file_row','file_action'):self.browser.press(ident,(old[1].path if old[0]=='file_row' else old[1]) if inside(old[2],x,y) else None)
             if old and old[0]=='file_row' and abs(y-old[3])>12:
                 rows=round((old[3]-y)/62)
                 if rows:self.browser.move(rows)
                 self.contacts[ident]=(*old[:3],old[3]-rows*62,True)
         elif phase in ('up','cancel'):
+            self.browser.press(ident)
             old=self.contacts.pop(ident,None)
             if phase=='up' and old and inside(old[2],x,y):
                 if old[0]=='file_row' and not old[4]:self.browser.activate(old[1])
@@ -570,6 +578,7 @@ class Controls:
             if self.encoder_popup and self.encoder_popup[1]=='source':self.encoder_popup=None
         self.op_source_press=None
     def reset_input(self):
+        if self.browser:self.browser.clear_pressed()
         self.cancel_manual_source()
         self.settings_help_interaction()
         self.source_pending=self.source_cursor=None
@@ -579,6 +588,9 @@ class Controls:
         self.contacts.clear();self.grip=None;self.pressed.clear();self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
+        if self.view==3 and self.browser:
+            target=('PARENT' if self.shift else self.browser.snapshot()['action'] or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' and not self.shift else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
+            self.browser.press(('panel',name),target if down else None)
         self.expire_track_preview()
         if down and name not in ('SHIFT','OP_PUSH','PRESET'):self.cancel_track_preview()
         if self.guide_preview(('button',name,down)):return
@@ -643,9 +655,7 @@ class Controls:
         if name=='OP_PUSH' and self.view==2:self.settings_push(fine);return
         if name=='OP_PUSH' and self.view==3 and self.browser:
             if fine:
-                path=self.browser.snapshot()['path']
-                if path.parent==path:self.browser_action('BACK')
-                else:self.browser.action('PARENT')
+                self.browser.action('PARENT')
             else:
                 action=self.browser.snapshot().get('action')
                 if action:self.browser_action(action)

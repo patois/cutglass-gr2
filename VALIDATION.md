@@ -8153,3 +8153,45 @@ are loaded on both decks. One-deck-at-a-time playback and low-rate scratch
 smoke checks complete with no underruns; both decks are explicitly stopped and
 cued to the 90/110 BPM breaks. Existing pickups and other settings are retained.
 Playlist adoption preserves motor state, so the final stop is explicit.
+
+## Media browser and Settings cleanup — 2026-12-16
+
+Installed release:
+`7f9a94504ad2249212fd0de5259400e6fc3b0dfd47f6c8574c59ddb09e490a0d`.
+PHONO remains available by owner choice. Scope badges are removed from Settings
+cards; OVERLAY OPACITY is now in DISPLAY, with its saved/shared value and
+RIGHT7 shortcut preserved. ZOOM-INDEPENDENT TRAVEL renames the existing switch;
+its saved key and DSP/gesture law do not change.
+
+The native Debian 12 ARM64 compile, C/audio/controller suites and worker/session
+integration checks pass. After final Python-only hold/empty-state refinements,
+all 561 Python tests and the file replacement/pipeline/queue/session integration
+checks pass again before packaging. Native inputs remain unchanged from the
+fully tested compile. The final package's Python modules and source provenance
+are checked against the source tree. No existing scratch quality gate is relaxed.
+
+Boundary fixtures cover a saved outside path, root-parent navigation, symlink
+escapes and rejected outside selections. Independent held-contact fixtures
+cover leaving/re-entering a button, cancellation, input loss and a modal dialog
+cancelling underlying holds. Drawing checks cover held colors and new labels.
+Native/worker cases cover held-clear rejection, an empty/silent FILE head,
+stale publication rejection, LIVE-history/transport preservation, append playhead
+retention, pending append accumulation, cancellation during decode and reload.
+
+Protocol-driven checks on the real GR-2 confirm that both PARENT and
+Shift+Operator remain at `/media`, Operator navigates directories, MAC opens
+without a popup, LOAD appends one selected file to an existing one, CLOSE keeps
+that playlist, CLEAR PLAYLIST empties the actual FILE head and LOAD works again.
+The other deck is preserved and no audio underruns occur. A held SELECT ALL
+button changes 8,496 pixels inside its native 180×50 rectangle; the action fires
+on release, not press. Native frames were visually reviewed for that highlight,
+the DISPLAY opacity card without scope badges and the empty-playlist caption.
+This verifies application behavior through the instrument's input feed, not a
+new human-finger sensor/alignment or USB hot-plug acceptance test.
+
+Tests use an isolated synthetic playlist and restore the owner entry/preferences
+with hash checks; no owner-data backups are created. A launcher startup failure
+before app execution required restoring supervised startup. Final readiness is
+verified from a fresh owner application with active audio, both decks stopped,
+no held contacts, preserved playlists and zero underruns. Stock filesystems are
+not remounted or modified. Retained vinyl artwork is preserved.

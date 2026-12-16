@@ -54,7 +54,7 @@ Capacity uses **total installed memory**, never free memory. The two decks split
 
 Kernel-reserved memory is accounted for when selecting a tier. Hardware capture is 16-bit stereo PCM converted to float; float storage does not add capture resolution. Both raw/groove histories remain allocated even with DIGITAL pickup. File caches are allocated when needed. Replacement staging, decoder processes, graphics, diagnostics and the operating system require additional memory. Allocation failure is explicit; there is no silent resizing based on free RAM. RAM histories are temporary and disappear when the app exits.
 
-Open the selected deck's browser with MAC or Shift + Preset. Touch files or turn Operator and push to select them. Operator also reaches the bottom PARENT, ALL HERE, CLEAR, LOAD and BACK actions; rotating only highlights them and push activates the selected action. Shift+Operator push goes to the parent directory, or back to the previous menu from the filesystem root. Selections are numbered in playlist order; Operator opens folders, ALL HERE adds supported files in the folder, CLEAR clears the draft selection, and LOAD or Preset loads the playlist. Back returns without replacing the active record.
+The browser stays within `/media`, including drives mounted below it. SELECT ALL selects the current folder; LOAD always appends. CLEAR PLAYLIST empties the playlist. CLOSE discards pending selections. Buttons and rows highlight while held; MAC opens without a popup.
 
 WAV, AIFF, FLAC and MP3 files form one continuous 48 kHz stereo virtual record, allowing scratches across track joins in either direction. Decoder/resampling/cache work runs outside the audio renderer. Replacement adoption is atomic and waits for release of the held record; failed loading preserves the previous playlist. In FILE performance mode Operator turn selects a track silently and the next push loads it now or queues it according to GLOBAL FILES. Each deck remembers LIVE/FILE positions and cues while switching; reopening restores each playlist and its remembered track/cursor without forcing a motor-state change. Source decoding is built from pinned FFmpeg source; see [BUILDING.md](BUILDING.md) and [NOTICES.md](NOTICES.md).
 
@@ -126,7 +126,7 @@ Zooming out reveals the neighboring deck at full opacity. A deck-colored outline
 ### Scratch response and zoom compensation
 
 Each deck has independent VINYL settings for **SCRATCH RESPONSE** and
-**ZOOM COMPENSATION**. Tap a card to cycle/toggle, or push Operator to enter
+**ZOOM-INDEPENDENT TRAVEL**. Tap a card to cycle/toggle, or push Operator to enter
 value editing and turn it to choose. Shift retains the same discrete choices;
 push finishes editing and Shift+push goes back. Each card has explicit ? help.
 These settings apply in Deck 1, Deck 2 and combined views, independently of
@@ -138,7 +138,7 @@ Camera Link and TOUCH TRACK.
 | SPINDLE GUARD | The same angular law, with touch-cell-aware center protection, crossing rejection and safe reanchoring. |
 | LEGACY ANGLE | Retains the older screen-pixel angular law for existing users. Unequal X/Y display calibration can make this differ from calibrated angles. |
 
-**ZOOM COMPENSATION ON (default)** preserves audio travel for the same calibrated
+**ZOOM-INDEPENDENT TRAVEL ON (default)** preserves audio travel for the same calibrated
 screen arc at the same relative record radius across zoom levels. A smaller
 record circle therefore produces less than one revolution. **OFF** follows the
 displayed record: one complete circle outside the center hold produces one
@@ -402,7 +402,7 @@ DISPLAY → SCRATCH GUIDE switches the live touch marker, spoke and spindle ring
 on or off for both decks in every scratch travel mode and single/combined view.
 It defaults ON and is saved globally, independently of Camera Link and the
 rotating marker style/count. It only changes drawing. VINYL / SCRATCH RESPONSE
-and ZOOM COMPENSATION apply per deck in Deck 1, Deck 2 and Deck 1+2 alike.
+and ZOOM-INDEPENDENT TRAVEL apply per deck in Deck 1, Deck 2 and Deck 1+2 alike.
 SETTINGS indicates Settings; MAC indicates the browser; MIX also indicates the guide.
 
 
@@ -523,3 +523,9 @@ nearest-neighbor sampling; measured independent deck bounds preserve the record
 calibration and matched touch geometry. Pressed relief comes from the same
 image-created pixel-control artwork with its own print/colors retained. Select
 8BIT in SCHEME (then SETTINGS + Operator can keep cycling it). Existing saved themes are retained.
+
+OVERLAY OPACITY is in GLOBAL / DISPLAY and keeps its shared scope and utility
+RIGHT7 shortcut. Settings cards omit repeated DECK/GLOBAL scope badges.
+ZOOM-INDEPENDENT TRAVEL is the clearer name for the former zoom compensation
+switch; saved values, MOD and its behavior are unchanged. PHONO remains an
+additional tone choice beside DIGITAL and PHONO II.

@@ -80,6 +80,25 @@ def main(library,decoder_dir):
             blocked(Path(td)/'missing.wav');released.set();wait(lambda:deck.snapshot()['phase']=='ERROR')
             assert not deck.snapshot()['desired'] and source.status().mode
             lib.deck_set(handle,10,0);wait(lambda:not source.status().mode)
+            # Browser LOAD appends, retaining the adopted playhead and every
+            # pending addition. CLEAR invalidates a blocked decoder and leaves
+            # an empty FILE head without touching capture or transport.
+            gate[0]=None;released.set();deck.load([paths[0]])
+            wait(lambda:deck.snapshot()['phase']=='READY');lib.deck_set(handle,0,0)
+            before=deck.snapshot()['logical_position'];deck.append([paths[1]])
+            wait(lambda:deck.snapshot()['phase'] in ('READY','ERROR'))
+            assert deck.snapshot()['phase']=='READY',deck.snapshot()
+            assert deck.snapshot()['paths']==tuple(map(str,paths[:2]))
+            assert abs(deck.snapshot()['logical_position']-before)<1e-6
+            gate[0]=paths[2];entered.clear();released.clear();deck.append([paths[2]]);assert entered.wait(5)
+            deck.append([paths[0]]);released.set();wait(lambda:deck.snapshot()['phase']=='READY')
+            assert deck.snapshot()['paths']==tuple(map(str,(*paths,paths[0])))
+            entered.clear();released.clear();deck.append([paths[2]]);assert entered.wait(5)
+            deck.clear();released.set();time.sleep(.1)
+            assert deck.snapshot()['phase']=='EMPTY' and not deck.snapshot()['paths'] and not deck.snapshot()['loading']
+            assert source.status().mode and source.status().total==0 and not lib.pipeline_playing(handle)
+            gate[0]=None;deck.append([paths[1]]);wait(lambda:deck.snapshot()['phase']=='READY')
+            assert deck.snapshot()['paths']==(str(paths[1]),)
         print('PASS: LIVE replacement isolation, failure rollback, latest explicit mode intent and superseded gated requests')
     finally:released.set();deck.close();lib.pipeline_close(handle)
 
