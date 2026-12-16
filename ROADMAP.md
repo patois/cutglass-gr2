@@ -29,8 +29,13 @@ including smooth forward/reverse/scratch clips and stopped-angle inspection.
 Native checks cover 120 actual-map cases and unchanged geometry/UVs/alpha.
 Additional prepared normal/gradient arrays use 1,516,592 bytes. No option 3
 hardware performance, audio, touch or appearance acceptance is claimed.
-Next: owner chooses or refines the visible RISOGRAPH result before any broader
-scheme work or device integration. The preceding all-scheme tests below apply
+Owner constraint now recorded in AGENTS.md: curvature must be physically plausible
+for a realistically playable record, ranging from entirely flat to gentle bends,
+with no extremes. Surface shape, normals and reflection response must agree at
+physical scale under the single stationary light. The current effective-height /
+reflection-gain preview has not established that physical relationship.
+Next: validate/refine plausible curvature and playability, then let the owner
+choose the visible RISOGRAPH result before broader scheme work or integration. The preceding all-scheme tests below apply
 to option 2, not this new option 3.
 
 ## Approved paired lighting, controls and popup interaction — 2026-12-16

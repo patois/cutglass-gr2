@@ -755,3 +755,29 @@ RISOGRAPH's blue and red option 3 preview profiles are distinct bows/curls/twist
 Keep the calibrated spindle, dimensions and contact geometry intact. The visual
 response follows signed record angle, reverses naturally and freezes on stop.
 Option 3 remains an isolated RISOGRAPH proposal awaiting owner decision.
+
+## Physically plausible, playable vinyl curvature — 2026-12-16
+
+Curvature must describe a physically plausible vinyl record that would remain
+realistically playable. This requirement supersedes purely art-directed bend or
+normal-response choices when they conflict with physical plausibility. The
+allowed range includes entirely flat vinyl through restrained, noticeable gentle
+curvature; a different profile for every theme/deck does not require every
+pressing to be visibly warped. Avoid extreme bends, sharp folds, implausible
+edge lift, exaggerated flexing or deformation that would prevent normal stylus
+tracking. Preserve a credible seated spindle and platter/support relationship.
+
+Derive surface normals and reflected-light changes consistently from the same
+plausible surface shape, with meaningful physical scale. Do not invent a stronger
+bend through unrelated shading or amplify slopes beyond what that shape could
+produce just to make the effect conspicuous. Keep the one stationary scene light:
+noticeable reflection changes should arise naturally as the curved material
+rotates through it, with distinct restrained profiles per theme/deck. Reverse
+and scratching must follow the actual angle; a stopped record must have a stable
+reflection. An entirely flat pressing must not receive artificial bend motion.
+
+Review physical plausibility and realistic playability separately from visual
+appeal. Existing option 3 is an exploratory normal-response preview, not proof
+that its effective height coefficients or reflection gain meet this requirement.
+Validate/refine that relationship before treating a curvature design as ready
+for integration. Leave option 1 running while the owner reviews proposals.

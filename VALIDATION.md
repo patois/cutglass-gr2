@@ -7325,3 +7325,18 @@ forward/reverse/scratch/stop, a negative manually selected angle, stopped-frame
 stability, and 390/1500px responsive layouts with zero script errors. This is
 software-only visual/wiring validation. Owner decision on the curvature remains
 pending; no acceptance or GR-2 performance conclusion is inferred.
+
+
+## Playable-curvature requirement recorded — 2026-12-16
+
+Documentation-only owner clarification: vinyl curvature must be physically
+plausible and realistically playable, from entirely flat through restrained
+noticeable bends, without extremes. Shape-derived normals and reflection must
+agree at meaningful physical scale under one stationary scene light; do not
+amplify shading independently to imply an impossible bend. Theme/deck distinction
+does not require every pressing to be warped. Existing option 3 remains an
+exploratory visual proposal whose effective height/reflection gain has not been
+physically validated. AGENTS.md and ROADMAP.md record that remaining work.
+Checked the documentation diff for whitespace and consistency. No renderer,
+assets, settings or installed build changed; no software/runtime/physical tests
+were needed or performed for this documentation-only change.
