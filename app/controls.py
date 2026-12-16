@@ -63,7 +63,7 @@ class Controls:
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
-        self.contacts={};self.grip=None;self.pressed={};self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.quick_setting_edit=False;self.last_setting=dict(key='theme',deck=0,camera_family='SINGLE');self.shift=False;self.focus='pitch';self.help=False
+        self.contacts={};self.grip=None;self.pressed={};self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.quick_setting_edit=False;self.last_setting=dict(key='theme',deck=0,camera_family='SINGLE');self.shift=False;self.focus='pitch';self.help=False
         self.radius_lock=False;self._locked_radius_mm=None
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
         self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
@@ -564,7 +564,7 @@ class Controls:
         self.load_question=None;self.vinyl_copy_review=None
         self.marker_picker=None
         self.guide_shift=False;self.guide_live=False;self.button_popup=None
-        self.contacts.clear();self.grip=None;self.pressed.clear();self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
+        self.contacts.clear();self.grip=None;self.pressed.clear();self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         self.expire_track_preview()

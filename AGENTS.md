@@ -467,7 +467,9 @@ both states before playback and retain the existing shared chassis draw batch.
 SETTINGS + Operator edits the last-used adjustable Settings item, superseding
 the theme-only shortcut. Remember the target separately from performance focus,
 including its deck/global scope and camera family, and persist it. The invoking
-press shows the current value; subsequent turns cycle choices, toggle switches
+press shows the current value only after a 400 ms hold, avoiding flashes on
+quick presses. Turning shows change feedback immediately. Suppress shortcut
+popups inside Settings, including while turning. Subsequent turns cycle choices, toggle switches
 or edit numeric values. Show the setting name, new value, scope and type in a
 popup. Preserve source preview/application rules and menu context. Never repeat
 reset, copy, export or calibration actions through this shortcut.

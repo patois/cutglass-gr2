@@ -153,6 +153,59 @@ class Tests(unittest.TestCase):
         d=SimpleNamespace(opacity=opacity,alpha_rect=lambda *args:None,
                           text=lambda x,y,label,*args:texts.append(label))
         draw_encoder_popup(d,c,PALETTES[c.theme]);self.assertIn('ON',texts)
+    def test_hold_hint_waits_400ms_for_regular_and_source_targets(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from settings_ui import draw_encoder_popup
+        from palette import PALETTES
+        for key in ('theme','source'):
+            with self.subTest(key=key):
+                self.setUp();self.remember(key);c=self.cs[0]
+                d=SimpleNamespace(opacity=lambda _:nullcontext())
+                with patch('last_setting.time.monotonic',return_value=100):
+                    self.button('SETTINGS',True)
+                with patch('settings_ui.draw_last_setting_popup') as quick,patch('settings_ui._draw_encoder_popup') as route:
+                    for stamp in (100,100.399):
+                        with patch('settings_ui.time.monotonic',return_value=stamp):draw_encoder_popup(d,c,PALETTES[c.theme])
+                    quick.assert_not_called();route.assert_not_called()
+                    with patch('settings_ui.time.monotonic',return_value=100.4):draw_encoder_popup(d,c,PALETTES[c.theme])
+                    self.assertEqual(quick.call_count+route.call_count,1)
+    def test_quick_press_cancels_hint_and_turn_bypasses_delay(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from settings_ui import draw_encoder_popup
+        from palette import PALETTES
+        c=self.cs[0];d=SimpleNamespace(opacity=lambda _:nullcontext())
+        with patch('last_setting.time.monotonic',return_value=100):self.button('SETTINGS',True)
+        with patch('last_setting.time.monotonic',return_value=100.1):self.button('SETTINGS',False)
+        with patch('settings_ui.draw_last_setting_popup') as draw,patch('settings_ui.time.monotonic',return_value=101):
+            draw_encoder_popup(d,c,PALETTES[c.theme]);draw.assert_not_called()
+        self.assertEqual(c.view,2);c.change_view(0)
+        with patch('last_setting.time.monotonic',return_value=200):self.button('SETTINGS',True)
+        with patch('last_setting.time.monotonic',return_value=200.1):self.turn(-1)
+        with patch('settings_ui.draw_last_setting_popup') as draw,patch('settings_ui.time.monotonic',return_value=200.1):
+            draw_encoder_popup(d,c,PALETTES[c.theme]);draw.assert_called_once()
+        self.assertEqual(c.theme,THEMES[1]);self.assertEqual(c.settings_popup_after,0)
+    def test_shortcut_hints_and_change_feedback_are_hidden_inside_settings(self):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from settings_ui import draw_encoder_popup
+        from palette import PALETTES
+        for key in ('theme','source'):
+            with self.subTest(key=key):
+                self.setUp();self.remember(key);c=self.cs[0];c.change_view(2)
+                d=SimpleNamespace(opacity=lambda _:nullcontext())
+                self.button('SETTINGS',True)
+                self.assertIsNone(c.quick_setting_popup);self.assertIsNone(c.encoder_popup)
+                self.turn(-1)
+                if key=='source':c.encoder_popup=('DECK1','source',float('inf'))
+                with patch('settings_ui.draw_last_setting_popup') as quick,patch('settings_ui._draw_encoder_popup') as route:
+                    draw_encoder_popup(d,c,PALETTES[c.theme]);quick.assert_not_called();route.assert_not_called()
+                self.button('SETTINGS',False);self.assertEqual(c.view,2)
+        self.assertEqual(self.cs[0].settings_popup_after,0)
     def test_global_preference_round_trip(self):
         from test_settings_scope import Tests as ScopeTests
         from session_app import normalize_preferences

@@ -42,8 +42,10 @@ Hold unshifted SETTINGS and turn Operator to adjust the Settings item used
 last. Entering an item's edit mode or editing it by touch/encoder remembers
 its name and deck/global scope; performance edits do not replace this target.
 The target survives reopening the app; PALETTE is the initial default.
-Pressing SETTINGS first shows its current value without changing it. The next
-turn cycles choices (clockwise next, counterclockwise previous, wrapping),
+Holding SETTINGS for 400 ms shows its current value without changing it;
+quick presses open/close Settings without flashing the hint. Turning before
+the delay shows change feedback immediately. The shortcut popup stays hidden
+inside Settings, including while editing. The next turn cycles choices (clockwise next, counterclockwise previous, wrapping),
 toggles switches once per detent in either direction, or adjusts a numeric
 value with normal encoder response. Each change shows its name, new value,
 scope and type (CHOICE / TOGGLE / VALUE). Input routes retain ACTIVE/PREVIEW

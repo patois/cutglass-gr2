@@ -6839,3 +6839,24 @@ Validation completed:
 
 Manual appearance/control feel, broad endurance and independent audio fidelity
 remain outside this protocol validation. Owner acceptance remains pending.
+
+
+## Delayed SETTINGS hint — 2026-12-16
+
+Software-only change, deliberately not deployed or physically tested at the
+owner's request. The installed runtime remains the prior recorded build.
+
+- All 532 Python tests passed with the existing prepared artwork fixtures.
+- Deterministic clock checks verify no hint before 400 ms and visibility at
+  400 ms, for both normal and input-source shortcut popups. Quick release
+  cancels the hint without changing normal Settings navigation. Turning before
+  the delay shows the changed value immediately.
+- Holding SETTINGS inside Settings creates no hold hint. Shortcut change
+  feedback and source-route popup cards also remain hidden there; turning and
+  release preserve the open menu. Existing ownership, persistence, source
+  preview and redraw-race regression checks still pass.
+- The complete software suite was repeated after updating the illustrated
+  guide. Source locks and the committed source-only export were refreshed.
+
+No new native build, runtime bundle, installation or physical-device checks
+were performed for this change. Instrument testing remains deferred.

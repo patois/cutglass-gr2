@@ -483,7 +483,9 @@ deck's proportions. Its ROSE / SUGAR INK surfaces share the reference record
 material/lighting path; ALWAYS BLACK VINYL remains available. Select it with
 Settings → GLOBAL → DISPLAY → PALETTE. Hold SETTINGS and turn Operator to
 adjust the Settings item used last, with a popup showing its name, new value,
-scope and type. The press shows the current value; the next turn changes it.
+scope and type. Hold for 400 ms to show the current value; quick presses do
+not flash the popup. Turning shows changes immediately. Shortcut popups are
+hidden inside Settings, where the cards already show the values.
 Choices wrap, switches toggle per detent, and numeric settings use the normal
 encoder response. The remembered deck/global target survives reopening the app;
 performance edits do not replace it. Release after editing keeps the view/menu.

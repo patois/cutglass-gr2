@@ -5,6 +5,8 @@ import time
 from geometry import SETTINGS_KEYS
 from settings_scope import scope
 
+HOLD_DELAY=.4
+
 ACTIONS=frozenset(('calibration','copy_vinyl','reset_all'))
 ELIGIBLE=frozenset(key for page in SETTINGS_KEYS for key in page
                    if key not in ACTIONS and not key.endswith(('_reset','_actual')))
@@ -42,24 +44,30 @@ def kind(key):
     return 'TOGGLE' if key in TOGGLES else 'CHOICE' if key in BINARY_CHOICES|CYCLES or key=='source' else 'VALUE'
 
 
-def publish(c,binding):
-    popup=dict(binding,deadline=time.monotonic()+2)
-    for controller in getattr(c,'theme_decks',(c,)):controller.quick_setting_popup=dict(popup)
+def publish(c,binding,delay=0):
+    start=time.monotonic()+delay
+    popup=dict(binding,deadline=start+2)
+    for controller in getattr(c,'theme_decks',(c,)):
+        controller.quick_setting_popup=dict(popup);controller.settings_popup_after=start if delay else 0
+
 
 
 def begin(c,binding):
-    if binding['key']!='source':publish(c,binding);return
+    if c.view==2:clear(c);return
+    if binding['key']!='source':publish(c,binding,HOLD_DELAY);return
     # Opening starts at the active route; a stale preview must not advance it.
     edited=target(c,binding);edited.cancel_manual_source()
     edited.source_pending=edited.source_cursor=None;edited.source_preview_error=''
     clear(c)
-    popup=('DECK'+str(getattr(edited,'deck_index',0)+1),'source',time.monotonic()+2)
-    for controller in getattr(c,'theme_decks',(c,)):controller.encoder_popup=popup
+    start=time.monotonic()+HOLD_DELAY
+    popup=('DECK'+str(getattr(edited,'deck_index',0)+1),'source',start+2)
+    for controller in getattr(c,'theme_decks',(c,)):
+        controller.encoder_popup=popup;controller.settings_popup_after=start
 
 
 def clear(c):
     for controller in getattr(c,'theme_decks',(c,)):
-        controller.quick_setting_popup=None
+        controller.quick_setting_popup=None;controller.settings_popup_after=0
         popup=controller.encoder_popup
         if popup and popup[1]=='source' and popup[0] and popup[0].startswith('DECK'):controller.encoder_popup=None
 

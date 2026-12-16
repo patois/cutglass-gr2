@@ -8,6 +8,25 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Delayed SETTINGS hint and Settings suppression — 2026-12-16
+
+**Implemented and software-validated; deliberately not installed or tested on
+the instrument at the owner's request.** The current installed runtime remains
+`8c1f044494e3ed9fdf61e8a3807cd8648674331f825474e4f9ea5cdf9ba285df`.
+The current-value shortcut hint now waits for a 400 ms hold; a quick SETTINGS
+press opens/closes Settings without a flash. Turning while holding bypasses
+that delay and shows change feedback immediately outside Settings. All shortcut
+popups, including source-route cards, are suppressed inside Settings; editing
+and normal menu controls remain available. No background timer is introduced.
+
+All 532 software tests pass, including deterministic checks just before/at the
+delay, quick-release cancellation, immediate turn feedback, both regular/source
+hints, popup suppression while editing in Settings and the prior redraw race.
+The control guide and reference documentation match this behavior. Next step:
+build and deploy when instrument testing is authorized again. No runtime bundle
+was produced and no physical access/testing was performed for this change.
+[Detailed validation](VALIDATION.md#delayed-settings-hint--2026-12-16).
+
 ## Last-used Settings shortcut and value feedback — 2026-12-16
 
 **Implemented, source-built, installed and protocol-validated on the physical

@@ -369,13 +369,16 @@ def draw_last_setting_popup(d,c,t,popup):
 
 
 def draw_encoder_popup(d,c,t):
+    if time.monotonic()<getattr(c,'settings_popup_after',0):return
     quick=getattr(c,'quick_setting_popup',None)
     if quick and time.monotonic()<quick['deadline']:
+        if c.view==2:return
         if c.values['scope_opacity']>0:
             with d.opacity(c.values['scope_opacity']):draw_last_setting_popup(d,c,t,quick)
         return
     popup=c.encoder_popup
     if not popup or time.monotonic()>=popup[2]:return
+    if c.view==2 and popup[1]=='source' and popup[0] and popup[0].startswith('DECK'):return
     if popup[1]=='zoom_compensation':draw_compensation_feedback(d,c,t,popup[2]);return
     opacity=c.values['scope_opacity']
     if opacity<=0:return
