@@ -12,6 +12,8 @@ async def main():
   await page.goto('http://127.0.0.1:8775');await page.wait_for_function("document.querySelector('#a').videoWidth===1024 && document.querySelector('#b').currentTime>0.1")
   assert not await page.locator('#error').inner_text()
   await page.screenshot(path=str(OUT/'browser-forward.png'))
+  await page.select_option('#curve','2');await page.wait_for_timeout(300)
+  await page.select_option('#curve','3');await page.wait_for_timeout(300)
   await page.select_option('#view','right');await page.select_option('#motion','reverse');await page.wait_for_timeout(1500)
   assert not await page.locator('#error').inner_text()
   await page.select_option('#motion','scratch');await page.wait_for_timeout(1500)

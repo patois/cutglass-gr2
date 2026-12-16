@@ -7340,3 +7340,41 @@ physically validated. AGENTS.md and ROADMAP.md record that remaining work.
 Checked the documentation diff for whitespace and consistency. No renderer,
 assets, settings or installed build changed; no software/runtime/physical tests
 were needed or performed for this documentation-only change.
+
+
+## Physically scaled RISOGRAPH curvature preview — 2026-12-16
+
+Applied the owner's physical/playable-curvature constraint to option 3 without
+changing the installed GR-2 build or production renderer. The two profiles now
+have millimetre units, a flat seated inner 50 mm, a smooth quintic radial blend
+and nonnegative lift. Blue/red have different angular profiles. Twelve-inch
+height bounds are 0.30 / 0.22 mm and scale down with record radius.
+
+Actual sampled geometric maxima across 7/10/12 sizes: blue height 0.293115 mm,
+slope 0.488374°, vertical acceleration at 45 RPM 4.437561 mm/s²; red height
+0.192352 mm, slope 0.320492°, acceleration 4.339192 mm/s². Heights and gradients
+come from the same smooth surface. These are geometric plausibility checks;
+cartridge compliance, stylus tracking and manufactured-record playability have
+not been physically tested or certified. No such claim is inferred.
+
+Removed the arbitrary slope/reflection gain. A normalized GGX/Smith response
+uses the actual shape normal and the one fixed point emitter, with overhead
+orthographic view and original paired spindle positions. The retained pressing
+artwork/flat illumination remain an artistic material calibration, not measured
+PVC reflectance. No extra light, glare layer, geometry wobble or independent
+animation is introduced. Flat mode is exactly option 2. Prepared shape arrays
+use 4,718,608 bytes. The earlier ±18 clamp/gradient-field model is superseded.
+
+Strict C11 compilation passes. All 120 signed-angle/deck/size/black/quality cases
+pass unchanged geometry/UV/alpha, stopped repeatability, wrap and return-to-angle
+checks; flat output matches option 2 byte for byte. Height is nonnegative, the
+seated centre has zero lift, and sampled slopes stay below 0.01 mm/mm. Largest
+observed illumination-channel difference from option 2 is 9/255; response is
+small because the surface is genuinely shallow, with no visibility amplifier.
+Regenerated all eighteen visual motion clips from the revised native path.
+
+The revised browser checks pass both gentle/entirely-flat selections, options
+1/2/3, both qualities, blue/red/both views, forward/reverse/scratch/stop, negative
+angle input and stopped-frame stability. Responsive checks pass at 390/1500px
+with zero script errors. These are software-only checks; option 1 on the GR-2
+was neither changed nor tested by this preview task.

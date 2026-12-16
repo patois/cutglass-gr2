@@ -2,34 +2,36 @@
 
 Owner-assigned option names are stable in [options.json](options.json) and
 AGENTS.md. Option 1 is the preceding build currently left on the GR-2; option 2
-is the newer separated-pressing/shared-light candidate. This preview adds sparse
-unevenness to option 2. **Option 3 is not installed or accepted.**
+is the newer separated-pressing/shared-light candidate. This preview adds physically scaled gentle
+curvature to option 2. **Option 3 is not installed or accepted.**
 
-Following owner clarification, this preview uses gentle compound curvature
-across each pressing, rather than the first interpretation of isolated patches.
-Blue has a shallow cylindrical bow with an asymmetric outer curl. Red has a
-different principal curvature, an opposite curl and a soft twist. An analytic
-quadratic/cubic height profile is differentiated into a bounded normal map before
-rendering. The centre remains seated. These are illustrative effective slopes,
-not a measured physical scan. Further themes must receive individually designed
-per-deck curvature profiles; this proposal explicitly supports only RISOGRAPH.
+This revision applies the playable-curvature constraint in physical units.
+Blue/red have different broad smooth profiles. Their centre and inner 50 mm
+remain flat on the support plane; outer regions rise smoothly and never pass
+below that plane. Height is bounded by 0.30 / 0.22 mm for 12-inch blue/red vinyl
+and scales down for smaller records. The quintic radial transition has zero
+slope at its endpoints, avoiding abrupt bends. Actual sampled maxima across
+supported sizes are 0.293 / 0.192 mm, slopes 0.488 / 0.320 degrees, and vertical
+acceleration at 45 RPM below 4.44 mm/s². These conservative geometric checks
+support a shallow playable-looking pressing; they are not universal cartridge
+tracking certification or physical testing of a manufactured record.
 
-At the actual supplied record angle, native code samples the material normal,
-rotates it into the deck frame and perturbs that deck's existing illumination
-using its prepared spatial derivatives. Those derivatives come from option 2's
-same per-deck response to the single scene emitter. No new bright lobe, additive
-pass, timing source, geometry deformation or whole-record periodic warp is
-introduced. Local response is capped at ±18/255 illumination units per channel;
-that is before multiplication with the retained vinyl material, not 18 final
-screen RGB levels. Curved regions passing quiet parts of the light field have little
-response. Stop/reverse/scratch motion uses the actual signed input angle.
+The cached normals are derivatives of that same millimetre-scale height surface.
+They rotate with the actual record angle. A normalized GGX/Smith response compares
+the curved and flat surface under the same point emitter at (-220,-1800,2200) mm
+and an overhead orthographic view, using the original paired spindle positions.
+There is no arbitrary slope gain, shifted painted-light map, second glare pass
+or time input. Flat reference returns option 2 exactly. The retained material
+and original illumination remain art-directed, not a measured PVC BRDF; this is
+physically scaled surface geometry with a standard microfacet response, rather
+than a complete measured-material/dynamic stylus simulation. Reflection geometry
+follows [PBRT's specular reflection conventions](https://www.pbr-book.org/4ed/Reflection_Models/Specular_Reflection_and_Transmission).
 
-Both modes receive this material response. PERFORMANCE retains option 2's
-coarser mesh; FULL retains its denser sampling. This preview does not claim that
-FULL's extra cost is justified: the owner decides the visible result first.
-Native arrays add 1,516,592 bytes, prepared once. Hardware rendering cost and
-physical behavior have not been tested for option 3. Production source is
-unchanged; all modifications live in this isolated demo.
+Both modes receive this material response. PERFORMANCE and FULL retain option
+2's respective mesh densities. This preview does not claim that FULL's extra
+cost is justified. Native shape arrays add 4,718,608 bytes, prepared once. Hardware
+cost/behavior remain untested. All changes remain in the isolated demo; the
+production renderer and physical option 1 installation remain unchanged.
 
 The viewer calls actual `PhysicalArtwork.draw` for all three options, using
 identical camera, exposure, artwork, buttons and angle sequences. Option 1 uses

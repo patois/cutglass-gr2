@@ -781,3 +781,13 @@ appeal. Existing option 3 is an exploratory normal-response preview, not proof
 that its effective height coefficients or reflection gain meet this requirement.
 Validate/refine that relationship before treating a curvature design as ready
 for integration. Leave option 1 running while the owner reviews proposals.
+
+
+Option 3's next preview revision applies explicit millimetre-scale height bounds
+and a flat seated centre, deriving normals from that same surface. It replaces
+the earlier arbitrary reflection gain with a normalized GGX/Smith response under
+the existing single stationary emitter. Include an entirely flat reference that
+matches option 2 exactly. Record measured geometric bounds separately from
+unverified cartridge/stylus playability; a bounded visual model is not physical
+tracking certification. Preserve each material's appearance without exaggerating
+normal slopes to force a stronger visible effect.

@@ -14,7 +14,8 @@
     "baseline": "option2",
     "state": "Software preview awaiting owner decision; not installed",
     "scene_emitter": [-220, -1800, 2200],
-    "max_illumination_channel_delta": 18,
-    "additional_native_cache_bytes": 1516592
+    "height_bounds_mm": [0.30, 0.22],
+    "flat_reference_matches_option2": true,
+    "additional_native_cache_bytes": 4718608
   }
 }

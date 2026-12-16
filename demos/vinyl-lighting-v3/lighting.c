@@ -3,54 +3,38 @@
  * No additional glare layer, geometry wobble, elapsed time or transport state. */
 #include "../../app/pressing_light.h"
 #define NORMAL_SIZE 256
-static float uneven_normal[2][NORMAL_SIZE][NORMAL_SIZE][2];
-static float uneven_gradient[4][3][STYLE_CORNERS][3][2];
-static int uneven_ready[4],normal_ready;
-static double uneven_sample(const uint32_t *map,double x,double y,int channel){
- double u=fmax(0,fmin(247,(.5+x/2.08)*248-.5)),v=fmax(0,fmin(247,(.5+y/2.08)*248-.5));
- int x0=(int)u,y0=(int)v,x1=x0<247?x0+1:x0,y1=y0<247?y0+1:y0,shift=16-channel*8;double fx=u-x0,fy=v-y0;
- return ((((map[y0*248+x0]>>shift)&255)*(1-fx)+((map[y0*248+x1]>>shift)&255)*fx)*(1-fy)+(((map[y1*248+x0]>>shift)&255)*(1-fx)+((map[y1*248+x1]>>shift)&255)*fx)*fy);
+static float uneven_shape[2][3][NORMAL_SIZE][NORMAL_SIZE][3];
+static int uneven_ready[4],normal_ready,flat_reference;
+void option3_flat(int flat){flat_reference=flat!=0;}
+double option3_height(int deck,double radius,double x,double y){
+ if(deck<0 || deck>1 || radius<=50)return 0;
+ double r=hypot(x,y),t=fmax(0,fmin(1,(r-50)/(radius-50)));
+ double smooth=t*t*t*(10+t*(-15+6*t)),a=atan2(y,x);
+ double profile=deck?.65+.18*cos(2*a-.3)+.17*sin(a):.60+.30*cos(a-.32)+.10*cos(2*a+.4);
+ return (deck?.22:.30)*(radius/150.8)*smooth*profile;
 }
 static void uneven_prepare_normals(void){
- /* A gentle compound bow, with a different axis and asymmetric curl on
-  * each pressing. The centre remains seated; this changes normals only.
-  * Effective height coefficients are art-directed, not a measured scan. */
- for(int deck=0;deck<2;deck++)for(int iy=0;iy<NORMAL_SIZE;iy++)for(int ix=0;ix<NORMAL_SIZE;ix++){
-  double x=(ix+.5)*2.16/NORMAL_SIZE-1.08,y=(iy+.5)*2.16/NORMAL_SIZE-1.08;
-  double axis=deck?-.63:.32,co=cos(axis),si=sin(axis),u=co*x+si*y,v=-si*x+co*y,du,dv;
-  if(!deck){
-   /* Blue: shallow cylindrical bow with a modest asymmetric outer curl. */
-   du=2*.0048*u+3*.0014*u*u+.00065*v*v-2*.0004*u*v;
-   dv=2*.0009*v+2*.00065*u*v-.0004*u*u;
-  }else{
-   /* Red: the opposite principal curvature, a different curl and soft twist. */
-   du=2*.0012*u+2*.00085*u*v-.00075*v;
-   dv=2*.0042*v-3*.0010*v*v+.00085*u*u-.00075*u;
-  }
-  uneven_normal[deck][iy][ix][0]=(float)(co*du-si*dv);
-  uneven_normal[deck][iy][ix][1]=(float)(si*du+co*dv);
+ for(int deck=0;deck<2;deck++)for(int ri=0;ri<3;ri++)for(int iy=0;iy<NORMAL_SIZE;iy++)for(int ix=0;ix<NORMAL_SIZE;ix++){
+  double radius=reference_radii[ri],x=((ix+.5)*2.16/NORMAL_SIZE-1.08)*radius,y=((iy+.5)*2.16/NORMAL_SIZE-1.08)*radius,step=.01;
+  float *p=uneven_shape[deck][ri][iy][ix];p[0]=(float)option3_height(deck,radius,x,y);
+  p[1]=(float)((option3_height(deck,radius,x+step,y)-option3_height(deck,radius,x-step,y))/(2*step));
+  p[2]=(float)((option3_height(deck,radius,x,y+step)-option3_height(deck,radius,x,y-step))/(2*step));
  }
  normal_ready=1;
 }
 int option3_prepare(int deck,int black,const uint32_t *map,int size){
  if(deck<0 || deck>1 || black<0 || black>1 || !map || size!=248)return 0;
  if(!normal_ready)uneven_prepare_normals();
- int slot=deck*2+black;if(!style_prepare(48+slot,map,size))return 0;
- double step=2.08*3/248.;
- for(int ri=0;ri<3;ri++)for(int index=0;index<STYLE_CORNERS;index++){
-  double x=style_xy[ri][index][0]/reference_radii[ri],y=style_xy[ri][index][1]/reference_radii[ri];
-  for(int c=0;c<3;c++){
-   uneven_gradient[slot][ri][index][c][0]=(float)((uneven_sample(map,x+step,y,c)-uneven_sample(map,x-step,y,c))/(2*step));
-   uneven_gradient[slot][ri][index][c][1]=(float)((uneven_sample(map,x,y+step,c)-uneven_sample(map,x,y-step,c))/(2*step));
-  }
- }
+ int slot=deck*2+black;
+ if(!style_prepare(48+slot,map,size))return 0;
  uneven_ready[slot]=1;return 1;
 }
-size_t option3_cache_bytes(void){return sizeof(uneven_normal)+sizeof(uneven_gradient)+sizeof(uneven_ready);}
+size_t option3_cache_bytes(void){return sizeof(uneven_shape)+sizeof(uneven_ready);}
+static void unit(double *v){double length=sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);for(int i=0;i<3;i++)v[i]/=length;}
 int option3_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
  if(theme!=12 || deck<0 || deck>1 || black<0 || black>1 || !uneven_ready[deck*2+black])return 0;
  int count=deck_pressing_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black);
- if(!count)return 0;
+ if(!count || flat_reference)return count;
  int ri=0;while(ri<3 && fabs(radius-reference_radii[ri])>=1e-6)ri++;
  if(ri==3)return 0;
  uint8_t colors[STYLE_CORNERS][3];double co=cos(angle),si=sin(angle);
@@ -58,14 +42,24 @@ int option3_surface(DeckVertex *vertices,int maximum,double cx,double cy,double 
   double x=style_xy[ri][index][0]/radius,y=style_xy[ri][index][1]/radius;
   /* Sample a material-space slope and turn that normal with the real record. */
   double u=fmax(0,fmin(255,((x*co+y*si)/2.16+.5)*NORMAL_SIZE-.5)),v=fmax(0,fmin(255,((-x*si+y*co)/2.16+.5)*NORMAL_SIZE-.5));
-  int x0=(int)u,y0=(int)v,x1=x0<255?x0+1:x0,y1=y0<255?y0+1:y0;double fx=u-x0,fy=v-y0,n[2];
-  for(int c=0;c<2;c++)n[c]=(uneven_normal[deck][y0][x0][c]*(1-fx)+uneven_normal[deck][y0][x1][c]*fx)*(1-fy)+(uneven_normal[deck][y1][x0][c]*(1-fx)+uneven_normal[deck][y1][x1][c]*fx)*fy;
-  double nx=co*n[0]-si*n[1],ny=si*n[0]+co*n[1];
-  for(int c=0;c<3;c++){
-   const float *g=uneven_gradient[deck*2+black][ri][index][c];
-   double delta=fmax(-18,fmin(18,-5*(g[0]*nx+g[1]*ny)));
-   colors[index][c]=(uint8_t)lround(fmax(0,fmin(255,style_light[48+deck*2+black][ri][index][c]+delta)));
-  }
+  int x0=(int)u,y0=(int)v,x1=x0<255?x0+1:x0,y1=y0<255?y0+1:y0;double fx=u-x0,fy=v-y0,shape[3];
+  for(int c=0;c<3;c++)shape[c]=(uneven_shape[deck][ri][y0][x0][c]*(1-fx)+uneven_shape[deck][ri][y0][x1][c]*fx)*(1-fy)+(uneven_shape[deck][ri][y1][x0][c]*(1-fx)+uneven_shape[deck][ri][y1][x1][c]*fx)*fy;
+  double gx=co*shape[1]-si*shape[2],gy=si*shape[1]+co*shape[2];
+  double n[3]={-gx,-gy,1};unit(n);
+  /* Geometric height/normal in mm, one point emitter and overhead view.
+   * GGX response is evaluated for the curved and flat surfaces under that
+   * SAME light. No slope gain, displaced painted map or second light. */
+  double lx=-220-(deck?250:-250)-x*radius,ly=-1800-y*radius,lz=2200-shape[0];
+  double light[3]={lx,ly,lz},flat_light[3]={lx,ly,2200};unit(light);unit(flat_light);
+  double half[3]={light[0],light[1],light[2]+1},flat_half[3]={flat_light[0],flat_light[1],flat_light[2]+1};unit(half);unit(flat_half);
+  double nl=n[0]*light[0]+n[1]*light[1]+n[2]*light[2],nv=n[2],nh=n[0]*half[0]+n[1]*half[1]+n[2]*half[2];
+  const double alpha2=.22*.22;
+  double denom=nh*nh*(alpha2-1)+1,flat_denom=flat_half[2]*flat_half[2]*(alpha2-1)+1;
+  double gl=2*nl/(nl+sqrt(alpha2+(1-alpha2)*nl*nl)),gv=2*nv/(nv+sqrt(alpha2+(1-alpha2)*nv*nv));
+  double flat_gl=2*flat_light[2]/(flat_light[2]+sqrt(alpha2+(1-alpha2)*flat_light[2]*flat_light[2]));
+  double spec_ratio=flat_denom*flat_denom/(denom*denom)*gl*gv/(flat_gl*nv);
+  double response=.35*nl/flat_light[2]+.65*spec_ratio;
+  for(int c=0;c<3;c++)colors[index][c]=(uint8_t)lround(fmax(0,fmin(255,style_light[48+deck*2+black][ri][index][c]*response)));
  }
  int at=30;const int order[6]={0,1,2,0,2,3};
  for(int ring=0;ring<STYLE_RINGS;){

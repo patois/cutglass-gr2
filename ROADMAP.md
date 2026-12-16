@@ -27,15 +27,18 @@ animation. Both quality modes receive it. A native viewer compares actual
 application rendering for options 1/2/3 with matched angle, exposure and camera,
 including smooth forward/reverse/scratch clips and stopped-angle inspection.
 Native checks cover 120 actual-map cases and unchanged geometry/UVs/alpha.
-Additional prepared normal/gradient arrays use 1,516,592 bytes. No option 3
+The revised prepared physical shape arrays use 4,718,608 bytes. No option 3
 hardware performance, audio, touch or appearance acceptance is claimed.
-Owner constraint now recorded in AGENTS.md: curvature must be physically plausible
-for a realistically playable record, ranging from entirely flat to gentle bends,
-with no extremes. Surface shape, normals and reflection response must agree at
-physical scale under the single stationary light. The current effective-height /
-reflection-gain preview has not established that physical relationship.
-Next: validate/refine plausible curvature and playability, then let the owner
-choose the visible RISOGRAPH result before broader scheme work or integration. The preceding all-scheme tests below apply
+The current preview now applies the playable-curvature constraint: explicit
+millimetre heights, a flat seated centre, nonnegative lift bounded by 0.30/0.22 mm
+for blue/red, and normals derived from the same smooth surface. Arbitrary
+reflection gain is removed; normalized GGX/Smith shading responds to that normal
+under the one fixed emitter. Entirely flat matches option 2 exactly. Numerical
+height/slope/45-RPM vertical-acceleration checks pass. This remains a visual
+material model, not physical cartridge/stylus tracking certification.
+Next: owner reviews the revised millimetre-scale RISOGRAPH preview and flat
+reference. Physical stylus tracking remains unverified; broader scheme work or
+integration follows the owner’s visual decision. The preceding all-scheme tests below apply
 to option 2, not this new option 3.
 
 ## Approved paired lighting, controls and popup interaction — 2026-12-16
