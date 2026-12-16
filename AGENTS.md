@@ -547,6 +547,24 @@ approach and over older instructions to preserve every released-cap pixel.
 
 ## Held-button work postponed — 2026-12-16
 
+**Resumed by explicit owner request, 2026-12-16:** the complete eighteen-scheme,
+two-deck vinyl-lighting and FWD/REV redesign is now authorized. This supersedes
+the postponement below. Preserve the three exact study references unchanged.
+Approved studies must be reproduced faithfully in the actual implementation,
+including complete cap/recess materials, proportions, stable correct lettering,
+depth and surrounding clearance. Rejected mask/atlas attempts are not appearance
+starting points. Present new rendered prototypes and matched released/held pairs
+before final integration; owner approval of a concept is not acceptance of an
+approximate implementation. Give older schemes the same design effort.
+
+One stationary scene light must illuminate both decks with their spatially
+different incident directions. PERFORMANCE is a finished material; FULL refines
+that same light/material instead of adding unrelated glare. Rotating albedo must
+contain no painted directional reflection. Only record-angle-driven surface
+detail may move, including reverse/scratch motion; stopped records must stop
+surface variation. Black vinyl needs its own neutral albedo, never desaturated
+colored glare. Preserve crisp pixel contours/sampling and calibrated vinyl.
+
 The owner postponed the FWD/REV held-state redesign after rejecting its actual
 rendered implementation. Keep the existing runtime cap implementation; do not
 resume or deploy a held-state redesign without a new owner request. The earlier
@@ -610,3 +628,17 @@ material/label extraction coordinates independent of display-layout anchors,
 and use clean case backgrounds when moving a native platter so no baked rim or
 record crescent remains behind it. Verify the default paired projection gives
 matching case/record scale and equal screen-half-relative spindle positions.
+
+Renderer preparation lessons from the resumed lighting/control review:
+- Audit every platter/base atlas tile as well as rotating albedo. A hidden
+  painted twelve-inch record can reappear around a smaller pressing. Replace
+  that record region with the proper mat while preserving the original metal
+  rim, spindle and strobe-light relationship.
+- Extract the complete colored cap/recess from an artwork sheet, with transparent
+  exterior and an opaque face. A broad gray/luminance flood can eat graphite
+  material; a rectangular crop can retain an obvious sheet-colored frame. Check
+  both at actual deck size and clear retired oversized backplates before fitting
+  a revised assembly. This is asset preparation, never a substitute held mask.
+- Keep one registered lettering layout for both full states. Preserve existing
+  sublegends and deck colors; generated generic labels must not introduce new
+  legends. State selection changes mechanical depth cues, not label position.

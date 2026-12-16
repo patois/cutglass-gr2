@@ -8,6 +8,50 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Eighteen-scheme lighting and held controls — review candidate, 2026-12-16
+
+**Resumed by explicit owner request. New isolated implementation and rendered
+review prepared; final integration and owner acceptance pending.** This resumes
+the previously postponed FWD/REV work and supersedes the older deferment below.
+The current installed runtime remains the SUGAR housing build recorded below.
+No candidate artwork or lighting has been deployed to the instrument.
+
+[demos/appearance-redesign](demos/appearance-redesign/README.md) contains the new
+native lighting candidate, offline asset preparation, full image-created
+released/held cap and recess artwork, checks and browser review. All eighteen
+schemes and both decks have new rendered frames, complete control pairs at
+native/enlarged size and direct access to the three unchanged study references.
+The review supports synchronized PERFORMANCE/FULL, stationary/forward/reverse/
+scratch angles, all record sizes, black override, single/paired views and
+monitor layout guides. Those guides are illustrative; production monitor/camera
+and hit routing integration remains outstanding.
+
+A single scene lamp illuminates both deck positions. Per-scheme finish profiles
+share complete PERFORMANCE lighting with FULL's finer sampling and tiny
+angle-attached surface response. New rotating albedo has no painted broad glare;
+black uses its own neutral surface. The generic additive sheen and rejected
+held-cap approaches are not appearance inputs. Both button states contain full
+colored material/recess faces with registered bounds and stable deterministic
+lettering. Existing sublegends and deck colors are retained. The candidate uses
+the application's SDL geometry path, with proposed shared paired-control bounds;
+it does not change application input behavior or establish physical fidelity.
+
+Software checks cover 432 native surface combinations, stopped determinism,
+signed/periodic rotation, bounded shared-light FULL shading, neutral black,
+reference hashes, complete sprite opacity, rim/case/pitch/inter-button clearance,
+and browser scheme/state/motion/responsive operation. All 18 paired frames were
+visually reviewed. [Detailed evidence and limits](VALIDATION.md#eighteen-scheme-renderer-review-candidate--2026-12-16).
+The candidate's native table budget and surface vertex increases are explicit
+in its README. They still need matched before/after instrument measurements.
+
+**Next step:** owner review of the new rendered lighting and released/held pairs,
+including fidelity to the preserved studies. After direction approval, integrate
+faithfully, align draw/hit geometry and Settings/fallback rendering, run native
+Debian 12 ARM64 build gates, and validate both decks/all schemes/sizes/views/
+monitors, independent holds/releases/cancellation and simultaneous gestures on
+the physical GR-2. Measure matched frame timings and reported output underruns.
+Concept approval alone must not be recorded as implementation acceptance.
+
 ## SUGAR housing, spindle and paired hardware — 2026-12-16
 
 **Implemented, source-built, installed and protocol-validated; owner visual
@@ -20,7 +64,8 @@ size accompany that common frame. Original record/label extraction coordinates
 are independent of display anchors; their prepared pixels and lighting are
 unchanged. An image-created clean case plate removes old baked platters/rims
 and caps, preventing duplicate record crescents. Decorative case art remains
-distinct. The held-button redesign remains postponed.
+distinct. The held-button redesign was still postponed at this checkpoint; the newer
+review candidate above supersedes that status.
 
 All 538 Python tests and required native Debian 12 ARM64 gates passed. The
 physical screenshot shows matching case/rim margins and spindle positions.
@@ -57,7 +102,7 @@ endurance or independent audio fidelity. Recordings/launcher entry checksums
 are unchanged; the owner's SUGAR/FULL combined view and settings were restored.
 The 114 non-8BIT pixel payloads and original six lighting slots are byte-identical.
 
-**Held-button redesign: postponed by the owner.** Both implementation attempts
+**Historical checkpoint: held-button redesign was postponed by the owner.** Both implementation attempts
 were rejected and removed; the held-state renderer/builder is unchanged. The
 exact retained browser reference is [held-controls-preview.html](demos/held-controls-preview.html),
 with the two original studies and their [reference notes](demos/theme-concepts/HELD_CONTROLS_STUDY.md).
@@ -2520,7 +2565,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 18 | P1 | Planned; first-five-minutes guide pending | Add a concise start-to-first-scratch/two-deck workflow using the accepted default profile (17), including loading or live input, cue/play, crossfade, Settings/Help and the stereo/headphone-cue limitation. Link CONTROLS.md and the existing illustrated guide; validate the walkthrough on the physical instrument. |
 | 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, onboarding guide and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
-| 14 | P3 | Theme integration/Silver Heritage implemented; final cosmetic acceptance deferred behind core gates | Address concrete owner findings; confirm latest help readability and both-deck appearance across all eighteen palettes. No pending theme migration/install task. Defer discretionary appearance work behind clean sound, latency and representative feel/listening acceptance; address concrete legibility/accessibility defects when found. |
+| 14 | Owner-requested | Eighteen-scheme lighting/held-control review candidate prepared; integration and acceptance pending | Review the new actual-renderer prototype against the preserved studies, then integrate the approved direction faithfully across both decks, all sizes/qualities and black override. Complete draw/hit, monitor/camera and Settings/fallback coverage, native ARM64 gates and matched physical timing/underrun/gesture checks. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
 | 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
 | 16 | Future | Independent headphone cueing unsupported; deferred | The current onboard stereo path does not provide an independent deck feed to Phones. A separate output path would need routing implementation and physical validation; no compatibility or delivery promise is made. See README.md. State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |

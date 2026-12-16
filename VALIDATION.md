@@ -6952,3 +6952,69 @@ Both runs reported zero underruns. A separate corrected-build repeat measured
 samples as a fixed frame-rate guarantee or audio-fidelity/endurance test.
 The final verified installation is the corrected runtime above, restored to
 SUGAR/FULL combined view with Deck 1 focus and no active contacts.
+
+
+## Eighteen-scheme renderer review candidate — 2026-12-16
+
+**Isolated implementation/software review; production integration and owner
+acceptance pending.** New source is in `demos/appearance-redesign/`; no production
+application source, input router, installed bundle or saved preferences changed.
+The three exact held-control study files are unchanged and verified by SHA-256.
+Built-in imagegen created complete material/recess artwork with high-effort
+prompts retained in `ARTWORK.md`; rejected gain maps/atlases are not appearance
+sources. Prepared faces, maps, review frames and compiler outputs remain under
+ignored builder storage; original image-created artwork is source.
+
+Software validation:
+
+- Native candidate compiled with C11/O2 and all warnings as errors. Its 432
+  scheme/deck/size/black/quality combinations pass stopped bit-repeatability,
+  angle periodicity, signed texture motion, stationary broad illumination,
+  FULL-vs-PERFORMANCE common-corner differences (at most two color units),
+  paired-deck source-direction differences, finite bounds and invalid inputs.
+- Three offline asset/geometry gates pass: exact study hashes; all 36 complete
+  control assemblies with registered released/held bounds, opaque face centers,
+  transparent exterior, minimum 10 mm platter-rim / 4 mm case / over 8 mm
+  inter-button / over 15 mm pitch-slot clearance; and neutral black/no broad
+  angular albedo glare. Measurements include complete candidate recess/shadow
+  rectangles and preserve calibrated record radii/spindle coordinates.
+- Native baseline `tests/graphics.c` regression checks pass. No application
+  behavior was modified; full application/ARM64 integration gates are pending.
+- Browser checks exercise all 18 schemes and all four held selections per
+  scheme, representative 7/10/12-inch, both identities, single/combined views,
+  all six monitor guide layouts, black override and forward/reverse/scratch/
+  stationary comparison operation. Both quality frames have native 1024×600
+  pixel dimensions and undistorted displayed aspect. Widths 390 and 1500 fit;
+  zero script errors. This is coverage across these cases, not the full Cartesian
+  product of all view/settings combinations. Browser cadence is not performance
+  evidence. Monitor guides are illustrative, not production monitor integration.
+- All eighteen paired images and per-deck enlarged released/held gallery pairs
+  are available for direct study comparison. Scheme-wide paired material frames
+  and all 36 per-deck control pairs were visually inspected in the isolated viewer. Owner direction/final fidelity
+  acceptance remains open; source geometry checks cannot establish touch feel.
+
+Cost review: 11,523,600 bytes of native candidate corner tables (a projected
+6,163,920-byte increase over the old eight-slot light/relief arrays if replaced),
+5,214 / 13,854 surface vertices per PERFORMANCE/FULL deck versus 3,486 / 9,246
+in the existing separated-light path, one surface batch per deck with no additive
+reflection pass. The isolated renderer's active scheme uses 8,327,680 bytes of
+textures plus a 277,080-byte vertex buffer, dropping textures on scheme changes;
+its HTTP cache is bounded to 24 compressed frames. This is not a production
+memory saving or a measured installed rendering cost. Legacy generic-sheen
+paths have separate baselines. All image/map preparation stays outside playback.
+
+A read-only observation of the unchanged physical build sampled 12 status reports
+about 1.1 seconds apart: RISOGRAPH/FULL combined view, both decks playing,
+no held records. Median reported FPS 53.6763, p95 frame interval 22.4787 ms,
+maximum frame interval 28.3609 ms, draw time 17.0590 ms, present time 1.3592 ms;
+reported output underruns remained 0 → 0. Reports contain overlapping rolling
+windows. This uncontrolled observation is **not** a matched candidate before/
+after comparison and does not establish output fidelity, latency or endurance.
+No candidate was installed and no input actions/preferences/data were changed.
+
+Pending after direction approval: faithful production integration; clean native
+Debian 12 ARM64 build/full gates; source/cache/fallback/Settings-preview agreement;
+all-scheme/deck/size/camera/monitor/state coverage; instrument hit alignment,
+independent holds/releases and input-loss cancellation, simultaneous gestures,
+shared volume and return/reopening; matched before/after timings and reported
+underruns. Neither this prototype nor concept approval closes those gates.
