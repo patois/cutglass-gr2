@@ -7,7 +7,7 @@
  * engineering preset, not a measured touchscreen latency. Units: 48 kHz
  * source frames and output samples. Measured targets never contain this lead. */
 typedef struct {
- double offset,last_rate,cadence;uint64_t last_report;int run;
+ double offset,offset_rate,last_rate,cadence;uint64_t last_report;int run;
 } ScratchPrediction;
 static void scratch_prediction_reset(ScratchPrediction *p){*p=(ScratchPrediction){0};}
 static void scratch_prediction_report(ScratchPrediction *p,double delta,double frames,uint64_t clock,int late){
@@ -34,12 +34,27 @@ static double scratch_prediction_tick(ScratchPrediction *p,int active,int held,d
   else wanted=fmax(wanted,fmin(0,(target-base)*.5));
  }
  double step=fmin(fmax(0,64-fabs(rate)),fmax(.25,fabs(rate)*.5));
- double change=fmax(-step,fmin(step,wanted-p->offset));
- double offset=p->offset+change;
+ /* Slewing position alone gives a discontinuous correction velocity every
+  * time its target changes or its ramp ends. Smooth that velocity as well:
+  * a critically damped two-state response (48-sample nominal pole), with
+  * acceleration bounded over 96 samples. Source time/anchors stay untouched. */
+ double requested=fmax(-step,fmin(step,(wanted-p->offset)/96));
+ double acceleration=(requested-p->offset_rate)/24;
+ double acceleration_limit=step/96;
+ p->offset_rate+=fmax(-acceleration_limit,fmin(acceleration_limit,acceleration));
+ double headroom=fmax(0,64-fabs(rate));
+ p->offset_rate=fmax(-headroom,fmin(headroom,p->offset_rate));
+ double offset=p->offset+p->offset_rate;
  /* Bounds include track/cache/kernel support; do not pull a base outside
   * those bounds into a neighbouring track or into unavailable data. */
- if(base<lo || base>hi || lo>hi)offset=0;
- else offset=fmax(lo-base,fmin(hi-base,offset));
+ double next_base=base+rate;
+ if(next_base<lo || next_base>hi || lo>hi){offset=0;p->offset_rate=0;}
+ else{
+  double bounded=fmax(fmax(lo-next_base,-960),fmin(fmin(hi-next_base,960),offset));
+  if(bounded!=offset)p->offset_rate=0;
+  offset=bounded;
+ }
+ if(fabs(wanted-offset)<1e-10 && fabs(p->offset_rate)<1e-10){offset=wanted;p->offset_rate=0;}
  p->offset=fabs(offset)<1e-10?0:offset;return p->offset;
 }
 #endif

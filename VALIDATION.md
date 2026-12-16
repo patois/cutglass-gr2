@@ -7709,3 +7709,155 @@ required fresh status from the newly running release, active output and ready
 file caches. Tests restored the original PHONO choices and performance values.
 Cutglass was left reopened and available to the owner. The completed changes
 and evidence are committed, with a source-only archive from that revision.
+
+## Scratch crackle: prediction velocity and state alignment — 2026-12-16
+
+The owner reports audible crackles while scratching in PHONO, ACCURATE and
+DIGITAL. The previous workflow/underrun checks did not establish clean sound.
+Physical inspection found both decks' experimental scratch prediction enabled;
+the reported defect is common to the motion/render path. Personal audio and
+input traces remain outside source/deliverables.
+
+Seven recent physical-input gesture sequences were replayed through production
+Controls/Geometry/Motion and queued native rendering using generated 1 kHz
+material. The prior predictor gave maximum adjacent-sample speed changes of
+0.7510, 1.2267, 0.7538, 2.0761, 0.9894, 1.2478 and 1.6785x. The corrected replay
+gives approximately 0.0370, 0.0174, 0.0202, 0.0346, 0.0117, 0.0443 and 0.0188x.
+These are software replays of finite real-input sequences, not physical acoustic
+measurements or universal acceleration bounds. Prediction OFF retains its base
+trajectory.
+
+The position-only correction slew changed its derivative abruptly at onset,
+retirement and report/target changes. The correction now retains/smooths its
+velocity with bounded acceleration. A separate state mismatch used an advanced
+correction position with the preceding correction step as signed pickup speed.
+Rendering now uses the current correction position and its forward step; bounds
+are applied to the next base position. Cache/track support and numeric-speed
+limits remain authoritative. Measured anchors, queue deadlines, source timing,
+motor, pickup models, noise, gain and fixed transport buffering are unchanged.
+
+The extended native prediction suite checks signed correction-velocity continuity
+at onset/contraction/retirement/reversal, bounded coast, stale/stop/release, file
+edges, independent decks and latch behavior. A full-stream generated-tone check
+measures maximum source-step/velocity disagreement about 5.96e-8 frames and PCM
+error about 1.55e-5 full scale. The previous algorithm fails the new continuity
+regression. Current native tests also pass AddressSanitizer/UndefinedBehaviorSanitizer.
+The complete pinned native Debian 12 ARM64 build passes all required gates.
+
+### Physical baseline before the correction
+
+On the real GR-2, generated 4 Hz angular strokes were submitted through the
+launcher application feed for three seconds in each pickup mode, with prediction
+ON and existing audio/files/settings retained. Events bypass physical switches
+and the sensor. Each retained output snapshot has 192,000 frames. Adjacent pairs
+with explicit source-transition tags are excluded from this continuity check;
+these baseline windows had 191,999 unflagged pairs each. Inconsistent means
+source-step/previous-velocity disagreement above 1e-4 source frames.
+
+| Mode | Maximum disagreement, frames | Inconsistent pairs | Maximum speed change per sample | Output/capture underrun delta |
+| --- | --- | --- | --- | --- |
+| DIGITAL | 0.624521 | 18,985 | 0.624267x | 0 |
+| PHONO | 0.376179 | 18,796 | 0.375904x | 0 |
+| ACCURATE | 0.782554 | 34,268 | 0.782858x | 0 |
+
+This reproduces a numerical motion defect on the actual instrument despite zero
+underruns. It is not a recorded post-DAC click count. Original pickup, transport
+and view state were restored after the baseline. Corrected deployment and the
+same physical workload are being completed; listening acceptance remains open.
+
+
+### First corrected retest and remaining stationary-span case
+
+The first correction was installed as release
+`83486fbca702119a2429eea52107d71adcdf4bfdc055294838b2987ad46199dd`.
+Installation preserved data/userdata inventory, preference hash and launcher
+metadata; only the audio library, guide/help modules and build provenance
+changed. The same three physical application-feed windows then had zero
+inconsistent pairs in all modes, with worst disagreement about 5.96e-8 frames
+and zero output/capture underruns. PHONO/ACCURATE maximum speed changes were
+about 0.00397x / 0.00331x. DIGITAL still contained a 0.76119x change followed by
+a short stationary period. That observation remains recorded rather than
+being discarded from the test result.
+
+A further source regression reproduced a sharp stop when two distinct raw
+reports refine to equal endpoints. The planner previously carried a nonzero
+tangent into the stationary span and then zeroed it. The fixture uses signed
+768/384/0 refined increments over 480-frame spans, with distinct final raw
+reports and agreeing or opposing end tangents. The previous planner fails; the
+correction finishes the moving span at zero velocity when the following flat
+span would otherwise hold, while preserving genuine opposing tangents. Both
+initial planning and timely refinement use the same eligibility rule. This
+reproduces a separate software defect; it does not prove that the observed
+DIGITAL stop had that exact internal cause.
+
+The new flat-span regression and the existing 8,000 monotone-report,
+20,000 recovery-curve, onset/refinement, prediction and continuity checks pass.
+The final full native build passes, including all 552 Python checks and all
+required native/controller/cache/session gates. The extended flat-span suite
+also passes AddressSanitizer/UndefinedBehaviorSanitizer.
+
+### Final installed correction and repeated physical motion checks
+
+Final release:
+`08bfe4fa9ff5b4dc325cbda8da1657ab8a3550daef14d631a5db38988a315557`.
+Installation preserved data/userdata inventory, preference hash and launcher
+metadata. Relative to the first prediction correction, only the native library
+and build provenance changed; renderer/artwork hashes remain identical.
+
+Three application-feed runs per pickup mode retained nine 192,000-frame output
+windows, each with 191,999 unflagged adjacent pairs. All nine have zero
+inconsistent pairs and worst source-step/velocity disagreement about 5.96e-8
+frames. All output/analog/USB underrun deltas are zero. Maximum sample-speed
+changes in the individual windows are:
+
+| Mode | Run 1 | Run 2 | Run 3 |
+| --- | --- | --- | --- |
+| DIGITAL | 0.784003x | 0.003581x | 0.004269x |
+| PHONO | 0.005619x | 0.003619x | 0.004216x |
+| ACCURATE | 0.013133x | 0.020157x | 0.003371x |
+
+The first DIGITAL window still contains a sharp stop. Its captured PCM has
+zero adjacent-sample differences at the inspected stop, so that point is silent
+in this retained output. Its exact internal cause is not established by this
+check. Neither that stop nor the prior failed/partial cases are omitted to
+claim universal motion continuity or clean audible output.
+
+### Physical known-signal output check
+
+Used separately generated test data on the real GR-2, with a temporary application
+data root and the same installed runtime/launcher input/audio path. Owner
+preferences were left in place, not copied into a backup or replaced by the
+fixture. The application entry was restored byte-for-byte; the owner preference
+hash was unchanged before reopening the original session. Personal audio was
+not used as the known signal.
+
+The stereo WAV is a 0.05-full-scale 1 kHz sine, quantized with a 32767 multiplier
+at 48 kHz. Deck 2 has full mixer gain; Deck 1 is muted; EQ is neutral, prediction
+is ON and the HF limiter is OFF. Four-Hz angular strokes traverse the known
+material. The initial eight-second nonlooping fixture was too short: the PHONO
+window reached the file end with boundary 2, making that first PHONO comparison
+invalid (RMS error 0.1353). The fixture was corrected to sixty seconds with ALL
+repeat and explicit source-boundary checks, then all three modes were rerun.
+
+For DIGITAL, each PCM sample is compared with the declared tone evaluated at its
+diagnostic position and gain. PHONO/ACCURATE use the declared tone's inverse
+record response, signed velocity and causal replay/circuit states. Their known
+four-frame phase alignment is explicit; there is no fitted phase/amplitude or
+correlation search. The reference starts from zero and warms for 4,800 samples;
+the final four samples supply the declared phase advance. Explicit transition
+tags are excluded. Each final window checks 374,392 stereo samples.
+
+| Pickup | PCM RMS error, full scale | Maximum absolute error | Output peak |
+| --- | --- | --- | --- |
+| DIGITAL | 0.0000123483 | 0.0000341120 | 0.0499878 |
+| PHONO | 0.0000117916 | 0.0000340156 | 0.0502014 |
+| ACCURATE | 0.0000125977 | 0.0000386881 | 0.0502014 |
+
+All three have worst source-step disagreement about 5.96e-8 frames and zero
+new output/capture underruns. A nonzero output peak is required, so a muted
+fixture cannot pass. These are actual accepted-output PCM checks on the physical
+instrument, not post-DAC recordings or an independent finger-trajectory oracle.
+They verify signal/model transfer and do not close reference-vinyl fidelity,
+end-to-end latency or owner listening acceptance. The original owner application
+is reopened and ready; source and evidence are committed with a source-only
+export.

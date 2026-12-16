@@ -357,13 +357,17 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
      double tangent=e->pending_release?e->release_velocity:provisional;
      if(e->drag_count){
       DragPoint following=e->drag_queue[e->drag_first];
-      flat_following=following.raw_target==point.raw_target && following.target==point.target;
+      flat_following=following.target==point.target;
       double slope=(point.target-e->position)/point.source_frames;
       double next_slope=(following.target-point.target)/following.source_frames;
       tangent=0;
       int central=e->prior_valid && fabs(e->position-e->prior_target)<1e-6;
       tangent=sampled_tangent(e->prior_delta,e->prior_frames,point.source_frames,following.source_frames,
                               slope,next_slope,point.velocity,central);
+      /* A refined flat successor will hold if its tangents agree. Brake
+       * before reaching it, even when its raw reports still differ. */
+      flat_following=flat_following && tangent*following.velocity>=0;
+      if(flat_following)tangent=0;
      }
      // Retain the completed interval for the next local four-point fit.
      e->prior_delta=point.target-e->position;e->prior_frames=point.source_frames;e->prior_target=point.target;e->prior_valid=1;
@@ -436,7 +440,9 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    double support=filter_support(fmin(64,fabs(e->velocity)+8))+2;
    lower+=support;upper-=support;
    double offset=scratch_prediction_tick(&e->prediction,active,e->held,e->position,e->velocity,e->target,lower,upper,e->render_clock+(uint64_t)i);
-   read_position+=offset;read_velocity+=offset-old_offset;
+   /* The predictor integrates the next correction state. Read the current
+    * one so signed pickup speed equals the forward source-position step. */
+   read_position+=old_offset;read_velocity+=offset-old_offset;
    e->rotation+=(offset-old_offset)/(RATE*1.8);
   }
   int available=record_available(e,read_position,read_velocity);
@@ -1073,6 +1079,8 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    double tangent=sampled_tangent(e->node_older_delta,e->node_older_frames,e->prior_frames,following.source_frames,
                                  e->prior_delta/e->prior_frames,(following.target-e->prior_target)/following.source_frames,
                                  e->node_velocity,e->node_older_valid);
+   int flat_following=following.target==e->prior_target && tangent*following.velocity>=0;
+   if(flat_following)tangent=0;
    if(e->drag_waiting_tangent)e->trajectory_replans++;
    if(e->tracking_replan_needed)e->tracking_replans++;
    e->drag_waiting_tangent=e->tracking_replan_needed=0;
@@ -1087,7 +1095,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
     extend_motion(e,duration,e->remaining);
    }
    begin_drag(e,e->prior_target,duration,tangent);
-   if(!e->active_late)drag_profile(e,profile);
+   if(!e->active_late)drag_profile(e,flat_following?1:profile);
   }
  }
  pthread_mutex_unlock(&e->lock);

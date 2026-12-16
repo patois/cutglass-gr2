@@ -506,3 +506,37 @@ runtime state. Native cue validity and successfully adopted playlist identity
 invalidate stale placements; ordinary cache refills do not. This is display
 state around the existing cue command, without an additional seek, contact
 release, motor change or audio interpolation change.
+
+
+## Prediction correction continuity — 2026-12-16
+
+Prediction now retains correction velocity as well as correction position. Its
+requested velocity is the bounded target error divided by 96 audio samples; a
+24-sample response and an acceleration bound of the current speed-slew allowance
+divided by 96 approach that request. In the unsaturated case this is a critically
+damped response with a nominal 48-sample pole. These are engineering constants,
+not measured touchscreen dynamics. The requested 6 ms lead and 960-source-frame
+cap remain; target withdrawal can briefly coast to preserve velocity before
+retiring. Actual cache/track support and the 64x reconstruction range remain hard
+limits.
+
+A predictor tick computes the next correction state. Rendering uses the current
+state for source position and the change to the next state for signed pickup
+velocity. Thus every forward source-position step agrees with its reported
+velocity; this matters for PHONO as well as reconstruction cutoff selection.
+The previous code paired an already advanced position with the preceding offset
+change. Prediction OFF, measured anchors, base motion, source timestamps, queue
+deadlines, motor and pickup models remain unchanged. No noise, gain reduction or
+additional buffering hides the defect.
+
+
+## Refined stationary successors — 2026-12-16
+
+A queued successor can have the same refined endpoint as the current span even
+when their raw reports differ. If that successor's end tangent agrees with the
+current node tangent, the existing flat-span rule will hold it stationary. The
+preceding moving span must therefore reach it at zero velocity. That decision
+now uses the refined endpoint equality and tangent compatibility, both when a
+span begins and when its future neighbor refines it. Genuine opposing tangents
+still permit a turn between equal endpoints. The existing finish profile keeps
+endpoints and source deadlines; no extra buffer or correction noise is added.

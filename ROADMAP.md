@@ -8,10 +8,49 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Audible scratch crackle follow-up — 2026-12-16
+
+**Reproduced faults corrected and deployed; native and finite physical signal checks pass; listening acceptance remains open.**
+The owner reports crackles while scratching in DIGITAL, PHONO and ACCURATE.
+The prior zero-underrun result did not establish clean sound and must not be
+presented as listening acceptance. Both decks had experimental prediction ON.
+
+Replaying seven recent physical-input gesture sequences reproduced prediction
+correction-speed steps of about 0.75--2.08x per sample. A source correction now
+smooths prediction velocity as well as position, and pairs current source
+position with its actual forward step for signed pickup velocity. Generic
+regressions reject the preceding algorithm and pass the new one; measured base
+anchors and prediction-OFF behavior remain unchanged. The full native build and
+sanitizer checks pass. See [model](MODEL.md#prediction-correction-continuity--2026-12-16)
+and [validation](VALIDATION.md#scratch-crackle-prediction-velocity-and-state-alignment--2026-12-16).
+Installed final release:
+`08bfe4fa9ff5b4dc325cbda8da1657ab8a3550daef14d631a5db38988a315557`.
+The first corrected physical retest removed all position/speed inconsistencies
+but retained one sharp DIGITAL stop. A separate generic regression then exposed
+nonzero arrival velocity into a refined stationary span. The final candidate
+brakes into such spans, including when their raw reports differ, and preserves
+opposing tangents. The full pinned native build, extended prediction/flat-span regressions, negative
+controls and sanitizer checks pass. Nine physical application-feed windows show
+zero source-step/velocity inconsistencies and no new underruns. One first-window
+DIGITAL stop remains in that motion evidence; its captured PCM was silent at
+the stop, so it is not evidence of an audible click. It is not discarded.
+
+An isolated generated-tone test then checked actual accepted-output PCM during
+scratching in all three modes: maximum error about 3.87e-5 full scale against
+the declared model, with zero new underruns and explicit nonzero-signal checks.
+The initial short-file fixture reached its end; the corrected long/looping run
+passes. These checks cover model transfer rather than post-DAC output, independent
+finger truth or reference-turntable equivalence. Owner listening remains open.
+
+The original application entry and preference hash were restored after isolated
+testing; personal playlists/recordings were not used as test inputs or backed up.
+Cutglass is reopened and available. Completed source/validation are committed
+together and the source-only export is refreshed.
+
 ## ACCURATE pickup A/B — 2026-12-16
 
-**Implemented, built and installed; finite device workflow checks pass;
-listening/feel awaits owner acceptance.** Settings / DECK / VINYL / PICKUP adds ACCURATE beside
+**Implemented and installed; owner reports scratching crackles across all pickup
+modes; follow-up above. Finite workflow checks are not sound acceptance.** Settings / DECK / VINYL / PICKUP adds ACCURATE beside
 original PHONO and DIGITAL, saved independently per deck. The added linear
 loaded-MM circuit and IEC replay coupling use eight-times oversampling. PHONO,
 touch motion, motor behavior, fader mapping, original renderer and its retained
@@ -27,7 +66,8 @@ new underruns or audio errors in that finite run. Injected gestures bypass the
 physical sensor and switches. Reference-turntable matching, post-DAC output and
 owner scratch/listening acceptance remain unverified.
 
-Installed release: `384724c6f3237e32c7fbbd56c10af6ef07b832f79506c5180b6f89f275d51cb4`.
+Initial A/B release (superseded by the crackle follow-up above):
+`384724c6f3237e32c7fbbd56c10af6ef07b832f79506c5180b6f89f275d51cb4`.
 All renderer/art files match the retained baseline; only the audio library, four
 control/help modules and build provenance differ. Installation preserved data,
 preferences and launcher metadata. Tests restored original PHONO choices,

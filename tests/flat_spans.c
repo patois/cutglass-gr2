@@ -17,8 +17,35 @@ static Engine *fixture(void){
  return e;
 }
 static void destroy(Engine *e){free(e->ring);pthread_mutex_destroy(&e->lock);free(e);}
+#ifndef FLAT_REPORT_ONLY
+static void approach_refined_flat(void){
+ for(int sign=-1;sign<=1;sign+=2)for(int opposing=0;opposing<2;opposing++){
+  Engine *e=fixture();e->streamed=1;double anchor=e->position;int16_t frame[2];
+  e->velocity=sign*1.6;e->active_raw_target=anchor;e->prior_valid=e->node_older_valid=1;
+  e->prior_delta=sign*768;e->prior_frames=480;e->prior_target=anchor;
+  e->drag_count=2;
+  e->drag_queue[0]=(DragPoint){.target=anchor+sign*384,.raw_target=anchor+sign*384,.frames=480,.source_frames=480,.velocity=sign*.4};
+  /* Refinement flattens two estimates despite distinct raw reports. */
+  e->drag_queue[1]=(DragPoint){.target=anchor+sign*384,.raw_target=anchor+sign*400,.frames=480,.source_frames=480,.velocity=sign*(opposing?-.3:.3)};
+  deck_render(e,frame,1);
+  if(opposing)assert(sign*e->drag_v1>.3);
+  else assert(e->drag_v1==0 && e->drag_stop==1);
+  for(int n=1;n<480;n++)deck_render(e,frame,1);
+  assert(e->position==anchor+sign*384);
+  if(!opposing)assert(fabs(e->velocity)<.1);
+  deck_render(e,frame,1);
+  if(!opposing)assert(e->velocity==0 && e->position==anchor+sign*384);
+  destroy(e);
+ }
+ puts("PASS: a refined stationary successor brakes its incoming span, with distinct raw reports and genuine opposing tangents retained");
+}
+#endif
 int main(void){
- assert(filters_prepare());double worst_excursion=0,worst_pcm=0;
+ assert(filters_prepare());
+ #ifndef FLAT_REPORT_ONLY
+ approach_refined_flat();
+ #endif
+ double worst_excursion=0,worst_pcm=0;
  const int lengths[]={96,192,576,960,2400};const double speeds[]={.03,.5,2};
  for(int sign=-1;sign<=1;sign+=2)for(unsigned h=0;h<sizeof(lengths)/sizeof(lengths[0]);h++)for(unsigned v=0;v<sizeof(speeds)/sizeof(speeds[0]);v++){
   Engine *e=fixture();e->streamed=1;e->velocity=sign*speeds[v];double anchor=e->position,error=0;int samples=0;int16_t frame[2];

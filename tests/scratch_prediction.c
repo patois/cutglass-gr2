@@ -62,15 +62,59 @@ static void contracting_target(void){
   for(int n=0;n<3;n++)scratch_prediction_report(&p,sign*480,480,n*480,0);
   for(int n=0;n<600;n++)scratch_prediction_tick(&p,1,1,10000,sign,10000+sign*3000,0,20000,1000);
   double before=p.offset;assert(sign*before>200);
-  for(int n=0;n<1000;n++){
+  double initial=before,last_change=sign*p.offset_rate;
+  for(int n=0;n<4000;n++){
    double offset=scratch_prediction_tick(&p,1,1,10000,sign,10000+sign,0,20000,1000);
-   assert(fabs(offset-before)<=.500001);
-   assert(sign*offset>=0 && sign*offset<=sign*before);
-   before=offset;
+   double change=sign*(offset-before);
+   assert(fabs(change)<=.500001 && fabs(change-last_change)<=.5/96+1e-8);
+   /* Preserving velocity permits a short bounded coast before retirement. */
+   assert(sign*offset>=0 && sign*offset<=sign*initial+24.01);
+   before=offset;last_change=change;
   }
   assert(fabs(p.offset)<=.500001);
  }
  puts("PASS: a contracting measured target retires existing lead without a read-head snap");
+}
+static void smooth_correction_velocity(void){
+ /* A finite position slew is insufficient: its start/end and every changed
+  * target used to step the pickup's signed speed by half the base rate. */
+ for(int sign=-1;sign<=1;sign+=2){
+  ScratchPrediction p={0};double prior=0,prior_change=0,maximum=0;
+  for(int n=0;n<10000;n++){
+   int direction=n<2400?sign:-sign,active=n<1800 || n>=2600;
+   if(n%480==0)scratch_prediction_report(&p,direction*480,480,(uint64_t)n,0);
+   double target=10000+direction*(n>=900 && n<1400?1:3000);
+   double offset=scratch_prediction_tick(&p,active,1,10000,direction,target,0,20000,(uint64_t)n);
+   double change=offset-prior,acceleration=change-prior_change;
+   assert(fabs(change)<=.500001 && fabs(acceleration)<=.5/96+1e-8);
+   if(fabs(offset)>maximum)maximum=fabs(offset);
+   prior=offset;prior_change=change;
+  }
+  assert(maximum>200);
+ }
+ puts("PASS: prediction onset/target contraction/retirement/reversal correction velocity has bounded per-sample acceleration");
+}
+static void predicted_position_velocity_agree(void){
+ Engine *e=fixture(1);DiagnosticFrame previous={0};int have=0;double worst=0,pcm_error=0;
+ for(int n=0;n<60;n++){
+  double rate=n<20?1:n<40?-.75:.4;
+  deck_stream_motion_delivery(e,rate*480,.01,rate,0,0,.001);
+  for(int j=0;j<480;j++){
+   int16_t out[2];deck_render(e,out,1);DiagnosticFrame current=e->rendered[0];
+   if(have && current.position>0 && previous.position>0){
+    double error=fabs(current.position-previous.position-previous.velocity);
+    worst=fmax(worst,error);assert(error<5e-6);
+   }
+   if(current.position>0){
+    double expected=.3*sin(2*M_PI*1000*current.position/RATE)*current.gain;
+    pcm_error=fmax(pcm_error,fabs(out[0]/32768.-expected));
+    assert(pcm_error<.00005 && out[0]==out[1]);
+   }
+   previous=current;have=1;
+  }
+ }
+ assert(e->scratch_prediction && e->prediction.run>0);
+ deck_close(e);printf("PASS: prediction source-position steps agree with pickup velocity, worst %.9g frames; full-stream PCM error %.9g\n",worst,pcm_error);
 }
 static void boundaries_and_latching(void){
  FileCache c;assert(file_cache_init(&c,8192));assert(file_cache_reset(&c,1,30000,0));
@@ -138,4 +182,4 @@ static void independent_decks(void){
  assert(s->deck[1]->held && s->deck[1]->prediction.offset< -200);
  session_core_close(s);
 }
-int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();contracting_target();boundaries_and_latching();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}
+int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();contracting_target();smooth_correction_velocity();predicted_position_velocity_agree();boundaries_and_latching();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}

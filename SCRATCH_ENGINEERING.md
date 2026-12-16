@@ -253,3 +253,23 @@ acceleration, stops, sparse/stale history, all response modes, one to five
 contacts and a deferred compensation edit. Physical lift/feel acceptance remains
 unverified. This change does not add spectral limiting or alter anti-aliasing,
 output peak protection, native interpolation or mechanics.
+
+
+## Remaining prediction crackle identified — 2026-12-16
+
+The owner reports audible scratching crackles in DIGITAL, PHONO and ACCURATE.
+Zero output underruns in the prior finite workflow test did not establish clean
+scratch sound. A replay of seven recent physical-input gesture sequences through
+the production controller found sample-to-sample speed jumps of 0.75--2.08x
+with prediction enabled, versus roughly 0.012--0.044x with prediction disabled.
+Those replays use a generated tone, not an exported personal recording, and are
+software measurements distinct from actual sensor-to-sound evidence.
+
+Position-only slewing starts and ends a correction ramp with a step in its
+derivative; a new report can likewise reverse that derivative instantly. The
+predictor now smooths correction velocity with bounded acceleration. It also
+uses current/next correction states consistently so source travel and signed
+pickup speed agree. See [the model](MODEL.md#prediction-correction-continuity--2026-12-16).
+This removes a reproduced common-path fault without changing measured anchors
+or adding noise, limiting or buffering. It does not identify every possible
+cause of audible crackle or close owner listening acceptance.
