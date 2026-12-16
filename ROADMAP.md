@@ -18,7 +18,7 @@ autonomous completion of all queued work. 8BIT adds original gray console
 housings, red/blue caps, stepped rims/lamps and PLAYER 1 spacecraft / PLAYER 2
 castle labels. Each housing has independent measured world/source bounds and
 nearest-neighbor artwork sampling. Existing themes' prepared texture payloads
-are byte-for-byte unchanged. Their source proportions, IDs and data paths stay
+are byte-for-byte unchanged. Source proportions, saved theme names, the installed app ID and data paths stay
 intact. Image-created pixel-control relief preserves 8BIT's own print/colors.
 The expanded texture budget is 68,752,896 bytes; audio budgets are unchanged.
 Normal SETTINGS release also clears the held-theme feedback before opening the
