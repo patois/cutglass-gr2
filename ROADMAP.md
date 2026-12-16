@@ -8,6 +8,36 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Operator detents and input chooser ownership — 2026-12-16
+
+**Implemented, tested and deployed; owner-counted detent check passed.**
+Shift+Operator opens input selection. Once this deck's source chooser is visible,
+plain Operator turn selects and plain push confirms its press-time candidate.
+Operator can take over a timed source popup and makes it persistent until
+confirmation, including while push is held past the timer. A failed route remains
+unchanged and keeps the chooser open. Hidden/expired or another deck's readout
+does not capture this deck's Operator. Turns during a held push, input loss and
+view/deck changes invalidate confirmation.
+
+The missed-click fix belongs to the launcher: commit `90d3909` samples the panel
+independently of UI/ADC/mixer work, preserving the decoder's four transitions per
+step, direction and source timestamps. On the physical GR-2, the owner's counted
+10 clockwise + 10 counterclockwise pass yielded 9 + 10 before and 10 + 10 after,
+with zero invalid Operator transitions after the change. This finite slow-click
+pass does not establish every speed/load combination. Cutglass applies no event
+multiplier. Non-persistent per-deck operator_motion counters expose received
+events, normalized net steps and absolute travel for diagnostics only.
+
+All 567 Python tests and native session integration checks pass. Instrument
+protocol checks cover plain selection/push, press-time ownership, rejected-route
+retention, timed-preview hold/release and scratch playback with zero reported
+xruns. These are separate from the owner's actual knob count and do not establish
+analogue audio fidelity. Installed runtime identity:
+`2e6cca5d03eaa67890a3f900776bafe1f876879186343a5212d07a58f2626657`.
+Playlists/preferences and launcher metadata were preserved. Temporary launcher
+phase tracing is disabled; both decks are stopped and the application is ready.
+See the dated [validation record](VALIDATION.md).
+
 ## Browser and Settings workflow cleanup — 2026-12-16
 
 **Implemented, validated and deployed; manual UI acceptance remains open.**

@@ -8195,3 +8195,46 @@ before app execution required restoring supervised startup. Final readiness is
 verified from a fresh owner application with active audio, both decks stopped,
 no held contacts, preserved playlists and zero underruns. Stock filesystems are
 not remounted or modified. Retained vinyl artwork is preserved.
+
+## Operator sampler and chooser ownership — 2026-12-16
+
+Launcher commit `90d3909` moves sole panel reading/decoding to an independent
+sampler. No decoder step multiplier, direction, four-transition threshold or
+recovery mapping change. Launcher checks: 158 tests on host (14 platform skips)
+and native Debian 12 ARM64 (one platform skip). Thread/order/timestamp, error,
+overflow and handoff tests pass. Shared hardware reference records the measured
+results separately in commit `f72021e`.
+
+On the physical GR-2, the owner counted ten slow clicks clockwise, paused, then
+ten counterclockwise. Before: nine clockwise and ten counterclockwise packets;
+every received packet was handled by Cutglass. After: ten in each direction,
+zero invalid Operator phase transitions and zero reported audio xruns. The
+observed maximum sampler gap at Operator transitions was 2.659426 ms; the
+run-wide maximum including startup was 7.093759 ms. These are finite observations,
+not sampling-period or latency guarantees. Temporary phase tracing was disabled
+after the count. Physical fast-turn/load coverage remains limited.
+
+Cutglass adds visible-chooser ownership, ordinary turn/push after Shift opens it,
+atomic timed-preview hold, press-time confirmation and rejected-route retention.
+Its counters describe accepted packets, not physical detents. All 567 Python
+tests and native two-deck session pipeline checks pass in the Debian 12 ARM64
+build environment. Native/audio engine sources remain unchanged by this task;
+the validated runtime's Python files and locked-source provenance were updated
+and the resulting bundle verified before install.
+
+Instrument protocol checks using the launcher's feed (not hand-operated knobs)
+verified plain source selection, confirmation only on release, changed-candidate
+invalidation, reciprocal-route rejection retaining the chooser, correction to
+FILE, and a synthetic scratch gesture with zero reported xruns. Isolated fixture
+preferences and entry were restored with owner preference hashes preserved.
+On the final installed runtime, manual confirmation and a timed FILE preview
+held past its 1.4-second deadline both passed; release applied the owned choice.
+The original right-encoder bank was restored. Final state: both decks stopped,
+no contacts, active output, zero reported xruns. This is workflow/protocol
+validation, not post-DAC listening or complete scratch-fidelity acceptance.
+
+Final runtime identity:
+`2e6cca5d03eaa67890a3f900776bafe1f876879186343a5212d07a58f2626657`.
+Installer hash/stat inventories verified owner data/preferences and launcher
+metadata preservation; vinyl artwork files were unchanged. Stock filesystems
+remained read-only.

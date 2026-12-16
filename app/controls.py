@@ -85,12 +85,13 @@ class Controls:
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.op_track_pending=None;self.op_track_press=None
+        self.operator_events=0;self.operator_steps=0;self.operator_travel=0
         self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
     def operator_input_popup(self):
-        return bool(self.source_manual and self.source_pending is not None
-                    and self.encoder_popup and self.encoder_popup[1]=='source'
-                    and time.monotonic()<self.encoder_popup[2])
+        popup=self.encoder_popup
+        return bool(popup and popup[1]=='source' and time.monotonic()<popup[2]
+                    and (not popup[0] or not popup[0].startswith('DECK') or popup[0]=='DECK'+str(getattr(self,'deck_index',0)+1)))
     @property
     def locked_radius_mm(self):
         return self._locked_radius_mm if self.record_members() else None
@@ -631,7 +632,12 @@ class Controls:
                 self.pressed[name]=None;self.settings_hold_used=True;return
             if name=='PRESET':self.track_cancel_button=self.view in (0,1) and self.op_track_pending is not None
             if name=='OP_PUSH':
-                self.op_source_press=(self.source_pending if self.source_manual and self.shift and self.view in (0,1) else None)
+                self.op_source_press=None
+                if self.operator_input_popup and self.view in (0,1):
+                    owned=self.action('input_hold')
+                    # Standalone controllers have no timed route owner. An
+                    # expired chooser still consumes this press safely.
+                    self.op_source_press=owned if isinstance(owned,tuple) else (self.source_pending if self.source_manual else None,)
                 self.op_track_press=self.op_track_pending if self.view in (0,1) and self.file_info['mode'] else None
             if name in ('PLAY','PRESET') and all(k in self.pressed for k in ('PLAY','PRESET')):
                 self.pressed['PLAY']=self.pressed['PRESET']=None
@@ -678,10 +684,12 @@ class Controls:
             if name=='OP_PUSH':self.browser.activate();return
             if name=='PRESET':self.browser_action('LOAD');return
         if name=='OP_PUSH' and self.view in (0,1):
-            if fine:
-                if self.op_source_press is not None and self.op_source_press==self.source_pending:
-                    self.action('input_confirm')
-            elif not (self.source_manual and self.source_pending is not None):
+            if self.op_source_press is not None:
+                candidate=self.op_source_press[0]
+                if self.operator_input_popup and candidate==self.source_pending:
+                    if candidate is not None:self.action('input_confirm')
+                    else:self.encoder_popup=None
+            elif not fine and not self.operator_input_popup and not (self.source_manual and self.source_pending is not None):
                 self.cancel_record_contacts();self.action('file_mode')
             self.op_source_press=None
             return
@@ -706,6 +714,7 @@ class Controls:
     def _turn(self,name,delta,timestamp,*,key_override=None):
         self.expire_track_preview()
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
+        if name=='OP':self.operator_events+=1;self.operator_steps-=delta;self.operator_travel+=abs(delta)
         if name!='OP':self.cancel_track_preview()
         if self.guide_preview(('turn',name,delta)):return
         self.settings_help_interaction()

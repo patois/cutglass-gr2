@@ -227,10 +227,21 @@ class PerformanceSession:
         c=self.controllers[index];a=self.audio.decks[index]
         try:
             if name=='input_manual':self.preview_source(index,c.source_steps,manual=True)
+            elif name=='input_hold':
+                with self.source_lock:
+                    if not c.operator_input_popup:return None
+                    owned=(c.source_pending,)
+                    if c.source_pending is not None:
+                        c.source_manual=True;c.encoder_popup=('OP','source',float('inf'))
+                    return owned
             elif name=='input_confirm':
                 with self.source_lock:
                     if c.source_manual and c.source_pending is not None:
-                        choice=c.source_pending;self.cancel_source_preview(index);self.activate_source(index,choice)
+                        choice=c.source_pending;self.activate_source(index,choice)
+                        if not c.source_preview_error:self.cancel_source_preview(index)
+                        else:
+                            c.source_manual=True;c.source_cursor=c.source_pending=choice;c.op_source_press=None
+                            c.encoder_popup=('OP','source',float('inf'))
             elif name in ('input','input_next','input_prev','input_step'):
                 direction=c.source_steps if name=='input_step' else -1 if name=='input_prev' else 1
                 self.preview_source(index,direction)
@@ -378,7 +389,7 @@ def browser_navigation(c):
     return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
 
 def deck_state(c,s):
-    return dict(scratch_prediction_offset=getattr(s,'scratch_prediction_offset',0),scratch_prediction_active=bool(getattr(s,'scratch_prediction_active',False)),hf_reduction_db=getattr(s,'hf_reduction_db',0),cartridge=c.cartridge,tracking=c.tracking,scratch_guide=c.scratch_guide,radius_lock=c.radius_lock,locked_radius_mm=c.locked_radius_mm,hand_follow=c.hand_follow,hand_follow_active=('OBSERVER' if getattr(s,'hand_follow_active',False) else 'CURRENT'),motion_profile=c.hand_follow,deck=c.deck_index+1,eq_type=c.eq_type,scratch_prediction=c.scratch_prediction,hf_limiter=c.hf_limiter,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,marker_position=c.marker_position,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,visual_quality=c.visual_quality,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
+    return dict(scratch_prediction_offset=getattr(s,'scratch_prediction_offset',0),scratch_prediction_active=bool(getattr(s,'scratch_prediction_active',False)),hf_reduction_db=getattr(s,'hf_reduction_db',0),cartridge=c.cartridge,tracking=c.tracking,scratch_guide=c.scratch_guide,radius_lock=c.radius_lock,locked_radius_mm=c.locked_radius_mm,operator_motion=dict(events=c.operator_events,steps=c.operator_steps,travel=c.operator_travel),hand_follow=c.hand_follow,hand_follow_active=('OBSERVER' if getattr(s,'hand_follow_active',False) else 'CURRENT'),motion_profile=c.hand_follow,deck=c.deck_index+1,eq_type=c.eq_type,scratch_prediction=c.scratch_prediction,hf_limiter=c.hf_limiter,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,marker_position=c.marker_position,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,visual_quality=c.visual_quality,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),
         position=s.position,velocity=s.velocity,rotation=s.rotation,motor_velocity=s.motor_velocity,nudge_pressure=s.nudge_pressure,nudge_load=s.nudge_load,push_pressure=s.push_pressure,platter_held=bool(s.platter_held),
         motion_recovery={key:getattr(s,key,0) for key in ('motion_extensions','motion_added_frames','motion_max_extension')},
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,

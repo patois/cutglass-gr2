@@ -406,7 +406,7 @@ def _draw_encoder_popup(d,c,t):
         draw_choice_cards(d,target,t,key,x+20,y+91,w-40,89)
         if key=='fader_curve':hint='ACTIVE CURVE / APPLIED IMMEDIATELY'
         elif target.source_preview_error:hint=target.source_preview_error+' / KEEP TURNING'
-        elif target.source_pending is not None:hint='OP SELECT / SHIFT+PUSH TO APPLY' if target.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
+        elif target.source_pending is not None:hint='OP SELECT / PUSH TO APPLY' if target.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
         else:hint='ACTIVE INPUT'
         d.text(x+20,y+194,hint,t['accent'] if not target.source_preview_error else (232,90,70),1)
 
