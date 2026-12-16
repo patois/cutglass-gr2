@@ -313,9 +313,9 @@ stays there. This is the application's browser boundary, not an OS sandbox.
 
 | Control | Function |
 | --- | --- |
-| Operator turn | Move through entries, then PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE; stop at list ends. |
-| Operator push | Enter a directory, toggle a file in the pending selection, or execute the focused action. |
-| Shift+Operator push | Execute APPEND when the LOAD button is focused; otherwise parent directory, stopping at `/media`. |
+| Operator turn | Move through entries, then PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE / BOOKMARK / FAVOURITES; stop at list ends. |
+| Operator push | Enter a directory, open a favourite, toggle a file in the pending selection, or execute the focused action. |
+| Shift+Operator push | In the favourites list, delete the highlighted bookmark. On focused BOOKMARK/FAVOURITES, use their Shift action below; on LOAD, APPEND. Otherwise parent directory, stopping at `/media`. |
 | Record | Toggle the highlighted file; no cue is set here. |
 | Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
 | Preset | LOAD replaces the playlist; Shift+Preset appends. May open confirmation. |
@@ -325,8 +325,31 @@ stays there. This is the application's browser boundary, not an OS sandbox.
 | WIN / FIL / MIX | Return to the respective performance view. |
 | ENV / MOD / FX / EQ / Play | Retain normal performance actions and modifiers. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 / fader / Phones / Master | Retain normal assignments. |
-| Touch directory/file | Enter / toggle on release inside the row. Drag vertically to scroll. |
+| Touch directory/file/favourite | Enter / toggle / open on release inside the row. Shift+touch a favourite deletes its bookmark. Drag vertically to scroll. |
 | Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
+
+BOOKMARK saves the current folder as a path shortcut, once only. Its label becomes
+BOOKMARKED when saved. Hold Shift and press the same button (labelled REMOVE)
+to delete that bookmark. FAVOURITES opens the shared list; select a row by touch
+or Operator push to open its filesystem folder. In the list, that button becomes
+FILES to return to the previous folder; with Shift it becomes REMOVE and deletes
+the highlighted bookmark. Shift+row/Shift+Operator push also deletes rather than
+opens. Shift+BOOKMARK in the list removes its highlighted path. Deleting a
+bookmark never deletes the directory or its contents.
+
+Bookmarks are global to both decks, keep insertion order and autosave with the
+normal preferences; reopening retains them. Resetting sound/display settings
+keeps bookmarks, like playlists. Duplicate folder names show their paths for
+identification. Missing/disconnected drive paths remain saved: opening an
+unavailable path keeps the list open with a message, so it can be removed or
+retried after reconnecting. Every open rechecks the `/media` boundary; a changed
+symlink cannot bypass it. Browser target switching retains favourites mode,
+cursor and pending file selection. Opening a favourite preserves the pending
+file selection. Header buttons highlight while held; switching list mode or
+removing a bookmark cancels other pending browser gestures. Shift action and
+row ownership are captured at press time, including if Shift is released first.
+These controls only act while the browser is active; performance panel mappings
+and the load-confirmation modal retain their existing rules.
 
 SELECT ALL selects supported files in the current folder in their displayed
 order. CLEAR SELECTION deselects pending files without changing the existing

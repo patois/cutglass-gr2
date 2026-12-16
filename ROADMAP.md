@@ -8,6 +8,43 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shared folder bookmarks / favourites — 2026-12-16
+
+**Implemented, validated and deployed; owner session restored.**
+The browser header offers BOOKMARK for the current folder and FAVOURITES for
+quick access to saved paths. Selecting a favourite opens its filesystem folder
+without changing the pending file selection or playlist. Bookmarks are shared
+between both decks, keep insertion order, deduplicate and autosave with normal
+preferences. In the list, FAVOURITES becomes FILES to return to the last folder.
+Shift+BOOKMARK removes the current/highlighted bookmark. Shift+FILES in the list
+removes its highlighted entry; Shift+row/Shift+Operator push also removes rather
+than opens. Only the shortcut is deleted, never the folder or its contents.
+
+Missing drive paths remain saved, report unavailable when opened and can still
+be removed. Every bookmark open revalidates the `/media` boundary. The browser
+retains favourites mode, cursor and pending file selection on deck retargeting.
+Header keys are also reachable with Operator after the existing footer actions.
+Press-time modifiers and bookmark ownership are retained; changed-candidate,
+view-change and input-loss paths cannot apply a stale deletion. Help and controls
+cover the shared scope, entry/exit, Shift actions and unavailable-drive behavior.
+
+All 589 Python tests and native session pipeline checks pass, including native
+session preference save/reopen, both browsers sharing one store, scan/list races,
+path filtering/revalidation, missing paths, scrolling, touch/panel ownership,
+held feedback and browser target changes. Runtime identity:
+`e01973a1caf361f4ac6dd4f3d4d5d54e555af776cc84bd469be830a344e047c3`.
+The verified update preserves owner data/preferences, launcher metadata and the
+retained artwork/native engine. On the real GR-2, protocol-driven checks using
+isolated synthetic folders/preferences passed add/deduplicate, quick access,
+opening both paths, selection retention, shared-deck retargeting, Shift deletion
+with both header keys and Operator, and autosave/reopen. Deletion was persisted;
+playlists stayed unchanged and reported xruns were zero. Instrument screenshots
+showed the header/list within 1024x600. Owner preferences and entry were restored.
+These are protocol-driven instrument checks, separate from manual finger/button
+acceptance; missing-drive and changed-symlink cases were software-tested. This
+is the latest installed identity; earlier installed-build records below are
+historical. See the dated evidence in VALIDATION.md.
+
 ## Browser selection clearing and explicit append — 2026-12-16
 
 **Implemented, validated and deployed; owner session restored.**

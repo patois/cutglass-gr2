@@ -16,7 +16,7 @@ from multi_grip import MultiGrip
 from record_angle import hold_contact
 from device_lights import LIGHT_RANGES
 from crossfader import FADER_CURVES,curve_code,crossfade_gains
-from file_browser import ROW_RECTS as FILE_ROWS,ACTIONS as FILE_ACTIONS
+from file_browser import ROW_RECTS as FILE_ROWS,ALL_ACTIONS as FILE_ACTIONS
 from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS
@@ -76,7 +76,7 @@ class Controls:
         self.track_preview_deadline=None;self.track_cancel_button=False
         self.transport_bar=True;self.fader_bar=True;self.fader_cut_cue=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.settings_global_page=3;self.settings_deck_page=1;self.cartridge='DIGITAL';self.camera_family='SINGLE';self.pending_zoom_compensation=None;self.tracking=True;self.hand_follow=self.hand_follow_active="CURRENT";self.touch_quantum=None
         self.track_action='LOAD NOW';self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.visual_quality='PERFORMANCE';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
-        self.browser=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
+        self.browser=None;self.browser_op_press=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.load_append=False;self.question_kind='load';self.vinyl_copy_review=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None]
@@ -266,12 +266,31 @@ class Controls:
         self.browser_return=self.view;self.change_view(3);self.browser.set_selection(())
         for c in getattr(self,'theme_decks',(self,)):c.button_popup=None;c.encoder_popup=None
         self.browser.open()
+    def cancel_browser_gestures(self):
+        self.browser.clear_pressed();self.browser_op_press=None
+        self.contacts={ident:('blocked',) for ident in self.contacts}
+        self.pressed={key:None for key in self.pressed}
+    def browser_activate(self,entry=None,*,shifted=False):
+        favourites=self.browser.snapshot()['favourites']
+        changed=self.browser.activate(entry,remove=shifted)
+        if favourites:self.cancel_browser_gestures()
+        if changed:self.preferences_dirty=True
     def browser_action(self,name,*,append=None):
-        if name in ('CLOSE','BACK'):self.browser.set_selection(());self.change_view(self.browser_return)
+        modified=self.shift if append is None else append
+        if name in ('BOOKMARK','FAVOURITES'):
+            self.cancel_browser_gestures()
+            state=self.browser.snapshot()
+            if name=='BOOKMARK':
+                if self.browser.bookmark(remove=modified):self.preferences_dirty=True
+            elif modified and state['favourites']:
+                if self.browser.activate(remove=True):self.preferences_dirty=True
+            elif state['favourites']:self.browser.open()
+            else:self.browser.show_favourites()
+        elif name in ('CLOSE','BACK'):self.browser.set_selection(());self.change_view(self.browser_return)
         elif name in ('CLEAR SELECTION','CLEAR PLAYLIST','CLEAR'):
             self.browser.set_selection(())
         elif name=='LOAD':
-            append=self.shift if append is None else append
+            append=modified
             selected=self.browser.snapshot()['selected']
             if not selected:self.notice='CHOOSE AT LEAST ONE AUDIO FILE';return
             if self.ask_load:
@@ -310,22 +329,26 @@ class Controls:
             for i,rect in enumerate(FILE_ROWS):
                 index=state['offset']+i
                 if inside(rect,x,y) and index<len(state['entries']):
-                    self.contacts[ident]=('file_row',state['entries'][index],rect,y,False);self.browser.press(ident,state['entries'][index].path);return
+                    self.contacts[ident]=('file_row',state['entries'][index],rect,y,False,self.shift);self.browser.press(ident,state['entries'][index].path);return
             for a,b,w,h,name in FILE_ACTIONS:
-                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h),self.shift);self.browser.press(ident,name);return
+                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h),self.shift,(state['favourites'],state['path'],self.browser.current() if state['favourites'] else None));self.browser.press(ident,name);return
         elif phase=='move':
             old=self.contacts.get(ident)
             if old and old[0] in ('file_row','file_action'):self.browser.press(ident,(old[1].path if old[0]=='file_row' else old[1]) if inside(old[2],x,y) else None)
             if old and old[0]=='file_row' and abs(y-old[3])>12:
                 rows=round((old[3]-y)/62)
                 if rows:self.browser.move(rows)
-                self.contacts[ident]=(*old[:3],old[3]-rows*62,True)
+                self.contacts[ident]=(*old[:3],old[3]-rows*62,True,old[5])
         elif phase in ('up','cancel'):
             self.browser.press(ident)
             old=self.contacts.pop(ident,None)
-            if phase=='up' and old and inside(old[2],x,y):
-                if old[0]=='file_row' and not old[4]:self.browser.activate(old[1])
-                elif old[0]=='file_action':self.browser_action(old[1],append=old[3])
+            if phase=='up' and old and old[0] in ('file_row','file_action') and inside(old[2],x,y):
+                if old[0]=='file_row' and not old[4]:self.browser_activate(old[1],shifted=old[5])
+                elif old[0]=='file_action':
+                    if old[1] in ('BOOKMARK','FAVOURITES'):
+                        state=self.browser.snapshot()
+                        if old[4]!=(state['favourites'],state['path'],self.browser.current() if state['favourites'] else None):return
+                    self.browser_action(old[1],append=old[3])
     def toggle_settings(self):
         for controller in getattr(self,'theme_decks',(self,)):controller.button_popup=None
         self.change_view(self.performance_view if self.view==2 else 2)
@@ -587,12 +610,12 @@ class Controls:
         self.load_question=None;self.vinyl_copy_review=None
         self.marker_picker=None
         self.guide_shift=False;self.guide_live=False;self.button_popup=None
-        self.contacts.clear();self.grip=None;self.pressed.clear();self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
+        self.contacts.clear();self.grip=None;self.pressed.clear();self.browser_op_press=None;self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         if self.view==3 and self.browser:
             action=self.browser.snapshot()['action']
-            target=('PARENT' if self.shift and action!='LOAD' else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
+            target=('PARENT' if self.shift and action not in ('LOAD','BOOKMARK','FAVOURITES') and not self.browser.snapshot()['favourites'] else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
             self.browser.press(('panel',name),target if down else None)
         self.expire_track_preview()
         if down and name not in ('SHIFT','OP_PUSH','PRESET'):self.cancel_track_preview()
@@ -634,6 +657,10 @@ class Controls:
                 self.pressed[name]=None;self.settings_hold_used=True;return
             if name=='PRESET':self.track_cancel_button=self.view in (0,1) and self.op_track_pending is not None
             if name=='OP_PUSH':
+                self.browser_op_press=None
+                if self.view==3 and self.browser:
+                    state=self.browser.snapshot()
+                    self.browser_op_press=(state['favourites'],state['path'],state['action'],self.browser.current())
                 self.op_source_press=None
                 if self.shift and self.view in (0,1) and not self.operator_input_popup:
                     self.source_steps=0;self.action('input_manual')
@@ -666,10 +693,13 @@ class Controls:
             self.track_cancel_button=False;self.cancel_track_preview();return
         if name=='OP_PUSH' and self.view==2:self.settings_push(fine);return
         if name=='OP_PUSH' and self.view==3 and self.browser:
-            action=self.browser.snapshot().get('action')
-            if fine and action!='LOAD':self.browser.action('PARENT')
+            state=self.browser.snapshot();action=state['action']
+            expected=self.browser_op_press;self.browser_op_press=None
+            if expected!=(state['favourites'],state['path'],action,self.browser.current()):return
+            if state['favourites'] and not action:self.browser_activate(shifted=fine)
+            elif fine and action not in ('LOAD','BOOKMARK','FAVOURITES'):self.browser.action('PARENT')
             elif action:self.browser_action(action,append=fine)
-            else:self.browser.activate()
+            else:self.browser_activate()
             return
         if name=='PLAY' and fine:
             if self.file_info['mode'] and self.file_deck:self.cancel_record_contacts();self.action('file_start')
@@ -685,7 +715,7 @@ class Controls:
             return
         if name=='PRESET' and fine and self.view!=3:self.open_browser();return
         if self.view==3:
-            if name=='OP_PUSH':self.browser.activate();return
+            if name=='OP_PUSH':self.browser_activate();return
             if name=='PRESET':self.browser_action('LOAD',append=fine);return
         if name=='OP_PUSH' and self.view in (0,1):
             if self.op_source_press is not None:

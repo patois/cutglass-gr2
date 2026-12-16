@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from file_browser import Bookmarks,FileBrowser,Entry,ACTIONS,HEADER_ACTIONS,ALL_ACTIONS,ROW_RECTS,draw_browser
+from controls import Controls
+from session_controls import SessionControls
+from test_controls import Audio
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name).resolve()
+        self.a=self.root/'a';self.b=self.root/'b';self.a.mkdir();self.b.mkdir()
+        self.bookmarks=Bookmarks(root=self.root)
+        self.browser=FileBrowser(self.a,root=self.root,bookmarks=self.bookmarks)
+        self.c=Controls(Audio(),lambda _:None);self.c.browser=self.browser;self.c.view=3
+        self.browser.open();self.loaded()
+    def tearDown(self):self.browser.close();self.temp.cleanup()
+    def loaded(self):
+        end=time.monotonic()+2
+        while self.browser.snapshot()['loading'] and time.monotonic()<end:time.sleep(.005)
+        self.assertFalse(self.browser.snapshot()['loading'])
+    def header(self,name,shift=False,release_shift=None):
+        x,y,w,h,_=next(a for a in HEADER_ACTIONS if a[4]==name)
+        self.c.shift=shift;self.c.browser_touch('down',8,x+w/2,y+h/2)
+        if release_shift is not None:self.c.shift=release_shift
+        self.c.browser_touch('up',8,x+w/2,y+h/2);self.c.shift=False
+    def row(self,index,shift=False,release_shift=None):
+        x,y,w,h=ROW_RECTS[index];self.c.shift=shift;self.c.browser_touch('down',9,x+100,y+h/2)
+        if release_shift is not None:self.c.shift=release_shift
+        self.c.browser_touch('up',9,x+100,y+h/2);self.c.shift=False
+    def test_bookmark_current_folder_is_deduplicated_and_shared_value_roundtrips(self):
+        chosen=self.a/'beat.wav';self.browser.set_selection([chosen])
+        self.header('BOOKMARK');self.assertTrue(self.c.preferences_dirty)
+        self.header('BOOKMARK');self.assertEqual(self.bookmarks.value(),[str(self.a)])
+        restored=Bookmarks(self.bookmarks.value(),root=self.root)
+        self.assertEqual(restored.snapshot()[1],(self.a,))
+        self.assertEqual(self.browser.snapshot()['selected'],(chosen,))
+        self.c.browser_action('CLEAR SELECTION');self.assertEqual(self.bookmarks.value(),[str(self.a)])
+    def test_quick_access_select_opens_saved_folder_without_changing_file_selection(self):
+        self.bookmarks.add(self.b);chosen=self.a/'beat.wav';self.browser.set_selection([chosen])
+        self.header('FAVOURITES');self.assertTrue(self.browser.snapshot()['favourites'])
+        self.assertEqual(self.browser.current().path,self.b)
+        self.row(0);self.loaded()
+        self.assertEqual(self.browser.path,self.b);self.assertFalse(self.browser.snapshot()['favourites'])
+        self.assertEqual(self.browser.snapshot()['selected'],(chosen,))
+    def test_shift_same_bookmark_button_removes_current_path_with_press_time_modifier(self):
+        self.header('BOOKMARK');self.header('BOOKMARK',True,False)
+        self.assertEqual(self.bookmarks.value(),[]);self.assertEqual(self.browser.path,self.a)
+    def test_shift_favourites_button_removes_highlighted_entry_and_stays_in_list(self):
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('FAVOURITES')
+        self.browser.navigate(1);self.header('FAVOURITES',True,False)
+        self.assertEqual(self.bookmarks.snapshot()[1],(self.a,));self.assertTrue(self.browser.snapshot()['favourites'])
+        self.assertEqual(self.browser.path,self.a)
+    def test_shift_row_removes_instead_of_opening_and_plain_press_ignores_later_shift(self):
+        self.bookmarks.add(self.b);self.header('FAVOURITES');self.row(0,True,False)
+        self.assertEqual(self.bookmarks.value(),[]);self.assertTrue(self.browser.snapshot()['favourites'])
+        self.bookmarks.add(self.b);self.row(0,False,True);self.loaded()
+        self.assertEqual(self.browser.path,self.b);self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
+    def test_operator_can_access_header_select_and_shift_remove_without_touch(self):
+        self.c.turn('OP',-(len(self.browser.snapshot()['entries'])+len(ACTIONS)),10)
+        self.assertEqual(self.browser.snapshot()['action'],'BOOKMARK')
+        self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False)
+        self.c.turn('OP',-1,11);self.assertEqual(self.browser.snapshot()['action'],'FAVOURITES')
+        self.c.button('OP_PUSH',True);self.c.button('OP_PUSH',False)
+        self.assertTrue(self.browser.snapshot()['favourites'])
+        self.c.shift=True;self.c.button('OP_PUSH',True);self.c.shift=False;self.c.button('OP_PUSH',False)
+        self.assertEqual(self.bookmarks.value(),[]);self.assertTrue(self.browser.snapshot()['favourites'])
+    def test_shift_delete_button_cannot_delete_a_different_bookmark_selected_while_held(self):
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('FAVOURITES')
+        x,y,w,h,_=HEADER_ACTIONS[1];self.c.shift=True
+        self.c.browser_touch('down',8,x+w/2,y+h/2);self.browser.navigate(1)
+        self.c.browser_touch('up',8,x+w/2,y+h/2)
+        self.assertEqual(self.bookmarks.snapshot()[1],(self.a,self.b))
+    def test_shift_operator_cannot_delete_a_different_bookmark_selected_while_held(self):
+        self.bookmarks.add(self.a);self.bookmarks.add(self.b);self.header('FAVOURITES')
+        self.c.shift=True;self.c.button('OP_PUSH',True);self.c.turn('OP',-1,12)
+        self.c.button('OP_PUSH',False)
+        self.assertEqual(self.bookmarks.snapshot()[1],(self.a,self.b))
+    def test_missing_drive_bookmark_is_retained_and_can_be_removed(self):
+        self.bookmarks.add(self.b);self.b.rmdir();self.header('FAVOURITES');self.row(0)
+        self.assertEqual(self.browser.path,self.a);self.assertTrue(self.browser.snapshot()['favourites'])
+        self.assertIn('UNAVAILABLE',self.browser.snapshot()['error'])
+        self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
+        self.row(0,True);self.assertEqual(self.bookmarks.value(),[])
+    def test_restore_filters_invalid_paths_and_open_rechecks_changed_symlink(self):
+        outside=self.root.parent
+        store=Bookmarks([str(self.a),str(self.a),str(outside),'relative',None,4,str(self.root/'missing')],root=self.root)
+        self.assertEqual(store.snapshot()[1],(self.a,self.root/'missing'))
+        self.bookmarks.add(self.b);self.b.rmdir();self.b.symlink_to(outside,target_is_directory=True)
+        self.header('FAVOURITES');self.row(0)
+        self.assertTrue(self.browser.snapshot()['favourites']);self.assertEqual(self.browser.path,self.a)
+        self.header('FAVOURITES',True);self.assertEqual(self.bookmarks.value(),[])
+    def test_parent_or_quick_access_returns_to_folder_and_retains_selection(self):
+        self.bookmarks.add(self.b);self.header('FAVOURITES');self.header('FAVOURITES');self.loaded()
+        self.assertEqual(self.browser.path,self.a);self.assertFalse(self.browser.snapshot()['favourites'])
+        self.header('FAVOURITES');self.browser.action('PARENT');self.loaded()
+        self.assertEqual(self.browser.path,self.a);self.assertFalse(self.browser.snapshot()['favourites'])
+    def test_scan_in_flight_cannot_overwrite_favourites(self):
+        entered=threading.Event();resume=threading.Event();scan=__import__('os').scandir
+        def held(path):entered.set();resume.wait(2);return scan(path)
+        self.bookmarks.add(self.b)
+        try:
+            with patch('file_browser.os.scandir',held):
+                self.browser.open();self.assertTrue(entered.wait(2))
+                self.header('FAVOURITES');resume.set()
+                self.browser.close()
+            self.assertTrue(self.browser.snapshot()['favourites'])
+            self.assertEqual(self.browser.snapshot()['entries'],(Entry(self.b,True),))
+        finally:resume.set()
+    def test_target_deck_switch_keeps_favourites_and_shared_edits_refresh_both_views(self):
+        other=FileBrowser(self.b,root=self.root,bookmarks=self.bookmarks)
+        try:
+            peer=Controls(Audio(),lambda _:None);peer.browser=other
+            router=SessionControls((self.c,peer));self.bookmarks.add(self.a);self.bookmarks.add(self.b)
+            self.header('FAVOURITES');self.browser.navigate(1)
+            self.assertTrue(router.toggle_browser_deck());self.assertEqual(router.selected,1)
+            self.assertTrue(other.snapshot()['favourites']);self.assertEqual(other.current().path,self.b)
+            peer.browser_action('FAVOURITES',append=True)
+            self.assertEqual(self.bookmarks.snapshot()[1],(self.a,))
+            self.assertEqual(other.snapshot()['entries'],(Entry(self.a,True),))
+        finally:other.close()
+    def test_header_mode_change_and_input_loss_cancel_other_held_actions(self):
+        self.bookmarks.add(self.b);self.header('FAVOURITES')
+        x,y,w,h=ROW_RECTS[0];self.c.shift=True;self.c.browser_touch('down',9,x+100,y+h/2)
+        self.header('FAVOURITES');self.c.browser_touch('up',9,x+100,y+h/2)
+        self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
+        self.header('FAVOURITES');self.c.shift=True;self.c.browser_touch('down',9,x+100,y+h/2)
+        self.c.reset_input();self.c.browser_touch('up',9,x+100,y+h/2)
+        self.assertEqual(self.bookmarks.snapshot()[1],(self.b,))
+    def test_scroll_and_delete_do_not_open_stale_captured_entry(self):
+        for n in range(9):
+            p=self.root/str(n);p.mkdir();self.bookmarks.add(p)
+        self.header('FAVOURITES');self.browser.navigate(7)
+        self.assertEqual(self.browser.snapshot()['offset'],2)
+        captured=self.browser.current();self.browser.activate(captured,remove=True)
+        self.browser.activate(captured);self.assertTrue(self.browser.snapshot()['favourites'])
+    def test_header_draw_fit_held_feedback_and_remove_labels(self):
+        class Drawing:
+            def __init__(self):self.words=[];self.rects=[]
+            def text(self,x,y,label,*args):self.words.append((x,y,label))
+            def rect(self,*v):self.rects.append(v)
+            def line(self,*args):pass
+        t={k:k for k in ('ink','text','dim','accent','panel','active','raised','vinyl')}
+        self.bookmarks.add(self.b);self.header('FAVOURITES');self.browser.press(1,'FAVOURITES')
+        d=Drawing();draw_browser(d,self.browser,t,shift=True)
+        self.assertIn((*HEADER_ACTIONS[1][:4],'raised'),d.rects)
+        for name in ('BOOKMARK','FAVOURITES'):
+            x,y,w,h,_=next(a for a in HEADER_ACTIONS if a[4]==name)
+            words=[(px,py,label) for px,py,label in d.words if x<=px<x+w and y<=py<y+h]
+            self.assertEqual(len(words),1);px,py,label=words[0]
+            self.assertEqual(label,'REMOVE');self.assertLessEqual(px+len(label)*12,x+w)
+        self.assertTrue(any(label==str(self.b).upper() for _,_,label in d.words))

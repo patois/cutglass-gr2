@@ -10,6 +10,40 @@ ROWS=6
 ROW_RECTS=tuple((24,108+i*62,976,56) for i in range(ROWS))
 ACTIONS=((24,518,144,50,'PARENT'),(180,518,180,50,'SELECT ALL'),(372,518,216,50,'CLEAR SELECTION'),(600,518,196,50,'LOAD'),(808,518,192,50,'CLOSE'))
 
+HEADER_ACTIONS=((440,10,174,42,'BOOKMARK'),(626,10,200,42,'FAVOURITES'))
+ALL_ACTIONS=(*ACTIONS,*HEADER_ACTIONS)
+
+class Bookmarks:
+    """Shared, ordered folder shortcuts; persistence belongs to session preferences."""
+    def __init__(self,paths=(),*,root='/media'):
+        self.root=Path(root).resolve();self.lock=threading.Lock();self.version=0;self.paths=()
+        if isinstance(paths,(list,tuple)):
+            self.paths=tuple(dict.fromkeys(q for p in paths if isinstance(p,str) and Path(p).is_absolute() and (q:=self.safe_path(p)) is not None))
+    def safe_path(self,path):
+        try:
+            p=Path(path).resolve()
+            return p if p.is_relative_to(self.root) else None
+        except (OSError,ValueError,RuntimeError):return None
+    def snapshot(self):
+        with self.lock:return self.version,self.paths
+    def value(self):return [str(p) for p in self.snapshot()[1]]
+    def add(self,path):
+        path=self.safe_path(path)
+        try:available=path is not None and path.is_dir()
+        except OSError:available=False
+        if not available:return False
+        with self.lock:
+            if path in self.paths:return False
+            self.paths=(*self.paths,path);self.version+=1;return True
+    def remove(self,path):
+        # Match the saved path first: a missing drive or changed symlink must
+        # not make its bookmark impossible to remove.
+        with self.lock:
+            candidate=Path(path)
+            if candidate not in self.paths:candidate=self.safe_path(path)
+            if candidate not in self.paths:return False
+            self.paths=tuple(p for p in self.paths if p!=candidate);self.version+=1;return True
+
 @dataclass(frozen=True)
 class Entry:
     path:Path
@@ -18,9 +52,10 @@ class Entry:
     def name(self):return self.path.name or str(self.path)
 
 class FileBrowser:
-    def __init__(self,path=None,*,root='/media'):
+    def __init__(self,path=None,*,root='/media',bookmarks=None):
         self.root=Path(root).resolve();self.path=self.safe_path(path) or self.root
-        self.held={}
+        self.held={};self.bookmarks=bookmarks if bookmarks is not None else Bookmarks(root=self.root)
+        self.favourites=False;self.bookmark_version=-1
         self.entries=();self.cursor=0;self.offset=0;self.selected=[];self.selection={};self.ordered=();self.error='';self.loading=False
         self.lock=threading.Lock();self.event=threading.Event();self.stop=threading.Event();self.sequence=0
         self.thread=threading.Thread(target=self._scan_loop,daemon=True);self.thread.start()
@@ -38,14 +73,35 @@ class FileBrowser:
     def open(self,path=None):
         with self.lock:
             if path is not None:self.path=self.safe_path(path) or self.root
-            self.sequence+=1;self.loading=True;self.error='';self.entries=();self.cursor=self.offset=0
+            self.sequence+=1;self.favourites=False;self.loading=True;self.error='';self.entries=();self.cursor=self.offset=0
         self.event.set()
+    def _refresh_favourites(self):
+        version,paths=self.bookmarks.snapshot()
+        if self.favourites and version!=self.bookmark_version:
+            current=self.entries[self.cursor].path if 0<=self.cursor<len(self.entries) else None
+            self.entries=tuple(Entry(p,True) for p in paths);self.bookmark_version=version
+            self.cursor=paths.index(current) if current in paths else min(self.cursor,max(0,len(paths)-1))
+            self.offset=min(self.offset,self.cursor)
+    def show_favourites(self):
+        with self.lock:
+            self.sequence+=1;self.favourites=True;self.loading=False;self.error='';self.held.clear()
+            self.entries=();self.cursor=self.offset=0;self.bookmark_version=-1
+            self._refresh_favourites()
+    def bookmark(self,*,remove=False):
+        with self.lock:
+            self._refresh_favourites()
+            path=self.entries[self.cursor].path if self.favourites and 0<=self.cursor<len(self.entries) else self.path
+        changed=self.bookmarks.remove(path) if remove else self.bookmarks.add(path)
+        with self.lock:
+            self.error='' if remove or changed or path in self.bookmarks.snapshot()[1] else 'FOLDER UNAVAILABLE / CONNECT DRIVE TO BOOKMARK'
+            self._refresh_favourites()
+        return changed
     def copy_navigation_from(self,other):
         state=other.snapshot()
         if self.safe_path(state['path'])!=state['path']:return False
         with self.lock:
             self.sequence+=1;self.held.clear()
-            self.path=state['path'];self.entries=state['entries']
+            self.path=state['path'];self.entries=state['entries'];self.favourites=state['favourites'];self.bookmark_version=-1
             self.cursor=state['cursor'];self.offset=state['offset']
             self.selected=list(state['selected']);self._index_selection()
             self.error=state['error'];self.loading=state['loading']
@@ -53,15 +109,20 @@ class FileBrowser:
         return True
     def close(self):self.stop.set();self.event.set();self.thread.join(timeout=1)
     def snapshot(self):
-        with self.lock:return dict(pressed=frozenset(self.held.values()),root=self.root,path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error,action=ACTIONS[self.cursor-len(self.entries)][4] if len(self.entries)<=self.cursor<len(self.entries)+len(ACTIONS) else None)
+        with self.lock:
+            self._refresh_favourites()
+            _,paths=self.bookmarks.snapshot()
+            return dict(pressed=frozenset(self.held.values()),root=self.root,path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error,favourites=self.favourites,bookmarked=self.path in paths,bookmark_count=len(paths),action=ALL_ACTIONS[self.cursor-len(self.entries)][4] if len(self.entries)<=self.cursor<len(self.entries)+len(ALL_ACTIONS) else None)
     def move(self,delta):
         with self.lock:
+            self._refresh_favourites()
             self.cursor=max(0,min(max(0,len(self.entries)-1),self.cursor+int(delta)))
             self.offset=max(0,min(self.offset,self.cursor))
             if self.cursor>=self.offset+ROWS:self.offset=self.cursor-ROWS+1
     def navigate(self,delta):
         with self.lock:
-            self.cursor=max(0,min(len(self.entries)+len(ACTIONS)-1,self.cursor+int(delta)))
+            self._refresh_favourites()
+            self.cursor=max(0,min(len(self.entries)+len(ALL_ACTIONS)-1,self.cursor+int(delta)))
             if self.cursor<len(self.entries):
                 self.offset=max(0,min(self.offset,self.cursor))
                 if self.cursor>=self.offset+ROWS:self.offset=self.cursor-ROWS+1
@@ -77,17 +138,34 @@ class FileBrowser:
             else:self.selected.append(path)
             self._index_selection()
     def current(self):
-        with self.lock:return self.entries[self.cursor] if 0<=self.cursor<len(self.entries) else None
-    def activate(self,entry=None):
+        with self.lock:
+            self._refresh_favourites()
+            return self.entries[self.cursor] if 0<=self.cursor<len(self.entries) else None
+    def activate(self,entry=None,*,remove=False):
         entry=entry or self.current()
-        if entry:
-            with self.lock:
-                if entry in self.entries:self.cursor=self.entries.index(entry)
-            if entry.directory:self.open(entry.path)
-            else:self.toggle(entry.path)
+        if not entry:return False
+        with self.lock:
+            self._refresh_favourites()
+            if entry not in self.entries:return False
+            self.cursor=self.entries.index(entry);favourites=self.favourites
+        if favourites:
+            if remove:
+                changed=self.bookmarks.remove(entry.path)
+                with self.lock:self.error='';self._refresh_favourites()
+                return changed
+            path=self.safe_path(entry.path)
+            try:available=path is not None and path.is_dir()
+            except OSError:available=False
+            if not available:
+                with self.lock:self.error='BOOKMARK UNAVAILABLE / CONNECT DRIVE OR SHIFT-SELECT TO REMOVE'
+                return False
+            self.open(path)
+        elif entry.directory:self.open(entry.path)
+        else:self.toggle(entry.path)
+        return False
     def action(self,name):
         if name=='PARENT':
-            with self.lock:path=self.path.parent
+            with self.lock:path=self.path if self.favourites else self.path.parent
             self.open(path)
         elif name in ('SELECT ALL','ALL HERE'):
             with self.lock:
@@ -101,7 +179,9 @@ class FileBrowser:
         while not self.stop.is_set():
             self.event.wait();self.event.clear()
             if self.stop.is_set():break
-            with self.lock:sequence=self.sequence;path=self.path
+            with self.lock:
+                if self.favourites:continue
+                sequence=self.sequence;path=self.path
             try:
                 entries=[]
                 with os.scandir(path) as iterator:
@@ -116,33 +196,42 @@ class FileBrowser:
                 error=''
             except OSError as err:entries=[];error=str(err)
             with self.lock:
-                if sequence==self.sequence:self.entries=tuple(entries);self.error=error;self.loading=False
+                if sequence==self.sequence and not self.favourites:self.entries=tuple(entries);self.error=error;self.loading=False
+
+def action_label(name,state,shift):
+    if name=='LOAD':return ('APPEND' if shift else 'LOAD')+' '+str(len(state['selected']))
+    if name=='BOOKMARK':
+        if shift:return 'REMOVE'
+        return 'BOOKMARKED' if state['bookmarked'] and not state['favourites'] else 'BOOKMARK'
+    if name=='FAVOURITES':
+        if state['favourites']:return 'REMOVE' if shift else 'FILES'
+    return name
 
 def draw_browser(d,browser,theme,*,shift=False):
     s=browser.snapshot();ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
-    d.rect(0,0,1024,600,ink);d.text(24,22,'VINYL / FILE PLAYLIST',text,3)
+    d.rect(0,0,1024,600,ink);d.text(24,22,'VINYL / FAVOURITES' if s['favourites'] else 'VINYL / FILE PLAYLIST',text,3)
     d.text(24,62,str(s['path']).upper()[-115:],dim,1)
-    d.text(24,82,'OP: SELECT / PUSH: OPEN / SHIFT+PUSH: PARENT / PRESET: LOAD',dim,1)
+    d.text(24,82,'SELECT A FOLDER / SHIFT-SELECT: REMOVE BOOKMARK' if s['favourites'] else 'OP: SELECT / PUSH: OPEN / SHIFT+PUSH: PARENT / PRESET: LOAD',dim,1)
     count=len(s['selected']);label=str(count)+' SELECTED';d.text(1000-len(label)*12,66,label,accent,2)
     if s['loading']:d.text(40,150,'READING FOLDER...',dim,2)
-    elif s['error']:d.text(40,150,s['error'].upper()[:76],theme['vinyl'],2)
-    elif not s['entries']:d.text(40,150,'NO SUPPORTED AUDIO FILES / OPEN A FOLDER',dim,2)
+    elif s['error'] and not s['favourites']:d.text(40,150,s['error'].upper()[:76],theme['vinyl'],2)
+    elif not s['entries']:d.text(40,150,'NO FAVOURITES / OPEN A FOLDER AND PRESS BOOKMARK' if s['favourites'] else 'NO SUPPORTED AUDIO FILES / OPEN A FOLDER',dim,2)
     for i,rect in enumerate(ROW_RECTS):
         index=s['offset']+i
         if index>=len(s['entries']):break
         entry=s['entries'][index];x,y,w,h=rect;active=index==s['cursor'];chosen=s['selection'].get(entry.path)
         d.rect(x,y,w,h,theme['raised'] if entry.path in s['pressed'] else theme['active'] if active else panel)
-        prefix='DIR' if entry.directory else f'{chosen:03d}' if chosen else ' + '
+        prefix='FAV' if s['favourites'] else 'DIR' if entry.directory else f'{chosen:03d}' if chosen else ' + '
         if entry.path in s['pressed']:d.rect(x,y,w,3,accent)
         d.text(x+14,y+18,prefix,accent if chosen or entry.directory else dim,2)
-        d.text(x+78,y+18,entry.name.upper()[:71],text,2)
+        d.text(x+78,y+18,(str(entry.path)[-71:] if s['favourites'] else entry.name[:71]).upper(),text,2)
     if s['entries']:
         d.text(24,489,f'{min(s["cursor"]+1,len(s["entries"]))} / {len(s["entries"])}',dim,1)
-    d.text(170,489,'SELECTION ORDER = CONTINUOUS RECORD ORDER',dim,1)
-    for x,y,w,h,name in ACTIONS:
+    d.text(170,489,s['error'][:110] if s['favourites'] and s['error'] else 'BOOKMARKS SHARED BY BOTH DECKS' if s['favourites'] else 'SELECTION ORDER = CONTINUOUS RECORD ORDER',dim,1)
+    for x,y,w,h,name in ALL_ACTIONS:
         d.rect(x,y,w,h,theme['raised'] if name in s['pressed'] else theme['active'] if name=='LOAD' and count else panel)
         if s['action']==name or name in s['pressed']:
             d.line([(x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)],accent)
             d.rect(x,y,w,3,accent)
-        label=('APPEND' if shift else 'LOAD')+' '+str(count) if name=='LOAD' else name
-        d.text(x+(w-len(label)*12)/2,y+18,label,accent if name=='LOAD' else text,2)
+        label=action_label(name,s,shift)
+        d.text(x+(w-len(label)*12)/2,y+(13 if name in ('BOOKMARK','FAVOURITES') else 18),label,accent if name=='LOAD' else text,2)

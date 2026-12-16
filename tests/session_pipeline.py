@@ -99,13 +99,15 @@ def application(library,decoder):
     with tempfile.TemporaryDirectory(prefix='cutglass-session-app-') as td:
         root=Path(td);path=root/'music.wav';tone(path,RATE,RATE*2,frequency=835)
         sentinel=root/'capture.wav';sentinel.write_bytes(b'preserved user capture')
-        prefs=dict(source='usb',mix_schema=1,values=dict(pitch=.02,input_gain=1.5,mix=1),
+        prefs=dict(browser_bookmarks=['/media/Cutglass Bookmark Test','/etc','relative','/media/Cutglass Bookmark Test'],source='usb',mix_schema=1,values=dict(pitch=.02,input_gain=1.5,mix=1),
                    geometry=dict(width_mm=153.6,height_mm=90,overview_scale=False),playlist_paths=[str(path)],vinyl_source='FILE')
         def make(value):
             with patch('session.dual_deck_policy',return_value=policy):audio=DualAudio(library=Path(library).resolve())
             with patch('session_app.FileDeck',lambda source:FileDeck(source,lambda:Decoder(decoder))):return PerformanceSession(value,root,audio=audio)
         session=make(prefs);d=None
         try:
+            assert session.bookmarks.value()==['/media/Cutglass Bookmark Test']
+            assert all(b.bookmarks is session.bookmarks for b in session.browsers)
             wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].values['pitch']==.02 and session.controllers[0].values['input_gain']==1.5
             assert session.controllers[0].audio.status().playing and not session.controllers[1].audio.status().playing and session.audio.mix==0
@@ -147,6 +149,7 @@ def application(library,decoder):
             session.files[0].load([path]);wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
             assert session.controllers[0].encoder_popup is None
             session.poll_files();session.router.sync_shared(0);session.save_preferences();saved=json.loads((root/'geometry.json').read_text())
+            assert saved['browser_bookmarks']==['/media/Cutglass Bookmark Test']
             assert saved['session_schema']==4 and saved['selected_deck']==1 and saved['session_mix']==0
             assert saved['decks'][0]['source_to_live'] is False and saved['global_settings']['visuals_linked'] is False
             assert saved['global_settings']['end_warning'] is False and saved['global_settings']['values']['warning_lead']==30
@@ -256,6 +259,7 @@ def application(library,decoder):
         finally:session.close()
         session=make(policy_saved)
         try:
+            assert session.bookmarks.value()==['/media/Cutglass Bookmark Test']
             wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files();file=session.files[0];info=file.snapshot()
             assert (info['repeat'],info['order'],info['seed'])==('SINGLE','RANDOM',991)
             assert file.playlist.indices[info['current']]==1 and info['selected']==selected

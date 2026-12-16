@@ -13,7 +13,7 @@ import signal
 import threading
 import time
 from controls import Controls,Feed
-from file_browser import FileBrowser
+from file_browser import FileBrowser,Bookmarks
 from file_deck import FileDeck,NativeFileSource
 from geometry import Geometry
 from session import DualAudio,SOURCES,INPUT_CHOICES
@@ -89,6 +89,7 @@ class PerformanceSession:
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
         self.controllers=[];self.files=[];self.browsers=[];self.router=None;self.source_lock=threading.RLock()
+        self.bookmarks=Bookmarks(self.preferences.get('browser_bookmarks',()))
         self.event_lock=threading.RLock();self.pending_reset=False
         self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False];self.deferred_routes=None
         self.selected_restore=[d.get('selected_track',0) for d in saved]
@@ -105,7 +106,7 @@ class PerformanceSession:
                 repeat_identity=prefs.get('repeat_identity',0)
                 file.configure(c.repeat,c.order,c.shuffle_seed,repeat_identity if type(repeat_identity) is int and repeat_identity>=0 else 0)
                 paths=paths_from(prefs);folder=prefs.get('browser_path')
-                browser=FileBrowser(folder if isinstance(folder,str) else Path(paths[0]).parent if paths else None)
+                browser=FileBrowser(folder if isinstance(folder,str) else Path(paths[0]).parent if paths else None,bookmarks=self.bookmarks)
                 self.browsers.append(browser);c.browser=browser
                 c.focus='pitch';c.beat_values=((None,0),(None,0))
             # The physical display calibration belongs to the panel, not a deck.
@@ -342,7 +343,7 @@ class PerformanceSession:
                 playlist_paths=list(info['paths'] or info.get('requested_paths',())),browser_path=str(browser.snapshot()['path']),selected_track=saved_index(info['selected']),current_track=saved_index(info.get('current',info['selected'])),queued_track=saved_index(info.get('queued_track'))))
             if not getattr(self,'selection_restored',(True,True))[i]:
                 values[-1].update(selected_track=self.selected_restore[i],current_track=self.current_restore[i],queued_track=self.queued_restore[i])
-        return dict(session_schema=4,global_settings=deepcopy(self.router.globals.data),
+        return dict(session_schema=4,global_settings=deepcopy(self.router.globals.data),browser_bookmarks=self.bookmarks.value() if hasattr(self,'bookmarks') else [],
             decks=[strip(d) for d in values],selected_deck=self.router.selected,scene_view=self.router.scene_view,
             session_mix=self.audio.mix,hardware_brightness=dict(self.router.lights.saved))
     def backup_scope_preferences(self):
@@ -388,7 +389,7 @@ def file_state(info):
 def browser_navigation(c):
     if c.view!=3 or not c.browser:return None
     state=c.browser.snapshot()
-    return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts))
+    return dict(cursor=state['cursor'],action=state['action'],entries=len(state['entries']),selected=len(state['selected']),loading=state['loading'],depth=len(state['path'].parts),favourites=state['favourites'],bookmarks=state['bookmark_count'],bookmarked=state['bookmarked'],error=state['error'])
 
 def deck_state(c,s):
     return dict(scratch_prediction_offset=getattr(s,'scratch_prediction_offset',0),scratch_prediction_active=bool(getattr(s,'scratch_prediction_active',False)),hf_reduction_db=getattr(s,'hf_reduction_db',0),cartridge=c.cartridge,tracking=c.tracking,scratch_guide=c.scratch_guide,radius_lock=c.radius_lock,locked_radius_mm=c.locked_radius_mm,operator_motion=dict(events=c.operator_events,steps=c.operator_steps,travel=c.operator_travel),hand_follow=c.hand_follow,hand_follow_active=('OBSERVER' if getattr(s,'hand_follow_active',False) else 'CURRENT'),motion_profile=c.hand_follow,deck=c.deck_index+1,eq_type=c.eq_type,scratch_prediction=c.scratch_prediction,hf_limiter=c.hf_limiter,encoder_bank=c.encoder_bank,source=c.source,source_preview=c.source_pending,source_preview_manual=c.source_manual,source_cursor=c.source_cursor,source_preview_error=c.source_preview_error,operator_track_pending=c.op_track_pending,label=c.label,vinyl_color=c.vinyl_color,marker_style=c.marker_style,marker_position=c.marker_position,scope_style=c.scope_style,hardware_brightness=dict(c.lights.values) if c.lights else {},marker_picker=c.marker_picker,visual_quality=c.visual_quality,black_vinyl=c.black_vinyl,end_warning=c.end_warning,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,file=file_state(c.file_info),playing=bool(s.playing),held=bool(s.held),

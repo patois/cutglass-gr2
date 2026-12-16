@@ -8309,3 +8309,53 @@ Installer inventories verified data/preferences and launcher metadata
 preservation. The isolated test restored the original entry and verified the
 owner preference hash before reopening. Retained artwork was unchanged and
 stock filesystems remained read-only.
+
+## Shared folder bookmarks / favourites — 2026-12-16
+
+The file-browser header has BOOKMARK and FAVOURITES. BOOKMARK adds the current
+folder once; Shift with the same button removes its current/highlighted saved
+path. FAVOURITES opens a shared ordered list; selecting a row opens the folder
+without applying a playlist change. In the list the same quick-access key is
+FILES normally (return to the previous folder) and REMOVE with Shift (delete
+the highlighted bookmark). Shift+row/Shift+Operator push also removes a bookmark.
+Header keys are reachable by Operator after the five footer actions. Shortcuts
+are shared by both decks and persisted in browser_bookmarks in the normal
+preferences; no new external file or user-data migration is needed.
+
+All 589 Python tests pass on native Debian 12 ARM64. The sixteen bookmark tests
+cover add/deduplicate, shared value roundtrip, quick-access navigation retaining
+selected files, same-key/row/Operator deletion, Shift release ordering, changed
+candidate cancellation, held feedback/text bounds, input-loss/mode cancellation,
+missing paths, restored path filtering, changed symlink revalidation, scrolling,
+shared target switching and an in-flight directory scan losing ownership to the
+favourites list. Native two-deck session pipeline integration also passes; it
+verifies both browser instances share one bookmark store, filters invalid saved
+paths and writes/restores the sanitized bookmark list through real session
+preferences. The native audio engine and retained artwork inputs are unchanged.
+Only the validated Python runtime files and locked-source provenance were
+updated before packing/verifying the bundle.
+
+On the physical GR-2, protocol-driven input through the launcher's feed used
+isolated synthetic folders/preferences. Adding the current folder saved one
+bookmark; adding again left one. A second folder produced two. FAVOURITES opened
+the list, and selecting each bookmark opened the appropriate folder. Pending
+file selection remained at two. Changing browser target retained favourites
+mode/cursor/selection and used the same bookmarks. Shift+the list's quick-access
+button removed the highlighted entry while keeping the list open; releasing
+Shift before touch-up preserved deletion intent. Adding the path again autosaved
+both entries. Closing/reopening the actual application restored them and the
+second path opened again. Shift+BOOKMARK removed that current saved folder;
+Shift+Operator removed the remaining favourite without opening it. The saved
+preference list became empty. Neither deck playlist changed and reported audio
+xruns stayed zero. Captured instrument images showed the folder and favourites
+headers/lists fully within 1024x600. These establish rendered fit and protocol
+wiring, not manual finger alignment/button acceptance, storage-disconnection
+hardware behavior or post-DAC audio fidelity. Missing-drive and symlink edge
+cases above are software checks.
+
+Installed runtime identity:
+`e01973a1caf361f4ac6dd4f3d4d5d54e555af776cc84bd469be830a344e047c3`.
+Installer hash/stat inventories verified owner data/preferences and launcher
+metadata preservation. The isolated test restored the original application
+entry and checked the owner preference hash before reopening the owner session.
+Artwork files were unchanged and stock filesystems remained read-only.
