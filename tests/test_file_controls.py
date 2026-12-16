@@ -88,7 +88,7 @@ class Tests(unittest.TestCase):
         self.release('OP_PUSH');self.assertEqual(self.browser.snapshot()['selected'],(self.root/'a.wav',))
         self.c.button('PLAY',True);self.c.button('PRESET',True);self.c.button('PLAY',False);self.c.button('PRESET',False)
         self.assertNotIn('file_load',self.actions)
-        self.shifted_preset();self.assertEqual(self.c.view,0)
+        self.release('MAC');self.assertEqual(self.c.view,0)
         self.c.button('SHIFT',True);self.c.button('PLAY',True);self.c.button('SHIFT',False);self.c.button('PLAY',False)
         self.assertIn('live',self.actions);self.assertIn((14,1),self.audio.calls)
     def test_plain_operator_toggles_mode_using_press_time_modifier(self):

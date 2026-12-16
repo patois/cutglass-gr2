@@ -77,7 +77,7 @@ class Controls:
         self.transport_bar=True;self.fader_bar=True;self.fader_cut_cue=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.settings_global_page=3;self.settings_deck_page=1;self.cartridge='DIGITAL';self.camera_family='SINGLE';self.pending_zoom_compensation=None;self.tracking=True;self.hand_follow=self.hand_follow_active="CURRENT";self.touch_quantum=None
         self.track_action='LOAD NOW';self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.visual_quality='PERFORMANCE';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
-        self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.question_kind='load';self.vinyl_copy_review=None
+        self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.load_append=False;self.question_kind='load';self.vinyl_copy_review=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None]
         self.scratch_prediction=False;self.scratch_prediction_active=False;self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
@@ -266,24 +266,25 @@ class Controls:
         self.browser_return=self.view;self.change_view(3);self.browser.set_selection(())
         for c in getattr(self,'theme_decks',(self,)):c.button_popup=None;c.encoder_popup=None
         self.browser.open()
-    def browser_action(self,name):
+    def browser_action(self,name,*,append=None):
         if name in ('CLOSE','BACK'):self.browser.set_selection(());self.change_view(self.browser_return)
-        elif name in ('CLEAR PLAYLIST','CLEAR'):
-            if self.action('file_clear') is not False:self.browser.set_selection(())
+        elif name in ('CLEAR SELECTION','CLEAR PLAYLIST','CLEAR'):
+            self.browser.set_selection(())
         elif name=='LOAD':
+            append=self.shift if append is None else append
             selected=self.browser.snapshot()['selected']
             if not selected:self.notice='CHOOSE AT LEAST ONE AUDIO FILE';return
             if self.ask_load:
                 self.browser.clear_pressed()
-                self.load_question=tuple(selected);self.load_yes=True;self.question_kind='load'
+                self.load_question=tuple(selected);self.load_yes=True;self.question_kind='append' if append else 'load'
                 self.contacts={ident:('blocked',) for ident in self.contacts};self.grip=None
                 self.pressed={key:None for key in self.pressed}
-            else:self.load_files(tuple(selected))
+            else:self.load_files(tuple(selected),append=append)
         else:self.browser.action(name)
-    def load_files(self,paths):
-        self.load_question=None;self.load_paths=paths
+    def load_files(self,paths,*,append=False):
+        self.load_question=None;self.load_paths=paths;self.load_append=bool(append)
         try:self.action('file_load')
-        finally:self.load_paths=None
+        finally:self.load_paths=None;self.load_append=False
         self.change_view(self.performance_view)
     def answer_load(self,yes):
         paths=self.load_question;kind=self.question_kind
@@ -293,7 +294,7 @@ class Controls:
         self.pressed={key:None for key in self.pressed}
         if yes and paths is not None:
             if kind=='reset':self.action('reset_all')
-            elif kind!='vinyl_copy':self.load_files(paths)
+            elif kind!='vinyl_copy':self.load_files(paths,append=kind=='append')
     def load_question_touch(self,phase,ident,x,y):
         if phase=='down':
             for choice,rect in zip((True,False),LOAD_CONFIRM_BUTTONS):
@@ -311,7 +312,7 @@ class Controls:
                 if inside(rect,x,y) and index<len(state['entries']):
                     self.contacts[ident]=('file_row',state['entries'][index],rect,y,False);self.browser.press(ident,state['entries'][index].path);return
             for a,b,w,h,name in FILE_ACTIONS:
-                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h));self.browser.press(ident,name);return
+                if inside((a,b,w,h),x,y):self.contacts[ident]=('file_action',name,(a,b,w,h),self.shift);self.browser.press(ident,name);return
         elif phase=='move':
             old=self.contacts.get(ident)
             if old and old[0] in ('file_row','file_action'):self.browser.press(ident,(old[1].path if old[0]=='file_row' else old[1]) if inside(old[2],x,y) else None)
@@ -324,7 +325,7 @@ class Controls:
             old=self.contacts.pop(ident,None)
             if phase=='up' and old and inside(old[2],x,y):
                 if old[0]=='file_row' and not old[4]:self.browser.activate(old[1])
-                elif old[0]=='file_action':self.browser_action(old[1])
+                elif old[0]=='file_action':self.browser_action(old[1],append=old[3])
     def toggle_settings(self):
         for controller in getattr(self,'theme_decks',(self,)):controller.button_popup=None
         self.change_view(self.performance_view if self.view==2 else 2)
@@ -590,7 +591,8 @@ class Controls:
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
         if self.view==3 and self.browser:
-            target=('PARENT' if self.shift else self.browser.snapshot()['action'] or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' and not self.shift else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
+            action=self.browser.snapshot()['action']
+            target=('PARENT' if self.shift and action!='LOAD' else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
             self.browser.press(('panel',name),target if down else None)
         self.expire_track_preview()
         if down and name not in ('SHIFT','OP_PUSH','PRESET'):self.cancel_track_preview()
@@ -664,12 +666,10 @@ class Controls:
             self.track_cancel_button=False;self.cancel_track_preview();return
         if name=='OP_PUSH' and self.view==2:self.settings_push(fine);return
         if name=='OP_PUSH' and self.view==3 and self.browser:
-            if fine:
-                self.browser.action('PARENT')
-            else:
-                action=self.browser.snapshot().get('action')
-                if action:self.browser_action(action)
-                else:self.browser.activate()
+            action=self.browser.snapshot().get('action')
+            if fine and action!='LOAD':self.browser.action('PARENT')
+            elif action:self.browser_action(action,append=fine)
+            else:self.browser.activate()
             return
         if name=='PLAY' and fine:
             if self.file_info['mode'] and self.file_deck:self.cancel_record_contacts();self.action('file_start')
@@ -683,10 +683,10 @@ class Controls:
                 if self.track_action=='QUEUE NEXT':self.encoder_popup=('OP','queued_track',time.monotonic()+popup_duration(self,'detail'))
                 elif self.encoder_popup and self.encoder_popup[1]=='track':self.encoder_popup=None
             return
-        if name=='PRESET' and fine:self.open_browser();return
+        if name=='PRESET' and fine and self.view!=3:self.open_browser();return
         if self.view==3:
             if name=='OP_PUSH':self.browser.activate();return
-            if name=='PRESET':self.browser_action('LOAD');return
+            if name=='PRESET':self.browser_action('LOAD',append=fine);return
         if name=='OP_PUSH' and self.view in (0,1):
             if self.op_source_press is not None:
                 candidate=self.op_source_press[0]

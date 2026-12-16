@@ -8,6 +8,30 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Browser selection clearing and explicit append — 2026-12-16
+
+**Implemented, validated and deployed; owner session restored.**
+CLEAR SELECTION restores the old deselection behavior and leaves the playlist,
+queued/pending loads and playback alone. LOAD replaces the target playlist;
+holding Shift changes its label to APPEND and adds files instead. Touch and
+physical load actions retain their press-time Shift state. Confirmation freezes
+both the ordered paths and operation and names replacement or append explicitly.
+Preset loads normally and appends with Shift in the browser; Shift+Operator push
+appends when LOAD is focused and remains parent navigation elsewhere. MAC closes
+the browser; Shift+MAC still retargets it. Help and controls are updated.
+
+All 573 Python tests and native session pipeline checks pass. Runtime identity
+`5bf02c81349aed21e85808a7ea8fa3fc7015b47ef9600803c21eda241190f407`
+is installed with owner data/preferences and launcher metadata preserved. Native
+engine and artwork inputs are unchanged. This supersedes the earlier append-only
+LOAD / destructive CLEAR PLAYLIST behavior and installed-build claims below.
+Instrument protocol checks with isolated files passed deselection without playlist
+changes, append, replacement and press-time modifier/confirmation ownership.
+The other deck was unchanged and reported xruns stayed zero. Owner preferences
+and entry were restored before reopening. These checks use the real instrument
+through its launcher feed; owner-operated shortcut acceptance remains separate.
+See the dated validation entry.
+
 ## Input selector opening and browser target shortcut — 2026-12-16
 
 **Implemented, validated and deployed; owner application restored.**
@@ -19,7 +43,7 @@ confirmation. Settings/browser Operator behavior is unchanged.
 
 While the file browser is active, Shift+MAC toggles its target deck, preserving
 the folder, cursor and pending file selection. The DECK label identifies the
-destination for LOAD and CLEAR PLAYLIST. Held browser actions are cancelled;
+destination for LOAD and APPEND. Held browser actions are cancelled;
 duplicate held presses do not toggle again. Load confirmation blocks target
 changes. Outside the browser, Shift+MAC opens it normally. Normal MAC closes it.
 Help and the complete controls reference describe both changes.
@@ -78,10 +102,9 @@ key, MOD behavior and next-grab law are unchanged.
 The browser stays in `/media`, with saved outside paths clamped there, parent
 navigation stopped there and symlink escapes hidden/rejected. New file selections
 are rechecked before append. This is a browser boundary, not an OS sandbox.
-SELECT ALL selects the current directory. LOAD appends, retaining the current
-track position/motor state and including pending additions. CLEAR PLAYLIST
-empties the actual playlist, cancels pending loads/queues and leaves an active
-FILE head silent without switching to LIVE or disturbing captured history.
+SELECT ALL selects the current directory. The later explicit-append update
+above supersedes its original LOAD/CLEAR behavior: CLEAR SELECTION only deselects,
+LOAD replaces, and Shift+LOAD appends while retaining position/motor state.
 CLOSE discards pending selections. Opening the browser/MAC clears prior popups
 and creates no new one. Touch rows/actions and matching panel action buttons
 highlight independently while held; cancellation, input loss and modal/view

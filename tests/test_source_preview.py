@@ -31,6 +31,17 @@ class Tests(unittest.TestCase):
         self.s.controllers=[Controls(a,lambda name,i=i:self.s.action(i,name)) for i,a in enumerate(self.decks)]
         self.s.router=SessionControls(self.s.controllers,1);self.s.router.current.encoder_bank='UTILITY'
         for c,a in zip(self.s.controllers,self.decks):c.source=a.source
+    def test_browser_load_dispatches_replace_or_append_only_to_target_deck(self):
+        from unittest.mock import Mock
+        self.s.browsers=[SimpleNamespace(safe_path=lambda p:p) for _ in range(2)]
+        for file in self.s.files:file.load=Mock();file.append=Mock()
+        c=self.s.controllers[1];paths=(Path('/media/beat.wav'),)
+        c.load_files(paths)
+        self.s.files[1].load.assert_called_once_with(paths);self.s.files[1].append.assert_not_called()
+        c.load_files(paths,append=True)
+        self.s.files[1].append.assert_called_once_with(paths)
+        self.s.files[0].load.assert_not_called();self.s.files[0].append.assert_not_called()
+
     def test_other_file_deck_is_a_valid_source_but_pending_file_is_not(self):
         c=self.s.controllers[1];self.s.files[0].desired=True
         self.s.preview_source(1,2);self.assertEqual(c.source_preview_error,'FEEDBACK LOOP')

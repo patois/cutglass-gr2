@@ -313,14 +313,14 @@ stays there. This is the application's browser boundary, not an OS sandbox.
 
 | Control | Function |
 | --- | --- |
-| Operator turn | Move through entries, then PARENT / SELECT ALL / CLEAR PLAYLIST / LOAD / CLOSE; stop at list ends. |
+| Operator turn | Move through entries, then PARENT / SELECT ALL / CLEAR SELECTION / LOAD / CLOSE; stop at list ends. |
 | Operator push | Enter a directory, toggle a file in the pending selection, or execute the focused action. |
-| Shift+Operator push | Parent directory; remain in the browser at `/media`. |
+| Shift+Operator push | Execute APPEND when the LOAD button is focused; otherwise parent directory, stopping at `/media`. |
 | Record | Toggle the highlighted file; no cue is set here. |
 | Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
-| Preset | LOAD appends selected files; may open confirmation. |
-| Shift+Preset / MAC | Close and return to the opening view; no popup. |
-| Shift+MAC | Switch the target deck while retaining the folder, cursor and pending file selection. The DECK label identifies the destination. LOAD and CLEAR PLAYLIST then affect that deck. Held browser actions are cancelled; duplicate held presses do not toggle again. Load confirmation blocks target changes. Outside the browser, open it normally. |
+| Preset | LOAD replaces the playlist; Shift+Preset appends. May open confirmation. |
+| MAC | Close and return to the opening view; no popup. |
+| Shift+MAC | Switch the target deck while retaining the folder, cursor and pending file selection. The DECK label identifies the destination. LOAD and APPEND then affect that deck. Held browser actions are cancelled; duplicate held presses do not toggle again. Load confirmation blocks target changes. Outside the browser, open it normally. |
 | Menu | Open Settings; Shift+Menu exports capture. |
 | WIN / FIL / MIX | Return to the respective performance view. |
 | ENV / MOD / FX / EQ / Play | Retain normal performance actions and modifiers. |
@@ -329,17 +329,20 @@ stays there. This is the application's browser boundary, not an OS sandbox.
 | Touch action | Highlight while held; activate on release inside. Leaving the button removes the highlight; re-entering restores it. Cancel never activates. |
 
 SELECT ALL selects supported files in the current folder in their displayed
-order. LOAD always appends the pending selection to the existing playlist,
-including additions still decoding. It preserves the current track position
+order. CLEAR SELECTION deselects pending files without changing the existing
+playlist, its pending decode/queue, playback or captured history. LOAD replaces
+this deck's playlist with the selected files. Hold Shift to change the button
+label to APPEND and add the selected files to the existing playlist instead,
+including additions still decoding. Append preserves current track position
 and motor state on successful adoption; failed preparation keeps the old
-playlist. Selecting a file already in the playlist adds another occurrence.
+playlist. Selecting an existing file adds another occurrence when appending.
 
-CLEAR PLAYLIST immediately empties this deck's playlist and pending selection,
-cancels pending loads/queues and preserves captured LIVE history, motor state
-and the other deck. An active FILE head becomes empty/silent. Use CLEAR PLAYLIST
-before LOAD to replace a playlist. CLOSE discards only pending selections;
-it does not undo a deliberately executed CLEAR PLAYLIST. Load needs at least
-one selected file. Confirmation freezes the files to append.
+Touch LOAD/APPEND and the physical Preset action retain the Shift state from
+press time. The focused LOAD button also supports Shift+Operator push to append;
+elsewhere Shift+Operator push remains parent navigation. Confirmation freezes
+both the ordered files and replacement/append choice, and explicitly asks
+"Replace playlist?" or "Append files?". CLOSE discards only pending selections.
+LOAD/APPEND needs at least one selected file.
 
 Rows and action buttons highlight independently while held by touch or the
 corresponding physical action button. Releasing/cancelling one contact leaves

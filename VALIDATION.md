@@ -8273,3 +8273,39 @@ Installer inventories verified data/preferences and launcher metadata
 preservation. The isolated test restored the original entry and verified the
 owner preference hash before reopening the owner application. Retained vinyl
 artwork files were unchanged. Stock filesystems remained read-only.
+
+## Clear selection, replace and Shift append — 2026-12-16
+
+The browser now labels CLEAR SELECTION accurately and only clears pending file
+selection. It no longer calls file_clear or changes existing/pending playlists,
+queues or transport. LOAD uses replacement; holding Shift displays APPEND and
+uses FileDeck.append, retaining the existing append preparation/adoption rules.
+Both operations target the selected browser deck and validate selected paths
+against /media again. Confirmation explicitly names replacement or append and
+freezes ordered paths and operation. Touch and panel load actions retain their
+press-time Shift state. Preset/Shift+Preset loads/appends; focused LOAD also
+supports Shift+Operator push to append, with parent navigation elsewhere.
+
+All 573 Python tests pass in the native Debian 12 ARM64 environment, alongside
+native two-deck session pipeline integration. Tests cover clear without a
+playlist action, LOAD/APPEND labels, press-time modifier changes through touch
+and panel release, confirmation ownership and replacement/append dispatch to
+only the intended deck. Engine and artwork inputs are unchanged; changed Python
+runtime files and locked-source provenance were packed and bundle-verified.
+
+Physical GR-2 protocol checks used an isolated synthetic playlist and the
+launcher's supported feed. SELECT ALL selected two files; CLEAR SELECTION
+returned to zero pending files while the active one-track playlist remained.
+A shifted touch load appended a second track; clearing selection afterwards
+left both tracks intact. An ordinary touch load replaced those two tracks with
+one. Reversing Shift state between down/up did not change either operation;
+confirmation reported the owned operation. The other deck stayed empty and
+reported audio xruns remained zero. These are protocol-driven instrument checks,
+not manual button acceptance or post-DAC audio-fidelity measurements.
+
+Runtime identity:
+`5bf02c81349aed21e85808a7ea8fa3fc7015b47ef9600803c21eda241190f407`.
+Installer inventories verified data/preferences and launcher metadata
+preservation. The isolated test restored the original entry and verified the
+owner preference hash before reopening. Retained artwork was unchanged and
+stock filesystems remained read-only.

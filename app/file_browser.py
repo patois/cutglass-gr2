@@ -8,7 +8,7 @@ from playlist import EXTENSIONS
 
 ROWS=6
 ROW_RECTS=tuple((24,108+i*62,976,56) for i in range(ROWS))
-ACTIONS=((24,518,144,50,'PARENT'),(180,518,180,50,'SELECT ALL'),(372,518,216,50,'CLEAR PLAYLIST'),(600,518,196,50,'LOAD'),(808,518,192,50,'CLOSE'))
+ACTIONS=((24,518,144,50,'PARENT'),(180,518,180,50,'SELECT ALL'),(372,518,216,50,'CLEAR SELECTION'),(600,518,196,50,'LOAD'),(808,518,192,50,'CLOSE'))
 
 @dataclass(frozen=True)
 class Entry:
@@ -93,7 +93,7 @@ class FileBrowser:
             with self.lock:
                 self.selected.extend(e.path for e in self.entries if not e.directory and e.path not in self.selection)
                 self._index_selection()
-        elif name in ('CLEAR PLAYLIST','CLEAR'):
+        elif name in ('CLEAR SELECTION','CLEAR PLAYLIST','CLEAR'):
             with self.lock:self.selected=[];self._index_selection()
     def _scan_loop(self):
         try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
@@ -118,7 +118,7 @@ class FileBrowser:
             with self.lock:
                 if sequence==self.sequence:self.entries=tuple(entries);self.error=error;self.loading=False
 
-def draw_browser(d,browser,theme):
+def draw_browser(d,browser,theme,*,shift=False):
     s=browser.snapshot();ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
     d.rect(0,0,1024,600,ink);d.text(24,22,'VINYL / FILE PLAYLIST',text,3)
     d.text(24,62,str(s['path']).upper()[-115:],dim,1)
@@ -144,5 +144,5 @@ def draw_browser(d,browser,theme):
         if s['action']==name or name in s['pressed']:
             d.line([(x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)],accent)
             d.rect(x,y,w,3,accent)
-        label='LOAD '+str(count) if name=='LOAD' else name
+        label=('APPEND' if shift else 'LOAD')+' '+str(count) if name=='LOAD' else name
         d.text(x+(w-len(label)*12)/2,y+18,label,accent if name=='LOAD' else text,2)

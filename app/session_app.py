@@ -260,7 +260,9 @@ class PerformanceSession:
                 self.cancel_source_preview(index)
                 paths=c.load_paths if c.load_paths is not None else self.browsers[index].snapshot()['selected']
                 if any(self.browsers[index].safe_path(path) is None for path in paths):raise ValueError('Choose files inside /media')
-                self.files[index].append(paths);c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
+                if c.load_append:self.files[index].append(paths)
+                else:self.files[index].load(paths)
+                c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'
             elif name in ('file_mode','file_on','file_off','live'):
                 self.deferred_routes=None
                 self.cancel_source_preview(index)

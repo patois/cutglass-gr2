@@ -449,7 +449,7 @@ def draw_load_question(d,c,t):
     if c.question_kind=='vinyl_copy':
         draw_vinyl_copy_question(d,c,t);return
     reset=c.question_kind=='reset'
-    question='Reset all settings?' if reset else f'Deck {getattr(c,"deck_index",0)+1}: Append files?'
+    question='Reset all settings?' if reset else f'Deck {getattr(c,"deck_index",0)+1}: '+('Append files?' if c.question_kind=='append' else 'Replace playlist?')
     d.text(512-len(question)*6,231,question,t['text'],2)
     if reset:
         d.text(296,265,'Both decks, mixer, views and calibration.',t['dim'],1)
