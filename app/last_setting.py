@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Remember an adjustable Settings item and reuse its normal editing path."""
 from copy import copy
 from popup_time import duration as popup_duration

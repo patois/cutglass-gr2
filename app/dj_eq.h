@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Stereo DJ EQ at 48 kHz. UI-side coefficient preparation; no allocation or
  * coefficient design in the audio path. Shared positions feed both designs.
  */

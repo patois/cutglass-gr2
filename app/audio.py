@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 import os
 import math
 import time

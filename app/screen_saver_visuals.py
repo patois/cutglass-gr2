@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Bounded idle animations using already prepared textures and Conway B3/S23."""
 from collections import deque
 import random

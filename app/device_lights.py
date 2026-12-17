@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Brightness requests over the launcher's existing hardware-owner channel."""
 import math
 import time

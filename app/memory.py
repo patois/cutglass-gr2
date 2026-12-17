@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """History capacity depends on installed total memory, never current free RAM."""
 import os
 RATE=48000

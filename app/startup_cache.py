@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Read-only build-generated graphics; never write caches during performance."""
 import ctypes as C
 from functools import lru_cache

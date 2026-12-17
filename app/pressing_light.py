@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Approved source pressings; fixed paired lighting, one bounded startup atlas."""
 import ctypes as C
 import os

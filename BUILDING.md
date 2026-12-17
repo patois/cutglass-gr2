@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 -->
+<!-- Copyright (c) 2026 sdkboi -->
 # Build from source
 
 Cutglass is original source; there is no separate upstream application or required proprietary input. This repository, its VERSION and checked `sources.sha256` are the default source revision. Compiler dependencies are selected from the signed Debian snapshot `20261201T000000Z`; the optional Docker base is pinned by digest in Dockerfile. Package versions and the source lock are recorded in each locally built bundle. Do not distribute prebuilt images or application/runtime binaries; distribute the source export and these scripts.
@@ -77,7 +79,7 @@ Build/install the launcher using its own documented source workflow. Applying or
 ## Illustrated theme source assets
 
 The six approved reference PNGs, twelve independent reconstruction backgrounds and one transparent control repair sheet in `app/theme_art/` are corresponding source
-artwork under the project MIT license. The normal native build automatically
+artwork under the project careware terms, with earlier grants preserved. The normal native build automatically
 runs `tools/prepare-theme-art.py`: Python's standard-library PNG decoder checks
 CRC/dimensions, and a source-built C helper resamples the chassis and circular
 sleeves into fixed-size compressed pixel caches. No image library, network
@@ -104,7 +106,7 @@ After committing validated changes:
 python3 tools/export-source.py
 ```
 
-The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums, integration patches and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The combined distribution is GPL-3.0-or-later; individual MIT files retain their notices.
+The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums, integration patches and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The source archive is a license-documented aggregate: marked original application material uses the careware source-available terms; independent GPL build/install programs and MIT/LGPL components retain their own licenses. Earlier grants remain valid. See LICENSING.md.
 
 For the performance touch feed, apply the checked launcher patches in order: `0001-touch-source-timestamps.patch`, then `0002-touch-source-fractions.patch`, then `0003-launcher-touch-grid.patch`. The latter retains source coordinate fractions alongside legacy integer UI positions. Build and install the launcher separately. The application build never modifies another project or installed launcher automatically.
 

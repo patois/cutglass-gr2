@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """DJ EQ display units and the two-column deck encoder bank."""
 import math
 EQ_KEYS=('eq_high','eq_mid','eq_low','eq_trim')

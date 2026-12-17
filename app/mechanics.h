@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * SL-1200MK2-inspired averaged mechanical model. Published constraints and
  * assumptions are distinguished in MODEL.md. This is not an IC netlist model. */
 #ifndef CUTGLASS_MECHANICS_H

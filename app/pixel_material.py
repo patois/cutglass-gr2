@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Shared platter materials; prepared once before playback."""
 PIXEL_MATERIAL_SIZE=512
 PIXEL_MATERIAL_BYTES=2*PIXEL_MATERIAL_SIZE**2*4

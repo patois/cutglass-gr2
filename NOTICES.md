@@ -1,9 +1,41 @@
-Cutglass is an original source application. Application engine, interface and control code: Copyright 2026 Cutglass contributors, MIT. Build/installation tooling adapted from audio-station-gr2 and dragonfly-reverb-gr2, GPL-3.0-or-later; the combined source distribution is GPL-3.0-or-later (LICENSE).
+Cutglass original application material controlled by sdkboi is Copyright (c)
+2026 sdkboi and, when expressly marked/listed in licensing.json, uses the
+Cutglass Careware Source-Available License 1.0. This is source-available,
+not OSI-defined open source. The voluntary careware appeal is not a condition.
+Paid performances, commercial recordings and monetized creative work are allowed;
+covered software sales/access fees/paid-product bundling require permission.
+Corresponding-source and same-terms conditions are in the complete license.
+Earlier MIT, GPL and other grants remain valid, including any earlier permission
+to sell copies. Neither new headers nor this index withdraws those permissions.
 
-app/display.py is adapted from audio-station-gr2 (MIT). app/encoder_response.py is the complete canonical gr2-launcher API 2 (MIT), with its license embedded. LICENSES contains both license texts. Python 3, ALSA and SDL2 are dynamically used from the system; no application/runtime binaries are distributed in the source export.
+app/display.py is adapted from audio-station-gr2 (MIT) and remains MIT.
+app/encoder_response.py is the complete canonical gr2-launcher API 2 (MIT),
+including its embedded copyright/license. tools/provenance.json retains exact
+upstream revisions/hashes. No careware restriction applies to these components.
 
-The optional file-decoding tools are source-built from FFmpeg 9.1 using an audio-only LGPL-2.1-or-later configuration, without GPL/nonfree components or external codec libraries. FFmpeg copyright belongs to its respective contributors. `LICENSES/FFmpeg-LGPL-2.1.txt` contains the complete LGPL text; local runtime artifacts also carry the upstream license and license-selection document. The pinned source URL/checksum, source-build script, selected features and update/override instructions are in `tools/decoder-source.json`, `tools/build-decoder.py` and BUILDING.md. No FFmpeg source tarball or prebuilt tool is distributed in this project's source export. LAME is a builder-only synthetic test fixture generator and is not included in the application.
+Build/install programs adapted from audio-station-gr2 and dragonfly-reverb-gr2
+remain GPL-3.0-or-later, including tools/build.py, tools/bundle.py,
+tools/build-decoder.py, tools/configure-build-apt.sh and Dockerfile. They are
+separate builder/installer programs, not code linked into the original runtime.
+Other tools/tests retain their existing file-specific MIT/GPL grants. The source
+archive collects these independent components; it is not uniformly relicensed.
+Python, ALSA and SDL2 remain separately licensed system dependencies. Complete
+MIT/GPL texts are retained unmodified in LICENSES/.
 
-The original DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL and ARCADE artwork in app/theme_art is provided under the project MIT license (LICENSES/MIT.txt). These PNG asset boards are corresponding source inputs; the builder prepares runtime pixel caches and source/pixel checksums from them. They do not contain personal recordings, external application artwork or third-party logos.
+The optional file-decoding tools are source-built from FFmpeg 9.1 with the
+recorded audio-only LGPL-2.1-or-later configuration, without GPL/nonfree features
+or external codec libraries. FFmpeg belongs to its contributors. Preserve
+LICENSES/FFmpeg-LGPL-2.1.txt and the runtime decoder licenses/provenance. The
+pinned source URL/checksum, source build, feature selection and update path remain
+in tools/decoder-source.json, tools/build-decoder.py and BUILDING.md. FFmpeg is
+an independent command-line dependency; its LGPL rights are not restricted by
+the careware policy. No upstream archive or prebuilt tool is distributed in the
+source export. LAME remains a builder-only synthetic fixture dependency.
 
-The source board of record designs in app/saver_art/vinyl-designs.png are original image-generated Cutglass artwork provided under the project MIT license (LICENSES/MIT.txt). The accompanying provenance and build script retain the corresponding source input, crop registration and independently generated reflection field. The boot screen is original procedural pixel artwork.
+Original artwork under app/theme_art and app/saver_art is source material for
+the marked application; its applicable terms are identified in licensing.json.
+It includes original image-generated PNG boards. Older MIT artwork grants are
+preserved. Runtime pixel caches and source/pixel checksums are generated from
+these corresponding source inputs; they contain no personal recordings.
+
+See LICENSING.md for component boundaries and distribution requirements.

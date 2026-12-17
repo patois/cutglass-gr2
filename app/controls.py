@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 from pickup_names import PICKUPS,normalize as normalize_pickup,code as pickup_code
 
 from popup_time import duration as popup_duration

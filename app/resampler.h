@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Symmetric, speed-dependent windowed-sinc interpolation. Coefficients are
  * prepared before audio workers start; rendering allocates no memory. */
 #ifndef CUTGLASS_RESAMPLER_H

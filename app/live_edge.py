@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Read-only LIVE limit feedback; speed percentages use 33 1/3 RPM as 1x."""
 def feedback(state):
     if not getattr(state,'live_guard_active',False):return None

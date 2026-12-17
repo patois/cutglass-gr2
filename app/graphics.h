@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_GRAPHICS_H
 #define CUTGLASS_GRAPHICS_H
 #include <stdlib.h>

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Build original source; optionally select a Git ref or checked source archive."""
 import argparse
 import hashlib
@@ -15,6 +16,7 @@ ROOT=Path(os.environ.get('CUTGLASS_BUILD_OUTPUT_ROOT') or SOURCE_ROOT).resolve()
 
 
 def build(source):
+    subprocess.run(['python3',str(source/'tools/check-licenses.py'),str(source)],check=True)
     # Verify the selected application's source lock before compiling anything.
     for line in (source/'sources.sha256').read_text().splitlines():
         digest,name=line.split('  ',1)
@@ -114,6 +116,7 @@ def build(source):
     session_pipeline=ROOT/'build/session-pipeline.so'
     subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',str(source/'tests/session_pipeline.c'),'-o',str(session_pipeline),'-lm','-ldl','-pthread'],check=True)
     subprocess.run(['python3',str(source/'tests/session_pipeline.py'),str(session_pipeline),str(out/'decoder')],check=True)
+    for name in ('LICENSING.md','licensing.json'):shutil.copy2(source/name,out/name)
     shutil.copy2(source/'LICENSE',out/'LICENSE')
     shutil.copy2(source/'NOTICES.md',out/'NOTICES.md')
     shutil.copytree(source/'LICENSES',out/'LICENSES')

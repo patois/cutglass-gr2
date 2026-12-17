@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef _GNU_SOURCE
 #define _GNU_SOURCE
 #endif

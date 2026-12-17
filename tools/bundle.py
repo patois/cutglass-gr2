@@ -28,6 +28,7 @@ def pack(source,output):
             files[name]=path.read_bytes()
             # Builder umask must not make installed runtime files unreadable.
             modes[name]=0o755 if path.stat().st_mode&0o111 else 0o644
+    if any(b'SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0' in data[:1000] for name,data in files.items() if name.endswith('.py')) and 'licensing.json' not in files:raise ValueError('Missing careware license boundary documents')
     if b'from record_angle import' in files.get('controls.py',b'') and 'record_angle.py' not in files:
         raise ValueError('Missing record-angle integration module')
     if b'from multi_grip import' in files.get('controls.py',b'') and 'multi_grip.py' not in files:
@@ -70,7 +71,7 @@ def inspect(archive):
             raise ValueError('Unsafe archive entry: '+member.name)
         total+=member.size;seen.add(member.name)
         if total>2*1024**3 or len(seen)>50000:raise ValueError('Oversized app bundle')
-        small=member.name in ('bundle.json','entry/gr2-app.json')
+        small=member.name in ('bundle.json','entry/gr2-app.json','licensing.json')
         if small and member.size>16*1024**2:raise ValueError('Oversized bundle metadata')
         sha=hashlib.sha256();parts=[]
         with archive.extractfile(member) as stream:
@@ -119,6 +120,12 @@ def inspect(archive):
     if 'review-art/ENABLED' in seen:
         required.update(('visual_review.py','libcutglass-review.so','review-art/controls.json','review-art/provenance.json'))
         required.update('review-art/'+theme+'-'+str(deck)+'-'+part+'.argb.z' for theme in ('silver','club','classic','ember','arctic','plum','signal','desert','paper','noir','dub','bauhaus','risograph','orbital','industrial','arcade','sugar','8bit') for deck in (1,2) for part in ('skin','material'))
+    if 'licensing.json' in seen:
+        required.update(('LICENSING.md','LICENSES/Cutglass-Careware-Source-Available-1.0.txt','LICENSES/MIT.txt','LICENSES/GPL-3.0.txt','LICENSES/FFmpeg-LGPL-2.1.txt'))
+        licensing=metadata['licensing.json']
+        if licensing.get('format')!=1 or licensing.get('primary_license')!='LicenseRef-Cutglass-Careware-Source-Available-1.0' or licensing.get('previous_grants_preserved') is not True:raise ValueError('Invalid runtime licensing boundaries')
+        for source,want in licensing.get('external_mit_files',{}).items():
+            if not source.startswith('app/') or hashes.get(source[4:])!=want:raise ValueError('Independent MIT runtime module mismatch')
     if not required<=seen:raise ValueError('Incomplete application bundle')
     entry=metadata.get('entry/gr2-app.json',{})
     if entry.get('id')!=APP_ID or entry.get('boot_compatible') is not True:raise ValueError('Wrong launcher entry')

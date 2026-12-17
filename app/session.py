@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Two independent deck interfaces borrowing one native audio session.
 
 Close file/beat workers before closing this owner. Allocation opens no PCM

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Full-screen, asynchronous directory browser with ordered multi-selection."""
 from dataclasses import dataclass
 import os

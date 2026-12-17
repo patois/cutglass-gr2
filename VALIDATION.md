@@ -9351,3 +9351,28 @@ owner's then-current 60-second timeout and BOUNCING VINYL type. Saved recording
 and launcher-entry hashes were unchanged. Native first-frame layout, per-style
 rendering and protocol-driven activation/wake checks do not substitute for
 broader owner-operated aesthetic/feel acceptance.
+
+
+## Careware source policy integration — 2026-12-17
+
+The owner-approved draft was integrated for newly marked original material
+controlled by sdkboi. The full approved text is retained under LICENSES/ and the
+root LICENSE points to the exact component boundaries in LICENSING.md and
+licensing.json. The transition records the preceding source revision; earlier
+MIT/GPL/other permissions remain valid. No restriction is claimed on separately
+licensed components or on prior copies where commercial use/distribution was
+already permitted. The policy is described as source-available, not OSI-defined
+open source. Paid creative output is expressly allowed.
+
+The source checker verified 309 explicitly covered source/art/document files,
+byte-identical external MIT renderer/encoder modules, retained GPL markers on
+independent builder/install programs, and unchanged full third-party license
+texts. Native coefficient generators' --check modes reproduced the newly marked
+headers. Three licensing unit tests exercise component relabeling, missing scope,
+prior-grant guards, changed license texts and missing runtime payload rejection;
+all pass, along with all ten bundle tests. Runtime packaging now copies the
+boundary documents and complete licenses; source exports run the source check.
+These source/package checks are not independent legal clearance. The installed
+UI release predates this policy integration; its prior terms are not rewritten.
+A subsequent complete build/deployment must be recorded before claiming its
+runtime manifest contains the new documents. No public release was performed.

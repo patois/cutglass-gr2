@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Keep display and audio workers away from the first available CPU on Linux."""
 import os
 from pathlib import Path

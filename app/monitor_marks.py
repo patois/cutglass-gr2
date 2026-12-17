@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Read-only cue and playlist landmarks in the waveform's source coordinates."""
 from bisect import bisect_left
 import math

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Optional owner-requested physical visual review, never design acceptance.
 
 Only explicitly prepared review packages enable this path. Audio, preferences,

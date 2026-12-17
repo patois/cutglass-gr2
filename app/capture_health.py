@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Observe real capture progress separately from allocated history capacity."""
 class CaptureHealth:
     def __init__(self):self.previous={}

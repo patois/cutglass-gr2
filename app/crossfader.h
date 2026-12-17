@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_CROSSFADER_H
 #define CUTGLASS_CROSSFADER_H
 typedef struct {double live,vinyl;} CrossfaderGains;

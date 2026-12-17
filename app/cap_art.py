@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Owner-approved complete control assemblies and their shared draw/hit bounds."""
 import ctypes as C
 from functools import lru_cache

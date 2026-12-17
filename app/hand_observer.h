@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_HAND_OBSERVER_H
 #define CUTGLASS_HAND_OBSERVER_H
 #include <math.h>

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_SCRATCH_PREDICTION_H
 #define CUTGLASS_SCRATCH_PREDICTION_H
 #include <math.h>

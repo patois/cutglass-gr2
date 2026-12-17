@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Interactive performance control map; inspecting controls never edits audio.
 
 Settings / Global / Display / Screen Saver controls the shared idle blanker. Its waking

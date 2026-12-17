@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Bounded stereo cue transport. Main audio never waits on the USB device.
  * Device configuration is explicit; the independent clock follows queue fill.
  */

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Measured artwork coordinates from the original approved reference images.
 
 Per-deck rectangles are deliberate: the references have different case, label

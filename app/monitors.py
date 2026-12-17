@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Read-only deck source waveforms, centered on each vinyl playhead."""
 import time
 from geometry import monitor_rects

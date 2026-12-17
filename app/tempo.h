@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_TEMPO_H
 #define CUTGLASS_TEMPO_H
 /* UI worker only: the audio workers accumulate features but never run this. */

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * A nonblocking main playback owner, an independent optional cue worker and
  * at most one reader per physical input. Capture stays subscribed in FILE. Workers
  * own PCM handles; UI changes only the native route transaction.

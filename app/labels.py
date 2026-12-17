@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Original theme pressings. Artwork and material follow the saved deck theme."""
 import ctypes as C
 import math

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_PLATTER_GESTURE_H
 #define CUTGLASS_PLATTER_GESTURE_H
 #include <string.h>

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Selected-deck event routing with contact and press-time deck ownership."""
 from input_trace import InputTrace
 from popup_time import duration as popup_duration

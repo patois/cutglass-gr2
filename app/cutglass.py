@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parent))

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Color explicit deck references without changing text geometry."""
 import re
 REFERENCE=re.compile(r'\b(?:BOTH DECKS|DECKS?\s*1\s*[+/&]\s*2|D1\s*[+/&]\s*D?2|1\+2|DECK\s*[12]|D[12])\b',re.I)

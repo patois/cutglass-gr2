@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Two independent deck renderers, pre-fader recording taps, and one shared
  * stereo mixer/guard. Device I/O is owned by the session adapter, not decks.
  * Lock order is session -> deck; callers must not hold a deck lock on entry.

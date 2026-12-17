@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Persistent two-deck performance session and display/event lifecycle."""
 from collections import deque
 from copy import deepcopy

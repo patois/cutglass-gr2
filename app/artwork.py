@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Original procedural deck artwork, uploaded once and reused by SDL."""
 import ctypes as C
 import math

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """One overview camera, spatial deck projections and matching record hits."""
 from theme_layouts import geometry_layout,layout as theme_layout
 from geometry import Geometry,OVERVIEW_TOP,inside,performance_bounds,performance_bottom

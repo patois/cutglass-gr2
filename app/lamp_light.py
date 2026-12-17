@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Source-registered lamp reflections and moving strobes, prepared before audio."""
 import ctypes as C,json,os
 from pathlib import Path

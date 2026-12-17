@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Application availability policy, separate from the mechanical model.
  * Only free-running LIVE playback may follow the incoming clock. A hand,
  * reverse motion, stopped motor and FILE retain their original trajectories.

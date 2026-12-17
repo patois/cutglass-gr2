@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """One measured angular trajectory for multiple contacts on a rigid record.
 
 Radius-squared weights fit tangential displacement; they are not pressure or

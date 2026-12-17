@@ -1,3 +1,5 @@
+<!-- SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 -->
+<!-- Copyright (c) 2026 sdkboi -->
 # Cutglass control reference
 
 This document covers the current source, including global Camera/Files and the direct performance shortcuts. It describes implemented behavior, not a claim that every

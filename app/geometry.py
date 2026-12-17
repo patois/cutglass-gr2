@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Physical record geometry and shared screen hit regions, in millimetres."""
 import math
 from functools import lru_cache

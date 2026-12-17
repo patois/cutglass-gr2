@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Original DJ-oriented palettes, shared by performance and Settings views."""
 PALETTES={
  'SILVER':dict(ink=(12,20,16),panel=(20,28,23),raised=(30,40,33),active=(40,57,45),text=(231,235,222),dim=(155,173,159),live=(144,198,179),live_second=(173,205,192),vinyl=(209,182,133),vinyl_second=(195,164,119),accent=(144,198,179)),

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Bounded, immutable input evidence with cheap diagnostic snapshots."""
 from collections import deque
 import json

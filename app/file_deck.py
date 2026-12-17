@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Asynchronous virtual-record loading and bounded native-cache publication."""
 from array import array
 import ctypes as C

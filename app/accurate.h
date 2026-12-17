@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_ACCURATE_H
 #define CUTGLASS_ACCURATE_H
 #include "accurate_coefficients.h"

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Source tempo, independent of scratched output and instantaneous transport speed."""
 from collections import OrderedDict
 import os

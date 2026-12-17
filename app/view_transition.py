@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Transient world-camera interpolation; saved deck cameras stay untouched."""
 from copy import copy
 import math

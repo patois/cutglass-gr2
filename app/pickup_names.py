@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Stable pickup codes and migration of the former ACCURATE display name."""
 PICKUPS=('DIGITAL','PHONO','PHONO II')
 def normalize(value):

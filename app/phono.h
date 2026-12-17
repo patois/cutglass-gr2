@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_PHONO_H
 #define CUTGLASS_PHONO_H
 /* Magnitude biquad of the owned 3180/318/75 us playback model at 48 kHz;

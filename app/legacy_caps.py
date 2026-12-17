@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Pack image-created pressed relief into retained chassis' unused center."""
 from theme_art import load
 

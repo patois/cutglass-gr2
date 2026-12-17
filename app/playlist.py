@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Bounded background decoding for a gapless, 48 kHz stereo virtual record.
 
 This module never runs in the audio renderer. Each read is at most eight

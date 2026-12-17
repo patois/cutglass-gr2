@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Preloaded dedicated record sprites; illumination stays in the light frame."""
 import ctypes as C
 import hashlib

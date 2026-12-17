@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Copy the per-deck vinyl setup choices without copying performance state."""
 from pickup_names import normalize as normalize_pickup,code as pickup_code
 KEYS=('cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range')

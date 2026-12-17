@@ -8,6 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Approved careware policy integration — 2026-12-17
+
+**Integrated and validated in source; new runtime packaging is required before
+claiming the installed copy carries these terms.** Original material controlled
+by sdkboi is expressly marked/listed under the approved Careware Source-Available
+License 1.0. Voluntary charity/kindness appeal; paid creative work is permitted;
+covered software sales/access fees/paid-product bundling require permission;
+shared/network derivatives provide corresponding source under the same terms.
+
+The prior grants remain valid, including sale rights where already granted.
+External MIT renderer/encoder modules remain byte-identical; GPL builder/install
+programs and LGPL FFmpeg retain their terms. The root LICENSE is now a component
+index, not a blanket relicensing of third-party code. Updated coefficient-header
+license templates, artwork provenance, notices, build/export checks and runtime
+payload requirements together. New license checks and all ten bundle tests pass;
+both generated coefficient checks reproduce. The committed source export is
+license-checked; the next complete source build/deployment must include the new
+boundary documents. This is local integration, not public publication or an
+independent legal-review claim. See [policy/boundaries](LICENSING.md) and
+[validation](VALIDATION.md#careware-source-policy-integration--2026-12-17).
+
 ## Physical temporary-file cleanup — 2026-12-17
 
 **Device cleanup complete; new diagnostic paths implemented in source for the

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Explicit one-time review of conflicting legacy global preferences."""
 from settings_scope import ATTRIBUTES,VALUES,snapshot
 from geometry import inside

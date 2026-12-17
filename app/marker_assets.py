@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Original cue-sticker atlas, uploaded at startup and drawn in one batch."""
 import ctypes as C
 import math

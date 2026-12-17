@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Explicitly packaged option 3 device review; never a saved preference."""
 import ctypes as C
 import json

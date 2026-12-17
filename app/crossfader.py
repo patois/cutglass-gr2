@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Crossfader transfer laws and read-only previews of their actual gains."""
 from functools import lru_cache
 import math

@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """USB-host playback discovery and cue control, outside audio/input/UI work.
 
 Persist the USB device path and identity, never an unstable ALSA card number.

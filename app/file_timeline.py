@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Ordered, repeatable records with continuous native sample coordinates.
 
 Repeated audio is supplied at cache boundaries, never by polling and seeking

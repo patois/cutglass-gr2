@@ -1,4 +1,14 @@
+<!-- SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 -->
+<!-- Copyright (c) 2026 sdkboi -->
 # Cutglass for GR-2
+
+Cutglass is source-available careware by **sdkboi**. If it brings you joy,
+consider supporting a charity you trust or doing something kind; this is entirely
+voluntary. Paid DJ sets, performances, commercial recordings and monetized
+creative work are welcome. Selling the covered software, charging for access or
+including it in paid products requires separate permission. Shared derivatives
+must provide corresponding source under the same terms. Earlier grants and
+separately licensed components retain their rights. See [licensing](LICENSING.md).
 
 An original stereo scratch sampler with two independent virtual turntables. Each deck continuously records its selected input into a cyclic RAM history, or plays a playlist as one continuous virtual record. Touch the record to hold it, move around its spindle to scratch, and release with estimated hand momentum. Each deck retains its own playhead, cue, motor, camera, pickup model, input gain and playlist. The physical fader mixes Deck 1 and Deck 2.
 

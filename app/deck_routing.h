@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Shared-session routing. FILE playback breaks an audible dependency even
  * while background capture continues. Returning both reciprocal decks to LIVE
  * must fail atomically, including simultaneous file-worker mode changes.

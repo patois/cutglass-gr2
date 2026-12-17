@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Own allpass phase fit for the RIAA playback model. Coefficients and the
  * finite future-input inverse are reproduced by tools/design-phono-phase.py.
  * The phase fit includes four whole samples of transport delay. The engine

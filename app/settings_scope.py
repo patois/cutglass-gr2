@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Setting ownership, one canonical global model and saved-schema projection."""
 from copy import deepcopy
 from device_lights import LIGHT_RANGES

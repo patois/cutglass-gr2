@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Conservative periodic-onset BPM estimation, separate from audio rendering."""
 import math
 import threading

@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT */
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_CUE_IO_H
 #define CUTGLASS_CUE_IO_H
 /* Safe entry points: production callers pass only discovered USB host PCMs.

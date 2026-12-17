@@ -1,4 +1,4 @@
-/* SPDX-License-Identifier: MIT
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
  * Contiguous retained window on an arbitrarily long file timeline. The caller
  * owns synchronization: allocate off the render thread, then publish under its
  * short engine lock. No file I/O, allocation or decoding occurs while storing
