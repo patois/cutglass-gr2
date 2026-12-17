@@ -8665,3 +8665,53 @@ black-frame behavior, bounded/reseeded Life and no catch-up bursts, and lighting
 capability gating/lease renewal/wake transitions/stale replies. Existing timeout,
 independent contact, navigation/help/layout and guide checks remain passing.
 Native build and physical deployment checks follow when complete.
+
+
+## Final three saver types and LED-only lighting — 2026-12-17
+
+The owner withdrew Display Off. It is absent from both the app choices and the
+launcher saver operation. All three modes keep the LCD backlight on. The API
+rejects unknown fields, including the retired backlight-off field, before any
+hardware write. Normal screen brightness retains its minimum/maximum bounds.
+
+Native Debian 12 ARM64 build of app source `2acb5de` passed all 624 Python tests
+and all required native gates with the retained curvature variant. Launcher
+source `0ad5f01` passed its verified native bundle build: 166 tests, one ALSA
+environment test skipped. Installed application release:
+`0566c366955642eff3f53d334fab57d9d5b0fc66abb3e751beb3acac3e54f4cb`.
+The hardware-owner update verified its installed baseline and source checksums,
+preserved other launcher modules/configuration/favourites, and updated only the
+lighting/supervisor sources and their documentation/checksum inventory.
+
+Instrument-side protocol checks on the physical GR-2, firmware 1.8.4:
+
+- Blank retained backlight brightness 56 and normal LED duty 70588, with a fully
+  black captured frame. Bouncing Vinyl moved and rotated; a final native frame
+  confirmed its existing printed label is overlaid, centred on the grooves.
+  The initial material-only label omission was corrected without changing the
+  performance renderer or artwork. Game of Life visibly populated its grid and
+  advanced generations (generation 15 / 1320 live cells in the sampled frame).
+- Low LED intensity read 17647 (25% of 70588) and Medium 35294 (50%). All normal
+  saver checks retained backlight 56, normal saved brightness, logical lamp
+  assignments and transport flags, advanced output frames and added zero xruns.
+- A single valid LED Off request on the app's supported IPC endpoint, with no
+  renewal, set duty to zero while retaining backlight 56. The app ignored the
+  diagnostic request ID and kept running audio; the launcher independently
+  expired and restored the LED level. This final test did not pause the app.
+
+The earlier prototype freeze/backlight-off observations above are historical;
+they are not features or faults of the final LED-only implementation. No wattage
+or photometric savings measurement, manual LED visibility/flicker confirmation
+or hand-operated touch/panel acceptance is inferred from these protocol checks.
+
+
+Final LED-only completion: the unrefreshed supported LED request restored duty
+70588 after 2.995 seconds, with backlight retained at 56 and no added xruns.
+Dim LEDs Off was also selected in the UI with Game of Life; actual LED duty
+was zero and normal app exit restored 70588. Type, LED choice and 30-second
+timeout survived reopening. The complete original preferences were retained in
+memory and restored without an on-device data backup, including the owner's
+Bouncing Vinyl selection, 30-second timeout, Disabled LED dimming, normal
+brightness and transport/focus. PWM period/polarity/enable stayed unchanged.
+The final reopened app reported zero xruns and was left under the normal
+launcher service. Display Off remains excluded.

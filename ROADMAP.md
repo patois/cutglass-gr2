@@ -78,7 +78,8 @@ physical-device or PDF-rendering tests are part of this planning-only update.
 
 ## Saver types and temporary lighting — 2026-12-17
 
-**Implemented and host-validated; native build/deployment in progress.**
+**Implemented, source-built and deployed; final instrument protocol checks,
+persistence and owner-settings restoration passed.**
 Screen Saver now has TYPE (BLANK, BOUNCING VINYL, GAME OF LIFE)
 and DIM LEDS (DISABLED, OFF, LOW INTENSITY, MEDIUM INTENSITY), shared/autosaved
 with the existing independent timeout. All modes keep the backlight and audio on. Display Off was withdrawn at the
@@ -97,9 +98,18 @@ exit/disconnection and a three-second lease expiry restore them. The protocol
 rejects stale requests after input and exposes capability/errors. Unsupported
 launchers leave hardware levels untouched; normal saved brightness remains
 separate. Full controls and in-app guide were updated. All 624 host Python tests
-passed, including animation/rules/bounds and preference/lease behavior. Native
-build, physical lighting verification and deployed identity will be recorded
-when complete. The first native capture exposed a missing centre label in the
+passed, including animation/rules/bounds and preference/lease behavior. Native Debian 12 ARM64 build of source `2acb5de` passed all 624 Python tests
+and required native gates. Installed release:
+`0566c366955642eff3f53d334fab57d9d5b0fc66abb3e751beb3acac3e54f4cb`.
+The paired launcher hardware-owner source is `0ad5f01` (166 native tests,
+one environment case skipped), installed without changing user configuration.
+Final protocol checks on the real GR-2 verified the three modes, live Life
+progress, corrected labelled vinyl movement, normal backlight retained at 56,
+and LED duties 70588/17647/35294/0. A single unrefreshed LED request expired
+independently while audio continued, without added xruns. Type/LED/timeout preferences survived reopening, and app exit while LED Off
+restored the normal duty. The owner's 30-second Bouncing Vinyl / Disabled LED
+dimming choices, normal brightness and transport/focus were restored; Cutglass
+remains open under the normal launcher service. See VALIDATION.md. The first native capture exposed a missing centre label in the
 saver material-only draw; the correction overlays the existing label at its
 physical radius and shared angle, leaving performance artwork unchanged. No wattage savings or hand-operated acceptance is claimed.
 
