@@ -153,6 +153,14 @@ badge to select it without grabbing the vinyl.
 
 Performance Shift+Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged and keep the chooser open for another plain Operator selection. Utility Shift+RIGHT1 retains timed preview unless Operator takes over a visible chooser; Operator then keeps it open and plain push confirms. FX controls visual linking; select an input with Shift+Operator to leave FILE.
 
+In LIVE, playback faster than incoming recording eventually reaches the capture
+front and fades. Even a small positive pitch can produce recurring fades when
+playing near that front. For continuous fresh LIVE audio at normal speed, ENV
+sets pitch to exactly zero; use 33⅓ RPM, then Shift+Play to return live. Moving
+back into recorded history permits temporary faster playback until it catches
+up. Shift+Play alone does not reset pitch. This is separate from FILE repeat
+settings, USB receive health and USB headphone buffering.
+
 Cue positions appear as solid CUE lines in both horizontal and vertical source monitors, with directional edge flags when outside the window. Expired or cleared cues disappear. FILE playlists show dashed track boundaries and T1/T2 labels, LOOP for single-track repeats and END at the finite end; dense boundaries are reduced to readable screen bins. These marks do not alter the vinyl artwork. Input and crossfader popups use four choice cards; zoom compensation uses two. Active and pending choices have distinct indicators, and curve graphs retain their proportions. FILE track selection uses five fading rows.
 
 ## Settings: GLOBAL, DECK 1 and DECK 2

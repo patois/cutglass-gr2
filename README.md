@@ -38,6 +38,15 @@ In LIVE or FILE, Shift+Operator push (or Shift+turn) opens this deck’s input p
 
 Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. Select a LIVE input with Shift+Operator and plain push to confirm. These actions preserve motor state.
 
+**LIVE audio fading periodically:** faster playback can catch the recording
+front even while USB capture remains healthy. For continuous listening at the
+front, use 33⅓ RPM and exactly zero pitch (**ENV**), then **Shift+Play** to
+return to fresh LIVE audio. Positive pitch consumes the available recorded
+headroom; the unavailable-future boundary fades playback rather than reading
+uncaptured samples. Scratching back gives more headroom, but faster playback
+will eventually catch up again. This applies to any LIVE source and is separate
+from USB input stalls or headphone buffering.
+
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 
 **USB headphone cue output:** Global Settings → AUDIO → USB PHONES OUTPUT

@@ -8,6 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Periodic LIVE playback fade diagnosis — 2026-12-17
+
+**Fade reproduced and configuration remedy measured on the physical instrument;
+long-phrase repetition remains unconfirmed.** Deck 1 selected LIVE USB at
+33⅓ RPM with +0.094871% pitch. USB capture remained continuous with zero added
+main/cue xruns, while playback repeatedly caught the capture front. A four-
+second native diagnostic held strong raw source audio but playback gain fell
+to zero; 95.2% of frames were below half gain. The engine's existing future-
+boundary fade explains this measured fade without a USB receive dropout.
+
+Reset Deck 1 pitch to exactly zero through ENV and returned it to fresh LIVE
+with Shift+Play, preserving motor/source/mix/other DSP choices. Over 44.61 seconds,
+input/main advanced 2,169,936 / 2,169,944 frames, with no waiting or added xruns.
+Lag stayed 19.68–22.68 ms. A subsequent four-second native diagnostic had unity
+playback gain on every frame, no stationary/backward head and healthy source/
+output levels. README/CONTROLS now explain how faster LIVE playback consumes
+recorded headroom and the correct normal-speed remedy. No runtime, driver or
+OS build changed. No source-player repeat setting was changed.
+
+The owner described a longer musical phrase repeating on both main and USB
+phones. All observed heads advanced; that repetition was not established by
+the measured fade and is not claimed fixed. Awaiting listening confirmation or
+further source/content evidence if it continues. See
+[validation](VALIDATION.md#periodic-live-playback-fade--2026-12-17).
+
 ## LIVE USB receive restored in the current session — 2026-12-17
 
 **Current stalled input recovered and repeated host stop/start checked;

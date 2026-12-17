@@ -9051,3 +9051,47 @@ and no captured audio was exported. Idle host input then correctly waited for
 another producer. The live-session helper remains active until launcher exit;
 normal startup integration remains installed. This is finite receiver recovery
 and does not establish continuous endurance or audible artifact-free reception.
+
+
+## Periodic LIVE playback fade — 2026-12-17
+
+The owner reported intermittent fading and apparent long-phrase repetition
+on both main and USB headphones. Physical state: Deck 1 LIVE USB, 33⅓ RPM,
+pitch +0.0009487126685471292 (+0.094871%), MAIN headphone cue and main crossfade
+at Deck 1. USB capture advanced continuously, waiting false, with zero main/
+cue xruns. A 45-second status observation showed playback lag repeatedly
+shrinking to roughly 1–3 ms, then returning to roughly 20–22 ms at the native
+LIVE boundary. Playback never sought backwards in those samples. This matches
+the source's existing future-boundary fade/wait, not a capture stop.
+
+A four-second/192,000-frame native diagnostic confirmed strong raw source
+through the fade: consecutive half-second raw RMS values stayed 0.286–0.356
+full scale, while output RMS fell from 0.0796 to 0.00000637. Playback gain
+minimum was zero, maximum 0.896914, with 95.1927% of frames below 0.5. Every
+source position advanced, with no backwards or stationary frames; maximum
+step was 1.00094871223. Source inspection confirms the retained boundary
+applies a 512-frame fade with reconstruction support and waits for 1,024 frames
+of renewed headroom after catching the live frontier. A slight positive pitch
+continually consumes that reserve. PHONO protection, source gain and other
+processing were left enabled as selected by the owner.
+
+ENV reset pitch to exactly zero; Shift+Play returned to fresh LIVE without
+changing the motor/source/mix. A 44.61-second observation then advanced USB/
+main by 2,169,936 / 2,169,944 frames, with no input waiting, no backwards heads,
+zero pitch throughout and zero main/cue xruns. Lag stayed 19.6756–22.6756 ms.
+The following 192,000-frame diagnostic had gain min=max=1, zero stationary/
+backwards positions, raw RMS 0.467086 and output RMS 0.404757. These are native
+application measurements on the physical GR-2, not analog loopback/listening
+certification. No runtime/stock OS/module files were changed, no app restarted,
+no recording exported and no source-player configuration was edited. Temporary
+current-task diagnostic PCM was analyzed on-device and removed; only numeric
+summaries are retained outside source.
+
+A further 30.1-second status observation retained zero pitch, continuous input,
+18.68–22.68 ms lag, no backwards heads and zero main/cue xruns.
+
+This confirms the measured fade's cause and remedy. It does not establish
+that the owner's longer repeated musical phrase was produced by Cutglass or
+that it has stopped. That observation remains separate and awaiting listening
+confirmation/further evidence. No repeated-phrase claim is inferred from the
+short native diagnostic or from source-player repeat preferences.
