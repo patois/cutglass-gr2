@@ -8,6 +8,34 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Brightness error recovery and Screen Saver — 2026-12-17
+
+**Implemented and software-validated; physical acceptance pending.**
+Cutglass formerly removed a brightness capability on missing/error readback,
+then refused edits and never queried it again. It now retains the last known
+edit position, permits explicit retries even after an initial capability error,
+re-queries errors/missing capabilities and lost replies at two-second intervals,
+and restores saved levels when their capability becomes available. Hardware
+writes still go through the launcher. Error help/status retain the actual
+supervisor reason; unavailable queries are distinguished from failed edits.
+The original instrument-side error is unavailable while disconnected: this fixes
+the application lockout, without claiming the underlying hardware failure is
+diagnosed or physical LED adjustment is accepted. Launcher PWM configuration
+checks and stock OS remain unchanged.
+
+Global SCREEN SAVER / ACTIVATE AFTER implements OFF (default), 30 seconds,
+1, 3, 5, 10, 15, 20 and 30 minutes, shared/autosaved/reset with global settings.
+The saver paints black without changing backlight/LED settings or audio.
+Touch/panel input and meaningful analog movement wake it; wake gestures are
+consumed through release/cancel. Held controls prevent sleep; ADC noise and
+brightness replies do not count as activity. Guide, Settings help, controls
+reference and README describe the new section. No runtime was installed.
+
+Validation: see [VALIDATION.md](VALIDATION.md). Next physical check: capture the
+actual launcher brightness error, verify LED adjustment/readback, then confirm
+timeout, wake consumption, touch, controls, continued audio and reopening on the
+real GR-2. No disconnected software check establishes instrument behavior.
+
 ## Five track modes and stopped-cue drift — 2026-12-17
 
 **Implemented, validated and deployed; owner session restored.**

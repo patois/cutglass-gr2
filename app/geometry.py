@@ -192,10 +192,10 @@ class Geometry:
 TRAVEL_MODES=('REAL MM','ANGLE','FIXED 100%','RECORD ANGLE')
 SCRATCH_RESPONSES=('STANDARD','SPINDLE GUARD','LEGACY ANGLE')
 
-SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS')
-SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(7))
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS','SCREEN SAVER')
+SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(8))
 SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
-GLOBAL_PAGES=(3,4,5,6,8,9,7)
+GLOBAL_PAGES=(3,4,5,6,8,9,7,11)
 DECK_PAGES=(0,1,2,10)
 SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','size','copy_vinyl'),
@@ -207,7 +207,8 @@ SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('calibration','screen_brightness','led_brightness','reset_all'),
                ('latency','eq_type','scratch_prediction','hf_limiter','fader_curve','cut_lag'),
                ('end_warning','warning_lead','ask_load'),
-               ('scope_time','scope_gain'))
+               ('scope_time','scope_gain'),
+               ('screen_saver',))
 def settings_pages(page):return GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES
 def settings_tabs(page):return tuple(zip(settings_pages(page),SETTINGS_TABS))
 def settings_keys(c):

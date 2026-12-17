@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: MIT
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from screen_saver import ScreenSaver,TIMEOUTS
+from controls import Controls
+from session_controls import SessionControls
+from geometry import SETTINGS_PAGES,settings_rows,GLOBAL_PAGES
+from settings_scope import snapshot,hydrate
+from settings_ui import value
+from test_controls import Audio
+
+class Tests(unittest.TestCase):
+    def saver(self,timeout=30):
+        saver=ScreenSaver();saver.update(timeout,0);return saver
+    def test_exact_timeouts_default_and_validated_preference(self):
+        self.assertEqual(TIMEOUTS,(0,30,60,180,300,600,900,1200,1800))
+        c=Controls(Audio(),lambda _:None)
+        for invalid in (None,True,30.,31,'60'):
+            c.restore(dict(screen_saver=invalid));self.assertEqual(c.screen_saver,0)
+        for timeout in TIMEOUTS:
+            c.restore(dict(screen_saver=timeout));self.assertEqual(c.screen_saver,timeout)
+            restored=Controls(Audio(),lambda _:None);restored.restore(hydrate({},snapshot(c)))
+            self.assertEqual(restored.screen_saver,timeout)
+    def test_deadlines_disabled_and_setting_changes(self):
+        for timeout in TIMEOUTS[1:]:
+            s=self.saver(timeout);self.assertFalse(s.update(timeout,timeout-.001));self.assertTrue(s.update(timeout,timeout))
+            self.assertFalse(s.update(0,timeout+1));self.assertFalse(s.update(0,100000))
+        s=self.saver();self.assertTrue(s.update(30,30));self.assertFalse(s.update(60,31));self.assertFalse(s.update(60,90));self.assertTrue(s.update(60,91))
+    def test_waking_touch_is_consumed_until_its_own_release(self):
+        s=self.saver();s.update(30,30)
+        for phase in ('down','move','up'):
+            self.assertTrue(s.message(dict(type='touch_contact',event=[phase,7,500,300]),31))
+        self.assertFalse(s.message(dict(type='touch_contact',event=['down',8,500,300]),32))
+        self.assertFalse(s.update(30,100));self.assertFalse(s.message(dict(type='touch_contact',event=['cancel',8,500,300]),101))
+        self.assertTrue(s.update(30,131))
+    def test_waking_button_and_release_are_consumed_encoder_wakes_once(self):
+        s=self.saver();s.update(30,30)
+        for down in (True,True,False):self.assertTrue(s.message(dict(type='panel',event=['button','PLAY',down]),31))
+        self.assertFalse(s.message(dict(type='panel',event=['button','PLAY',True]),32))
+        self.assertFalse(s.update(30,100));s.message(dict(type='panel',event=['button','PLAY',False]),101)
+        self.assertTrue(s.update(30,131));self.assertTrue(s.message(dict(type='panel',event=['turn','TOP1',1]),132))
+        self.assertFalse(s.message(dict(type='panel',event=['turn','TOP1',1]),133))
+    def test_analog_polling_noise_does_not_prevent_sleep_and_slow_motion_wakes(self):
+        s=self.saver()
+        for now in range(31):
+            s.message(dict(type='analog',values={'2':1000+now,'3':2000,'4':3000}),now)
+        self.assertTrue(s.update(30,30))
+        self.assertFalse(s.message(dict(type='analog',values={'2':1255}),31))
+        self.assertTrue(s.active)
+        self.assertTrue(s.message(dict(type='analog',values={'2':1256}),32));self.assertFalse(s.active)
+    def test_router_wake_does_not_fire_transport_and_input_loss_clears_holds(self):
+        router=SessionControls([Controls(Audio(),lambda _:None) for _ in range(2)])
+        router.saver.update(30,0);router.saver.update(30,30)
+        before=[list(c.audio.calls) for c in router.controllers]
+        router.message(dict(type='panel',event=['button','PLAY',True]))
+        router.message(dict(type='panel',event=['button','PLAY',False]))
+        self.assertEqual(before,[list(c.audio.calls) for c in router.controllers])
+        router.saver.buttons.add('SHIFT');router.saver.contacts.add(1);router.reset_input()
+        self.assertFalse(router.saver.buttons|router.saver.contacts);self.assertFalse(router.saver.active)
+    def test_settings_touch_encoder_bounds_and_global_scope(self):
+        controls=[Controls(Audio(),lambda _:None) for _ in range(2)];router=SessionControls(controls);c=router.current
+        page=SETTINGS_PAGES.index('SCREEN SAVER');self.assertIn(page,GLOBAL_PAGES)
+        c.change_view(2);c.settings_category(page);key,rect=settings_rows(page)[0]
+        x,y,w,h=rect
+        router.message(dict(type='touch_contact',event=['down',11,x+20,y+40]))
+        router.message(dict(type='touch_contact',event=['up',11,x+20,y+40]))
+        self.assertEqual([a.screen_saver for a in controls],[30,30]);self.assertEqual(value(c,key),'30 SEC')
+        c.turn('OP',-1,12);self.assertEqual(c.screen_saver,60)
+        c.turn('OP',1,13);self.assertEqual(c.screen_saver,30)
+        c.settings_push();self.assertEqual(c.settings_level,'ITEMS')
+        c.settings_push();self.assertEqual(c.settings_level,'EDIT')
+        c.edit_setting('OP',key,100,None);self.assertEqual(c.screen_saver,1800)
+        c.edit_setting('OP',key,-100,None);self.assertEqual(c.screen_saver,0)

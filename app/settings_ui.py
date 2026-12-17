@@ -16,7 +16,7 @@ from labels import label_key,vinyl_color
 from settings_scope import scope
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
-NAMES=dict(hand_follow='HAND FOLLOW',popup_time='POPUP TIME',marker_position='MARKER POSITION',visual_quality='VISUAL QUALITY',fader_cut_cue='FADER CUT CUE',scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM-INDEPENDENT TRAVEL',copy_vinyl='COPY VINYL SETUP',scratch_guide='SCRATCH GUIDE',radius_lock='RADIUS LOCK',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='SCHEME',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
+NAMES=dict(screen_saver='ACTIVATE AFTER',hand_follow='HAND FOLLOW',popup_time='POPUP TIME',marker_position='MARKER POSITION',visual_quality='VISUAL QUALITY',fader_cut_cue='FADER CUT CUE',scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM-INDEPENDENT TRAVEL',copy_vinyl='COPY VINYL SETUP',scratch_guide='SCRATCH GUIDE',radius_lock='RADIUS LOCK',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='SCHEME',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
 HINTS={
     'hand_follow':'CURRENT / experimental OBSERVER. Compare with the same PICKUP and prediction OFF. Per deck; edits apply next grab. OBSERVER estimates angle and speed together from touch cells.',
     'marker_position':'Place scratch markers on the outer grooves, inner grooves or record label. Shared by both decks. Rotation, marker count and the audio cue stay unchanged.',
@@ -28,6 +28,7 @@ HINTS={
     'copy_vinyl':'Review copying pickup, hand follow, tracking, mass, slipmat, response, zoom compensation, radius lock and pitch range. Sources, mixer and cameras stay independent.',
     'reset_all':'Restore both decks, mixer, views and calibration. Brightness returns to 100%. Stops playback; recordings and loaded playlists stay. Confirmation starts at No.',
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
+    'screen_saver':'Idle blanking, default OFF. Audio continues. Touch or panel input wakes the screen and consumes that gesture. Held controls prevent sleep. Master/Phones stay available.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
 
     'link_scope_gain':'Use the same waveform display gain for both decks. Enabling copies this deck to the other. Audio levels are unchanged.',
@@ -94,7 +95,7 @@ HINTS={
 
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
-CHOICES=dict(hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
+CHOICES=dict(screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO / PHONO II',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
@@ -124,6 +125,7 @@ def help_limits(c,key):
         from camera_settings import camera_field
         return dict(zoom='5% TO 100%',pan_x='-360 TO +360 MM',pan_y='-360 TO +360 MM',reset='RESTORE FRAMING',actual='100%')[camera_field(key)]
     if key in ('eq_low','eq_mid','eq_high'):return 'KILL TO +6 DB' if c.eq_type=='ISOLATOR' else '-26 TO +6 DB'
+    if key in LIGHT_RANGES and c.lights is not None and key in c.lights.errors:return c.lights.errors[key][:116]
     if key in CHOICES:return CHOICES[key]
     if key not in RANGES:return ''
     low,high=c.parameter_range(key)
@@ -147,7 +149,7 @@ def help_default(c,key):
     if key in ('eq_low','eq_mid','eq_high'):return '+0.0DB'
     if key in DEFAULTS:return numeric_value(key,DEFAULTS[key])
     if key=='source':return 'USB' if getattr(c,'deck_index',0)==1 else 'ANALOG'
-    return dict(hand_follow='CURRENT',popup_time='MEDIUM',radius_lock='OFF',marker_position='OUTER',visual_quality='PERFORMANCE',scratch_prediction='OFF',hf_limiter='OFF',track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
+    return dict(screen_saver='OFF',hand_follow='CURRENT',popup_time='MEDIUM',radius_lock='OFF',marker_position='OUTER',visual_quality='PERFORMANCE',scratch_prediction='OFF',hf_limiter='OFF',track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
         black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='FIXED 100%',
         eq_type='CLASSIC',latency='6MS',fader_curve='BLEND',monitors='HORIZONTAL L/R',
         transport_bar='ON',fader_bar='ON',fader_cut_cue='ON',encoder_overlay='ON',button_popups='ON',beats='ON',source_to_live='OFF',
@@ -235,8 +237,10 @@ def value(c,key):
     if key=='hand_follow':return c.hand_follow+(' / NEXT GRAB' if c.record_members() and c.hand_follow!=c.hand_follow_active else '')
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
     if key=='scope_style':return c.scope_style
+    if key=='screen_saver':
+        return 'OFF' if not c.screen_saver else '30 SEC' if c.screen_saver==30 else f'{c.screen_saver//60} MIN'
     if key in LIGHT_RANGES:
-        if c.lights is not None and key in c.lights.errors:return 'NOT APPLIED'
+        if c.lights is not None and key in c.lights.errors:return 'RETRY / '+('NOT APPLIED' if key in c.lights.changes else 'UNAVAILABLE')
         return f'{c.lights.values[key]*100:.1f}%' if c.lights is not None and key in c.lights.values else 'NOT AVAILABLE'
     if key=='monitors':return 'HORIZONTAL L/R' if c.monitor_layout=='HORIZONTAL' else c.monitor_layout
     if key=='orientation':return 'FREE PAN' if c.geometry.pan_x or c.geometry.pan_y else ORIENTATION_LABELS[c.geometry.orientation]

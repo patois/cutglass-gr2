@@ -795,3 +795,37 @@ The 400 ms Settings hold threshold stays fixed. Source-route timed application
 and explicit Operator confirmation keep their existing timing. The DISPLAY
 cards fit in seven compact rows while retaining the existing label/value font
 sizes; hold hints remain suppressed inside Settings.
+
+
+## Screen Saver and brightness recovery — 2026-12-17
+
+Global Settings has a SCREEN SAVER section with ACTIVATE AFTER: OFF (default),
+30 seconds, 1, 3, 5, 10, 15, 20 or 30 minutes. The choice is shared by both decks
+and autosaved. Tap the card to cycle (wrapping to OFF). Operator push enters value editing;
+turn Operator to choose a bounded earlier/later timeout; push again returns to
+item navigation. Shift+push backs up one navigation level. Shift does not
+change the discrete choices. Normal Settings category/item navigation,
+exit paths and the last-setting shortcut apply. The fader retains its shared
+mix/pickup role; other controls retain their existing Settings roles. No
+confirmation dialog is needed. Reset All restores OFF.
+
+The saver paints the screen black after inactivity, including during playback;
+audio playback, capture and shared Master/Phones continue. It does not change
+the configured backlight or LED brightness. Touch, a panel button/encoder or
+meaningful fader/volume movement wakes the screen. The waking app input is
+consumed; a waking touch/button stays blocked through its own release/cancel.
+Use a fresh gesture to operate the app. Master/Phones continue to adjust shared
+volume through the launcher, including while waking. Held touches/buttons
+prevent sleep. Small ADC fluctuations and periodic brightness replies do not
+reset the timer. Changing the timeout restarts the timer. Input loss cancels
+wake captures and held-control tracking.
+
+Tools brightness controls remain editable after failed/missing LED readback.
+Failures retain the last known edit position; a retry is an explicit new edit,
+not an automatic repeated hardware write. Failed/missing capabilities and lost
+replies are queried again at most once every two seconds while idle. Saved
+brightness is restored once each capability becomes available; a newer manual
+edit takes precedence. Error cards distinguish unavailable readback from a
+failed edit; the ? help Values line gives the launcher's reason. Status output
+also includes brightness errors. These are software checks; physical LED
+adjustment and screen-saver behavior await verification on the connected GR-2.

@@ -14,7 +14,7 @@ class Tests(unittest.TestCase):
     def reply(self,lights,values,errors=None,ident=None):
         lights.receive(dict(id=lights.sent if ident is None else ident,values=values,errors=errors or {}))
     def test_device_levels_are_queried_without_inventing_or_applying_a_default(self):
-        lights=DeviceLights();self.assertFalse(lights.change('screen_brightness',.8))
+        lights=DeviceLights()
         self.assertEqual(lights.commands(),(dict(type='brightness',id=1,values={}),))
         self.reply(lights,dict(screen_brightness=71/255,led_brightness=.062745))
         self.assertFalse(lights.saved);self.assertEqual(lights.commands(),())
@@ -35,7 +35,7 @@ class Tests(unittest.TestCase):
         controllers=[Controls(Audio(),lambda _:None) for _ in range(2)];router=SessionControls(controllers)
         c=router.current;c.change_view(2);c.settings_category(SETTINGS_PAGES.index('TOOLS'))
         c.focus='screen_brightness';c.settings_level='EDIT'
-        self.assertEqual(value(c,c.focus),'NOT AVAILABLE');c.turn('OP',-1,10)
+        self.assertEqual(value(c,c.focus),'NOT AVAILABLE')
         self.assertFalse(router.lights.pending)
         router.lights.commands();router.message(dict(type='brightness',id=1,values=dict(screen_brightness=.3,led_brightness=.1)))
         for control in controllers:control.audio.calls.clear()
@@ -47,6 +47,27 @@ class Tests(unittest.TestCase):
         c.change_view(0);self.assertEqual(c.focus,'pitch')
         pending=dict(router.lights.pending);c.focus='screen_brightness';c.turn('OP',-1,12)
         self.assertEqual(router.lights.pending,pending)
+
+    def test_failed_capability_query_does_not_lock_out_edits_and_retries_are_bounded(self):
+        lights=DeviceLights();lights.commands(now=0)
+        self.reply(lights,dict(screen_brightness=.3),dict(led_brightness='Temporary read failure'))
+        self.assertEqual(lights.commands(now=1),())
+        self.assertEqual(lights.commands(now=2)[0]['values'],{})
+        self.assertTrue(lights.change('led_brightness',.4))
+        self.assertEqual(lights.commands(now=2.1)[0]['values'],dict(led_brightness=.4))
+        self.reply(lights,dict(screen_brightness=.3,led_brightness=.4))
+        self.assertFalse(lights.errors);self.assertEqual(lights.saved['led_brightness'],.4)
+        self.reply(lights,dict(screen_brightness=.3),dict(led_brightness='Temporary read failure'))
+        self.assertEqual(lights.values['led_brightness'],.4)
+        self.assertTrue(lights.change('led_brightness',.5))
+
+    def test_lost_reply_is_requeried_and_missing_saved_capability_is_not_written(self):
+        lights=DeviceLights();lights.restore(dict(led_brightness=.8));lights.commands(now=0)
+        self.assertEqual(lights.commands(now=1),());self.assertEqual(lights.commands(now=2)[0]['values'],{})
+        self.reply(lights,dict(screen_brightness=.3))
+        self.assertFalse(lights.pending);self.assertIn('led_brightness',lights.errors)
+        lights.commands(now=4);self.reply(lights,dict(screen_brightness=.3,led_brightness=.2))
+        self.assertEqual(lights.commands(now=4.1)[0]['values'],dict(led_brightness=.8))
 
     def test_existing_feed_queries_and_delivers_brightness_without_changing_led_protocol(self):
         import json,os,socket

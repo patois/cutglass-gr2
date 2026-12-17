@@ -529,3 +529,12 @@ RIGHT7 shortcut. Settings cards omit repeated DECK/GLOBAL scope badges.
 ZOOM-INDEPENDENT TRAVEL is the clearer name for the former zoom compensation
 switch; saved values, MOD and its behavior are unchanged. PHONO remains an
 additional tone choice beside DIGITAL and PHONO II.
+
+
+Global Settings / SCREEN SAVER offers OFF (default), 30 seconds, or 1, 3, 5,
+10, 15, 20 and 30 minutes of inactivity. Audio continues while the screen is
+black. Touch or panel input wakes it; use a fresh gesture to operate the app.
+The setting is shared and autosaved. Tools brightness edits remain retryable
+after launcher errors; ? help reports the error reason. See [CONTROLS.md](CONTROLS.md)
+for wake handling and the full settings controls. Physical acceptance of these
+changes is pending.

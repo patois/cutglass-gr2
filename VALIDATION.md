@@ -8526,3 +8526,29 @@ The installer verified archive integrity and owner data/preferences/launcher
 metadata preservation. The isolated test restored the original entry and
 verified the owner preference hash before reopening; retained artwork files were
 unchanged. Stock filesystems remained read-only.
+
+
+## Brightness recovery and Screen Saver — 2026-12-17
+
+Software-only validation: all 615 Python unit tests passed using display assets
+regenerated from the current tracked source (including the existing approved
+assemblies). The final expanded screen-saver navigation check also passed
+(all seven saver tests). Six brightness tests cover IPC, shared settings,
+read-only initial queries, delayed/stale/lost replies, capability recovery,
+manual retries and delayed saved-level restoration. Saver checks cover all
+nine choices, preference validation/projection, global touch/Operator editing,
+bounds, inactivity deadlines, OFF/timeout changes, held controls, independent
+wake contact cancellation, transport suppression, input reset and cumulative
+analog motion/noise filtering. Existing help/layout and guide tests passed.
+
+Initial suite attempts used missing or older generated artwork and failed its
+asset checks; regenerating those assets resolved the failures without changing
+renderer/artwork source. No native runtime was packaged or installed for this
+Python/settings-only change. The source archive is exported from the task commit.
+
+The physical instrument was disconnected. No hardware control, actual LED
+brightness, screen blanking/wake, audio continuity or reopening acceptance is
+claimed. The exact original supervisor LED error is unknown; the reproducible
+application lockout is fixed, while diagnosis of a persistent hardware-side
+failure awaits its actual error report on the instrument. No launcher PWM
+configuration or stock OS was modified.

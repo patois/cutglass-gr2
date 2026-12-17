@@ -7,6 +7,7 @@ import math
 from view_transition import ViewSlide
 from motion import Motion
 from device_lights import DeviceLights,LIGHT_RANGES
+from screen_saver import ScreenSaver
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
 from geometry import inside,SETTINGS_KEYS,settings_keys,GLOBAL_PAGES,SETTINGS_AREAS
 from settings_scope import ATTRIBUTES,VALUES,LEGACY_ATTRIBUTES,GlobalSettings
@@ -19,6 +20,7 @@ class SessionControls:
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
         self.global_ready=global_ready;self.migration=None;self.globals=GlobalSettings(controllers[selected]);self.settings_tabs={}
+        self.saver=ScreenSaver()
         self.lights=DeviceLights()
         for c in self.controllers:c.lights=self.lights
         for index,c in enumerate(self.controllers):
@@ -267,6 +269,7 @@ class SessionControls:
             ENV=c.values['pitch']!=0,MOD=c.geometry.compensates_zoom,
             EFX=c.visuals_linked,PEQ=c.encoder_bank=='DJ EQ')
     def reset_input(self):
+        self.saver.reset()
         self.cancel_view_slide();self.settings_tabs.clear()
         if self.migration is not None:self.migration.reset()
         for c in self.controllers:c.reset_input()
@@ -278,6 +281,7 @@ class SessionControls:
                 c.values.update(self.lights.values);c.preferences_dirty=True
             return
         kind=msg.get('type')
+        if self.saver.message(msg):return
         if self.migration is not None:
             self.migration.message(msg);return
         if kind in ('panel','touch_contact'):
