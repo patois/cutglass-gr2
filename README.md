@@ -58,6 +58,10 @@ crossfaded mix before Master. The physical Phones knob controls USB cue level;
 Master continues controlling the onboard main path. Built-in headphones still
 follow main, with their existing volume control. Use headphones on the selected
 USB device for independent cueing. Device-side volume controls still apply.
+USB phones can lag main in LIVE and FILE. USB PHONES BUFFER defaults FAST;
+choose ROBUST for devices needing more buffering. Switching briefly restarts
+cue only. Separate outputs are not sample-synchronized; device processing
+adds further delay. See [latency and setup](USB_HEADPHONE_CUE.md#latency).
 
 Cue runs through a bounded separate queue and playback worker with clock-drift
 resampling, peak protection and smooth source/volume changes. Disconnects,

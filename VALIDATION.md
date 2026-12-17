@@ -8937,3 +8937,91 @@ removed after computing scalar RMS/peak results; no personal audio or file
 names are included in source or this report. Source build and cue-output gates
 pass; receiver reliability, physical headphone latency and manual acceptance
 remain open.
+
+
+## USB headphone cue latency profiles — 2026-12-17
+
+The owner reported main/USB phones misalignment with both LIVE USB and FILE.
+The existing output paths explain source-independent lag: cue adds its own
+software reserve, PCM/USB buffering and 64-frame peak-protection lookahead.
+Main retains its existing 6 ms buffer. No stock OS/module/boot write or remount
+was used, and this task does not change or diagnose the separate USB-C receiver.
+
+Added saved global USB PHONES BUFFER: FAST defaults to a 384-frame (8 ms)
+reserve, 4 ms PCM request and 64-frame writes. ROBUST retains 768 frames (16 ms),
+12 ms and 128-frame writes. The cue thread requests FIFO priority 8 below
+main/capture; failure is reported and GR2_AUDIO_REALTIME=0 is respected.
+Queue-error smoothing separates producer/USB block phasing from clock drift.
+Hardware startup primes with bounded silence before consuming fresh cue audio,
+rather than assuming the reported PCM size covers all USB staging. Device and
+profile changes reopen cue alone. Main PCM, capture, shared volume ownership
+and routing stay intact. The Audio footer/help, guide and user documentation
+warn that USB phones can lag main in LIVE and FILE and are not sample-synchronized.
+
+The native Debian 12 ARM64 retained-renderer build passed 633 Python tests and
+all required native gates. Cue tests exercise both profiles at +/-500 and
++/-1,500 ppm for 90 simulated seconds each, stereo/reconstruction, unchanged
+main PCM, overflow/starvation, missing devices, partial writes, prolonged
+EAGAIN, disconnect/reopen and shutdown. A finite independently timed fake PCM
+with 192/576/1,536 frames of staging but a reported 192-frame buffer verifies
+that startup does not drain the software reserve. Settings/help/guide checks
+cover global persistence, invalid/default profiles, discrete selection and fit.
+
+Physical Tonverk tests used the upper USB-A connection and synthetic audio.
+The initial 256-frame-reserve experiment repeatedly starved and was rejected.
+The revised 384-frame/silence-prime path passed a 15-second standalone stream
+with zero xruns, starvation or resets (192/48-frame negotiated buffer/period).
+A separate 45-second ROBUST stream passed with zero errors (576/144 frames).
+These finite stream tests do not establish end-to-end analog latency.
+
+Integrated physical comparison used two synthetic FILE decks, active analog/
+USB-C reader ownership, normal rendering with screensaver OFF, and DECK 1 cue.
+Each profile ran for 90 seconds with 90 consistent telemetry samples. Both
+reported zero main/cue xruns, cue starvation or overflow resets; real-time cue
+scheduling succeeded. USB-C reader ownership is not proof of fresh USB input.
+
+| Profile | PCM buffer / period | Cue queue, min / mean / max | ALSA cue delay | Estimated extra cue delay, min / mean / max |
+| --- | --- | --- | --- | --- |
+| ROBUST | 576 / 144 frames | 559.7 / 700.7 / 842.7 frames | 1,024–1,152 frames | 28.7 / 32.8 / 36.3 ms |
+| FAST | 192 / 48 frames | 265.5 / 355.3 / 470.5 frames | 352–384 frames | 8.5 / 10.6 / 13.0 ms |
+
+The estimate is `(cue queued + reported cue PCM delay + 64-frame cue guard -
+reported main PCM delay) / 48`, for 48 kHz audio. Driver telemetry is sampled,
+not a simultaneous loopback measurement; pending writes, processing phase and
+the interface's unreported internal conversion/processing add uncertainty.
+The roughly 22 ms reduction supports reduced software/USB buffering, not a
+claim of measured headphone-to-main analog alignment. Independent clocks remain
+unsynchronized. No automatic main delay was introduced.
+
+ROBUST/main counters advanced 4,294,400 / 4,295,680 frames between sampled
+endpoints; FAST/main advanced 4,320,064 / 4,320,640. Sample endpoints follow
+application telemetry publication, so they do not have exact 90-second phase.
+Rendering remained active; this was not a controlled renderer benchmark.
+
+Touch and both directions of injected Operator rotation selected FAST/ROBUST
+through the production Settings router; these were protocol-driven checks,
+not owner-operated knob acceptance. Fifteen seconds of simultaneous injected
+scratching held both decks, released independently and added no main/cue xruns,
+starvation or resets. The test release was
+`741724ee6dff517cf4cc75187f054c099f50d3ab939160ec6179f75f90949edb`.
+Original preference bytes were held only in RAM and restored after testing;
+recording hashes and launcher metadata remained unchanged. Deck 1 returned to
+LIVE USB, Deck 2 to its original FILE mode, phones to DECK 1, original transport/
+view/focus, and the saved 30-second screensaver timeout. FAST remains the new
+default. The physical screen capture confirmed the ninth Audio card and the
+persistent warning fit the panel. It also exposed a wrapped USB-name/hint
+collision; the final UI suppresses the redundant hint on compact multiline
+cards while retaining the complete device label and help access.
+
+Final UI release
+`77af3e6aadf07551dcda7d1f1c777471d9fd1aba74ff301add7383e62e5606cd`
+passed the complete 633-test Python/native build gates again, verified bundle
+installation and reopening. Its native audio library and session/control/
+routing Python files are byte-identical to the integrated-test release above;
+only the compact-card hint drawing changed in runtime code. A final physical
+screen capture confirmed the device name no longer overlaps its hint, all
+nine cards fit and the warning remains visible. More than 15 seconds of final
+main/cue progress added zero xruns, starvation or resets. Installer preference
+bytes, recording hashes and launcher metadata checks passed. Original LIVE USB/
+FILE modes, DECK 1 cue, transport/view/focus and 30-second saver were retained.
+No analog loopback or new owner-operated listening/knob acceptance is claimed.

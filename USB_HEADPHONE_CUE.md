@@ -25,6 +25,22 @@ controls USB cue level; device headphone volume still applies. Built-in Phones
 continues following main; Master continues controlling main and its onboard
 headphone feed. This feature does not preview an arbitrary unloaded file.
 
+### Latency
+
+USB phones can lag the onboard main output in both LIVE and FILE, regardless
+of the selected recording input. Independent USB and onboard clocks are not
+sample-synchronized; the interface can add its own processing/conversion delay.
+Listening to both copies together can produce an echo or comb filtering.
+
+**USB PHONES BUFFER** defaults to **FAST**, with a smaller cue queue and USB
+buffer request. Choose **ROBUST** if a device crackles or cannot sustain FAST;
+it adds buffering and delay. Tap the card or use Operator value edit to cycle
+the two choices. Changing it briefly restarts cue only, without restarting main
+or capture. The choice is saved globally. The Global AUDIO footer and setting
+help show the latency limitation. Main is not delayed to match headphones.
+These settings reduce transport buffering; they cannot guarantee alignment or
+remove a USB interface's internal latency.
+
 ### Elektron Tonverk candidate
 
 The [Elektron OS 1.5 manual](https://www.elektron.se/media/2026/11/Tonverk-User-Manual_ENG_OS1.5.0_261125.pdf)
@@ -64,14 +80,18 @@ calls on the main worker. The separate nonblocking cue worker snapshots its
 reconstruction support, then resamples outside the producer lock using the
 existing 64-tap windowed-sinc kernel. Bounded queue-fill feedback follows the
 independent device clock within +/-0.2%. Startup/reconnect waits for fresh
-audio including the negotiated hardware FIFO prefill, fades in, and never replays an old buffer when the producer stops.
+audio, primes hardware with bounded silence rather than draining the cue queue,
+fades in, and never replays an old buffer when the producer stops.
 Overflow discards old queued audio and reprimes; starvation waits for new
 frames. PCM open/write failure and a one-second no-write-progress timeout
-close/retry only cue. Shutdown retries are interruptible. The queue retains
-a target of 768 input frames and requests a 12 ms ALSA cue buffer; neither
-number is a physical end-to-end latency measurement. The fixed ring rejects
-negotiated hardware buffers larger than 3,136 frames rather than overrunning
-its reconstruction support.
+close/retry only cue. Shutdown retries are interruptible. FAST targets 384
+input frames (8 ms), requests a 4 ms ALSA buffer and writes 64-frame blocks. ROBUST targets 768 frames (16 ms), requests 12 ms
+and writes 128-frame blocks. Actual negotiated buffers depend on the device.
+Neither request is a physical end-to-end latency measurement. A bounded
+50 ms queue-error filter separates block phasing from clock drift. The cue
+worker requests FIFO priority 8, below main/capture, unless real-time scheduling
+is disabled; scheduling errors are reported. The fixed ring rejects hardware
+buffers that leave insufficient reconstruction/queue support.
 
 Discovery and launcher volume-state reads happen on a background control
 thread, outside rendering, input handling and native audio. Discovery filters
@@ -83,7 +103,8 @@ The existing Linux USB audio driver is used; stock OS filesystems stay read-only
 No additional panel/ADC reader or hardware mixer writer is introduced.
 
 `status.json` adds `usb_cue`, with detected devices, connection state and native
-frames/xruns/drops/starves/queue-fill/ratio/gain/PCM-buffer/period/delay counters.
+frames/xruns/drops/starves/queue-fill/ratio/gain/PCM-buffer/period/delay, buffering profile/target/request/block size and
+scheduling-error counters.
 Counters distinguish bounded queue resets from ALSA underruns. `active` means
 the PCM was opened; advancing frames and stable counters are needed to assess
 streaming. Extra cue latency, device format conversion, USB power limits and
@@ -149,3 +170,15 @@ problem; its exact cause is not re-established here. Thus working USB-A cue
 output does not establish reliable LIVE USB-C input. FILE cueing is independently
 usable; the receiver issue remains a separate blocker. Temporary diagnostic
 audio was deleted, and the original deck settings were restored.
+
+
+### Reduced-buffer comparison
+
+On the physical GR-2 with Tonverk, two synthetic FILE decks and rendering active,
+90 seconds per profile plus a concurrent scratch protocol check produced no
+main/cue xruns or cue starvation/queue resets. The queue/ALSA estimate of extra
+cue delay averaged **10.6 ms with FAST**, versus **32.8 ms with ROBUST**. These
+sampled estimates are not analog loopback measurements and exclude unreported
+interface processing. A smaller reserve that repeatedly starved was rejected.
+Device-specific performance and audible alignment remain separate acceptance
+checks. See [detailed results](VALIDATION.md#usb-headphone-cue-latency-profiles--2026-12-17).

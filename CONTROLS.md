@@ -192,7 +192,7 @@ steal menu focus. Performance bars are absent from Settings.
 | MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
 | FILES | Global REPEAT: OFF / SINGLE / ALL; TRACK ORDER: FORWARD / REVERSE / RANDOM / SINGLE REPEAT / REPEAT ALL; TRACK SELECT ACTION: LOAD NOW / QUEUE NEXT, default LOAD NOW. Queues, playlists, current tracks and selection cursors remain per deck. Policy changes prepare off-thread and preserve transport. |
-| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. SCRATCH PREDICTION toggles experimental motion lead, default OFF, applying on each deck’s next grab. Both lead and correction speed are smoothed; switching targets must not step playback speed. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed references below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. USB PHONES OUTPUT selects OFF or a detected USB-host playback endpoint; PHONES SOURCE selects MAIN / DECK 1 / DECK 2. See USB cue details below. |
+| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. SCRATCH PREDICTION toggles experimental motion lead, default OFF, applying on each deck’s next grab. Both lead and correction speed are smoothed; switching targets must not step playback speed. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed references below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. USB PHONES OUTPUT selects OFF or a detected USB-host playback endpoint; PHONES SOURCE selects MAIN / DECK 1 / DECK 2. USB PHONES BUFFER selects FAST (default) / ROBUST. See USB cue details below. |
 | WORKFLOW | TRACK END WARNING toggles remaining-track feedback on both lanes. WARNING LEAD adjusts 1–120 source seconds (Operator: 1 second, Shift: 0.5 seconds). ASK BEFORE LOAD toggles file-load confirmation, default ON. |
 | TOOLS | DISPLAY CALIBRATION opens the ruler; SCREEN BRIGHTNESS and LED BRIGHTNESS use actual launcher readback and show errors/unavailable state. RESET ALL SETTINGS opens confirmation, default No, restoring both decks/mixer/views/calibration and 100% brightness while retaining recordings/playlists. |
 
@@ -901,8 +901,17 @@ Onboard headphones retain their shared-main behavior. The Master knob changes
 onboard main; USB cue bypasses its attenuation. Device-side headphone volume
 still applies. Missing launcher volume state mutes USB cue. Settings, browsers,
 dialogs, the guide and its LIVE CONTROLS OFF gate leave Phones/Master available.
-The settings-hold shortcut can edit both cue choices through the same handlers.
+The settings-hold shortcut can edit all three cue choices through the same handlers.
 Normal modal encoder overrides remain in force; recovery gestures are unchanged.
+
+USB PHONES BUFFER defaults FAST; tap or turn Operator in value edit to cycle
+FAST / ROBUST, discretely in either direction with or without Shift. Push
+leaves edit; Shift+push follows the normal Settings back path. This saved global
+choice briefly reopens cue only; main/capture continue. FAST requests smaller
+buffers to reduce latency. ROBUST adds buffering for difficult USB devices.
+The Audio footer and help warn that USB phones can lag main in LIVE and FILE.
+Independent outputs are not sample-synchronized, and device processing can add
+delay; listening to both copies together may sound like an echo or comb filter.
 
 The Global AUDIO footer/help shows USB cue connection status. Separate native
 status counters cover delivered frames, xruns, queue overflow resets,

@@ -82,7 +82,7 @@ class Controls:
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None];self.last_cue_action=None
         self.scratch_prediction=False;self.scratch_prediction_active=False;self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
-        self.cue_device='';self.cue_source='MAIN';self.cue_devices=[];self.cue_status='OFF'
+        self.cue_device='';self.cue_source='MAIN';self.cue_profile='FAST';self.cue_devices=[];self.cue_status='OFF'
         self.screen_saver=0;self.screen_saver_type='BLANK';self.screen_saver_leds='DISABLED'
         self.encoder_overlay=True;self.button_popups=True;self.popup_time='MEDIUM';self.button_popup=None
         self.settings_help=None
@@ -512,7 +512,7 @@ class Controls:
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def setting(self,key):
-        if key in ('cue_device','cue_source'):
+        if key in ('cue_device','cue_source','cue_profile'):
             from usb_cue import change
             self.remember_setting(key);change(self,key,1);return
         self.remember_setting(key)
@@ -853,7 +853,7 @@ class Controls:
         self.remember_setting(key)
         return self.edit_setting(name,key,delta,timestamp)
     def edit_setting(self,name,key,delta,timestamp):
-        if key in ('cue_device','cue_source'):
+        if key in ('cue_device','cue_source','cue_profile'):
             from usb_cue import change
             change(self,key,int(delta))
             if self.view!=2:self.encoder_popup=(name,key,time.monotonic()+popup_duration(self))
@@ -1198,9 +1198,9 @@ class Controls:
                 if self.settings_page in SETTINGS_PARENTS:regions.append((SETTINGS_SUBPAGE_BAR,('settings_parent',None)))
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('cue_device','cue_source','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('cue_device','cue_source','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

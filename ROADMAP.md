@@ -8,11 +8,47 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## USB headphone cue latency profiles — 2026-12-17
+
+**Implemented and physically checked; reduced software/USB buffering validated;
+analog synchronization and listening acceptance remain open.**
+Installed final release `77af3e6aadf07551dcda7d1f1c777471d9fd1aba74ff301add7383e62e5606cd`
+retains the current renderer. Global AUDIO adds USB PHONES BUFFER:
+FAST (default) / ROBUST. FAST uses an 8 ms cue reserve and 4 ms PCM request,
+versus ROBUST's 16/12 ms, without delaying main. Cue-only reopening, bounded
+silent hardware priming, smaller writes, filtered clock following and a cue
+scheduling priority below main/capture support the
+smaller reserve. Footer/help, illustrated guide, README and CONTROLS warn that
+USB phones can lag main in LIVE and FILE and are not sample-synchronized.
+
+The retained-renderer native Debian 12 ARM64 build passed 633 Python tests and
+all required native gates. On physical Tonverk/upper USB-A, 90 seconds per
+profile and 15 seconds of simultaneous scratch protocol passed with zero main/
+cue xruns, starvation or resets. Sampled queue/ALSA estimates averaged 10.6 ms
+extra cue delay for FAST versus 32.8 ms for ROBUST; this is not an analog
+loopback measurement and excludes unreported interface processing. A smaller
+reserve experiment that repeatedly starved was rejected. Touch and both
+injected Operator directions switched profiles without stopping main.
+
+The final UI-only correction passed the full build gates, verified installation/
+reopening and another 15-second stream check with zero added errors. Its audio
+library/session/control/routing files are byte-identical to the compared build;
+a physical screen capture confirmed the wrapped USB label no longer overlaps.
+
+Owner recordings/preferences, transport/view/focus and original source modes
+were restored: Deck 1 LIVE USB, Deck 2 FILE, phones DECK 1, saver 30 seconds.
+FAST is the new default. No driver/stock OS changes or gadget resets were made;
+this task does not resolve or further diagnose the separate USB-C receive issue.
+Remaining: analog end-to-end delay/listening, other USB devices, lower socket,
+manual new-setting acceptance and sustained interruption/recovery endurance.
+See [validation](VALIDATION.md#usb-headphone-cue-latency-profiles--2026-12-17)
+and [latency guidance](USB_HEADPHONE_CUE.md#latency).
+
 ## USB headphone cue implementation — 2026-12-17
 
 **Implemented, source-built, installed and checked on the physical instrument;
 finite cue-output/gesture gates pass; LIVE USB receive and analog/manual acceptance remain open.**
-Installed release `9b92db10727bed7a2bcafa20651e54038f95630578ed22533c47c1492a79c628`
+Initial implementation release `9b92db10727bed7a2bcafa20651e54038f95630578ed22533c47c1492a79c628`
 retains the existing renderer variant. Global AUDIO adds USB PHONES OUTPUT and
 PHONES SOURCE (MAIN / DECK 1 / DECK 2). Utility RIGHT1 selects cue; TOP5 retains
 trim, Shift+RIGHT1 retains recording-input preview, and DJ EQ is unchanged.
@@ -44,7 +80,7 @@ blocked in that state. This is separate from the repeated JSON telemetry and
 matches the independently documented receive issue (item 2), which remains open.
 
 Owner recordings, playlist/preferences, transport and view were restored;
-Tonverk remains selected with MAIN cue. The saved 30-second screensaver setting
+At that checkpoint, Tonverk remained selected with MAIN cue. The saved 30-second screensaver setting
 was restored after testing. No personal audio/diagnostic recording is included
 in source or deliverables. Physical headphone latency, analog isolation/listening
 across cue choices, manual knob operation and the lower USB socket remain
@@ -54,7 +90,7 @@ and [setup, architecture and limits](USB_HEADPHONE_CUE.md).
 ## Independent headphone cue feasibility — 2026-12-17
 
 **Investigation complete; built-in stereo separation blocked by codec topology;
-additional-output implementation and acceptance remain open (item 16).**
+external USB cue is now implemented above, with remaining acceptance tracked in item 16.**
 Read-only physical inventory confirmed SSM2603, one onboard playback PCM and
 an active stereo stream. Datasheet Figures 1/21 show the shared line/headphone
 mixer; separate headphone volume does not provide an independent deck bus.
@@ -3570,7 +3606,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; preceding build restored for owner comparison. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
 | 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
-| 16 | Owner-requested | USB cue installed; cue-output/protocol gates pass; LIVE USB receiver and analog/manual acceptance open | Device/source Settings, Utility RIGHT1, shared Phones cue gain, Tonverk recovery and source builds are implemented. The 180-second simultaneous input/output run and dual-scratch/control protocol checks pass with zero added xruns. LIVE USB capture separately froze under a verified host source despite a volatile reconnect; cue output remained healthy. Resolve receiver reliability, physical latency, analog/listening isolation, manual controls, actual cable removal and lower-socket acceptance. See [USB cue](USB_HEADPHONE_CUE.md). State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
+| 16 | Owner-requested | USB cue and FAST/ROBUST buffering installed; finite output/latency-estimate/protocol gates pass; LIVE USB receiver and analog/manual acceptance open | Device/source/buffer Settings, Utility RIGHT1, shared Phones cue gain, Tonverk recovery and source builds are implemented. The new 90-second-per-profile runs and concurrent scratch protocol added zero xruns; estimated extra cue buffering fell from 32.8 to 10.6 ms, with analog alignment unmeasured. The 180-second simultaneous input/output run and dual-scratch/control protocol checks pass with zero added xruns. LIVE USB capture separately froze under a verified host source despite a volatile reconnect; cue output remained healthy. Resolve receiver reliability, physical latency, analog/listening isolation, manual controls, actual cable removal and lower-socket acceptance. See [USB cue](USB_HEADPHONE_CUE.md). State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
 
 For continuing audio work, first establish delivered-output cleanliness with
 known material and synchronized timing; then assess scratch reversals/releases,

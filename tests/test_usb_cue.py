@@ -61,18 +61,33 @@ class Tests(unittest.TestCase):
     def test_controller_only_opens_discovered_device_and_stops_before_audio_owner(self):
         class Backend:
             def __init__(self):self.calls=[]
+            def set_cue_profile(self,profile):self.profile=profile
             def set_cue(self,*args):self.calls.append(args)
             def cue_status(self):return dict(active=1,error=0,frames=128)
         audio=Backend()
         with patch('usb_cue.discover',return_value=[dict(id='usb',label='USB',pcm='plughw:CARD=Phones,DEV=0')]):
             cue=CueControl(audio)
             try:
-                cue.request=('missing','DECK 1');time.sleep(.06)
+                cue.request=('missing','DECK 1','FAST');time.sleep(.06)
                 self.assertEqual(audio.calls[-1][0],'');self.assertEqual(cue.snapshot['status'],'DISCONNECTED')
-                cue.request=('usb','DECK 2');time.sleep(.06)
+                cue.request=('usb','DECK 2','FAST');time.sleep(.06)
                 self.assertEqual(audio.calls[-1][:2],('plughw:CARD=Phones,DEV=0',2))
             finally:cue.close()
         self.assertEqual(audio.calls[-1],('',0,0.))
+    def test_buffer_profile_is_saved_global_discrete_and_warns_about_source_independent_delay(self):
+        c=Controls(Audio(),lambda _:None)
+        self.assertEqual(c.cue_profile,'FAST')
+        c.setting('cue_profile');self.assertEqual(c.cue_profile,'ROBUST')
+        saved=snapshot(c);other=Controls(Audio(),lambda _:None);other.restore(hydrate({},saved))
+        self.assertEqual(other.cue_profile,'ROBUST')
+        c.edit_setting('OP','cue_profile',-1,10);self.assertEqual(c.cue_profile,'FAST')
+        for invalid in (None,False,1,'bad'):
+            other.restore(dict(cue_profile=invalid));self.assertEqual(other.cue_profile,'FAST')
+        self.assertIn('LIVE and FILE',HINTS['cue_profile'])
+        self.assertIn('not synchronized',HINTS['cue_profile'])
+        self.assertEqual(value(c,'cue_profile'),'FAST')
+        for key,rect in settings_rows(8,c):
+            x,y,w,h=rect;self.assertLessEqual(y+h,524);self.assertLessEqual(x+w,1024)
     def test_tonverk_binding_plan_is_narrow_ordered_and_rejects_existing_pcm(self):
         from usb_cue import repair_tonverk
         with tempfile.TemporaryDirectory() as folder:

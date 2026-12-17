@@ -12,7 +12,8 @@ import threading
 import time
 
 SOURCES=('MAIN','DECK 1','DECK 2')
-KEYS=('cue_device','cue_source')
+PROFILES=('FAST','ROBUST')
+KEYS=('cue_device','cue_source','cue_profile')
 
 def discover(sys_root=Path('/sys'),proc_root=Path('/proc/asound')):
     found=[]
@@ -50,6 +51,7 @@ def choices(c):
 
 def change(c,key,delta):
     if key=='cue_source':c.cue_source=SOURCES[(SOURCES.index(c.cue_source)+int(delta))%len(SOURCES)]
+    elif key=='cue_profile':c.cue_profile=PROFILES[(PROFILES.index(c.cue_profile)+int(delta))%2]
     elif key=='cue_device':
         options=choices(c);index=next(i for i,d in enumerate(options) if d['id']==c.cue_device)
         c.cue_device=options[(index+int(delta))%len(options)]['id']
@@ -57,6 +59,7 @@ def change(c,key,delta):
     c.focus=key;c.preferences_dirty=True;c.action('geometry')
 
 def restore(c,prefs):
+    profile=prefs.get('cue_profile');c.cue_profile=profile if profile in PROFILES else 'FAST'
     source=prefs.get('cue_source');c.cue_source=source if source in SOURCES else 'MAIN'
     device=prefs.get('cue_device','')
     c.cue_device=device if isinstance(device,str) and len(device)<512 and not any(ord(ch)<32 for ch in device) else ''
@@ -109,7 +112,7 @@ def repair_tonverk(connection,sys_root=Path('/sys')):
 
 class CueControl:
     def __init__(self,audio):
-        self.audio=audio;self.request=('', 'MAIN');self.snapshot=dict(devices=[],status='OFF',selected='',source='MAIN');self.stopping=threading.Event()
+        self.audio=audio;self.request=('', 'MAIN','FAST');self.snapshot=dict(devices=[],status='OFF',selected='',source='MAIN');self.stopping=threading.Event()
         config=os.environ.get('ALSA_CONFIG_PATH');self.volume=Path(config).parent/'state.json' if config else None
         self.thread=threading.Thread(target=self.run,name='cutglass-usb-discovery',daemon=True);self.thread.start()
     def run(self):
@@ -117,7 +120,7 @@ class CueControl:
         while not self.stopping.is_set():
             now=time.monotonic()
             if now>=next_scan:devices=discover();next_scan=now+1
-            selected,source=self.request;device=next((d for d in devices if d['id']==selected),None)
+            selected,source,profile=self.request;device=next((d for d in devices if d['id']==selected),None)
             repair_error=False
             if device and device.get('repair'):
                 attachment=(device['id'],device['attachment'])
@@ -128,9 +131,10 @@ class CueControl:
                     devices=discover();device=next((d for d in devices if d['id']==selected),None)
                 repair_error=bool(device and device.get('repair'))
             gain=phones_gain(self.volume) if self.volume else 0.
-            config=(device['pcm'] if device else '',SOURCES.index(source),gain)
+            config=(PROFILES.index(profile),device['pcm'] if device else '',SOURCES.index(source),gain)
             try:
-                if config!=last:self.audio.set_cue(*config);last=config
+                if config!=last:
+                    self.audio.set_cue_profile(config[0]);self.audio.set_cue(*config[1:]);last=config
                 status=self.audio.cue_status()
                 label='OFF' if not selected else 'DISCONNECTED' if not device else 'DRIVER REPAIR NEEDED' if repair_error else 'OUTPUT ERROR' if status['error'] else 'ACTIVE' if status['active'] else 'CONNECTING'
                 if device and gain==0:label+=' / PHONES MUTED'
@@ -138,7 +142,7 @@ class CueControl:
             except (OSError,ValueError):self.snapshot=dict(devices=devices,status='OUTPUT ERROR',selected=selected,source=source)
             self.stopping.wait(.025)
     def sync(self,c,controllers):
-        self.request=(c.cue_device,c.cue_source)
+        self.request=(c.cue_device,c.cue_source,c.cue_profile)
         snapshot=self.snapshot
         for controller in controllers:controller.cue_devices=snapshot['devices'];controller.cue_status=snapshot['status']
         return snapshot
