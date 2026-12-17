@@ -9025,3 +9025,29 @@ main/cue progress added zero xruns, starvation or resets. Installer preference
 bytes, recording hashes and launcher metadata checks passed. Original LIVE USB/
 FILE modes, DECK 1 cue, transport/view/focus and 30-second saver were retained.
 No analog loopback or new owner-operated listening/knob acceptance is claimed.
+
+
+## LIVE USB receive recovery follow-up — 2026-12-17
+
+On installed release
+`77af3e6aadf07551dcda7d1f1c777471d9fd1aba74ff301add7383e62e5606cd`,
+Deck 1 selected LIVE USB while native capture reported zero frames and direct
+ALSA snapshots had RUNNING/hw_ptr=appl_ptr=0. Main/cue output continued with
+zero xruns. The current launcher had no recovery worker; normal startup
+integration remained present. Starting the existing version-checked helper
+enabled its recovery mask but did not restore frames during a known positive
+Mac CoreAudio test producer. This observation limits the helper-only remedy.
+
+One controlled volatile USB-C gadget reconnect with the helper active restored
+the existing Cutglass capture worker, with one recovery and zero capture xruns.
+Seven two-second sample intervals advanced frames 90,528 -> 764,688 with input
+waiting false, zero reported data age, and zero main/cue xruns. Mac default
+output/system-output selections were preserved by UID. Two further host
+producer stop/start trials added 144,768 and 144,816 frames over three-second
+snapshots without another capture recovery or main/cue xrun. No app restart,
+recording clear, saved preference overwrite, source/transport/fader command,
+OS/driver write or gadget-descriptor change was used. Test tones were stopped
+and no captured audio was exported. Idle host input then correctly waited for
+another producer. The live-session helper remains active until launcher exit;
+normal startup integration remains installed. This is finite receiver recovery
+and does not establish continuous endurance or audible artifact-free reception.

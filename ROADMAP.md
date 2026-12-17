@@ -8,6 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## LIVE USB receive restored in the current session — 2026-12-17
+
+**Current stalled input recovered and repeated host stop/start checked;
+sustained receiver reliability remains open.** Deck 1's LIVE USB route was
+correct, but native capture/ALSA hardware and application pointers were zero.
+No recovery helper was running in this launcher session despite normal startup
+integration remaining installed. Restarting that helper enabled its supported
+recovery mask but did not clear this instance. One controlled volatile USB-C
+reconnect with the helper active restored capture without restarting Cutglass.
+Main and USB-A cue continued with zero xruns; capture reported one recovery
+and no xrun. Two further Mac producer stop/start trials each advanced about
+144,800 frames in three-second windows without another recovery or xrun.
+Mac audio-output selections and application settings/transport were preserved;
+test producers were stopped afterward. An idle host leaves input waiting until
+streaming resumes. No OS/driver/gadget-descriptor files or installed app build
+changed. The installed cue/latency release below remains current.
+See [recovery evidence](VALIDATION.md#live-usb-receive-recovery-follow-up--2026-12-17).
+
 ## USB headphone cue latency profiles — 2026-12-17
 
 **Implemented and physically checked; reduced software/USB buffering validated;
