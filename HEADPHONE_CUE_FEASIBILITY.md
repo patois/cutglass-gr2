@@ -77,6 +77,24 @@ by this assessment. A mono L/R split plus external breakout could trade stereo
 for main/cue, but would still put both channels on the built-in sockets; it is
 not a solution for independent built-in stereo main and headphones.
 
+## Coexistence with USB audio input
+
+A further read-only physical check on 2026-12-17 confirmed that the running
+kernel already has `snd-usb-audio.ko.xz` installed and resolvable with
+`/sbin/modinfo`; it was not loaded. USB host xHCI root hubs and a downstream
+hub coexist with the separate `fe980000.usb` gadget controller. A headphone
+interface attached to a USB-A host port therefore need not replace or change
+the USB-C audio connection from a computer. Cutglass would continue reading
+UAC2 gadget capture while sending cue PCM to the external USB card.
+
+No new driver installation or stock OS modification is expected for an
+appropriate class-compliant interface. Automatic module loading on attachment
+and device-specific compatibility still need physical verification. The work
+is application/launcher routing, stable device selection, gain ownership and
+independent-clock handling. Existing USB-input reliability limitations remain
+separate; coexistence is not a claim that those issues are resolved. No USB
+audio interface was attached or concurrent input/cue streams tested here.
+
 ## Remaining work
 
 Choose the desired physical output arrangement before implementation. Then

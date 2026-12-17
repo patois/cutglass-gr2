@@ -18,7 +18,11 @@ mixer; separate headphone volume does not provide an independent deck bus.
 Cutglass source already has separate pre-crossfader deck stems but only one
 stereo output worker. External USB cue/main arrangements are feasible in
 principle and require routing, volume ownership and physical validation.
-See [evidence, options and limits](HEADPHONE_CUE_FEASIBILITY.md).
+See [evidence, options and limits](HEADPHONE_CUE_FEASIBILITY.md). Further read-only
+inspection confirmed the installed USB audio driver and simultaneous host/gadget
+controller inventory. USB-A headphone output need not replace USB-C input;
+no driver installation or stock OS change is expected for a compatible
+class-compliant device. Attachment/concurrent-stream acceptance remains open.
 Validation: physical inventory/mixer/active-stream reads, source review,
 manufacturer datasheet review and documentation link/whitespace checks.
 No runtime code, installed build, preferences, mixer values or OS files changed;
