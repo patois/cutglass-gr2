@@ -6,6 +6,7 @@ import random
 WIDTH=1024
 HEIGHT=600
 VINYL_SIZE=224
+VINYL_RPM=33.
 
 def bounce(start,speed,elapsed,extent):
     phase=(start+speed*elapsed)%(2*extent)
@@ -35,35 +36,38 @@ class Life:
 class SaverVisuals:
     def __init__(self):self.reset()
     def reset(self):
-        self.kind=None;self.life=None;self.position=None
+        self.session=None;self.kind=None;self.life=None;self.position=None;self.vinyl=None;self.angle=None;self.elapsed=0.
     def state(self):
         result=dict(type=self.kind)
-        if self.position is not None:result.update(x=self.position[0],y=self.position[1])
+        if self.position is not None:result.update(x=self.position[0],y=self.position[1],deck=self.vinyl[1]+1,theme=self.vinyl[0],black=self.vinyl[2],rpm=VINYL_RPM,angle_degrees=self.angle,elapsed_seconds=self.elapsed)
         if self.life is not None:result.update(generation=self.life.generation,live_cells=len(self.life.cells),reseeds=self.life.reseeds)
         return result
-    def draw(self,d,c,now):
+    def draw(self,d,c,now,session=None):
         kind=c.screen_saver_type
-        if kind!=self.kind:
-            self.reset();self.kind=kind;self.started=now;self.next_step=now+.25;self.restart_at=None;self.seeded=now
+        if kind!=self.kind or session!=self.session:
+            self.reset();self.session=session;self.kind=kind;self.started=now;self.next_step=now+.25;self.restart_at=None;self.seeded=now
             if kind=='GAME OF LIFE':self.life=Life()
+            elif kind=='BOUNCING VINYL':self.vinyl=(c.theme,random.randrange(2),bool(c.black_vinyl))
         d.rect(0,0,WIDTH,HEIGHT,(0,0,0))
         if kind=='BOUNCING VINYL':
             from palette import THEMES
             from pressing_light import CELLS,TILE
-            elapsed=max(0,now-self.started)
+            elapsed=max(0,now-self.started);self.elapsed=elapsed;self.angle=(elapsed*VINYL_RPM*6)%360
+            theme,deck,black=self.vinyl
             x=bounce((WIDTH-VINYL_SIZE)/2,22,elapsed,WIDTH-VINYL_SIZE)
             y=bounce((HEIGHT-VINYL_SIZE)/2,14,elapsed,HEIGHT-VINYL_SIZE)
             self.position=(x,y)
-            slot=(THEMES.index(c.theme)*2+getattr(c,'deck_index',0))*2+int(c.black_vinyl)
+            slot=(THEMES.index(theme)*2+deck)*2+int(black)
             sx,sy=CELLS[slot]
-            d.blit(d.pressings.texture,x,y,VINYL_SIZE,VINYL_SIZE,angle=(elapsed*4)%360,source=(sx,sy,TILE,TILE))
+            d.blit(d.pressings.texture,x,y,VINYL_SIZE,VINYL_SIZE,angle=self.angle,source=(sx,sy,TILE,TILE))
             # The approved material atlas excludes the separate printed label.
             # Reuse its original texture and physical radius, as in performance.
             from theme_layouts import layout
-            record=layout(c.theme,getattr(c,'deck_index',0))
+            record=layout(theme,deck)
+            from labels import label_key
             diameter=VINYL_SIZE*(record['label_world'] if record else 50)/150.8*108/104
             d.rect(x+VINYL_SIZE/2-2,y+VINYL_SIZE/2-2,4,4,(0,0,0))
-            d.blit(d.record_labels[c.label],x+(VINYL_SIZE-diameter)/2,y+(VINYL_SIZE-diameter)/2,diameter,diameter,angle=(elapsed*4)%360)
+            d.blit(d.record_labels[label_key(theme,deck)],x+(VINYL_SIZE-diameter)/2,y+(VINYL_SIZE-diameter)/2,diameter,diameter,angle=self.angle)
 
         elif kind=='GAME OF LIFE':
             if self.restart_at is not None:

@@ -542,8 +542,12 @@ continuity remain outside those checks. See [VALIDATION.md](VALIDATION.md).
 
 Screen Saver TYPE offers **Blank**, **Bouncing Vinyl** and **Game of Life**.
 All types leave the LCD backlight on and keep audio running. DIM LEDS offers
-Disabled, Off, Low (25%) and Medium (50%) relative to normal LED brightness.
+Disabled, LEDs Off, Low (25%) and Medium (50%) relative to normal LED brightness.
 The launcher restores the normal LED level on wake, app exit/disconnection or
 expired requests. LED dimming needs the updated launcher. Types and LED choices
 are shared and autosaved; defaults retain Blank with LED dimming disabled.
 Power savings have not been measured. See [CONTROLS.md](CONTROLS.md).
+
+Bouncing Vinyl spins at 33 RPM while moving slowly. Each activation randomly
+selects a Deck 1/Deck 2 pressing and matching label from the current theme,
+retaining that selection for the entire saver session.

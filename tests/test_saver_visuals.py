@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from screen_saver_visuals import Life,SaverVisuals,bounce
 from screen_saver import TYPES,DIM_LEDS
@@ -12,7 +13,7 @@ from settings_scope import snapshot,hydrate
 from test_controls import Audio
 
 class Drawing:
-    def __init__(self):self.rects=[];self.blits=[];self.pressings=SimpleNamespace(texture=object());self.record_labels={'SILVER/1':object()}
+    def __init__(self):self.rects=[];self.blits=[];self.pressings=SimpleNamespace(texture=object());self.record_labels={'SILVER/1':object(),'SILVER/2':object()}
     def rect(self,*args):self.rects.append(args)
     def blit(self,*args,**kwargs):self.blits.append((args,kwargs))
 
@@ -50,9 +51,10 @@ class Tests(unittest.TestCase):
         c=Controls(Audio(),lambda _:None);v=SaverVisuals();d=Drawing()
         for kind in ('BLANK',):
             c.screen_saver_type=kind;v.draw(d,c,0);self.assertEqual(d.rects[-1],(0,0,1024,600,(0,0,0)));self.assertFalse(d.blits)
-        c.screen_saver_type='BOUNCING VINYL';v.draw(d,c,10);v.draw(d,c,12)
+        c.screen_saver_type='BOUNCING VINYL'
+        with patch('screen_saver_visuals.random.randrange',return_value=0):v.draw(d,c,10);v.draw(d,c,12)
         args,kw=d.blits[-2];self.assertIs(args[0],d.pressings.texture);self.assertEqual(args[3:5],(224,224))
-        self.assertEqual(v.position,(444,216));self.assertEqual(kw['angle'],8)
+        self.assertEqual(v.position,(444,216));self.assertEqual(kw['angle'],36)
         label,label_kw=d.blits[-1];self.assertIs(label[0],d.record_labels[c.label])
         self.assertAlmostEqual(label[1]+label[3]/2,args[1]+112);self.assertAlmostEqual(label[2]+label[4]/2,args[2]+112)
         self.assertLess(label[3],224);self.assertEqual(label_kw['angle'],kw['angle'])
@@ -79,3 +81,24 @@ class Tests(unittest.TestCase):
         wake=client.commands(False,'OFF',3,True,now=3.1)[0];self.assertFalse(wake['active'])
         client.receive(dict(id=wake['id'],active=False),now=3.2);self.assertFalse(client.active)
         self.assertFalse(client.commands(False,'DISABLED',3,True,now=10))
+
+    def test_vinyl_selects_a_frozen_random_deck_each_activation_and_spins_33_rpm(self):
+        c=Controls(Audio(),lambda _:None);c.screen_saver_type='BOUNCING VINYL';v=SaverVisuals();d=Drawing()
+        with patch('screen_saver_visuals.random.randrange',side_effect=(1,0)) as choose:
+            v.draw(d,c,0,session=1);first_source=d.blits[-2][1]['source']
+            self.assertEqual(v.state()['deck'],2);self.assertIs(d.blits[-1][0][0],d.record_labels['SILVER/2'])
+            c.theme='NOIR';c.black_vinyl=True
+            v.draw(d,c,1,session=1);self.assertEqual(v.state()['angle_degrees'],198)
+            self.assertEqual((v.state()['theme'],v.state()['black']),('SILVER',False));self.assertEqual(choose.call_count,1)
+            v.draw(d,c,60/33,session=1);self.assertAlmostEqual((v.angle+180)%360-180,0,places=8)
+            c.theme='SILVER';c.black_vinyl=False;v.draw(d,c,10,session=2)
+            self.assertEqual(v.state()['deck'],1);self.assertEqual(choose.call_count,2)
+            self.assertIs(d.blits[-1][0][0],d.record_labels['SILVER/1'])
+            self.assertNotEqual(d.blits[-2][1]['source'],first_source)
+    def test_leds_off_label_is_distinct_from_disabled_and_preserves_saved_enum(self):
+        from settings_ui import value
+        c=Controls(Audio(),lambda _:None)
+        self.assertEqual(value(c,'screen_saver_leds'),'DISABLED')
+        c.screen_saver_leds='OFF';self.assertEqual(value(c,'screen_saver_leds'),'LEDS OFF')
+        restored=Controls(Audio(),lambda _:None);restored.restore(hydrate({},snapshot(c)))
+        self.assertEqual(restored.screen_saver_leds,'OFF');self.assertEqual(value(restored,'screen_saver_leds'),'LEDS OFF')

@@ -822,20 +822,25 @@ Shift+push uses the parent navigation above. Type is global, autosaved, works
 with the last-setting shortcut, and Reset All restores BLANK. The existing
 timeout is independent of Type.
 
-BLANK paints black. BOUNCING VINYL gently moves and rotates the focused deck's
-current approved pressing and label across black. GAME OF LIFE uses Conway
+BLANK paints black. BOUNCING VINYL moves slowly across black and spins at exactly 33 RPM. At each
+activation it randomly chooses Deck 1 or Deck 2 of the current theme and keeps
+that pressing, label and black-vinyl choice fixed until the saver next starts.
+The slow bounce is independent of rotation; consecutive activations may choose
+the same side. Existing prepared textures are reused without new asset uploads. GAME OF LIFE uses Conway
 B3/S23 on a wrapping grid, refreshing dead or repeating patterns. Every type
 leaves the LCD backlight on. Audio/capture and shared Master/Phones continue.
 This saver does not power down the display or instrument; power savings have
 not been measured. The Type description is visible below the cards and in ? help.
 
 DIM LEDS applies during every saver: DISABLED (default) leaves normal brightness,
-OFF sets the panel LED PWM duty to zero, LOW INTENSITY uses 25% of the normal
+LEDS OFF sets the panel LED PWM duty to zero, LOW INTENSITY uses 25% of the normal
 level and MEDIUM INTENSITY uses 50%. The normal level is retained; these choices
 never brighten it or alter which lamps are logically lit. Tap or turn Operator
 to cycle, with or without Shift. Push/Shift+push use normal subpage navigation.
 Dim LEDs is global, autosaved and eligible for the last-setting shortcut;
-Reset All restores DISABLED.
+Reset All restores DISABLED. The displayed LEDS OFF label distinguishes it
+from DISABLED, which leaves normal brightness unchanged. Existing saved OFF
+values remain compatible.
 
 LED dimming requires the updated launcher capability. Cutglass requests a
 temporary LED level through its existing input socket; it never writes PWM.

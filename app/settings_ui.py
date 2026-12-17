@@ -29,8 +29,8 @@ HINTS={
     'reset_all':'Restore both decks, mixer, views and calibration. Brightness returns to 100%. Stops playback; recordings and loaded playlists stay. Confirmation starts at No.',
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'screen_saver_settings':'Open Display / Screen Saver. Adjust the shared idle timeout here. Tap the back bar or use Shift+Operator push from item navigation to return to Display.',
-    'screen_saver_leds':'During any saver: DISABLED keeps normal LEDs; OFF extinguishes lamps; LOW uses 25% and MEDIUM 50% of normal brightness. Wake/exit restores the level. Lamp assignments stay unchanged.',
-    'screen_saver_type':'BLANK draws black with the backlight on. VINYL bounces and spins the current pressing. LIFE evolves cells and reseeds repeating patterns. Audio continues; touch/panel wakes every type.',
+    'screen_saver_leds':'During any saver: DISABLED keeps normal LEDs; LEDS OFF extinguishes lamps; LOW uses 25% and MEDIUM 50% of normal brightness. Wake/exit restores the level. Lamp assignments stay unchanged.',
+    'screen_saver_type':'BLANK draws black with backlight on. VINYL picks Deck 1/2 of the current theme at 33 RPM. LIFE evolves cells and refreshes repeats. Audio continues; touch/panel wakes every type.',
     'screen_saver':'Idle timeout, default OFF. Starts the selected saver while audio continues. Touch/panel wakes it and consumes that gesture. Held controls prevent sleep. Master/Phones stay available.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
 
@@ -98,7 +98,7 @@ HINTS={
 
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
-CHOICES=dict(screen_saver_leds='DISABLED / OFF / LOW INTENSITY / MEDIUM INTENSITY',screen_saver_type='BLANK / BOUNCING VINYL / GAME OF LIFE',screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
+CHOICES=dict(screen_saver_leds='DISABLED / LEDS OFF / LOW INTENSITY / MEDIUM INTENSITY',screen_saver_type='BLANK / BOUNCING VINYL / GAME OF LIFE',screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO / PHONO II',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
@@ -240,7 +240,7 @@ def value(c,key):
     if key=='hand_follow':return c.hand_follow+(' / NEXT GRAB' if c.record_members() and c.hand_follow!=c.hand_follow_active else '')
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
     if key=='scope_style':return c.scope_style
-    if key=='screen_saver_leds':return c.screen_saver_leds
+    if key=='screen_saver_leds':return 'LEDS OFF' if c.screen_saver_leds=='OFF' else c.screen_saver_leds
     if key=='screen_saver_type':return c.screen_saver_type
     if key=='screen_saver_settings':return 'OPEN / '+value(c,'screen_saver')
     if key=='screen_saver':
@@ -313,7 +313,7 @@ def draw_settings(d,c,t):
         if c.settings_page!=5:d.text(x+18,y+h-(10 if h<64 else 20),hint,t['dim'],1)
     if c.settings_page==11:
         description={'BLANK':'BLACK IMAGE. THE LCD BACKLIGHT STAYS ON.',
-                     'BOUNCING VINYL':'THE CURRENT PRESSING BOUNCES AND SPINS SLOWLY.',
+                     'BOUNCING VINYL':'SLOW BOUNCE; A RANDOM DECK VINYL SPINS AT 33 RPM.',
                      'GAME OF LIFE':"CONWAY'S GAME OF LIFE; REPEATING PATTERNS RESEED."}[c.screen_saver_type]
         d.text(224,390,description,t['text'],2)
         d.text(224,420,'ALL TYPES KEEP THE LCD BACKLIGHT ON.',t['dim'],2)

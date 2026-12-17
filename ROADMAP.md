@@ -8,6 +8,25 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Saver rotation, random pressing and LED wording — 2026-12-17
+
+**Implemented and host-validated; native build/deployment in progress.**
+Bouncing Vinyl now spins at exactly 33 RPM (198 degrees/second) independently
+of its unchanged slow bounce. Each activation snapshots the current theme and
+black-vinyl state and randomly selects Deck 1 or Deck 2, using its matching
+prepared material and printed label throughout that session. A new session
+reselects even if rendering missed the awake interval. There is no per-frame
+random switching; consecutive activations may choose the same side.
+
+DIM LEDS now displays LEDS OFF instead of OFF. DISABLED still means leave normal
+brightness unchanged. Stored values and the LED-only launcher protocol retain
+compatibility. The timeout's OFF label is unchanged. All three visual saver
+choices and the exclusion of Display Off remain in place.
+
+All 626 Python tests passed, including rotation phase/full-turn timing, both
+random deck outcomes, retained snapshots, reactivation and the LED label/saved
+value compatibility. Native packaging and physical checks follow when complete.
+
 ## Create a reusable user-manual skill and apply it to Cutglass — planned, 2026-12-17
 
 **Planned only (item 18); no skill, template or manual implemented.**

@@ -470,7 +470,7 @@ def main():
             for controller in session.controllers:controller.beat_values=beats.values;controller.monitor_decks=session.controllers;controller.deck_states=states
             with session.event_lock:
                 sleeping=session.router.saver.update(c.screen_saver,now)
-            if sleeping:visuals.draw(d,c,now)
+            if sleeping:visuals.draw(d,c,now,session.router.saver.last_activity)
             else:
                 visuals.reset();draw(d,c,s,(s.rotation*math.tau)%math.tau)
             draw_finished=time.perf_counter()

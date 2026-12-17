@@ -8715,3 +8715,14 @@ Bouncing Vinyl selection, 30-second timeout, Disabled LED dimming, normal
 brightness and transport/focus. PWM period/polarity/enable stayed unchanged.
 The final reopened app reported zero xruns and was left under the normal
 launcher service. Display Off remains excluded.
+
+
+## 33 RPM, per-activation random pressing and LEDs Off wording — 2026-12-17
+
+All 626 host Python tests passed. Rotation checks establish 198 degrees after
+one second and a full turn after 60/33 seconds, with matching material/label
+phase. Forced Deck 2 then Deck 1 choices use different atlas sources and the
+correct label texture; selection is made once per session, snapshots theme/
+black-vinyl state, and reselects for a new activation token even without an
+observed awake frame. UI reads LEDS OFF while old saved OFF values still restore;
+DISABLED stays distinct. Native build and physical deployment checks follow.
