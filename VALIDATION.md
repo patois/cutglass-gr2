@@ -8617,4 +8617,36 @@ cover touch entry/back without changing timeout, Operator entry/edit/parent
 levels, parent focus restoration, category rotation skipping child pages,
 exclusion of navigation from last-setting shortcuts and saved-page compatibility.
 Existing global ownership, settings help/layout, guide and saver checks passed.
-Native build and physical deployment validation are in progress.
+Native Debian 12 ARM64 source build of `a8e7287` with the retained curvature
+variant passed all required gates. Verified installation deployed
+`4e44ae5978c53dc7e6b6131fd817b90a45149b498e8848be9e511868c6cef5cd`
+without changing preferences, recordings or launcher metadata.
+
+Protocol-driven checks on the physical GR-2, firmware 1.8.4:
+
+- Native 1024x600 captures show the compact Screen Saver entry above all fourteen
+  existing Display cards, with seven sidebar categories. The child shows the
+  Display back bar and unchanged timeout card. Both pages fit; Display remains
+  highlighted while inside its child.
+- Touch entry/back and Operator entry/edit/parent navigation passed. Entry
+  preserved the selected timeout and last-setting binding. Returning focused
+  the Display opener. Category rotation skipped the child page.
+- Shift+WIN/Shift+FIL retained the subpage while selecting either focused deck;
+  the timeout remained shared. No unimplemented Type selector was introduced.
+- Actual 30-second inactivity activated blanking from the child. A waking tap
+  on its timeout card was consumed, leaving the value unchanged and no held
+  contacts. Both transport flags stayed unchanged, output frames advanced by
+  more than 20 seconds of audio, and no new xruns were reported.
+
+- The 30-second choice survived controlled close/return to launcher/reopen.
+  The complete original preferences were retained in memory and restored without
+  an on-device data backup. The owner's existing 30-second setting, brightness,
+  transport and focus were restored. Cutglass was left open under the normal
+  launcher service, reporting zero xruns and no brightness errors.
+
+The first probes were revised to handle a pre-existing 30-second setting and
+an already sleeping display: the fixture now wakes the app deliberately and
+uses distinct OFF-to-30-second transitions before asserting edit results. This
+avoids matching stale state or mistaking a consumed wake for a Settings click.
+No application source workaround was needed. These are instrument-side protocol
+and rendered-frame checks, not hand-operated touch/panel or listening acceptance.

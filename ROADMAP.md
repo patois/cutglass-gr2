@@ -10,7 +10,8 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Screen Saver nested under Display — 2026-12-17
 
-**Implemented and software-validated; native build/deployment in progress.**
+**Implemented, source-built and deployed; instrument-side navigation and idle/wake
+checks passed; hand-operated acceptance remains separate.**
 SCREEN SAVER is now a subpage entered from DISPLAY, leaving seven sidebar
 categories and the existing Display cards intact. The compact entry shows the
 current timeout. The child retains global scope and highlights Display; its
@@ -23,8 +24,17 @@ saver options can share this subpage.
 All 618 Python tests passed, including touch/Operator entry/back, parent focus,
 category rotation, global ownership, saved-page compatibility, shortcut safety,
 help/layout and existing saver/brightness checks. CONTROLS.md, README and the
-in-app control guide were updated. Physical deployment/checks follow below
-when complete; the preceding runtime remains installed until then.
+in-app control guide were updated. Native Debian 12 ARM64 build from `a8e7287`
+passed all required gates, retaining the existing curvature variant. Installed
+release: `4e44ae5978c53dc7e6b6131fd817b90a45149b498e8848be9e511868c6cef5cd`.
+Installation preserved preferences, recordings and launcher metadata. Physical
+instrument protocol checks covered touch/Operator entry/back, parent focus,
+category rotation, global scope across focused decks and idle/wake. Native
+screenshots confirm both pages fit without moving existing Display cards.
+Close/reopen retained the timeout; original preferences, brightness, transport
+and focus were restored, including the owner's existing 30-second timeout.
+Cutglass remains open under the normal launcher. See VALIDATION.md for scope
+and the remaining hand-operated acceptance limits.
 
 ## Brightness error recovery and Screen Saver — 2026-12-17
 
@@ -52,7 +62,7 @@ consumed through release/cancel. Held controls prevent sleep; ADC noise and
 brightness replies do not count as activity. Guide, Settings help, controls
 reference and README describe the new section. Native Debian 12 ARM64 build
 from source commit 9058c62, including the retained curvature variant, passed all
-615 Python and required native gates. Installed release:
+615 Python and required native gates. Earlier installed release, superseded by the Display subpage update above:
 `a85b4407c1d2856e18a8c45e6c936945bbf7ba3668c0b6443ace74b23b9a8144`.
 Installation preserved preferences, recordings and launcher metadata.
 
