@@ -827,5 +827,7 @@ replies are queried again at most once every two seconds while idle. Saved
 brightness is restored once each capability becomes available; a newer manual
 edit takes precedence. Error cards distinguish unavailable readback from a
 failed edit; the ? help Values line gives the launcher's reason. Status output
-also includes brightness errors. These are software checks; physical LED
-adjustment and screen-saver behavior await verification on the connected GR-2.
+also includes brightness errors. Instrument-side protocol checks verified LED
+PWM writes/readback, timeout, wake handling and persistence. Hand-operated
+controls, visible LED illumination/flicker and audible continuity remain
+unverified; see VALIDATION.md for the precise scope.

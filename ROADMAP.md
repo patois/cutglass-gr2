@@ -10,7 +10,8 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Brightness error recovery and Screen Saver — 2026-12-17
 
-**Implemented and software-validated; physical acceptance pending.**
+**Implemented, source-built and deployed; instrument-side protocol checks passed;
+manual physical acceptance remains pending.**
 Cutglass formerly removed a brightness capability on missing/error readback,
 then refused edits and never queried it again. It now retains the last known
 edit position, permits explicit retries even after an initial capability error,
@@ -18,10 +19,12 @@ re-queries errors/missing capabilities and lost replies at two-second intervals,
 and restores saved levels when their capability becomes available. Hardware
 writes still go through the launcher. Error help/status retain the actual
 supervisor reason; unavailable queries are distinguished from failed edits.
-The original instrument-side error is unavailable while disconnected: this fixes
-the application lockout, without claiming the underlying hardware failure is
-diagnosed or physical LED adjustment is accepted. Launcher PWM configuration
-checks and stock OS remain unchanged.
+On the reconnected physical instrument, the original error did not reproduce
+after reopening. Launcher-owned brightness writes/readbacks passed at 20%, 80%,
+minimum and maximum, plus Operator adjustment, without changing screen brightness
+or logical lamp states. This verifies recovery and actual hardware output access;
+the original hardware-side cause remains undiagnosed. Launcher PWM configuration
+checks and stock OS files remain unchanged.
 
 Global SCREEN SAVER / ACTIVATE AFTER implements OFF (default), 30 seconds,
 1, 3, 5, 10, 15, 20 and 30 minutes, shared/autosaved/reset with global settings.
@@ -29,12 +32,17 @@ The saver paints black without changing backlight/LED settings or audio.
 Touch/panel input and meaningful analog movement wake it; wake gestures are
 consumed through release/cancel. Held controls prevent sleep; ADC noise and
 brightness replies do not count as activity. Guide, Settings help, controls
-reference and README describe the new section. No runtime was installed.
+reference and README describe the new section. Native Debian 12 ARM64 build
+from source commit 9058c62, including the retained curvature variant, passed all
+615 Python and required native gates. Installed release:
+`a85b4407c1d2856e18a8c45e6c936945bbf7ba3668c0b6443ace74b23b9a8144`.
+Installation preserved preferences, recordings and launcher metadata.
 
-Validation: see [VALIDATION.md](VALIDATION.md). Next physical check: capture the
-actual launcher brightness error, verify LED adjustment/readback, then confirm
-timeout, wake consumption, touch, controls, continued audio and reopening on the
-real GR-2. No disconnected software check establishes instrument behavior.
+Validation: see [VALIDATION.md](VALIDATION.md) for instrument-side timeout,
+black-frame, wake, audio-counter, persistence and restoration checks. Remaining:
+hand-operated panel/touch acceptance, visible LED brightness/flicker and audible
+continuity. If the original LED failure recurs, capture the actual error now
+shown in help/status; its application-side edit lockout is removed.
 
 ## Five track modes and stopped-cue drift — 2026-12-17
 

@@ -8543,12 +8543,68 @@ analog motion/noise filtering. Existing help/layout and guide tests passed.
 
 Initial suite attempts used missing or older generated artwork and failed its
 asset checks; regenerating those assets resolved the failures without changing
-renderer/artwork source. No native runtime was packaged or installed for this
-Python/settings-only change. The source archive is exported from the task commit.
+renderer/artwork source. During the initial disconnected phase, no native runtime was packaged or
+installed. The subsequent physical deployment below supersedes that installation
+status. The source archive is exported from the task commit.
 
-The physical instrument was disconnected. No hardware control, actual LED
+During those initial checks the physical instrument was disconnected. No hardware control, actual LED
 brightness, screen blanking/wake, audio continuity or reopening acceptance is
 claimed. The exact original supervisor LED error is unknown; the reproducible
 application lockout is fixed, while diagnosis of a persistent hardware-side
 failure awaits its actual error report on the instrument. No launcher PWM
 configuration or stock OS was modified.
+
+
+## Physical deployment: brightness recovery and Screen Saver — 2026-12-17
+
+Built runtime source commit `9058c62` using the pinned native Debian 12 ARM64
+workflow with `--curvature-review`, retaining the installed visual variant.
+All 615 Python tests, 2,160 curvature cases and required native build gates
+passed. Verified installer deployed release
+`a85b4407c1d2856e18a8c45e6c936945bbf7ba3668c0b6443ace74b23b9a8144`
+and preserved preferences, capture recordings and launcher metadata.
+
+These are protocol-driven checks executing on the physical GR-2, firmware
+1.8.4. They are separate from hand-operated panel/touch or audible acceptance.
+
+- The original LED error did not reproduce after reopening. The launcher's
+  existing query reported both brightness capabilities. Settings touch-value
+  edits through the normal application input router produced PWM duty readbacks
+  of 200000 (20%), 800000 (80%), 11765 (minimum, quantized to 3/255), and 1000000
+  (maximum). An Operator edit from maximum read 980392. Screen brightness and
+  the logical lamp-state map stayed unchanged; period/polarity/enable remained
+  1000000/inversed/1. Original saved duty 70588 was restored. No PWM export or
+  configuration change was made. This verifies hardware access and readback,
+  without diagnosing the earlier failure or measuring illumination/flicker.
+- SCREEN SAVER fits the complete native 1024x600 Settings frame, including its
+  eighth category. Native capture inspection showed the ACTIVATE AFTER card
+  and 30 SEC value fully visible. All nine choices were selected through the
+  app router, shared by both decks, including wrap to OFF and Operator edits
+  between 30 seconds and 1 minute.
+- With 30 seconds selected, inactivity activated the saver. Observation started
+  after status polling, approximately two seconds after the final input, and
+  detected activation 28.31 seconds later. The captured 1024x600 RGB frame was
+  entirely black. Both transport flags stayed unchanged, output frames
+  continued advancing by over 20 seconds of audio, and no new xruns occurred.
+  This is stream/counter evidence, not a listening or loopback fidelity test.
+- A waking PLAY press/release did not change either deck's transport. A contact
+  held beyond 30 seconds prevented blanking, cancel released it, and subsequent
+  inactivity blanked the screen. A waking tap on the timeout card was consumed
+  through release, leaving 30 seconds selected and no contact held.
+- All choices were selectable; the 1-minute value autosaved and survived a
+  controlled close/return to launcher/reopen. The complete original preferences
+  were retained in memory and restored without creating a device data backup.
+  LED level and Screen Saver OFF were restored, along with transport/focus.
+
+Final reopen through the normal instrument launcher service also passed:
+Cutglass was left running with Screen Saver OFF, both brightness values restored,
+no brightness errors and zero reported xruns.
+
+The initial screenshot probe exceeded its 10-second diagnostic deadline. A
+repeat with a 30-second allowance captured the Settings and blank frames and
+completed all checks. No application source workaround was needed.
+
+Remaining acceptance: hand-operated touch/panel gestures, perceived LED
+brightness/direction/flicker, and audible playback continuity. If the LED error
+recurs, capture its launcher error from Settings help/status. No stock OS
+filesystem was remounted or edited for this deployment.

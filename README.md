@@ -536,5 +536,6 @@ Global Settings / SCREEN SAVER offers OFF (default), 30 seconds, or 1, 3, 5,
 black. Touch or panel input wakes it; use a fresh gesture to operate the app.
 The setting is shared and autosaved. Tools brightness edits remain retryable
 after launcher errors; ? help reports the error reason. See [CONTROLS.md](CONTROLS.md)
-for wake handling and the full settings controls. Physical acceptance of these
-changes is pending.
+for wake handling and the full settings controls. Instrument-side protocol
+checks passed; hand-operated controls, visible LED behavior and audible
+continuity remain outside those checks. See [VALIDATION.md](VALIDATION.md).
