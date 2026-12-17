@@ -942,3 +942,17 @@ per activation, independently of performance deck schemes; keep the faster
 Use separated neutral record art and a mostly stationary light frame with only
 subtle slow drift. This preference also informs the explicitly requested TECHNO
 scheme; preserve the complete record, geometry and independent illumination.
+
+
+## Physical-device temporary files — 2026-12-17
+
+Keep every future physical-device staging file, diagnostic and screenshot under
+one dedicated writable work root: `/media/internal/apps/cutglass-gr2/data/work`.
+Use a named task subdirectory and separate `staging`, `captures` and `diagnostics`
+subfolders. Application-generated diagnostics/captures use `work/runtime/`.
+Remove completed task files after validation. Do not scatter files under
+`/media/internal` or `/tmp`, and do not create operational user-data backups.
+Installed releases, preferences and deliberately saved recordings are user data,
+not temporary files. Preserve them during cleanup and restore uniquely saved
+recordings found isolated in older operational backup folders before removing
+those folders. This supersedes older ad hoc staging/screenshot paths.

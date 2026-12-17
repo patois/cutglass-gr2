@@ -8,6 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical temporary-file cleanup — 2026-12-17
+
+**Device cleanup complete; new diagnostic paths implemented in source for the
+next runtime build.** Removed 34 obsolete Cutglass staging/diagnostic/operational
+backup directories totaling 17,900,546,508 bytes. Existing installed releases,
+launcher entry and eight current saved recordings were hash-preserved. Two
+unique saved capture files isolated in old operational backups were restored
+under `data/recovered-recordings/` before deleting those folders; duplicate
+copies and temporary test audio were removed with their diagnostic folders.
+
+Future physical testing uses `data/work/<task>/{staging,captures,diagnostics}`;
+normal diagnostic signals now target `data/work/runtime/`. Updated both shared
+and Cutglass project instructions. Read-only stock OS policy remains intact.
+Validation: exact temporary-root inventory, in-use staging check, original saved
+recording/entry hashes and installed-release target verified before/after.
+Source syntax/source-lock/whitespace checks pass; changed runtime diagnostic
+paths will be exercised in the next source build and physical deployment.
+
 ## Early retro loading and dedicated saver records — 2026-12-17
 
 **Implemented, source-built, installed and checked on the physical instrument.**

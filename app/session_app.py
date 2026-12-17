@@ -472,7 +472,7 @@ def main(display=None):
         signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,True))
         def save_diagnostics(index):
             try:
-                directory=Path('/tmp/cutglass-diagnostics')/str(time.monotonic_ns());c=session.controllers[index]
+                directory=root/'work'/'runtime'/'diagnostics'/str(time.monotonic_ns());c=session.controllers[index]
                 meta=session.audio.decks[index].diagnostics(directory)
                 meta.update(selected_deck=index+1,geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values))
                 write_metadata(directory/'metadata.json',meta,session.router.input_trace);diagnostic_path[0]=str(directory)
@@ -491,7 +491,9 @@ def main(display=None):
             else:
                 visuals.reset();draw(d,c,s,(s.rotation*math.tau)%math.tau)
             draw_finished=time.perf_counter()
-            if capture[0]:d.screenshot(root/'screen.ppm');capture[0]=False
+            if capture[0]:
+                target=root/'work'/'runtime'/'captures'/'screen.ppm';target.parent.mkdir(parents=True,exist_ok=True)
+                d.screenshot(target);capture[0]=False
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
                 diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,args=(index,),daemon=True);diagnostic_worker.start()
             if now-report>1:

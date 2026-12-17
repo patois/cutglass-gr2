@@ -651,3 +651,12 @@ approximation, signed full-engine playback, stereo isolation, stopping and mode
 ramps. Required Python checks cover per-deck restoration, editing and setup copy.
 The extra circuit runs only while ACCURATE is selected or fading out.
 No new runtime or builder dependency is required.
+
+
+## Physical diagnostic storage
+
+Use the application's writable `data/work/<task>/` directory for all physical
+staging, captures and diagnostics, with separate subfolders. Clean up completed
+tasks. Runtime screenshot and diagnostic signals use `data/work/runtime/captures`
+and `data/work/runtime/diagnostics`. These are temporary artifacts; saved capture
+WAVs, preferences and installed releases remain outside cleanup scope.
