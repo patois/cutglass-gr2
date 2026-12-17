@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: MIT
+"""Preloaded dedicated record sprites; illumination stays in the light frame."""
+import ctypes as C
+import hashlib
+import json
+import math
+from pathlib import Path
+import zlib
+
+NAMES=('Cream / vintage','Silver / minimal','Ivory / navy')
+SIZE=512
+
+def prepare(display):
+    if hasattr(display,'saver_records'):return
+    root=Path(__file__).with_name('saver-art');info=json.loads((root/'manifest.json').read_text())
+    for name,width in (('records',SIZE*3),('reflection',SIZE)):
+        size=width*SIZE*4;row=info['files'][name]
+        if row['bytes']!=size:raise ValueError('Invalid screensaver dimensions')
+        decoder=zlib.decompressobj();raw=decoder.decompress((root/(name+'.argb.z')).read_bytes(),size+1)
+        if len(raw)!=size or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail or hashlib.sha256(raw).hexdigest()!=row['sha256']:raise ValueError('Invalid screensaver artwork')
+        pixels=(C.c_uint32*(width*SIZE)).from_buffer_copy(raw)
+        setattr(display,'saver_'+name,display.texture(width,SIZE,pixels,linear=True))
+
+def light_angle(elapsed):
+    # A slow +/-2.6 degree drift, unrelated to 33 RPM record phase. Aesthetic
+    # light response, not a measured physical lighting or wobble simulation.
+    return 2.6*math.sin(elapsed*.21)
+
+def draw(display,index,x,y,size,angle,elapsed):
+    display.blit(display.saver_records,x,y,size,size,angle=angle,source=(index*SIZE,0,SIZE,SIZE))
+    display.blit(display.saver_reflection,x,y,size,size,angle=light_angle(elapsed))

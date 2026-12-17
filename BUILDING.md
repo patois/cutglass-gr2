@@ -511,6 +511,35 @@ clean build. Generated graphics/native arrays belong only in runtime artifacts,
 not source commits or source-only exports; the corresponding generators, assets,
 licenses and build/check scripts remain in the source export.
 
+## Early loading screen and dedicated saver artwork
+
+`cutglass.py` enters the lightweight `loading.py` bootstrap before importing
+performance modules. It creates the normal SDL display once, presents original
+pixel artwork immediately, then reuses that display for the performance session.
+Weighted progress advances only at completed initialization milestones; it has
+no elapsed-time fill, fixed delay or animation worker. Draws are throttled during
+setup and progress reporting is detached when startup completes. Main/Phones and
+the launcher retain their ownership paths. No stock OS or boot files are used.
+
+The native builder also runs `tools/prepare-saver-art.py`. It decodes the original
+image-generated board and crop registration under `app/saver_art/`, selecting
+only the first three owner-chosen designs. It creates a 1536x512 ARGB record
+atlas and separate 512x512 reflection field, with 4 MiB total texture storage.
+Both are uploaded before audio starts. The runtime verifies exact byte counts,
+bounded decompression and SHA256. The builder uses the existing stdlib PNG
+reader; no new dependencies or downloads are needed. Source exports retain the
+original board, registration, license notice and generator, excluding generated
+runtime caches.
+
+Vinyl material is neutral diffuse artwork; the separately rendered broad groove
+reflection excludes the paper label. Record/label phase follows 33 RPM while
+the light frame only drifts ±2.6 degrees over a slow cycle. This is an aesthetic
+lighting approximation, not measured optical/wobble simulation. Each activation
+randomly picks one of the three preloaded sprites. Playback allocates no new
+textures and the faster bounce uses a bounded triangle path independent of
+rotation. Source tests cover independent light motion, selection lifetime,
+bounds/speed, help text fit and unchanged wake/lighting protocol behavior.
+
 ## Optional physical visual-review build
 
 The eighteen-scheme candidate is unapproved. Normal builds retain the preceding

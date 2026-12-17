@@ -13,7 +13,7 @@ from settings_scope import snapshot,hydrate
 from test_controls import Audio
 
 class Drawing:
-    def __init__(self):self.rects=[];self.blits=[];self.pressings=SimpleNamespace(texture=object());self.record_labels={'SILVER/1':object(),'SILVER/2':object()}
+    def __init__(self):self.rects=[];self.blits=[];self.saver_records=object();self.saver_reflection=object()
     def rect(self,*args):self.rects.append(args)
     def blit(self,*args,**kwargs):self.blits.append((args,kwargs))
 
@@ -42,23 +42,23 @@ class Tests(unittest.TestCase):
         glider={(7,6),(0,7),(6,0),(7,0),(0,0)};life.cells=frozenset(x+y*8 for x,y in glider);life.history.clear()
         for _ in range(4):life.step()
         self.assertEqual(life.cells,frozenset((x+1)%8+((y+1)%8)*8 for x,y in glider))
-    def test_bounce_has_continuous_edges_bounded_position_and_slow_speed(self):
-        self.assertAlmostEqual(bounce(400,22,1,800)-bounce(400,22,0,800),22)
-        hit=400/22
-        self.assertAlmostEqual(bounce(400,22,hit-.01,800),bounce(400,22,hit+.01,800))
-        for elapsed in range(0,20000,17):self.assertTrue(0<=bounce(400,22,elapsed,800)<=800)
+    def test_bounce_has_continuous_edges_bounded_position_and_faster_speed(self):
+        self.assertAlmostEqual(bounce(400,66,1,800)-bounce(400,66,0,800),66)
+        hit=400/66
+        self.assertAlmostEqual(bounce(400,66,hit-.01,800),bounce(400,66,hit+.01,800))
+        for elapsed in range(0,20000,17):self.assertTrue(0<=bounce(400,66,elapsed,800)<=800)
     def test_blank_and_vinyl_reuse_existing_pixels_without_allocating_textures(self):
         c=Controls(Audio(),lambda _:None);v=SaverVisuals();d=Drawing()
         for kind in ('BLANK',):
             c.screen_saver_type=kind;v.draw(d,c,0);self.assertEqual(d.rects[-1],(0,0,1024,600,(0,0,0)));self.assertFalse(d.blits)
         c.screen_saver_type='BOUNCING VINYL'
         with patch('screen_saver_visuals.random.randrange',return_value=0):v.draw(d,c,10);v.draw(d,c,12)
-        args,kw=d.blits[-2];self.assertIs(args[0],d.pressings.texture);self.assertEqual(args[3:5],(224,224))
-        self.assertEqual(v.position,(444,216));self.assertEqual(kw['angle'],36)
-        label,label_kw=d.blits[-1];self.assertIs(label[0],d.record_labels[c.label])
-        self.assertAlmostEqual(label[1]+label[3]/2,args[1]+112);self.assertAlmostEqual(label[2]+label[4]/2,args[2]+112)
-        self.assertLess(label[3],224);self.assertEqual(label_kw['angle'],kw['angle'])
-        sx,sy,sw,sh=kw['source'];self.assertGreaterEqual(sx,0);self.assertGreaterEqual(sy,0);self.assertLessEqual(sx+sw,4096);self.assertLessEqual(sy+sh,4096)
+        args,kw=d.blits[-2];self.assertIs(args[0],d.saver_records);self.assertEqual(args[3:5],(224,224))
+        self.assertEqual(v.position,(532,272));self.assertEqual(kw['angle'],36)
+        light,light_kw=d.blits[-1];self.assertIs(light[0],d.saver_reflection)
+        self.assertEqual(light[1:5],args[1:5]);self.assertLess(abs(light_kw['angle']),2.6)
+        self.assertNotEqual(light_kw['angle'],kw['angle'])
+        self.assertEqual(kw['source'],(0,0,512,512))
         v.reset();self.assertEqual(v.state(),dict(type=None))
     def test_life_is_bounded_reseeds_repetition_and_never_catches_up_in_bursts(self):
         c=Controls(Audio(),lambda _:None);c.screen_saver_type='GAME OF LIFE';v=SaverVisuals();d=Drawing();v.draw(d,c,0)
@@ -82,19 +82,23 @@ class Tests(unittest.TestCase):
         client.receive(dict(id=wake['id'],active=False),now=3.2);self.assertFalse(client.active)
         self.assertFalse(client.commands(False,'DISABLED',3,True,now=10))
 
-    def test_vinyl_selects_a_frozen_random_deck_each_activation_and_spins_33_rpm(self):
+    def test_vinyl_selects_all_three_designs_independently_of_decks_and_light(self):
+        from saver_art import light_angle
         c=Controls(Audio(),lambda _:None);c.screen_saver_type='BOUNCING VINYL';v=SaverVisuals();d=Drawing()
-        with patch('screen_saver_visuals.random.randrange',side_effect=(1,0)) as choose:
+        with patch('screen_saver_visuals.random.randrange',side_effect=(2,0)) as choose:
             v.draw(d,c,0,session=1);first_source=d.blits[-2][1]['source']
-            self.assertEqual(v.state()['deck'],2);self.assertIs(d.blits[-1][0][0],d.record_labels['SILVER/2'])
+            self.assertEqual(v.state()['design'],3)
             c.theme='NOIR';c.black_vinyl=True
             v.draw(d,c,1,session=1);self.assertEqual(v.state()['angle_degrees'],198)
-            self.assertEqual((v.state()['theme'],v.state()['black']),('SILVER',False));self.assertEqual(choose.call_count,1)
+            self.assertEqual(v.state()['design'],3);self.assertEqual(choose.call_count,1)
             v.draw(d,c,60/33,session=1);self.assertAlmostEqual((v.angle+180)%360-180,0,places=8)
-            c.theme='SILVER';c.black_vinyl=False;v.draw(d,c,10,session=2)
-            self.assertEqual(v.state()['deck'],1);self.assertEqual(choose.call_count,2)
-            self.assertIs(d.blits[-1][0][0],d.record_labels['SILVER/1'])
+            v.draw(d,c,10,session=2);self.assertEqual(v.state()['design'],1);self.assertEqual(choose.call_count,2)
+            choose.assert_called_with(3)
             self.assertNotEqual(d.blits[-2][1]['source'],first_source)
+        for step in range(1000):
+            t=step*.1;self.assertLessEqual(abs(light_angle(t)),2.6)
+            self.assertLessEqual(abs(light_angle(t+.1)-light_angle(t)),.055)
+
     def test_leds_off_label_is_distinct_from_disabled_and_preserves_saved_enum(self):
         from settings_ui import value
         c=Controls(Audio(),lambda _:None)

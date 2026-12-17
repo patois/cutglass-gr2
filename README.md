@@ -599,6 +599,13 @@ expired requests. LED dimming needs the updated launcher. Types and LED choices
 are shared and autosaved; defaults retain Blank with LED dimming disabled.
 Power savings have not been measured. See [CONTROLS.md](CONTROLS.md).
 
-Bouncing Vinyl spins at 33 RPM while moving slowly. Each activation randomly
-selects a Deck 1/Deck 2 pressing and matching label from the current theme,
-retaining that selection for the entire saver session.
+Bouncing Vinyl randomly selects one of three dedicated small-label records per
+activation, independent of the deck themes, and spins it at 33 RPM. It travels
+three times faster than the preceding saver (66 horizontal / 42 vertical pixels
+per second), with mostly fixed reflections that drift gently without following
+the label rotation. Sprites and the reflection field are preloaded before audio
+starts; the record stays selected until the next saver activation.
+
+An early arcade-style loading screen appears before the main app imports and
+shows completed initialization stages in its progress bar. It uses the same
+display as the performance view and adds no startup animation worker.

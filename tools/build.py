@@ -28,6 +28,7 @@ def build(source):
     for path in (source/'app').iterdir():
         if path.suffix=='.py':shutil.copy2(path,out/path.name)
     subprocess.run(['python3',str(source/'tools/prepare-theme-art.py'),'--output',str(out/'theme-art')],check=True)
+    subprocess.run(['python3',str(source/'tools/prepare-saver-art.py'),str(out/'saver-art')],check=True)
     os.environ['CUTGLASS_THEME_ART_PATH']=str(out/'theme-art')
     review=os.environ.get('CUTGLASS_VISUAL_REVIEW_ASSETS')
     if review:

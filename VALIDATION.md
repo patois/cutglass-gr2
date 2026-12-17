@@ -9261,7 +9261,7 @@ Validation:
   checks source fallback, cache use without invoking generators, bounded
   decoding, corruption/truncation/trailing bytes, missing entries and required
   bundle payloads. Native checks clear/import the normal arrays, require exact
-  bytes and reject invalid sizes/null pointers before the existing 4,320 cases.
+  bytes and reject invalid sizes/null pointers before the existing 2,160 cases.
 - Build-time parity compares uncached/cached initialization in separate processes:
   all 82 complete uploaded textures, dimensions/sampling flags and 1,440 native
   record/control draw cases match byte for byte. Coverage includes all themes,
@@ -9292,3 +9292,62 @@ The remaining startup includes neutral platter/atlas preparation, uploads,
 necessary native registration and file/session initialization. No new visual
 redesign or screensaver art/speed was included in this release; the five design
 options and faster-bounce animation await the owner's choice before integration.
+
+
+## Early loading and three-record saver — 2026-12-17
+
+Validated installed release
+`4ec31e66970bbb38a3f09a9a527af3d6944d052f2680adff365f70d7c8896e16`.
+The original audio engine binary and routing/control code remain byte-identical.
+The early bootstrap reuses the normal SDL display and reports completed setup
+milestones. No stock OS/boot/driver modification, synthetic delay, time-driven
+progress fill or background animation worker was added.
+
+All 643 unit tests and required native/application gates passed in the native
+Debian 12 ARM64 retained-renderer build. New checks cover monotonic work-driven
+progress, throttled presentation, completion without post-startup loading draws,
+text/rectangle bounds, selection lifetime independent of deck settings, 3x bounce
+speed/continuity, and bounded independent light drift. The help-layout check
+caught an overlong hint; it was shortened and the complete suite rerun to pass.
+Existing uncached/cached renderer checks still match 82 complete textures and
+1,440 native draw cases byte for byte.
+
+Normal physical bootstrap timings: first frame 0.4217 / 0.3597 seconds, ready
+8.0115 / 7.4452 seconds; launcher selection to first fresh status 9.7977 / 8.3939
+seconds. Both file decks were READY at first status. The frame timings are from
+bootstrap entry, not launcher selection. These are finite warm reopens, not
+cold-boot or complete system-boot statistics. The pixel screen was captured and
+inspected on the instrument. A separate capture-instrumented reopen is excluded
+from normal timing comparisons.
+
+Image-generation produced neutral diffuse art based on the chosen small-label
+records. Only cream, silver and ivory/navy are extracted from the source board;
+the rejected lower two designs are excluded from the runtime atlas. The atlas
+and separate reflection field occupy 4 MiB total, uploaded before audio starts.
+Physical screenshots of each selected design at 0 / 198 degrees confirmed a
+whole circular record, small rotating label, and mostly stationary reflection.
+The gallery used a controlled diagnostic in the actual application display;
+it is distinct from normal idle activation and owner-operated acceptance.
+
+The normal physical 30-second test timeout triggered the actual saver. Seven
+status observations over approximately 13 seconds retained design 1, 33 RPM,
+and the exact 66 / 42 px/s reflected paths within the 800x376 travel bounds,
+including edge reversals. Main advanced 731,648 frames during the initial
+15-second awake check and 2,085,304 during the saver wait/observation, with zero
+added xruns. Wake consumed the Shift gesture without changing deck playing,
+source, mode, view or focus. The external USB output was disconnected for this
+initial test and is not claimed validated by it.
+
+After the owner reconnected Tonverk, automatic cue reconnection reached ACTIVE.
+Two further 15-second windows passed: saver main/cue frame advances 769,424 /
+769,296; awake advances 779,008 / 777,728. Both windows added zero main/cue xruns,
+starvation or drops. Saved timeout and cue source remained unchanged. This is
+finite stream telemetry, not analog fidelity, lighting calibration or indefinite
+endurance acceptance.
+
+The temporary capture entry was removed and the normal entry byte-verified.
+Original preference bytes were restored before normal reopening, including the
+owner's then-current 60-second timeout and BOUNCING VINYL type. Saved recording
+and launcher-entry hashes were unchanged. Native first-frame layout, per-style
+rendering and protocol-driven activation/wake checks do not substitute for
+broader owner-operated aesthetic/feel acceptance.

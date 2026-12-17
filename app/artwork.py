@@ -10,6 +10,7 @@ from vinyl_colors import VINYL_COLORS
 from scratch_markers import draw_scratch_markers
 from palette import PALETTES,NOIR_CHASSIS
 from theme_layouts import layout as theme_layout
+from loading import report as boot_progress
 from theme_art import ART_THEMES,ART_STYLES,CONTROL_SIZES,load as load_art
 
 INK=(11,15,18)
@@ -122,7 +123,8 @@ class PhysicalArtwork:
             from cap_art import register as register_caps
             master=None;display.chassis_textures={}
             display.fader_thumbs={};display.theme_controls_ready=True
-            for theme in PALETTES:
+            for theme_number,theme in enumerate(PALETTES):
+                boot_progress(.20+.20*theme_number/len(PALETTES),'LOADING CONTROL PANELS')
                 for side in ((1,2) if theme in ART_THEMES else (1,)):
                     def generate(theme=theme,side=side):
                         nonlocal master
@@ -154,7 +156,8 @@ class PhysicalArtwork:
             display.vinyl_preview_tint=display.texture(128,128,display.audio.vinyl_artwork(150.8,128),linear=True)
         if not hasattr(display,'record_labels'):
             display.record_labels={};size=216
-            for theme,(paper,ink,ornament,materials,titles) in PRESSINGS.items():
+            for theme_number,(theme,(paper,ink,ornament,materials,titles)) in enumerate(PRESSINGS.items()):
+                boot_progress(.77+.12*theme_number/len(PRESSINGS),'PRINTING THE LABELS')
                 for index,title in enumerate(titles):
                     from startup_cache import pixels as cached_pixels
                     pixels=cached_pixels(f'label-{theme.lower()}-{index+1}',size,size,lambda:finished_label(theme,index,size))

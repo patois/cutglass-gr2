@@ -929,3 +929,16 @@ readings; main retains its Master path and onboard headphones follow main.
 Keep missing-device routing explicit and prevent USB failure from blocking
 main/capture. The owner authorizes autonomous implementation and physical
 performance testing for this task; do not ask for routine debugging observations.
+
+
+## Small-label vinyl and independent highlights — 2026-12-17
+
+The owner prefers authentic black vinyl with a small label around one-third of
+the disc diameter, like SILVER. For the dedicated screensaver, retain only the
+first three generated records: cream/vintage, silver/minimal and ivory/navy.
+The two lower designs were rejected as corrupt. Pick among the selected three
+per activation, independently of performance deck schemes; keep the faster
+66 / 42 px/s bounce. Specular highlights must not rotate with label/albedo.
+Use separated neutral record art and a mostly stationary light frame with only
+subtle slow drift. This preference also informs the explicitly requested TECHNO
+scheme; preserve the complete record, geometry and independent illumination.

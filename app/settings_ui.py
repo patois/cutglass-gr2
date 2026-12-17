@@ -34,7 +34,7 @@ HINTS={
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'screen_saver_settings':'Open Display / Screen Saver. Adjust the shared idle timeout here. Tap the back bar or use Shift+Operator push from item navigation to return to Display.',
     'screen_saver_leds':'During any saver: DISABLED keeps normal LEDs; LEDS OFF extinguishes lamps; LOW uses 25% and MEDIUM 50% of normal brightness. Wake/exit restores the level. Lamp assignments stay unchanged.',
-    'screen_saver_type':'BLANK draws black with backlight on. VINYL picks Deck 1/2 of the current theme at 33 RPM. LIFE evolves cells and refreshes repeats. Audio continues; touch/panel wakes every type.',
+    'screen_saver_type':'BLANK keeps the backlight on. VINYL: three records, 33 RPM, faster bounce and drifting light. LIFE evolves and reseeds cells. Audio continues; touch/panel wakes the screen.',
     'screen_saver':'Idle timeout, default OFF. Starts the selected saver while audio continues. Touch/panel wakes it and consumes that gesture. Held controls prevent sleep. Master/Phones stay available.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
 
@@ -335,7 +335,7 @@ def draw_settings(d,c,t):
         d.text(224,584,'USB PHONES CAN LAG MAIN IN LIVE AND FILE. NOT SAMPLE-SYNCHRONIZED.',t['dim'],1)
     if c.settings_page==11:
         description={'BLANK':'BLACK IMAGE. THE LCD BACKLIGHT STAYS ON.',
-                     'BOUNCING VINYL':'SLOW BOUNCE; A RANDOM DECK VINYL SPINS AT 33 RPM.',
+                     'BOUNCING VINYL':'THREE RECORDS; FASTER BOUNCE, 33 RPM, GENTLE LIGHT.',
                      'GAME OF LIFE':"CONWAY'S GAME OF LIFE; REPEATING PATTERNS RESEED."}[c.screen_saver_type]
         d.text(224,390,description,t['text'],2)
         d.text(224,420,'ALL TYPES KEEP THE LCD BACKLIGHT ON.',t['dim'],2)

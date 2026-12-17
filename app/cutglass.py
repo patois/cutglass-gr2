@@ -1,10 +1,15 @@
 # SPDX-License-Identifier: MIT
-import math
 from pathlib import Path
 import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+if __name__=='__main__':
+    from loading import launch
+    launch()
+    raise SystemExit
+
+import math
 import time
 import textwrap
-sys.path.insert(0,str(Path(__file__).resolve().parent))
 from file_browser import draw_browser
 from controls import TOP,crossfade_gains
 from palette import PALETTES,deck_palette,tint
@@ -239,8 +244,8 @@ def draw_overlays(d,c,t):
     draw_button_feedback(d,c,t)
     draw_load_question(d,c,t)
 
-def main():
+def main(display=None):
     from session_app import main as run_session
-    run_session()
+    run_session(display=display)
 
 if __name__=='__main__':main()

@@ -8,6 +8,34 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Early retro loading and dedicated saver records — 2026-12-17
+
+**Implemented, source-built, installed and checked on the physical instrument.**
+Validated release `4ec31e66970bbb38a3f09a9a527af3d6944d052f2680adff365f70d7c8896e16`
+adds an early single-display pixel-art bootstrap, real initialization milestones
+and a segmented progress bar. First visible loading frame was 0.422 / 0.360
+seconds after bootstrap entry in normal physical runs; startup completed at
+8.012 / 7.445 seconds. Launcher selection to first status was 9.798 / 8.394
+seconds. There is no artificial wait, time-driven fill or animation worker.
+
+BOUNCING VINYL now randomly selects one of the three owner-selected dedicated
+small-label records (cream, silver, ivory/navy), independently of decks. The two
+rejected lower designs are not included in the runtime atlas. Matte record/label
+art rotates at 33 RPM beneath a separate reflection field with a slow ±2.6-degree
+drift; reflections do not spin with the record. Bounce speed is 66 / 42 px/s,
+three times the preceding speed. All 4 MiB of new textures preload before audio.
+The existing schemes and performance renderer retain their appearance.
+
+All 643 unit tests and required native gates passed; existing performance art
+still matches across 82 textures / 1,440 native draw cases. Physical captures
+checked boot screens and all three dedicated records at two angles. Actual
+idle activation, 13 seconds of bounded motion and consuming wake passed with
+zero added main xruns. After the owner reconnected Tonverk, separate 15-second
+saver and 15-second awake runs advanced both main and USB cue with zero added
+xruns, drops or starvation. Original settings/transport/view and saved recordings
+were preserved/restored. Broader manual aesthetic/long-endurance acceptance
+remains open. See [validation](VALIDATION.md#early-loading-and-three-record-saver--2026-12-17).
+
 ## Build-time startup graphics — 2026-12-17
 
 **Implemented, source-built, installed and checked on the physical instrument.**
@@ -33,16 +61,12 @@ See [validation](VALIDATION.md#build-time-startup-graphics--2026-12-17) and
 measurements remain in VALIDATION.md. Further cold-boot/endurance profiling is
 not claimed; remaining neutral platter/atlas preparation still runs at startup.
 
-## Dedicated screensaver vinyl — awaiting selection, 2026-12-17
+## Dedicated screensaver selection — completed, 2026-12-17
 
-Five image-generated black-vinyl designs with small labels were presented for
-selection, with an animated comparison at three times the current bounce speed.
-The dedicated image and faster bounce are **not installed yet**; the current
-release retains the existing screensaver. After the owner picks a design,
-prepare its dedicated sprite, replace deck-derived artwork, implement the faster
-motion and validate fit/rotation/bounce and wake behavior on the instrument.
-The animated comparison is a design preview, not physical timing/performance
-validation. Preserve deck artwork and preferences independently.
+The owner selected the first three of five generated designs and rejected the
+two lower designs. Dedicated sprites, independent drifting illumination and the
+faster bounce are implemented and checked above; the earlier deck-derived saver
+and five-option proposal are superseded.
 
 ## LIVE edge protection — 2026-12-17
 

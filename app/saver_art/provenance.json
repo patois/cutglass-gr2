@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "source": "vinyl-designs.png",
+  "creation": "Original image-generated Cutglass screensaver artwork, 2026-12-17. Owner selected the first three designs (cream, silver, ivory/navy); neutral diffuse material for independently rendered reflections.",
+  "license": "MIT",
+  "designs": [
+    {
+      "name": "Cream / vintage",
+      "center": [
+        258,
+        254
+      ],
+      "radius": 237
+    },
+    {
+      "name": "Silver / minimal",
+      "center": [
+        769,
+        254
+      ],
+      "radius": 237
+    },
+    {
+      "name": "Ivory / navy",
+      "center": [
+        1278,
+        254
+      ],
+      "radius": 237
+    }
+  ]
+}

@@ -410,7 +410,9 @@ def deck_state(c,s):
         control_guide=dict(open=bool(c.help and c.view==0),live=bool(c.help and c.view==0 and c.guide_live),selection=c.guide_selected,shift=bool(c.shift or c.guide_shift)),
         pitch_range=c.pitch_range,pending_zoom_compensation=c.pending_zoom_compensation,camera_family=c.camera_family,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
-def main():
+def main(display=None):
+    from loading import report as boot_progress,complete as boot_complete
+    boot_progress(.08,'READING THE SAVE GAME')
     from artwork import PhysicalArtwork
     from display import Display
     from cutglass import draw
@@ -418,12 +420,17 @@ def main():
     root=Path(os.environ.get('GR2_APP_ROOT',Path.home()/'.local/share/cutglass-gr2'))/'data';root.mkdir(parents=True,exist_ok=True)
     try:preferences=json.loads((root/'geometry.json').read_text())
     except (OSError,ValueError):preferences={}
-    session=PerformanceSession(preferences,root);d=None;beats=None;worker=None;diagnostic_worker=None
+    boot_progress(.12,'CONNECTING THE DECKS')
+    session=PerformanceSession(preferences,root);d=display;beats=None;worker=None;diagnostic_worker=None
     capture=[False];diagnostic=[False];diagnostic_path=[''];frames=deque(maxlen=240);previous_present=None
     try:
         placement=ProcessingLayout()
         visuals=SaverVisuals()
-        d=Display();d.audio=session.audio.decks[0]
+        if d is None:d=Display()
+        boot_progress(.16,'WAKING THE SOUND CHIPS')
+        d.audio=session.audio.decks[0]
+        from saver_art import prepare as prepare_saver_art
+        prepare_saver_art(d)
         for audio in session.audio.decks:
             audio.prepare_scratch_markers();audio.prepare_reference_surface();audio.prepare_pixel_surface();audio.prepare_pixel_strobes();audio.prepare_print_surface();audio.prepare_theme_chassis()
             if d.record_atlas_supported:audio.prepare_record_surface()
@@ -432,11 +439,13 @@ def main():
         for size in (7,10,12):
             g=Geometry(**session.controllers[0].geometry.__dict__);g.size=size
             d.artwork_cache[size]=PhysicalArtwork(d,g)
+        boot_progress(.92,'FRAMING THE STAGE')
         atlas_count=sum(art.atlas is not None for art in d.artwork_cache.values())
         d.renderer_info['record_surface']='atlas' if atlas_count==len(d.artwork_cache) else 'mixed' if atlas_count else 'layered'
         d.physical_artwork=d.artwork_cache[session.router.current.geometry.size]
         # Prepare the first complete scene, including renderer resources,
         # before audio starts. Subsequent label choices reuse cached textures.
+        boot_progress(.95,'READYING THE SOUND')
         states=tuple(deck.status() for deck in session.audio.decks)
         for controller in session.controllers:
             controller.monitor_decks=session.controllers;controller.deck_states=states
@@ -459,6 +468,7 @@ def main():
         signal.signal(signal.SIGTERM,lambda *_:setattr(session,'running',False))
         signal.signal(signal.SIGUSR1,lambda *_:capture.__setitem__(0,True))
         processing_layout=placement.finish()
+        boot_complete()
         signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,True))
         def save_diagnostics(index):
             try:
@@ -513,4 +523,4 @@ def main():
         if diagnostic_worker:diagnostic_worker.join()
         if beats:beats.close()
         session.poll_files();session.save_preferences();session.close()
-        if d:d.close()
+        if d and display is None:d.close()

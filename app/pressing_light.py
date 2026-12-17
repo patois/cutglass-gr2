@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import zlib
 from palette import THEMES
+from loading import report as boot_progress
 
 SIZE=4096
 TILE=352
@@ -22,6 +23,7 @@ class Pressings:
   self.fn=lib.deck_pressing_surface_vertices;self.fn.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int]*4;self.fn.restype=C.c_int
   prep=lib.style_prepare;prep.argtypes=[C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
   self.buffer=C.create_string_buffer(11000*20)
+  boot_progress(.42,'PRESSING THE GROOVES')
   pixels=(C.c_uint32*(SIZE*SIZE))()
   # The stock metal platter is generated at its original 2048px resolution.
   # An empty mat replaces the hidden painted 12-inch disc in its base tile.
@@ -34,6 +36,7 @@ class Pressings:
    x,y=CELLS[slot]
    for row in range(TILE):C.memmove(C.addressof(pixels)+((y+row)*SIZE+x)*4,C.addressof(data)+row*TILE*4,TILE*4)
   for ti,theme in enumerate(THEMES):
+   boot_progress(.45+.12*ti/len(THEMES),'POLISHING THE PLATTERS')
    for deck in (0,1):
     for black in (0,1):
      stem=f'{theme.lower()}-{deck+1}-{black}';slot=(ti*2+deck)*2+black
