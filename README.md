@@ -38,14 +38,24 @@ In LIVE or FILE, Shift+Operator push (or Shift+turn) opens this deck’s input p
 
 Capture and playback have independent absolute heads. Recording continues while scratching, with a stopped motor and after release. Playback resumes from the scratched position; it does not automatically jump live. Input switching appends the new source to retained history. Oldest material is overwritten when the history fills; unavailable past/future material is bounded and faded. Shift + Play returns LIVE playback to the newest captured position; in FILE mode it resets to the start without overwriting the cue. Select a LIVE input with Shift+Operator and plain push to confirm. These actions preserve motor state.
 
-**LIVE audio fading periodically:** faster playback can catch the recording
-front even while USB capture remains healthy. For continuous listening at the
-front, use 33⅓ RPM and exactly zero pitch (**ENV**), then **Shift+Play** to
-return to fresh LIVE audio. Positive pitch consumes the available recorded
-headroom; the unavailable-future boundary fades playback rather than reading
-uncaptured samples. Scratching back gives more headroom, but faster playback
-will eventually catch up again. This applies to any LIVE source and is separate
-from USB input stalls or headphone buffering.
+**LIVE edge protection:** Deck Settings → INPUT → LIVE EDGE PROTECTION defaults
+ON. Free-running playback can use the requested pitch/RPM while there is
+recorded headroom. Near the recording front, protection smoothly limits actual
+record speed to the input clock, keeping audio continuous. It preserves the
+saved pitch/RPM request and never seeks backwards or repeats audio to make
+room. The top SPEED readout shows **LIVE LIMIT / REQ / ACT**, even when lower
+bars are hidden; percentages are speed offsets from normal 33⅓ RPM. A limited
+deck also shows LIMIT in its visible deck badge. The INPUT page reports the
+same requested/actual speed. Pull back into history to use faster playback;
+FILE and held record/platter gestures retain their original paths.
+
+Each deck saves its own protection switch; it is independent of camera links,
+recording source, EQ and USB phones. OFF restores the previous boundary fades.
+Protection requires an advancing input; missing USB packets still require input
+recovery. Touch pitch has a ±0.10% neutral detent; Shift+TOP1 retains finer
+values. ENV resets requested pitch to zero and Shift+Play returns fresh LIVE
+without changing pitch or motor state. At 45 RPM, requested speed is +35% at
+zero pitch; protection may still limit actual playback at the LIVE front.
 
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 

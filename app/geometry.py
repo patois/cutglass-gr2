@@ -197,7 +197,7 @@ SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(7))
 SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
 GLOBAL_PAGES=(3,4,5,6,8,9,7,11)
 DECK_PAGES=(0,1,2,10)
-SETTINGS_KEYS=(('source','input_gain','source_to_live'),
+SETTINGS_KEYS=(('source','input_gain','source_to_live','live_guard'),
                ('cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','size','copy_vinyl'),
                ('level','cut'),
                ('screen_saver_settings','theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue','visual_quality','marker_position','popup_time','scope_opacity'),

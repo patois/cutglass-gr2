@@ -9095,3 +9095,103 @@ that the owner's longer repeated musical phrase was produced by Cutglass or
 that it has stopped. That observation remains separate and awaiting listening
 confirmation/further evidence. No repeated-phrase claim is inferred from the
 short native diagnostic or from source-player repeat preferences.
+
+
+## LIVE edge protection — 2026-12-17
+
+The owner approved an automatic guard after +0.094871% LIVE playback repeatedly
+caught the recording front. Added per-deck INPUT / LIVE EDGE PROTECTION, default
+ON. It preserves requested pitch/RPM and limits only free-running LIVE record
+speed near the capture front. A filtered 1,024-frame reserve follows the live-
+monitor clock; 50 ms observation, 200 ms return, 2 ms ceiling smoothing and a
+separate release threshold suppress capture-block phasing and chatter. A lower
+request releases the guard only after actual velocity has also slowed, keeping
+platter inertia from immediately driving the record back into unavailable audio.
+The platter model still follows the request; this is a separately documented
+application availability policy, not physical turntable certification.
+
+FILE, held record/platter gestures, reverse and stopped transport retain their
+original paths. Successive captures separated by rendering and a capture
+within 40 ms are required. Missing input and unavailable deliberate gestures
+retain the existing finite-boundary fades; the guard never rewinds the source,
+replays a phrase or manufactures input. OFF restores the old behavior. Top
+SPEED feedback shows LIVE LIMIT and requested/actual speed, with percentages
+relative to 33⅓ RPM; the visible deck badge, INPUT page and illustrated guide
+also report the limit. Feedback survives hidden lower bars. Touch pitch snaps
+within ±0.10% of zero; encoder neutral crossing lands exactly while Shift fine
+steps remain available inside that touch-only detent.
+
+The new standalone native gate tests 40-second clock cases at -500/+1,500 ppm
+and 128/240/480-frame capture publication, including 1.000949x, 1.1x and 1.485x
+requests. Settled minimum reserve was about 959/903/783 frames respectively;
+maximum settled per-frame rate step was 0.00000634, and gentle engagement's
+maximum was 0.000068825. Real renderer fixtures at 1.000949x and 1.1x retained
+unity digital/PHONO boundary gain for the 40-second runs. Bypass reproduced
+zero boundary gain. Requested rates remained unchanged; held/reverse/bypass
+exclusions and bit-identical FILE output with the guard ON/OFF passed. The
+build includes this gate. Python checks cover per-deck defaults/restore/scope,
+neutral/fine adjustment and bounded read-only requested/actual feedback.
+
+
+The complete native Debian 12 ARM64 retained-renderer build passed all 636
+Python tests and required native gates. Verified and installed release
+`6a22fd56952358297d27a66233045909999a6108ce31433eab5187902a154809`.
+The physical test used the real GR-2, its existing USB-C input and Tonverk USB-A
+cue, plus a -60 dBFS Mac pilot to keep USB streaming across source-player pauses.
+The pilot stopped after testing. No USB reset, driver/stock OS changes or
+remount was used. Saved recordings and launcher metadata hashes were unchanged;
+installer preference bytes matched, and temporary preferences were restored
+from RAM after the checks. No operational user-data backup was created.
+
+| Physical steady window | Requested speed | Samples | Main / USB capture / cue frame progress | Reported lag |
+| --- | --- | --- | --- | --- |
+| Small positive pitch, 60-second loop | 1.0009487x | 60 | 2,919,720 / 2,919,744 / 2,919,296 | 19.65–23.08 ms |
+| +8% at 33⅓ RPM, 25-second loop | 1.08x | 25 | 1,213,568 / 1,213,536 / 1,214,096 | 19.69–23.08 ms |
+| +8% at 45 RPM, 25-second loop | 1.458x | 25 | 1,259,904 / 1,259,904 / 1,260,032 | 21.08–22.82 ms |
+
+Endpoint frame counts follow the application's telemetry publication and the
+final fresh-status wait; they are not exact sample-phase wall-clock boundaries.
+All windows had input waiting false, protection engaged throughout, and no
+added main/cue xruns or cue starvation/queue resets. Actual sampled speed stayed
+near 1x while the requested pitch/RPM values remained unchanged. Renderer FPS
+minimums were 34.90 / 41.62 / 51.40 in these windows; this is not a matched
+renderer benchmark or a claim that the guard caused their difference.
+
+Seven four-second native diagnostic clips (192,000 frames each) were analyzed
+on-device and immediately removed; only numeric summaries were retained:
+
+| Physical diagnostic | Boundary gain min/max | Stationary / backwards source-position steps |
+| --- | --- | --- |
+| Small positive pitch, protected | 1 / 1 | 0 / 0 |
+| +8% at 33⅓ RPM, protected | 1 / 1 | 0 / 0 |
+| +8% at 45 RPM, protected | 1 / 1 | 0 / 0 |
+| Protection OFF at 1.458x | 0 / 1 | 59,976 / 0 |
+| Re-enabled without seeking | 1 / 1 | 0 / 0 |
+| Recorded-history catch-up | 1 / 1 | 0 / 0 |
+| After simultaneous scratch/release | 1 / 1 | 0 / 0 |
+
+OFF reproduced the old fade, with 138,886 frames below 0.99 gain. ON recovered
+without a seek. The protected 45 RPM clip had actual rate 0.999187–1.000838x
+and maximum per-frame rate step 0.000002265; this is application reconstruction
+telemetry, not an analog pitch/wow measurement. Native boundary gain is separate
+from the owner's retained HF/peak protection. After scratching left recorded
+headroom, actual playback ran at the requested 1.08x again. A separate negative-
+then-positive pitch sequence also demonstrated full speed in history and
+protection re-engagement at the front. No source rewind or manufactured phrase
+was used to fill the frontier.
+
+Production Settings touch toggled ON/OFF. Twelve seconds of simultaneous
+injected scratches held both decks with protection inactive during the holds;
+release regained valid full-gain playback. A pitch-rail touch at the former
++0.094871% accidental offset snapped to zero, then Shift+TOP1 produced +0.04%,
+confirming fine steps remain available. The FILE peer stayed ungoverned. These
+were protocol-driven checks on the physical instrument, not owner-operated
+feel or contact-alignment acceptance. Physical screenshots confirmed the
+persistent top requested/actual readout and INPUT switch/status fit the display.
+
+Final reopening restored USB/analog capture choices, LIVE/FILE modes, both saved
+zero pitch values, original motor/view/focus and MAIN cue, plus the 30-second
+screensaver timeout; protection defaults ON on both decks. No audible
+artifact-free, analog end-to-end, manual-control-feel or indefinite-endurance
+acceptance is inferred. This implements the approved LIVE-front protection;
+it does not diagnose independent source-player musical-phrase repetition.

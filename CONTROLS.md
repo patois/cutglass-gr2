@@ -153,13 +153,26 @@ badge to select it without grabbing the vinyl.
 
 Performance Shift+Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged and keep the chooser open for another plain Operator selection. Utility Shift+RIGHT1 retains timed preview unless Operator takes over a visible chooser; Operator then keeps it open and plain push confirms. FX controls visual linking; select an input with Shift+Operator to leave FILE.
 
-In LIVE, playback faster than incoming recording eventually reaches the capture
-front and fades. Even a small positive pitch can produce recurring fades when
-playing near that front. For continuous fresh LIVE audio at normal speed, ENV
-sets pitch to exactly zero; use 33⅓ RPM, then Shift+Play to return live. Moving
-back into recorded history permits temporary faster playback until it catches
-up. Shift+Play alone does not reset pitch. This is separate from FILE repeat
-settings, USB receive health and USB headphone buffering.
+LIVE EDGE PROTECTION is a saved per-deck INPUT switch, default ON. It keeps
+free-running LIVE playback continuous near the recording front by limiting
+actual record speed to the incoming clock, with a filtered reserve and exit
+hysteresis. Pitch/RPM requests remain saved and visible; recorded history
+retains normal requested speeds. The top SPEED readout becomes LIVE LIMIT with
+REQ/ACT speed offsets from 33⅓ RPM; lower-bar visibility/opacity does not hide
+it. A visible limited-deck badge reads D1/D2 LIMIT; select that deck for exact
+rates. The INPUT page and illustrated TOP1 guide report the same limit. This
+is an application availability policy, separate from the platter mechanics.
+
+Held record/platter gestures, reverse motion, stopped motors and FILE are
+excluded. At unavailable past/future samples the existing boundary fade still
+applies, including deliberate held scratches beyond captured material. OFF
+restores normal boundary fades and can allow recurring fades when positive
+pitch catches LIVE. Genuine source interruption is not concealed by a replay
+or manufactured samples. ENV resets pitch; Shift+Play returns LIVE without
+changing the request or motor. The touch pitch rail snaps within ±0.10% of
+zero. Normal encoder turns land on crossed zero; the next detent leaves it.
+Shift+TOP1 retains fine settings inside the touch detent. No pitch/rpm control
+is disabled or silently reset by protection.
 
 Cue positions appear as solid CUE lines in both horizontal and vertical source monitors, with directional edge flags when outside the window. Expired or cleared cues disappear. FILE playlists show dashed track boundaries and T1/T2 labels, LOOP for single-track repeats and END at the finite end; dense boundaries are reduced to readable screen bins. These marks do not alter the vinyl artwork. Input and crossfader popups use four choice cards; zoom compensation uses two. Active and pending choices have distinct indicators, and curve graphs retain their proportions. FILE track selection uses five fading rows.
 
@@ -222,7 +235,7 @@ role. Guide inspection and modal confirmations cannot apply this shortcut.
 
 | Category | Cards and actions |
 | --- | --- |
-| INPUT | INPUT SOURCE previews analog/USB/other deck/FILE, applying after the transient popup as before. INPUT GAIN adjusts 0–4× for new capture. SOURCE TO LIVE toggles the fresh-source LIVE return policy, default OFF. |
+| INPUT | INPUT SOURCE previews analog/USB/other deck/FILE, applying after the transient popup as before. INPUT GAIN adjusts 0–4× for new capture. SOURCE TO LIVE toggles the fresh-source LIVE return policy, default OFF. LIVE EDGE PROTECTION is per deck, default ON; tap to toggle, or turn Operator in value edit (clockwise ON, counterclockwise OFF, including Shift). Push finishes editing; Shift+push follows normal Settings back navigation. It applies immediately, remains available in LIVE/FILE, and only limits free-running LIVE near the recording front. |
 | VINYL | PICKUP selects DIGITAL / PHONO / PHONO II, independently per deck. Touch cycles the three choices; in value-edit mode Operator steps through them with endpoint clamping. PHONO retains the original response; PHONO II adds an eight-times oversampled loaded-MM circuit and 20 Hz replay coupling. Changes crossfade over 50 ms and autosave. Shift+Operator returns to the parent as usual; there is no confirmation dialog. Held record contacts, transport, fader and the other deck remain active. COPY VINYL SETUP includes this choice. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH RESPONSE selects STANDARD (default), SPINDLE GUARD or LEGACY ANGLE; independent ZOOM-INDEPENDENT TRAVEL defaults ON. Saved travel behavior is preserved; see the mapping below. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. RECORD SIZE selects 7/10/12 inches and updates the physical record model. COPY VINYL SETUP opens the review described below. |
 | MIXER | VINYL TRIM adjusts 0–100%, also TOP5. VINYL CUT is a second 0–100% gain multiplied by VINYL TRIM: 0% mutes the vinyl signal while motor/capture continue; 100% adds no attenuation. EQ is edited through the physical DJ EQ bank; its per-deck bands/trim and global type persist on exit. CLASSIC uses shelves plus a mid bell (−26..+6 dB); ISOLATOR uses full-kill bands (+6 dB maximum). The fixed splits/shelves are 250 Hz and 2.5 kHz; CLASSIC’s mid bell is 1 kHz. Frequencies are part of the models; per-deck band/trim positions and shared type are saved. |
 | MONITORS | SCOPE WINDOW adjusts 128–65,536 frames (tap cycles presets; drag/Operator supports intermediate values). SCOPE GAIN adjusts 0.25–8× waveform height. Both remain independently editable unless their respective global link switch is ON. These controls affect display only. |

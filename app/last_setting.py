@@ -12,7 +12,7 @@ ACTIONS=frozenset(('screen_saver_settings','calibration','copy_vinyl','reset_all
 ELIGIBLE=frozenset(key for page in SETTINGS_KEYS for key in page
                    if key not in ACTIONS and not key.endswith(('_reset','_actual')))
 ELIGIBLE=ELIGIBLE|frozenset('camera_'+deck+'_'+field for deck in ('both','d1','d2') for field in ('zoom','pan_x','pan_y'))
-TOGGLES=frozenset(('scratch_prediction','hf_limiter','transport_bar','fader_bar',
+TOGGLES=frozenset(('live_guard','scratch_prediction','hf_limiter','transport_bar','fader_bar',
     'encoder_overlay','button_popups','scratch_guide','fader_cut_cue','radius_lock',
     'tracking','zoom_compensation','black_vinyl','source_to_live','visuals_linked',
     'end_warning','ask_load','invert_pan','beats','link_scope_gain','link_scope_window'))

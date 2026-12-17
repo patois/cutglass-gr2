@@ -8,6 +8,41 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## LIVE edge protection — 2026-12-17
+
+**Implemented, source-built, installed and checked on the physical instrument;
+finite continuity/control gates pass; broader listening/feel acceptance remains open.**
+Installed release `6a22fd56952358297d27a66233045909999a6108ce31433eab5187902a154809`
+retains the current renderer. New per-deck INPUT / LIVE EDGE PROTECTION defaults
+ON. Free-running LIVE record speed follows the incoming clock near the front,
+while requested pitch/RPM stay saved and usable in recorded history. Filtered
+reserve control, onset smoothing and exit hysteresis prevent recurring frontier
+fades without rewinding or replaying audio. FILE, held record/platter gestures,
+reverse and stopped transport retain their paths; absent input retains the
+finite-boundary handling. OFF restores the old behavior. Top SPEED, visible
+deck badges, INPUT and the illustrated guide show LIVE LIMIT/requested/actual
+speed. The touch rail has a ±0.10% neutral detent; fine encoder travel remains.
+
+All 636 Python tests and required native gates passed, including independent
+clock/block publication, smooth onset, inertia-aware release, full-gain motor
+playback, bypass and bit-identical FILE output. Physical USB-C/Tonverk tests
+passed 60 seconds at the original small positive offset and 25 seconds each at
++8% / 33⅓ RPM and +8% / 45 RPM, with zero added main/cue xruns, starvation or
+queue resets. The four-second protected diagnostics had unity boundary gain
+on every frame and no stationary/backwards head steps. OFF reproduced the fade;
+re-enabling recovered without a seek. Recorded-history speed, simultaneous
+scratch/release, Settings touch, neutral snap and +0.04% fine adjustment passed
+through the normal physical-device input protocol. Screenshots confirmed fit.
+
+Recordings/preferences and original sources, modes, motor/view/focus, MAIN cue
+and 30-second saver were preserved/restored. Both guards default ON. The pilot
+and temporary diagnostics were removed/stopped; no stock OS/driver or gadget
+changes were needed. Remaining acceptance: owner-operated feel/listening,
+analog pitch/timing measurements and broader USB endurance. Independent long-
+phrase repetition remains unconfirmed and is not claimed solved by this guard.
+See [validation](VALIDATION.md#live-edge-protection--2026-12-17),
+[controls](CONTROLS.md) and [model](MODEL.md#live-recording-front-availability-policy).
+
 ## Periodic LIVE playback fade diagnosis — 2026-12-17
 
 **Fade reproduced and configuration remedy measured on the physical instrument;

@@ -75,6 +75,10 @@ def controls(c):
     combined=getattr(c,'scene_view',getattr(c,'deck_index',0))==2
     file=bool(c.file_info['mode']);v=c.values
     selected=getattr(c,'deck_index',0)+1
+    from live_edge import feedback
+    states=getattr(c,'deck_states',())
+    limit=feedback(states[selected-1]) if len(states)>=selected else None
+    limit_detail=(' Current '+limit[0]+': '+limit[1]+'.') if limit else ''
     button_data=(
         ('WIN','DECK1','FOCUS D1' if combined else 'RESET D1','Show Deck 1 and select it for encoders.',
          'Focus Deck 1 while keeping both tables visible.' if combined else 'Slide to Deck 1 and reset its camera without changing playback.'),
@@ -90,8 +94,8 @@ def controls(c):
     result=[]
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(button_data):
         result.append(Control(ident,'button',(28+i*91,53,85,58),label,shifted,'',detail,shift_detail))
-    top=(('PITCH',f'{v["pitch"]*100:+.2f}%',f'Adjust Deck {selected} pitch within +/-{c.pitch_range}%. Changing range preserves fader position.'),
-         ('SPEED','45 RPM' if v['rpm']>40 else '33.33 RPM','Clockwise selects 45 RPM; counterclockwise selects 33.33 RPM.'),
+    top=(('PITCH',f'{v["pitch"]*100:+.2f}%',f'Adjust Deck {selected} pitch within +/-{c.pitch_range}%. Changing range preserves fader position. Touch has a +/-0.10% neutral detent; Shift+TOP1 retains fine pitch. Deck INPUT / LIVE EDGE PROTECTION defaults ON: free LIVE playback follows input speed at the recording front; LIVE LIMIT shows requested/actual speed. Recorded history and held scratches remain available.'+limit_detail),
+         ('SPEED','45 RPM' if v['rpm']>40 else '33.33 RPM','Clockwise selects 45 RPM; counterclockwise selects 33.33 RPM. LIVE edge protection can limit actual playback at the capture front without changing this request; the top strip shows requested/actual speed.'),
          ('STARTUP',f'{v["torque"]:.2f} S','Adjust motor startup time. A shorter time starts the platter sooner.'),
          ('BRAKE',f'{v["brake"]:.2f} S','Adjust motor stopping time. A shorter time brakes sooner.'),
          ('VINYL TRIM',f'{v["level"]*100:.0f}%','Adjust focused-deck vinyl trim before the global crossfade.'))

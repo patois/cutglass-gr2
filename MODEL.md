@@ -590,3 +590,25 @@ short reachable arcs as well as long circles: compensation changes angular
 gain, not the physical room available to the finger. The short-stroke comparison
 covers several zooms, compensation states, responses and radii at fixed timing;
 both modes retain fast small-stroke limitations documented in VALIDATION.md.
+
+
+## LIVE recording-front availability policy
+
+LIVE EDGE PROTECTION defaults ON per deck and is separate from the mechanical
+model. Requested pitch/RPM continue driving the modeled platter. After the
+mechanical step, only positive free-running record velocity may be limited to
+available capture headroom; the effective record state follows that delivered
+velocity. This is an application availability policy, not a physical friction
+or turntable-authenticity claim. It never rewinds the source or repeats a segment.
+
+A 1,024-frame target reserve, 50 ms lag observation, 200 ms return and 2 ms
+ceiling-onset smoothing suppress
+capture-block phasing while following the existing live-monitor clock estimate
+(bounded ±0.2%). A larger exit threshold prevents chatter. The guard requires
+successive captures separated by rendering and a capture within 40 ms of the
+render clock; static/absent inputs retain finite-boundary handling. It excludes
+FILE, held record/platter trajectories, reverse motion and stopped transport.
+The original reconstruction, boundary fades, pickup models and peak protection
+remain in force. Disabling restores ungoverned record speed; requests remain
+saved in either state. Status exposes enabled/active and requested/effective
+rates so UI feedback does not infer a limit from a requested pitch alone.

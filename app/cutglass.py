@@ -11,6 +11,7 @@ from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
 from capture_health import waiting_source
+from live_edge import feedback as live_edge_feedback
 from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane,draw_gain_readout
 from dj_eq import draw_bank
 from record_angle import draw_guide as draw_record_angle_guide
@@ -84,7 +85,7 @@ def draw(d,c,s,angle):
                     x,y,w,h=badge;color=t['live'] if index==0 else t['vinyl']
                     d.rect(x,y,w,h,tint(INK,color,.12 if sum(INK)>384 else .2) if index==selected else t['panel'])
                     d.line([(x,y+h),(x+w,y+h)],color)
-                    d.text(x+7,y+9,'DECK '+str(index+1),color,1)
+                    d.text(x+7,y+9,('D'+str(index+1)+' LIMIT') if getattr(status,'live_guard_active',False) else 'DECK '+str(index+1),color,1)
                 if index==selected:
                     d.line([scene[index].overview_project(167*math.cos(a*math.tau/128),167*math.sin(a*math.tau/128)) for a in range(129)],t['live'] if index==0 else t['vinyl'])
         if getattr(c,'scene_view',selected)==2:
@@ -115,6 +116,12 @@ def draw(d,c,s,angle):
     labels=['PITCH','SPEED','STARTUP','BRAKE','VINYL TRIM']
     values=[f'{v["pitch"]*100:+.2f}%', '33.33' if v['rpm']<40 else '45.00',f'{v["torque"]:.2f}S',f'{v["brake"]:.2f}S',f'{v["level"]*100:.0f}%']
     for i,(label,value) in enumerate(zip(labels,values)):
+        if i==1 and live_edge_feedback(s):
+            x=TOP_CENTERS[i];title,text=live_edge_feedback(s)
+            d.text(x-len(title)*3,3,title,TEAL,1)
+            d.text(x-len(text)*3,17,text,WHITE,1)
+            d.rect(i*1024/5+12,29,1024/5-24,2,TEAL)
+            continue
         text=label+' '+value;left=(124 if i==0 else TOP_CENTERS[i])-len(text)*6
         d.text(left,9,label,TEAL,2)
         d.text(left+(len(label)+1)*12,9,value,WHITE,2)

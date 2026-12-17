@@ -89,7 +89,7 @@ class Controls:
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.op_track_pending=None;self.op_track_press=None
         self.operator_events=0;self.operator_steps=0;self.operator_travel=0
-        self.source='analog';self.source_to_live=False;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
+        self.source='analog';self.source_to_live=False;self.live_guard=True;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
     def operator_input_popup(self):
         popup=self.encoder_popup
@@ -234,6 +234,7 @@ class Controls:
         self.invert_pan=preferences.get('invert_pan',False) is True
         self.beats=preferences.get('beats',True) is True;self.fader_mode='MIX'
         self.source_to_live=preferences.get('source_to_live',False) is True
+        guard=preferences.get('live_guard',True);self.live_guard=guard if type(guard) is bool else True;self.audio.set(42,self.live_guard)
         self.visuals_linked=preferences.get('visuals_linked',False) is True
         for key in ('link_scope_layout','link_scope_gain','link_scope_window'):setattr(self,key,preferences.get(key,False) is True)
         modern=preferences.get('mix_schema')==1
@@ -580,6 +581,8 @@ class Controls:
             modes=TRAVEL_MODES;self.geometry_change('travel_mode',modes[(modes.index(self.geometry.travel_mode)+1)%len(modes)])
         elif key=='black_vinyl':self.black_vinyl=not self.black_vinyl
         elif key=='theme':self.set_theme(THEMES[(THEMES.index(self.theme)+1)%len(THEMES)])
+        elif key=='live_guard':
+            self.live_guard=not self.live_guard;self.audio.set(42,self.live_guard)
         elif key=='source_to_live':
             self.source_to_live=not self.source_to_live
             if not self.source_to_live:self.audio.set(26,0)
@@ -952,7 +955,7 @@ class Controls:
             self.set_theme(THEMES[(THEMES.index(self.theme)+(1 if delta>0 else -1))%len(THEMES)]);self.action('geometry');return
         if key=='source':
             self.source_steps=int(delta);self.action('input_step');return
-        if key in ('beats','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','link_scope_layout','link_scope_gain','link_scope_window'):
+        if key in ('beats','live_guard','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','link_scope_layout','link_scope_gain','link_scope_window'):
             if getattr(self,key)!=(delta>0):self.setting(key)
             return
         if key in ('size','focus','orientation'):
@@ -980,12 +983,12 @@ class Controls:
                 _,_,width,height=combined_slot(self,0)
             extent=(width/self.geometry.px if key=='pan_x' else height/self.geometry.py)/self.zoom_value
             travel=.0125*extent*gain*(.5 if fine else 1);current=self.camera_pan(key)
-            self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift or key.startswith('eq_') else current+delta*travel);return
+            self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift or key=='pitch' or key.startswith('eq_') else current+delta*travel);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
         current=getattr(self.geometry,key) if key in ('width_mm','height_mm','zoom','pan_x','pan_y') else self.values[key]
         travel=step*(hi-lo)*gain*(.5 if self.shift else 1)
-        self.set(key,fine_adjust(current,delta,travel,anchors) if self.shift or key.startswith('eq_') else current+delta*travel)
+        self.set(key,fine_adjust(current,delta,travel,anchors) if self.shift or key=='pitch' or key.startswith('eq_') else current+delta*travel)
     def drag(self,motion,delta,noise):
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)
@@ -1198,9 +1201,9 @@ class Controls:
                 if self.settings_page in SETTINGS_PARENTS:regions.append((SETTINGS_SUBPAGE_BAR,('settings_parent',None)))
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','live_guard','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','live_guard','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

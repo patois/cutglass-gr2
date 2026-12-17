@@ -161,7 +161,8 @@ def pitch_from_y(g,y,range_percent):
         _,slot_y,_,height=record['slot'];half=record['thumb'][3]/2
         top=g.overview_project(0,slot_y+half)[1];bottom=g.overview_project(0,slot_y+height-half)[1]
     else:top=g.overview_project(0,82)[1];bottom=g.overview_project(0,134)[1]
-    return (1-2*max(0,min(1,(y-top)/(bottom-top))))*range_percent/100
+    pitch=(1-2*max(0,min(1,(y-top)/(bottom-top))))*range_percent/100
+    return 0. if abs(pitch)<=.001 else pitch
 
 def rim_hit(g,x,y):
     return 0<=x<1024 and OVERVIEW_TOP<=y<600 and scene_contains(g,x,y) and 159<=rim_polar(g,x,y)[1]<=166
