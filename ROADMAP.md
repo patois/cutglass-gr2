@@ -8,6 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Independent headphone cue feasibility — 2026-12-17
+
+**Investigation complete; built-in stereo separation blocked by codec topology;
+additional-output implementation and acceptance remain open (item 16).**
+Read-only physical inventory confirmed SSM2603, one onboard playback PCM and
+an active stereo stream. Datasheet Figures 1/21 show the shared line/headphone
+mixer; separate headphone volume does not provide an independent deck bus.
+Cutglass source already has separate pre-crossfader deck stems but only one
+stereo output worker. External USB cue/main arrangements are feasible in
+principle and require routing, volume ownership and physical validation.
+See [evidence, options and limits](HEADPHONE_CUE_FEASIBILITY.md).
+Validation: physical inventory/mixer/active-stream reads, source review,
+manufacturer datasheet review and documentation link/whitespace checks.
+No runtime code, installed build, preferences, mixer values or OS files changed;
+no analog isolation, external-interface or listening test was performed.
+
 ## Saver rotation, random pressing and LED wording — 2026-12-17
 
 **Implemented, source-built, deployed and checked on the physical instrument
@@ -3507,7 +3523,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; preceding build restored for owner comparison. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
 | 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
-| 16 | Future | Independent headphone cueing unsupported; deferred | The current onboard stereo path does not provide an independent deck feed to Phones. A separate output path would need routing implementation and physical validation; no compatibility or delivery promise is made. See README.md. State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
+| 16 | Future | Feasibility investigated; onboard separation blocked; external routing unimplemented | Physical inventory plus codec topology establish the shared onboard stereo path. Separate-output cueing needs routing, volume integration and physical validation; no compatibility or delivery promise is made. See [investigation](HEADPHONE_CUE_FEASIBILITY.md). State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
 
 For continuing audio work, first establish delivered-output cleanliness with
 known material and synchronized timing; then assess scratch reversals/releases,
