@@ -8,6 +8,7 @@ from view_transition import ViewSlide
 from motion import Motion
 from device_lights import DeviceLights,LIGHT_RANGES
 from screen_saver import ScreenSaver
+from saver_lighting import SaverLighting
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
 from geometry import inside,SETTINGS_KEYS,settings_keys,GLOBAL_PAGES,SETTINGS_AREAS
 from settings_scope import ATTRIBUTES,VALUES,LEGACY_ATTRIBUTES,GlobalSettings
@@ -20,7 +21,7 @@ class SessionControls:
         if len(controllers)!=2 or selected not in (0,1):raise ValueError('Two deck controllers required')
         self.controllers=tuple(controllers);self.selected=selected
         self.global_ready=global_ready;self.migration=None;self.globals=GlobalSettings(controllers[selected]);self.settings_tabs={}
-        self.saver=ScreenSaver()
+        self.saver=ScreenSaver();self.saver_lighting=SaverLighting()
         self.lights=DeviceLights()
         for c in self.controllers:c.lights=self.lights
         for index,c in enumerate(self.controllers):
@@ -275,6 +276,7 @@ class SessionControls:
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
+        if msg.get('type')=='screen_saver':self.saver_lighting.receive(msg);return
         if msg.get('type')=='brightness':
             self.lights.receive(msg)
             for c in self.controllers:

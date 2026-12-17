@@ -17,7 +17,7 @@ TOGGLES=frozenset(('scratch_prediction','hf_limiter','transport_bar','fader_bar'
     'tracking','zoom_compensation','black_vinyl','source_to_live','visuals_linked',
     'end_warning','ask_load','invert_pan','beats','link_scope_gain','link_scope_window'))
 BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality','scope_style','cartridge'))
-CYCLES=frozenset(('popup_time','theme','monitors','marker_style','marker_position','size',
+CYCLES=frozenset(('screen_saver_leds','screen_saver_type','popup_time','theme','monitors','marker_style','marker_position','size',
                  'repeat','order','latency','scratch_response','travel','fader_curve'))
 
 
@@ -91,6 +91,7 @@ def cycle(c,key,delta,stamp):
     from scratch_markers import MARKER_POSITIONS
     if key in TOGGLES|BINARY_CHOICES:
         c.setting(key);return
+    if key in ('screen_saver_leds','screen_saver_type'):c.edit_setting('OP',key,delta,stamp);return
     if key=='popup_time':
         from popup_time import CHOICES
         c.popup_time=CHOICES[(CHOICES.index(c.popup_time)+delta)%3];c.action('geometry');return
@@ -117,7 +118,7 @@ def adjust(c,delta,stamp):
             from geometry import MONITOR_LAYOUTS,TRAVEL_MODES,SCRATCH_RESPONSES
             from scratch_markers import MARKER_STYLES
             from crossfader import FADER_CURVES
-            periods=dict(popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
+            periods=dict(screen_saver_leds=4,screen_saver_type=4,popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
                          marker_position=3,size=3,repeat=3,order=3,latency=3,
                          scratch_response=len(SCRATCH_RESPONSES),travel=len(TRAVEL_MODES),fader_curve=len(FADER_CURVES))
             for _ in range(abs(steps)%periods.get(key,2)):cycle(edited,key,1 if steps>0 else -1,stamp)

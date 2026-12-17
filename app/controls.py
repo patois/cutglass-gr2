@@ -15,7 +15,7 @@ from motion import Motion
 from multi_grip import MultiGrip
 from record_angle import hold_contact
 from device_lights import LIGHT_RANGES
-from screen_saver import TIMEOUTS
+from screen_saver import TIMEOUTS,TYPES,DIM_LEDS
 from crossfader import FADER_CURVES,curve_code,crossfade_gains
 from file_browser import ROW_RECTS as FILE_ROWS
 from palette import THEMES
@@ -82,7 +82,7 @@ class Controls:
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
         self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None];self.last_cue_action=None
         self.scratch_prediction=False;self.scratch_prediction_active=False;self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
-        self.screen_saver=0
+        self.screen_saver=0;self.screen_saver_type='BLANK';self.screen_saver_leds='DISABLED'
         self.encoder_overlay=True;self.button_popups=True;self.popup_time='MEDIUM';self.button_popup=None
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
@@ -210,6 +210,8 @@ class Controls:
         self.scope_style=preferences.get('scope_style') if preferences.get('scope_style') in ('DETAILED','SIMPLE') else 'DETAILED'
         from popup_time import select
         self.popup_time=select(preferences.get('popup_time'))
+        self.screen_saver_type=preferences.get('screen_saver_type') if preferences.get('screen_saver_type') in TYPES else 'BLANK'
+        self.screen_saver_leds=preferences.get('screen_saver_leds') if preferences.get('screen_saver_leds') in DIM_LEDS else 'DISABLED'
         timeout=preferences.get('screen_saver')
         self.screen_saver=timeout if type(timeout) is int and timeout in TIMEOUTS else 0
         self.visual_quality=preferences.get('visual_quality') if preferences.get('visual_quality') in ('FULL','PERFORMANCE') else 'PERFORMANCE'
@@ -537,6 +539,8 @@ class Controls:
             return
         if key in ('transport_bar','fader_bar'):self.set_status_bar(key,not getattr(self,key))
         elif key=='marker_position':self.marker_position=MARKER_POSITIONS[(MARKER_POSITIONS.index(self.marker_position)+1)%3]
+        elif key=='screen_saver_leds':self.screen_saver_leds=DIM_LEDS[(DIM_LEDS.index(self.screen_saver_leds)+1)%len(DIM_LEDS)]
+        elif key=='screen_saver_type':self.screen_saver_type=TYPES[(TYPES.index(self.screen_saver_type)+1)%len(TYPES)]
         elif key=='screen_saver':self.screen_saver=TIMEOUTS[(TIMEOUTS.index(self.screen_saver)+1)%len(TIMEOUTS)]
         elif key=='popup_time':
             from popup_time import CHOICES
@@ -873,6 +877,10 @@ class Controls:
         if key in ('mass','input_gain') and self.view!=2:return
         self.focus=key
         if name.startswith('RIGHT'):self.encoder_popup=(name,key,time.monotonic()+popup_duration(self))
+        if key=='screen_saver_leds':
+            self.screen_saver_leds=DIM_LEDS[(DIM_LEDS.index(self.screen_saver_leds)+int(delta))%len(DIM_LEDS)];self.action('geometry');return
+        if key=='screen_saver_type':
+            self.screen_saver_type=TYPES[(TYPES.index(self.screen_saver_type)+int(delta))%len(TYPES)];self.action('geometry');return
         if key=='screen_saver':
             self.screen_saver=TIMEOUTS[max(0,min(len(TIMEOUTS)-1,TIMEOUTS.index(self.screen_saver)+int(delta)))];self.action('geometry');return
         if key=='popup_time':
@@ -1179,9 +1187,9 @@ class Controls:
                 if self.settings_page in SETTINGS_PARENTS:regions.append((SETTINGS_SUBPAGE_BAR,('settings_parent',None)))
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_settings') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_settings') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','repeat','order','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)
@@ -1252,6 +1260,13 @@ class Feed:
         lights=getattr(self.controls,'lights',None)
         if lights is not None:
             for message in lights.commands():self.output+=json.dumps(message).encode()+b'\n'
+        lighting=getattr(self.controls,'saver_lighting',None)
+        if lighting is not None:
+            c=self.controls.current
+            active=self.controls.saver.active and (c.screen_saver_type=='DISPLAY OFF' or c.screen_saver_leds!='DISABLED')
+            for message in lighting.commands(active,c.screen_saver_type=='DISPLAY OFF',c.screen_saver_leds,self.controls.saver.last_activity,self.controls.lights.saver_supported):
+                self.output+=json.dumps(message).encode()+b'\n'
+            self.controls.lights.saver_error=lighting.error
         if not hasattr(self.controls,'led_state'):return
         state=self.controls.led_state()
         if state!=self.leds:

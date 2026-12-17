@@ -539,3 +539,14 @@ after launcher errors; ? help reports the error reason. See [CONTROLS.md](CONTRO
 for wake handling and the full settings controls. Instrument-side protocol
 checks passed; hand-operated controls, visible LED behavior and audible
 continuity remain outside those checks. See [VALIDATION.md](VALIDATION.md).
+
+
+Screen Saver TYPE offers **Blank**, **Bouncing Vinyl**, **Game of Life**, and
+**Display Off**. Blank draws black while leaving the backlight on. Display Off
+switches the backlight off while the GR-2, audio and touch/panel wake stay active;
+it does not power down the instrument. DIM LEDS offers Disabled, Off, Low (25%)
+and Medium (50%) relative to normal LED brightness. Temporary levels are restored
+by the launcher on wake, app exit/disconnection or expired requests. Both lighting
+features need the updated launcher. Types and LED preferences are shared and
+autosaved; defaults retain Blank with LED dimming disabled. Power savings have
+not been measured. See [CONTROLS.md](CONTROLS.md) for navigation and recovery.

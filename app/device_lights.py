@@ -8,7 +8,7 @@ LIGHT_RANGES={'screen_brightness':(.06,1.),'led_brightness':(.01,1.)}
 
 class DeviceLights:
     def __init__(self):
-        self.values={};self.saved={};self.pending={};self.errors={}
+        self.saver_supported=False;self.saver_error=None;self.values={};self.saved={};self.pending={};self.errors={}
         self.awaiting=False;self.last_request=None;self.sent=0;self.queried=False;self.to_restore={};self.changes=set()
     def restore(self,values):
         if isinstance(values,dict):
@@ -31,6 +31,7 @@ class DeviceLights:
         values=message.get('values',{});errors=message.get('errors',{})
         if not isinstance(values,dict) or not isinstance(errors,dict):return
         self.awaiting=False
+        self.saver_supported=message.get('saver_supported') is True
         self.errors={k:str(v) for k,v in errors.items() if k in LIGHT_RANGES}
         for key in LIGHT_RANGES:
             value=values.get(key)

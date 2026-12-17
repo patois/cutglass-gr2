@@ -16,7 +16,7 @@ from labels import label_key,vinyl_color
 from settings_scope import scope
 from scratch_markers import draw_marker_picker,draw_marker_preview
 
-NAMES=dict(screen_saver_settings='SCREEN SAVER',screen_saver='ACTIVATE AFTER',hand_follow='HAND FOLLOW',popup_time='POPUP TIME',marker_position='MARKER POSITION',visual_quality='VISUAL QUALITY',fader_cut_cue='FADER CUT CUE',scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM-INDEPENDENT TRAVEL',copy_vinyl='COPY VINYL SETUP',scratch_guide='SCRATCH GUIDE',radius_lock='RADIUS LOCK',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='SCHEME',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
+NAMES=dict(screen_saver_leds='DIM LEDS',screen_saver_type='TYPE',screen_saver_settings='SCREEN SAVER',screen_saver='ACTIVATE AFTER',hand_follow='HAND FOLLOW',popup_time='POPUP TIME',marker_position='MARKER POSITION',visual_quality='VISUAL QUALITY',fader_cut_cue='FADER CUT CUE',scratch_prediction='SCRATCH PREDICTION',hf_limiter='HF ENERGY LIMITER',queued_track='QUEUED NEXT',track_action='TRACK SELECT ACTION',scratch_response='SCRATCH RESPONSE',zoom_compensation='ZOOM-INDEPENDENT TRAVEL',copy_vinyl='COPY VINYL SETUP',scratch_guide='SCRATCH GUIDE',radius_lock='RADIUS LOCK',link_scope_gain='LINK GAIN',link_scope_window='LINK WINDOW',reset_all='RESET ALL SETTINGS',button_popups='BUTTON POPUPS',encoder_overlay='ENCODER OVERLAY',eq_type='EQ TYPE',eq_high='DJ HIGH',eq_mid='DJ MID',eq_low='DJ LOW',eq_trim='DJ TRIM',screen_brightness='SCREEN BRIGHTNESS',led_brightness='LED BRIGHTNESS',scope_style='SCOPE STYLE',pitch_range="PITCH RANGE",black_vinyl="ALWAYS BLACK VINYL",invert_pan="INVERT PAN",ask_load="ASK BEFORE LOAD",record_lines="MARKER COUNT",marker_style="SCRATCH MARKER",file_error='FILE NOT READY',repeat='REPEAT',order='TRACK ORDER',end_warning='TRACK END WARNING',warning_lead='WARNING LEAD',visuals_linked='CAMERA LINK',source_to_live='SOURCE TO LIVE',mix='DECK MIX',zoom='VINYL ZOOM',pan_x='PAN X',pan_y='PAN Y',source='INPUT SOURCE',input_gain='INPUT GAIN',monitor='LIVE LEVEL',latency='AUDIO BUFFER',beats='BEAT COUNTERS',pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM',cut='VINYL CUT',mass='RECORD MASS',slip='SLIPMAT',cartridge='PICKUP',tracking='TOUCH TRACK',size='RECORD SIZE',focus='CONTACT REGION',fader_curve='X-FADER CURVE',cut_lag='CUT LAG',scope_opacity='OVERLAY OPACITY',scope_gain='SCOPE GAIN',scope_time='SCOPE WINDOW',theme='SCHEME',monitors='MONITOR LAYOUT',transport_bar='TRANSPORT BAR',fader_bar='FADER BAR',travel='SCRATCH TRAVEL',width_mm='DISPLAY WIDTH',height_mm='DISPLAY HEIGHT',orientation='VIEW PRESET')
 HINTS={
     'hand_follow':'CURRENT / experimental OBSERVER. Compare with the same PICKUP and prediction OFF. Per deck; edits apply next grab. OBSERVER estimates angle and speed together from touch cells.',
     'marker_position':'Place scratch markers on the outer grooves, inner grooves or record label. Shared by both decks. Rotation, marker count and the audio cue stay unchanged.',
@@ -29,7 +29,9 @@ HINTS={
     'reset_all':'Restore both decks, mixer, views and calibration. Brightness returns to 100%. Stops playback; recordings and loaded playlists stay. Confirmation starts at No.',
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'screen_saver_settings':'Open Display / Screen Saver. Adjust the shared idle timeout here. Tap the back bar or use Shift+Operator push from item navigation to return to Display.',
-    'screen_saver':'Idle blanking, default OFF. Audio continues. Touch or panel input wakes the screen and consumes that gesture. Held controls prevent sleep. Master/Phones stay available.',
+    'screen_saver_leds':'During any saver: DISABLED keeps normal LEDs; OFF extinguishes lamps; LOW uses 25% and MEDIUM 50% of normal brightness. Wake/exit restores the level. Lamp assignments stay unchanged.',
+    'screen_saver_type':'BLANK draws black with the backlight on. DISPLAY OFF switches the backlight off; audio stays on. VINYL bounces slowly. LIFE evolves cells. Neither powers down the GR-2. Touch/panel wakes all types.',
+    'screen_saver':'Idle timeout, default OFF. Starts the selected saver while audio continues. Touch/panel wakes it and consumes that gesture. Held controls prevent sleep. Master/Phones stay available.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
 
     'link_scope_gain':'Use the same waveform display gain for both decks. Enabling copies this deck to the other. Audio levels are unchanged.',
@@ -96,7 +98,7 @@ HINTS={
 
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
-CHOICES=dict(screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
+CHOICES=dict(screen_saver_leds='DISABLED / OFF / LOW INTENSITY / MEDIUM INTENSITY',screen_saver_type='BLANK / BOUNCING VINYL / GAME OF LIFE / DISPLAY OFF',screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO / PHONO II',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
@@ -150,7 +152,7 @@ def help_default(c,key):
     if key in ('eq_low','eq_mid','eq_high'):return '+0.0DB'
     if key in DEFAULTS:return numeric_value(key,DEFAULTS[key])
     if key=='source':return 'USB' if getattr(c,'deck_index',0)==1 else 'ANALOG'
-    return dict(screen_saver='OFF',hand_follow='CURRENT',popup_time='MEDIUM',radius_lock='OFF',marker_position='OUTER',visual_quality='PERFORMANCE',scratch_prediction='OFF',hf_limiter='OFF',track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
+    return dict(screen_saver_leds='DISABLED',screen_saver_type='BLANK',screen_saver='OFF',hand_follow='CURRENT',popup_time='MEDIUM',radius_lock='OFF',marker_position='OUTER',visual_quality='PERFORMANCE',scratch_prediction='OFF',hf_limiter='OFF',track_action='LOAD NOW',camera_family='SINGLE',scratch_response='STANDARD',zoom_compensation='ON',scratch_guide='ON',link_scope_gain='OFF',link_scope_window='OFF',scope_style='DETAILED',pitch_range='+/- 8%',marker_style='LINE',theme='SILVER',
         black_vinyl='OFF',tracking='STABILIZED',cartridge='DIGITAL',travel='FIXED 100%',
         eq_type='CLASSIC',latency='6MS',fader_curve='BLEND',monitors='HORIZONTAL L/R',
         transport_bar='ON',fader_bar='ON',fader_cut_cue='ON',encoder_overlay='ON',button_popups='ON',beats='ON',source_to_live='OFF',
@@ -238,6 +240,8 @@ def value(c,key):
     if key=='hand_follow':return c.hand_follow+(' / NEXT GRAB' if c.record_members() and c.hand_follow!=c.hand_follow_active else '')
     if key=='tracking':return 'STABILIZED' if c.tracking else 'DIRECT'
     if key=='scope_style':return c.scope_style
+    if key=='screen_saver_leds':return c.screen_saver_leds
+    if key=='screen_saver_type':return c.screen_saver_type
     if key=='screen_saver_settings':return 'OPEN / '+value(c,'screen_saver')
     if key=='screen_saver':
         return 'OFF' if not c.screen_saver else '30 SEC' if c.screen_saver==30 else f'{c.screen_saver//60} MIN'
@@ -307,6 +311,18 @@ def draw_settings(d,c,t):
         if key=='marker_style':draw_marker_preview(d,c,c.marker_style,x+w-72,y+28,36 if h<90 else 52)
         hint='TURN OP TO EDIT / SHIFT+PUSH: BACK' if selected and c.settings_level=='EDIT' else 'SHIFT+OP: FINE / PUSH: EDIT' if selected and (key in RANGES or key.startswith('camera_') and not key.endswith(('_reset','_actual')) and key!='camera_family') else 'PUSH TO ENTER / SHIFT+PUSH: BACK' if selected else 'TAP TO REVIEW' if key=='copy_vinyl' else 'TAP TO OPEN' if key=='calibration' else 'TAP TO CYCLE / DRAG TO ADJUST' if key=='record_lines' else 'DRAG TO ADJUST / TAP TO FOCUS' if (key in RANGES or key.startswith('camera_') and not key.endswith(('_reset','_actual')) and key!='camera_family') else 'TAP TO CHANGE'
         if c.settings_page!=5:d.text(x+18,y+h-(10 if h<64 else 20),hint,t['dim'],1)
+    if c.settings_page==11:
+        description={'BLANK':'BLACK IMAGE. THE LCD BACKLIGHT STAYS ON.',
+                     'BOUNCING VINYL':'THE CURRENT PRESSING BOUNCES AND SPINS SLOWLY.',
+                     'GAME OF LIFE':"CONWAY'S GAME OF LIFE; REPEATING PATTERNS RESEED.",
+                     'DISPLAY OFF':'THE LCD BACKLIGHT TURNS OFF. TOUCH/PANEL WAKES IT.'}[c.screen_saver_type]
+        d.text(224,390,description,t['text'],2)
+        d.text(224,420,'BLANK: BACKLIGHT ON. DISPLAY OFF: BACKLIGHT OFF.',t['dim'],2)
+        d.text(224,448,'AUDIO CONTINUES. THE GR-2 DOES NOT POWER DOWN.',t['dim'],2)
+        if (c.screen_saver_type=='DISPLAY OFF' or c.screen_saver_leds!='DISABLED') and c.lights is not None and not c.lights.saver_supported:
+            d.text(224,476,'SAVER LIGHTING NEEDS AN UPDATED LAUNCHER.',t['accent'],2)
+        elif c.lights is not None and getattr(c.lights,'saver_error',None):
+            d.text(224,476,'LIGHTING: '+c.lights.saver_error[:50],t['accent'],2)
     legend='OP: CATEGORY / PUSH: ENTER / SHIFT+PUSH: CLOSE' if c.settings_level=='CATEGORIES' else 'OP: SETTING / SHIFT+TURN: FINE / PUSH: EDIT / SHIFT+PUSH: BACK' if c.settings_level=='ITEMS' else 'OP: EDIT / PUSH: DONE / SHIFT+PUSH: SETTINGS'
     d.text(224,548,legend,t['accent'],1)
     if c.focus in NAMES and c.settings_level!='CATEGORIES':

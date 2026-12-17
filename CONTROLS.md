@@ -816,11 +816,38 @@ item navigation; another returns to Display with its Screen Saver entry focused.
 Normal category navigation skips the subpage. Opening the subpage is not an
 adjustable last-setting shortcut; ACTIVATE AFTER remains eligible. Existing
 saved timeouts and previously saved Screen Saver page positions remain valid.
-No Type option is added until a saver style is implemented.
+TYPE now selects BLANK (default), BOUNCING VINYL, GAME OF LIFE or DISPLAY OFF.
+Tap cycles; Operator turn cycles discretely in either direction, with or without
+Shift. Push enters/leaves editing and Shift+push retains the parent navigation
+above. Type is global, autosaved, works with the last-setting shortcut, and Reset
+All restores BLANK. The existing timeout is independent of Type.
 
-The saver paints the screen black after inactivity, including during playback;
-audio playback, capture and shared Master/Phones continue. It does not change
-the configured backlight or LED brightness. Touch, a panel button/encoder or
+After inactivity, BLANK paints black with the LCD backlight still on.
+BOUNCING VINYL gently moves and rotates the focused deck's current approved
+pressing across black, reusing prepared artwork without changing performance
+rendering. GAME OF LIFE runs Conway B3/S23 on a wrapping grid and refreshes dead
+or repeating patterns. DISPLAY OFF paints black and temporarily sets the LCD
+backlight to zero. It does not power down the instrument or the LCD controller.
+Audio playback, capture and shared Master/Phones continue for every type.
+Power consumption has not been measured. Settings shows the Blank/Display Off
+difference directly beneath the cards, with more detail in ? help.
+
+DIM LEDS applies during every saver: DISABLED (default) leaves normal brightness,
+OFF sets the panel LED PWM duty to zero, LOW INTENSITY uses 25% of the normal
+level and MEDIUM INTENSITY uses 50%. The normal level is retained; these choices
+never brighten it or alter which lamps are logically lit. Tap or turn Operator
+to cycle, with or without Shift. Push/Shift+push use normal subpage navigation.
+Dim LEDs is global, autosaved and eligible for the last-setting shortcut;
+Reset All restores DISABLED.
+
+Display Off and LED dimming require the updated launcher capability. Cutglass
+requests temporary lighting through its existing input socket; it never writes
+backlight/PWM itself. The launcher retains raw normal levels, restores them on
+physical wake input, app exit/disconnection and normal launcher cleanup, and
+expires an unrefreshed request after three seconds. Stale requests cannot undo
+a newer hardware wake. Persistent brightness queries/preferences keep the normal
+levels during the override. Hardware errors appear in Settings/status; unsupported
+launchers retain black pixels without silently claiming backlight-off support. Touch, a panel button/encoder or
 meaningful fader/volume movement wakes the screen. The waking app input is
 consumed; a waking touch/button stays blocked through its own release/cancel.
 Use a fresh gesture to operate the app. Master/Phones continue to adjust shared

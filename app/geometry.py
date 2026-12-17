@@ -208,7 +208,7 @@ SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('latency','eq_type','scratch_prediction','hf_limiter','fader_curve','cut_lag'),
                ('end_warning','warning_lead','ask_load'),
                ('scope_time','scope_gain'),
-               ('screen_saver',))
+               ('screen_saver','screen_saver_type','screen_saver_leds'))
 SETTINGS_PARENTS={11:3}
 SETTINGS_SUBPAGE_BAR=(224,58,772,28)
 def settings_parent(page):return SETTINGS_PARENTS.get(page,page)

@@ -334,7 +334,7 @@ class PerformanceSession:
             from file_timeline import ordered_indices
             count=len(info['paths']);old_order=ordered_indices(count,info.get('order',c.order),info.get('seed',c.shuffle_seed));new_order=ordered_indices(count,c.order,c.shuffle_seed)
             def saved_index(index):return new_order.index(old_order[index]) if type(index) is int and 0<=index<count else index
-            values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
+            values.append(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
                 ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,scratch_prediction=c.scratch_prediction,hf_limiter=c.hf_limiter,encoder_bank=c.encoder_bank,camera_family=c.camera_family,track_action=c.track_action,fader_curve=c.fader_curve,hand_follow=c.hand_follow,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,
                 repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
                 output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,marker_position=c.marker_position,scratch_guide=c.scratch_guide,radius_lock=c.radius_lock,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
@@ -399,7 +399,7 @@ def deck_state(c,s):
         motion_recovery={key:getattr(s,key,0) for key in ('motion_extensions','motion_added_frames','motion_max_extension')},
         captured=s.captured,played=s.played,xruns=s.xruns,error=s.error.decode(errors='replace'),boundary=s.boundary,
         capacity_seconds=s.capacity_seconds,seconds=s.seconds,lag_seconds=s.lag_seconds,
-        contacts=len(c.contacts),values=dict(c.values),last_setting=dict(c.last_setting),quick_setting_popup=c.quick_setting_popup,view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,button_popup=c.button_popup,load_question=c.load_question is not None,question_kind=c.question_kind,vinyl_copy_review=c.vinyl_copy_review,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
+        contacts=len(c.contacts),values=dict(c.values),last_setting=dict(c.last_setting),quick_setting_popup=c.quick_setting_popup,view=c.view,settings_page=c.settings_page,settings_level=c.settings_level,settings_index=c.settings_index,settings_focus=c.focus,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,button_popup=c.button_popup,load_question=c.load_question is not None,question_kind=c.question_kind,vinyl_copy_review=c.vinyl_copy_review,load_yes=c.load_yes,ask_load=c.ask_load,invert_pan=c.invert_pan,browser_navigation=browser_navigation(c),
         control_guide=dict(open=bool(c.help and c.view==0),live=bool(c.help and c.view==0 and c.guide_live),selection=c.guide_selected,shift=bool(c.shift or c.guide_shift)),
         pitch_range=c.pitch_range,pending_zoom_compensation=c.pending_zoom_compensation,camera_family=c.camera_family,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
@@ -407,6 +407,7 @@ def main():
     from artwork import PhysicalArtwork
     from display import Display
     from cutglass import draw
+    from screen_saver_visuals import SaverVisuals
     root=Path(os.environ.get('GR2_APP_ROOT',Path.home()/'.local/share/cutglass-gr2'))/'data';root.mkdir(parents=True,exist_ok=True)
     try:preferences=json.loads((root/'geometry.json').read_text())
     except (OSError,ValueError):preferences={}
@@ -414,6 +415,7 @@ def main():
     capture=[False];diagnostic=[False];diagnostic_path=[''];frames=deque(maxlen=240);previous_present=None
     try:
         placement=ProcessingLayout()
+        visuals=SaverVisuals()
         d=Display();d.audio=session.audio.decks[0]
         for audio in session.audio.decks:
             audio.prepare_scratch_markers();audio.prepare_reference_surface();audio.prepare_pixel_surface();audio.prepare_pixel_strobes();audio.prepare_print_surface();audio.prepare_theme_chassis()
@@ -468,9 +470,9 @@ def main():
             for controller in session.controllers:controller.beat_values=beats.values;controller.monitor_decks=session.controllers;controller.deck_states=states
             with session.event_lock:
                 sleeping=session.router.saver.update(c.screen_saver,now)
-            if sleeping:
-                d.rect(0,0,1024,600,(0,0,0))
-            else:draw(d,c,s,(s.rotation*math.tau)%math.tau)
+            if sleeping:visuals.draw(d,c,now)
+            else:
+                visuals.reset();draw(d,c,s,(s.rotation*math.tau)%math.tau)
             draw_finished=time.perf_counter()
             if capture[0]:d.screenshot(root/'screen.ppm');capture[0]=False
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
@@ -486,12 +488,12 @@ def main():
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
                 health=capture_health.update(streams,now)
                 for controller in session.controllers:controller.capture_health=health
-                state.update(screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
+                state.update(screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
                     session_schema=4 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
-                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
+                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
                     output_latency_us=c.output_latency_us,beat_values=beats.values,beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()

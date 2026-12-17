@@ -8650,3 +8650,14 @@ uses distinct OFF-to-30-second transitions before asserting edit results. This
 avoids matching stale state or mistaking a consumed wake for a Settings click.
 No application source workaround was needed. These are instrument-side protocol
 and rendered-frame checks, not hand-operated touch/panel or listening acceptance.
+
+
+## Saver types and temporary lighting — 2026-12-17
+
+Host suite: all 624 Python tests passed. New checks cover all Type/Dim LEDs
+choices, validated global preference projection, Conway blinker/glider/wrapping
+rules, bounded continuous reflections and speed, prepared pressing texture reuse,
+black-frame behavior, bounded/reseeded Life and no catch-up bursts, and lighting
+capability gating/lease renewal/wake transitions/stale replies. Existing timeout,
+independent contact, navigation/help/layout and guide checks remain passing.
+Native build and physical deployment checks follow when complete.
