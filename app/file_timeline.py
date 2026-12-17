@@ -11,6 +11,15 @@ from playlist import Playlist,DecodeError,DecodeCancelled,MAX_READ,RATE,identity
 
 REPEATS=('OFF','SINGLE','ALL')
 ORDERS=('FORWARD','REVERSE','RANDOM')
+TRACK_MODES=(*ORDERS,'SINGLE REPEAT','REPEAT ALL')
+
+def track_mode(repeat,order):
+    return 'SINGLE REPEAT' if repeat=='SINGLE' else 'REPEAT ALL' if repeat=='ALL' else order
+
+def track_policy(mode):
+    if mode not in TRACK_MODES:raise ValueError('Invalid track mode')
+    return ('SINGLE' if mode=='SINGLE REPEAT' else 'ALL' if mode=='REPEAT ALL' else 'OFF',mode if mode in ORDERS else 'FORWARD')
+
 MAX_TIMELINE=1<<48
 MEMO_FRAMES=RATE*2
 

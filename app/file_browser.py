@@ -215,12 +215,13 @@ def action_label(name,state,shift):
     if name=='BOOKMARK':return 'REMOVE BOOKMARK' if shift else 'ADD BOOKMARK'
     return name
 
-def draw_browser(d,browser,theme,*,shift=False):
+def draw_browser(d,browser,theme,*,shift=False,order_label=None):
     s=browser.snapshot();ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
     d.rect(0,0,1024,600,ink);d.text(24,22,'BROWSER',text,3)
     d.rect(190,6,338,50,theme['raised'])
     d.text(24,62,str(s['path']).upper()[-115:],dim,1)
     d.text(24,82,'SELECT A FOLDER / OPEN TO VISIT / DELETE BOOKMARK ASKS FIRST' if s['favourites'] else 'OP: SELECT / PUSH: OPEN / SHIFT+PUSH: PARENT / PRESET: LOAD',dim,1)
+    if order_label is not None:d.text(620,82,'SHIFT+MAC: '+order_label,dim,1)
     count=len(s['selected']);label=str(s['bookmark_count'])+' BOOKMARKS' if s['favourites'] else str(count)+' SELECTED';d.text(1000-len(label)*12,66,label,accent,2)
     if s['favourites'] and not s['entries']:d.text(40,150,'NO BOOKMARKS / CHOOSE FILES THEN ADD BOOKMARK',dim,2)
     for i,rect in enumerate(ROW_RECTS):

@@ -44,6 +44,17 @@ class Tests(unittest.TestCase):
         for contact in (False,True):
             if contact:self.finger(1);self.c.contacts[1][1].suspended=True
             self.c.activate('CUE');self.assertIsNone(state(self.c));self.assertEqual(self.a.calls[-1],(1,1))
+    def test_recall_cancels_active_grip_and_ignores_its_later_release(self):
+        self.a.status=lambda:SimpleNamespace(playing=False,recording=False,cue_valid=True)
+        self.finger(1);self.c.grip=SimpleNamespace(pending=object())
+        self.c.activate('RECALL')
+        self.assertEqual(self.a.calls,[(10,0),(15,1)]);self.assertIsNone(self.c.grip)
+        self.assertEqual(self.c.contacts[1],('blocked',))
+        self.c.touch(('up',1,500,300),10)
+        self.assertEqual(self.a.calls,[(10,0),(15,1)])
+    def test_invalid_recall_preserves_an_active_grip(self):
+        self.finger(1);self.c.activate('RECALL')
+        self.assertEqual(self.a.calls,[(15,1)]);self.assertEqual(self.c.contacts[1][0],'disk')
     def test_feedback_projects_exact_touch_radius(self):
         class Geometry:
             def overview_project(self,x,y):return x*2+10,y*3+20

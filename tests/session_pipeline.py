@@ -322,6 +322,24 @@ def application(library,decoder):
             assert [deck['source'] for deck in reset['decks']]==['analog','usb']
             assert all(deck['vinyl_source']=='LIVE' for deck in reset['decks'])
             assert reset['global_settings']['repeat']=='OFF' and reset['global_settings']['order']=='FORWARD'
+            # The physical shortcut applies the five canonical modes through
+            # the real policy workers, preserving both deck transports.
+            from file_timeline import TRACK_MODES,track_mode,track_policy
+            before_playing=[bool(c.audio.status().playing) for c in session.controllers]
+            for mode in (*TRACK_MODES[1:],TRACK_MODES[0]):
+                session.router.message(dict(type='panel',event=['button','SHIFT',True]))
+                session.router.message(dict(type='panel',event=['button','MAC',True]))
+                session.router.message(dict(type='panel',event=['button','SHIFT',False]))
+                session.router.message(dict(type='panel',event=['button','MAC',False]))
+                wait(lambda:all(f.snapshot()['phase'] in ('READY','EMPTY') for f in session.files))
+                session.poll_files()
+                assert all(track_mode(c.repeat,c.order)==mode for c in session.controllers)
+                assert all((f.snapshot()['repeat'],f.snapshot()['order'])==track_policy(mode) for f in session.files if f.playlist)
+                assert [bool(c.audio.status().playing) for c in session.controllers]==before_playing
+                assert session.router.current.view==0
+                session.save_preferences();mode_saved=json.loads((root/'geometry.json').read_text())
+                assert (mode_saved['global_settings']['repeat'],mode_saved['global_settings']['order'])==track_policy(mode)
+
             assert [list(file.snapshot()['paths']) for file in session.files]==before_paths
             assert sentinel.read_bytes()==b'preserved user capture'
         finally:session.close()

@@ -948,8 +948,16 @@ void deck_set(Engine *e,int key,double value){
  case 27:if(value && !e->source_jump_pending){e->source_jump_pending=1;e->source_jump_epoch=0;}break;
  case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
  case 15:{int valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e);
-  if(valid)prepare_source_transition(e);
-  clear_drag_queue(e);e->live_blocked=0;if(valid){e->position=e->target=e->cue;e->remaining=0;e->gain=e->phono_gain=0;}break;}
+  if(!valid)break;
+  prepare_source_transition(e);clear_drag_queue(e);e->live_blocked=0;
+  e->held=e->pending_release=e->curved_drag=0;e->remaining=0;e->release_velocity=0;
+  e->position=e->target=e->cue;e->gain=e->phono_gain=0;
+  /* A cue recall is a transport seek, not another scratch release. Old
+   * record/platter momentum must not immediately carry it off the cue. */
+  if(!e->playing){e->mechanics.platter_omega=0;e->motor_velocity=0;e->mechanics.integral=0;e->mechanics.braking=0;}
+  e->velocity=e->playing?e->mechanics.platter_omega/MK2_OMEGA:0;
+  e->mechanics.record_omega=e->velocity*MK2_OMEGA;
+  break;}
  }
  pthread_mutex_unlock(&e->lock);
 }

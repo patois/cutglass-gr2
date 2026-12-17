@@ -3,6 +3,7 @@
 import time
 import math
 import textwrap
+from file_timeline import track_mode
 from session import INPUT_CHOICES
 from vinyl_colors import VINYL_COLORS
 from controls import RANGES,DEFAULTS
@@ -42,7 +43,7 @@ HINTS={
     'scratch_guide':'Show held touch points, spokes, center holds and circular paths. Same appearance with zoom compensation ON or OFF. Shared display only; does not change scratching.',
     'marker_style':"Choose the scratch marker's shape. Previews show one marker; Marker Count sets how many appear. This does not move your cue.",
     'repeat':'OFF stops at the record end. SINGLE repeats one track; ALL repeats the playlist. A held record waits until release to apply the change.',
-    'order':"Choose the playlist's playing order. RANDOM keeps one shuffled order; REVERSE changes track order, not the direction of the audio.",
+    'order':"FORWARD/REVERSE/RANDOM play once. SINGLE REPEAT loops this track; REPEAT ALL loops the playlist in forward order. Shift+MAC cycles modes. Held records apply on release.",
     'end_warning':"Show a countdown and pulse on this deck's monitor as a file track approaches its end. Live recording is unaffected.",
     'warning_lead':'Choose how many source seconds before a track ends the warning starts. The countdown follows the record, including holds and reverse movement.',
     'visuals_linked':'Share zoom and pan between decks. Enabling copies the focused deck in both view framings. OFF shows separate deck controls. Sound settings stay independent.',
@@ -99,7 +100,7 @@ CHOICES=dict(hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT /
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',
     fader_curve='BLEND / SHARP / EQUAL POWER / LINEAR',monitors='HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF',
-    size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM',
+    size='7 / 10 / 12 IN',repeat='OFF / SINGLE / ALL',order='FORWARD / REVERSE / RANDOM / SINGLE REPEAT / REPEAT ALL',
     visuals_linked='UNLINKED / LINKED',
     calibration='OPEN DISPLAY RULER')
 for _key in ('black_vinyl','transport_bar','fader_bar','fader_cut_cue','encoder_overlay','button_popups','beats','source_to_live','end_warning','ask_load','invert_pan'):
@@ -203,8 +204,13 @@ def value(c,key):
     if key=='marker_style':return c.marker_style
     if key=='file_error':return c.file_info['error'].upper()[:54]
     if key in ('repeat','order'):
-        choice=getattr(c,key);actual=c.file_info.get(key,choice)
-        return choice+(' / ERROR' if c.file_info['phase']=='ERROR' and actual!=choice else ' / WAIT' if actual!=choice else '')
+        if key=='order':
+            choice=track_mode(c.repeat,c.order)
+            if c.repeat!='OFF' and c.order!='FORWARD':choice+=' / '+c.order
+            pending=(c.repeat,c.order)!=(c.file_info.get('repeat',c.repeat),c.file_info.get('order',c.order))
+        else:
+            choice=c.repeat;pending=c.file_info.get('repeat',choice)!=choice
+        return choice+(' / ERROR' if c.file_info['phase']=='ERROR' and pending else ' / WAIT' if pending else '')
     if key=='warning_lead':return f'{c.values[key]:g}S'
     if key.startswith('link_scope_'):return 'ON' if getattr(c,key) else 'OFF'
     if key=='visuals_linked':return 'LINKED' if c.visuals_linked else 'UNLINKED'

@@ -8454,3 +8454,75 @@ Installer inventories verified data/preferences and launcher metadata
 preservation. The isolated test restored the original entry and verified the
 owner preference hash before reopening the owner application. Retained artwork
 was unchanged; stock filesystems remained read-only.
+
+## Five track modes, Shift+MAC and cue-recall residual motion — 2026-12-17
+
+The owner selected the complete FORWARD → REVERSE → RANDOM → SINGLE REPEAT →
+REPEAT ALL cycle. Settings TRACK ORDER and Shift+MAC use that same cycle. The
+first three choose repeat OFF; SINGLE REPEAT/REPEAT ALL use forward order with
+repeat SINGLE/ALL. The existing independent REPEAT card and saved combinations
+remain compatible, including explicit display of legacy repeat+random/reverse.
+The setting stays global; each deck keeps its track identity, playlist, seed and
+transport. Shift+MAC replaces its former browser deck-toggle behavior, keeps the
+view/folder/selection/target, acts once on press and remains owned if Shift is
+released first. Normal MAC retains browser open/close. Browser mode feedback is
+visible in its header; outside it the existing encoder popup gives brief order
+feedback. Modal and inspection-only guide input cannot apply the shortcut.
+
+The owner then reported cue recall failing after scratching/Play and clarified
+LIVE input. A protocol probe tested LIVE and FILE independently. Before the fix,
+all sampled cues stayed valid and immediate native recall positions matched,
+but stopped playback subsequently drifted after scratching: the LIVE cue at
+122843.46813036705 was later sampled at 128391.7409265764 after a 2x stroke
+(5548.27279620935 source frames away). This is source-head movement at a later
+status sample, not a physical touch/audio latency measurement. The code cleared
+queued motion without clearing held/release state or residual mechanical speed.
+
+Native case 15 now ignores invalid cues without disturbing a gesture; a valid
+recall clears held/pending release/curved motion, seeks the saved cue and resets
+record velocity to stopped or current platter speed. Stopped recalls also reset
+residual platter speed/control integral/braking. The UI cancels captured
+record/rim/nudge contacts before a valid recall so a later move/lift cannot
+resubmit pre-recall motion. The cue coordinate is retained. Non-persistent status
+metadata reports cue validity, cue/head position, retained bounds and the last
+SET/CLEAR/RECALL result; it does not persist or fabricate cue bookmarks.
+
+The new native cue_recall regression was compiled/run against the previous
+engine and failed; it passes with the fix. It covers both signed old releases,
+remaining/held/curved state, stable stopped position through 100 render blocks,
+running-speed continuation and invalid-cue no-op. Controller checks cover
+captured grip cancellation, later lift safety and invalid-cue contact retention.
+The build script includes this regression in the standard native gate set.
+The full native Debian 12 ARM64 build with --curvature-review passed its native
+engine/audio/controller/decoder/cache/queue/session gates and all 606 Python
+tests. Final help-caption refinement was followed by another 606-test Python
+pass and native session pipeline pass before packing. Session integration also
+exercises all five shortcut modes through real policy workers, verifies shared
+adoption/transport and persists each requested repeat/order pair.
+
+On the physical GR-2, isolated synthetic preferences and two two-second FILE
+tracks exercised all five modes in the file browser, retaining two pending
+selections, target and view. Duplicate MAC down and Shift-up-before-MAC-up
+advanced once. SINGLE REPEAT retained the current second track across more than
+one unit; REPEAT ALL traversed both tracks and crossed a complete playlist span.
+Motor state remained running/stopped as selected. A held record retained its old
+policy until release. Settings kept its view/focus during a full cycle, while a
+load confirmation blocked the shortcut. The header image showed SINGLE REPEAT
+within the existing 1024x600 layout.
+
+The final cue probe checked LIVE after Stop, signed 0.5x/-0.5x/2x/-2x scratches,
+Play and recall during an active held stroke. Every stopped head sampled exactly
+the retained cue coordinate (zero source-frame drift); subsequent lift remained
+at the cue. FILE stopped recalls after ±0.5x scratching likewise showed zero
+drift. Running LIVE/FILE recalls landed at the native cue and continued playback.
+All cue validity flags remained set in these cases. Reported audio xruns stayed
+zero; neither fixture playlist changed. These protocol/native-coordinate checks
+are distinct from manual performance acceptance and post-DAC listening/fidelity.
+Existing FILE cue invalidation on record-timeline reconstruction is unchanged.
+
+Installed runtime identity:
+`e66840f052f63fdcc33ce8f8024d36e529caf55a6907c6da37631d612641c24c`.
+The installer verified archive integrity and owner data/preferences/launcher
+metadata preservation. The isolated test restored the original entry and
+verified the owner preference hash before reopening; retained artwork files were
+unchanged. Stock filesystems remained read-only.

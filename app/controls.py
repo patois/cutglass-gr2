@@ -19,7 +19,7 @@ from crossfader import FADER_CURVES,curve_code,crossfade_gains
 from file_browser import ROW_RECTS as FILE_ROWS
 from palette import THEMES
 from labels import label_key,vinyl_color
-from file_timeline import REPEATS,ORDERS
+from file_timeline import REPEATS,ORDERS,TRACK_MODES,track_mode,track_policy
 from scratch_markers import MARKER_POSITIONS,MARKER_STYLES,MARKER_CARDS,MARKER_BACK
 from geometry import LOAD_CONFIRM_BUTTONS,Geometry,settings_keys,TRAVEL_MODES,SCRATCH_RESPONSES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,settings_pages,settings_tabs,GLOBAL_PAGES,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
 
@@ -79,7 +79,7 @@ class Controls:
         self.browser=None;self.browser_op_press=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.load_append=False;self.question_kind='load';self.vinyl_copy_review=None
         self.browser_return=0;self.settings_level="CATEGORIES";self.settings_index=0
-        self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None]
+        self.marker_position='OUTER';self.marker_style='LINE';self.marker_picker=None;self.scratch_guide=True;self.cue_markers=[None,None];self.last_cue_action=None
         self.scratch_prediction=False;self.scratch_prediction_active=False;self.hf_limiter=False;self.pitch_range=8;self.eq_type='CLASSIC';self.encoder_bank='DJ EQ'
         self.encoder_overlay=True;self.button_popups=True;self.popup_time='MEDIUM';self.button_popup=None
         self.settings_help=None
@@ -574,10 +574,15 @@ class Controls:
             self.set(key,next((x for x in choices if x>current),choices[0]));return
         self.focus=key;self.action('geometry')
     def playlist_choice(self,key,delta):
-        choices=REPEATS if key=='repeat' else ORDERS
-        setattr(self,key,choices[(choices.index(getattr(self,key))+int(delta))%len(choices)])
+        if key=='order':
+            mode=TRACK_MODES[(TRACK_MODES.index(track_mode(self.repeat,self.order))+int(delta))%len(TRACK_MODES)]
+            self.repeat,self.order=track_policy(mode)
+        else:self.repeat=REPEATS[(REPEATS.index(self.repeat)+int(delta))%len(REPEATS)]
         if key=='order' and self.order=='RANDOM':self.shuffle_seed=secrets.randbits(32)
         self.focus=key;self.action('playlist_policy');self.preferences_dirty=True
+    def cycle_track_mode(self):
+        focus=self.focus;self.playlist_choice('order',1);self.focus=focus
+        if self.view!=3:self.encoder_popup=('SHIFT+MAC','order',time.monotonic()+popup_duration(self))
     def activate(self,name):
         if name=='BANK':
             self.encoder_bank='UTILITY' if self.encoder_bank=='DJ EQ' else 'DJ EQ';self.acceleration.history.clear();self.encoder_popup=None;self.action('geometry');return
@@ -593,8 +598,9 @@ class Controls:
             placed=place(self)
             if not placed:self.cue_markers[int(bool(self.file_info['mode']))]=None
             self.notice='CUE SET AT FINGER' if placed else 'CUE SET / CAPTURE CONTINUES'
+            self.cue_diagnostic('SET')
         elif name=='CLEAR CUE':
-            self.audio.set(37,1);self.cue_markers[int(bool(self.file_info['mode']))]=None;self.notice='CUE CLEARED / PLAYBACK UNCHANGED'
+            self.audio.set(37,1);self.cue_markers[int(bool(self.file_info['mode']))]=None;self.notice='CUE CLEARED / PLAYBACK UNCHANGED';self.cue_diagnostic('CLEAR')
         elif name=='RPM TOGGLE':self.set('rpm',100/3 if self.values['rpm']>40 else 45)
         elif name=='QUARTZ':self.set('pitch',0)
         elif name=='INPUT':self.action('input')
@@ -603,10 +609,16 @@ class Controls:
             self.cancel_record_contacts()
             if self.action('live') is False:return
             self.audio.set(14,1);self.notice='RETURNED TO LIVE INPUT'
-        elif name=='RECALL':self.audio.set(15,1);self.notice='CUE RECALLED' if s.cue_valid else 'CUE EXPIRED OR NOT SET'
+        elif name=='RECALL':
+            if s.cue_valid:self.cancel_record_contacts()
+            self.audio.set(15,1);self.notice='CUE RECALLED' if s.cue_valid else 'CUE EXPIRED OR NOT SET';self.cue_diagnostic('RECALL')
         elif name=='HELP':
             self.help=not self.help;self.guide_shift=False;self.set_guide_live(False)
         elif name=='SAVE':self.action('save')
+    def cue_diagnostic(self,action):
+        from cue_marker import snapshot
+        wave=snapshot(self.audio)
+        self.last_cue_action=dict(action=action,timestamp=time.monotonic(),position=wave.vinyl_head,cue=wave.cue_position,valid=bool(wave.cue_valid),file=bool(wave.file_mode))
     def expire_track_preview(self,now=None):
         if self.track_preview_deadline is not None and (time.monotonic() if now is None else now)>=self.track_preview_deadline:self.cancel_track_preview()
     def cancel_track_preview(self):
@@ -662,6 +674,7 @@ class Controls:
                     self.pressed[name]=self.shift
                     if self.calibrating:self.close_calibration()
                     if name=='WIN':self.activate('VIEW')
+                    elif self.shift:self.cycle_track_mode()
                     else:self.open_browser()
                 return
             if name in self.pressed and self.pressed[name] is None:

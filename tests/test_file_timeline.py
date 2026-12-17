@@ -77,7 +77,7 @@ class Tests(unittest.TestCase):
         from test_controls import Audio
         actions=[];c=Controls(Audio(),actions.append);c.change_view(2);c.settings_level='EDIT';c.focus='repeat'
         c.turn('OP',-2,10);self.assertEqual(c.repeat,'ALL');self.assertEqual(actions[-1],'playlist_policy')
-        c.focus='order';c.turn('OP',-2,11);self.assertEqual(c.order,'RANDOM');seed=c.shuffle_seed
+        c.focus='order';c.turn('OP',-3,11);self.assertEqual(c.order,'RANDOM');seed=c.shuffle_seed
         c.restore(dict(repeat='SINGLE',order='RANDOM',shuffle_seed=seed))
         self.assertEqual((c.repeat,c.order,c.shuffle_seed),('SINGLE','RANDOM',seed))
         c.change_view(0);c.focus='repeat';actions.clear();c.shift=True;c.turn('OP',-1,12)

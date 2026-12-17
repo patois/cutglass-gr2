@@ -8,6 +8,50 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Five track modes and stopped-cue drift — 2026-12-17
+
+**Implemented, validated and deployed; owner session restored.**
+Shift+MAC cycles the owner-selected FORWARD → REVERSE → RANDOM → SINGLE REPEAT
+→ REPEAT ALL sequence, in place from performance, Settings and either browser
+view. It replaces the former browser target-deck shortcut; normal MAC retains
+open/close behavior. The browser header shows mode/WAIT/ERROR, with brief order
+feedback outside it. Settings TRACK ORDER uses the same five modes. The first
+three disable repeat; repeat presets use forward order. Saved independent
+repeat/order combinations remain compatible and are shown explicitly. Global
+mode applies to both decks, retaining independent transport, playlists, shuffle
+seeds and track identity/offset where possible. Pending browser selection is
+retained and policy adoption waits for record release. Modals/guide inspection
+block the shortcut; duplicate downs and releasing Shift first are safe.
+
+The reported cue issue was clarified as Preset recall after scratching/Play.
+A physical protocol probe found that the cue coordinate remained valid and the
+recall initially landed correctly, but residual scratch momentum then carried
+the stopped head away (one sample was 5,548 source frames off cue). Native recall
+now clears queued/held/release motion and resets residual platter/record velocity
+when stopped; running transport continues at platter speed. Captured UI gestures
+are cancelled so later movement/lift cannot re-inject stale motion. Invalid
+recalls leave active gestures unchanged. Non-persistent status cue metadata
+distinguishes saved validity/coordinates from later head movement.
+
+The full native Debian 12 ARM64 build, audio/controller/file gates and all 606
+Python tests pass with the retained curvature build variant. The new native cue
+regression fails the prior implementation and passes the fix. Final Python/help
+and session integration checks pass. On the real GR-2, isolated protocol checks
+passed the five-mode cycle, single/all repeat boundaries, transport preservation,
+Settings/browser behavior, modifier ownership, modal rejection and held-record
+policy deferral. In the final cue probe, stopped LIVE heads stayed exactly at
+the cue after signed 0.5x/2x scratches, Play/Stop and recall during a held stroke;
+a later finger lift did not move the head. FILE stopped recalls also had zero
+sampled drift. Running playback continued. Reported xruns stayed zero, owner
+preferences/entry were restored, and playlists stayed unchanged. These are
+native-coordinate/protocol checks, not owner listening/ergonomic acceptance or
+post-DAC fidelity measurements. FILE cue invalidation when rebuilding the record
+timeline remains the existing policy; this fix addresses residual recall motion.
+
+Installed runtime identity:
+`e66840f052f63fdcc33ce8f8024d36e529caf55a6907c6da37631d612641c24c`.
+Retained artwork is unchanged. See the dated evidence in VALIDATION.md.
+
 ## Bookmark OPEN / DELETE confirmation and parent rows — 2026-12-17
 
 **Implemented, validated and deployed; owner session restored.**

@@ -60,7 +60,11 @@ class SessionControls:
             self.current.reset_camera()
         else:self.choose_view(('WIN','FIL','MIX').index(name),animate=True)
     def guide_navigate(self,name,shifted=False):
-        if name=='MAC':self.current.help=False;self.current.open_browser()
+        if name=='MAC':
+            if shifted and not self.current.guide_live:return
+            self.current.help=False
+            if shifted:self.current.cycle_track_mode()
+            else:self.current.open_browser()
         elif name=='SETTINGS':
             self.current.help=False;self.current.toggle_settings()
         elif name in ('WIN','FIL','MIX'):
@@ -387,10 +391,6 @@ class SessionControls:
                     self.button_feedback(name,self.selected,shifted)
                 elif not down:self.view_buttons.discard(name)
                 self.sync_shared(self.selected);return
-            if name=='MAC' and down and name not in self.button_owners and self.current.shift and self.toggle_browser_deck():
-                self.button_owners[name]=self.selected
-                self.current.pressed[name]=None
-                return
             if name=='OP_PUSH' and 'SETTINGS' in self.button_owners:index=self.button_owners['SETTINGS']
             if down:
                 if name in self.recovery:

@@ -18,7 +18,7 @@ class Tests(unittest.TestCase):
         name='FIL' if self.router.selected==0 else 'WIN'
         self.button(name,True);self.button(name,False)
         if self.router.view_slide:self.router.advance_view_slide(self.router.view_slide.started+1)
-    def test_shift_browser_button_retargets_selection_once_and_preserves_playlists(self):
+    def test_shift_browser_button_cycles_once_and_preserves_target_and_selection(self):
         import tempfile
         from file_browser import FileBrowser,Entry
         with tempfile.TemporaryDirectory() as td:
@@ -30,22 +30,23 @@ class Tests(unittest.TestCase):
                 self.c[0].view=3;self.c[0].browser_return=0
                 browsers[0].set_selection([path]);browsers[0].press(10,'LOAD')
                 self.button('SHIFT',True);self.button('MAC',True)
-                self.assertEqual(self.router.selected,1);self.assertEqual(self.c[1].view,3)
-                self.assertEqual(browsers[1].snapshot()['selected'],(path,))
-                self.assertFalse(browsers[0].snapshot()['selected']);self.assertFalse(browsers[1].snapshot()['pressed'])
-                self.button('MAC',True);self.assertEqual(self.router.selected,1)
+                self.assertEqual(self.router.selected,0);self.assertEqual(self.c[0].view,3)
+                self.assertEqual(self.c[0].order,'REVERSE')
+                self.assertEqual(browsers[0].snapshot()['selected'],(path,))
+                self.assertFalse(browsers[1].snapshot()['selected'])
+                self.button('MAC',True);self.assertEqual(self.router.selected,0);self.assertEqual(self.c[0].order,'REVERSE')
                 self.button('SHIFT',False);self.button('MAC',False)
-                self.assertEqual(self.c[1].view,3)
-                self.c[1].ask_load=False;self.c[1].browser_action('LOAD')
-                self.assertIn('file_load',self.actions[1]);self.assertNotIn('file_load',self.actions[0])
+                self.assertEqual(self.c[0].view,3)
+                self.c[0].ask_load=False;self.c[0].browser_action('LOAD')
+                self.assertIn('file_load',self.actions[0]);self.assertNotIn('file_load',self.actions[1])
                 self.assertEqual(self.c[0].view,0)
             finally:
                 for b in browsers:b.close()
-    def test_shift_browser_button_outside_browser_opens_without_switching_deck(self):
+    def test_shift_browser_button_outside_browser_cycles_without_opening_it(self):
         from unittest.mock import Mock
         self.c[0].open_browser=Mock()
         self.button('SHIFT',True);self.button('MAC',True);self.button('MAC',False);self.button('SHIFT',False)
-        self.assertEqual(self.router.selected,0);self.c[0].open_browser.assert_called_once()
+        self.assertEqual(self.router.selected,0);self.c[0].open_browser.assert_not_called();self.assertEqual(self.c[0].order,'REVERSE')
 
     def test_settings_and_guide_shortcut_are_independent(self):
         def tap(name):self.button(name,True);self.button(name,False)
