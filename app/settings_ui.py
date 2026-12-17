@@ -30,7 +30,7 @@ HINTS={
     'screen_brightness':'Set the shared screen backlight. The minimum keeps the screen visible. Starts at the current device level; edits are saved for this app.',
     'screen_saver_settings':'Open Display / Screen Saver. Adjust the shared idle timeout here. Tap the back bar or use Shift+Operator push from item navigation to return to Display.',
     'screen_saver_leds':'During any saver: DISABLED keeps normal LEDs; OFF extinguishes lamps; LOW uses 25% and MEDIUM 50% of normal brightness. Wake/exit restores the level. Lamp assignments stay unchanged.',
-    'screen_saver_type':'BLANK draws black with the backlight on. DISPLAY OFF switches the backlight off; audio stays on. VINYL bounces slowly. LIFE evolves cells. Neither powers down the GR-2. Touch/panel wakes all types.',
+    'screen_saver_type':'BLANK draws black with the backlight on. VINYL bounces and spins the current pressing. LIFE evolves cells and reseeds repeating patterns. Audio continues; touch/panel wakes every type.',
     'screen_saver':'Idle timeout, default OFF. Starts the selected saver while audio continues. Touch/panel wakes it and consumes that gesture. Held controls prevent sleep. Master/Phones stay available.',
     'led_brightness':'Set the shared panel lamp brightness without changing which buttons are lit. Starts at the current device level; edits are saved for this app.',
 
@@ -98,7 +98,7 @@ HINTS={
 
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
-CHOICES=dict(screen_saver_leds='DISABLED / OFF / LOW INTENSITY / MEDIUM INTENSITY',screen_saver_type='BLANK / BOUNCING VINYL / GAME OF LIFE / DISPLAY OFF',screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
+CHOICES=dict(screen_saver_leds='DISABLED / OFF / LOW INTENSITY / MEDIUM INTENSITY',screen_saver_type='BLANK / BOUNCING VINYL / GAME OF LIFE',screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
     theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO / PHONO II',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
@@ -314,12 +314,11 @@ def draw_settings(d,c,t):
     if c.settings_page==11:
         description={'BLANK':'BLACK IMAGE. THE LCD BACKLIGHT STAYS ON.',
                      'BOUNCING VINYL':'THE CURRENT PRESSING BOUNCES AND SPINS SLOWLY.',
-                     'GAME OF LIFE':"CONWAY'S GAME OF LIFE; REPEATING PATTERNS RESEED.",
-                     'DISPLAY OFF':'THE LCD BACKLIGHT TURNS OFF. TOUCH/PANEL WAKES IT.'}[c.screen_saver_type]
+                     'GAME OF LIFE':"CONWAY'S GAME OF LIFE; REPEATING PATTERNS RESEED."}[c.screen_saver_type]
         d.text(224,390,description,t['text'],2)
-        d.text(224,420,'BLANK: BACKLIGHT ON. DISPLAY OFF: BACKLIGHT OFF.',t['dim'],2)
-        d.text(224,448,'AUDIO CONTINUES. THE GR-2 DOES NOT POWER DOWN.',t['dim'],2)
-        if (c.screen_saver_type=='DISPLAY OFF' or c.screen_saver_leds!='DISABLED') and c.lights is not None and not c.lights.saver_supported:
+        d.text(224,420,'ALL TYPES KEEP THE LCD BACKLIGHT ON.',t['dim'],2)
+        d.text(224,448,'AUDIO CONTINUES. TOUCH/PANEL INPUT WAKES THE SCREEN.',t['dim'],2)
+        if c.screen_saver_leds!='DISABLED' and c.lights is not None and not c.lights.saver_supported:
             d.text(224,476,'SAVER LIGHTING NEEDS AN UPDATED LAUNCHER.',t['accent'],2)
         elif c.lights is not None and getattr(c.lights,'saver_error',None):
             d.text(224,476,'LIGHTING: '+c.lights.saver_error[:50],t['accent'],2)

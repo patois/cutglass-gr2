@@ -816,21 +816,18 @@ item navigation; another returns to Display with its Screen Saver entry focused.
 Normal category navigation skips the subpage. Opening the subpage is not an
 adjustable last-setting shortcut; ACTIVATE AFTER remains eligible. Existing
 saved timeouts and previously saved Screen Saver page positions remain valid.
-TYPE now selects BLANK (default), BOUNCING VINYL, GAME OF LIFE or DISPLAY OFF.
-Tap cycles; Operator turn cycles discretely in either direction, with or without
-Shift. Push enters/leaves editing and Shift+push retains the parent navigation
-above. Type is global, autosaved, works with the last-setting shortcut, and Reset
-All restores BLANK. The existing timeout is independent of Type.
+TYPE selects BLANK (default), BOUNCING VINYL or GAME OF LIFE. Tap or turn
+Operator to cycle discretely, with or without Shift. Push enters/leaves editing;
+Shift+push uses the parent navigation above. Type is global, autosaved, works
+with the last-setting shortcut, and Reset All restores BLANK. The existing
+timeout is independent of Type.
 
-After inactivity, BLANK paints black with the LCD backlight still on.
-BOUNCING VINYL gently moves and rotates the focused deck's current approved
-pressing across black, reusing prepared artwork without changing performance
-rendering. GAME OF LIFE runs Conway B3/S23 on a wrapping grid and refreshes dead
-or repeating patterns. DISPLAY OFF paints black and temporarily sets the LCD
-backlight to zero. It does not power down the instrument or the LCD controller.
-Audio playback, capture and shared Master/Phones continue for every type.
-Power consumption has not been measured. Settings shows the Blank/Display Off
-difference directly beneath the cards, with more detail in ? help.
+BLANK paints black. BOUNCING VINYL gently moves and rotates the focused deck's
+current approved pressing and label across black. GAME OF LIFE uses Conway
+B3/S23 on a wrapping grid, refreshing dead or repeating patterns. Every type
+leaves the LCD backlight on. Audio/capture and shared Master/Phones continue.
+This saver does not power down the display or instrument; power savings have
+not been measured. The Type description is visible below the cards and in ? help.
 
 DIM LEDS applies during every saver: DISABLED (default) leaves normal brightness,
 OFF sets the panel LED PWM duty to zero, LOW INTENSITY uses 25% of the normal
@@ -840,14 +837,16 @@ to cycle, with or without Shift. Push/Shift+push use normal subpage navigation.
 Dim LEDs is global, autosaved and eligible for the last-setting shortcut;
 Reset All restores DISABLED.
 
-Display Off and LED dimming require the updated launcher capability. Cutglass
-requests temporary lighting through its existing input socket; it never writes
-backlight/PWM itself. The launcher retains raw normal levels, restores them on
-physical wake input, app exit/disconnection and normal launcher cleanup, and
-expires an unrefreshed request after three seconds. Stale requests cannot undo
-a newer hardware wake. Persistent brightness queries/preferences keep the normal
-levels during the override. Hardware errors appear in Settings/status; unsupported
-launchers retain black pixels without silently claiming backlight-off support. Touch, a panel button/encoder or
+LED dimming requires the updated launcher capability. Cutglass requests a
+temporary LED level through its existing input socket; it never writes PWM.
+The launcher retains the normal raw duty, restores it on physical wake input,
+app exit/disconnection and normal cleanup, and expires an unrefreshed request
+after three seconds. Stale requests cannot undo a newer hardware wake. Persistent
+brightness queries/preferences retain the normal level. Hardware errors appear
+in Settings/status; unsupported launchers keep the normal LED brightness.
+The saver lighting API controls LEDs only and cannot switch off the backlight.
+
+Touch, a panel button/encoder or
 meaningful fader/volume movement wakes the screen. The waking app input is
 consumed; a waking touch/button stays blocked through its own release/cancel.
 Use a fresh gesture to operate the app. Master/Phones continue to adjust shared

@@ -19,7 +19,7 @@ class Drawing:
 class Tests(unittest.TestCase):
     def test_types_and_led_choices_are_shared_validated_preferences(self):
         c=Controls(Audio(),lambda _:None)
-        self.assertEqual(TYPES,('BLANK','BOUNCING VINYL','GAME OF LIFE','DISPLAY OFF'))
+        self.assertEqual(TYPES,('BLANK','BOUNCING VINYL','GAME OF LIFE'))
         self.assertEqual(DIM_LEDS,('DISABLED','OFF','LOW INTENSITY','MEDIUM INTENSITY'))
         for kind in TYPES:
             for leds in DIM_LEDS:
@@ -46,9 +46,9 @@ class Tests(unittest.TestCase):
         hit=400/22
         self.assertAlmostEqual(bounce(400,22,hit-.01,800),bounce(400,22,hit+.01,800))
         for elapsed in range(0,20000,17):self.assertTrue(0<=bounce(400,22,elapsed,800)<=800)
-    def test_blank_display_off_and_vinyl_reuse_existing_pixels_without_allocating_textures(self):
+    def test_blank_and_vinyl_reuse_existing_pixels_without_allocating_textures(self):
         c=Controls(Audio(),lambda _:None);v=SaverVisuals();d=Drawing()
-        for kind in ('BLANK','DISPLAY OFF'):
+        for kind in ('BLANK',):
             c.screen_saver_type=kind;v.draw(d,c,0);self.assertEqual(d.rects[-1],(0,0,1024,600,(0,0,0)));self.assertFalse(d.blits)
         c.screen_saver_type='BOUNCING VINYL';v.draw(d,c,10);v.draw(d,c,12)
         args,kw=d.blits[-2];self.assertIs(args[0],d.pressings.texture);self.assertEqual(args[3:5],(224,224))
@@ -68,14 +68,14 @@ class Tests(unittest.TestCase):
         for x,y,w,h,color in d.rects:
             self.assertTrue(0<=x and 0<=y and x+w<=1024 and y+h<=600)
     def test_lighting_protocol_leases_switches_and_ignores_stale_replies(self):
-        client=SaverLighting();self.assertEqual(client.commands(False,False,'DISABLED',0,True,now=0),())
-        self.assertEqual(client.commands(True,True,'OFF',0,False,now=1),());self.assertIn('Update launcher',client.error)
-        first=client.commands(True,True,'OFF',0,True,now=2)[0]
-        self.assertEqual(first['type'],'screen_saver');self.assertTrue(first['display_off']);self.assertEqual(first['dim_leds'],'OFF')
-        self.assertFalse(client.commands(True,True,'OFF',0,True,now=2.5))
-        second=client.commands(True,True,'OFF',0,True,now=3)[0]
+        client=SaverLighting();self.assertEqual(client.commands(False,'DISABLED',0,True,now=0),())
+        self.assertEqual(client.commands(True,'OFF',0,False,now=1),());self.assertIn('Update launcher',client.error)
+        first=client.commands(True,'OFF',0,True,now=2)[0]
+        self.assertEqual(first['type'],'screen_saver');self.assertNotIn('display_off',first);self.assertEqual(first['dim_leds'],'OFF')
+        self.assertFalse(client.commands(True,'OFF',0,True,now=2.5))
+        second=client.commands(True,'OFF',0,True,now=3)[0]
         client.receive(dict(id=first['id'],active=True),now=3);self.assertFalse(client.active)
         client.receive(dict(id=second['id'],active=True,values=dict(screen_brightness=0)),now=3);self.assertTrue(client.active)
-        wake=client.commands(False,True,'OFF',3,True,now=3.1)[0];self.assertFalse(wake['active'])
+        wake=client.commands(False,'OFF',3,True,now=3.1)[0];self.assertFalse(wake['active'])
         client.receive(dict(id=wake['id'],active=False),now=3.2);self.assertFalse(client.active)
-        self.assertFalse(client.commands(False,False,'DISABLED',3,True,now=10))
+        self.assertFalse(client.commands(False,'DISABLED',3,True,now=10))

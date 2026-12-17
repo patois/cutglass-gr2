@@ -2,7 +2,7 @@
 """Display-only idle blanking; input ownership and audio stay with the launcher."""
 import time
 
-TYPES=('BLANK','BOUNCING VINYL','GAME OF LIFE','DISPLAY OFF')
+TYPES=('BLANK','BOUNCING VINYL','GAME OF LIFE')
 DIM_LEDS=('DISABLED','OFF','LOW INTENSITY','MEDIUM INTENSITY')
 TIMEOUTS=(0,30,60,180,300,600,900,1200,1800)
 

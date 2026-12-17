@@ -118,7 +118,7 @@ def adjust(c,delta,stamp):
             from geometry import MONITOR_LAYOUTS,TRAVEL_MODES,SCRATCH_RESPONSES
             from scratch_markers import MARKER_STYLES
             from crossfader import FADER_CURVES
-            periods=dict(screen_saver_leds=4,screen_saver_type=4,popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
+            periods=dict(screen_saver_leds=4,screen_saver_type=3,popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
                          marker_position=3,size=3,repeat=3,order=3,latency=3,
                          scratch_response=len(SCRATCH_RESPONSES),travel=len(TRAVEL_MODES),fader_curve=len(FADER_CURVES))
             for _ in range(abs(steps)%periods.get(key,2)):cycle(edited,key,1 if steps>0 else -1,stamp)

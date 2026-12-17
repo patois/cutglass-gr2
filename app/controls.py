@@ -1263,8 +1263,8 @@ class Feed:
         lighting=getattr(self.controls,'saver_lighting',None)
         if lighting is not None:
             c=self.controls.current
-            active=self.controls.saver.active and (c.screen_saver_type=='DISPLAY OFF' or c.screen_saver_leds!='DISABLED')
-            for message in lighting.commands(active,c.screen_saver_type=='DISPLAY OFF',c.screen_saver_leds,self.controls.saver.last_activity,self.controls.lights.saver_supported):
+            active=self.controls.saver.active and c.screen_saver_leds!='DISABLED'
+            for message in lighting.commands(active,c.screen_saver_leds,self.controls.saver.last_activity,self.controls.lights.saver_supported):
                 self.output+=json.dumps(message).encode()+b'\n'
             self.controls.lights.saver_error=lighting.error
         if not hasattr(self.controls,'led_state'):return

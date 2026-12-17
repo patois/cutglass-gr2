@@ -8652,7 +8652,11 @@ No application source workaround was needed. These are instrument-side protocol
 and rendered-frame checks, not hand-operated touch/panel or listening acceptance.
 
 
-## Saver types and temporary lighting — 2026-12-17
+## Historical saver prototype checks — 2026-12-17
+
+Display Off was subsequently withdrawn by the owner. Its app choice and
+backlight-control protocol are removed from the final implementation; retained
+checks below describe the prototype, not the current shipped feature set.
 
 Host suite: all 624 Python tests passed. New checks cover all Type/Dim LEDs
 choices, validated global preference projection, Conway blinker/glider/wrapping

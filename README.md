@@ -541,12 +541,10 @@ checks passed; hand-operated controls, visible LED behavior and audible
 continuity remain outside those checks. See [VALIDATION.md](VALIDATION.md).
 
 
-Screen Saver TYPE offers **Blank**, **Bouncing Vinyl**, **Game of Life**, and
-**Display Off**. Blank draws black while leaving the backlight on. Display Off
-switches the backlight off while the GR-2, audio and touch/panel wake stay active;
-it does not power down the instrument. DIM LEDS offers Disabled, Off, Low (25%)
-and Medium (50%) relative to normal LED brightness. Temporary levels are restored
-by the launcher on wake, app exit/disconnection or expired requests. Both lighting
-features need the updated launcher. Types and LED preferences are shared and
-autosaved; defaults retain Blank with LED dimming disabled. Power savings have
-not been measured. See [CONTROLS.md](CONTROLS.md) for navigation and recovery.
+Screen Saver TYPE offers **Blank**, **Bouncing Vinyl** and **Game of Life**.
+All types leave the LCD backlight on and keep audio running. DIM LEDS offers
+Disabled, Off, Low (25%) and Medium (50%) relative to normal LED brightness.
+The launcher restores the normal LED level on wake, app exit/disconnection or
+expired requests. LED dimming needs the updated launcher. Types and LED choices
+are shared and autosaved; defaults retain Blank with LED dimming disabled.
+Power savings have not been measured. See [CONTROLS.md](CONTROLS.md).

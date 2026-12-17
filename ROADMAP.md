@@ -79,11 +79,10 @@ physical-device or PDF-rendering tests are part of this planning-only update.
 ## Saver types and temporary lighting — 2026-12-17
 
 **Implemented and host-validated; native build/deployment in progress.**
-Screen Saver now has TYPE (BLANK, BOUNCING VINYL, GAME OF LIFE, DISPLAY OFF)
+Screen Saver now has TYPE (BLANK, BOUNCING VINYL, GAME OF LIFE)
 and DIM LEDS (DISABLED, OFF, LOW INTENSITY, MEDIUM INTENSITY), shared/autosaved
-with the existing independent timeout. Blank/default keeps the backlight on;
-Display Off switches only the backlight off. UI descriptions explicitly distinguish
-them and state that audio and the instrument remain on. LED Low/Medium use
+with the existing independent timeout. All modes keep the backlight and audio on. Display Off was withdrawn at the
+owner's request and is excluded from both the app choices and saver protocol. LED Low/Medium use
 25%/50% of normal brightness; Disabled/default does not touch it. Type and LED
 choices use discrete touch/Operator navigation and the last-setting shortcut.
 
@@ -93,7 +92,7 @@ Conway B3/S23 with wrapping edges, four generations per second maximum, no
 catch-up bursts and fresh patterns after repetition. Neither changes the
 performance renderer or audio engine.
 
-Launcher-owned leased lighting preserves exact raw normal levels; wakes, app
+Launcher-owned leased LED dimming preserves the exact normal raw duty; wakes, app
 exit/disconnection and a three-second lease expiry restore them. The protocol
 rejects stale requests after input and exposes capability/errors. Unsupported
 launchers leave hardware levels untouched; normal saved brightness remains
