@@ -329,7 +329,7 @@ In Settings, tap a card's ? button to read help in a distinct outlined popup. It
 
 DISPLAY → SCRATCH MARKER offers LINE, STRIPE, ARROW, DOT and TAPE with actual record previews; MARKER COUNT controls 0–8 repetitions. Operator browses, push applies and Shift+push cancels. Textures are prepared before audio starts and reused during playback. Theme changes affect appearance only.
 
-Optional BPM estimates appear compactly on both deck lanes. The toggle is in MONITORS. Estimates use each deck's played signal and can be absent or show half/double-tempo ambiguity during silence, insufficient evidence or scratching; they do not sync the motors.
+Optional source-BPM estimates appear on both deck lanes; the toggle is in MONITORS. Confidence locking resists brief weak, jittering or half/double-time readings once a tempo is established. Estimates do not synchronize the motors; silence, ambiguous rhythm or insufficient evidence can still yield no reliable result.
 
 ## Sound and mixing
 
@@ -442,8 +442,14 @@ A loaded file or playlist is cued at its start while preserving the motor state 
 
 BEAT COUNTERS estimate original-source tempo, scaled by nominal RPM/pitch.
 Scratching, holding and braking do not change the estimate or synchronize
-playback. FILE analysis caches up to the first eight seconds of each track;
-a beatless intro can remain unknown. EMBER uses yellow Deck 1 and red Deck 2
+playback. LIVE locks after consistent strong evidence, resists brief conflicting
+readings, and only retunes small offsets after sustained evidence. A genuine
+new tempo can replace the lock; octave changes require longer confirmation.
+A known value can survive a break for up to 30 seconds; stale capture cannot
+refresh it forever. Changing input or track resets the relevant state. FILE
+analysis compares up to three eight-second windows across a track and caches
+their consensus, so a beatless intro need not prevent detection. Conflicting
+or nonperiodic material can remain unknown. EMBER uses yellow Deck 1 and red Deck 2
 vinyl, matching the deck accents unless ALWAYS BLACK VINYL is enabled.
 
 

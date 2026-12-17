@@ -8,6 +8,26 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Stable source BPM — 2026-12-17
+
+**Implemented and software-checked; complete source build and physical validation
+pending with the next runtime update.** Confidence/time hysteresis now protects a
+well-established LIVE tempo from ordinary jitter, brief weak readings and octave
+errors, while sustained real changes can replace it. Small retunes wait eight
+seconds and slew at most 0.08 BPM/s; larger changes need at least five seconds,
+octave changes sixteen. Missing evidence holds a known value at most thirty
+seconds. Input/mode changes reset the state; frozen capture cannot refresh it.
+FILE analysis compares up to three independent eight-second regions and caches
+consensus, allowing a beatless intro without permanently losing detection.
+
+Six tracker tests, six source/routing/cache tests and a known-clock percussion
+study pass. The 112/128/140/160 BPM cases settle within 0.15 BPM of ground truth
+and have zero established-value spread over the finite study. These are synthetic
+software results, not universal music accuracy or physical endurance claims.
+Half/double ambiguity and genuinely nonperiodic content remain possible. Keep
+source-based speed semantics and scratch independence. Next: required ARM64
+build gates, physical known-source acquisition/hold/change and main/cue counters.
+
 ## Approved careware policy integration — 2026-12-17
 
 **Integrated and validated in source; new runtime packaging is required before

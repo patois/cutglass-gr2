@@ -57,4 +57,25 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(self.counter.sample()[1][0],162)
         self.files[0].mode=False;self.assertEqual(self.counter.sample(),((None,0),(None,0)))
 
+    def test_long_file_uses_three_windows_and_can_skip_a_silent_intro(self):
+        starts=[]
+        class Decoder:
+            def __init__(self,**kwargs):pass
+            def read(self,track,start,count):starts.append(start);return array('f',[128 if start else 0]*count*2)
+            def cancel(self):pass
+        self.counter.decoder_factory=Decoder
+        self.files[0].mode=True;self.files[0].track=self.track();self.files[0].track.frames=48000*90
+        self.assertEqual(self.counter.sample()[0],(128,.9))
+        self.assertEqual(len(set(starts)),3)
+        self.counter.sample();self.assertEqual(len(starts),3)
+    def test_stalled_capture_cannot_refresh_an_established_bpm_forever(self):
+        now=[0.];count=[0]
+        self.counter.clock=lambda:now[0]
+        self.audio[0].status=lambda:SimpleNamespace(captured=count[0])
+        for i in range(9):now[0]=i*.5;count[0]=i*24000;self.counter.sample()
+        self.assertTrue(self.counter.trackers[0].locked)
+        now[0]=15.;self.assertEqual(self.counter.sample()[0][0],90)
+        now[0]=35.;self.assertIsNone(self.counter.sample()[0][0])
+        now[0]=36.;count[0]+=48000;self.assertEqual(self.counter.sample()[0][0],90)
+
 if __name__=='__main__':unittest.main()

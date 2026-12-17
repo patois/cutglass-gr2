@@ -539,10 +539,18 @@ fixed x=512 split and independent camera settings.
 
 BEAT COUNTER uses original input/source tempo, scaled by nominal RPM and pitch.
 Scratching, reverse gestures, holding and braking do not alter this estimate or
-synchronize playback. FILE analysis uses up to the first eight seconds of the
-original current track and caches the result; a silent or beatless intro can
-remain unknown. Other-deck input follows that deck's original source tempo and
-nominal pitch/RPM. The counter is informational.
+synchronize playback. Strong consistent LIVE observations establish a lock after
+at least 2.5 seconds; ordinary jitter and brief weak/octave readings retain it.
+Small offsets require at least eight seconds of coherent evidence and retune at
+no more than 0.08 BPM/s. Larger genuine changes require at least five seconds of
+consistent evidence; half/double-time replacements require sixteen seconds.
+A known tempo can survive missing/weak evidence for up to thirty seconds, then
+expires. Input/mode changes reset the live lock; a stalled capture cannot keep
+it fresh forever. FILE analysis checks up to three eight-second regions and
+caches their consensus rather than relying solely on the intro. Other-deck input
+follows that deck's original source and nominal pitch/RPM. Initial estimates
+remain provisional and ambiguous/nonperiodic material can remain unknown.
+The counter is informational, not a beat grid or synchronization clock.
 
 EMBER uses yellow vinyl for Deck 1 and red vinyl for Deck 2, matching their
 accents. ALWAYS BLACK VINYL still overrides both surfaces.
