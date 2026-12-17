@@ -9195,3 +9195,43 @@ screensaver timeout; protection defaults ON on both decks. No audible
 artifact-free, analog end-to-end, manual-control-feel or indefinite-endurance
 acceptance is inferred. This implements the approved LIVE-front protection;
 it does not diagnose independent source-player musical-phrase repetition.
+
+
+## Startup delay profile — 2026-12-17
+
+Physical GR-2, installed retained-renderer release
+`6a22fd56952358297d27a66233045909999a6108ce31433eab5187902a154809`.
+A temporary application-storage Python wrapper timed initialization functions
+and removed its timing wrappers immediately after audio start. No stock OS,
+driver, application source or rendering behavior was changed.
+
+| Observation | Seconds |
+| --- | ---: |
+| Instrumented launch to first fresh status | 27.22 |
+| Instrumented process to audio started | 25.80 |
+| Artwork construction, all three record sizes | 24.94 |
+| Pressings preparation, included in artwork | 12.56 |
+| Curvature preparation, included in pressings | 10.47 |
+| Label generation, included in artwork | 7.39 |
+| Control assembly, included in artwork | 3.08 |
+| All texture uploads, included in callers | 0.48 |
+| Display initialization | 0.31 |
+| Session initialization, including audio allocation | 0.21 |
+| Audio allocation alone | 0.19 |
+| Normal reopening to first fresh status | 28.43 |
+
+Timings overlap where functions call one another; do not sum nested rows.
+Both file decks were READY at the first fresh status on both launches. These
+are two finite warm reopening observations, not cold-boot statistics or a
+before/after release benchmark. Graphics initialization prepares all themes,
+record sizes, labels and retained lighting/curvature profiles before audio
+starts. Comparing the startup sequence before/after the LIVE protection commit
+shows no change to that preparation path; the test does not establish when the
+owner first experienced the delay.
+
+The controller restored and byte-verified the normal launch entry, then
+reopened the normal application. Original transport/view/focus were restored,
+saved recording hashes remained unchanged and the saver was inactive at first
+status. No runtime optimization was implemented or claimed. A prospective
+build-time graphics cache must preserve exact renderer output and be validated
+separately before deployment.
