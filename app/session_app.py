@@ -85,6 +85,7 @@ def normalize_preferences(value):
 
 class PerformanceSession:
     def __init__(self,preferences,root,*,audio=None):
+        self.cue_control=None
         self.original_preferences=deepcopy(preferences) if isinstance(preferences,dict) else {}
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
@@ -141,6 +142,9 @@ class PerformanceSession:
                 self.files[i].restore_track=remembered if type(remembered) is int and remembered>=0 else 0
                 if paths:self.files[i].load(paths,activate=pending,restore=True)
             self.poll_files()
+            if hasattr(self.audio,'set_cue'):
+                from usb_cue import CueControl
+                self.cue_control=CueControl(self.audio)
         except BaseException:self.close();raise
     def reset_settings(self):
         """Restore app parameters in place; keep captured audio and playlists."""
@@ -214,6 +218,7 @@ class PerformanceSession:
             c.route_error='FEEDBACK LOOP' if 'record each other' in str(error) else str(error).upper()[:80]
             c.source_preview_error=c.route_error;c.notice=c.route_error+' / INPUT UNCHANGED'
     def poll_sources(self,now=None):
+        if getattr(self,'cue_control',None):self.cue_control.sync(self.router.current,self.controllers)
         now=time.monotonic() if now is None else now
         with self.source_lock:
             for index,c in enumerate(self.controllers):
@@ -379,6 +384,7 @@ class PerformanceSession:
         if self.router:self.router.reset_input()
         for file in self.files:file.close()
         for browser in self.browsers:browser.close()
+        if getattr(self,'cue_control',None):self.cue_control.close()
         self.audio.close()
 
 
@@ -488,7 +494,7 @@ def main():
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
                 health=capture_health.update(streams,now)
                 for controller in session.controllers:controller.capture_health=health
-                state.update(screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
+                state.update(usb_cue=session.cue_control.snapshot if session.cue_control else {},screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
                     session_schema=4 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),

@@ -150,7 +150,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.c.camera_pan('pan_x'),x);self.assertNotEqual(self.c.camera_pan('pan_y'),y)
         self.c.shift=False;self.c.turn('RIGHT4',1,12);self.assertNotEqual(self.c.zoom_value,z)
         gain=self.c.values['input_gain'];trim=self.c.values['level'];self.c.turn('RIGHT1',1,13)
-        self.assertGreater(self.c.values['level'],trim);self.assertEqual(self.c.values['input_gain'],gain)
+        self.assertEqual(self.c.cue_source,'DECK 1');self.assertEqual(self.c.values['level'],trim);self.assertEqual(self.c.values['input_gain'],gain)
         actions=[];self.c.action=actions.append;self.c.shift=True;self.c.turn('RIGHT1',1,14)
         self.assertEqual(self.c.values['input_gain'],gain);self.assertEqual(actions,['input_step'])
         self.assertEqual(self.c.source_steps,1)
@@ -158,7 +158,7 @@ class Tests(unittest.TestCase):
         for file in (False,True):
             c=Controls(Audio(),lambda _:None);c.file_info['mode']=file
             original=c.values['input_gain'];c.set('level',.4)
-            c.turn('RIGHT1',1,10);self.assertGreater(c.values['level'],.4)
+            c.turn('RIGHT1',1,10);self.assertEqual(c.values['level'],.4);self.assertEqual(c.cue_source,'DECK 1')
             self.assertEqual(c.values['input_gain'],original)
             c.turn('RIGHT1',1,11,key_override='input_gain');self.assertEqual(c.values['input_gain'],original)
             c.set('level',.4);c.shift=True;c.turn('TOP5',1,12)

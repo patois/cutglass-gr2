@@ -8,6 +8,49 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## USB headphone cue implementation — 2026-12-17
+
+**Implemented, source-built, installed and checked on the physical instrument;
+finite cue-output/gesture gates pass; LIVE USB receive and analog/manual acceptance remain open.**
+Installed release `9b92db10727bed7a2bcafa20651e54038f95630578ed22533c47c1492a79c628`
+retains the existing renderer variant. Global AUDIO adds USB PHONES OUTPUT and
+PHONES SOURCE (MAIN / DECK 1 / DECK 2). Utility RIGHT1 selects cue; TOP5 retains
+trim, Shift+RIGHT1 retains recording-input preview, and DJ EQ is unchanged.
+Missing devices never fall back to main. Main keeps its existing PCM/Master
+path; cue follows the shared Phones reading on an independent bounded worker,
+with peak protection, smooth switching, clock following and failure handling.
+
+The full native Debian 12 ARM64 build passed 632 Python tests and all required
+native gates, including the cue hardware-prefill regression. An initial cue
+startup starvation defect was reproduced physically and corrected before the
+accepted run. Physical compute comparison measured 0.060541 ms additional mean
+CPU per 128-frame block for cue plus resampling (about 2.27% of one core).
+Tonverk required a narrow, volatile audio-control-first binding workaround;
+no driver installation/replacement or stock OS write/remount was used.
+
+Physical protocol checks passed Settings touch controls, all three cue choices,
+crossfader/source independence, shared Phones gain, two simultaneous scratches,
+safe guide inspection, USB disconnect/reprobe recovery and reopening. The
+owner heard the separate direct left/right/both Tonverk tone. A 180.225-second
+run advanced about 8.55 million frames on each of main, cue, analog capture and
+USB-C capture, with zero xruns, cue starvation or queue resets. Repeated UI
+telemetry samples were not treated as physical USB stalls: direct ALSA status
+was running/ahead of the report, and complete-run input/output progress agreed.
+A later LIVE USB check with a verified continuous Mac source separately froze
+both capture hardware/application pointers for 45 seconds and produced zero
+source RMS. A volatile USB-C reconnect and fresh source did not recover it;
+cue/main output continued with zero added xruns. LIVE USB input is therefore
+blocked in that state. This is separate from the repeated JSON telemetry and
+matches the independently documented receive issue (item 2), which remains open.
+
+Owner recordings, playlist/preferences, transport and view were restored;
+Tonverk remains selected with MAIN cue. The saved 30-second screensaver setting
+was restored after testing. No personal audio/diagnostic recording is included
+in source or deliverables. Physical headphone latency, analog isolation/listening
+across cue choices, manual knob operation and the lower USB socket remain
+unverified. See [validation](VALIDATION.md#usb-headphone-cue-implementation--2026-12-17)
+and [setup, architecture and limits](USB_HEADPHONE_CUE.md).
+
 ## Independent headphone cue feasibility — 2026-12-17
 
 **Investigation complete; built-in stereo separation blocked by codec topology;
@@ -3513,7 +3556,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 1 | P0 | Cue seams, retained C1 profiles and known stops installed; finite full-stream cue/dual-scratch/replacement passes; broader acceptance open | All source gates pass. Normal physical protocol runs pass every frame of 32 recalls, both three-minute dual-scratch streams and both 35.16-second held-replacement streams at unchanged waveform/rate limits, with zero added underruns. First isolate the retained 1.279-second application input-age spike during replacement; waveform passes do not establish responsiveness. Then prioritize broader ordinary musical/source/mixing, independent analog/reference listening and complete physical touch-to-output checks. Extreme paired-rate/output-worker pressure remains bounded separately behind core acceptance. Preserve reconstruction, raw travel, source timing and existing limits. See current evidence above and AUDIO_BENCHMARK.md; finite application PCM does not establish overall sound/latency acceptance. |
 | 7 | P0 | Retained onset/finish profiles, delivery recovery and analytic joins implemented; physical latency/reference feel pending | Compare DIRECT/STABILIZED, small inner-radius movements, slow reversals, chirps, high-frequency material, stop-before-lift and moving releases using known material. Resolve the observed application input-age spike during replacement. Measure complete physical touch-to-output delay and its variation during dual playback/loading using synchronized input/output evidence rather than PCM queue size; preserve the current scheduling policy until evidence supports a change. Use the repeatable listening/reference baseline from item 1. |
 | 10 | P0 | Cue seams, load-stop/rollback and held adoption validated finitely; broader source/mixing/listening acceptance pending | All 32 cue transitions and continuous held-replacement PCM pass the original gates during peer scratching; new loads remain stopped. Isolate the 1.279-second input-age spike during replacement/diagnostic load before accepting timing. Broaden material, bidirectional joins, source/mixing changes and rapid policy/cue work under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader coverage. Record audible results and timing/counters together; protocol/application PCM passes do not establish manual or analog acceptance. |
-| 2 | P0 | USB receive stall reproduced; investigation paused pending owner reproduction | The earlier runtime driver comparison did not establish persistence or vendor-stock provenance. The pre-task OS state is restored and read-only; keep its existing driver and do not implement per-app switching. Resume the unattended FILE freeze investigation only when the owner requests it. |
+| 2 | P0 | LIVE USB receive freeze confirmed during cue testing; unresolved | With a verified continuous Mac source, capture hardware/application pointers remained frozen for 45 seconds and source RMS was zero. A volatile gadget reconnect/fresh source did not recover; cue/main output continued with zero xruns. This does not establish the installed driver’s source provenance. Keep the existing driver/OS read-only and do not implement per-app switching. Separate receiver diagnosis remains open; see the cue validation record. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
@@ -3527,7 +3570,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; preceding build restored for owner comparison. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
 | 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
-| 16 | Future | Feasibility investigated; onboard separation blocked; external routing unimplemented | Physical inventory plus codec topology establish the shared onboard stereo path. Separate-output cueing needs routing, volume integration and physical validation; no compatibility or delivery promise is made. See [investigation](HEADPHONE_CUE_FEASIBILITY.md). State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
+| 16 | Owner-requested | USB cue installed; cue-output/protocol gates pass; LIVE USB receiver and analog/manual acceptance open | Device/source Settings, Utility RIGHT1, shared Phones cue gain, Tonverk recovery and source builds are implemented. The 180-second simultaneous input/output run and dual-scratch/control protocol checks pass with zero added xruns. LIVE USB capture separately froze under a verified host source despite a volatile reconnect; cue output remained healthy. Resolve receiver reliability, physical latency, analog/listening isolation, manual controls, actual cable removal and lower-socket acceptance. See [USB cue](USB_HEADPHONE_CUE.md). State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
 
 For continuing audio work, first establish delivered-output cleanliness with
 known material and synchronized timing; then assess scratch reversals/releases,

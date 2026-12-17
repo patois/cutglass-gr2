@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT
- * One nonblocking ALSA playback owner and at most one reader per physical
- * input. Capture routes remain subscribed while a deck plays files. Workers
+ * A nonblocking main playback owner, an independent optional cue worker and
+ * at most one reader per physical input. Capture stays subscribed in FILE. Workers
  * own PCM handles; UI changes only the native route transaction.
  */
 #ifndef CUTGLASS_SESSION_IO_H
@@ -23,10 +23,13 @@ typedef struct {
 } SessionTiming;
 typedef struct {SessionIO *session;int index;} SessionWorker;
 struct SessionIO {
- DeckSession *core;Alsa a;pthread_mutex_t lock;pthread_t threads[3];int live[3],stop,started;
+ DeckSession *core;Alsa a;pthread_mutex_t lock;pthread_t threads[4];int live[4],stop,started;
  unsigned latency;char device[2][128];SessionStreamStatus status[3];SessionWorker worker[3];
  SessionTiming timing;
+ CueOutput cue;
 };
+static void cue_publish(SessionIO *s);
+static void *session_cue_worker(void *arg);
 static int session_stopping(SessionIO *s){return __atomic_load_n(&s->stop,__ATOMIC_RELAXED);}
 static void session_worker_schedule(SessionIO *s,int index){
  int error=0,policy=0;struct sched_param param={0};
@@ -97,7 +100,7 @@ static int session_stream_recover(SessionIO *s,int index,void *pcm,int error){
  if(n<0){session_stream_error(s,index,n);return 0;}
  /* Successful resume preserves RUNNING. Only a prepared capture stream
   * needs start; playback starts itself when enough frames are written. */
- if(index && prepared && (n=s->a.start(pcm))<0){session_stream_error(s,index,n);return 0;}
+ if(index>0 && index<3 && prepared && (n=s->a.start(pcm))<0){session_stream_error(s,index,n);return 0;}
  session_stream_error(s,index,0);return 1;
 }
 static unsigned session_subscribers(SessionIO *s,int input){
@@ -152,6 +155,7 @@ static void *session_output_worker(void *arg){
   if(!pending){
    uint64_t wall=audio_clock_ns(CLOCK_MONOTONIC),cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID);
    session_core_render(s->core,data,BLOCK);
+   cue_publish(s);
    cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-cpu;wall=audio_clock_ns(CLOCK_MONOTONIC)-wall;
    pthread_mutex_lock(&s->lock);SessionTiming *t=&s->timing;
    t->blocks++;t->wall_ns+=wall;t->cpu_ns+=cpu;t->lock_ns+=s->core->render_lock_ns;
@@ -182,7 +186,7 @@ static SessionIO *session_allocate(int capacity,const char *analog,const char *u
  if(!analog || !usb || strlen(analog)>=128 || strlen(usb)>=128)return NULL;
  SessionIO *s=calloc(1,sizeof(*s));if(!s)return NULL;
  s->core=session_core_open(capacity);if(!s->core){free(s);return NULL;}
- audio_mutex_init(&s->lock);s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
+ audio_mutex_init(&s->lock);pthread_mutex_init(&s->cue.lock,NULL);s->cue.source=0;s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
  snprintf(s->device[0],128,"%s",analog);snprintf(s->device[1],128,"%s",usb);
  for(int i=0;i<2;i++)s->core->deck[i]->output_latency_us=s->latency;
  for(int i=0;i<3;i++)s->worker[i]=(SessionWorker){s,i};
@@ -198,13 +202,14 @@ void *session_open(int capacity,const char *analog,const char *usb){
  SESSION_LOAD(open,"snd_pcm_open");SESSION_LOAD(params,"snd_pcm_set_params");SESSION_LOAD(read,"snd_pcm_readi");SESSION_LOAD(write,"snd_pcm_writei");SESSION_LOAD(recover,"snd_pcm_recover");SESSION_LOAD(resume,"snd_pcm_resume");SESSION_LOAD(prepare,"snd_pcm_prepare");SESSION_LOAD(start,"snd_pcm_start");SESSION_LOAD(close,"snd_pcm_close");SESSION_LOAD(error,"snd_strerror");
  #undef SESSION_LOAD
  return s;
- bad:if(s->a.lib)dlclose(s->a.lib);session_core_close(s->core);pthread_mutex_destroy(&s->lock);free(s);return NULL;
+ bad:if(s->a.lib)dlclose(s->a.lib);session_core_close(s->core);pthread_mutex_destroy(&s->cue.lock);pthread_mutex_destroy(&s->lock);free(s);return NULL;
 }
+#include "cue_io.h"
 int session_start(SessionIO *s){
  if(s->started)return 1;
  __atomic_store_n(&s->stop,0,__ATOMIC_RELAXED);
- for(int i=0;i<3;i++){
-  s->live[i]=pthread_create(&s->threads[i],NULL,i?session_capture_worker:session_output_worker,&s->worker[i])==0;
+ for(int i=0;i<4;i++){
+  s->live[i]=pthread_create(&s->threads[i],NULL,i==3?session_cue_worker:i?session_capture_worker:session_output_worker,i==3?(void*)s:(void*)&s->worker[i])==0;
   if(!s->live[i]){
    __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);
    for(int j=0;j<i;j++){pthread_join(s->threads[j],NULL);s->live[j]=0;}
@@ -216,9 +221,9 @@ int session_start(SessionIO *s){
 void session_close(SessionIO *s){
  if(!s)return;
  __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);
- for(int i=0;i<3;i++)if(s->live[i])pthread_join(s->threads[i],NULL);
+ for(int i=0;i<4;i++)if(s->live[i])pthread_join(s->threads[i],NULL);
  if(s->a.lib)dlclose(s->a.lib);
- session_core_close(s->core);pthread_mutex_destroy(&s->lock);free(s);
+ session_core_close(s->core);pthread_mutex_destroy(&s->cue.lock);pthread_mutex_destroy(&s->lock);free(s);
 }
 void *session_deck(SessionIO *s,int deck){return session_core_deck(s->core,deck);}
 int session_route(SessionIO *s,int deck,int capture,int file){return session_core_route(s->core,deck,capture,file);}

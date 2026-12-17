@@ -1385,4 +1385,5 @@ double deck_tempo(Engine *e,int vinyl,double *confidence){
 }
 
 #include "session_core.h"
+#include "cue_output.h"
 #include "session_io.h"

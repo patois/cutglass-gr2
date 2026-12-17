@@ -24,9 +24,9 @@ grooves (default), INNER grooves or the LABEL. It is saved for both decks and
 works with every marker style. Marker count, rotation phase and audio cues stay
 independent.
 
-Capture input gain is Settings → DECK 1 / DECK 2 → INPUT only. Utility RIGHT1
-and TOP5 control that deck's VINYL TRIM for LIVE history and FILE playback;
-Shift+TOP5 gives fine trim, while Shift+RIGHT1 retains input-source preview.
+Capture input gain is Settings → DECK 1 / DECK 2 → INPUT only. TOP5 controls
+that deck's VINYL TRIM; Shift+TOP5 gives fine trim. Utility RIGHT1 selects the
+global headphone cue; Shift+RIGHT1 retains recording-input source preview.
 
 ## Decks and sources
 
@@ -40,9 +40,33 @@ Capture and playback have independent absolute heads. Recording continues while 
 
 The application owns one stereo output and at most one capture reader per subscribed hardware input. Two decks can subscribe to the same hardware reader while retaining independent histories and input gains. Output uses the launcher's shared Master/Phones volume path through ALSA `default`; this does not add independent physical stereo outputs. A physical observation supports simultaneous analog/USB capture; known-signal independence and complete sustained two-deck performance acceptance remain separate checks.
 
-**Independent headphone cueing is currently unsupported.** There is no Phones source selector for Deck 1, Deck 2 or Both independently of the main mix. Cutglass sends one stereo mix to the onboard codec, whose line and headphone outputs share the DAC signal; the Phones knob controls headphone level, not a separate deck feed ([SSM2603 datasheet](https://www.analog.com/media/en/technical-documentation/data-sheets/ssm2603.pdf)). Selecting a different headphone mix in software through this path would also change the main output. Independent cueing may be added later using a separate output path, potentially through a compatible USB audio interface, with additional routing implementation and physical validation.
+**USB headphone cue output:** Global Settings → AUDIO → USB PHONES OUTPUT
+selects a detected class-compliant USB playback device on either USB-A port.
+The device name and USB connection path identify it. Default OFF keeps the
+existing onboard-only route; a missing selected device stays disconnected
+instead of falling back to main. Moving it to the other port requires selecting
+its new connection. USB-C audio input remains separate. The existing USB-C receive
+problem remains unresolved: a later LIVE USB test froze at the capture pointers
+even with verified continuous host traffic. USB-A cue output continued working.
+See [validation](VALIDATION.md#usb-headphone-cue-implementation--2026-12-17);
+LIVE USB input is not accepted as reliable by this change.
 
-See the [headphone cue feasibility investigation](HEADPHONE_CUE_FEASIBILITY.md) for physical inventory, codec evidence and possible additional-output arrangements.
+PHONES SOURCE selects MAIN / DECK 1 / DECK 2, also on Utility RIGHT1. Deck cue
+is after playback trim and DJ EQ, before crossfade and Master, so a deck can be
+heard while excluded from the audience mix. MAIN is the actual protected
+crossfaded mix before Master. The physical Phones knob controls USB cue level;
+Master continues controlling the onboard main path. Built-in headphones still
+follow main, with their existing volume control. Use headphones on the selected
+USB device for independent cueing. Device-side volume controls still apply.
+
+Cue runs through a bounded separate queue and playback worker with clock-drift
+resampling, peak protection and smooth source/volume changes. Disconnects,
+failed opens and stalled writes cannot wait on main audio. Cue state exposes
+frames, underruns, queue resets, starvation, queue fill, resampling ratio and
+actual PCM buffering where available. Hardware compatibility, delivered sound
+and full physical latency require device-specific validation; see
+[cue routing, setup and validation](USB_HEADPHONE_CUE.md) and the
+[codec feasibility evidence](HEADPHONE_CUE_FEASIBILITY.md).
 
 ## RAM and files
 

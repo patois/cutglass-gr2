@@ -4,8 +4,9 @@
 carry separate stereo main and cue buses through their existing codec.
 This is a codec signal-path limitation, rather than a Cutglass menu omission
 or a general prohibition on separate outputs from the Raspberry Pi CM4.
-A separate audio output could make Deck 1 / Deck 2 / MAIN cueing feasible,
-but no such routing has been implemented or physically accepted.
+The separate USB-output route is now implemented in source; see
+[USB cue setup and current validation](USB_HEADPHONE_CUE.md). Physical
+compatibility/acceptance remains device-specific.
 
 ## Evidence and limits
 
@@ -42,7 +43,7 @@ circuitry; no evidence of an additional independent onboard playback path
 was found. No audio streams were opened, controls written, applications
 stopped or stock filesystems modified for this investigation.
 
-## Cutglass implementation boundary
+## Cutglass implementation boundary at investigation time
 
 `app/session_core.h:session_core_render` already renders independent stereo
 `stem[0]` and `stem[1]`, applies per-deck DJ EQ, then crossfades them into a
@@ -95,14 +96,10 @@ independent-clock handling. Existing USB-input reliability limitations remain
 separate; coexistence is not a claim that those issues are resolved. No USB
 audio interface was attached or concurrent input/cue streams tested here.
 
-## Remaining work
+## Implementation follow-up
 
-Choose the desired physical output arrangement before implementation. Then
-add cue source selection (Deck 1 / Deck 2 / MAIN), protect and route that bus,
-preserve launcher ownership and recovery, and define shared Master/Phones
-behavior without competing ADC readers. Separate-device designs need bounded
-queues, drift correction and hot-unplug behavior that cannot stall main audio.
-Validate channel isolation, levels, source changes, both volume controls,
-latency, drift, underruns, unplug/reconnect and return/reopening on the physical
-instrument. Built-in stereo separation remains blocked without hardware
-changes; external-output routing remains unimplemented and untested.
+The selected arrangement is onboard main plus a separate USB headphone output.
+[USB cue documentation](USB_HEADPHONE_CUE.md) describes the implementation and
+current limits; [ROADMAP.md](ROADMAP.md) owns current validation status. The
+observations above retain the original investigation context and do not claim
+that the onboard stereo-separation hardware limit has changed.

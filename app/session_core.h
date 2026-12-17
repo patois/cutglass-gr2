@@ -10,6 +10,7 @@
 typedef struct {
  pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;unsigned routing_word;DJEQ eq[2];
  PeakGuard guard;HFLimiter hf_limiter;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
+ float cue_audio[BLOCK*2];PeakGuard cue_guard;double cue_weights[3];int cue_enabled,cue_source;
  double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
  uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
 } DeckSession;
@@ -153,6 +154,15 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
   for(int ch=0;ch<2;ch++){
    if(protected[ch]>32767./32768 || protected[ch]< -1)clipping=1;
    out[i*2+ch]=(int16_t)lrint(clamp(protected[ch]*32768,-32768,32767));
+  }
+  if(s->cue_enabled){
+   double cue_in[2]={0},cue_out[2];
+   for(int bus=0;bus<3;bus++){
+    s->cue_weights[bus]+=clamp((bus==s->cue_source?1.:0.)-s->cue_weights[bus],-1./240,1./240);
+    for(int ch=0;ch<2;ch++)cue_in[ch]+=s->cue_weights[bus]*(bus?s->delayed[bus-1][delivered][ch]:protected[ch]);
+   }
+   peak_guard(&s->cue_guard,cue_in,cue_out);
+   for(int ch=0;ch<2;ch++)s->cue_audio[i*2+ch]=(float)cue_out[ch];
   }
   if(s->guard.gain<.99999){s->limited++;s->limit_hold=RATE/2;}else if(s->limit_hold)s->limit_hold--;
   if(clipping){s->clipped++;s->clip_hold=RATE/2;}else if(s->clip_hold)s->clip_hold--;

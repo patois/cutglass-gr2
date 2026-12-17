@@ -28,7 +28,7 @@ Utility bank:
 
 | Physical row | Left encoder | Right encoder |
 | --- | --- | --- |
-| 1 | RIGHT1: selected-deck vinyl trim; Shift: input source | RIGHT2: crossfader curve |
+| 1 | RIGHT1: global headphone cue source; Shift: recording input source | RIGHT2: crossfader curve |
 | 2 | RIGHT3: PAN X; Shift: PAN Y | RIGHT4: zoom; Shift: fine |
 | 3 | RIGHT5: scope gain; Shift: fine | RIGHT6: scope window; Shift: fine |
 | 4 | RIGHT7: overlay opacity; Shift: fine | RIGHT8: SLIP; Shift: fine |
@@ -82,7 +82,9 @@ Unless a page override below says otherwise:
   to reach/cross the saved target before applying movement. BLEND has both
   branches at full fader gain in the center; SHARP uses the configured cut lag. EQUAL POWER has −3 dB per deck at center; LINEAR has −6 dB per deck. The graph shows both gains and current position.
 - Phones and Master remain shared listening-volume controls on every page.
-  Phones changes level, not an independent headphone cue source.
+  Phones controls onboard headphone level and the selected USB cue level.
+  Built-in Phones still follows main; independent cue is on the USB device.
+  Master governs onboard main and does not attenuate USB cue.
 - PLAY+PRESET is reserved for launcher recovery; adding Shift returns to the
   stock synth. App transport actions are suppressed when that chord is consumed.
 - Input loss cancels captures and held actions. Touch buttons normally commit
@@ -105,7 +107,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | TOP3 | STARTUP: motor startup time, 0.1–2 seconds. |
 | TOP4 | BRAKE: stopping time, 0.05–2 seconds. |
 | TOP5 | VINYL TRIM: playback level, 0–100%, before the global mix; Shift gives fine adjustment. |
-| RIGHT1 (utility) | VINYL TRIM: selected-deck playback level, 0–100%, for LIVE history and FILE audio. TOP5 edits the same value with Shift-fine adjustment. Shift+RIGHT1 retains INPUT SOURCE preview. Capture INPUT GAIN is Settings → DECK 1 / DECK 2 → INPUT only (0–4×); select its card and use Operator/value edit, with Shift for fine gain, or drag the card. Only newly captured analog/USB/other-deck input is affected; existing history and FILE playback retain their levels. |
+| RIGHT1 (utility) | PHONES SOURCE: global MAIN / DECK 1 / DECK 2 selection, discrete with no acceleration. Deck cue is post-EQ/trim and pre-crossfader/Master. MAIN follows the protected crossfade before Master. Applies to a USB device selected in Global AUDIO; does not change deck recording inputs. TOP5 retains vinyl trim. Capture INPUT GAIN stays Settings → DECK 1 / DECK 2 → INPUT only. |
 | Shift+RIGHT1 (utility) | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
 | RIGHT2 (utility) | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
 | RIGHT3 | PAN: horizontal normally; Shift pans vertically. Both use moderate acceleration and 1.25–2.5% viewport steps. INVERT PAN reverses both axes. |
@@ -190,7 +192,7 @@ steal menu focus. Performance bars are absent from Settings.
 | MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
 | FILES | Global REPEAT: OFF / SINGLE / ALL; TRACK ORDER: FORWARD / REVERSE / RANDOM / SINGLE REPEAT / REPEAT ALL; TRACK SELECT ACTION: LOAD NOW / QUEUE NEXT, default LOAD NOW. Queues, playlists, current tracks and selection cursors remain per deck. Policy changes prepare off-thread and preserve transport. |
-| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. SCRATCH PREDICTION toggles experimental motion lead, default OFF, applying on each deck’s next grab. Both lead and correction speed are smoothed; switching targets must not step playback speed. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed references below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. |
+| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. SCRATCH PREDICTION toggles experimental motion lead, default OFF, applying on each deck’s next grab. Both lead and correction speed are smoothed; switching targets must not step playback speed. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed references below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. USB PHONES OUTPUT selects OFF or a detected USB-host playback endpoint; PHONES SOURCE selects MAIN / DECK 1 / DECK 2. See USB cue details below. |
 | WORKFLOW | TRACK END WARNING toggles remaining-track feedback on both lanes. WARNING LEAD adjusts 1–120 source seconds (Operator: 1 second, Shift: 0.5 seconds). ASK BEFORE LOAD toggles file-load confirmation, default ON. |
 | TOOLS | DISPLAY CALIBRATION opens the ruler; SCREEN BRIGHTNESS and LED BRIGHTNESS use actual launcher readback and show errors/unavailable state. RESET ALL SETTINGS opens confirmation, default No, restoring both decks/mixer/views/calibration and 100% brightness while retaining recordings/playlists. |
 
@@ -871,3 +873,40 @@ also includes brightness errors. Instrument-side protocol checks verified LED
 PWM writes/readback, timeout, wake handling and persistence. Hand-operated
 controls, visible LED illumination/flicker and audible continuity remain
 unverified; see VALIDATION.md for the precise scope.
+
+
+### Global Audio: USB headphone cue
+
+USB PHONES OUTPUT defaults OFF. Tap to cycle OFF and detected USB playback
+endpoints; the device name and USB connection path identify each choice.
+Operator push enters value edit; turns cycle choices discretely in either
+direction, with or without Shift. Push leaves edit; Shift+push goes back through
+the standard Settings hierarchy. A saved disconnected device remains shown,
+without redirecting cue to main or another device. Discovery refreshes once
+per second outside rendering/audio. Moving an interface to another physical
+port produces a new selectable connection. A hub can expose further devices.
+
+PHONES SOURCE defaults MAIN; tap or turn Operator in value edit to cycle MAIN,
+DECK 1 and DECK 2. Utility RIGHT1 edits this same saved global choice directly
+and shows feedback. Shift+RIGHT1 retains the timed recording-input chooser.
+The DJ EQ bank remains High/Mid/Low/Trim in deck columns. TOP5 remains the
+focused deck vinyl trim, with Shift fine adjustment. Cue selection and output
+are independent of deck focus and CAMERA LINK. A deck can cue while its main
+crossfader gain is zero; stopped playback still produces the deck's stopped
+signal. Cueing an arbitrary unloaded file is not added by this feature.
+
+The Phones knob uses the launcher's shared ADC readings to control USB cue
+level with its existing cubic taper; no competing panel/mixer owner is added.
+Onboard headphones retain their shared-main behavior. The Master knob changes
+onboard main; USB cue bypasses its attenuation. Device-side headphone volume
+still applies. Missing launcher volume state mutes USB cue. Settings, browsers,
+dialogs, the guide and its LIVE CONTROLS OFF gate leave Phones/Master available.
+The settings-hold shortcut can edit both cue choices through the same handlers.
+Normal modal encoder overrides remain in force; recovery gestures are unchanged.
+
+The Global AUDIO footer/help shows USB cue connection status. Separate native
+status counters cover delivered frames, xruns, queue overflow resets,
+starvation, queue fill, drift ratio and actual PCM buffer/period/delay where
+available. Source changes are blended, cue peaks protected and volume ramped;
+reconnect reprimes/fades fresh audio. These mechanisms do not certify physical
+latency, analog isolation or listening quality. See [USB cue setup and evidence](USB_HEADPHONE_CUE.md).

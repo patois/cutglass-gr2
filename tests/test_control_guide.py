@@ -127,7 +127,7 @@ class Tests(unittest.TestCase):
     def test_encoder_labels_follow_the_actual_parameter_mapping(self):
         self.r.current.encoder_bank='UTILITY'
         top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM')
-        right_labels={None:'FREE','fader_curve':'XFADE CURVE','level':'VINYL TRIM','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
+        right_labels={'cue_source':'PHONES SOURCE',None:'FREE','fader_curve':'XFADE CURVE','level':'VINYL TRIM','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
         self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
     def test_utility_bottom_rows_keep_values_and_shift_help_with_their_parameters(self):

@@ -916,3 +916,16 @@ sources match that commit; later rejected browser/ray-tracing experiments are
 not part of the installed renderer. Do not silently substitute the default
 non-curvature variant, restart experiments or treat retention as final vinyl
 appearance acceptance. Preserve the tag and installed release for comparison.
+
+## USB headphone cue controls — 2026-12-17
+
+The owner requested independent USB-A headphone cueing. Utility RIGHT1 now
+selects the global MAIN / DECK 1 / DECK 2 cue source, superseding its duplicate
+vinyl-trim assignment above. TOP5 retains selected-deck vinyl trim and Shift
+fine adjustment. Shift+RIGHT1 retains recording-input source preview. DJ EQ
+bank assignments stay unchanged. Global AUDIO owns USB PHONES OUTPUT and
+PHONES SOURCE. Phones controls the selected USB cue level using launcher-owned
+readings; main retains its Master path and onboard headphones follow main.
+Keep missing-device routing explicit and prevent USB failure from blocking
+main/capture. The owner authorizes autonomous implementation and physical
+performance testing for this task; do not ask for routine debugging observations.

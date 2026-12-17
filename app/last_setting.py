@@ -17,7 +17,7 @@ TOGGLES=frozenset(('scratch_prediction','hf_limiter','transport_bar','fader_bar'
     'tracking','zoom_compensation','black_vinyl','source_to_live','visuals_linked',
     'end_warning','ask_load','invert_pan','beats','link_scope_gain','link_scope_window'))
 BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality','scope_style','cartridge'))
-CYCLES=frozenset(('screen_saver_leds','screen_saver_type','popup_time','theme','monitors','marker_style','marker_position','size',
+CYCLES=frozenset(('cue_device','cue_source','screen_saver_leds','screen_saver_type','popup_time','theme','monitors','marker_style','marker_position','size',
                  'repeat','order','latency','scratch_response','travel','fader_curve'))
 
 

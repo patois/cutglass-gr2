@@ -8750,3 +8750,190 @@ focus were restored. The app remains open via the normal launcher with zero
 reported xruns. These establish animation/protocol behavior, not mechanical
 RPM, audio fidelity or new hand-operated acceptance. Display Off remains absent;
 all saver types retain the backlight.
+
+
+## USB headphone cue implementation — 2026-12-17
+
+Source adds independent USB-host cue output, global device/source Settings,
+Utility RIGHT1 cue selection, unchanged TOP5 trim and Shift+RIGHT1 recording
+input preview. Shared Phones readings set cue gain; onboard/main routing stays
+with the launcher. See [implementation/setup](USB_HEADPHONE_CUE.md).
+
+Native cue checks establish unchanged main PCM when cue is enabled, exact
+selected post-EQ deck stems despite zero main crossfader contribution, stereo
+linkage, bounded queue fill and windowed-sinc reconstruction. Four independent
+90-second simulated-clock runs at -500/+500/-1,500/+1,500 ppm settled near
+640 queued frames after each 128-frame consumption, with no overflow/starvation
+and normalized reconstruction RMS approximately 0.000000168. These are native
+software fixtures, not real USB clock/analog measurements. Failure cases cover
+absent output, partial writes, persistent EAGAIN/no-progress timeout,
+disconnect/reopen and shutdown. Tests also prevent replay of stale queued audio
+after producer starvation. Python checks cover discovery and stable connection
+identity, missing-device persistence, global settings, discrete controls,
+recording-input preservation and valid unchanged launcher volume state.
+
+A source-built ARM64 benchmark was run on the physical GR-2, pinned to CPU 0
+while the existing application continued running. Each mode measured 4,000
+128-frame two-deck render blocks with synthetic audio; it opened no PCM device:
+
+| Mode | Mean thread CPU/block | P95 | Maximum |
+| --- | --- | --- | --- |
+| Cue off | 0.364815 ms | 0.395666 ms | 0.500592 ms |
+| Cue bus | 0.402807 ms | 0.434277 ms | 0.502593 ms |
+| Cue bus plus resampling | 0.425356 ms | 0.461166 ms | 0.562889 ms |
+
+The observed added mean compute cost was 0.060541 ms per block (about 2.27%
+of one core at 48 kHz/128 frames). This finite computation test does not include
+real USB scheduling, negotiated PCM conversion, sustained dual-device operation,
+listening or end-to-end physical latency. It is not a streaming acceptance test.
+
+The owner connected a Tonverk to the upper GR-2 USB-A socket. Initial physical
+kernel diagnostics reported hub-port-2 enable/enumeration failures and suggested
+a cable problem; no Tonverk USB audio endpoint appeared at that stage. No test
+tone was sent without a positively identified separate output. A known data
+cable/reconnection was requested. This is a connection blocker, not evidence
+that the Tonverk driver or audio format is incompatible. The Tonverk manual's
+USB AUDIO/MIDI and USB AUDIO IN → OUT EF settings are documented candidates.
+Actual cue playback/isolation, knob behavior, moving-device selection,
+unplug/reconnect, simultaneous USB-C input, sustained xruns and analog/physical
+latency remain pending until an audio device enumerates and is tested.
+
+
+Tonverk follow-up: replacing the cable established USB 1-1.2 on the owner-reported
+upper socket. The existing snd-usb-audio driver autoloaded but initially exposed
+only MIDI, with `bogus bTerminalLink` errors for audio interfaces 4/5. Physical
+USB descriptors showed separate MIDI-control and UAC2 audio-control functions.
+Rebinding only the Tonverk with UAC2 control first restored stereo playback
+at 48 kHz / S24_3LE and four-channel capture. A quiet four-second synthetic
+left 440 Hz, right 660 Hz, then both test completed through that PCM; the owner
+confirmed hearing all three stages on Tonverk headphones. The initial unprivileged
+open failed due to root-only device nodes; the existing launcher session runs
+with the required access, and the successful test used that privilege.
+
+The production selected-device workaround was then exercised on the physical
+unit: rebinding MIDI control first reproduced the PCM-less failure; production
+discovery identified the repair candidate; audio-control-first recovery restored
+the same selected identity and playback PCM. No module installation, OS-file
+write, stock remount, main PCM change or USB-C gadget rebind was performed.
+This is a transient workaround; the installed driver was not replaced.
+The earlier paragraph records the initial failed connection stage, not the
+current compatibility state. Integrated cue performance and physical latency
+still require the separate tests below.
+
+
+Initial integrated run found a cue startup defect: the Tonverk hardware FIFO
+consumed the primed software queue, leading to repeated cue starvation and
+EPIPE/reopen. Main playback and both analog/USB-C capture streams retained zero
+underruns. The run was stopped before the endurance gate; owner preferences,
+recordings and launcher metadata were restored. This failed candidate is not
+streaming acceptance. Cue was disabled while the fix was prepared.
+
+The corrected priming window includes the negotiated hardware buffer before
+starting cue consumption. A native regression drains hardware buffers of
+288/576/1,152/2,048 frames before any producer progress, then verifies continued
+bounded delivery without starvation. A subsequent explicit 15-second Tonverk
+stream test on the physical GR-2 accepted 719,360 frames, with zero cue xruns,
+queue resets and starvation, queue fill 682 frames and ratio 0.999914535; actual
+PCM buffer/period were 576/144 frames. The existing main application kept running.
+This finite standalone transport check precedes the integrated repeat below.
+
+
+Accepted integrated release:
+`9b92db10727bed7a2bcafa20651e54038f95630578ed22533c47c1492a79c628`.
+The native Debian 12 ARM64 source build passed all 632 Python tests and required
+native gates; the retained renderer variant was built explicitly. The optional
+transport diagnostic also compiles with warnings treated as errors and opens
+no device without an explicit PCM argument.
+
+Physical application-feed checks passed MAIN / DECK 1 / DECK 2 selection on
+Utility RIGHT1, unchanged recording inputs, global Settings output OFF/on and
+source touch editing, main crossfade changes with cue retained, two simultaneous
+12-second scratch gestures, independent cue/main operation during a controlled
+USB-driver disconnect/reprobe and automatic Tonverk repair, and safe guide
+inspection with LIVE CONTROLS OFF. The latter disconnect was a volatile sysfs
+reprobe of the external device, not physical cable removal. Phones gain agreed
+with the launcher's cubic ADC mapping within one count in the final run; the
+monitor permits eight counts for sampling/noise. Manual knob travel/listening
+acceptance is distinct. Physical Settings and guide captures were inspected
+at 1024x600; new cards, status, labels and explanations fit.
+
+The final endurance workload used two synthetic FILE decks, analog and USB-C
+background capture, the Tonverk cue, and a fitted combined view. The screensaver
+was disabled. Results over 180.224896 seconds (92 observation samples):
+
+| Counter | Advance / result |
+| --- | --- |
+| Main accepted frames | 8,552,568 |
+| Cue accepted frames | 8,551,168 |
+| Analog captured frames | 8,552,556 |
+| USB-C captured frames | 8,552,544 |
+| Added main / cue / USB capture xruns | 0 / 0 / 0 |
+| Added cue queue resets / starvation | 0 / 0 |
+| Cue queued input frames | 542.264–933.369 |
+| Cue resampling ratio | 0.999427381–1.001044714 |
+| Cue negotiated buffer / period | 576 / 144 frames |
+| Main negotiated buffer / period | 288 / 72 frames |
+
+Observed fitted-view FPS was 29.21 mean in the preceding cue-OFF phase and
+40.12 mean during the subsequent cue-ON endurance phase (minimum 37.05).
+These sequential phases straddle gestures/warmup and are not an isolated FPS
+A/B benchmark; no rendering improvement is attributed to cue. The finite CPU
+comparison above is the separate compute-cost evidence.
+
+Some monitoring attempts flagged repeated capture counters from application
+JSON and were stopped/retried. Both input counters could repeat together while
+a direct ALSA snapshot showed RUNNING capture, available data and hardware/
+application pointers roughly one second ahead of the JSON counter. The final
+input/output frame advances agree within a block over the complete window.
+Those repeated telemetry samples do not establish a hardware USB receive stall;
+those telemetry samples alone are not classified as receive failures. A later
+LIVE test below separately checked the hardware pointers. The earlier, independently
+documented USB receive-stall investigation remains open and was not repaired
+or closed as part of cueing. Test-helper geometry/gain-sampling corrections did
+not change runtime code or loosen waveform/audio gates.
+
+The verified installer preserved preferences; recordings and launcher metadata
+hashes remained unchanged. After test profiles, original playlists, settings,
+transport, view/camera and last-setting shortcut were restored. Tonverk remains
+selected with MAIN as the new cue choice. The original 30-second screensaver
+setting was restored after the checks. No stock OS filesystems were made writable.
+Delivered analog isolation, end-to-end headphone latency, manual knob operation,
+actual cable removal and the lower USB socket still require their own evidence.
+
+
+### Subsequent LIVE USB source check and receiver blocker
+
+The owner enabled a host USB stream, so a separate LIVE source check followed
+the FILE/background-capture endurance run. Deck 2 was temporarily set to USB
+LIVE at normal pitch/RPM and reduced playback trim, Phones to DECK 2, and main
+to Deck 1 (mix 0). The screensaver was disabled. The initial direct capture
+pointer check stopped advancing. A positive control then used an explicit
+continuous eight-channel 48 kHz float CoreAudio producer targeting the GR-2;
+its callbacks and frame counter continued advancing.
+
+A 45-second observation with that producer found 44 consecutive non-advancing
+hardware/application-pointer intervals, zero source RMS/peak over 192,000
+native diagnostic frames, and no USB capture progress. A controlled volatile
+USB-C gadget reconnect completed successfully, followed by a fresh CoreAudio
+producer and another 45-second LIVE check. That repeat again had zero capture
+hardware/application-frame advance and zero LIVE source RMS/peak. The main
+mix remained 0 (Deck 1), while cue accepted 2,090,880 frames and main/cue added
+zero xruns. This is a confirmed receive freeze, unlike the repeated application
+telemetry samples in the preceding endurance run. Zero xruns and RUNNING state
+alone are not proof that capture is delivering data.
+
+The symptoms match the previously documented USB receive problem; no new exact
+root cause or installed-driver source provenance is claimed. The transient
+reconnect did not fix it. No kernel module was replaced, no per-app driver
+switch was introduced, and no stock OS file/remount was used. LIVE USB-C input
+therefore remains blocked in this state even though USB-A cue output is healthy.
+The successful three-minute FILE/background-capture window is retained as its
+own finite result, not generalized into reliable LIVE USB acceptance.
+
+Original preferences, playlists, view, transport, 30-second screensaver setting
+and recordings were restored after both LIVE checks. The new Tonverk output
+selection remains MAIN. Temporary native audio/transition diagnostics were
+removed after computing scalar RMS/peak results; no personal audio or file
+names are included in source or this report. Source build and cue-output gates
+pass; receiver reliability, physical headphone latency and manual acceptance
+remain open.

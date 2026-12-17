@@ -28,6 +28,9 @@ class SessionTiming(C.Structure):
     _fields_=[(key,C.c_uint64) for key in ('blocks','wall_ns','cpu_ns','lock_ns','max_wall_ns','max_cpu_ns','max_lock_ns','max_write_gap_ns',
         'last_wall_ns','last_cpu_ns','last_lock_ns','last_write_gap_ns','xrun_wall_ns','xrun_cpu_ns','xrun_lock_ns','xrun_write_gap_ns','xrun_at_ns')]
 
+class CueStatus(C.Structure):
+    _fields_=[(key,C.c_uint64) for key in ('frames','xruns','drops','starves')]+[(key,C.c_double) for key in ('queued','ratio','gain')]+[(key,C.c_int) for key in ('active','error','buffer','period','delay','valid')]
+
 class DualAudio:
     def __init__(self,output_latency_us=None,*,total_bytes=None,library=None):
         if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
@@ -39,6 +42,7 @@ class DualAudio:
         self.lib=C.CDLL(str(library or Path(__file__).with_name('libcutglass.so')))
         ptr=C.c_void_p;i=C.c_int;d=C.c_double
         for name,args,result in (
+            ('session_cue_config',[ptr,C.c_char_p,i,d],i),('session_cue_status',[ptr,C.POINTER(CueStatus)],None),('session_cue_status_size',[],C.c_uint),
             ('session_open',[i,C.c_char_p,C.c_char_p],ptr),('session_close',[ptr],None),('session_start',[ptr],i),
             ('session_deck',[ptr,i],ptr),('session_capture_source',[ptr,i,i],i),('session_route',[ptr,i,i,i],i),
             ('session_capture_source_flags',[ptr,i,i,i],i),
@@ -47,6 +51,7 @@ class DualAudio:
             ('session_timing_size',[],C.c_uint),('session_timing',[ptr,C.POINTER(SessionTiming)],None),
             ('session_status',[ptr,C.POINTER(SessionStatus)],None),('session_error',[ptr,i,ptr,i],None)):
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
+        if self.lib.session_cue_status_size()!=C.sizeof(CueStatus):raise RuntimeError('Cue status ABI mismatch')
         if self.lib.session_status_size()!=C.sizeof(SessionStatus):raise RuntimeError('Session status ABI mismatch')
         if self.lib.session_timing_size()!=C.sizeof(SessionTiming):raise RuntimeError('Session timing ABI mismatch')
         self.handle=self.lib.session_open(p['history_frames_per_deck'],Audio.device('analog'),Audio.device('usb'))
@@ -54,6 +59,11 @@ class DualAudio:
         self.mix=0.;self.sharp=False;self.lag=1.;self.decks=()
         try:self.decks=(Audio('analog',_session=self,_deck=0),Audio('usb',_session=self,_deck=1))
         except BaseException:self.close();raise
+    def set_cue(self,device,source,gain):
+        if not self.lib.session_cue_config(self.handle,device.encode(),source,gain):raise ValueError('Invalid headphone route')
+    def cue_status(self):
+        value=CueStatus();self.lib.session_cue_status(self.handle,C.byref(value))
+        return {key:getattr(value,key) for key,_ in value._fields_}
     def start(self):
         if not self.lib.session_start(self.handle):raise RuntimeError('Cannot start the shared audio workers')
     def close(self):
