@@ -799,7 +799,7 @@ sizes; hold hints remain suppressed inside Settings.
 
 ## Screen Saver and brightness recovery — 2026-12-17
 
-Global Settings has a SCREEN SAVER section with ACTIVATE AFTER: OFF (default),
+Global Settings / DISPLAY opens a SCREEN SAVER subpage with ACTIVATE AFTER: OFF (default),
 30 seconds, 1, 3, 5, 10, 15, 20 or 30 minutes. The choice is shared by both decks
 and autosaved. Tap the card to cycle (wrapping to OFF). Operator push enters value editing;
 turn Operator to choose a bounded earlier/later timeout; push again returns to
@@ -807,7 +807,16 @@ item navigation. Shift+push backs up one navigation level. Shift does not
 change the discrete choices. Normal Settings category/item navigation,
 exit paths and the last-setting shortcut apply. The fader retains its shared
 mix/pickup role; other controls retain their existing Settings roles. No
-confirmation dialog is needed. Reset All restores OFF.
+confirmation dialog is needed. Reset All restores OFF. The Display page has a compact
+SCREEN SAVER / current-timeout entry above its existing cards. Tap it or select
+it with Operator and push to open the subpage; no timeout changes on entry.
+The Display category remains highlighted. Tap < DISPLAY / BACK to return to
+that entry. Shift+Operator push from timeout editing first returns to subpage
+item navigation; another returns to Display with its Screen Saver entry focused.
+Normal category navigation skips the subpage. Opening the subpage is not an
+adjustable last-setting shortcut; ACTIVATE AFTER remains eligible. Existing
+saved timeouts and previously saved Screen Saver page positions remain valid.
+No Type option is added until a saver style is implemented.
 
 The saver paints the screen black after inactivity, including during playback;
 audio playback, capture and shared Master/Phones continue. It does not change

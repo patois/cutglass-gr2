@@ -14,7 +14,7 @@ ATTRIBUTES=dict(screen_saver='screen_saver',popup_time='popup_time',last_setting
 VALUES=('record_lines','scope_opacity','warning_lead','cut_lag')
 GEOMETRY=('width_mm','height_mm')
 CAMERA_KEYS=tuple('camera_'+deck+'_'+field for deck in ('both','d1','d2') for field in ('zoom','pan_x','pan_y','reset','actual'))
-GLOBAL_KEYS=frozenset((*CAMERA_KEYS,*ATTRIBUTES,*VALUES,*LIGHT_RANGES,'calibration','width_mm','height_mm','reset_all','mix'))
+GLOBAL_KEYS=frozenset((*CAMERA_KEYS,*ATTRIBUTES,*VALUES,*LIGHT_RANGES,'screen_saver_settings','calibration','width_mm','height_mm','reset_all','mix'))
 LEGACY_ATTRIBUTES=('scratch_guide','theme','button_popups','eq_type','encoder_bank','black_vinyl','invert_pan','ask_load','fader_curve','output_latency_us','visuals_linked','scope_style','link_scope_layout','link_scope_gain','link_scope_window')
 LEGACY_GLOBAL=frozenset(k for k,v in ATTRIBUTES.items() if v in LEGACY_ATTRIBUTES)|frozenset(('mix','cut_lag','scope_opacity','calibration','width_mm','height_mm','reset_all',*LIGHT_RANGES))
 

@@ -8,7 +8,7 @@ from settings_scope import scope
 
 HOLD_DELAY=.4
 
-ACTIONS=frozenset(('calibration','copy_vinyl','reset_all'))
+ACTIONS=frozenset(('screen_saver_settings','calibration','copy_vinyl','reset_all'))
 ELIGIBLE=frozenset(key for page in SETTINGS_KEYS for key in page
                    if key not in ACTIONS and not key.endswith(('_reset','_actual')))
 ELIGIBLE=ELIGIBLE|frozenset('camera_'+deck+'_'+field for deck in ('both','d1','d2') for field in ('zoom','pan_x','pan_y'))

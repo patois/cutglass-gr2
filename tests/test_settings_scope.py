@@ -9,7 +9,7 @@ import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from controls import Controls
-from geometry import Geometry,SETTINGS_KEYS,GLOBAL_PAGES,DECK_PAGES,SETTINGS_AREAS,settings_tabs,TRAVEL_MODES
+from geometry import Geometry,SETTINGS_KEYS,GLOBAL_PAGES,DECK_PAGES,SETTINGS_AREAS,settings_tabs,settings_pages,TRAVEL_MODES
 from session_controls import SessionControls
 from session_app import PerformanceSession,normalize_preferences
 from settings_scope import ATTRIBUTES,VALUES,GEOMETRY,GLOBAL_KEYS,snapshot,scope
@@ -77,7 +77,7 @@ class Tests(unittest.TestCase):
         self.assertFalse(set(GLOBAL_PAGES)&set(DECK_PAGES))
         for page,keys in enumerate(SETTINGS_KEYS):
             for key in keys:self.assertEqual(key in GLOBAL_KEYS,page in GLOBAL_PAGES,(page,key))
-            self.assertEqual([p for p,rect in settings_tabs(page)],list(GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES))
+            self.assertEqual([p for p,rect in settings_tabs(page)],list(settings_pages(page)))
         self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','copy_vinyl','size'})
         self.assertIn('cut',SETTINGS_KEYS[2]);self.assertNotIn('scratch_interpolation',SETTINGS_KEYS[8]);self.assertEqual(SETTINGS_KEYS[6],('repeat','order','track_action'))
     def test_display_preferences_follow_both_decks_without_linking_vinyl(self):

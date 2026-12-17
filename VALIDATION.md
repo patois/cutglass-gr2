@@ -8608,3 +8608,13 @@ Remaining acceptance: hand-operated touch/panel gestures, perceived LED
 brightness/direction/flicker, and audible playback continuity. If the LED error
 recurs, capture its launcher error from Settings help/status. No stock OS
 filesystem was remounted or edited for this deployment.
+
+
+## Display / Screen Saver subpage — 2026-12-17
+
+All 618 Python tests passed with current prepared source artwork. New checks
+cover touch entry/back without changing timeout, Operator entry/edit/parent
+levels, parent focus restoration, category rotation skipping child pages,
+exclusion of navigation from last-setting shortcuts and saved-page compatibility.
+Existing global ownership, settings help/layout, guide and saver checks passed.
+Native build and physical deployment validation are in progress.

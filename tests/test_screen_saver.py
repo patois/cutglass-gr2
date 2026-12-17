@@ -74,3 +74,35 @@ class Tests(unittest.TestCase):
         c.settings_push();self.assertEqual(c.settings_level,'EDIT')
         c.edit_setting('OP',key,100,None);self.assertEqual(c.screen_saver,1800)
         c.edit_setting('OP',key,-100,None);self.assertEqual(c.screen_saver,0)
+
+    def test_subpage_touch_entry_and_back_keep_timeout_and_parent_focus(self):
+        from geometry import settings_tabs,SETTINGS_SUBPAGE_BAR
+        c=Controls(Audio(),lambda _:None);router=SessionControls([c,Controls(Audio(),lambda _:None)])
+        c.change_view(2);c.settings_category(3);c.screen_saver=300
+        x,y,w,h=SETTINGS_SUBPAGE_BAR
+        for phase in ('down','up'):router.message(dict(type='touch_contact',event=[phase,15,x+40,y+14]))
+        self.assertEqual((c.settings_page,c.focus,c.screen_saver),(11,'screen_saver',300))
+        self.assertNotIn(11,[page for page,rect in settings_tabs(c.settings_page)])
+        for phase in ('down','up'):router.message(dict(type='touch_contact',event=[phase,16,x+40,y+14]))
+        self.assertEqual((c.settings_page,c.settings_level,c.focus,c.screen_saver),(3,'ITEMS','screen_saver_settings',300))
+        self.assertFalse(c.contacts)
+
+    def test_subpage_operator_entry_parent_levels_and_category_navigation(self):
+        c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(3)
+        c.settings_push();self.assertEqual((c.settings_page,c.settings_level),(11,'ITEMS'))
+        c.settings_push();self.assertEqual(c.settings_level,'EDIT')
+        c.settings_push(parent=True);self.assertEqual((c.settings_page,c.settings_level),(11,'ITEMS'))
+        c.settings_push(parent=True);self.assertEqual((c.settings_page,c.focus),(3,'screen_saver_settings'))
+        c.settings_push(parent=True);self.assertEqual(c.settings_level,'CATEGORIES')
+        c.turn('OP',-1,12);self.assertEqual(c.settings_page,4)
+        c.settings_category(11,level='CATEGORIES');c.turn('OP',-1,13)
+        self.assertEqual(c.settings_page,4)
+
+    def test_subpage_navigation_is_not_a_remembered_parameter_and_restore_is_compatible(self):
+        from last_setting import ELIGIBLE
+        self.assertNotIn('screen_saver_settings',ELIGIBLE)
+        c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(3)
+        saved=dict(c.last_setting);c.setting('screen_saver_settings')
+        self.assertEqual(c.last_setting,saved)
+        c.restore(dict(settings_page=11,screen_saver=900))
+        self.assertEqual((c.settings_page,c.screen_saver),(11,900))

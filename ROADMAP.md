@@ -8,6 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Screen Saver nested under Display — 2026-12-17
+
+**Implemented and software-validated; native build/deployment in progress.**
+SCREEN SAVER is now a subpage entered from DISPLAY, leaving seven sidebar
+categories and the existing Display cards intact. The compact entry shows the
+current timeout. The child retains global scope and highlights Display; its
+visible back bar and Shift+Operator parent navigation return to the opener.
+Normal category rotation skips the child. Navigation is excluded from the
+last-setting shortcut; the timeout remains eligible and saved values/page
+positions remain compatible. No unimplemented Type selector is shown. Future
+saver options can share this subpage.
+
+All 618 Python tests passed, including touch/Operator entry/back, parent focus,
+category rotation, global ownership, saved-page compatibility, shortcut safety,
+help/layout and existing saver/brightness checks. CONTROLS.md, README and the
+in-app control guide were updated. Physical deployment/checks follow below
+when complete; the preceding runtime remains installed until then.
+
 ## Brightness error recovery and Screen Saver — 2026-12-17
 
 **Implemented, source-built and deployed; instrument-side protocol checks passed;
@@ -26,7 +44,7 @@ or logical lamp states. This verifies recovery and actual hardware output access
 the original hardware-side cause remains undiagnosed. Launcher PWM configuration
 checks and stock OS files remain unchanged.
 
-Global SCREEN SAVER / ACTIVATE AFTER implements OFF (default), 30 seconds,
+Global DISPLAY / SCREEN SAVER / ACTIVATE AFTER implements OFF (default), 30 seconds,
 1, 3, 5, 10, 15, 20 and 30 minutes, shared/autosaved/reset with global settings.
 The saver paints black without changing backlight/LED settings or audio.
 Touch/panel input and meaningful analog movement wake it; wake gestures are

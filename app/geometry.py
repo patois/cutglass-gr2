@@ -193,14 +193,14 @@ TRAVEL_MODES=('REAL MM','ANGLE','FIXED 100%','RECORD ANGLE')
 SCRATCH_RESPONSES=('STANDARD','SPINDLE GUARD','LEGACY ANGLE')
 
 SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS','SCREEN SAVER')
-SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(8))
+SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(7))
 SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
 GLOBAL_PAGES=(3,4,5,6,8,9,7,11)
 DECK_PAGES=(0,1,2,10)
 SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','size','copy_vinyl'),
                ('level','cut'),
-               ('theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue','visual_quality','marker_position','popup_time','scope_opacity'),
+               ('screen_saver_settings','theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue','visual_quality','marker_position','popup_time','scope_opacity'),
                ('monitors','scope_style','beats','link_scope_gain','link_scope_window'),
                ('visuals_linked','camera_family','invert_pan','camera_both_zoom','camera_both_pan_x','camera_both_pan_y','camera_both_reset','camera_both_actual'),
                ('repeat','order','track_action'),
@@ -209,13 +209,19 @@ SETTINGS_KEYS=(('source','input_gain','source_to_live'),
                ('end_warning','warning_lead','ask_load'),
                ('scope_time','scope_gain'),
                ('screen_saver',))
-def settings_pages(page):return GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES
+SETTINGS_PARENTS={11:3}
+SETTINGS_SUBPAGE_BAR=(224,58,772,28)
+def settings_parent(page):return SETTINGS_PARENTS.get(page,page)
+def settings_pages(page):return tuple(p for p in (GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES) if p not in SETTINGS_PARENTS)
 def settings_tabs(page):return tuple(zip(settings_pages(page),SETTINGS_TABS))
 def settings_keys(c):
     if c.settings_page!=5 or c.visuals_linked:return SETTINGS_KEYS[c.settings_page]
     return SETTINGS_KEYS[5][:3]+tuple('camera_'+deck+'_'+field for field in ('zoom','pan_x','pan_y','reset','actual') for deck in ('d1','d2'))
 
 def settings_rows(page,controller=None):
+    if page==3:
+        keys=SETTINGS_KEYS[3][1:]
+        return (('screen_saver_settings',SETTINGS_SUBPAGE_BAR),)+tuple((key,(224+(i%2)*396,90+(i//2)*64,376,58)) for i,key in enumerate(keys))
     if page==5:
         linked=controller is None or controller.visuals_linked
         rows=[(key,(224+i*262,90,248,66)) for i,key in enumerate(SETTINGS_KEYS[5][:3])]
