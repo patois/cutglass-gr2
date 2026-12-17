@@ -480,6 +480,37 @@ Normalized points and phase samples total 80,145 bytes, replacing the earlier
 lighting evaluation. RISOGRAPH/ORBITAL's colored reference materials retain
 their normal-response path with its angle reversed to give the same counter-rotation.
 
+## Build-time startup graphics
+
+Every source build runs `tools/prepare-startup-cache.py` after compiling the
+native libraries. It uses the original chassis/control composition and finished
+label generators and stores losslessly compressed ARGB pixels under the runtime's
+`startup-cache/` directory. The retained `--curvature-review` variant also exports
+the exact native float height/normal arrays. Generate these inputs only in the
+native little-endian Debian 12 ARM64 builder, with the same compiler/libm used
+for the renderer. No audio devices or audio sessions are opened for generation.
+
+The cache manifest records the byte order, exact byte counts and SHA256 of each
+uncompressed asset. Runtime decoding is bounded and verifies those hashes before
+upload/import. Native geometry/control/lighting registration still happens before
+audio starts, without repeating expensive pixel composition or trigonometric
+normal generation. Bundle verification rejects missing packaged caches; a present cache directory
+with missing/corrupt entries fails explicitly at load. Source-only experiments
+without a cache directory retain their original generation path.
+No cache is generated, modified or rebuilt on the instrument or during playback.
+
+`tests/startup_graphics.py` runs uncached and cached initialization in separate
+processes, requiring identical complete texture pixels/sampling flags and native
+record/control vertices across every theme, deck, record size, black/color
+variant, quality, forward/reverse angle and held-control state. Normal unit/native
+gates also run, including bounded decoding, corruption/missing-cache rejection
+and native array export/import checks. Bundle verification requires all startup
+cache members; the ordinary install manifest covers their hashes with the app.
+Updating any source/artwork regenerates and revalidates the caches as part of the
+clean build. Generated graphics/native arrays belong only in runtime artifacts,
+not source commits or source-only exports; the corresponding generators, assets,
+licenses and build/check scripts remain in the source export.
+
 ## Optional physical visual-review build
 
 The eighteen-scheme candidate is unapproved. Normal builds retain the preceding

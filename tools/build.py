@@ -67,6 +67,8 @@ def build(source):
              '-ffile-prefix-map='+str(source)+'=.','-o',str(out/'libcutglass.so'),
              str(source/'app/engine.c'),'-lm','-ldl','-pthread']
     subprocess.run(command,check=True)
+    subprocess.run(['python3',str(source/'tools/prepare-startup-cache.py'),str(out)],check=True)
+    subprocess.run(['python3',str(source/'tests/startup_graphics.py'),str(out)],check=True)
     subprocess.run(['python3',str(source/'tools/build-decoder.py'),'--work',str(ROOT/'build'),
                     '--output',str(out/'decoder')],check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],

@@ -8,25 +8,41 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Startup delay investigation — 2026-12-17
+## Build-time startup graphics — 2026-12-17
 
-**Diagnosed on the physical instrument; optimization remains open.** Normal
-reopening took 28.43 seconds to the first fresh status, with both file decks
-already READY. A separately instrumented reopening reached audio start at
-25.80 seconds; artwork construction accounted for 24.94 seconds, including
-10.47 seconds preparing retained curvature/lighting profiles and 7.39 seconds
-building labels. These are nested timings, not additive totals. All-theme
-preparation happens before audio starts. Session/audio allocation took 0.21 /
-0.19 seconds respectively. Source comparison confirms the preceding LIVE edge
-change did not alter that graphics initialization sequence; this is not a
-measured before/after regression comparison.
+**Implemented, source-built, installed and checked on the physical instrument.**
+Installed release `176373d4c3f8b4e293846e00c32b333b1973bedbec9022f5cbb6b272e10f347f`
+retains the approved renderer and unchanged audio engine. The builder now
+precomputes complete chassis/control pixels, finished labels and exact retained
+curvature float arrays. Runtime loads bounded, lossless, checksummed caches;
+native control/lighting registration still completes before audio starts.
 
-No runtime/renderer change was made. The temporary profiling entry was removed,
-the exact normal entry restored and reopening verified; saved recording hashes
-were unchanged. Next step for startup optimization is to evaluate build-time
-caching of generated graphics with exact pixel equivalence, retaining the
-approved renderer and avoiding preparation stalls during playback. See
-[validation](VALIDATION.md#startup-delay-profile--2026-12-17).
+Physical reopening reached its first fresh status in 8.30, 7.70 and 7.89 seconds,
+versus the preceding measured normal reopening at 28.43 seconds: approximately
+72% less startup waiting. Both file decks were READY at first status each time.
+These are finite warm reopens, not cold-boot statistics. All 641 unit tests and
+required native gates passed. Separate uncached/cached processes matched all
+82 complete texture uploads and 1,440 record/control draw cases byte for byte;
+a comparison against the preceding installed-source renderer also matched.
+The 30-second physical main/Tonverk run added zero xruns, cue drops or starvation.
+Preferences, saved recordings and launcher entry were preserved/restored.
+No stock OS/driver change or rendering redesign was made. Source-only build
+instructions/export retain all generators; generated caches stay out of source.
+See [validation](VALIDATION.md#build-time-startup-graphics--2026-12-17) and
+[build workflow](BUILDING.md#build-time-startup-graphics). Original diagnostic
+measurements remain in VALIDATION.md. Further cold-boot/endurance profiling is
+not claimed; remaining neutral platter/atlas preparation still runs at startup.
+
+## Dedicated screensaver vinyl — awaiting selection, 2026-12-17
+
+Five image-generated black-vinyl designs with small labels were presented for
+selection, with an animated comparison at three times the current bounce speed.
+The dedicated image and faster bounce are **not installed yet**; the current
+release retains the existing screensaver. After the owner picks a design,
+prepare its dedicated sprite, replace deck-derived artwork, implement the faster
+motion and validate fit/rotation/bounce and wake behavior on the instrument.
+The animated comparison is a design preview, not physical timing/performance
+validation. Preserve deck artwork and preferences independently.
 
 ## LIVE edge protection — 2026-12-17
 

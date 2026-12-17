@@ -32,6 +32,8 @@ def pack(source,output):
         raise ValueError('Missing record-angle integration module')
     if b'from multi_grip import' in files.get('controls.py',b'') and 'multi_grip.py' not in files:
         raise ValueError('Missing multi-grip integration module')
+    if b'from startup_cache import' in files.get('artwork.py',b'') and 'startup_cache.py' not in files:
+        raise ValueError('Missing startup graphics integration module')
     for module in ('settings_scope','settings_migration','vinyl_config'):
         if any(('from '+module+' import').encode() in files.get(name,b'') for name in ('session_app.py','session_controls.py','settings_ui.py')) and module+'.py' not in files:
             raise ValueError('Missing settings integration module: '+module)
@@ -104,6 +106,12 @@ def inspect(archive):
     if 'lamp_light.py' in seen:required.add('theme-art/lamp-layout.json')
     if 'curvature-review/ENABLED' in seen:
         required.update(('curvature_review.py','libcutglass-curvature.so','curvature-review/profiles.json'))
+    if 'startup_cache.py' in seen:
+        required.add('startup-cache/manifest.json')
+        themes=('silver','club','classic','ember','arctic','plum','signal','desert','paper','noir','dub','bauhaus','risograph','orbital','industrial','arcade','sugar','8bit')
+        required.update(f'startup-cache/label-{theme}-{deck}.bin.z' for theme in themes for deck in (1,2))
+        required.update(f'startup-cache/chassis-{theme}-{deck}.bin.z' for theme in themes for deck in ((1,2) if theme in themes[10:] else (1,)))
+        if 'curvature-review/ENABLED' in seen:required.add('startup-cache/curvature-normals.bin.z')
     if 'cap_art.py' in seen:
         required.update('theme-art/approved-'+theme+'-'+str(deck)+'.argb.z' for theme in ('silver','club','classic','ember','arctic','plum','signal','desert','paper','noir','dub','bauhaus','risograph','orbital','industrial','arcade','sugar','8bit') for deck in (1,2))
     if 'review-art/ENABLED' in seen:

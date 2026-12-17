@@ -335,6 +335,8 @@ For audition material, `python3 tools/make-scratch-playlist.py DIRECTORY` genera
 
 ## Build and installation
 
+Startup graphics are generated during the source build and packaged as lossless caches. This preserves the existing record/control artwork while avoiding repeated label, chassis and curvature generation at launch.
+
 Use the source-first native Debian 12 ARM64 workflow in [BUILDING.md](BUILDING.md). It documents pinned inputs/checksums, builder-only dependency installation, optional Docker, selecting another revision/archive, validation, packaging, verified installation preserving user data, and source-only export. Users build runtime artifacts themselves; generated binaries, caches, downloaded upstream sources and personal recordings are excluded from source commits/exports. Existing application ID and data paths remain unchanged.
 
 The chassis corner SLOW pads are removed. Use the metal rim and FWD/REV controls for direct platter interaction.

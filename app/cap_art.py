@@ -44,16 +44,25 @@ def _clean(pixels,theme,index,box):
      f=(xx-l)/max(1,r-l-1);pixels[yy*1024+xx]=_color([left[c]*(1-f)+right[c]*f for c in range(3)])
 
 def prepare(display,pixels,theme,index=0,box=(-190.,-170.,453.,360.)):
- _clean(pixels,theme,index,box);board=_load(theme,index);spec=[]
+ _clean(pixels,theme,index,box);board=_load(theme,index)
  for n,rect in enumerate(bounds(theme,index)):
-  spec.extend(rect)
   for down in (0,1):
    px,py=400+down*120,220+n*64
    for row in range(56):
     start=(py+row)*1024+px;source=(n*56+row)*224+down*112
     for col in range(112):pixels[start+col]=board[source+col]
+ register(display,theme,index)
+ return pixels
+
+
+def register(display,theme,index=0):
+ """Register the unchanged cap mesh without repeating pixel composition."""
+ spec=[]
+ for n,rect in enumerate(bounds(theme,index)):
+  spec.extend(rect)
+  for down in (0,1):
+   px,py=400+down*120,220+n*64
    spec.extend(((px+.5)/1024,(py+.5)/600,(px+111.5)/1024,(py+55.5)/600))
  display.audio.prepare_theme_chassis();display.audio.prepare_theme_controls(theme,index,spec)
  display.legacy_controls_ready=True
  if hasattr(display,'renderer_info'):display.renderer_info['approved_controls']=True
- return pixels

@@ -3,6 +3,7 @@
  * No additional glare layer, geometry wobble, elapsed time or transport state. */
 #include "../../app/pressing_light.h"
 #include "profiles.h"
+#include <string.h>
 #define NORMAL_SIZE 256
 static float uneven_shape[36][3][NORMAL_SIZE][NORMAL_SIZE][3];
 static int uneven_ready[72],normal_ready,flat_reference;
@@ -24,6 +25,17 @@ static void uneven_prepare_normals(void){
   p[2]=(float)((option4_height(identity/2,identity%2,radius,x,y+step)-option4_height(identity/2,identity%2,radius,x,y-step))/(2*step));
  }
  normal_ready=1;
+}
+/* Exact native-builder float arrays, owned by this library after import.
+ * No pointers, padding, process state or audio state are serialized. */
+size_t option4_normals_size(void){return sizeof(uneven_shape);}
+int option4_normals_export(void *output,size_t size){
+ if(!output || size!=sizeof(uneven_shape) || !normal_ready)return 0;
+ memcpy(output,uneven_shape,size);return 1;
+}
+int option4_normals_import(const void *input,size_t size){
+ if(!input || size!=sizeof(uneven_shape) || sizeof(float)!=4)return 0;
+ memcpy(uneven_shape,input,size);normal_ready=1;return 1;
 }
 int option4_prepare(int theme,int deck,int black,const uint32_t *map,int size){
  if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1 || !map || size!=248)return 0;

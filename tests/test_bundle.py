@@ -23,6 +23,22 @@ class Tests(unittest.TestCase):
             (src/'curvature_review.py').write_text('fixture');(src/'libcutglass-curvature.so').write_bytes(b'fixture')
             (src/'curvature-review/profiles.json').write_text('{}')
             bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
+    def test_startup_graphics_module_and_all_caches_are_required(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'
+            (src/'artwork.py').write_text('from startup_cache import pixels')
+            with self.assertRaisesRegex(ValueError,'startup graphics'):bundle.pack(src,archive)
+            (src/'startup_cache.py').write_text('fixture')
+            with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
+            cache=src/'startup-cache';cache.mkdir();(cache/'manifest.json').write_text('{}')
+            themes=('silver','club','classic','ember','arctic','plum','signal','desert','paper','noir','dub','bauhaus','risograph','orbital','industrial','arcade','sugar','8bit')
+            for i,theme in enumerate(themes):
+                for deck in (1,2):(cache/f'label-{theme}-{deck}.bin.z').write_bytes(b'fixture')
+                for deck in ((1,2) if i>=10 else (1,)):(cache/f'chassis-{theme}-{deck}.bin.z').write_bytes(b'fixture')
+            bundle.pack(src,archive);bundle.verify(archive)
+            (cache/'chassis-silver-1.bin.z').unlink()
+            with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
+
     def test_record_angle_dependency_is_required_only_by_new_controllers(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src)

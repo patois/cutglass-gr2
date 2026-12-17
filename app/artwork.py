@@ -85,33 +85,57 @@ def chassis_letters(pixels,theme):
     word(405,339,'DIRECT DRIVE',1,True)
     return pixels
 
+def chassis_pixels(display,theme,index,master=None):
+    """Original assembly path, also used to generate exact build-time caches."""
+    from cap_art import prepare
+    if theme in ART_THEMES:
+        pixels=load_art(theme,'skin' if index==0 else 'skin-b')
+        return prepare(display,pixels,theme,index,theme_layout(theme,index)['box'])
+    palette=PALETTES[theme]
+    pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
+    if theme=='NOIR':pixels=display.audio.chassis_finish(master,NOIR_CHASSIS['color'],NOIR_CHASSIS['finish'])
+    display.audio.pitch_track(pixels,theme=='SILVER' or sum(palette['panel'])>384)
+    return prepare(display,chassis_letters(pixels,theme),theme)
+
+
+def finished_label(theme,index,size=216):
+    pixels=label_pixels(theme,index,size)
+    if theme in ART_THEMES:return pixels
+    _,ink,_,_,titles=PRESSINGS[theme]
+    if theme=='NOIR':_,ink,_=pressing_colors(theme,index)
+    centered_lettering(pixels,size,size,43,titles[index],ink)
+    if theme=='SILVER':silver_wordmark(pixels,size)
+    elif theme=='NOIR':silver_wordmark(pixels,size,ink,.38)
+    else:centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
+    centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
+    centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
+    return pixels
+
+
 class PhysicalArtwork:
     def __init__(self,display,geometry):
         from marker_assets import prepare as prepare_markers
         prepare_markers(display)
         self.key=geometry.size
         if not hasattr(display,'chassis_textures'):
-            master=display.audio.metal_artwork();display.chassis_textures={}
+            from startup_cache import pixels as cached_pixels
+            from cap_art import register as register_caps
+            master=None;display.chassis_textures={}
             display.fader_thumbs={};display.theme_controls_ready=True
-            for theme,palette in PALETTES.items():
-                if theme in ART_THEMES:
-                    display.audio.prepare_theme_chassis()
-                    for side,part in ((1,'skin'),(2,'skin-b')):
-                        pixels=load_art(theme,part)
-                        record=theme_layout(theme,side-1)
-                        from cap_art import prepare as prepare_caps
-                        pixels=prepare_caps(display,pixels,theme,side-1,record['box'])
-                        key=theme+'/'+str(side)
-                        display.chassis_textures[key]=display.texture(1024,600,pixels,linear=theme not in ('ARCADE','8BIT'))
+            for theme in PALETTES:
+                for side in ((1,2) if theme in ART_THEMES else (1,)):
+                    def generate(theme=theme,side=side):
+                        nonlocal master
+                        if theme not in ART_THEMES and master is None:master=display.audio.metal_artwork()
+                        return chassis_pixels(display,theme,side-1,master)
+                    pixels=cached_pixels(f'chassis-{theme.lower()}-{side}',1024,600,generate)
+                    register_caps(display,theme,side-1)
+                    key=theme+'/'+str(side) if theme in ART_THEMES else theme
+                    display.chassis_textures[key]=display.texture(1024,600,pixels,linear=theme not in ('ARCADE','8BIT'))
+                    if theme in ART_THEMES:
                         if side==1:display.chassis_textures[theme]=display.chassis_textures[key]
                         display.fader_thumbs[key]=display.texture(128,64,load_art(theme,'thumb'+('-b' if side==2 else '')),linear=theme not in ('ARCADE','8BIT'))
                         if side==1:display.fader_thumbs[theme]=display.fader_thumbs[key]
-                    continue
-                pixels=(C.c_uint32*(1024*600)).from_buffer_copy(master) if theme=='SILVER' else display.audio.chassis_palette(master,palette['panel'])
-                if theme=='NOIR':pixels=display.audio.chassis_finish(master,NOIR_CHASSIS['color'],NOIR_CHASSIS['finish'])
-                display.audio.pitch_track(pixels,theme=='SILVER' or sum(palette['panel'])>384)
-                from cap_art import prepare as prepare_legacy_caps
-                display.chassis_textures[theme]=display.texture(1024,600,prepare_legacy_caps(display,chassis_letters(pixels,theme),theme),linear=True)
             display.metal_texture=display.chassis_textures['SILVER']
         if hasattr(display.audio,'pixel_material'):
             from pixel_material import prepare
@@ -132,18 +156,9 @@ class PhysicalArtwork:
             display.record_labels={};size=216
             for theme,(paper,ink,ornament,materials,titles) in PRESSINGS.items():
                 for index,title in enumerate(titles):
-                    pixels=label_pixels(theme,index,size)
-                    if theme in ART_THEMES:
-                        display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=theme not in ('ARCADE','8BIT'))
-                        continue
-                    if theme=='NOIR':_,ink,_=pressing_colors(theme,index)
-                    centered_lettering(pixels,size,size,43,title,ink)
-                    if theme=='SILVER':silver_wordmark(pixels,size)
-                    elif theme=='NOIR':silver_wordmark(pixels,size,ink,.38)
-                    else:centered_lettering(pixels,size,size,65,'CUTGLASS',ink,2)
-                    centered_lettering(pixels,size,size,142,theme+' / '+('A' if index==0 else 'B'),ink)
-                    centered_lettering(pixels,size,size,159,'DECK '+str(index+1),ink)
-                    display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=True)
+                    from startup_cache import pixels as cached_pixels
+                    pixels=cached_pixels(f'label-{theme.lower()}-{index+1}',size,size,lambda:finished_label(theme,index,size))
+                    display.record_labels[label_key(theme,index)]=display.texture(size,size,pixels,linear=theme not in ('ARCADE','8BIT'))
         from visual_review import REQUESTED,prepare as prepare_review
         if REQUESTED:
             if self.atlas is not None:display.drop_texture(self.atlas);self.atlas=None

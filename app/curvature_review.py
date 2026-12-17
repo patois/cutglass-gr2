@@ -15,6 +15,13 @@ def prepare(pressings,display):
  rows=profiles['profiles']
  if len(rows)!=36 or {(p['theme'],p['deck']) for p in rows}!={(t,d) for t in THEMES for d in (1,2)} or any(not 0<=p['peak_lift_mm']<=1 for p in rows):raise ValueError('Invalid curvature review profiles')
  lib=C.CDLL(str(ROOT/'libcutglass-curvature.so'))
+ from startup_cache import load as load_cached
+ lib.option4_normals_size.restype=C.c_size_t
+ normals=load_cached('curvature-normals',lib.option4_normals_size())
+ if normals is not None:
+  restore=lib.option4_normals_import;restore.argtypes=[C.c_void_p,C.c_size_t];restore.restype=C.c_int
+  if not restore(normals,len(normals)):raise RuntimeError('Cannot load retained curvature normals')
+  del normals
  prep=lib.option4_prepare;prep.argtypes=[C.c_int,C.c_int,C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
  for ti,theme in enumerate(THEMES):
   for deck in (0,1):

@@ -9235,3 +9235,60 @@ saved recording hashes remained unchanged and the saver was inactive at first
 status. No runtime optimization was implemented or claimed. A prospective
 build-time graphics cache must preserve exact renderer output and be validated
 separately before deployment.
+
+
+## Build-time startup graphics — 2026-12-17
+
+Installed physical GR-2 release
+`176373d4c3f8b4e293846e00c32b333b1973bedbec9022f5cbb6b272e10f347f`.
+The source-built audio engine binary is byte-identical to the preceding
+installed release. No stock OS/driver, saved control mappings, audio routing,
+rendering math or approved source artwork was changed.
+
+The native source builder generates 26 complete chassis/control assemblies,
+36 finished labels and the retained renderer's exact float height/normal arrays.
+The 63 caches plus their manifest occupy 86,079,331 bytes before outer bundle
+compression. Startup checks byte order, exact lengths, bounded decompression
+and SHA256 before upload/native import. Native control/lighting registration
+remains active before audio starts; no preparation is moved into playback.
+Normal builds without the retained-curvature variant generate the 62 pixel
+caches. Generated files remain absent from source commits/exports.
+
+Validation:
+
+- Full native Debian 12 ARM64 `bash build.sh --curvature-review` passed all
+  required native/application gates and all 641 unit tests. New unit coverage
+  checks source fallback, cache use without invoking generators, bounded
+  decoding, corruption/truncation/trailing bytes, missing entries and required
+  bundle payloads. Native checks clear/import the normal arrays, require exact
+  bytes and reject invalid sizes/null pointers before the existing 4,320 cases.
+- Build-time parity compares uncached/cached initialization in separate processes:
+  all 82 complete uploaded textures, dimensions/sampling flags and 1,440 native
+  record/control draw cases match byte for byte. Coverage includes all themes,
+  both decks, all three record sizes, black/color variants, both qualities,
+  stopped/forward/reverse angles and held-control states. An independent check
+  against the preceding installed-source renderer also matched. A final check
+  confirms this retained-renderer test is independent of the optional review
+  environment override; it does not claim acceptance of that separate overlay.
+- Physical first fresh status: 8.302, 7.700 and 7.888 seconds. Both file decks
+  were READY each time; file/cue readiness was reached at 8.342, 7.775 and 7.923
+  seconds. Compare the earlier normal reopening's 28.431 seconds: approximately
+  72% less waiting. These are finite warm reopen measurements, not cold-boot
+  statistics or an analog latency measurement.
+- Fresh-process resident memory was 347,040 / 348,820 / 354,200 KiB; process
+  high-water marks were 446,800 / 445,372 / 448,448 KiB at first status. This is
+  finite startup telemetry, not full-capacity history acceptance on every RAM
+  configuration. Large decoded normal buffers are released after native import;
+  persistent normal/texture allocations retain the previous renderer sizes.
+- During a 30-second physical run with the saver OFF, main advanced 1,464,704
+  frames and Tonverk USB cue advanced 1,464,832 frames, with zero added main/cue
+  xruns, drops or starvation. This is continuity telemetry, not an analog
+  fidelity or indefinite-endurance claim. A physical screenshot was inspected.
+- The installer preserved preferences byte for byte before testing. Original
+  preferences/transport/view/focus and the 30-second saver were restored and
+  reopening verified. Saved recording and launcher-entry hashes were unchanged.
+
+The remaining startup includes neutral platter/atlas preparation, uploads,
+necessary native registration and file/session initialization. No new visual
+redesign or screensaver art/speed was included in this release; the five design
+options and faster-bounce animation await the owner's choice before integration.

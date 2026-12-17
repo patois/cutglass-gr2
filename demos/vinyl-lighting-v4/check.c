@@ -11,6 +11,14 @@ int main(void){
   assert(option4_prepare(t,d,black,map,248));
  }
  int cases=0;
+ /* Import into cleared storage, preserving the original float bits exactly. */
+ size_t bytes=option4_normals_size();void *normals=malloc(bytes);assert(normals);
+ assert(option4_normals_export(normals,bytes));
+ memset(uneven_shape,0,sizeof(uneven_shape));normal_ready=0;
+ assert(!option4_normals_import(NULL,bytes));assert(!normal_ready);
+ assert(!option4_normals_import(normals,bytes-1));assert(!normal_ready);
+ assert(option4_normals_import(normals,bytes));assert(normal_ready);
+ assert(!memcmp(normals,uneven_shape,bytes));free(normals);
  for(int t=0;t<18;t++)for(int d=0;d<2;d++)for(int ri=0;ri<3;ri++)for(int black=0;black<2;black++)for(int full=0;full<2;full++)for(int phase=0;phase<5;phase++){
   double radius=reference_radii[ri],angle=phase*.713;
   int n=option4_surface(a,STYLE_VERTICES,512,300,1.3,1.1,radius,angle,t,d,full,black);assert(n==(full?9246:3486));
