@@ -8726,3 +8726,27 @@ correct label texture; selection is made once per session, snapshots theme/
 black-vinyl state, and reselects for a new activation token even without an
 observed awake frame. UI reads LEDS OFF while old saved OFF values still restore;
 DISABLED stays distinct. Native build and physical deployment checks follow.
+
+
+Native deployment completion: source `e769c5a` passed the full native Debian 12
+ARM64 build (626 Python tests plus required native gates and retained curvature
+variant). Verified installer deployed
+`258288dc0ff19d5b8b0152062061ce8876d3c6da4af734dfe748f5399e167e2e`
+without changing preferences, recordings or launcher metadata.
+
+Protocol-driven physical GR-2 checks opened Settings and confirmed the visible
+LEDS OFF caption in a native 1024x600 capture. Two separate 30-second idle
+activations each reported a 33.0 RPM rotation from frame phase/elapsed deltas;
+material and label use the same rendered angle. The copied theme/black-vinyl
+state and selected deck stayed fixed within each activation, the record remained
+in bounds, focus stayed unchanged and no added xruns occurred. Both random
+activations selected SILVER Deck 2; this is a permitted repeat, not evidence
+of alternating sides. Forced unit outcomes verified Deck 1/Deck 2 atlas and
+label selection and a fresh random call per activation.
+
+The complete original preferences were retained in memory and restored without
+an on-device backup. Saver type/timeout/LED choices, brightness, transport and
+focus were restored. The app remains open via the normal launcher with zero
+reported xruns. These establish animation/protocol behavior, not mechanical
+RPM, audio fidelity or new hand-operated acceptance. Display Off remains absent;
+all saver types retain the backlight.

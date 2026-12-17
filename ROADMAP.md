@@ -10,7 +10,8 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Saver rotation, random pressing and LED wording — 2026-12-17
 
-**Implemented and host-validated; native build/deployment in progress.**
+**Implemented, source-built, deployed and checked on the physical instrument
+through the normal input/renderer protocol. Owner settings restored.**
 Bouncing Vinyl now spins at exactly 33 RPM (198 degrees/second) independently
 of its unchanged slow bounce. Each activation snapshots the current theme and
 black-vinyl state and randomly selects Deck 1 or Deck 2, using its matching
@@ -25,7 +26,15 @@ choices and the exclusion of Display Off remain in place.
 
 All 626 Python tests passed, including rotation phase/full-turn timing, both
 random deck outcomes, retained snapshots, reactivation and the LED label/saved
-value compatibility. Native packaging and physical checks follow when complete.
+value compatibility. Native Debian 12 ARM64 build from `e769c5a` passed all 626 Python tests and
+required native gates, retaining the existing renderer variant. Installed release:
+`258288dc0ff19d5b8b0152062061ce8876d3c6da4af734dfe748f5399e167e2e`.
+Two real idle activations reported 33.0 RPM from rendered phase/elapsed values,
+with a stable copied pressing throughout each run and no added xruns. Both
+happened to choose Deck 2; deterministic unit cases verified both deck assets
+and fresh selection on re-entry. A native Settings capture shows LEDS OFF.
+Preferences, recordings and launcher metadata were preserved; original saver,
+LED, brightness, transport and focus settings were restored.
 
 ## Create a reusable user-manual skill and apply it to Cutglass — planned, 2026-12-17
 
@@ -118,7 +127,7 @@ rejects stale requests after input and exposes capability/errors. Unsupported
 launchers leave hardware levels untouched; normal saved brightness remains
 separate. Full controls and in-app guide were updated. All 624 host Python tests
 passed, including animation/rules/bounds and preference/lease behavior. Native Debian 12 ARM64 build of source `2acb5de` passed all 624 Python tests
-and required native gates. Installed release:
+and required native gates. Earlier installed release, superseded by the 33 RPM update above:
 `0566c366955642eff3f53d334fab57d9d5b0fc66abb3e751beb3acac3e54f4cb`.
 The paired launcher hardware-owner source is `0ad5f01` (166 native tests,
 one environment case skipped), installed without changing user configuration.
