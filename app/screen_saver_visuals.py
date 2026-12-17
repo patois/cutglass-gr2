@@ -57,6 +57,14 @@ class SaverVisuals:
             slot=(THEMES.index(c.theme)*2+getattr(c,'deck_index',0))*2+int(c.black_vinyl)
             sx,sy=CELLS[slot]
             d.blit(d.pressings.texture,x,y,VINYL_SIZE,VINYL_SIZE,angle=(elapsed*4)%360,source=(sx,sy,TILE,TILE))
+            # The approved material atlas excludes the separate printed label.
+            # Reuse its original texture and physical radius, as in performance.
+            from theme_layouts import layout
+            record=layout(c.theme,getattr(c,'deck_index',0))
+            diameter=VINYL_SIZE*(record['label_world'] if record else 50)/150.8*108/104
+            d.rect(x+VINYL_SIZE/2-2,y+VINYL_SIZE/2-2,4,4,(0,0,0))
+            d.blit(d.record_labels[c.label],x+(VINYL_SIZE-diameter)/2,y+(VINYL_SIZE-diameter)/2,diameter,diameter,angle=(elapsed*4)%360)
+
         elif kind=='GAME OF LIFE':
             if self.restart_at is not None:
                 if now>=self.restart_at:self.life.seed();self.seeded=now;self.restart_at=None;self.next_step=now+.25

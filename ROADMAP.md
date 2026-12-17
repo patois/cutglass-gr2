@@ -87,7 +87,7 @@ them and state that audio and the instrument remain on. LED Low/Medium use
 25%/50% of normal brightness; Disabled/default does not touch it. Type and LED
 choices use discrete touch/Operator navigation and the last-setting shortcut.
 
-The bouncing record reuses the current prepared pressing pixels, stays in bounds
+The bouncing record reuses the current prepared pressing and separate label pixels, stays in bounds
 and moves at 22/14 screen pixels per second with gentle rotation. Life uses
 Conway B3/S23 with wrapping edges, four generations per second maximum, no
 catch-up bursts and fresh patterns after repetition. Neither changes the
@@ -100,7 +100,9 @@ launchers leave hardware levels untouched; normal saved brightness remains
 separate. Full controls and in-app guide were updated. All 624 host Python tests
 passed, including animation/rules/bounds and preference/lease behavior. Native
 build, physical lighting verification and deployed identity will be recorded
-when complete. No wattage savings or hand-operated acceptance is claimed.
+when complete. The first native capture exposed a missing centre label in the
+saver material-only draw; the correction overlays the existing label at its
+physical radius and shared angle, leaving performance artwork unchanged. No wattage savings or hand-operated acceptance is claimed.
 
 ## Screen Saver nested under Display — 2026-12-17
 

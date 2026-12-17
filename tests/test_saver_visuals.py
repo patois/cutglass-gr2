@@ -12,7 +12,7 @@ from settings_scope import snapshot,hydrate
 from test_controls import Audio
 
 class Drawing:
-    def __init__(self):self.rects=[];self.blits=[];self.pressings=SimpleNamespace(texture=object())
+    def __init__(self):self.rects=[];self.blits=[];self.pressings=SimpleNamespace(texture=object());self.record_labels={'SILVER/1':object()}
     def rect(self,*args):self.rects.append(args)
     def blit(self,*args,**kwargs):self.blits.append((args,kwargs))
 
@@ -51,8 +51,11 @@ class Tests(unittest.TestCase):
         for kind in ('BLANK','DISPLAY OFF'):
             c.screen_saver_type=kind;v.draw(d,c,0);self.assertEqual(d.rects[-1],(0,0,1024,600,(0,0,0)));self.assertFalse(d.blits)
         c.screen_saver_type='BOUNCING VINYL';v.draw(d,c,10);v.draw(d,c,12)
-        args,kw=d.blits[-1];self.assertIs(args[0],d.pressings.texture);self.assertEqual(args[3:5],(224,224))
+        args,kw=d.blits[-2];self.assertIs(args[0],d.pressings.texture);self.assertEqual(args[3:5],(224,224))
         self.assertEqual(v.position,(444,216));self.assertEqual(kw['angle'],8)
+        label,label_kw=d.blits[-1];self.assertIs(label[0],d.record_labels[c.label])
+        self.assertAlmostEqual(label[1]+label[3]/2,args[1]+112);self.assertAlmostEqual(label[2]+label[4]/2,args[2]+112)
+        self.assertLess(label[3],224);self.assertEqual(label_kw['angle'],kw['angle'])
         sx,sy,sw,sh=kw['source'];self.assertGreaterEqual(sx,0);self.assertGreaterEqual(sy,0);self.assertLessEqual(sx+sw,4096);self.assertLessEqual(sy+sh,4096)
         v.reset();self.assertEqual(v.state(),dict(type=None))
     def test_life_is_bounded_reseeds_repetition_and_never_catches_up_in_bursts(self):
