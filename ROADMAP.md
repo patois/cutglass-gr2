@@ -8,6 +8,74 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Create a reusable user-manual skill and apply it to Cutglass — planned, 2026-12-17
+
+**Planned only (item 18); no skill, template or manual implemented.**
+Expand the existing first-five-minutes guide item into a reusable user-manual
+skill for all GR-2 ports, with Cutglass as its first application. Combine clear
+technical writing with the PDF skill for polished layout. Establish a shared
+editable manual template and style guide covering structure, terminology,
+typography, screenshots, annotations, control diagrams and evidence labels.
+This incorporates the earlier onboarding work rather than creating a second
+guide backlog; retain CONTROLS.md and the in-app illustrated guide in their
+existing roles.
+
+**Acceptance criteria**
+
+- The reusable skill, template and style guide support other GR-2 ports without
+  carrying over Cutglass-specific instructions. User instructions are separate
+  from developer/build documentation, with appropriate links between them.
+- The Cutglass manual starts with a concise first-five-minutes quick start and
+  common tasks, then covers advanced features, troubleshooting and a complete
+  control reference. The quick start includes loading or live input, cue/play,
+  a first scratch, two-deck crossfading, Settings/Help and the stereo/independent
+  headphone-cue limitation (item 16).
+- Concise, plain language uses exact current on-screen labels. Explain defaults,
+  settings, modifiers, deck/global scope and context-dependent actions, including
+  modal overrides, confirmation/cancellation and controls that remain active.
+  Current screenshots have readable annotations; useful control diagrams follow
+  the physical panel arrangement and agree with the documented mappings.
+- Verify instructions against the actual application and [CONTROLS.md](CONTROLS.md),
+  resolving discrepancies before publication. Record the application revision,
+  evidence and verification scope; distinguish verified behavior from pending
+  physical acceptance. Validate the walkthrough on the physical GR-2 before
+  claiming physical acceptance; do not imply sound/feel acceptance from UI checks.
+- Deliver editable source and a searchable PDF with contents, bookmarks, page
+  numbers and consistent typography. Render and visually inspect every PDF page
+  for readability, clipping, overlap and screenshot/annotation quality; fix
+  defects and inspect affected regenerated pages before release.
+- Define the update process: application/control/default changes trigger a
+  same-task manual review, updates to affected text/screenshots/diagrams and
+  CONTROLS.md, PDF regeneration, verification and page inspection. Record the
+  manual's matching application revision and outstanding acceptance limits.
+
+**Dependencies**
+
+- Review the available skill-authoring, technical-writing and PDF capabilities
+  when implementation begins; establish the authoring/export/rendering toolchain.
+- Use item 17's accepted recommended profile for final quick-start defaults;
+  drafting can proceed with explicitly provisional choices. Items 5 and 16,
+  current application behavior, CONTROLS.md and the illustrated guide supply
+  control evidence and limitations. Pending physical acceptance stays visible.
+- Capture current application screens and arrange authorized physical validation
+  for changed/unverified workflows. Release readiness (item 11) includes the
+  completed manual and its accurate acceptance status.
+
+**Next steps, when implementation is requested**
+
+1. Audit existing user documentation, application workflows and control coverage;
+   establish evidence gaps and the shared outline/style rules.
+2. Create the reusable skill and editable template, combining technical-writing
+   guidance with the PDF workflow; draft the Cutglass quick start and task chapters.
+3. Complete the reference and troubleshooting sections, capture/annotate current
+   screens and create control diagrams; verify instructions and record limits.
+4. Export the searchable PDF, inspect every rendered page and correct defects;
+   deliver editable sources and document the ongoing update process.
+
+Planning validation: reconciled item 18 and its priority/release references,
+reviewed the roadmap diff and checked whitespace. No application, runtime,
+physical-device or PDF-rendering tests are part of this planning-only update.
+
 ## Saver types and temporary lighting — 2026-12-17
 
 **Implemented and host-validated; native build/deployment in progress.**
@@ -3363,9 +3431,10 @@ checks, not a new hands-on playing/listening result or an acceptance claim.
 6. Defer discretionary musical features and cosmetic polish until core clean
    output, latency and representative listening/feel gates are accepted.
    Correctness, legibility, accessibility and diagnostics remain eligible work.
-7. Add a short “first five minutes” guide alongside [CONTROLS.md](CONTROLS.md) and the existing
-   illustrated guide (new item 18), using the accepted default profile and
-   stating the headphone-cue limitation clearly.
+7. Create the reusable user-manual skill and apply it to Cutglass (item 18),
+   incorporating the short “first five minutes” guide, the accepted default
+   profile and the headphone-cue limitation. Keep [CONTROLS.md](CONTROLS.md)
+   and the existing illustrated guide consistent with the manual.
 
 The [remaining work index](#remaining-work-index) incorporates these priorities
 without renumbering existing items. Defaults and guide work are planned;
@@ -3393,8 +3462,8 @@ not be re-created simply because their broader acceptance gate stays open.
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 17 | P1 | Scratch response/compensation simplified and installed; broader recommended-profile audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
-| 18 | P1 | Planned; first-five-minutes guide pending | Add a concise start-to-first-scratch/two-deck workflow using the accepted default profile (17), including loading or live input, cue/play, crossfade, Settings/Help and the stereo/headphone-cue limitation. Link CONTROLS.md and the existing illustrated guide; validate the walkthrough on the physical instrument. |
-| 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, onboarding guide and explicit headphone-cue limitation in release readiness. |
+| 18 | P1 | Planned only; reusable manual skill and Cutglass manual pending | Create a reusable user-manual skill and apply it to Cutglass, incorporating the first-five-minutes guide rather than duplicating it. Combine technical writing and the PDF skill; deliver a shared template/style guide, task-oriented manual, current annotated screenshots/control diagrams, editable source and inspected searchable PDF. Verify against the app and CONTROLS.md; keep pending physical acceptance explicit. See [scope, acceptance criteria, dependencies and next steps](#create-a-reusable-user-manual-skill-and-apply-it-to-cutglass--planned-2026-12-17). |
+| 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, user manual/quick start (18) and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
 | 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; preceding build restored for owner comparison. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
 | 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
@@ -3409,7 +3478,7 @@ not a claim that every possible investigation needs another implementation.
 
 P0 now also includes end-to-end latency and ordinary musical workflow stress.
 Use the listening/reference baseline to guide default-profile decisions (17)
-and the short onboarding guide (18). Discretionary feature/cosmetic work waits
+and the user manual with its quick start (18). Discretionary feature/cosmetic work waits
 for core sound, latency and representative feel acceptance, with correctness,
 legibility and accessibility fixes still eligible. See the [product assessment](#product-assessment-and-revised-priorities--2026-12-13).
 
