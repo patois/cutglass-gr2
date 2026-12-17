@@ -21,6 +21,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(lock.update(140,.95,4.5,'usb')[0],old)
         for i in range(13):value,_=lock.update(140,.85,5+i*.5,'usb')
         self.assertAlmostEqual(value,140)
+    def test_sparse_outliers_separated_by_weak_evidence_never_form_a_new_lock(self):
+        lock=self.established();old=lock.value
+        for i in range(10):
+            value,_=lock.update(140,.95,4.5+i*2,'usb');self.assertEqual(value,old)
+            value,_=lock.update(None,0,5+i*2,'usb');self.assertEqual(value,old)
+
     def test_long_break_holds_then_expires_and_source_changes_reset_immediately(self):
         lock=self.established();old=lock.value
         self.assertEqual(lock.update(None,0,20,'usb')[0],old)

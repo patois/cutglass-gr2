@@ -20,6 +20,7 @@ class TempoLock:
         if self.last_good is not None and now-self.last_good>=30:self.reset();self.key=key;self.last_time=now
         valid=(isinstance(value,(int,float)) and math.isfinite(value) and 40<=value<=240 and isinstance(confidence,(int,float)) and math.isfinite(confidence) and confidence>=.32)
         if not valid:
+            self.candidate.clear()
             return (self.value,max(.35,self.confidence*(1-(now-self.last_good)/30))) if self.locked else (None,0.)
         confidence=min(1.,confidence)
         if not self.locked:

@@ -20,7 +20,7 @@ seconds. Input/mode changes reset the state; frozen capture cannot refresh it.
 FILE analysis compares up to three independent eight-second regions and caches
 consensus, allowing a beatless intro without permanently losing detection.
 
-Six tracker tests, six source/routing/cache tests and a known-clock percussion
+Seven tracker tests (including weak-evidence interruption), six source/routing/cache tests and a known-clock percussion
 study pass. The 112/128/140/160 BPM cases settle within 0.15 BPM of ground truth
 and have zero established-value spread over the finite study. These are synthetic
 software results, not universal music accuracy or physical endurance claims.
