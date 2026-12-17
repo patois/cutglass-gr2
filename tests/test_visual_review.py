@@ -10,7 +10,7 @@ from test_record_surface import Assets
 from artwork import PhysicalArtwork
 from geometry import Geometry
 from labels import PRESSINGS
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 import visual_review
 
 class Tests(unittest.TestCase):

@@ -43,7 +43,7 @@ HINTS={
     'scope_style':'Shared by both decks. SIMPLE uses solid panels and bold mono shapes. DETAILED shows stereo detail and a grid. Opacity fades the whole panel.',
     "pitch_range":"Set this deck's pitch range. The fader stays put: changing 8% to 10% turns +4% into +5%, and -4% into -5%.",
     'popup_time':'SHORT / MEDIUM / LONG. Value feedback: 0.8 / 1.4 / 2.5 s. Detailed values: 1.2 / 2 / 3.5 s. Errors: 2 / 3 / 5 s. Track previews: 3 / 5 / 8 s. Source application timing stays fixed.',
-    'visual_quality':'PERFORMANCE targets 60 FPS with lean shading and scopes. FULL adds fine shading and reflections in every theme. Art stays full resolution. Audio is unchanged. FPS depends on workload.',
+    'visual_quality':'PERFORMANCE targets 60 FPS. FULL refines shading and scopes. TECHNO uses the same complete saver art and separate light in both modes. Audio is unchanged; FPS depends on workload.',
     'black_vinyl':"Make both records black while keeping their labels. Turn off to restore each scheme's vinyl colors.",
     'theme':'Choose the finish and coordinated vinyl colors for both decks. Each keeps distinct label artwork. Shared regardless of CAMERA LINK.',
     'record_lines':'Tap to cycle through 0-8 scratch markers, or drag/turn Operator to adjust. One follows a revolution easily; zero hides markers.',
@@ -103,7 +103,7 @@ HINTS={
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
 CHOICES=dict(live_guard='ON / OFF',cue_profile='FAST / ROBUST',cue_device='OFF / DETECTED USB AUDIO OUTPUTS',cue_source='MAIN / DECK 1 / DECK 2',screen_saver_leds='DISABLED / LEDS OFF / LOW INTENSITY / MEDIUM INTENSITY',screen_saver_type='BLANK / BOUNCING VINYL / GAME OF LIFE',screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD / LEGACY ANGLE',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',scope_style='DETAILED / SIMPLE',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
-    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT',cartridge='DIGITAL / PHONO / PHONO II',tracking='STABILIZED / DIRECT',
+    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT, TECHNO',cartridge='DIGITAL / PHONO / PHONO II',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     travel='REAL MM / ANGLE / FIXED 100% / RECORD ANGLE',latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',
@@ -358,7 +358,10 @@ def draw_palette_preview(d,c,t,x,y,size=54):
         target=decks[index] if len(decks)==2 else c
         theme=target.theme;px=x+index*62
         d.text(px,y+6,'DECK '+str(index+1),t['dim'],1)
-        if hasattr(d,'theme_materials') and label_key(theme,index) in d.theme_materials:
+        if theme=='TECHNO' and hasattr(d,'saver_records'):
+            from techno_art import preview
+            preview(d,index,px,y+13,size)
+        elif hasattr(d,'theme_materials') and label_key(theme,index) in d.theme_materials:
             from pixel_material import reference_preview
             reference_preview(d,label_key(theme,index),px,y+13,size,black=target.vinyl_color=='BLACK' and vinyl_color(theme,index)!='BLACK',performance=getattr(c,'visual_quality','PERFORMANCE')=='PERFORMANCE')
         elif theme in ('ARCADE','8BIT') and hasattr(d,'pixel_material'):
@@ -372,7 +375,7 @@ def draw_palette_preview(d,c,t,x,y,size=54):
             color=VINYL_COLORS['BLACK' if target.black_vinyl else vinyl_color(theme,index)]
             if color is not None:d.blit(d.vinyl_preview_tint,px,y+13,size,size,color=color)
         texture=getattr(d,'record_labels',{}).get(label_key(theme,index))
-        if texture is not None:
+        if texture is not None and theme!='TECHNO':
             from theme_layouts import layout
             record=layout(theme,index);label_size=size*record['label_world']/180*108/104 if record else 20
             d.blit(texture,px+(size-label_size)/2,y+13+(size-label_size)/2,label_size,label_size)

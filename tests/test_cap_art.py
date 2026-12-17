@@ -8,14 +8,14 @@ import unittest
 import zlib
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from cap_art import bounds,_load
-from palette import THEMES
+from palette import THEMES,RETAINED_THEMES
 
 class Tests(unittest.TestCase):
  def test_frozen_complete_states_are_exact_for_all_36_deck_identities(self):
   source=Path(__file__).resolve().parents[1]/'app/theme_art/approved-controls'
   manifest=json.loads((source/'provenance.json').read_text());self.assertTrue(manifest['owner_approved'])
   self.assertEqual(len(manifest['files']),36)
-  for theme in THEMES:
+  for theme in RETAINED_THEMES:
    for index in (0,1):
     info=manifest['files'][f'{theme.lower()}-{index+1}.png']
     self.assertEqual(hashlib.sha256((source/f'{theme.lower()}-{index+1}.png').read_bytes()).hexdigest(),info['sha256'])

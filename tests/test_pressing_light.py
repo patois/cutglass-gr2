@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib,json,sys,unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from pressing_light import CELLS,load
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 class Tests(unittest.TestCase):
  def test_all_approved_source_pairs_survive_preparation_exactly(self):
   source=Path(__file__).resolve().parents[1]/'app/theme_art/approved-pressings'

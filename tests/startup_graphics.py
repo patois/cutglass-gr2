@@ -19,7 +19,7 @@ def capture(runtime,uncached):
     from audio import Audio
     from artwork import PhysicalArtwork
     from geometry import Geometry
-    from palette import THEMES
+    from palette import RETAINED_THEMES as THEMES
     audio=Audio.__new__(Audio);audio.lib=C.CDLL(str(runtime/'libcutglass.so'))
     for name,args in (
             ('deck_metal',[C.c_void_p,C.c_int,C.c_int]),
@@ -45,6 +45,10 @@ def capture(runtime,uncached):
             for held in (0,1,2,3):
                 data,count=audio.custom_chassis_vertices(Geometry(),theme,side-1,True,held)
                 vertices.update(C.string_at(data,count*20));cases+=1
+    for side in (0,1):
+        for held in (0,1,2,3):
+            data,count=audio.custom_chassis_vertices(Geometry(),'TECHNO',side,True,held)
+            vertices.update(C.string_at(data,count*20));cases+=1
     return dict(textures=textures,vertices=vertices.hexdigest(),cases=cases,renderer=display.renderer_info)
 
 

@@ -895,7 +895,7 @@ int deck_pixel_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double
 
 
 /* Per-assembly lamp geometry. Prepare once from the source skin's aperture. */
-#define LAMP_SLOTS 36
+#define LAMP_SLOTS 38
 #define LAMP_SECTORS 64
 #define LAMP_RING_VERTICES (LAMP_SECTORS*3*6)
 static uint8_t lamp_colors[LAMP_SLOTS][6][2048][3];
@@ -917,8 +917,8 @@ int deck_prepare_assembly_lamp(int slot,double lampx,double lampy){
   /* A red emitter increases red and suppresses neutral white, rather than
    * clipping red to white/pink and creating two displaced saturation peaks. */
   lamp_colors[slot][row][i][0]=(uint8_t)lround(v+(255-v)*amount);
-  lamp_colors[slot][row][i][1]=(uint8_t)lround((v+4)*(1-amount)+32*amount);
-  lamp_colors[slot][row][i][2]=(uint8_t)lround((v+(row<4?0:13))*(1-amount)+10*amount);
+  lamp_colors[slot][row][i][1]=(uint8_t)lround((v+4)*(1-amount)+(slot>=36?170:32)*amount);
+  lamp_colors[slot][row][i][2]=(uint8_t)lround((v+(row<4?0:13))*(1-amount)+(slot>=36?28:10)*amount);
  }
  int count=0;const int order[6]={0,1,2,0,2,3};
  for(int ring=0;ring<3;ring++)for(int sector=0;sector<LAMP_SECTORS;sector++){
@@ -927,7 +927,7 @@ int deck_prepare_assembly_lamp(int slot,double lampx,double lampy){
    double radius=154+(ring+(j==1 || j==2))*4,a=(sector+(j>=2))*tau/LAMP_SECTORS,di,sp;
    lamp_energy(lampx,lampy,radius*cos(a),radius*sin(a),&di,&sp);
    double fade=radius<=154 || radius>=166?0:1,energy=fmin(.60,(di*.22+sp*.6)*fade);
-   points[j]=(DeckVertex){(float)(radius*cos(a)),(float)(radius*sin(a)),255,34,8,(uint8_t)lround(energy*255),4094.5f/4096,4094.5f/4096};
+   points[j]=(DeckVertex){(float)(radius*cos(a)),(float)(radius*sin(a)),255,(uint8_t)(slot>=36?170:34),(uint8_t)(slot>=36?28:8),(uint8_t)lround(energy*255),4094.5f/4096,4094.5f/4096};
   }
   for(int j=0;j<6;j++)lamp_reflections[slot][count++]=points[order[j]];
  }

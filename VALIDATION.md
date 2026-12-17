@@ -9376,3 +9376,77 @@ These source/package checks are not independent legal clearance. The installed
 UI release predates this policy integration; its prior terms are not rewritten.
 A subsequent complete build/deployment must be recorded before claiming its
 runtime manifest contains the new documents. No public release was performed.
+
+## TECHNO complete vinyl and BPM integration — 2026-12-17
+
+Source implementation adds TECHNO alongside the retained eighteen schemes.
+Image-generated graphite housing is shared between decks. Deck 1 uses the
+complete cream saver record and Deck 2 the ivory/navy record, with their original
+labels/grooves and a separate slow-drifting reflection. No rotating painted
+highlight or replacement pressing is substituted. Label-marker radius scales
+with the photographic record at 7/10/12 inches. Both quality modes use the full
+512-pixel photo path; retained material/curvature slots stay unchanged.
+
+The initial 659 unit checks pass; all 661 pass after the final sampler/cache
+refinement. Cached and uncached rendering agree over 86 texture
+uploads and 1,448 native draw cases; the retained curvature check covers 2,160
+cases. Native paired frames were inspected for all record sizes, both qualities
+and released/held controls. Lamp checks cover 912 assembly/phase/pixel cases
+across all 38 profiles, including amber color and old red values. New housing /
+control texture allocation is 2,863,616 bytes, reusing the 4-MiB saver atlas.
+These layout and numerical checks do not establish physical timing or touch.
+
+After the owner reconnected Tonverk, a 20-second physical baseline on the
+preceding installed build advanced main by 973,960 frames, cue by 973,552 and
+USB capture by 974,016, with zero added main/cue xruns, cue drops or starvation.
+This finite counter check does not measure analog alignment or audible quality.
+
+The complete source build passed and reference integration release
+`c1d9af3b0e06d9b5b8f6bd421a9f6b5066b7772894f92ed81d5033e559fb8935`
+was installed on the real instrument. Protocol-driven FWD/REV holds, independent
+pitch touch/return to zero on both decks, the Settings quality toggle and actual
+framebuffer captures pass. The 128/140-BPM generated FILE fixtures returned
+127.913426 / 139.910626 BPM with zero spread during the measured window.
+Main advanced 1,025,920 frames, cue 1,025,552 and USB capture 1,025,856 with
+zero added stream xruns, cue drops or starvation.
+
+A separate real USB source generated quiet 128-BPM percussion, changed to 140,
+then went silent. The 24 / 26 / 44-second phases acquired 128.017416 BPM with
+zero established-value spread, accepted the sustained change at 139.876038 BPM,
+and held through weak evidence before expiring to unknown. USB capture remained
+fresh throughout. Main / capture / cue advanced 4,628,040 / 4,628,016 / 4,627,136
+frames with zero added xruns, cue drops or starvation. The second deck inherited
+the source tempo independently of transport. Mac playback and original device
+preferences/transport/view were restored. This is finite known-pattern evidence;
+it does not guarantee every musical genre or resolve half/double ambiguity.
+
+Both quality modes were exercised with two decks and detailed monitors. FULL
+measured 31.19 FPS (p95 48.07 ms), PERFORMANCE 33.51 FPS (p95 44.18 ms) in these
+finite windows. PERFORMANCE's separate 15-second run advanced main / capture /
+cue 729,176 / 729,216 / 728,960 frames with zero added stream xruns, cue drops
+or starvation. These workloads did not reach 60 FPS; source art is identical
+between quality modes and finer FULL scopes add cost. Counters do not establish
+analog alignment, audible fidelity or manual touch feel.
+
+New-release first loading frames were 0.333–0.363 seconds after bootstrap entry;
+ready was 7.50–8.31 seconds across these runs. SIGUSR1 captures and SIGUSR2
+synthetic-output diagnostics were observed only below `data/work/runtime/`.
+Saved WAVs, launcher entry and original preferences were preserved/restored.
+The packaged license boundary files and careware text were checked on-device.
+
+Final release `8ac9b00e0a225d28abaf0b6ab9304250bab7e2df32b661f102aec1a55381640c`
+passed the complete native source build and all 661 unit checks. It excludes
+Python bytecode/cache directories from packaging and disables bytecode writes
+at bootstrap. On-device 8BIT → TECHNO Settings switching, smooth sampler
+restoration, both-deck pad/pitch controls and both quality modes pass. No runtime
+Python caches were created, including after a normal reopening. Native audio,
+session and source-tempo modules were hash-identical to the preceding live-USB
+test release. A final measured window advanced main / capture / cue by
+1,021,824 / 1,021,824 / 1,023,088 frames, with zero added stream xruns, cue drops
+or starvation. FILE BPM values/spread were unchanged. Bootstrap first-frame
+measurements were 0.376 / 0.374 seconds and ready 8.098 / 7.938 seconds; launcher
+selection to fresh status was 9.021 / 9.327 seconds. Settings, transport and saved
+recordings were restored/preserved. The work directories were cleared afterward,
+preserving installed releases and all ten saved WAVs by hash. Manual aesthetic /
+touch acceptance, analog end-to-end delay, broad musical and endurance testing
+remain separate. No stock OS or driver modifications were made.

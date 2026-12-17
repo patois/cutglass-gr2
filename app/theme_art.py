@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import zlib
 
+PHOTO_THEMES=('TECHNO',)
 ART_THEMES=('DUB','BAUHAUS','RISOGRAPH','ORBITAL','INDUSTRIAL','ARCADE','SUGAR','8BIT')
 # Chassis print, cap print, light track ticks, native cap treatment.
 ART_STYLES={
@@ -32,7 +33,7 @@ EXTRA_TEXTURE_BYTES=(len(ART_THEMES)*(2*1024*600+2*216*216)+len(ART_THEMES)*2*12
 
 def load(theme,part):
     base=part.removesuffix('-b')
-    if theme not in ART_THEMES or part not in ('skin','skin-b','a','b','material','material-b','lighting') and base not in CONTROL_SIZES:raise ValueError('Unknown theme artwork')
+    if theme not in ART_THEMES+PHOTO_THEMES or part not in ('skin','skin-b','a','b','material','material-b','lighting') and base not in CONTROL_SIZES:raise ValueError('Unknown theme artwork')
     width,height=(LIGHTING_SIZE,LIGHTING_HEIGHT) if part=='lighting' else (REFERENCE_MATERIAL_SIZE*3,REFERENCE_MATERIAL_SIZE) if part.startswith('material') else SKIN_SIZE if part.startswith('skin') else CONTROL_SIZES[base] if base in CONTROL_SIZES else LABEL_SIZE
     root=Path(os.environ.get('CUTGLASS_THEME_ART_PATH') or Path(__file__).with_name('theme-art'))
     path=root/(theme.lower()+'-'+part+'.argb.z')

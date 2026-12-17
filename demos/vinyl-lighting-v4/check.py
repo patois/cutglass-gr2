@@ -7,7 +7,7 @@ import numpy as np
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'app'))
 os.environ['CUTGLASS_THEME_ART_PATH']=str(ROOT/'build/approved-theme-art')
 from pressing_light import load
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 study='--groove-study' in sys.argv
 lib=C.CDLL(str(ROOT/'build/appearance-prototype'/('groove-lighting.dylib' if study else 'option4-lighting.dylib')))
 surface='option3_groove_surface' if study else 'option4_surface'

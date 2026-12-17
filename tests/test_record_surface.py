@@ -49,7 +49,7 @@ class PrintedAssets(PixelAssets):
 
 class Tests(unittest.TestCase):
     def test_full_reflections_cover_every_theme_and_black_without_changing_performance(self):
-        from palette import PALETTES
+        from palette import RETAINED_THEMES
         from labels import PRESSINGS
         from theme_art import ART_THEMES
         d=Assets();g=Geometry();art=PhysicalArtwork(d,g);seen=[]
@@ -60,7 +60,7 @@ class Tests(unittest.TestCase):
         d.audio.reference_surface_vertices=lambda *args,**kwargs:(object(),222)
         d.reference_lighting=True
         d.theme_materials={theme+'/'+str(side):object() for theme in ART_THEMES for side in (1,2)}
-        for theme in PALETTES:
+        for theme in RETAINED_THEMES:
             for side in (1,2):
                 label=theme+'/'+str(side);d.record_labels[label]=object()
                 for color in (PRESSINGS[theme][3][side-1],'BLACK'):
@@ -74,11 +74,11 @@ class Tests(unittest.TestCase):
 
     def test_original_themes_use_rotating_risograph_grain_with_palette_colors(self):
         from theme_art import ART_THEMES
-        from palette import PALETTES
+        from palette import RETAINED_THEMES
         from labels import vinyl_color
         d=Assets();g=Geometry();art=PhysicalArtwork(d,g);seen=[];d.reference_lighting=True
         d.audio.heritage_surface_vertices=lambda geometry,tint,angle,slot,overview,full:(seen.append((tint,angle,slot,overview,full)) or object(),9246 if full else 3486)
-        for theme in PALETTES:
+        for theme in RETAINED_THEMES:
             if theme in ART_THEMES:continue
             for deck in (0,1):
                 d.record_labels[theme+'/'+str(deck+1)]=object()

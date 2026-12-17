@@ -68,6 +68,7 @@ def prepare(output):
         sys.path.insert(0,str(ROOT/'app'))
         from theme_layouts import REFERENCE_LAYOUTS
         for theme,pair in REFERENCE_LAYOUTS.items():
+            if theme=='TECHNO':continue
             path=ROOT/'app/theme_art/reference'/f'{theme.lower()}.png'
             width,height,rgba=png(path);raw=temp/'reference.rgba';raw.write_bytes(rgba);del rgba
             controls_path=ROOT/'app/theme_art/controls'/f"{theme.lower()}-original-caps-v{3 if theme=='BAUHAUS' else 2}.png"
@@ -141,6 +142,8 @@ def prepare(output):
         data=bytearray(len(rgba));data[0::4]=rgba[2::4];data[1::4]=rgba[1::4];data[2::4]=rgba[0::4];data[3::4]=rgba[3::4]
         name='pressing-'+path.stem+'.argb.z';(output/name).write_bytes(zlib.compress(data,9))
         manifest[name]=dict(source='approved-pressings/'+path.name,source_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),pixel_sha256=hashlib.sha256(data).hexdigest(),width=width,height=height,aspect='exact approved separated material or illumination')
+    from techno_art_build import prepare as prepare_techno
+    prepare_techno(output,manifest,png)
     from lamp_layout_build import prepare as prepare_lamps
     prepare_lamps(output,manifest,REFERENCE_LAYOUTS)
     (output/'provenance.json').write_text(json.dumps(manifest,indent=2,sort_keys=True)+'\n')

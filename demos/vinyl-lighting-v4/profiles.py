@@ -4,7 +4,7 @@
 import json,math,sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'app'))
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 PAIRS=((.15,.50),(.75,.30),(0,.25),(.50,.75),(.25,0),(.50,1),(.15,.50),(.75,.25),(0,.30),(.30,.15),(.75,1),(.50,.25),(1,.50),(.15,.30),(1,.75),(.25,.50),(.50,.75),(.30,.15))
 def main():
  profiles=[]

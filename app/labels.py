@@ -2,7 +2,7 @@
 """Original theme pressings. Artwork and material follow the saved deck theme."""
 import ctypes as C
 import math
-from theme_art import ART_THEMES,load as load_art
+from theme_art import ART_THEMES,PHOTO_THEMES,load as load_art
 
 # Paper, print, ornament, two pressing materials, and two catalogue titles.
 # Colors are art-directed for the whole palette, independently of UI deck colors.
@@ -28,6 +28,7 @@ PRESSINGS.update({
 })
 PRESSINGS['SUGAR']=((255,240,222),(100,30,62),(205,88,133),('ROSE','SUGAR INK'),('SOFT POWER','HARD FEELINGS'))
 PRESSINGS['8BIT']=((245,228,193),(28,31,53),(175,62,81),('8BIT RED','8BIT BLUE'),('PLAYER 1','PLAYER 2'))
+PRESSINGS['TECHNO']=((234,225,199),(32,34,32),(91,105,106),('BLACK','BLACK'),('LONG PLAYING','SIDE A'))
 LABELS=tuple(f'{theme}/{deck}' for theme in PRESSINGS for deck in (1,2))
 
 def label_key(theme,index=0):return f'{theme}/{index+1}'
@@ -45,7 +46,7 @@ def label_pixels(theme,index,size=216):
     Use the original 216-unit spindle, hole and printed radius so the existing
     rotation and calibrated world geometry remain unchanged.
     """
-    if theme in ART_THEMES:
+    if theme in ART_THEMES+PHOTO_THEMES:
         if size!=216:raise ValueError('Illustrated sleeves use the cached 216-pixel source')
         return load_art(theme,'a' if index==0 else 'b')
     paper,ink,ornament=pressing_colors(theme,index)

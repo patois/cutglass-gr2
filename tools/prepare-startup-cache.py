@@ -14,7 +14,7 @@ def main(runtime):
     sys.path.insert(0,str(runtime))
     from audio import Audio
     from artwork import chassis_pixels,finished_label
-    from palette import THEMES
+    from palette import THEMES,RETAINED_THEMES
     from theme_art import ART_THEMES
     import startup_cache
     if sys.byteorder!='little':raise RuntimeError('Build startup caches on little-endian ARM64')
@@ -38,7 +38,7 @@ def main(runtime):
         lib=C.CDLL(str(curvature))
         from pressing_light import load
         prep=lib.option4_prepare;prep.argtypes=[C.c_int,C.c_int,C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
-        for ti,theme in enumerate(THEMES):
+        for ti,theme in enumerate(RETAINED_THEMES):
             for deck in (0,1):
                 for black in (0,1):
                     if not prep(ti,deck,black,load(f'{theme.lower()}-{deck+1}-{black}-light',248),248):

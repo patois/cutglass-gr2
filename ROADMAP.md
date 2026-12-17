@@ -8,64 +8,92 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Current installed integration — 2026-12-17
+
+Installed release `8ac9b00e0a225d28abaf0b6ab9304250bab7e2df32b661f102aec1a55381640c`
+contains TECHNO, stable source BPM, the approved careware boundary documents,
+early loading / three-record saver and dedicated diagnostic paths. The complete
+native Debian 12 ARM64 source build with retained curvature passed all 661 unit
+checks and required native gates. Original saved settings, transport, selected
+view/scheme, launcher entry and recordings were restored/preserved. Source
+changes are committed and a source-only export accompanies this checkpoint.
+
+## TECHNO complete-vinyl scheme — 2026-12-17
+
+**Implemented, source-built, installed and checked on the physical instrument.**
+Nineteenth shared scheme: image-generated graphite housings and complete first /
+third saver records, with their small labels, grooves and independently drifting
+reflections. Matched silver held/released controls, amber lamps, dynamic pitch
+range, scheme previews and palette feedback use calibrated existing geometry.
+Both quality modes retain the same 512-pixel photo art; original eighteen
+material profiles and FULL/PERFORMANCE paths are retained. PHOTO schemes keep
+their own housing in optional development appearance studies too.
+
+Cached/uncached graphics parity passes over 86 texture uploads / 1,448 native
+draw cases; native paired frames were inspected for 7/10/12 inches and both
+qualities/held states. Physical protocol checks pass both-deck FWD/REV, pitch
+sliders/zero, Settings quality switching and 8BIT → TECHNO sampling restoration.
+Actual framebuffer captures show the complete records and independent light.
+Additional housing/control texture storage is 2,863,616 bytes, reusing saver art.
+Full-detail two-deck monitor workloads measured about 31–34 FPS across the two
+quality modes; they do not currently reach 60 FPS. Main/input/Tonverk counters
+remain clean in the finite runs. Manual aesthetic/touch feel and long endurance
+remain open. See [evidence](VALIDATION.md#techno-complete-vinyl-and-bpm-integration--2026-12-17).
+
 ## Stable source BPM — 2026-12-17
 
-**Implemented and software-checked; complete source build and physical validation
-pending with the next runtime update.** Confidence/time hysteresis now protects a
-well-established LIVE tempo from ordinary jitter, brief weak readings and octave
-errors, while sustained real changes can replace it. Small retunes wait eight
-seconds and slew at most 0.08 BPM/s; larger changes need at least five seconds,
-octave changes sixteen. Missing evidence holds a known value at most thirty
-seconds. Input/mode changes reset the state; frozen capture cannot refresh it.
-FILE analysis compares up to three independent eight-second regions and caches
-consensus, allowing a beatless intro without permanently losing detection.
+**Implemented, source-built, installed and finitely validated on real hardware.**
+Confidence/time hysteresis protects an established LIVE tempo from ordinary
+jitter, brief weak readings and octave errors. Small retunes wait eight seconds
+and slew at most 0.08 BPM/s; larger changes need at least five seconds, octave
+changes sixteen. Missing evidence holds a known value at most thirty seconds.
+Input/mode changes reset state; frozen capture cannot refresh it. FILE analysis
+compares up to three independent eight-second regions and caches consensus.
 
-Seven tracker tests (including weak-evidence interruption), six source/routing/cache tests and a known-clock percussion
-study pass. The 112/128/140/160 BPM cases settle within 0.15 BPM of ground truth
-and have zero established-value spread over the finite study. These are synthetic
-software results, not universal music accuracy or physical endurance claims.
-Half/double ambiguity and genuinely nonperiodic content remain possible. Keep
-source-based speed semantics and scratch independence. Next: required ARM64
-build gates, physical known-source acquisition/hold/change and main/cue counters.
+Tracker/source tests and the synthetic 112/128/140/160-BPM feature study pass.
+Physical generated FILE fixtures return 127.9134 / 139.9106 for 128 / 140 BPM
+with zero measured spread. A separate live Mac → GR-2 USB test locks 128.0174,
+accepts a sustained change to 139.8760, holds through silence then expires to
+unknown. Established 128-BPM spread was zero; main, capture and Tonverk added
+zero xruns, cue drops or starvation over the nominal 24 / 26 / 44-second phases.
+The final release's native audio library and tempo modules are hash-identical
+to that physically tested integration. Mac playback was restored. These are
+finite known-pattern checks, not universal music accuracy or endurance claims;
+half/double ambiguity and genuinely nonperiodic content remain possible.
 
 ## Approved careware policy integration — 2026-12-17
 
-**Integrated and validated in source; new runtime packaging is required before
-claiming the installed copy carries these terms.** Original material controlled
-by sdkboi is expressly marked/listed under the approved Careware Source-Available
-License 1.0. Voluntary charity/kindness appeal; paid creative work is permitted;
-covered software sales/access fees/paid-product bundling require permission;
-shared/network derivatives provide corresponding source under the same terms.
+**Integrated in source and the installed runtime, with license checks passing.**
+Original material controlled by sdkboi is expressly marked/listed under the
+approved Careware Source-Available License 1.0. Voluntary charity/kindness appeal;
+paid creative work is permitted; covered software sales/access fees/paid-product
+bundling require permission; shared/network derivatives provide corresponding
+source under the same terms. Existing grants remain valid, including sale rights
+already granted. External MIT modules are byte-identical; GPL builder/install
+programs and LGPL FFmpeg retain their terms. Root LICENSE is a component index.
 
-The prior grants remain valid, including sale rights where already granted.
-External MIT renderer/encoder modules remain byte-identical; GPL builder/install
-programs and LGPL FFmpeg retain their terms. The root LICENSE is now a component
-index, not a blanket relicensing of third-party code. Updated coefficient-header
-license templates, artwork provenance, notices, build/export checks and runtime
-payload requirements together. New license checks and all ten bundle tests pass;
-both generated coefficient checks reproduce. The committed source export is
-license-checked; the next complete source build/deployment must include the new
-boundary documents. This is local integration, not public publication or an
-independent legal-review claim. See [policy/boundaries](LICENSING.md) and
-[validation](VALIDATION.md#careware-source-policy-integration--2026-12-17).
+Coefficient templates, artwork provenance, notices, build/export checks and
+runtime payload requirements are reconciled. License checks, all eleven bundle
+tests and coefficient reproduction pass; installed boundary documents/text were
+checked. This is local integration, not public publication or independent legal
+review. See [policy/boundaries](LICENSING.md) and [validation](VALIDATION.md#careware-source-policy-integration--2026-12-17).
 
 ## Physical temporary-file cleanup — 2026-12-17
 
-**Device cleanup complete; new diagnostic paths implemented in source for the
-next runtime build.** Removed 34 obsolete Cutglass staging/diagnostic/operational
-backup directories totaling 17,900,546,508 bytes. Existing installed releases,
-launcher entry and eight current saved recordings were hash-preserved. Two
-unique saved capture files isolated in old operational backups were restored
-under `data/recovered-recordings/` before deleting those folders; duplicate
-copies and temporary test audio were removed with their diagnostic folders.
+**Device cleanup and installed diagnostic paths validated.** Removed 34 obsolete
+staging/diagnostic/operational-backup directories totaling 17,900,546,508 bytes.
+Installed releases, launcher entry and eight current recordings were preserved.
+Two unique saved captures isolated in older backups were restored under
+`data/recovered-recordings/` before deleting the folders; duplicate copies and
+test audio were removed. Final-task work files were also removed after testing;
+the work root is empty, with all ten saved WAVs hash-preserved.
 
 Future physical testing uses `data/work/<task>/{staging,captures,diagnostics}`;
-normal diagnostic signals now target `data/work/runtime/`. Updated both shared
-and Cutglass project instructions. Read-only stock OS policy remains intact.
-Validation: exact temporary-root inventory, in-use staging check, original saved
-recording/entry hashes and installed-release target verified before/after.
-Source syntax/source-lock/whitespace checks pass; changed runtime diagnostic
-paths will be exercised in the next source build and physical deployment.
+SIGUSR1/SIGUSR2 paths below `data/work/runtime/` were exercised on hardware.
+Generated Python caches are excluded from bundles and disabled at app bootstrap;
+the final installed release creates none. Both project instruction files enforce
+the dedicated root. The stock OS remained read-only; no user-data backup was
+created. [Detailed evidence](VALIDATION.md#techno-complete-vinyl-and-bpm-integration--2026-12-17).
 
 ## Early retro loading and dedicated saver records — 2026-12-17
 
@@ -98,7 +126,7 @@ remains open. See [validation](VALIDATION.md#early-loading-and-three-record-save
 ## Build-time startup graphics — 2026-12-17
 
 **Implemented, source-built, installed and checked on the physical instrument.**
-Installed release `176373d4c3f8b4e293846e00c32b333b1973bedbec9022f5cbb6b272e10f347f`
+Initial validated release `176373d4c3f8b4e293846e00c32b333b1973bedbec9022f5cbb6b272e10f347f`
 retains the approved renderer and unchanged audio engine. The builder now
 precomputes complete chassis/control pixels, finished labels and exact retained
 curvature float arrays. Runtime loads bounded, lossless, checksummed caches;
@@ -3800,8 +3828,8 @@ not be re-created simply because their broader acceptance gate stays open.
 | 18 | P1 | Planned only; reusable manual skill and Cutglass manual pending | Create a reusable user-manual skill and apply it to Cutglass, incorporating the first-five-minutes guide rather than duplicating it. Combine technical writing and the PDF skill; deliver a shared template/style guide, task-oriented manual, current annotated screenshots/control diagrams, editable source and inspected searchable PDF. Verify against the app and CONTROLS.md; keep pending physical acceptance explicit. See [scope, acceptance criteria, dependencies and next steps](#create-a-reusable-user-manual-skill-and-apply-it-to-cutglass--planned-2026-12-17). |
 | 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, user manual/quick start (18) and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
-| 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; preceding build restored for owner comparison. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
-| 13 | P3 | Eighteen palettes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
+| 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; the retained renderer is preserved in the current integration. Appearance acceptance remains open. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
+| 13 | P3 | Nineteen schemes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |
 | 15 | P3 | Not implemented; deferred | Optional independently controlled, default-off surface crackle/wear after clean scratch acceptance. Never mask playback defects. |
 | 16 | Owner-requested | USB cue and FAST/ROBUST buffering installed; finite output/latency-estimate/protocol gates pass; LIVE USB receiver and analog/manual acceptance open | Device/source/buffer Settings, Utility RIGHT1, shared Phones cue gain, Tonverk recovery and source builds are implemented. The new 90-second-per-profile runs and concurrent scratch protocol added zero xruns; estimated extra cue buffering fell from 32.8 to 10.6 ms, with analog alignment unmeasured. The 180-second simultaneous input/output run and dual-scratch/control protocol checks pass with zero added xruns. LIVE USB capture separately froze under a verified host source despite a volatile reconnect; cue output remained healthy. Resolve receiver reliability, physical latency, analog/listening isolation, manual controls, actual cable removal and lower-socket acceptance. See [USB cue](USB_HEADPHONE_CUE.md). State this practical DJ-workflow restriction in onboarding (item 18) and release positioning. |
 

@@ -4,7 +4,7 @@ import ctypes as C
 import os
 from pathlib import Path
 import zlib
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 from loading import report as boot_progress
 
 SIZE=4096

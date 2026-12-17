@@ -956,3 +956,12 @@ Installed releases, preferences and deliberately saved recordings are user data,
 not temporary files. Preserve them during cleanup and restore uniquely saved
 recordings found isolated in older operational backup folders before removing
 those folders. This supersedes older ad hoc staging/screenshot paths.
+
+## TECHNO complete-record exception — 2026-12-17
+
+For the explicitly requested TECHNO scheme, reuse the entire first and third
+screensaver records, including labels and grooves, with their separate slowly
+drifting reflection. Preserve their calibrated circular dimensions. Both
+PERFORMANCE and FULL retain the same complete 512-pixel photographic art and
+lighting; do not silently substitute the older retained-material curvature
+shader. The original eighteen schemes keep their approved rendering and slots.

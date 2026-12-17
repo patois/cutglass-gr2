@@ -24,6 +24,9 @@ PALETTES.update({
 
 PALETTES['SUGAR']=dict(ink=(48,11,30),panel=(71,19,42),raised=(91,30,55),active=(113,40,67),text=(255,225,236),dim=(211,157,179),live=(255,184,210),live_second=(222,137,173),vinyl=(240,159,192),vinyl_second=(199,117,157),accent=(255,184,210))
 PALETTES['8BIT']=dict(ink=(10,15,32),panel=(20,28,47),raised=(32,42,63),active=(53,46,68),text=(249,236,209),dim=(163,180,210),live=(246,157,166),live_second=(213,117,138),vinyl=(150,196,251),vinyl_second=(105,148,218),accent=(246,157,166))
+# Retained material indices are an ABI; the photo-based scheme does not renumber them.
+RETAINED_THEMES=tuple(PALETTES)
+PALETTES['TECHNO']=dict(ink=(9,12,13),panel=(21,26,27),raised=(35,41,41),active=(44,54,41),text=(239,236,220),dim=(155,170,165),live=(183,218,162),live_second=(144,195,170),vinyl=(231,201,146),vinyl_second=(211,188,144),accent=(198,224,112))
 THEMES=tuple(PALETTES)
 NOIR_CHASSIS=dict(finish=2,color=(35,39,44),ink=PALETTES['NOIR']['text'],cap_ink=(231,233,226))
 

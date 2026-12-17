@@ -15,7 +15,7 @@ import zlib
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'app'))
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 
 def main():
  p=argparse.ArgumentParser(description=__doc__);p.add_argument('--review-cache',type=Path,required=True);a=p.parse_args()

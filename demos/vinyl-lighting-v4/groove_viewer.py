@@ -10,7 +10,7 @@ class Renderer(base.Renderer):
   super().__init__(option)
   if option==3:
    from pressing_light import load
-   from palette import THEMES
+   from palette import RETAINED_THEMES as THEMES
    self.study=C.CDLL(str(ROOT/'build/appearance-prototype/groove-lighting.dylib'))
    prep=self.study.option3_study_prepare;prep.argtypes=[C.c_int,C.c_int,C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
    for ti,theme in enumerate(THEMES):

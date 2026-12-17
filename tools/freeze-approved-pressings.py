@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'app'))
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 source=ROOT/'build/vinyl-lighting-v2/assets';target=ROOT/'app/theme_art/approved-pressings';target.mkdir(parents=True,exist_ok=True)
 for theme in THEMES:
  for side in (1,2):

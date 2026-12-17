@@ -612,3 +612,12 @@ The original reconstruction, boundary fades, pickup models and peak protection
 remain in force. Disabling restores ungoverned record speed; requests remain
 saved in either state. Status exposes enabled/active and requested/effective
 rates so UI feedback does not infer a limit from a requested pitch alone.
+
+## TECHNO complete-record rendering
+
+TECHNO projects the first and third dedicated saver records onto the existing
+calibrated deck plane. Complete albedo, label and grooves rotate together. A
+separate reflection quad follows the saver’s ±2.6-degree slow drift, independent
+of record angle. Native neutral platter geometry, strobe, markers and hit
+geometry remain shared. Both quality settings use full-resolution photographic
+art; the retained eighteen-scheme curvature shader does not alter this path.

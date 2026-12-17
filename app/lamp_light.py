@@ -10,7 +10,7 @@ def prepare(display):
  if not hasattr(lib,'deck_prepare_assembly_lamp'):return
  root=Path(os.environ.get('CUTGLASS_THEME_ART_PATH') or Path(__file__).with_name('theme-art'))
  rows=json.loads((root/'lamp-layout.json').read_text())['profiles']
- if len(rows)!=36:raise ValueError('Incomplete assembly lamp geometry')
+ if len(rows)!=len(THEMES)*2:raise ValueError('Incomplete assembly lamp geometry')
  prep=lib.deck_prepare_assembly_lamp;prep.argtypes=[C.c_int,C.c_double,C.c_double];prep.restype=C.c_int
  for p in rows:
   slot=THEMES.index(p['theme'])*2+p['deck']-1

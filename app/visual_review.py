@@ -9,7 +9,7 @@ import json
 import os
 from pathlib import Path
 import zlib
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 
 ROOT=Path(__file__).resolve().parent
 choice=os.environ.get('CUTGLASS_VISUAL_REVIEW')

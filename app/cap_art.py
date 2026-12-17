@@ -16,7 +16,7 @@ def bounds(theme,index=0):
 
 def _load(theme,index):
  root=Path(os.environ.get('CUTGLASS_THEME_ART_PATH') or Path(__file__).with_name('theme-art'))
- decoder=zlib.decompressobj();raw=decoder.decompress((root/f'approved-{theme.lower()}-{index+1}.argb.z').read_bytes(),224*112*4+1)
+ decoder=zlib.decompressobj();raw=decoder.decompress((root/f'approved-{("silver" if theme=="TECHNO" else theme.lower())}-{(1 if theme=="TECHNO" else index+1)}.argb.z').read_bytes(),224*112*4+1)
  if len(raw)!=224*112*4 or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail:raise ValueError('Invalid approved control artwork')
  return (C.c_uint32*(224*112)).from_buffer_copy(raw)
 

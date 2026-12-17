@@ -22,6 +22,7 @@ def pack(source,output):
     files={}
     modes={}
     for path in sorted(source.rglob('*')):
+        if '__pycache__' in path.relative_to(source).parts or path.suffix in ('.pyc','.pyo'):continue
         if path.is_symlink():raise ValueError('Bundle must contain dereferenced regular files: '+str(path))
         if path.is_file():
             name=path.relative_to(source).as_posix()
@@ -92,6 +93,7 @@ def inspect(archive):
         required.update(('theme-art/provenance.json','theme_layouts.py','pixel_material.py'))
         required.update('theme-art/'+theme+'-'+part+'.argb.z' for theme in ('dub','bauhaus','risograph','orbital','industrial','arcade') for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'))
         required.update(('theme-art/arcade-fwd-b.argb.z','theme-art/risograph-lighting.argb.z'))
+    if 'techno_art.py' in seen:required.update(('saver_art.py','saver-art/records.argb.z','saver-art/reflection.argb.z','theme-art/techno-skin.argb.z','theme-art/techno-thumb.argb.z','theme-art/techno-a.argb.z','theme-art/techno-b.argb.z','startup-cache/chassis-techno-1.bin.z','startup-cache/label-techno-1.bin.z','startup-cache/label-techno-2.bin.z'))
     if 'saver_art.py' in seen:required.update(('saver-art/manifest.json','saver-art/records.argb.z','saver-art/reflection.argb.z'))
     if 'marker_assets.py' in seen:required.add('theme-art/scratch-markers.argb.z')
     if 'legacy_caps.py' in seen:required.add('theme-art/orbital-press-gain.argb.z')

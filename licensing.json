@@ -88,6 +88,7 @@
     "app/source_tempo.py",
     "app/sparse_scratch.h",
     "app/startup_cache.py",
+    "app/techno_art.py",
     "app/tempo.h",
     "app/tempo.py",
     "app/tempo_lock.py",
@@ -302,6 +303,8 @@
     "app/theme_art/reference/risograph.png",
     "app/theme_art/reference/sugar-case-underlay-v2.png",
     "app/theme_art/reference/sugar.png",
+    "app/theme_art/techno/case-v3.png",
+    "app/theme_art/techno/provenance.json",
     "app/theme_layouts.py",
     "app/touch_tracker.h",
     "app/track_warning.py",
@@ -310,7 +313,8 @@
     "app/view_transition.py",
     "app/vinyl_colors.py",
     "app/vinyl_config.py",
-    "app/visual_review.py"
+    "app/visual_review.py",
+    "demos/theme-concepts/techno-v1.png"
   ],
   "external_mit_files": {
     "app/display.py": "f3e34a2fe11a154da9800bac052aa20fc838558187778518e4c2fb36529187eb",

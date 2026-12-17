@@ -3,7 +3,7 @@
 import ctypes as C
 import json
 from pathlib import Path
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 
 ROOT=Path(__file__).resolve().parent
 

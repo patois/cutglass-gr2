@@ -11,7 +11,7 @@ from scratch_markers import draw_scratch_markers
 from palette import PALETTES,NOIR_CHASSIS
 from theme_layouts import layout as theme_layout
 from loading import report as boot_progress
-from theme_art import ART_THEMES,ART_STYLES,CONTROL_SIZES,load as load_art
+from theme_art import ART_THEMES,PHOTO_THEMES,ART_STYLES,CONTROL_SIZES,load as load_art
 
 INK=(11,15,18)
 
@@ -89,7 +89,7 @@ def chassis_letters(pixels,theme):
 def chassis_pixels(display,theme,index,master=None):
     """Original assembly path, also used to generate exact build-time caches."""
     from cap_art import prepare
-    if theme in ART_THEMES:
+    if theme in ART_THEMES+PHOTO_THEMES:
         pixels=load_art(theme,'skin' if index==0 else 'skin-b')
         return prepare(display,pixels,theme,index,theme_layout(theme,index)['box'])
     palette=PALETTES[theme]
@@ -101,7 +101,7 @@ def chassis_pixels(display,theme,index,master=None):
 
 def finished_label(theme,index,size=216):
     pixels=label_pixels(theme,index,size)
-    if theme in ART_THEMES:return pixels
+    if theme in ART_THEMES+PHOTO_THEMES:return pixels
     _,ink,_,_,titles=PRESSINGS[theme]
     if theme=='NOIR':_,ink,_=pressing_colors(theme,index)
     centered_lettering(pixels,size,size,43,titles[index],ink)
@@ -125,6 +125,15 @@ class PhysicalArtwork:
             display.fader_thumbs={};display.theme_controls_ready=True
             for theme_number,theme in enumerate(PALETTES):
                 boot_progress(.20+.20*theme_number/len(PALETTES),'LOADING CONTROL PANELS')
+                if theme=='TECHNO':
+                    pixels=cached_pixels('chassis-techno-1',1024,600,lambda:chassis_pixels(display,theme,0))
+                    register_caps(display,theme,0);register_caps(display,theme,1)
+                    texture=display.texture(1024,600,pixels,linear=True)
+                    thumb=display.texture(128,64,load_art(theme,'thumb'),linear=True)
+                    display.renderer_info['techno_texture_bytes']=1024*600*4+128*64*4+2*216*216*4
+                    for key in ('TECHNO','TECHNO/1','TECHNO/2'):
+                        display.chassis_textures[key]=texture;display.fader_thumbs[key]=thumb
+                    continue
                 for side in ((1,2) if theme in ART_THEMES else (1,)):
                     def generate(theme=theme,side=side):
                         nonlocal master
@@ -171,7 +180,7 @@ class PhysicalArtwork:
     def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0,marker_angle=None,visual_quality='PERFORMANCE',marker_position='OUTER'):
         project=g.overview_project if overview else g.project
         theme=label.split('/')[0];textures=getattr(display,'chassis_textures',{});chassis=textures.get(label,textures.get(theme,display.metal_texture)) if theme in ART_THEMES else textures.get(theme,display.metal_texture)
-        review=getattr(display,'visual_review',None)
+        review=None if theme in PHOTO_THEMES else getattr(display,'visual_review',None)
         if review:chassis=textures[label]
         record=theme_layout(theme,0 if label.endswith('/1') else 1);box=record['box'] if record else BASE
         if base:
@@ -180,13 +189,16 @@ class PhysicalArtwork:
             vertices,count=display.audio.custom_chassis_vertices(g,theme,0 if label.endswith('/1') else 1,overview,held_controls) if (record or getattr(display,'legacy_controls_ready',False)) and hasattr(display.audio,'custom_chassis_vertices') else display.audio.chassis_vertices(g,overview)
             if review:vertices,count=review.graphics.custom_chassis_vertices(g,theme,0 if label.endswith('/1') else 1,overview,held_controls)
             if not display.textured_chassis(chassis,vertices,count):display.blit(chassis,x,y,right-x,lower-y)
-            if theme not in ART_THEMES:display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
+            if theme not in ART_THEMES+PHOTO_THEMES:display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
         else:display.blit(chassis,0,0,1024,600)
         tint=VINYL_COLORS.get(vinyl_color)
         reference=record and hasattr(display,'theme_materials')
         pixel=theme in ('ARCADE','8BIT') and (hasattr(display,'pixel_material') or reference)
         printed=theme in ART_THEMES and theme not in ('ARCADE','8BIT') and hasattr(display,'print_material')
-        if review:
+        if theme=='TECHNO':
+            from techno_art import record as draw_techno_record
+            draw_techno_record(display,g,label,angle,overview)
+        elif review:
             vertices,count=review.surface(g,label,angle,vinyl_color=='BLACK',visual_quality=='FULL',overview)
             if not display.textured_vertices(display.theme_materials[label],vertices,count):raise RuntimeError('Cannot draw visual review surface')
         elif hasattr(display,'pressings'):
@@ -249,13 +261,16 @@ class PhysicalArtwork:
             vertices,count=strobes(display,g,platter_angle,bottom,label,pixel,overview)
         else:vertices,count=(display.audio.pixel_strobe_vertices if pixel else display.audio.strobe_vertices)(g,platter_angle,bottom,overview)
         display.colored_vertices(vertices,count)
-        texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
-        # The 216-pixel texture has a 104-pixel printed radius and padding.
         r=min(record['label_world'] if record else 50,g.radius*.5)*108/104
-        corners=record_quad(project,r,angle)
-        if not display.textured_quad(texture,corners):
-            x,y=project(-r,-r);right,lower=project(r,r)
-            display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
+        if theme=='TECHNO':
+            from techno_art import label_radius
+            r=label_radius(g)*108/104
+        if theme!='TECHNO':
+            texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
+            corners=record_quad(project,r,angle)
+            if not display.textured_quad(texture,corners):
+                x,y=project(-r,-r);right,lower=project(r,r)
+                display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
         draw_scratch_markers(display,g,angle if marker_angle is None else marker_angle,record_lines,marker_style,overview,pixel=pixel,position=marker_position,label_radius=r*104/108)
         limit=pitch_range/100;y=278-max(-limit,min(limit,pitch))/limit*26
         thumbs=getattr(display,'fader_thumbs',{});thumb=thumbs.get(label,thumbs.get(theme))
@@ -270,16 +285,16 @@ class PhysicalArtwork:
                 x0,y0=project(dx,dy);x1,y1=project(dx+w,dy+h)
                 display.rect(x0,y0,x1-x0,y1-y0,color)
         ink=ART_STYLES[theme][0] if theme in ART_THEMES else (40,48,47) if theme=='SILVER' else PALETTES.get(theme,PALETTES['SILVER'])['text']
-        if theme in ART_THEMES and abs(project(60,0)[0]-project(0,0)[0])<36:return
+        if theme in ART_THEMES+PHOTO_THEMES and abs(project(60,0)[0]-project(0,0)[0])<36:return
         scale=max(1,round(abs(project(0,4.2)[1]-project(0,0)[1])/7))
-        if theme in ART_THEMES:scale=max(1.25,min(1.6,abs(project(60,0)[0]-project(0,0)[0])/42))
+        if theme in ART_THEMES+PHOTO_THEMES:scale=max(1.25,min(1.6,abs(project(60,0)[0]-project(0,0)[0])/42))
         if theme=='8BIT':scale=max(1,round(scale))
         if record:
             sx,sy,sw,sh=record['slot'];th=record['thumb'][3];xw=sx-10
             for text,wy in (('+'+str(pitch_range),sy+th/2),('0',sy+sh/2),('-'+str(pitch_range),sy+sh-th/2)):
                 x,y=project(xw,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
             if theme not in ('SUGAR','8BIT'):
-                x,y=project(sx-26,sy-19);display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)
+                x,y=project(sx-26,sy-(12 if theme=='TECHNO' else 19));display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)
             if pixel and theme!='8BIT':
                 small=max(1,min(1.25,scale*.8))
                 for text,wy in ((f'RANGE {pitch_range}%',sy+sh+7),(f'TARGET {pitch*100:+.2f}%',sy+sh+18)):

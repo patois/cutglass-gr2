@@ -239,6 +239,17 @@ for _record in _sugar:
     _record['buttons']=_sugar_buttons;_record['slot']=_sugar_slot
     _record['thumb']=_sugar_thumb;_record['label_world']=_sugar_label
 
+# TECHNO keeps a single image-native housing and one physical anchor for both
+# decks. Uniform source scale is derived from the canonical 166mm platter rim.
+_techno_scale=166/435
+_techno=dict(crop=(82,48,1248,960),center=(614.,520.),outer_radius=435.,
+    label_source=(614.,520.,50/_techno_scale),label_world=50.,
+    box=(-(614-82)*_techno_scale,-(520-48)*_techno_scale,1248*_techno_scale,960*_techno_scale),
+    buttons=((176.,-92.,78.,34.),(176.,-42.,78.,34.)),
+    thumb_source=(1183,714,53,24),thumb=((1183-614)*_techno_scale,(714-520)*_techno_scale,53*_techno_scale,24*_techno_scale),
+    slot_source=(1189,618,41,216),slot=((1189-614)*_techno_scale,(618-520)*_techno_scale,41*_techno_scale,216*_techno_scale),overlay=(0,0,0,0))
+REFERENCE_LAYOUTS['TECHNO']=[dict(_techno),dict(_techno)]
+
 def layout(theme,index=0):
     pair=REFERENCE_LAYOUTS.get(theme)
     return pair[index] if pair else None

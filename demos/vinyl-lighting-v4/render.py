@@ -14,7 +14,7 @@ from display import Display
 from audio import Audio
 from artwork import PhysicalArtwork
 from geometry import Geometry
-from palette import THEMES
+from palette import RETAINED_THEMES as THEMES
 from labels import PRESSINGS
 import importlib.util
 spec=importlib.util.spec_from_file_location('vinyl_geometry_reference',ROOT/'demos/appearance-redesign/render.py')

@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "license": "LicenseRef-Cutglass-Careware-Source-Available-1.0",
+  "copyright": "2026 sdkboi, to the extent of rights controlled by sdkboi",
+  "tool": "Built-in imagegen",
+  "source": "case-v3.png",
+  "references": [
+    "reference/risograph.png",
+    "reference/orbital.png",
+    "../saver_art/vinyl-designs.png",
+    "../../demos/theme-concepts/sugar-v2.png"
+  ],
+  "prompt_set": [
+    "Create a complete paired graphite TECHNO scheme at RISOGRAPH/ORBITAL polish, using the entire cream and ivory/navy screensaver records, small labels and the same mostly stationary groove-reflection arcs. Matched hardware, satin silver FWD/REV, sparse lime status, full unbroken vinyl circles.",
+    "Refine one top-down image-native graphite housing with no app HUD, a neutral empty platter placeholder, clear right column, crisp PITCH/QUARTZ and START lamp. Keep full case and calibrated component space.",
+    "Remove only the two empty button seats, restoring uninterrupted matching graphite. Preserve case, circle, source framing, materials, legends, rail and lamp. Precisely registered approved silver assemblies are composited by the builder.",
+    "Remove only the baked +8, zero and -8 rail numbers, preserving tick marks and PITCH/QUARTZ text. Runtime draws the selected pitch range with accurate values. Preserve all framing and hardware."
+  ],
+  "record_source": "Reuse the complete first and third screensaver records and their separate reflection field. No replacement grooves, painted spinning highlights or label redesign.",
+  "hardware": "One source housing and matching calibrated controls on both decks; exact existing approved satin-silver released/held assemblies."
+}

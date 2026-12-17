@@ -317,11 +317,19 @@ art), **INDUSTRIAL** (road-case hardware and stencil labels), **ARCADE**
 ribbons, ceramic buttons and SOFT POWER / HARD FEELINGS labels), and **8BIT**
 (gray console housings, red/blue controller caps and original spacecraft/castle
 pixel labels). Each has separate Deck 1/Deck 2
-artwork. Existing saved themes retain their names and appearance. All eighteen
+artwork. Existing saved themes retain their names and appearance. Those eighteen
 choices apply to both decks together. Their original source artwork is included;
 the builder prepares bounded caches before playback. Added texture storage is
 69,244,928 bytes (about 66.0 MiB), including sixteen independent chassis surfaces, sixteen labels, sixteen fader caps, sixteen per-deck surface atlases, eight lighting maps and the shared cue-sticker atlas. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL, SUGAR and 8BIT rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every theme retains one base record-surface pass. FULL adds one restrained specular pass for baked-light artwork and black vinyl; RISOGRAPH/ORBITAL/SUGAR/8BIT colored pressings vary their existing light batch. The added reflection fades to zero at the outer edge. PERFORMANCE adds no reflection pass. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
 
+
+**TECHNO** is a nineteenth choice: matched graphite housings, silver controls,
+amber lamps and the complete cream / ivory-navy screensaver records. Their
+grooves and small labels rotate beneath a separate, slowly drifting reflection.
+Both quality settings use the same full 512-pixel record artwork and lighting;
+TECHNO does not use the older schemes’ additional FULL curvature shader.
+It adds 2,863,616 bytes of chassis/control textures and reuses the already
+loaded screensaver record/reflection atlas. Settings previews use the same art.
 
 Drag the chassis pitch fader to change that deck’s pitch. VINYL → PITCH RANGE selects a saved per-deck ±8% or ±10% limit; changing the maximum preserves the fader position and scales the current pitch proportionally (+4% at ±8% becomes +5% at ±10%). Touch and encoder edits share the limit. Palette is app-wide and always applies to both decks, regardless of CAMERA LINK; each palette retains distinct Deck 1/Deck 2 artwork. Settings previews both actual records. Older standalone label/material preferences are replaced by the saved theme.
 

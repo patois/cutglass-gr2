@@ -73,6 +73,14 @@ class Tests(unittest.TestCase):
                 self.assertEqual(bundle.verify(path)['identity'],identities[-1])
             self.assertEqual(identities[0],identities[1]);self.assertEqual(archives[0],archives[1])
             self.assertEqual(archives[0][4:8],b'\0'*4)
+    def test_generated_python_caches_do_not_change_the_source_runtime_bundle(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            first=root/'first.tar.gz';second=root/'second.tar.gz';bundle.pack(src,first)
+            cache=src/'__pycache__';cache.mkdir();(cache/'cutglass.cpython-311.pyc').write_bytes(b'host-specific compiled cache')
+            (src/'stray.pyc').write_bytes(b'old cache');bundle.pack(src,second)
+            self.assertEqual(first.read_bytes(),second.read_bytes())
+            self.assertFalse(any('__pycache__' in n or n.endswith('.pyc') for n in bundle.verify(second)['files']))
     def test_runtime_permissions_are_independent_of_restrictive_builder_umask(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src)
