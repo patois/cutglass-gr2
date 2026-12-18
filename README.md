@@ -478,6 +478,8 @@ the whole track in separate background workers, publishes provisional results,
 and combines rhythmic regions while ignoring silence. Reads and memory remain
 bounded; short explicitly looped sources are tiled. Strongly conflicting levels
 can remain unknown. Analyzer-versioned results are cached by source identity.
+Real-music spot checks still find double-time readings on two published 90-BPM
+hip-hop tracks; Tap Tempo provides a manual correction.
 See [tempo analysis](TEMPO_ANALYSIS.md) for methods, benchmark instructions and
 unverified music/physical acceptance. EMBER uses
 yellow Deck 1 and red Deck 2 vinyl, matching the deck accents unless ALWAYS

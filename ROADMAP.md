@@ -10,22 +10,20 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current installed integration — 2026-12-18
 
-Installed release `ce982b4e1d734e18828c116cf447b8a4fbf407d85db14c48ed6f6563bc3411ac`
-adds the source BPM worker implementation from `5ed5bfc` to the retained
-rendering, encoder-detent, browser-targeting and Tap Tempo integration. Two
-native Debian 12 ARM64 source builds produce the same package identity; all
-720 Python checks, required native/workflow gates and package verification
-pass. The installer preserves preferences, launcher metadata and ten checked
-saved recordings. The owner session is reopened and task staging is removed.
-Compared with the preceding release, only `audio.py`, `source_tempo.py`, the
-new `tempo_analysis.py`, `libcutglass.so`, licensing and build provenance
-change; decoder, renderer assets and physical-control modules are identical.
+Installed release `33112454bfd8957edf102622dde909636f2b45138c8a2926bd92ee584eefe52e`
+contains the alternating-accent source-tempo correction from `a059d7c`, built
+from source in the pinned native Debian 12 ARM64 environment. All 725 host
+checks and required native/workflow build gates pass; package verification
+passes. Relative to the preceding `ce982b4e…` release, only `libcutglass.so`,
+`tempo_analysis.py` and build provenance differ. The retained renderer, decoder,
+physical-control modules and assets are identical. Installed-app physical
+validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 
 ## Alternating-accent / half-time correction — 2026-12-18
 
-**Implemented and source-built; installation and broader physical genre checks
-in progress.** The owner identifies Deck 2's current 74-BPM reading as a
-148-BPM pulse. That report is pinned to the actual playing file while the
+**Implemented, installed and finitely tested on the physical GR-2. Intended
+beat selection remains only partly validated.** The owner identifies Deck 2's
+74-BPM reading as a 148-BPM pulse. That report is pinned to the actual playing file while the
 playlist continues; later tracks are not treated as the same reference.
 
 The spectral worker now resolves bass log-power onsets with a 2048-point FFT,
@@ -46,17 +44,39 @@ for the owner's 148-BPM case, **150.0052** for the earlier half-time case and
 **143.9882** for the tapped 144-BPM control. These three development examples
 are not a representative held-out corpus.
 
-Additional independent music tests are in progress. Two GiantSteps drum-and-
-bass previews annotated 170 BPM return 170.9546 and 169.9736 in the frozen
-revision's complete-file analyzer. A creator-labelled 90-BPM hip-hop example
-still returns 179.9998: that double-time interpretation remains a known failure
-and must not be reported as exact-level success. Installed-app FILE, playlist,
-LIVE/music-change and load checks follow before the completion record.
+Independent music checks now include two GiantSteps drum-and-bass previews
+annotated 170 BPM: the installed FILE app returns 170.9546 and 169.9736. Two
+published 90-BPM hip-hop examples return 179.9998 and 180.0273. These remain
+double-time failures, not exact-level successes. The first DnB result differs
+from its annotation by about 0.95 BPM. Tap Tempo remains available for manual
+correction; general metrical accuracy is unresolved.
 
-## Physical source BPM installation — 2026-12-18
+The physical installed FILE app returns 148.0069 on the owner's tapped case.
+A separate 148→90→74 playlist advances and wraps automatically on Deck 2 while
+the browser selection stays fixed at zero; estimates follow the playing track.
+A finite six-second simultaneous, protocol-driven scratch check confirms both
+captures, independent release and cleared contacts, with zero output xruns.
+These checks do not establish manual feel, audio fidelity or listening acceptance.
 
-**Installed and finitely validated on the physical GR-2. Broader music accuracy
-and listening/feel acceptance remain open.** The owner manually taps the music
+USB LIVE tests use the same four real-music excerpts in sequence, 48 seconds
+per excerpt, with two independently analyzed decks. DnB1 intermittently displays
+an incorrect ~128 BPM; DnB2 intermittently displays ~170–171 BPM. Neither gains
+a confident lock and both finish unknown. The two 90-BPM hip-hop excerpts lock
+near 180 BPM. LIVE genre acquisition is therefore not accepted. During a final
+44-second nonrhythmic tone both stale locks clear; capture continues advancing.
+Output/capture xrun counters stay zero throughout this finite run.
+
+Owner preferences and launcher metadata are preserved, ten saved recordings
+retain their hashes, original transports/view/selected deck are restored, and
+the task files are removed. The reopened owner session runs with zero xruns.
+Next work is held-out corpus/external-method comparison, correcting hip-hop
+metrical selection, and calibrating LIVE confidence/acquisition without adding
+wrong locks. Listening, manual control feel and broad musical acceptance remain
+open; generated fixtures and these four music excerpts do not establish them.
+
+## Preceding source BPM installation (historical) — 2026-12-18
+
+**Historical `ce982b4e…` evidence, superseded by the correction above.** The owner manually taps the music
 reference at 144 BPM; the new complete-file analyzer returns 143.9977 BPM
 (previous estimator 143.9945). A second music example still returns 75.0137
 against a 150-BPM store reference, while another catalogue uses 75. This

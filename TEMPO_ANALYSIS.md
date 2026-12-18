@@ -248,3 +248,14 @@ syncopation, weak/noisy attacks, intros/breaks, silence and tempo changes. Retai
 synthetic regression fixtures, but do not equate ideal-click success with music
 accuracy. Benchmark physical background analysis during dual-deck playback and
 scratching; owner comparison/listening and performance acceptance remain open.
+
+## Current real-music limitation
+
+Physical-instrument complete-file spot checks include two independent 170-BPM
+GiantSteps drum-and-bass previews and two published 90-BPM hip-hop tracks.
+The drum-and-bass results are approximately 170.95 and 169.97 BPM; both hip-hop
+tracks still return approximately 180 BPM. A plausible subdivision grid does
+not establish the intended musical beat level. These double-time results are
+known failures against the published 90-BPM references. Tap Tempo remains the
+available manual correction. See VALIDATION.md for source credits, exact values
+and the distinction between analyzer preflight and installed workflow checks.

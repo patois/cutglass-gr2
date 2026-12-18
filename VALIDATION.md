@@ -9878,8 +9878,96 @@ changing the frozen revision to fit those examples:
   Credit: “Griphop” Kevin MacLeod (incompetech.com),
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
+- **Trend** by Alex-Productions is published as 90-BPM lo-fi hip-hop.
+  Complete-file preflight returns **180.027250 BPM** (prior **180.018150**),
+  a second double-time failure. [Track/tempo reference](https://www.free-stock-music.com/alex-productions-trend.html).
+  Credit: Trend by Alex-Productions, <https://onsound.eu/>, promoted by
+  free-stock-music.com, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+
 These preflights execute the new worker on the physical instrument alongside
 the existing app. Installed-app FILE/LIVE and playback-load results remain
 separate. Music, derived features and operational logs are kept out of source
 exports; public test audio is not bundled. Held-out genre spot checks are small,
 include a known hip-hop failure, and do not establish universal metrical accuracy.
+
+
+## Installed alternating-accent correction and genre workflows — 2026-12-18
+
+The verified source-built bundle
+`33112454bfd8957edf102622dde909636f2b45138c8a2926bd92ee584eefe52e`
+is installed on the physical GR-2. Runtime sources match `a059d7c`. Compared
+with the preceding `ce982b4e…` package, only `libcutglass.so`,
+`tempo_analysis.py` and build provenance differ. Decoder, renderer/art and
+control modules are identical. The prior release remains installed for comparison.
+
+Tests use an isolated application session in writable application data storage;
+owner preferences are not replaced with test preferences. Two decks play while
+FILE analysis runs. Each music pair and the tapped owner case is observed for
+42 seconds; the Deck 2 playlist check runs for 46 seconds.
+
+| Installed FILE case | Reference BPM | Final automatic BPM |
+| --- | ---: | ---: |
+| Owner's reported Deck 2 half-time case | manually tapped 148 | 148.006867 |
+| GiantSteps `1240669.LOFI` | 170 | 170.954585 |
+| GiantSteps `1676961.LOFI` | 170 | 169.973564 |
+| Griphop | published 90 | 179.999783 |
+| Trend | published 90 | 180.027250 |
+
+The first DnB example is approximately 0.95 BPM above its annotation, outside
+the generated fixtures' 0.6-BPM tolerance. Both hip-hop examples are double-time
+failures. They are recorded as failures; no frozen-source tuning follows these
+four independent music checks.
+
+- A generated 148→90→74 playlist advances and wraps automatically on Deck 2
+  with repeat ALL. The browser remains selected at index zero throughout;
+  automatic readings follow the audio-head track and return approximately
+  147.9998, 89.9949 and 73.9967 BPM. This exercises the installed app's automatic
+  track changes, not just a selected browser row.
+- While the tapped owner case is analyzed and both decks play, a separate
+  six-second protocol-driven scratch run captures both records, releases one
+  while retaining the other, regrabs it, then clears both contacts. Both-held
+  and independent-release states are observed; final contact count and output
+  xrun delta are zero. This is a finite software-protocol load test on physical
+  hardware, not owner-operated touch/encoder or listening acceptance.
+- All FILE runs report zero output xruns. Observed full-quality render rates
+  range roughly 25–36 FPS across these windows; no before/after frame-rate
+  comparison or manual responsiveness acceptance is established.
+
+USB LIVE uses the four full music files decoded at 48 kHz stereo without time
+stretching, played at their original rate into the physical instrument's USB
+input. Both decks subscribe to that reader with independent analysis. The
+sequence observes the first 48 seconds of DnB1, DnB2, Griphop and Trend, followed
+by 44 seconds of a low-level continuous 1-kHz tone. These are excerpt windows,
+not full-song LIVE evaluations, and the continuous sequence retains lock state
+between music changes.
+
+| LIVE excerpt | Observed automatic behavior on the two decks |
+| --- | --- |
+| DnB1, annotated 170 | Intermittent incorrect ~128.28–128.36; no confident lock; finishes unknown |
+| DnB2, annotated 170 | Intermittent ~170.08–171.16; no confident lock; finishes unknown |
+| Griphop, published 90 | Acquires a wrong double-time lock near 180.01/180.00 |
+| Trend, published 90 | Retains the wrong ~180-BPM level through the next excerpt |
+| Nonrhythmic tone | Both stale locks clear; final observations remain unknown |
+
+LIVE genre acquisition is **not accepted**. The first excerpt's spurious
+provisional readings also prevent describing the limitation merely as a missing
+lock. The final tone still advances over 2.0 million captured frames, proving
+that cleared BPM is not caused by a stalled input. Each music window advances
+over 2.27 million captured frames. USB and output counters report zero xruns,
+and the final LIVE capture status reports zero recoveries. Analog capture is
+inactive in this isolated test; these results make no analog-accuracy claim.
+Observed LIVE rendering is roughly 48–51 FPS in this finite run.
+
+After testing, the launcher entry and original owner session are restored with
+both original transports, combined view and Deck 2 focus. Owner preferences
+compare byte-equal before reopening; launcher metadata compares equal; all ten
+saved recording hashes are preserved. The reopened owner output is active with
+zero xruns. Temporary task staging, music, fixtures, isolated session and device
+diagnostics are removed; installed releases and saved user data remain. Stock
+filesystems remain read-only. Source exports include no music or derived features.
+
+The correction resolves the privately pinned 74/148 and earlier 75/150 examples,
+but slow hip-hop metrical selection, LIVE confidence/acquisition, representative
+held-out/external-method comparison, manual feel and listening acceptance remain
+open. Whole-file spot checks and generated regressions do not establish general
+musical accuracy, audio fidelity, calibrated timing or physical disconnect safety.
