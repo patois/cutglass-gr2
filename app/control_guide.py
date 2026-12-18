@@ -137,6 +137,10 @@ def controls(c):
             ('SETTINGS','MENU','EXPORT','Hold SETTINGS and turn Operator to adjust the last-used Settings item (choice, toggle or value), with its name, new value and scope in a popup. The hold hint waits 400 ms; turning shows changes immediately. No shortcut popup appears inside Settings. The target persists; reset/copy/calibration actions are excluded. Release after the hold popup keeps the view even without turning. Only a short click opens/closes Settings. Global DISPLAY / SCREEN SAVER / ACTIVATE AFTER sets OFF, 30 seconds, or 1/3/5/10/15/20/30 minutes of inactivity. TYPE selects BLANK (default), BOUNCING VINYL or GAME OF LIFE. Bouncing Vinyl randomly chooses one of three dedicated small-label records per activation, spins at 33 RPM and bounces three times faster. Reflections drift gently independently of rotation. All types keep the backlight and audio on. DIM LEDS selects DISABLED, LEDS OFF, LOW (25%) or MEDIUM (50%) of normal brightness; wake/exit restores it. Audio continues during every saver; touch or panel input wakes it and consumes the waking gesture. Global DISPLAY / POPUP TIME offers SHORT, MEDIUM or LONG feedback and browsing durations. Settings has GLOBAL / DECK 1 / DECK 2 areas. Global DISPLAY / VISUAL QUALITY selects PERFORMANCE (default) or FULL. MARKER POSITION chooses OUTER grooves, INNER grooves or LABEL for both decks; marker style/count stay independent. ? explains each setting. Deck VINYL / PICKUP selects DIGITAL (clean), PHONO (speed-sensitive RIAA pickup) or PHONO II (added cartridge loading and a 20 Hz low cut). Deck VINYL / HAND FOLLOW compares CURRENT with the experimental OBSERVER independently of PICKUP. It applies next grab; compare with prediction OFF. Each deck keeps its own setup and can review a copy to the other deck. MONITORS / BEAT COUNTERS locks a well-established source BPM through brief weak readings; track/input changes reset it. Global AUDIO offers experimental SCRATCH PREDICTION (default OFF; next grab), plus the shared HF energy limiter. Prediction leads coherent motion above 0.5x speed by up to 6 ms; slow strokes bypass it. No seek on grab.','Save up to the latest 30 seconds of this deck history to its capture WAV.'))
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(bottom):
         result.append(Control(ident,'button',(638+i*74,511,69,60),label,shifted,'',detail,shift_detail))
+    manual=c.tap_tempo.snapshot();reading=getattr(c,'beat_values',((None,0),(None,0)))[selected-1][0]
+    result.append(Control('BPM','touch',(28,213,719,22),'TAP TEMPO','POPUP CONTROLS',manual['mode']+' '+(f'{reading:.1f}' if reading else '--.-')+' BPM',
+                          'Tap the large selected-deck BPM card in performance view. Two taps show a draft; four consistent taps enable USE TAPPED BPM. Close cancels only the draft; USE AUTO restores detection. Only this deck is affected.',
+                          'Popup: OP push taps; Shift+push or Preset closes. Transport/fader/encoders continue. OP turn is ignored. Source/track changes restore AUTO.'))
     return tuple(result)
 
 
@@ -248,6 +252,9 @@ def draw_panel(d,c):
             label=item.shifted if shifted else item.label
             centered(d,x,y+20,w,label,INK,1.5 if len(label)<=9 else 1)
             centered(d,x,y+41,w,'S:'+item.shifted,INK if active else ACCENT,1)
+        elif item.kind=='touch':
+            d.rect(x,y,w,h,p['active'] if active else p['button']);outline(d,item.rect,ACCENT if active else EDGE)
+            centered(d,x,y+5,w,'DISPLAY TOUCH / '+item.label+' / D'+str(c.deck_index+1)+' '+item.value,INK,1.5)
         elif item.kind=='encoder':
             knob(d,x+w/2,y+23,active,p)
             centered(d,x,y+49,w,item.shifted if shifted and (item.ident=='OP' or c.encoder_bank=='UTILITY' and item.ident in ('RIGHT1','RIGHT3','RIGHT4')) else item.label,INK,1.5 if len(item.label)<=10 else 1)

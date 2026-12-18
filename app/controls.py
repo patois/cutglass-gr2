@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
+from tap_tempo import TapTempo
 from pickup_names import PICKUPS,normalize as normalize_pickup,code as pickup_code
 
 from popup_time import duration as popup_duration
@@ -65,6 +66,7 @@ def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
 class Controls:
     def __init__(self,audio,action,geometry=None):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
+        self.tap_tempo=TapTempo();self.tempo_popup=False;self.automatic_beat_values=((None,0),(None,0))
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
         self.contacts={};self.grip=None;self.pressed={};self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.quick_setting_edit=False;self.last_setting=dict(key='theme',deck=0,camera_family='SINGLE');self.shift=False;self.focus='pitch';self.help=False
@@ -660,6 +662,7 @@ class Controls:
             if self.encoder_popup and self.encoder_popup[1]=='source':self.encoder_popup=None
         self.op_source_press=None
     def reset_input(self):
+        self.tempo_popup=False;self.tap_tempo.restart()
         if self.browser:self.browser.clear_pressed()
         self.cancel_manual_source()
         self.settings_help_interaction()

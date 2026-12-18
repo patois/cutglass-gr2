@@ -448,6 +448,15 @@ Vinyl colors follow the shared palette and deck-specific pressing; ALWAYS BLACK 
 
 A loaded file or playlist is cued at its start while preserving the motor state at adoption: running stays running and stopped stays stopped. Play/Stop changes during decoding or a held-record wait remain effective. Reopening restores the remembered track/cursor without forcing transport, and loading does not affect the other deck. Failed/superseded loads, repeat/order changes and track seeks retain the current motor state.
 
+The large, high-contrast selected-deck BPM field opens **Tap Tempo**. Tap each
+beat: the draft updates after two taps and **USE TAPPED BPM** becomes available
+after four consistent taps. Applying overrides only that deck; **USE AUTO**
+restores automatic detection. **CLOSE** preserves the active reading and
+cancels the draft. Operator push also taps; Shift+push or Preset closes.
+Source/track changes and app restart restore AUTO. Applied values follow the
+deck's pitch/RPM; they never change playback speed. See the
+[complete popup controls](CONTROLS.md#tap-tempo-and-readable-bpm-field).
+
 BEAT COUNTERS estimate original-source tempo, scaled by nominal RPM/pitch.
 Scratching, holding and braking do not change the estimate or synchronize
 playback. LIVE locks after consistent strong evidence, resists brief

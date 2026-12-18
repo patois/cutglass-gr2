@@ -178,6 +178,63 @@ is disabled or silently reset by protection.
 
 Cue positions appear as solid CUE lines in both horizontal and vertical source monitors, with directional edge flags when outside the window. Expired or cleared cues disappear. FILE playlists show dashed track boundaries and T1/T2 labels, LOOP for single-track repeats and END at the finite end; dense boundaries are reduced to readable screen bins. These marks do not alter the vinyl artwork. Input and crossfader popups use four choice cards; zoom compensation uses two. Active and pending choices have distinct indicators, and curve graphs retain their proportions. FILE track selection uses five fading rows.
 
+## Tap Tempo and readable BPM field
+
+With GLOBAL / MONITORS / BEAT COUNTERS ON, performance view shows an opaque,
+high-contrast BPM field below the top strip, on the selected deck's side in
+combined view. Its large number is the effective tempo; DECK 1/2 and AUTO/TAP
+identify its owner and mode. It remains readable with waveform opacity at zero
+and with monitors or lower status bars hidden. Existing monitor readouts show
+the same effective per-deck values and remain touch-through. The new BPM field
+is a separate interactive control; tapping it never selects the other deck.
+BEAT COUNTERS OFF hides the field; turn it on again to access Tap Tempo.
+
+Tap the field and release inside it to open the deck-labeled popup. Opening is
+not the first beat. Opening cancels pending input/track previews and pending
+non-performance touch actions. The popup shows ACTIVE AUTO/TAP, the automatic estimate for
+comparison, and a large draft BPM updated from the taps so far. The first tap
+starts timing; the second supplies an estimate. At least four consistent taps
+are required before USE TAPPED BPM becomes available. Tap one beat per press.
+The last twelve intervals are averaged with robust rejection of isolated bad
+taps and correction for isolated missed beats. Bounces/simultaneous fingers
+within 160 ms are ignored. Tapping after a gap longer than three seconds starts
+a fresh sequence. The supported manual tapping range is 30–300 BPM.
+
+| Popup action | Behavior and ownership |
+| --- | --- |
+| Large TAP area | Counts on touch down using the source event timestamp; holding, moving, releasing or cancelling adds no extra beat. Separate contact IDs retain independent ownership. |
+| USE TAPPED BPM | Explicitly applies the ready draft to this selected deck and closes. It does not change motor speed, transport, source, pitch, cue or the other deck's BPM. |
+| USE AUTO | Clears this deck's manual override, immediately uses automatic detection and closes. The detector keeps running in the background while a manual value is active. |
+| RESTART | Clears the draft taps and keeps the popup open. Any active manual override stays in effect. |
+| CLOSE | Discards only the draft; preserves whichever AUTO/TAP value was already active. Tapping outside the panel is consumed and does not close it or touch the record underneath. |
+| Operator push | Counts a tap on press. Duplicate held presses and its release do not count again. |
+| Shift+Operator push | Closes on release, using Shift at press time. Releasing Shift first cannot turn it into a tap/source action. |
+| Operator turn, with or without Shift | Ignored while the popup is open; it does not preview an input or track. |
+| Preset, with or without Shift | Closes on release; does not recall a cue or open files. The reserved launcher chord continues to suppress app transport actions. |
+| Play / Record, normal or Shift | Retain their normal press-owned transport/cue actions. |
+| Top/right encoders and physical fader | Retain normal/Shift mappings and ownership, including both-column DJ EQ and global crossfade. A pitch/RPM change restarts draft tapping; an already applied manual tempo follows that deck's nominal speed. |
+| WIN / FIL / MIX / MAC / SETTINGS | Close/discard the draft, then perform their usual normal/Shift navigation or action. Selecting another deck never transfers the draft to it. |
+| Master / Phones | Retain shared listening-volume operation. |
+
+A manual override belongs to the actual source/track, separately on each deck.
+It remains until USE AUTO, a source/track change, full settings reset or app
+restart. For LIVE, changing the music on the same input is not a detectable source
+identity change: the manual reading stays until USE AUTO or another tap/apply.
+It is not saved in preferences and never propagates through Camera
+Link, monitor links or an other-deck source. A source change upstream of an
+other-deck input, including that upstream deck's pitch/RPM, invalidates the
+recipient's manual reading. Repeating the same track does not clear it.
+Changing this deck's pitch/RPM scales the active manual reading; it does not
+write audio tempo. Taps represent the tempo heard at the current nominal speed.
+
+Closing/navigation, source changes and input loss cancel pending popup actions
+safely. Existing held record/rim/pitch/nudge contacts continue to their own release;
+new popup/backdrop fingers cannot start scratches. Input loss discards the
+draft and closes the popup while retaining an already applied manual value for
+an unchanged source. None of the popup state is restored on app restart.
+The contextual guide has a BPM display-touch entry describing this workflow;
+inspecting that entry does not open the popup or edit a tempo.
+
 ## Settings: GLOBAL, DECK 1 and DECK 2
 
 SETTINGS opens the full-screen settings menu. The three header tabs select
@@ -546,11 +603,13 @@ no more than 0.08 BPM/s. Larger genuine changes require at least five seconds of
 consistent evidence; half/double-time replacements require sixteen seconds.
 A known tempo can survive missing/weak evidence for up to thirty seconds, then
 expires. Input/mode changes reset the live lock; a stalled capture cannot keep
-it fresh forever. FILE analysis checks up to three eight-second regions and
+it fresh forever. FILE analysis checks up to three 16-second regions and
 caches their consensus rather than relying solely on the intro. Other-deck input
 follows that deck's original source and nominal pitch/RPM. Initial estimates
 remain provisional and ambiguous/nonperiodic material can remain unknown.
-The counter is informational, not a beat grid or synchronization clock.
+The counter is informational, not a synchronization clock. The selected-deck
+field also offers the explicit manual override described in
+[Tap Tempo](#tap-tempo-and-readable-bpm-field).
 
 EMBER uses yellow vinyl for Deck 1 and red vinyl for Deck 2, matching their
 accents. ALWAYS BLACK VINYL still overrides both surfaces.

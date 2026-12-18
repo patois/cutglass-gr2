@@ -10,11 +10,43 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current installed integration — 2026-12-18
 
-Installed release `d847d27786120f144fd9381bf5c7e9a0cd152bc9fdf3950a993f2518bc96014c`
-adds the source-tempo analysis below to the retained renderer, TECHNO, saver and
-licensing integration. The native Debian 12 ARM64 build with retained curvature
-passes all 668 unit checks and required native gates. No physical mappings or
-appearance were changed. Source-only export accompanies the completed commit.
+Installed release `c9c648c54c256137d2d66f47ed62824f52417f1236b2a37b410451ff9ff766e3`
+adds the manual Tap Tempo workflow and readable selected-deck BPM field below
+to the retained renderer, source detector, TECHNO, saver and licensing
+integration. The native audio/graphics library is hash-identical to the prior
+installed release. The native Debian 12 ARM64 source build passes required
+native gates; the final UI payload passes all 688 unit checks. Source-only
+export accompanies the completed commit.
+
+## Selected-deck Tap Tempo and readable BPM — 2026-12-18
+
+**Implemented, source-built, installed and checked on the physical GR-2 through
+protocol-driven input and fresh framebuffer captures; hand-tap acceptance open.**
+The opaque large-number BPM field opens a deck-labeled popup. Two taps give a
+running draft; four consistent taps enable USE TAPPED BPM. Only explicit Apply
+replaces that deck's automatic reading; USE AUTO clears it. Close/Restart never
+silently replace an active value. Source/FILE-track changes and app restart
+restore AUTO; an applied manual value follows nominal pitch/RPM. Same-route
+LIVE music changes do not silently unlock a manual reading. No motor speed is
+changed by tapping. See [complete controls](CONTROLS.md#tap-tempo-and-readable-bpm-field)
+and [method](TEMPO_ANALYSIS.md#manual-source-scoped-tap-tempo).
+
+The 688-unit suite includes robust tap timing, bounce/missed beats, source/deck
+ownership, stale/cancelled release safety, input reset, popup/guide text fit,
+all palettes/monitor layouts and package dependency checks. Fourteen physical
+protocol checks pass: running preview, Apply/Auto, both decks, exact RPM scaling,
+zero-opacity readability, independent five-contact ownership, transport during
+the popup, track/deck changes, Operator/press-time Shift, Preset close,
+invalid-feed reset and reopening. The 120-BPM timed tap sequence reads
+119.9962 BPM. Main and analog each advance over three million frames with zero
+added xruns. USB receives no test stream in this UI check. Ten saved recordings,
+preferences, transport/view and launcher metadata are preserved; generated task
+files are removed. [Detailed evidence](VALIDATION.md#selected-deck-tap-tempo-and-bpm-readability--2026-12-18).
+
+Manual tapping feel/accuracy with human input and new physical target acceptance
+remain open; source-routed protocol contacts do not establish capacitive touch
+alignment or a kernel-disconnection test. Existing automatic music-accuracy and
+USB-receive limitations remain separately recorded below.
 
 ## Source BPM detector rework — 2026-12-18
 

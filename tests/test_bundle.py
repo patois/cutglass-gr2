@@ -52,6 +52,14 @@ class Tests(unittest.TestCase):
             (src/'controls.py').write_text('from multi_grip import MultiGrip')
             with self.assertRaisesRegex(ValueError,'multi-grip'):bundle.pack(src,root/'app.tar.gz')
             (src/'multi_grip.py').write_text('fixture');bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
+    def test_tap_tempo_modules_are_required_as_a_pair(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            (src/'controls.py').write_text('from tap_tempo import TapTempo')
+            with self.assertRaisesRegex(ValueError,'tap-tempo'):bundle.pack(src,root/'app.tar.gz')
+            (src/'tap_tempo.py').write_text('fixture')
+            with self.assertRaisesRegex(ValueError,'tap-tempo'):bundle.pack(src,root/'app.tar.gz')
+            (src/'tempo_ui.py').write_text('fixture');bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
     def test_update_preserves_loop_and_custom_settings(self):
         with tempfile.TemporaryDirectory() as name:
             t=Path(name);src=t/'src';self.source(src);archive=t/'app.tar.gz';prefix=t/'install'

@@ -32,6 +32,7 @@ def pack(source,output):
     if any(b'SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0' in data[:1000] for name,data in files.items() if name.endswith('.py')) and 'licensing.json' not in files:raise ValueError('Missing careware license boundary documents')
     if b'from record_angle import' in files.get('controls.py',b'') and 'record_angle.py' not in files:
         raise ValueError('Missing record-angle integration module')
+    if b'from tap_tempo import' in files.get('controls.py',b'') and not {'tap_tempo.py','tempo_ui.py'}<=files.keys():raise ValueError('Missing tap-tempo integration modules')
     if b'from multi_grip import' in files.get('controls.py',b'') and 'multi_grip.py' not in files:
         raise ValueError('Missing multi-grip integration module')
     if b'from loading import' in files.get('cutglass.py',b'') and 'loading.py' not in files:raise ValueError('Missing early loading screen')
@@ -89,6 +90,7 @@ def inspect(archive):
     required={'entry/launch.sh','entry/gr2-app.json','launch.sh','cutglass.py',
               'audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py',
               'libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'}
+    if 'tap_tempo.py' in seen or 'tempo_ui.py' in seen:required.update(('tap_tempo.py','tempo_ui.py'))
     if 'theme_art.py' in seen:
         required.update(('theme-art/provenance.json','theme_layouts.py','pixel_material.py'))
         required.update('theme-art/'+theme+'-'+part+'.argb.z' for theme in ('dub','bauhaus','risograph','orbital','industrial','arcade') for part in ('skin','skin-b','a','b','fwd','fwd-b','rev','rev-b','fwd-down','fwd-down-b','rev-down','rev-down-b','thumb','thumb-b','material','material-b'))

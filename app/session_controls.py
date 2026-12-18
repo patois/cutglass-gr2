@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Selected-deck event routing with contact and press-time deck ownership."""
+from tap_tempo import source_key,speed
+from tempo_ui import available as tempo_available,badge_rect as tempo_badge,hit as tempo_hit
 from input_trace import InputTrace
 from popup_time import duration as popup_duration
 import time
@@ -31,6 +33,7 @@ class SessionControls:
         self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set();self.view_slide=None
         for c in self.controllers:c.view_slide=None
         self.pitch_contacts={}
+        self.tempo_owner=None;self.tempo_contacts={};self.tempo_buttons={}
         self.publish_view()
         self.sync_shared(selected)
     def publish_view(self):
@@ -43,6 +46,7 @@ class SessionControls:
         if self.scene_view==2 or self.current.view!=0 or self.current.help or self.view_slide.advance(now):self.cancel_view_slide()
         self.refresh_scene_contacts()
     def choose_view(self,view,*,animate=False):
+        self.close_tempo()
         if view==2 or not animate:self.cancel_view_slide()
         if view in (0,1):self.select(view,animate=animate)
         self.scene_view=view;self.publish_view()
@@ -158,6 +162,7 @@ class SessionControls:
     def select(self,index,*,animate=False):
         if index not in (0,1):raise ValueError('Invalid deck')
         if index==self.selected:return
+        self.close_tempo()
         old=self.current
         if animate and self.scene_view!=2 and old.view==0 and not old.help:
             self.view_slide=ViewSlide(geometries(self.controllers,self.selected),time.monotonic())
@@ -269,7 +274,82 @@ class SessionControls:
             PLAY=bool(s.playing),REC=bool(s.cue_valid),SHIFT=c.shift,
             ENV=c.values['pitch']!=0,MOD=c.geometry.compensates_zoom,
             EFX=c.visuals_linked,PEQ=c.encoder_bank=='DJ EQ')
+    def close_tempo(self):
+        owner=self.tempo_owner
+        if owner is not None:
+            self.controllers[owner].tempo_popup=False;self.controllers[owner].tap_tempo.restart()
+        self.tempo_owner=None
+        # Already captured fingers stay consumed until their own release.
+        for ident,(index,action,rect) in tuple(self.tempo_contacts.items()):
+            self.tempo_contacts[ident]=(index,'BLOCK',rect)
+    def update_tempos(self,automatic=None):
+        if automatic is None:automatic=getattr(self.current,'automatic_beat_values',((None,0),(None,0)))
+        for i,c in enumerate(self.controllers):
+            changed=c.tap_tempo.sync(source_key(c),speed(c))
+            if self.tempo_owner==i and (changed or i!=self.selected or not tempo_available(c) or not c.tempo_popup):self.close_tempo()
+        values=tuple(c.tap_tempo.value(automatic[i]) for i,c in enumerate(self.controllers))
+        for c in self.controllers:c.automatic_beat_values=automatic;c.beat_values=values
+        return values
+    def open_tempo(self):
+        self.update_tempos()
+        if not tempo_available(self.current):return
+        self.close_tempo();self.tempo_owner=self.selected
+        c=self.current;c.tempo_popup=True;c.tap_tempo.restart();c.cancel_manual_source()
+        c.source_pending=c.source_cursor=None;c.source_preview_error='';c.source_manual=False
+        for controller in self.controllers:
+            controller.contacts={ident:contact if contact[0] in ('disk','nudge','rim','pitch_touch','tempo_ui') else ('blocked',) for ident,contact in controller.contacts.items()}
+        if 'SETTINGS' in c.pressed:c.pressed['SETTINGS']=None
+        c.button_popup=c.encoder_popup=c.quick_setting_popup=None
+        # A previously held confirm must not apply a source after this popup.
+        if 'OP_PUSH' in c.pressed:c.pressed['OP_PUSH']=None
+    def tempo_touch(self,msg):
+        phase,ident,x,y=msg['event']
+        if ident in self.tempo_contacts:
+            if phase=='down':return True
+            owner,action,rect=self.tempo_contacts[ident]
+            if phase in ('up','cancel'):
+                self.tempo_contacts.pop(ident,None);self.controllers[owner].contacts.pop(ident,None)
+                if phase=='up' and owner==self.selected and inside(rect,x,y):
+                    if action=='OPEN':self.open_tempo()
+                    elif self.tempo_owner==owner:
+                        model=self.current.tap_tempo
+                        if action=='CLOSE':self.close_tempo()
+                        elif action=='RESTART':model.restart()
+                        elif action=='AUTO':model.automatic();self.close_tempo()
+                        elif action=='APPLY' and model.apply():self.close_tempo()
+                        self.update_tempos()
+            elif phase=='move' and not inside(rect,x,y) and action not in ('TAP','BLOCK'):
+                self.tempo_contacts[ident]=(owner,'BLOCK',rect)
+            return True
+        if phase!='down':return False
+        # Keep pre-existing vinyl, pitch and rim fingers independently owned.
+        if ident in self.contact_owners or ident in self.pitch_contacts or ident in self.rim_contacts or ident in self.nudge_contacts:return False
+        c=self.current
+        if self.tempo_owner is not None:
+            action,rect=tempo_hit(x,y)
+        elif tempo_available(c) and inside(tempo_badge(c),x,y):action,rect='OPEN',tempo_badge(c)
+        else:return False
+        self.tempo_contacts[ident]=(self.selected,action,rect);c.contacts[ident]=('tempo_ui',action)
+        if action=='TAP':c.tap_tempo.tap(msg.get('timestamp',time.monotonic()))
+        return True
+    def tempo_panel(self,msg):
+        if msg.get('type')!='panel':return False
+        event=msg['event']
+        if event[0]=='turn' and event[1]=='OP' and self.tempo_owner is not None:return True
+        if event[0]!='button':return False
+        _,name,down=event
+        if name!='OP_PUSH':return False
+        if down and name in self.tempo_buttons:return True
+        if not down and name in self.tempo_buttons:
+            owner,action=self.tempo_buttons.pop(name)
+            if owner==self.tempo_owner and action=='CLOSE':self.close_tempo()
+            return True
+        if self.tempo_owner is None or not down:return False
+        self.tempo_buttons[name]=(self.selected,'CLOSE' if self.current.shift else 'TAP')
+        if not self.current.shift:self.current.tap_tempo.tap(msg.get('timestamp',time.monotonic()))
+        return True
     def reset_input(self):
+        self.close_tempo();self.tempo_contacts.clear();self.tempo_buttons.clear()
         self.saver.reset()
         self.cancel_view_slide();self.settings_tabs.clear()
         if self.migration is not None:self.migration.reset()
@@ -294,6 +374,10 @@ class SessionControls:
                 self.button_owners.pop(msg['event'][1],None);self.view_buttons.discard(msg['event'][1]);self.recovery.discard(msg['event'][1])
             return
         if kind=='analog' and self.current.guide_analog(msg.get('values',{})):return
+        self.update_tempos()
+        if self.tempo_panel(msg):return
+        if kind=='panel' and msg['event'][0]=='button' and msg['event'][2] and msg['event'][1] in ('WIN','FIL','MIX','MAC','SETTINGS'):self.close_tempo()
+        if kind=='touch_contact' and self.tempo_touch(msg):return
         if kind=='touch_contact':
             phase,ident,x,y=msg['event']
             if ident in self.settings_tabs:
@@ -412,7 +496,13 @@ class SessionControls:
             pressed=controller.pressed.get(name)
             fresh=name not in controller.pressed
             allowed=controller.load_question is None
-            controller.message(msg)
+            tempo_preset=name=='PRESET' and (controller.tempo_popup or name in self.tempo_buttons)
+            if tempo_preset:
+                if down:self.tempo_buttons[name]=(index,'CLOSE');controller.pressed[name]=None
+                else:
+                    captured=self.tempo_buttons.pop(name,None);controller.pressed.pop(name,None)
+                    if captured and name not in self.recovery:self.close_tempo()
+            else:controller.message(msg)
             if allowed and ((name=='MAC' and down and fresh) or (name in ('ENV','MOD','EFX','PEQ') and not down and pressed is not None)):
                 self.button_feedback(name,index,controller.shift if down else pressed)
             if down and name in ('PLAY','PRESET') and all(button in self.button_owners for button in ('PLAY','PRESET')):

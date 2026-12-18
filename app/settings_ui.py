@@ -86,7 +86,7 @@ HINTS={
     'input_gain':'Capture gain for analog, USB or other-deck input. FILE and existing history keep their levels. TOP5 edits vinyl trim; Utility RIGHT1 selects headphone cue.',
     'cut':'A second gain on this deck vinyl signal, multiplied by VINYL TRIM. 0% mutes that signal; the motor and recording continue. 100% adds no attenuation. It stays per deck.',
     'monitors':'Choose horizontal lanes or vertical edges. STACKED centers two half-height lanes, each as wide as one L/R lane, Deck 1 above Deck 2. OFF hides them.',
-    'beats':'Source BPM with confidence locking; pitch/RPM scale the result. Scratches do not change it. FILE compares several regions. Weak or ambiguous evidence can remain unknown.',
+    'beats':'Show source BPM and the large BPM field. Tap it for Tap Tempo. USE TAPPED BPM affects only this deck; USE AUTO restores detection. Track/input changes restore AUTO.',
     'button_popups':'Show brief result messages for performance buttons. Settings has no popup. Shared across decks; turning this off leaves button actions active.',
     'encoder_overlay':'Show or hide the right-hand EQ/utility encoder panel. When visible it follows OVERLAY OPACITY. Physical encoders and the EQ bank button keep working when hidden.',
     'transport_bar':'Show or hide the lower motor and transport readout. The physical transport controls keep working when it is hidden.',

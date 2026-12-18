@@ -9528,3 +9528,73 @@ checked concurrently. Bass weighting is a musical heuristic, confidence is not
 a probability, and octave/metre ambiguity and variable tempo remain possible.
 Further acceptance needs the owner's problem tracks and a diverse annotated
 corpus, with exact and octave-tolerant accuracy reported separately.
+
+
+## Selected-deck Tap Tempo and BPM readability — 2026-12-18
+
+Implemented a source-scoped manual counter and explicit AUTO/TAP ownership,
+separately per deck. The selected-deck BPM field uses opaque dark backing and
+21-pixel-high white numerals, independently of waveform opacity and monitor
+layout. Its popup has 42-pixel-high draft numerals, an automatic comparison,
+large touch-down tap target and explicit Use/Auto/Restart/Close actions. The
+first interval supplies a preview; three consistent intervals enable Apply.
+No tap changes playback speed. Source/FILE-track changes invalidate manual
+state; nominal pitch/RPM scales an applied value. This state is not serialized.
+
+The native Debian 12 ARM64 source build passes all required native gates. After
+final UI ownership refinements, the complete 688-unit suite passes again; all
+native C/header source hashes remain unchanged from that build. The final
+runtime's native audio/graphics library is byte-identical to the preceding
+installed source-BPM release. Packaging validates the new module pair and
+updated original-source license coverage; external component grants remain
+unchanged. This remains a source build, with Python UI changes copied from the
+checked source and a complete source-lock provenance record.
+
+New checks cover two-/four-tap state, fractional BPM, bounce and missed beats,
+bounded history, rough timing rejection, source/track reset, independent manual
+values, nominal-speed scaling, source-preview cancellation, pending UI/open/
+Apply cancellation, old record contacts, Operator press-time Shift, aborted
+recovery chords, reset behavior, non-persistence, guide inspection and every
+palette/monitor layout's bounds. A first full-suite run caught a tooltip longer
+than the existing help card; the final help text passes that same fit check.
+
+Installed runtime:
+`c9c648c54c256137d2d66f47ed62824f52417f1236b2a37b410451ff9ff766e3`.
+The verified installer preserves preferences and launcher metadata. Two
+synthetic 128/140-BPM FILE fixtures support fourteen finite protocol-driven
+checks on the physical GR-2:
+
+- Two taps preview approximately 120 BPM while the active value stays AUTO.
+  Four consistent taps enable Apply; the measured applied value is
+  119.996165 BPM. The other deck remains on its independent reading.
+- Turning TOP2 to 45 RPM scales the manual value by exactly 1.35; returning
+  to 33.33 restores it. A native capture shows the large manual field still
+  visible when waveform opacity is zero. Another fresh native capture shows
+  ACTIVE AUTO 128.0 alongside the 120.0 draft and its four-tap Ready state.
+- One previously held record contact and four new popup contacts coexist.
+  Releasing one popup contact leaves the other four contacts, including the
+  record hold, active. Subsequent independent cancellation/release clears them.
+  Play toggles while the popup remains open.
+- Close discards a different draft and preserves the prior manual reading.
+  Both decks can retain different manual values; Use Auto clears only its owner.
+  Loading the other actual FILE track clears only that deck's override.
+  Deck navigation closes/discards the previous owner's draft.
+- Operator push supplies taps; Shift captured at its press closes on release
+  even after Shift is released first. Preset closes without cue navigation.
+  An invalid feed message exercises the existing reset path with Apply held:
+  the popup/capture cancels and the subsequent old release cannot commit.
+  This is protocol reset validation, not a physical kernel-disconnection test.
+- Reopening starts both decks in AUTO with no popup. Original settings,
+  transport/view, ten saved WAV hashes and two launcher metadata hashes match
+  after restoration. Temporary fixtures/staging/captures/diagnostics are removed
+  after evidence collection; installed releases and saved recordings remain.
+
+During the measured UI sequence, main advances 3,060,528 frames and analog
+capture 3,060,532, with zero added xruns. USB receives no generated input here;
+this test does not extend the earlier USB receive-reliability evidence. These
+are finite functional/application checks, not listening acceptance or endurance.
+The contacts and panel events were delivered through the launcher input API.
+Actual human tap precision/feel and manual acceptance of the new physical
+screen targets remain unverified. The fresh native frames establish rendered
+text fit/readability for the tested SILVER layout, not all-theme aesthetic
+acceptance or a touch-sensor calibration measurement.

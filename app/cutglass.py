@@ -11,6 +11,7 @@ if __name__=='__main__':
 import math
 import time
 import textwrap
+from tempo_ui import draw_badge as draw_tempo_badge,draw_popup as draw_tempo_popup
 from file_browser import draw_browser
 from controls import TOP,crossfade_gains
 from palette import PALETTES,deck_palette,tint
@@ -136,7 +137,9 @@ def draw(d,c,s,angle):
     if waiting:
         w=238;x=(content_left+content_right-w)/2;y=bottom-29
         d.alpha_rect(x,y,w,23,INK,220);d.text(x+10,y+8,waiting+' / WAITING FOR AUDIO',TEAL,1)
+    draw_tempo_badge(d,c,t)
     draw_overlays(d,c,t)
+    draw_tempo_popup(d,c,t)
 
 def draw_readouts(d,c,s,t):
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']

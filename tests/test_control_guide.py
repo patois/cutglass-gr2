@@ -100,7 +100,7 @@ class Tests(unittest.TestCase):
             self.r.message(dict(type='touch_contact',event=[phase,ident,*p],timestamp=10))
     def item(self,ident):return next(item for item in controls(self.r.current) if item.ident==ident)
     def test_all_physical_controls_have_typed_shapes_and_context_specific_labels(self):
-        expected={'WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC','SHIFT','REC','PLAY','PRESET','SETTINGS','PHONES','MASTER','FADER','OP'}
+        expected={'WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC','SHIFT','REC','PLAY','PRESET','SETTINGS','PHONES','MASTER','FADER','OP','BPM'}
         expected|={'TOP'+str(i) for i in range(1,6)}|{'RIGHT'+str(i) for i in range(1,9)}
         for view in (0,1,2):
             self.r.choose_view(view)

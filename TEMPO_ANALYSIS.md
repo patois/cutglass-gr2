@@ -78,3 +78,21 @@ bounded grid check rather than that paper's dynamic-programming tracker.
 [Essentia's rhythm tutorial](https://essentia.upf.edu/tutorial_rhythm_beatdetection.html)
 describes multifeature analysis and explains why its whole-track extractor is
 not a real-time detector; Cutglass does not embed that library or its code.
+
+
+## Manual source-scoped tap tempo
+
+The selected-deck BPM field opens a separate draft counter. Two source-timed
+taps yield a preview; at least three consistent intervals enable explicit
+application. A bounded twelve-interval history uses median-based outlier
+rejection, isolated missed-beat normalization and a mean interval. Sub-160 ms
+bounce/duplicate contacts are ignored; a gap over three seconds restarts.
+Manual input accepts 30–300 BPM and is not constrained by the automatic range.
+The popup compares its draft against the automatic estimator without changing
+that estimator or another deck. USE TAPPED BPM stores the tapped value divided
+by the current nominal speed, so later pitch/RPM edits scale it exactly once.
+Source/track identity changes invalidate the override. Other-deck dependencies
+include the upstream source and speed for invalidation, without propagating
+manual values. This performance state is not serialized. See
+[CONTROLS.md](CONTROLS.md#tap-tempo-and-readable-bpm-field) for ownership and
+modal behavior, and VALIDATION.md for software/physical validation boundaries.

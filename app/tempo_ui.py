@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
+"""Readable selected-deck BPM and explicit tap/auto ownership."""
+from geometry import inside
+
+PANEL=(176,108,672,388)
+CLOSE=(748,124,80,40)
+TAP=(200,242,624,138)
+RESTART=(200,400,168,48)
+AUTO=(384,400,192,48)
+APPLY=(592,400,232,48)
+BACKGROUND=(0,0,1024,600)
+DARK=(12,18,24);WHITE=(246,247,236);DIM=(168,181,190)
+
+
+def badge_rect(c):
+    left,right=c.content_bounds
+    if getattr(c,'scene_view',0)==2:left=max(left,512*getattr(c,'deck_index',0))
+    return (left+12,44,184,66)
+
+
+def available(c):
+    return c.beats and c.view==0 and not c.help and not c.calibrating and c.load_question is None and c.marker_picker is None
+
+
+def hit(x,y):
+    return next(((name,rect) for name,rect in (('CLOSE',CLOSE),('TAP',TAP),('RESTART',RESTART),('AUTO',AUTO),('APPLY',APPLY)) if inside(rect,x,y)),('BLOCK',BACKGROUND))
+
+
+def box(d,rect,color):
+    x,y,w,h=rect;d.rect(x,y,w,h,DARK);d.line(((x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)),color)
+
+
+def center(d,rect,text,color,scale=2,y=None):
+    x,top,w,h=rect;d.text(x+(w-len(text)*6*scale)/2,top+(h-7*scale)/2 if y is None else y,text,color,scale)
+
+
+def draw_badge(d,c,t):
+    if not available(c):return
+    x,y,w,h=badge_rect(c);i=getattr(c,'deck_index',0);color=t['live'] if i==0 else t['vinyl']
+    state=c.tap_tempo.snapshot();values=getattr(c,'beat_values',((None,0),(None,0)));bpm=values[i][0]
+    box(d,(x,y,w,h),color)
+    d.text(x+10,y+7,f'DECK {i+1} / '+state['mode'],color,1)
+    d.text(x+10,y+22,f'{bpm:.1f}' if bpm else '--.-',WHITE,3)
+    d.text(x+122,y+31,'BPM',WHITE,2)
+    d.text(x+10,y+54,'TAP TO SET TEMPO',DIM,1)
+
+
+def draw_popup(d,c,t):
+    if not getattr(c,'tempo_popup',False):return
+    i=c.deck_index;color=t['live'] if i==0 else t['vinyl'];state=c.tap_tempo.snapshot()
+    automatic=getattr(c,'automatic_beat_values',((None,0),(None,0)))[i][0]
+    d.alpha_rect(0,0,1024,600,(0,0,0),185);box(d,PANEL,color)
+    d.text(200,132,f'DECK {i+1} / TAP TEMPO',WHITE,3)
+    box(d,CLOSE,color);center(d,CLOSE,'CLOSE',WHITE,2)
+    current=c.tap_tempo.value((automatic,0))[0]
+    d.text(200,179,'ACTIVE '+state['mode']+' '+(f'{current:.1f}' if current else '--.-')+' BPM',WHITE,2)
+    d.text(200,210,'AUTO '+(f'{automatic:.1f}' if automatic else '--.-')+' BPM / ONLY THIS DECK',DIM,2)
+    box(d,TAP,color)
+    if any(contact[:2]==('tempo_ui','TAP') for contact in tuple(c.contacts.values())):d.alpha_rect(TAP[0]+2,TAP[1]+2,TAP[2]-4,TAP[3]-4,color,48)
+    center(d,TAP,f'{state["draft"]:.1f}' if state['draft'] else 'TAP',WHITE,6,y=261)
+    center(d,TAP,f'{state["taps"]} TAPS / '+('READY TO USE' if state['ready'] else 'KEEP A STEADY BEAT' if state['taps']>=4 else 'TAP EACH BEAT - AT LEAST 4 TAPS'),color,2,y=326)
+    for rect,label,enabled in ((RESTART,'RESTART',True),(AUTO,'USE AUTO',True),(APPLY,'USE TAPPED BPM',state['ready'])):
+        box(d,rect,color if enabled else (65,78,88));center(d,rect,label,WHITE if enabled else (98,111,120),2)
+    d.text(200,469,'OP PUSH: TAP / SHIFT+PUSH OR PRESET: CLOSE',DIM,2)
