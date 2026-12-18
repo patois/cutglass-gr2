@@ -10,13 +10,34 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current installed integration — 2026-12-18
 
-Installed release `c9c648c54c256137d2d66f47ed62824f52417f1236b2a37b410451ff9ff766e3`
-adds the manual Tap Tempo workflow and readable selected-deck BPM field below
-to the retained renderer, source detector, TECHNO, saver and licensing
-integration. The native audio/graphics library is hash-identical to the prior
-installed release. The native Debian 12 ARM64 source build passes required
-native gates; the final UI payload passes all 688 unit checks. Source-only
-export accompanies the completed commit.
+Installed release `8c5ca9f52bbc82475d04ad86307791e3e599a9f72b638d2fdb0c2698aed9d9d8`
+adds context-preserving browser deck targeting to the retained renderer, source
+detector, Tap Tempo, TECHNO, saver and licensing integration. The native audio/
+graphics library is hash-identical to the preceding installed release. The
+native Debian 12 ARM64 source build passes required native gates; the final
+Python payload passes all 698 unit checks. Source-only export accompanies the
+completed commit.
+
+## Browser Shift+WIN / Shift+FIL targeting — 2026-12-18
+
+**Implemented, source-built, installed and checked through protocol-driven input
+on the physical GR-2.** In FILES or BOOKMARKS, Shift+WIN targets Deck 1 and
+Shift+FIL targets Deck 2 while keeping the browser, folder, cursor/scroll and
+ordered pending files. Pending selection moves to the recipient; Load/Append
+then affects that deck only. Same-deck selection is a no-op. Switching cancels
+confirmation and pending browser touches/pushes without turning their releases
+into loads, cue recall, source toggles or Settings actions. A cancelled Menu
+hold no longer redirects Operator to the inactive deck. Plain view-button
+behavior, playback parameters and cameras are retained. The guide and
+[control reference](CONTROLS.md#ordered-file-browser) describe the shortcut.
+
+Ten focused regressions and the full 698-unit suite pass. Eight finite physical
+protocol checks cover both directions, no-op selection, cancelled Menu hold,
+confirmation/held push, actual selected-deck-only Load, bookmark footer focus
+and the combined view. Main/analog each advance over one million frames with
+zero added xruns; USB receives no test stream. Preferences, ten saved recordings
+and launcher metadata are preserved, and task files are removed. See
+[validation](VALIDATION.md#browser-deck-targeting--2026-12-18).
 
 ## Selected-deck Tap Tempo and readable BPM — 2026-12-18
 

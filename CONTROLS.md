@@ -425,6 +425,7 @@ OS sandbox.
 | Shift+MAC | Cycle shared TRACK ORDER through FORWARD / REVERSE / RANDOM / SINGLE REPEAT / REPEAT ALL, retaining view, folder, pending selection and target deck. The header shows the selected mode and WAIT/ERROR while applicable. Duplicate held presses do not advance twice; releasing Shift first cannot open/close the browser. Confirmations block it. This replaces the former target-deck toggle. |
 | Menu | Open Settings; Shift+Menu exports capture. |
 | WIN / FIL / MIX | Return to the respective performance view. |
+| Shift+WIN / Shift+FIL | Target Deck 1 / Deck 2 while staying in the browser. Preserve the current folder, FILES/BOOKMARKS view, cursor/scroll and ordered pending selection; the pending files move to the new target. The next LOAD/APPEND affects that deck only. Selecting the already targeted deck is a no-op. Switching cancels confirmations and held browser actions; a stale release cannot load or toggle a source. Cameras, playback, playlists and parameters are not edited. |
 | ENV / MOD / FX / EQ / Play | Retain normal performance actions and modifiers. |
 | TOP1–TOP5 / RIGHT1–RIGHT8 / fader / Phones / Master | Retain normal assignments. |
 | Touch directory/file/bookmark | Enter / toggle / open on release inside the row. Shift+touch a bookmark asks to delete its shortcut. Drag vertically to scroll. |

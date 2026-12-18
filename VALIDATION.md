@@ -9598,3 +9598,52 @@ Actual human tap precision/feel and manual acceptance of the new physical
 screen targets remain unverified. The fresh native frames establish rendered
 text fit/readability for the tested SILVER layout, not all-theme aesthetic
 acceptance or a touch-sensor calibration measurement.
+
+
+## Browser deck targeting — 2026-12-18
+
+Shift+WIN / Shift+FIL now select Deck 1 / Deck 2 while remaining in the file
+browser, just as their Settings targeting retains its menu. Folder, FILES/
+BOOKMARKS view, cursor/scroll and ordered pending files follow the selected
+target; the old pending selection clears without changing either playlist.
+The next Load/Append belongs to the new deck. Same-target presses are no-ops.
+Confirmation and held browser actions cancel, including old recipient pushes;
+a cancelled Menu hold cannot intercept later browser Operator movement.
+Shared-bookmark version preservation prevents refresh from clamping a copied
+footer-action cursor back into the bookmark rows. Plain WIN/FIL/MIX still
+leave the browser for the corresponding performance view.
+
+The pinned native Debian 12 ARM64 source build passes required native gates.
+The final Python payload passes all 698 unit checks, including ten focused
+browser regressions, existing bookmarks, guide/text-fit and button-feedback
+checks. Native C/header source hashes remain unchanged through the final UI
+ownership refinement; the installed native library is byte-identical to the
+prior runtime. License and complete source-lock checks pass.
+
+Installed runtime:
+`8c5ca9f52bbc82475d04ad86307791e3e599a9f72b638d2fdb0c2698aed9d9d8`.
+The verified installer preserves preferences and existing entry metadata.
+Eight finite checks use the launcher input API on the physical GR-2:
+
+- Shift+FIL transfers a scrolled file cursor and two selected synthetic files,
+  retaining browser view, camera values and unchanged playlists.
+- Selecting Deck 2 again retains the exact navigation state.
+- Shift+WIN transfers the same context directly back to Deck 1.
+- Holding Menu through the switch cancels its old shortcut ownership; Operator
+  then moves the visible browser cursor, and Menu release does not leave it.
+- Switching with a load confirmation and held Operator push cancels them; the
+  subsequent release neither loads a playlist nor opens another confirmation.
+- Explicit confirmation afterward loads the two temporary WAVs on Deck 2 only;
+  Deck 1's playlist/frame count is unchanged.
+- BOOKMARKS retains its DELETE BOOKMARK footer focus on a deck switch. No
+  bookmark is deleted or added by this test.
+- The same shortcuts retain browser and camera context over combined view.
+
+During the measured sequence, main advances 1,063,040 frames and analog capture
+1,063,032, with zero added xruns. USB receives no test stream. Original
+preferences, transport/view and browser-open state are restored; ten saved WAV
+hashes and two launcher metadata hashes match. Temporary task files are removed
+after collecting scalar evidence. Installed releases and saved recordings are
+preserved. These are protocol-driven application checks on physical hardware,
+not a new panel-wiring or manual chord-feel measurement. Existing audio and
+USB-receive acceptance limits are unchanged.

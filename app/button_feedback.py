@@ -7,7 +7,7 @@ TOP_BUTTONS=('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC')
 def result(c,name,shifted,scene):
     deck='DECK '+str(c.deck_index+1)
     if name in ('WIN','FIL'):
-        action='FOCUS' if shifted and (scene==2 or c.view==2) else 'RESET VIEW' if shifted else 'VIEW'
+        action='FOCUS' if shifted and (scene==2 or c.view in (2,3)) else 'RESET VIEW' if shifted else 'VIEW'
         return name+' / '+action,deck
     if name=='MIX':return ('SHIFT+MIX / GUIDE','OPEN' if c.help else 'CLOSED') if shifted else ('MIX / VIEW','DECK 1+2 / ACTIVE '+str(c.deck_index+1))
     if name=='ENV':return ('ENV / SPEED / '+deck,f'{c.values["rpm"]:.2f} RPM') if shifted else ('ENV / QUARTZ / '+deck,f'PITCH {c.values["pitch"]*100:+.2f}%')

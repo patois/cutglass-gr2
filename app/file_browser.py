@@ -105,7 +105,8 @@ class FileBrowser:
         if self.safe_path(state['path'])!=state['path']:return False
         with self.lock:
             self.sequence+=1;self.held.clear()
-            self.path=state['path'];self.entries=state['entries'];self.favourites=state['favourites'];self.bookmark_version=-1
+            self.path=state['path'];self.entries=state['entries'];self.favourites=state['favourites']
+            self.bookmark_version=self.bookmarks.snapshot()[0] if self.bookmarks is other.bookmarks else -1
             self.cursor=state['cursor'];self.offset=state['offset'];self.bookmark_focus=state['bookmark']
             self.selected=list(state['selected']);self._index_selection()
             self.error=state['error'];self.loading=state['loading']

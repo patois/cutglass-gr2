@@ -59,6 +59,7 @@ class SessionControls:
             if self.current.view!=0:self.current.change_view(0)
             self.current.activate('HELP');self.refresh_scene_contacts();return
         if name=='MIX' and self.scene_view==2 and self.current.view==0:self.select(1-self.selected)
+        elif name in ('WIN','FIL') and shifted and self.current.view==3:self.select_browser_deck(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted and self.scene_view==2:self.select(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted:
@@ -99,18 +100,30 @@ class SessionControls:
         target.settings_index=cursor
         if focus in settings_keys(target):target.focus=focus
         self.refresh_scene_contacts()
-    def toggle_browser_deck(self):
-        old=self.current;target=self.controllers[1-self.selected]
-        if old.view!=3 or old.load_question is not None or not old.browser or not target.browser:return False
+    def select_browser_deck(self,index):
+        if index not in (0,1):raise ValueError('Invalid deck')
+        if index==self.selected:return True
+        old=self.current;target=self.controllers[index]
+        if old.view!=3 or not old.browser or not target.browser:return False
         if not target.browser.copy_navigation_from(old.browser):return False
         old.browser.set_selection(())
+        old.cancel_browser_gestures()
+        # Browser confirms/loads must not become performance actions on release.
+        for controller in (old,target):
+            controller.browser_op_press=None
+            for name in ('OP_PUSH','PRESET','SETTINGS'):
+                if name in controller.pressed:controller.pressed[name]=None
+        self.button_owners.pop('SETTINGS',None)
         old.change_view(old.browser_return)
-        self.select(1-self.selected)
+        self.select(index)
         target.browser_return=target.view if target.view!=3 else target.browser_return
         target.change_view(3)
-        for c in self.controllers:c.button_popup=None;c.encoder_popup=None
+        for c in self.controllers:
+            c.button_popup=c.encoder_popup=c.quick_setting_popup=None;c.settings_popup_after=0
+            c.settings_hold_used=False;c.settings_hold_target=None
         self.sync_shared(self.selected)
         return True
+    def toggle_browser_deck(self):return self.select_browser_deck(1-self.selected)
     @property
     def current(self):return self.controllers[self.selected]
     @property
