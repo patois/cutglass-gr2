@@ -115,19 +115,64 @@ class Tests(unittest.TestCase):
             with Analyzer(lib) as live:
                 self.lib.fixture(pcm,frames,128,0);lib.deck_append_float(engine,pcm,frames)
                 self.assertTrue(live.capture(engine));first=live.result()
+                first_epoch=live.epoch
                 self.assertLess(abs(first['bpm']-128),.6)
                 self.assertEqual(first['context_seconds'],16)
                 self.assertTrue(live.capture(engine));self.assertEqual(live.result(),first)
                 lib.test_capture_reset(engine);self.assertTrue(live.capture(engine))
+                self.assertNotEqual(live.epoch,first_epoch)
                 self.assertIsNone(live.result()['bpm'])
                 self.assertEqual(live.result()['context_seconds'],0)
                 self.lib.fixture(pcm,frames,90,0);lib.deck_append_float(engine,pcm,frames)
                 self.assertTrue(live.capture(engine));self.assertLess(abs(live.result()['bpm']-90),.6)
+                second_epoch=live.epoch
                 # Falling behind the source ring resets analysis instead of
                 # combining a stale window with a discontinuous new one.
                 self.lib.fixture(pcm,frames,160,0)
                 for _ in range(2):lib.deck_append_float(engine,pcm,frames)
                 self.assertTrue(live.capture(engine));self.assertLess(abs(live.result()['bpm']-160),.6)
+                self.assertNotEqual(live.epoch,second_epoch)
+        finally:lib.test_capture_close(engine)
+
+    def test_optional_model_snapshot_is_source_ordered_bounded_and_reset_safe(self):
+        frames=48000*16;lib=self.lib
+        lib.test_capture_open.restype=C.c_void_p
+        lib.deck_append_float.argtypes=[C.c_void_p,C.c_void_p,C.c_int]
+        lib.test_capture_reset.argtypes=[C.c_void_p];lib.test_capture_close.argtypes=[C.c_void_p]
+        engine=lib.test_capture_open();self.assertTrue(engine)
+        try:
+            with Analyzer(lib) as analyzer:
+                self.assertEqual(lib.deck_tempo_model_enable(analyzer.handle),1)
+                self.assertIsNone(analyzer.snapshot())
+                samples=array('f',[0.])*(frames*2)
+                samples[0]=.125;samples[700]=.25;samples[-1]=.5
+                pointer=(C.c_float*len(samples)).from_buffer(samples)
+                lib.deck_append_float(engine,pointer,frames);self.assertTrue(analyzer.capture(engine))
+                self.assertEqual(analyzer.snapshot(),samples.tobytes())
+                tail=array('f',[.0625,-.0625])*128
+                pointer=(C.c_float*len(tail)).from_buffer(tail)
+                lib.deck_append_float(engine,pointer,128);self.assertTrue(analyzer.capture(engine))
+                self.assertEqual(analyzer.snapshot(),(samples[256:]+tail).tobytes())
+                epoch=analyzer.epoch;lib.test_capture_reset(engine);self.assertTrue(analyzer.capture(engine))
+                self.assertNotEqual(analyzer.epoch,epoch);self.assertIsNone(analyzer.snapshot())
+        finally:lib.test_capture_close(engine)
+
+    def test_discarded_capture_history_is_not_replayed_when_the_clock_resumes(self):
+        lib=self.lib;lib.test_capture_open.restype=C.c_void_p
+        lib.deck_append_float.argtypes=[C.c_void_p,C.c_void_p,C.c_int]
+        lib.test_capture_close.argtypes=[C.c_void_p]
+        engine=lib.test_capture_open();self.assertTrue(engine)
+        try:
+            with Analyzer(lib) as analyzer:
+                frames=48000*16;pcm=(C.c_float*(frames*2))()
+                lib.fixture(pcm,frames,128,0);lib.deck_append_float(engine,pcm,frames)
+                self.assertTrue(analyzer.capture(engine));self.assertLess(abs(analyzer.result()['bpm']-128),.6)
+                before=analyzer.epoch;analyzer.discard(engine)
+                self.assertEqual(analyzer.epoch[0],before[0]);self.assertNotEqual(analyzer.epoch[1],before[1])
+                self.assertTrue(analyzer.capture(engine));self.assertEqual(analyzer.result()['context_seconds'],0)
+                silence=(C.c_float*(48000*2*2))();lib.deck_append_float(engine,silence,48000*2)
+                self.assertTrue(analyzer.capture(engine));result=analyzer.result()
+                self.assertEqual(result['context_seconds'],2);self.assertIsNone(result['bpm'])
         finally:lib.test_capture_close(engine)
 
     def test_alternating_accents_keep_the_supported_beat_rate(self):

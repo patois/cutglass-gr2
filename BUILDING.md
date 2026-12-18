@@ -2,7 +2,7 @@
 <!-- Copyright (c) 2026 sdkboi -->
 # Build from source
 
-Cutglass is original source; there is no separate upstream application or required proprietary input. This repository, its VERSION and checked `sources.sha256` are the default source revision. Compiler dependencies are selected from the signed Debian snapshot `20261201T000000Z`; the optional Docker base is pinned by digest in Dockerfile. Package versions and the source lock are recorded in each locally built bundle. Do not distribute prebuilt images or application/runtime binaries; distribute the source export and these scripts.
+Cutglass is original application source and requires no proprietary input. Its automatic tempo worker uses the pinned MIT-licensed Beat This! small0 pretrained parameters and source-built ONNX Runtime CPU described below. This repository, its VERSION and checked `sources.sha256` are the default source revision. Compiler dependencies are selected from the signed Debian snapshot `20261201T000000Z`; the optional Docker base is pinned by digest in Dockerfile. Package versions and the source lock are recorded in each locally built bundle. Do not distribute prebuilt images or application/runtime binaries; distribute the source export and these scripts.
 
 Use a dedicated native Debian 12 ARM64 builder. Dependency installation belongs only in that builder, never on the instrument:
 
@@ -662,3 +662,43 @@ staging, captures and diagnostics, with separate subfolders. Clean up completed
 tasks. Runtime screenshot and diagnostic signals use `data/work/runtime/captures`
 and `data/work/runtime/diagnostics`. These are temporary artifacts; saved capture
 WAVs, preferences and installed releases remain outside cleanup scope.
+
+
+## Automatic tempo model build
+
+The normal build compiles `app/tempo_model.cpp` and ONNX Runtime 1.23.2 from
+source, then converts the official Beat This! small0 checkpoint to a fixed
+16-second ONNX graph. `tools/tempo-model-source.json` pins upstream revisions,
+archive/checkpoint checksums and download URLs; `tools/tempo-model-requirements.txt`
+pins the builder-only conversion environment. PyTorch is used only in that
+builder. The instrument runs one CPU inference process with one compute thread.
+Allow several GB of builder disk space for sources, compiler outputs and the
+conversion environment. No dependencies are installed on the instrument.
+
+This reproduces conversion and runtime compilation from the checked pretrained
+parameters; it does not reproduce model training. The checkpoint is a required
+upstream binary data input, downloaded by the builder rather than included in
+the source export. MIT notices for the model, runtime and runtime third-party
+components accompany each locally built bundle. Source exports contain the
+integration, licenses and scripts, without weights or compiled runtime files.
+
+For upstream updates, review licenses and architecture compatibility, update
+`tools/tempo-model-source.json` and the converter requirements, increment
+`MODEL_REVISION` in `app/tempo_model.py`, regenerate the source lock, then run
+the complete source build and music/physical acceptance checks. A compatible
+alternative checkpoint must retain the small model architecture checked by the
+converter. Explicit input overrides require checksums:
+
+```sh
+CUTGLASS_BEAT_REF=COMMIT CUTGLASS_BEAT_SHA256=ARCHIVE_SHA256 bash build.sh
+CUTGLASS_BEAT_SOURCE=/path/beat-source.tar.gz CUTGLASS_BEAT_SHA256=ARCHIVE_SHA256 bash build.sh
+CUTGLASS_BEAT_CHECKPOINT=/path/small.ckpt CUTGLASS_BEAT_CHECKPOINT_SHA256=CHECKPOINT_SHA256 bash build.sh
+CUTGLASS_TEMPO_ORT_REF=COMMIT CUTGLASS_TEMPO_ORT_SHA256=ARCHIVE_SHA256 bash build.sh
+CUTGLASS_TEMPO_ORT_SOURCE=/path/ort-source.tar.gz CUTGLASS_TEMPO_ORT_SHA256=ARCHIVE_SHA256 bash build.sh
+```
+
+The builder records actual selected inputs, converter packages, compiler,
+runtime flags and resulting artifact hashes in `tempo-model-provenance.json`.
+Changing a model input also requires changing `MODEL_REVISION` before building,
+so FILE cache identities describe the selected model. Original application
+sources remain selected through `--ref` or `--source` as described above.

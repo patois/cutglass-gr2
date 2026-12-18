@@ -10,10 +10,15 @@ typedef struct {
  float pcm[2][TEMPO_FFT],features[4][TEMPO_HISTORY];
  double window[TEMPO_FFT],previous[TEMPO_FFT/2+1],floor[TEMPO_FFT/2+1],level[3];
  double noise_previous,noise_level;BeatFeatures energy;uint64_t frames,ticks;int hop,whiten;
+ float *model_pcm;uint64_t generation;int direct_pulse;double bass_support; /* Worker-owned snapshot. */
 } SpectralTempo;
 static void spectral_init(SpectralTempo *s,int whiten){
  memset(s,0,sizeof(*s));s->whiten=whiten;
  for(int i=0;i<TEMPO_FFT;i++)s->window[i]=.5-.5*cos(6.283185307179586*i/(TEMPO_FFT-1));
+}
+static void spectral_reset(SpectralTempo *s){
+ float *pcm=s->model_pcm;uint64_t generation=s->generation+1;int whiten=s->whiten;
+ spectral_init(s,whiten);s->model_pcm=pcm;s->generation=generation;
 }
 static void spectral_fft(double *re,double *im){
  for(int i=1,j=0;i<TEMPO_FFT;i++){
@@ -83,6 +88,7 @@ static int spectral_push(SpectralTempo *s,const float *pcm,int frames){
  for(int i=0;i<frames*2;i++)if(!isfinite(pcm[i]))return 0;
  for(int i=0;i<frames;i++){
   int slot=s->frames%TEMPO_FFT;
+  if(s->model_pcm){int at=(int)(s->frames%(48000*16));s->model_pcm[2*at]=pcm[2*i];s->model_pcm[2*at+1]=pcm[2*i+1];}
   s->pcm[0][slot]=pcm[2*i];s->pcm[1][slot]=pcm[2*i+1];s->frames++;
   beat_sample(&s->energy,pcm[2*i],pcm[2*i+1]);
   if(++s->hop==BEAT_HOP){s->hop=0;spectral_hop(s);}
@@ -92,6 +98,8 @@ static int spectral_push(SpectralTempo *s,const float *pcm,int frames){
 static double spectral_result(SpectralTempo *s,double *confidence,TempoResult *result){
  float features[4][TEMPO_HISTORY];int count=(int)fmin(s->ticks,TEMPO_HISTORY);
  for(int b=0;b<4;b++)for(int i=0;i<count;i++)features[b][i]=s->features[b][(s->ticks-count+i)%TEMPO_HISTORY];
- return tempo_multiband_result_mode(features,count,confidence,result,2);
+ TempoResult local;TempoResult *out=result?result:&local;
+ double value=tempo_multiband_result_mode(features,count,confidence,out,2);s->direct_pulse=out->direct_pulse;s->bass_support=out->bass_support;
+ return value;
 }
 #endif

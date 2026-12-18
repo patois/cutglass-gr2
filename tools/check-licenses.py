@@ -14,13 +14,13 @@ def check(root):
     for name in info['covered_files']:
         path=Path(name)
         if path.is_absolute() or '..' in path.parts or not (root/path).is_file():raise ValueError('Invalid covered source path: '+name)
-        if path.suffix in ('.py','.c','.h') and 'SPDX-License-Identifier: '+REF not in (root/path).read_text()[:1000]:raise ValueError('Covered source lacks its license marker: '+name)
+        if path.suffix in ('.py','.c','.cpp','.h') and 'SPDX-License-Identifier: '+REF not in (root/path).read_text()[:1000]:raise ValueError('Covered source lacks its license marker: '+name)
     for name,want in info['external_mit_files'].items():
         data=(root/name).read_bytes()
         if hashlib.sha256(data).hexdigest()!=want or b'SPDX-License-Identifier: MIT' not in data[:1000]:raise ValueError('Independent MIT module changed/relicensed: '+name)
     covered=set(info['covered_files'])
     for p in (root/'app').rglob('*'):
-        if p.suffix in ('.py','.c','.h') and p.is_file():
+        if p.suffix in ('.py','.c','.cpp','.h') and p.is_file():
             if REF in p.read_text()[:1000] and p.relative_to(root).as_posix() not in covered:raise ValueError('Unlisted original application source')
     for name in info['independent_gpl_tools']:
         if 'SPDX-License-Identifier: GPL-3.0-or-later' not in (root/name).read_text()[:1000]:raise ValueError('Independent GPL tool lost its marker: '+name)

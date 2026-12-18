@@ -15,6 +15,19 @@ class Tests(unittest.TestCase):
         for name in ('entry/launch.sh','launch.sh','cutglass.py','audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py','libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'):
             p=root/name;p.parent.mkdir(exist_ok=True);p.write_text('fixture')
         (root/'entry/gr2-app.json').write_text(json.dumps(dict(id='cutglass-gr2',boot_compatible=True,command=['/bin/bash','launch.sh'])))
+    def test_model_integration_requires_executable_parameters_runtime_and_notices(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'
+            (src/'tempo_model.py').write_text('fixture')
+            with self.assertRaisesRegex(ValueError,'executable tempo model'):bundle.pack(src,archive)
+            worker=src/'tempo-model';worker.write_text('fixture');worker.chmod(0o755)
+            with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
+            for path in ('tempo-model.onnx','libonnxruntime.so.1','tempo-model-provenance.json',
+                         'model-licenses/BeatThis-MIT.txt','model-licenses/ONNXRuntime-MIT.txt','model-licenses/ONNXRuntime-ThirdPartyNotices.txt'):
+                target=src/path;target.parent.mkdir(exist_ok=True);target.write_text('fixture')
+            bundle.pack(src,archive);bundle.verify(archive)
+            worker.chmod(0o644)
+            with self.assertRaisesRegex(ValueError,'executable tempo model'):bundle.pack(src,archive)
     def test_option3_review_requires_complete_explicit_payload(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src)

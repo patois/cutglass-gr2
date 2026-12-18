@@ -45,6 +45,22 @@ class Tests(unittest.TestCase):
         for _ in range(4):evidence.add(result((74,.8,2.4)))
         self.assertEqual(evidence.result(),(None,0.))
 
+    def test_two_conflicting_semantic_regions_need_agreement_beyond_loudness(self):
+        evidence=TrackEvidence()
+        for value,score in ((150,6.2),(75,3.6)):
+            window=result((value,.48,score));window['model_quality']=.8;evidence.add(window)
+        for _ in range(3):evidence.add(result((150,.8,.2)))
+        self.assertEqual(evidence.result(),(None,0.))
+        # A third agreeing rhythmic region can establish the constant tempo.
+        window=result((150,.8,6.2));window['model_quality']=.8;evidence.add(window)
+        self.assertEqual(evidence.result()[0],150)
+
+    def test_weak_model_timing_does_not_veto_a_clear_rhythmic_region(self):
+        evidence=TrackEvidence()
+        for value,quality,score in ((150,.9,6.2),(75,.45,.2)):
+            window=result((value,.48,score));window['model_quality']=quality;evidence.add(window)
+        self.assertEqual(evidence.result()[0],150)
+
     def test_benchmark_reports_strict_and_octave_accuracy_separately(self):
         spec=importlib.util.spec_from_file_location('benchmark_tempo',Path(__file__).resolve().parents[1]/'tools/benchmark-tempo.py')
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

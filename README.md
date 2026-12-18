@@ -466,20 +466,18 @@ conflicting readings, and only retunes small offsets after sustained evidence.
 A genuine new tempo can replace the lock; octave changes require longer
 confirmation. A known value can survive a break for up to 30 seconds; stale
 capture cannot refresh it forever. Changing input or track resets the relevant
-state. Both LIVE inputs use up to 16 seconds of recent audio, without buffering
-playback for analysis. Independent stereo energy bands and background spectral
-flux retain competing 40–240 BPM hypotheses through onset-grid comparison.
-Resolved bass-power attacks and pulse-frequency coherence distinguish supported
-beats from a repeating two-beat accent pattern; weak FILE regions retain less
-voting weight. The bass pulse prior and supported faster-grid preference remain musical
-heuristics; confidence and ambiguity are evidence, not proof of intended metre.
-Acquisition needs at least four seconds and five supported attacks. FILE scans
-the whole track in separate background workers, publishes provisional results,
-and combines rhythmic regions while ignoring silence. Reads and memory remain
+state. Both LIVE inputs use up to 16 seconds of recent source audio, without
+buffering playback for analysis. The current source combines native spectral
+pulse candidates with a bounded background beat-model worker to distinguish
+quarter notes from repeating accents and subdivisions. Clear native pulses
+remain supported; ambiguous music may need a full model window before locking.
+FILE scans the whole track in separate background workers and combines weighted
+rhythmic regions while ignoring silence. Reads, model requests and memory stay
 bounded; short explicitly looped sources are tiled. Strongly conflicting levels
 can remain unknown. Analyzer-versioned results are cached by source identity.
-Real-music spot checks still find double-time readings on two published 90-BPM
-hip-hop tracks; Tap Tempo provides a manual correction.
+Automatic metre selection remains fallible; Tap Tempo provides manual correction.
+The version 4 integration is still undergoing native/physical acceptance; see
+ROADMAP.md for the installed version and remaining checks.
 See [tempo analysis](TEMPO_ANALYSIS.md) for methods, benchmark instructions and
 unverified music/physical acceptance. EMBER uses
 yellow Deck 1 and red Deck 2 vinyl, matching the deck accents unless ALWAYS

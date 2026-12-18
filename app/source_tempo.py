@@ -10,8 +10,8 @@ from playlist import Decoder,RATE,MAX_READ
 
 class SourceBeatCounters:
     def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic):
-        self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.tracking=()
-        self.values=((None,0),(None,0));self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
+        self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
+        self.values=((None,0),(None,0));self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
         self.jobs={};self.partial={};self.active={};self.wake=threading.Event();self.file_workers=[]
         if autostart:
             for index in range(2):
@@ -67,7 +67,9 @@ class SourceBeatCounters:
                                 n=min(remaining,track.frames,MAX_READ)
                                 analyzer.push(loop_samples[:n*2]);remaining-=n
                         if self.cancelled(index,key):return None,0
-                        evidence.add(analyzer.result());last=processed
+                        result=analyzer.result()
+                        if self.cancelled(index,key):return None,0
+                        evidence.add(result);last=processed
                         with self.lock:self.partial[key]=evidence.result()
                     # Yield between decoder chunks without delaying LIVE work.
                     if self.file_workers and self.stop.wait(.005):return None,0
@@ -98,6 +100,9 @@ class SourceBeatCounters:
         file=self.session.files[index];mode,track,looped=file.tempo_track()
         if mode:
             self.trackers[index].reset()
+            self.capture_stalled[index]=False
+            close=getattr(self.session.audio.decks[index],'close_tempo',None)
+            if close:close()
             if track is None:return None,0
             result=self.file_tempo(index,track,looped)
             latest_mode,latest,latest_loop=file.tempo_track()
@@ -105,27 +110,49 @@ class SourceBeatCounters:
             return result
         if self.session.audio.decks[index].source=='other':
             self.trackers[index].reset()
+            self.capture_stalled[index]=False
+            close=getattr(self.session.audio.decks[index],'close_tempo',None)
+            if close:close()
             value,confidence=self.base(1-index,(*visited,index))
             return (value*self.speed(self.session.controllers[1-index]) if value else None),confidence
         audio=self.session.audio.decks[index];now=self.clock()
-        value,confidence=audio.tempo(False)
-        evidence=getattr(audio,'tempo_evidence',None)
+        if self.capture_routes[index]!=audio.source:
+            self.capture_progress[index]=None;self.capture_stalled[index]=False;self.capture_routes[index]=audio.source
         status=getattr(audio,'status',None)
         if status is not None:
             count=status().captured;previous=self.capture_progress[index]
-            if previous is None or previous[0]!=count:self.capture_progress[index]=(count,now)
-            elif now-previous[1]>1.5:value,confidence=None,0.;evidence=None
+            if previous is None or previous[0]!=count or now<previous[1]:
+                self.capture_progress[index]=(count,now);self.capture_stalled[index]=False
+            elif now-previous[1]>1.5:
+                if not self.capture_stalled[index]:
+                    discard=getattr(audio,'discard_tempo',None)
+                    if discard:discard()
+                    self.capture_stalled[index]=True
+                # Preserve the finite display hold during a gap, while all
+                # analysis history starts after its pre-gap capture head.
+                key=self.trackers[index].key or ('live',index,audio.source,getattr(audio,'tempo_epoch',None))
+                return self.trackers[index].update(None,0.,now,key)
+        value,confidence=audio.tempo(False)
+        evidence=getattr(audio,'tempo_evidence',None)
         key=('live',index,audio.source,getattr(audio,'tempo_epoch',None))
         if evidence is not None:return self.trackers[index].observe(evidence,now,key)
         return self.trackers[index].update(value,confidence,now,key)
     def sample(self):
         if not self.session.router.current.beats:
             for tracker in self.trackers:tracker.reset()
-            self.values=((None,0),(None,0));self.tracking=();return self.values
+            from tempo_model import close_pools
+            close_pools()
+            for audio in self.session.audio.decks:
+                close=getattr(audio,'close_tempo',None)
+                if close:close()
+            self.capture_stalled=[False,False]
+            self.values=((None,0),(None,0));self.tracking=();self.model_status=[];return self.values
         values=[]
         for index,c in enumerate(self.session.controllers):
             value,confidence=self.base(index)
             values.append((value*self.speed(c) if value else None,confidence))
+        from tempo_model import pool_status
+        self.model_status=pool_status()
         self.values=tuple(values);self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
     def run(self):
         try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
@@ -134,11 +161,16 @@ class SourceBeatCounters:
             self.sample();self.stop.wait(.5)
     def close(self):
         self.stop.set()
+        from tempo_model import close_pools
+        close_pools()
         with self.lock:
             for decoder in self.decoders.values():decoder.cancel()
         self.wake.set()
         if self.worker:self.worker.join()
         for thread in self.file_workers:thread.join()
+        # A worker entering analysis during the first shutdown may have
+        # registered a pool late. No producers remain after these joins.
+        close_pools()
         for audio in self.session.audio.decks:
             close=getattr(audio,'close_tempo',None)
             if close:close()

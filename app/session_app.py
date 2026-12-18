@@ -514,7 +514,7 @@ def main(display=None):
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
                     transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
-                    output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
+                    output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),tempo_model=getattr(beats,'model_status',[]),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
                 temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
             if previous_present is not None:frames.append((present_done-previous_present,draw_finished-frame_start,present_done-present_start))

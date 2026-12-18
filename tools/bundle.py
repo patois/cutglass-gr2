@@ -65,13 +65,14 @@ def pack(source,output):
 def inspect(archive):
     # Sequential reads also work with streaming gzip: never seek backwards for
     # each manifest entry, which repeatedly decompresses large sample packs.
-    seen=set();total=0;hashes={};metadata={}
+    seen=set();total=0;hashes={};metadata={};executables=set()
     for member in archive:
         path=PurePosixPath(member.name)
         if (path.is_absolute() or '..' in path.parts or str(path)!=member.name or
             member.name in seen or not member.isfile() or member.size<0):
             raise ValueError('Unsafe archive entry: '+member.name)
         total+=member.size;seen.add(member.name)
+        if member.mode&0o111:executables.add(member.name)
         if total>2*1024**3 or len(seen)>50000:raise ValueError('Oversized app bundle')
         small=member.name in ('bundle.json','entry/gr2-app.json','licensing.json')
         if small and member.size>16*1024**2:raise ValueError('Oversized bundle metadata')
@@ -90,6 +91,10 @@ def inspect(archive):
     required={'entry/launch.sh','entry/gr2-app.json','launch.sh','cutglass.py',
               'audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py',
               'libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'}
+    if 'tempo_model.py' in seen:
+        required.update(('tempo-model','tempo-model.onnx','libonnxruntime.so.1','tempo-model-provenance.json',
+                         'model-licenses/BeatThis-MIT.txt','model-licenses/ONNXRuntime-MIT.txt','model-licenses/ONNXRuntime-ThirdPartyNotices.txt'))
+        if 'tempo-model' not in executables:raise ValueError('Missing executable tempo model worker')
     if 'tap_tempo.py' in seen or 'tempo_ui.py' in seen:required.update(('tap_tempo.py','tempo_ui.py'))
     if 'theme_art.py' in seen:
         required.update(('theme-art/provenance.json','theme_layouts.py','pixel_material.py'))

@@ -2,8 +2,10 @@
 
 Cutglass estimates the source's pulse over a series of attacks. It does not
 synchronize playback, delay the audio, or infer tempo from scratched output.
-The implementation is original and dependency-free. Both LIVE capture routes
-and decoded files use the same native analysis.
+The original native analysis is supplemented by a separately source-built
+CPU beat-model worker. Both LIVE capture routes and decoded files use the same
+hybrid policy. See the version 4 implementation below; the preceding versions
+described here explain its classical analysis and historical experiments.
 
 ## Worker features and bounded context
 
@@ -298,3 +300,67 @@ remain plausible, and thresholds that prevent this can delay correct slow-track
 acquisition. Do not equate passing generated state-machine tests with musical
 reliability. See ROADMAP.md and the dated validation checkpoint for the separate
 real-music results and remaining work.
+
+
+## Version 4 hybrid implementation — 2026-12-18
+
+The development implementation combines the original percussion-role candidate
+scorer with MIT-licensed [Beat This! small0](https://github.com/CPJKU/beat_this)
+(2,099,960 parameters). [ONNX Runtime](https://github.com/microsoft/onnxruntime)
+is compiled from pinned source. No external analyzer is linked into the audio
+engine. This candidate is not yet installed or physically accepted as a complete
+application; see ROADMAP.md for current gates.
+
+The native worker retains bass, broadband midrange and treble hypotheses. Bass
+supports quarter notes, midrange backbeats require independent corroboration,
+and treble contributes competing eighth/sixteenth interpretations as one vote.
+Clear common pulse trains preserve the direct-pulse interpretation. The worker
+also reports bass support for its winning quarter-note hypothesis.
+
+An optional worker-owned raw ring retains exactly 16 seconds of stereo source
+PCM per active analyzer. Snapshots never run in capture/output callbacks. The
+original C++ frontend resamples 48 kHz to 22.05 kHz with a 96-tap polyphase sinc,
+then computes stereo-power-pooled 1024-point Hann spectra, 128 Slaney mel bands
+and log magnitude at 50 frames/second. Anti-phase channels cannot cancel. The
+model receives 800 frames and returns beat logits. Local peaks and consistent
+multi-beat spans yield a quarter-note estimate and heuristic timing quality;
+that quality is not a calibrated probability of correct musical metre.
+
+A strong bass-supported native pulse remains authoritative unless a different
+model level also has strong native periodicity support. Clear isolated pulse
+trains bypass inference. Otherwise model-supported native candidates receive
+more weight, while uncorroborated native region votes receive one-quarter
+weight. A fresh model estimate may supply a missing related level when current
+native rhythm supports it. Unsupported, stale or conflicting evidence stays
+unknown. Two strongly confident model regions that disagree cannot be resolved
+by piling up weak classical-only sections; further semantic regions must supply
+consensus. No genre label, file name or preferred DJ BPM range selects the level.
+
+One low-priority process shares a single-threaded CPU session across analyzers.
+Its bounded queue prioritizes LIVE and replaces obsolete requests by owner;
+FILE workers wait outside the audio engine. LIVE inference normally runs every
+16 source seconds, or eight seconds while prior model evidence lacks support.
+Before semantic evidence arrives, ambiguous classical observations remain below
+lock thresholds. Model evidence expires after 40 source seconds. Source epochs,
+missed history, cancellation and mode changes invalidate pending work. A capture
+stall over 1.5 seconds discards history at the current capture head, preventing
+pre-gap audio or late model results from reacquiring a lock on resume. The
+existing display hold still expires after 30 seconds. Disabling beat counters
+closes model processes and unused analysis contexts.
+
+Analyzer version 4 includes model identity in the FILE cache key. Publication
+rechecks cancellation after blocking inference. Status exposes bounded model
+queue/process counters for diagnostics. Input routing, audio callbacks,
+scheduling buffers, reconstruction, controls and playback-speed scaling retain
+their existing paths. Added software gates cover the frontend, protocol,
+queue cancellation, source epochs, stalled capture, cache publication and
+required bundle/model/license members. Build inputs, update overrides and
+pretrained-weight limitations are documented in BUILDING.md.
+
+The current 92-track development/integration comparison yields 85 exact-level
+results within 4%, five wrong levels and two unknowns, compared with 44/92 for
+the installed method and 68/92 for the percussion-only prototype. All 92 have
+now been inspected during development and must not be called an untouched
+holdout. The hybrid also preserves all 72 generated pulse fixtures spanning
+40–239 BPM. These finite checks establish neither universal metre detection
+nor physical LIVE acquisition, audio fidelity or scratch robustness.

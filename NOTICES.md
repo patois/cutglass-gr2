@@ -39,3 +39,15 @@ preserved. Runtime pixel caches and source/pixel checksums are generated from
 these corresponding source inputs; they contain no personal recordings.
 
 See LICENSING.md for component boundaries and distribution requirements.
+
+Source-tempo analysis also uses Beat This! small0, by Francesco Foscarin,
+Jan Schlüter and Gerhard Widmer (CPJKU), and ONNX Runtime (Microsoft and
+contributors). Their upstream code and the published Beat This! model weights
+are MIT licensed. The builder downloads the pinned source archives and
+pretrained checkpoint listed in tools/tempo-model-source.json, converts the
+parameters locally and compiles ONNX Runtime plus the original worker/frontend
+from source. It does not reproduce model training. No PyTorch runtime is used
+on the instrument. Retain LICENSES/BeatThis-MIT.txt, LICENSES/ONNXRuntime-MIT.txt
+and the complete runtime model-licenses/ notices. The source export includes
+no parameters, runtime binaries or source music. These independent components
+retain their own rights; the careware terms do not restrict their MIT grants.

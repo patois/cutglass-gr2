@@ -27,39 +27,28 @@ without sacrificing audio stability or scratching robustness. Completion still
 requires held-out musical evaluation, a native source build and finite physical
 FILE/LIVE/change/stale-capture and dual-deck scratch/load checks.
 
-The development source now integrates the full native LIVE candidate list in
-a bounded decaying tempo distribution before the existing lock hysteresis.
-Neighbouring duplicate hypotheses contribute only once per observation; elapsed
-time controls accumulation. Acquisition waits for a consistent lead, unresolved
-alternatives stay unknown, and an old distribution cannot refresh a lock without
-current source support. Native capture epochs reset temporal evidence even when
-the route name is unchanged. The causal benchmark uses the same path and records
-lock state. Audio buffering, capture/output callbacks and reconstruction are
-unchanged. All **742 host tests pass** with the prepared artwork cache. Tests
-cover distribution behavior, capture epochs/stalls, context duration, noise-only
-and kick-only pulses, percussion roles and alternating accents. This is software
-validation; the evolving acquisition thresholds are not musically accepted.
+The current version 4 development source combines the original percussion-role
+candidate scorer with the MIT-licensed Beat This! small0 model in a separately
+source-built, single-threaded ONNX Runtime CPU worker. It retains bounded
+16-second source context, prioritizes LIVE requests, cancels obsolete results,
+and preserves clear native pulse evidence. FILE retains weighted whole-track
+consensus; LIVE retains a decaying candidate distribution and source-scoped
+hysteresis. Capture stalls discard old history before reacquisition. Audio
+callbacks, reconstruction, buffering and physical mappings retain their paths.
+See TEMPO_ANALYSIS.md and BUILDING.md for policy and reproducible integration.
+All **767 host tests**, license checks and whitespace checks pass; detailed
+software and standalone physical-backend evidence is in VALIDATION.md.
 
-The source now includes an experimental version 3 percussion-role scorer:
-resolved bass attacks, broadband midrange attacks as possible backbeats, and
-both eighth/sixteenth interpretations of treble timing. A backbeat must have
-independent bass/treble corroboration. Clear common pulse trains preserve the
-direct pulse interpretation; no fixed genre BPM range or track identity is used.
-The generated 72-case 40–239 BPM sweep still passes. Its frozen complete-file
-music comparison reaches **25/31 development** and **18/29 first reserved
-evaluation** cases within 4%, versus **12/31** and **15/29** for the installed
-method. Unknowns count as misses. The small reserved gain and remaining slow
-track doubling mean this candidate is not ready to install as the final fix.
-
-Standalone research additionally compares Librosa, Queen Mary and licensed
-beat models outside the application. The original 60 public examples are now
-research/development material; their earlier reserved split must not be reused
-as an untouched test after tuning. A further 32-track stratified selection is
-frozen before choosing the next candidate. Neither audio, derived features,
-neural weights, research binaries nor external analyzer code are imported into
-application source/exports. Next: finish the stronger model's bounded-context
-comparison and physical CPU/memory preflight, then select and validate an
-integration and its LIVE acquisition policy. Installed behavior is unchanged.
+The hybrid preserves all 72 generated 40–239 BPM cases and reaches **85/92**
+strict annotated beat levels within 4% (five wrong, two unknown), compared with
+44/92 for the installed method and 68/92 for the percussion-only prototype.
+Those 92 public tracks have now informed development; they are not an untouched
+holdout. Audio, derived features, weights and research outputs remain outside
+source exports. Remaining work: additional frozen musical verification, complete
+native application build/package gates, and actual application FILE/LIVE,
+playlist/source-change, stale capture and simultaneous scratch/load tests on
+the physical GR-2. Standalone backend checks do not satisfy those app gates.
+The instrument is currently reserved for the owner's use; local work continues.
 
 ## Alternating-accent / half-time correction — 2026-12-18
 

@@ -1,0 +1,22 @@
+{
+  "beat_this": {
+    "revision": "b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c",
+    "url": "https://codeload.github.com/CPJKU/beat_this/tar.gz/b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c",
+    "sha256": "6c40ca7149ccfe5afba1e650eabb7c73fca5b5ac1e40b9ca60bf259d7c2048b8",
+    "license": "MIT"
+  },
+  "checkpoint": {
+    "name": "small0",
+    "url": "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/small0.ckpt",
+    "sha256": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b",
+    "license": "MIT",
+    "description": "Published pretrained parameters; model training is not reproduced by this integration build."
+  },
+  "onnxruntime": {
+    "version": "1.23.2",
+    "revision": "a83fc4d58cb48eb68890dd689f94f28288cf2278",
+    "url": "https://codeload.github.com/microsoft/onnxruntime/tar.gz/refs/tags/v1.23.2",
+    "sha256": "99bcf964ce4e869d823c99b2294562a9050cbfa8e76ec81c8683cb3c7e19c2b4",
+    "license": "MIT"
+  }
+}

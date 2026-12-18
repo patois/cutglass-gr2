@@ -10043,3 +10043,54 @@ is frozen before the next method is selected. External beat-model experiments
 remain separate research: no learned weights or external code are linked or
 packaged. Source audio, private examples, features and operational reports stay
 outside source exports.
+
+
+## Hybrid beat model and capture continuity — 2026-12-18
+
+**Implemented in development source; complete application acceptance pending.**
+Version 4 combines the original percussion-role candidate scorer with the
+MIT-licensed Beat This! small0 pretrained model, a new original C++ feature
+frontend and separately source-built ONNX Runtime CPU. BUILDING.md records
+pinned inputs, source build/conversion, license notices and update procedure.
+No external analyzer code enters capture/output callbacks or reconstruction.
+
+The full host suite passes **767 tests in 56.305 seconds** using the prepared
+artwork cache. License checks and `git diff --check` pass. New gates cover exact
+frontend shape/normalization, anti-phase stereo, protocol/process reuse, queue
+bounds and cancellation, failure/close behavior, native pulse guards, model
+expiry, model-ring ordering/reset, capture-discard generation, capture-stall
+resume, semantic regional conflict, cancellation after blocking inference,
+checksummed build inputs, safe extraction and required bundle/model notices.
+The original generated 72-case 40–239 BPM pulse sweep remains correct with the
+hybrid enabled. These are software fixtures, not physical scratch acceptance.
+
+The integrated source frontend/model/native-policy comparison gives **85/92**
+strict annotated beat levels within 4%, **five wrong levels and two unknowns**.
+The installed method yields 44/92 and the percussion-only prototype 68/92.
+Unknown counts as a miss. This set includes published slow hip-hop and DnB,
+but all 92 have now been inspected during development. Earlier reserved splits
+must not be described as untouched tests for this policy. A further 24-track
+selection (three per eight genre/tempo groups) is frozen with source/model
+hashes before evaluation, excluding all 92. Its results are pending here.
+Dataset provenance remains GiantSteps annotations revision
+`d51ab2422e76abacfaa86616a57054bc222ec9fd`, checked preview MD5s and the published
+hip-hop references described in preceding entries. Audio, feature caches,
+weights and detailed operational reports remain outside source deliverables.
+
+A standalone source-built backend was exercised on the physical GR-2 while
+the preceding installed application continued playback. Three 16-second regions
+of the owner's 148-BPM example return 148.148; the 150-BPM control returns 150
+in its middle region and unknown in its intro/tail; the 144-BPM control returns
+144, 144.231 and 144. Application output advances about 78 seconds with zero
+output/analog xruns or recoveries. USB capture did not advance, so that route
+was not exercised. This is inference-load and pinned-file evidence only: the
+new complete application was not installed, no touch/scratch workload ran, and
+no delivered-audio/listening conclusion follows. Installed release remains
+`33112454bfd8957edf102622dde909636f2b45138c8a2926bd92ee584eefe52e`.
+
+Remaining gates are the complete native application build/package verification,
+additional frozen music results, and physical application FILE/LIVE acquisition,
+playlist/source changes, stalled-input recovery and simultaneous scratch/load
+checks with saved data preserved. Model CPU cost, queue progress and memory
+must be checked with the actual application; backend inference alone does not
+establish these. The owner currently has the physical instrument for use.

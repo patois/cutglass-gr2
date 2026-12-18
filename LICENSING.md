@@ -37,6 +37,8 @@ MIT, GPL or an OSI-approved license.
 | Adapted build/install tools and `Dockerfile` | GPL-3.0-or-later; separate executables used to build/install the application |
 | Other tests/tools and integration patches | Their existing file-specific MIT/GPL terms; unmarked earlier GPL-covered files retain that grant |
 | FFmpeg command-line decoder | Separate LGPL-2.1-or-later configuration/source provenance, no new restrictions |
+| Beat This! small0 pretrained parameters and upstream model code | MIT; downloaded by the builder, parameters converted locally; training is not reproduced |
+| ONNX Runtime and its dependencies | Source-built separate CPU worker dependency; upstream MIT and third-party notices retained |
 | Python, ALSA, SDL2 and other system dependencies | Their own licenses; not relicensed by this project |
 
 The application does not import/link the GPL builder or installer into its

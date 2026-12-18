@@ -35,12 +35,12 @@ static double tempo_pulse(const double *onset,int count,double period,double *st
 }
 #define TEMPO_CANDIDATES 12
 typedef struct {double bpm,strength,sequence;} TempoCandidate;
-typedef struct {TempoCandidate candidates[TEMPO_CANDIDATES];int count;double ambiguity;} TempoResult;
+typedef struct {TempoCandidate candidates[TEMPO_CANDIDATES];int count;double ambiguity;int direct_pulse;double bass_support;} TempoResult;
 #if defined(__GNUC__) && !defined(__clang__)
 __attribute__((optimize("no-tree-vectorize"),noinline))
 #endif
 static double tempo_analyze_mode(const float *input,int count,double *confidence,TempoResult *result,int pulse_mode){
- if(result){result->count=0;result->ambiguity=0;}
+ if(result){result->count=0;result->ambiguity=0;result->direct_pulse=0;result->bass_support=0;}
  *confidence=0;if(count>TEMPO_HISTORY){input+=count-TEMPO_HISTORY;count=TEMPO_HISTORY;}if(count<400)return 0;
  double recent=0,prefix[TEMPO_HISTORY+1]={0},onset[TEMPO_HISTORY],smooth[TEMPO_HISTORY],signal[TEMPO_HISTORY];
  for(int i=0;i<count;i++){
@@ -214,7 +214,7 @@ static void tempo_subdivisions(const float *features,int count,TempoResult *out)
    TempoCandidate candidate=result.candidates[j];candidate.sequence/=fmax(maximum,1e-12);choices[used++]=candidate;
   }
  }
- out->count=0;out->ambiguity=0;
+ out->count=0;out->ambiguity=0;out->direct_pulse=0;out->bass_support=0;
  while(used && out->count<TEMPO_CANDIDATES){
   int pick=0;
   for(int j=1;j<used;j++)if(choices[j].strength*choices[j].sequence>choices[pick].strength*choices[pick].sequence)pick=j;
@@ -247,7 +247,11 @@ static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY]
  TempoCandidate anchors[4*TEMPO_CANDIDATES];int n=0;
  if(pulse_mode>=2){
   tempo_analyze_mode(features[1],count,&ignored,&bands[1],2);
-  if(tempo_common_pulse(features,count,&bands[1]))return tempo_multiband_result_mode(features,count,confidence,out,1);
+  if(tempo_common_pulse(features,count,&bands[1])){
+   double value=tempo_multiband_result_mode(features,count,confidence,out,1);
+   if(out)out->direct_pulse=1;
+   return value;
+  }
  }
  for(int b=0;b<4;b++){
   if(pulse_mode>=2 && b==1){/* Already checked for a common pulse. */}
@@ -306,7 +310,7 @@ static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY]
   }
   if(best<0 || ranked[a]>ranked[best]*1.02 || (ranked[a]>=ranked[best]*.98 && values[a]>values[best]))best=a;
  }
- *confidence=0;if(out){out->count=0;out->ambiguity=0;}
+ *confidence=0;if(out){out->count=0;out->ambiguity=0;out->direct_pulse=0;out->bass_support=0;}
  if(best<0 || scores[best]<=0)return 0;
  double rival=0;
  for(int a=0;a<n;a++)if(fabs(values[a]-values[best])>fmax(.8,values[best]*.025))rival=fmax(rival,scores[a]);
@@ -314,6 +318,13 @@ static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY]
  *confidence=strengths[best]*(ambiguity>.94?.75:1.);
  if(out){
   out->ambiguity=ambiguity;
+  double bass_maximum=0,bass_local=0;
+  for(int j=0;j<bands[1].count;j++){
+   TempoCandidate c=bands[1].candidates[j];double quality=c.strength*c.sequence;
+   bass_maximum=fmax(bass_maximum,quality);
+   if(fabs(c.bpm-values[best])<=fmax(.8,values[best]*.015))bass_local=fmax(bass_local,quality);
+  }
+  out->bass_support=bass_maximum>0?bass_local/bass_maximum:0;
   /* Keep unique ranked alternatives for offline consensus/diagnostics. */
   for(int k=0;k<TEMPO_CANDIDATES;k++){
    int pick=-1;

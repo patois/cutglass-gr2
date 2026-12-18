@@ -16,6 +16,9 @@ Separate components retain their licenses. app/display.py and
 app/encoder_response.py remain MIT. GPL build/install tooling remains
 GPL-3.0-or-later; FFmpeg remains LGPL under its separately documented build.
 Their rights and obligations are not restricted by the careware terms.
+Beat This! pretrained parameters/model code and the source-built ONNX Runtime
+remain independently licensed under their upstream MIT/third-party terms;
+see LICENSES/BeatThis-MIT.txt, LICENSES/ONNXRuntime-MIT.txt and NOTICES.md.
 
 Earlier MIT/GPL/other grants remain valid. Nothing here withdraws the right to
 use, modify, distribute or sell earlier copies when their license permits it.

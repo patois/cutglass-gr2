@@ -117,12 +117,15 @@ class Audio:
     def close_tempo(self):
         analyzer=getattr(self,'_source_analyzer',None)
         if analyzer:analyzer.close();self._source_analyzer=None
+    def discard_tempo(self):
+        if not getattr(self,'_source_analyzer',None):self._source_analyzer=self.tempo_analyzer()
+        self._source_analyzer.discard(self.handle);self.tempo_epoch=self._source_analyzer.epoch;self.tempo_evidence=None
     def tempo(self,vinyl):
         if not vinyl:
             if not getattr(self,'_source_analyzer',None):self._source_analyzer=self.tempo_analyzer()
-            if not self._source_analyzer.capture(self.handle):self.tempo_evidence=None;return None,0.
+            captured=self._source_analyzer.capture(self.handle);self.tempo_epoch=self._source_analyzer.epoch
+            if not captured:self.tempo_evidence=None;return None,0.
             result=self._source_analyzer.result();self.tempo_evidence=result
-            self.tempo_epoch=self._source_analyzer.cursor[1]
             return result['bpm'],result['confidence']
         confidence=C.c_double();bpm=self.lib.deck_tempo(self.handle,int(vinyl),C.byref(confidence))
         return (bpm if bpm>0 else None),confidence.value

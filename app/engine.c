@@ -1416,9 +1416,32 @@ double deck_tempo(Engine *e,int vinyl,double *confidence){
 void *deck_tempo_open(int whiten){
  SpectralTempo *s=malloc(sizeof(*s));if(s)spectral_init(s,whiten);return s;
 }
-void deck_tempo_close(SpectralTempo *s){free(s);}
+void deck_tempo_close(SpectralTempo *s){if(s){free(s->model_pcm);free(s);}}
 int deck_tempo_push(SpectralTempo *s,const float *pcm,int frames){return s && spectral_push(s,pcm,frames);}
 double deck_tempo_context(SpectralTempo *s){return s?fmin(16.,s->frames/48000.):0.;}
+uint64_t deck_tempo_generation(SpectralTempo *s){return s?s->generation:0;}
+int deck_tempo_direct_pulse(SpectralTempo *s){return s?s->direct_pulse:0;}
+double deck_tempo_bass_support(SpectralTempo *s){return s?s->bass_support:0.;}
+int deck_tempo_model_enable(SpectralTempo *s){
+ if(!s)return 0;
+ if(s->model_pcm)return 1;
+ if(s->frames)return 0;
+ s->model_pcm=malloc(48000*16*2*sizeof(float));return s->model_pcm!=NULL;
+}
+int deck_tempo_model_snapshot(SpectralTempo *s,float *out,int frames){
+ if(!s || !s->model_pcm || !out || frames!=48000*16 || s->frames<(uint64_t)frames)return 0;
+ for(int i=0;i<frames;i++){
+  int at=(int)((s->frames-frames+i)%(48000*16));out[2*i]=s->model_pcm[2*at];out[2*i+1]=s->model_pcm[2*at+1];
+ }
+ return frames;
+}
+int deck_tempo_discard(Engine *e,SpectralTempo *s,uint64_t *cursor){
+ if(!e || !s || !cursor)return 0;
+ pthread_mutex_lock(&e->lock);
+ uint64_t end=e->written,epoch=end-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
+ pthread_mutex_unlock(&e->lock);
+ spectral_reset(s);cursor[0]=end;cursor[1]=epoch;return 1;
+}
 int deck_tempo_result(SpectralTempo *s,double *rows,double *summary){
  if(!s || !rows || !summary)return 0;
  TempoResult result;summary[0]=spectral_result(s,&summary[1],&result);summary[2]=result.ambiguity;
@@ -1436,12 +1459,12 @@ int deck_tempo_capture(Engine *e,SpectralTempo *s,uint64_t *cursor){
  uint64_t first=oldest(e);if(first<epoch)first=epoch;
  if(end-first>RATE*16)first=end-RATE*16;
  pthread_mutex_unlock(&e->lock);
- if(cursor[1]!=epoch || cursor[0]<first || cursor[0]>end){int whiten=s->whiten;spectral_init(s,whiten);cursor[0]=first;cursor[1]=epoch;}
+ if(cursor[1]!=epoch || cursor[0]<first || cursor[0]>end){spectral_reset(s);cursor[0]=first;cursor[1]=epoch;}
  while(cursor[0]<end){
   float pcm[BLOCK*2];int count=(int)fmin(BLOCK,end-cursor[0]);
   pthread_mutex_lock(&e->lock);
   uint64_t current_epoch=e->written-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
-  if(current_epoch!=epoch || cursor[0]<oldest(e)){pthread_mutex_unlock(&e->lock);spectral_init(s,s->whiten);return 0;}
+  if(current_epoch!=epoch || cursor[0]<oldest(e)){pthread_mutex_unlock(&e->lock);spectral_reset(s);return 0;}
   for(int i=0;i<count;i++)for(int ch=0;ch<2;ch++)pcm[2*i+ch]=e->ring[((cursor[0]+i)%(uint64_t)e->capacity)*2+ch];
   pthread_mutex_unlock(&e->lock);
   spectral_push(s,pcm,count);cursor[0]+=count;

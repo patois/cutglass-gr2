@@ -96,6 +96,9 @@
     "app/tempo.py",
     "app/tempo_analysis.py",
     "app/tempo_lock.py",
+    "app/tempo_model.cpp",
+    "app/tempo_model.py",
+    "app/tempo_model_features.h",
     "app/tempo_ui.py",
     "app/theme_art.py",
     "app/theme_art/README.txt",
@@ -331,7 +334,9 @@
     "tools/bundle.py",
     "tools/build-decoder.py",
     "tools/configure-build-apt.sh",
-    "Dockerfile"
+    "Dockerfile",
+    "tools/build-tempo-model.py",
+    "tools/export-tempo-model.py"
   ],
   "license_file": "LICENSES/Cutglass-Careware-Source-Available-1.0.txt",
   "original_copyright": "2026 sdkboi",
@@ -341,6 +346,12 @@
   "retained_license_hashes": {
     "LICENSES/FFmpeg-LGPL-2.1.txt": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30",
     "LICENSES/GPL-3.0.txt": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
-    "LICENSES/MIT.txt": "ee76b311376806e60ce6602d0f261c6abb21e63fac4debdc665956466a74df9c"
+    "LICENSES/MIT.txt": "ee76b311376806e60ce6602d0f261c6abb21e63fac4debdc665956466a74df9c",
+    "LICENSES/BeatThis-MIT.txt": "909ab6549794a18e9bb243aacfadda4a5f308436fc2846f350755c53c4f06ae1",
+    "LICENSES/ONNXRuntime-MIT.txt": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c"
+  },
+  "external_runtime_components": {
+    "Beat This! small0": "MIT; published pretrained parameters converted by the builder; tools/tempo-model-source.json",
+    "ONNX Runtime": "MIT with upstream third-party notices; built from source; tools/tempo-model-source.json"
   }
 }

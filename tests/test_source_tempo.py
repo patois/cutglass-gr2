@@ -61,8 +61,17 @@ class Tests(unittest.TestCase):
             return original(samples)
         self.audio[0].estimate_tempo=changed
         self.assertEqual(self.counter.sample()[0],(None,0))
+        self.assertFalse(self.counter.partial);self.assertFalse(self.counter.cache)
         self.audio[0].estimate_tempo=original
         self.assertEqual(self.counter.sample()[0],(150,.9))
+    def test_file_mode_and_disabled_bpm_release_unused_live_analysis(self):
+        closed=[]
+        for i,audio in enumerate(self.audio):audio.close_tempo=lambda i=i:closed.append(i)
+        self.files[0].mode=True;self.files[0].track=self.track()
+        self.counter.sample();self.assertIn(0,closed)
+        closed.clear();self.controllers[0].beats=False
+        self.assertEqual(self.counter.sample(),((None,0),(None,0)))
+        self.assertEqual(closed,[0,1])
     def test_cross_deck_source_follows_original_peer_tempo_not_its_scratches(self):
         self.files[0].mode=True;self.files[0].track=self.track();self.audio[0].source='other';self.audio[1].source='other'
         self.controllers[0].values['rpm']=45
@@ -178,6 +187,19 @@ class Tests(unittest.TestCase):
         for i in range(17):now[0]=46+i*.5;count[0]+=24000;self.counter.sample()
         self.assertTrue(self.counter.trackers[0].locked)
         self.audio[0].tempo_epoch=1;now[0]+=.5;count[0]+=24000
+        self.assertIsNone(self.counter.sample()[0][0]);self.assertFalse(self.counter.trackers[0].locked)
+
+    def test_capture_stall_discards_once_and_resume_cannot_reuse_old_epoch(self):
+        now=[0.];count=[0];discarded=[];audio=self.audio[0]
+        self.counter.clock=lambda:now[0];audio.status=lambda:SimpleNamespace(captured=count[0])
+        audio.tempo_epoch=0;audio.tempo_evidence=dict(candidates=[(90,.8,1.2),(180,.7,.4)])
+        def discard():discarded.append(now[0]);audio.tempo_epoch+=1
+        audio.discard_tempo=discard
+        for i in range(17):now[0]=i*.5;count[0]=i*24000;self.counter.sample()
+        self.assertTrue(self.counter.trackers[0].locked)
+        for second in (10,11,12):now[0]=second;self.assertAlmostEqual(self.counter.sample()[0][0],90)
+        self.assertEqual(len(discarded),1)
+        now[0]=12.5;count[0]+=24000
         self.assertIsNone(self.counter.sample()[0][0]);self.assertFalse(self.counter.trackers[0].locked)
 
 if __name__=='__main__':unittest.main()

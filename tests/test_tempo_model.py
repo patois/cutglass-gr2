@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: MIT
+"""Model timing, bounded work and cancellation; no learned weights needed."""
+from array import array
+import math
+from pathlib import Path
+import struct
+import sys
+import threading
+import time
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from tempo_model import FRAMES,ModelPool,ModelSlot,Pending,beat_timing,refine
+
+
+def curve(bpm,plateau=1):
+    data=[-8.]*800;period=3000/bpm
+    for k in range(math.ceil(800/period)):
+        at=round(11+k*period)
+        for i in range(at,min(800,at+plateau)):
+            if i>=0:data[i]=8.
+    return data
+
+
+class Tests(unittest.TestCase):
+    def test_quarter_note_timing_includes_fast_and_slow_music(self):
+        for bpm in (40,60,74,90,128,148,170,208,239):
+            with self.subTest(bpm=bpm):
+                value,quality=beat_timing(curve(bpm))
+                self.assertIsNotNone(value);self.assertLess(abs(value-bpm),max(.6,bpm*.005));self.assertGreater(quality,.8)
+    def test_local_maximum_plateaus_are_one_beat(self):
+        for width in (2,3,4):
+            value,quality=beat_timing(curve(90,width));self.assertLess(abs(value-90),.5);self.assertGreater(quality,.8)
+    def test_nonrhythmic_nonfinite_and_insufficient_predictions_are_unknown(self):
+        for data in ([0.]*800,[-3.]*800,[math.nan]*800,[math.inf]*800,[0.]*799,[-3.]*700+[3.]*100):
+            self.assertEqual(beat_timing(data),(None,0.))
+    def test_cancellation_cannot_be_overwritten_by_late_completion(self):
+        future=Pending();future.finish();future.finish((90,.9))
+        with self.assertRaises(RuntimeError):future.result(0)
+    def test_queue_is_bounded_replaces_owner_and_prioritizes_live(self):
+        pool=ModelPool([],autostart=False);pcm=bytes(FRAMES*8);owners=[object()for _ in range(5)]
+        try:
+            old=pool.submit(owners[0],pcm);pool.submit(owners[1],pcm)
+            pool.submit(owners[2],pcm,live=True);pool.submit(owners[3],pcm)
+            self.assertIsNone(pool.submit(owners[4],pcm))
+            replacement=pool.submit(owners[0],pcm)
+            with self.assertRaises(RuntimeError):old.result(0)
+            owner,_,_=pool.pop();self.assertIs(owner,owners[2])
+            pool.cancel(owners[0])
+            with self.assertRaises(RuntimeError):replacement.result(0)
+        finally:pool.close()
+    def test_worker_protocol_and_one_process_reuse(self):
+        command=[sys.executable,'-u','-c',
+            'import sys,struct;from array import array;'
+            'sys.stdout.buffer.write(struct.pack("=I",0x43544d31));sys.stdout.buffer.flush();'
+            '\nwhile True:\n h=sys.stdin.buffer.read(4)\n if not h:break\n'
+            ' n=struct.unpack("=I",h)[0]*8\n data=sys.stdin.buffer.read(n)\n'
+            ' if len(data)!=n:break\n'
+            ' out=array("f",[-8.]*800)\n'
+            ' for i in range(10,800,25):out[i]=8.\n'
+            ' sys.stdout.buffer.write(out.tobytes());sys.stdout.buffer.flush()']
+        pool=ModelPool(command)
+        try:
+            for _ in range(2):
+                value,q=pool.submit(object(),bytes(FRAMES*8)).result(5)
+                self.assertEqual(value,120);self.assertGreater(q,.9)
+                if _==0:pid=pool.process.pid
+                else:self.assertEqual(pool.process.pid,pid)
+            self.assertEqual(pool.status()['completed_requests'],2)
+            self.assertEqual(pool.status()['failed_requests'],0)
+            self.assertTrue(pool.status()['ready'])
+        finally:pool.close()
+        self.assertFalse(pool.thread.is_alive())
+    def test_close_interrupts_backend_that_does_not_read_snapshot(self):
+        command=[sys.executable,'-u','-c','import sys,struct,time;sys.stdout.buffer.write(struct.pack("=I",0x43544d31));sys.stdout.buffer.flush();time.sleep(30)']
+        pool=ModelPool(command);future=pool.submit(object(),bytes(FRAMES*8))
+        try:
+            deadline=time.monotonic()+3
+            while pool.process is None and time.monotonic()<deadline:threading.Event().wait(.01)
+            start=time.monotonic();pool.close();self.assertLess(time.monotonic()-start,3)
+            with self.assertRaises(RuntimeError):future.result(0)
+            self.assertFalse(pool.thread.is_alive())
+        finally:pool.close()
+    def test_direct_pulse_is_preserved_and_stale_model_needs_current_support(self):
+        native=dict(bpm=180,confidence=.8,candidates=[(180,.8,2.),(90,.6,1.)],direct_pulse=True)
+        self.assertIs(refine(native,(90,.9),0),native)
+        native['direct_pulse']=False;result=refine(native,(90,.9),10)
+        self.assertEqual(result['bpm'],90);self.assertEqual(len(result['candidates']),2)
+        unrelated=dict(bpm=120,confidence=.8,candidates=[(120,.8,2.)])
+        self.assertIsNone(refine(unrelated,(90,.9),10)['bpm'])
+        self.assertIsNone(refine(native,(None,0),0)['bpm'])
+        self.assertIsNone(refine(native,(90,.9),41)['bpm'])
+    def test_model_may_resolve_recent_missing_quarter_only_with_related_source_pulse(self):
+        native=dict(bpm=85,confidence=.8,candidates=[(85,.8,2.)])
+        self.assertEqual(refine(native,(170,.9),0)['bpm'],170)
+        self.assertIsNone(refine(native,(170,.9),9)['bpm'])
+    def test_strong_native_grid_needs_bass_support_to_override_model_level(self):
+        native=dict(bpm=60,confidence=.8,ambiguity=.1,bass_support=1.,candidates=[(60,.8,4.),(120,.7,.5)])
+        kept=refine(native,(120,.99),0);self.assertEqual(kept['bpm'],60);self.assertLess(kept['candidates'][0][2],4.)
+        native['candidates'][1]=(120,.9,.5)
+        self.assertEqual(refine(native,(120,.99),0)['bpm'],120)
+        expired=refine(native,(120,.99),41)
+        self.assertEqual(expired['bpm'],60);self.assertEqual(expired['model_quality'],0.)
+        native['candidates'][1]=(120,.7,.5)
+        native['bass_support']=.2
+        self.assertEqual(refine(native,(120,.99),0)['bpm'],120)
+    def test_epoch_invalidates_pending_and_completed_model_results(self):
+        pool=ModelPool([],autostart=False);slot=ModelSlot(pool)
+        native=dict(bpm=180,confidence=.8,context_seconds=16,candidates=[(180,.8,2.),(90,.6,1.)])
+        try:
+            slot.result(native,FRAMES,'first',lambda:bytes(FRAMES*8),live=True);old=slot.future
+            provisional=slot.result(native,FRAMES,'first',lambda:None,live=True)
+            self.assertLess(provisional['confidence'],.45)
+            self.assertTrue(all(q<.45 for _,q,_ in provisional['candidates']))
+            slot.result(native,FRAMES,'second',lambda:bytes(FRAMES*8),live=True)
+            old.finish((90,.9));self.assertIsNone(slot.latest)
+            slot.future.finish((90,.9));result=slot.result(native,FRAMES+24000,'second',lambda:None,live=True)
+            self.assertEqual(result['bpm'],90)
+            slot.reset('third');self.assertIsNone(slot.latest)
+        finally:pool.close()
+    def test_nonrhythmic_source_cancels_stale_work_without_new_inference(self):
+        pool=ModelPool([],autostart=False);slot=ModelSlot(pool)
+        native=dict(bpm=90,confidence=.8,context_seconds=16,candidates=[(90,.8,2.)])
+        try:
+            slot.result(native,FRAMES,'source',lambda:bytes(FRAMES*8),live=True);old=slot.future
+            silent=dict(bpm=None,confidence=0.,context_seconds=16,candidates=[])
+            result=slot.result(silent,FRAMES+24000,'source',lambda:self.fail('Unexpected inference snapshot'),live=True)
+            self.assertIsNone(result['bpm']);self.assertIsNone(slot.future);self.assertIsNone(slot.latest)
+            self.assertFalse(pool.pending)
+            with self.assertRaises(RuntimeError):old.result(0)
+        finally:pool.close()
+
+
+if __name__=='__main__':unittest.main()
