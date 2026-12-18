@@ -27,8 +27,13 @@ without sacrificing audio stability or scratching robustness. Completion still
 has passed the hybrid candidate's physical FILE/LIVE/change/stalled-capture,
 playlist and protocol scratch/PCM checks below. Its full native build and
 package verification pass (768 unit tests plus required native/workflow gates).
-A final startup-ordering change passes 770 host tests; native rebuild and
-physical startup/FILE recheck for that change remain pending.
+The final startup-ordering change passes all **770 host/native unit tests**,
+full native/workflow build gates and package verification. Its matching Python
+source also passes repeated physical FILE/load and three cold-start checks.
+Final package identity is `80c722e2…`, built from `4716ffe`. The owner has ended
+physical access for the day: **final installation/reopening verification and
+task-folder cleanup remain pending**, with installed release still `33112454…`.
+No on-device tests remain running. Owner listening/feel acceptance remains open.
 
 The current version 4 development source combines the original percussion-role
 candidate scorer with the MIT-licensed Beat This! small0 model in a separately
@@ -52,8 +57,9 @@ The source/model policy remains unchanged through that evaluation. Audio, derive
 source exports. Paced integrated host LIVE checks acquire the 90-BPM reference at 17 seconds
 and the 170-BPM reference at 18 seconds, with no wrong locked observations in
 two 48-second excerpts. These timings apply to the host, not the instrument.
-Remaining work: final startup-ordering build/recheck, installation verification,
-source export/cleanup and owner listening/feel acceptance.
+Remaining work: install the staged verified final package in the next
+authorized physical session, verify reopening/user data, remove completed
+physical task artifacts, and obtain owner listening/feel acceptance.
 Physical candidate checks pass 170/90-BPM FILE scans, two-deck USB LIVE
 acquisition/change/real interruption/tone expiry, automatic playlist advancement
 and two wraps with fixed browser selection, pending-result source changes,
@@ -69,9 +75,10 @@ progress and matching baseline/repeated candidate starts progressed normally.
 Its cause remains unestablished. Optional FILE tempo jobs now wait for proven
 output progress before decoding/loading the model, keeping optional work out
 of initialization. Audio/DSP callbacks and classifier rules remain unchanged.
-See VALIDATION.md for failed-attempt scope, exact measurements and remaining
-final-build/physical recheck; do not present this ordering guard as a proven
-fix for the isolated startup stall.
+The final ordering source passes its complete native build, repeated FILE
+workload and three cold starts. See VALIDATION.md for failed-attempt scope,
+exact measurements and pending final installation; do not present this guard
+as a proven fix for the isolated startup stall.
 
 
 ## Alternating-accent / half-time correction — 2026-12-18

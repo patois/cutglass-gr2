@@ -111,7 +111,7 @@ Capacity uses **total installed memory**, never free memory. The two decks split
 | 4 GiB | 21 minutes | 1,935,360,000 bytes / 1.80 GiB | 128 MiB |
 | 8 GiB or more | 42 minutes | 3,870,720,000 bytes / 3.60 GiB | 256 MiB |
 
-Kernel-reserved memory is accounted for when selecting a tier. Hardware capture is 16-bit stereo PCM converted to float; float storage does not add capture resolution. Both raw/groove histories remain allocated even with DIGITAL pickup. File caches are allocated when needed. Replacement staging, decoder processes, graphics, diagnostics and the operating system require additional memory. Allocation failure is explicit; there is no silent resizing based on free RAM. RAM histories are temporary and disappear when the app exits.
+Kernel-reserved memory is accounted for when selecting a tier. Hardware capture is 16-bit stereo PCM converted to float; float storage does not add capture resolution. Both raw/groove histories remain allocated even with DIGITAL pickup. File caches are allocated when needed. Replacement staging, decoder processes, graphics, diagnostics and the operating system require additional memory. Enabled model-based BPM analysis adds a shared worker measured near 356 MiB RSS in the finite physical workload, plus bounded source snapshots/requests. Allocation failure is explicit; there is no silent resizing based on free RAM. RAM histories are temporary and disappear when the app exits.
 
 The browser stays within `/media`, including drives mounted below it. Every file folder starts with a `..` row equivalent to PARENT; at `/media` it stays there. The grouped FILES and BOOKMARKS buttons select the file or bookmark browser; FILES is selected by default. ADD BOOKMARK sits separately on the file browser's top bar and saves the current folder. Select a saved path in BOOKMARKS to open it in FILES. BOOKMARKS has OPEN and DELETE BOOKMARK as its only bottom buttons. OPEN visits the highlighted path, just like tapping it. DELETE BOOKMARK asks for confirmation, defaulting to NO, and removes only the shortcut. Shift deletion shortcuts also ask first. Saved paths are shared by both decks, autosave with preferences and retain disconnected USB paths. SELECT ALL selects the current folder; CLEAR SELECTION deselects pending files. LOAD replaces the playlist; holding Shift changes its label to APPEND, which adds to the existing playlist. CLOSE discards pending selections. Buttons and rows highlight while held; MAC opens without a popup. Shift+MAC cycles the shared track mode in place: FORWARD → REVERSE → RANDOM → SINGLE REPEAT → REPEAT ALL. It keeps browser view, folder, selection and target deck. The current mode is shown in the browser header; this replaces the former browser deck-toggle shortcut. Plain MAC still opens/closes the browser. Shift+WIN / Shift+FIL target Deck 1 / Deck 2 while keeping the browser folder, cursor/scroll, FILES/BOOKMARKS view and ordered pending files. Pending files move with the target; the next LOAD/APPEND applies only to that deck. Switching cancels confirmations and held browser actions, and never resets the camera or changes playback.
 
@@ -476,8 +476,9 @@ rhythmic regions while ignoring silence. Reads, model requests and memory stay
 bounded; short explicitly looped sources are tiled. Strongly conflicting levels
 can remain unknown. Analyzer-versioned results are cached by source identity.
 Automatic metre selection remains fallible; Tap Tempo provides manual correction.
-The version 4 integration is still undergoing native/physical acceptance; see
-ROADMAP.md for the installed version and remaining checks.
+Version 4 source passes its native build and finite physical application tests.
+Final package installation/reopening and owner listening/feel acceptance remain
+pending; see ROADMAP.md for the installed version and remaining checks.
 See [tempo analysis](TEMPO_ANALYSIS.md) for methods, benchmark instructions and
 unverified music/physical acceptance. EMBER uses
 yellow Deck 1 and red Deck 2 vinyl, matching the deck accents unless ALWAYS

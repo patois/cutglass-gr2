@@ -25,7 +25,7 @@ energy and spectral flux supplies the correlated aggregate, with only half a
 vote. Bass retains two votes, mid one and treble 0.75. This remains a musical
 heuristic. Optional per-bin adaptive whitening is exposed to the benchmark
 runner and is off by default; no held-out corpus comparison yet establishes a
-preferred feature. The code embeds no external FFT, analyzer or learned model.
+preferred feature. The version 2 path embeds no external FFT, analyzer or learned model.
 
 LIVE consumes new source samples incrementally from the existing capture ring,
 copying at most 128 frames under the engine mutex and releasing it before
@@ -254,7 +254,7 @@ synthetic regression fixtures, but do not equate ideal-click success with music
 accuracy. Benchmark physical background analysis during dual-deck playback and
 scratching; owner comparison/listening and performance acceptance remain open.
 
-## Current real-music limitation
+## Installed version 2 music limitation (historical)
 
 Physical-instrument complete-file spot checks include two independent 170-BPM
 GiantSteps drum-and-bass previews and two published 90-BPM hip-hop tracks.
@@ -280,7 +280,7 @@ this path and includes lock state in its contours. The change remains uninstalle
 pending musical and physical workload evaluation; no capture/output buffering or
 reconstruction behavior is changed. See ROADMAP.md for active status.
 
-## Percussion-role version 3 experiment
+## Historical percussion-role version 3 experiment
 
 Uninstalled development source changes the worker frontend and metrical fusion.
 A geometric mean of 600–5000 Hz power suppresses isolated tonal bins before
@@ -311,8 +311,9 @@ The development implementation combines the original percussion-role candidate
 scorer with MIT-licensed [Beat This! small0](https://github.com/CPJKU/beat_this)
 (2,099,960 parameters). [ONNX Runtime](https://github.com/microsoft/onnxruntime)
 is compiled from pinned source. No external analyzer is linked into the audio
-engine. This candidate is not yet installed or physically accepted as a complete
-application; see ROADMAP.md for current gates.
+engine. The candidate passes finite physical application checks. The final package
+is not yet installed; installed-release/reopening and owner listening/feel
+acceptance remain pending. See ROADMAP.md for current gates.
 
 The native worker retains bass, broadband midrange and treble hypotheses. Bass
 supports quarter notes, midrange backbeats require independent corroboration,

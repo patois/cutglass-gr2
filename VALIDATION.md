@@ -10248,3 +10248,36 @@ reconstruction or classifier rules. Cancellation/close still work while waiting.
 All **770 host tests pass in 57.000 seconds**, including two startup-ordering and
 cancellation regressions. The final native rebuild and physical startup/FILE
 recheck for this ordering change are pending.
+
+
+### Final startup-ordered build and shutdown handoff
+
+The complete native source build from **`4716ffe`** passes all **770 unit tests
+in 58.988 seconds** and every required native audio/controller/cache/workflow,
+startup-graphics and retained-curvature gate. Verification accepts **500 files**,
+identity `80c722e29e8bbbd43e477620cc47b324e2511f16ea44b6ed62e95b92377fda8f`;
+archive SHA-256
+`60cb7df929d2bd622ea94d242362678c674f82ca5a6ae22ecefc1b1560d08258`.
+Against the preceding fully tested hybrid package, only `source_tempo.py` and
+build provenance differ. All native/model/artwork files are byte-identical.
+
+Physical preflight layers the committed startup-ordering Python module over
+those verified native/model/artwork inputs. The source module hash is
+`9f6c8d2474fa03a3590937d7b3bbb204bbf587e5ee478816fd433ce0ec7ab7c6`, matching the
+final archive. Complete simultaneous FILE scans and initial independent
+protocol scratching pass again: **170.8997/90.0459 BPM**, fourteen successful
+model requests, **8,356,448 output frames (174.09 seconds)**, and zero
+output/analog xruns or recoveries. Three subsequent cold-start checks each
+advance output (194,816, 195,600 and 195,584 frames over their measured windows),
+with zero xrun/recovery deltas, and restore the owner session. Settings and ten
+saved recordings remain preserved. These checks do not establish the cause
+or permanent resolution of the earlier isolated startup failure.
+
+The owner then ends physical access for the day. No test/controller remains
+running and no further device access is made. The normal preceding installed
+release remains `33112454…`; **the final package is staged but not installed**.
+Final installed-release/reopening verification and physical task-directory
+cleanup must wait for the next authorized hardware session. Source/docs/export
+completion continues locally. Owner listening/scratch-feel acceptance also
+remains open; accepted-output PCM/protocol checks must not be relabeled as
+post-DAC listening or manual feel approval.
