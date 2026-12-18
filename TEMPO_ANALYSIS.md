@@ -368,5 +368,6 @@ results within 4%, five wrong levels and two unknowns, compared with 44/92 for
 the installed method and 68/92 for the percussion-only prototype. All 92 have
 now been inspected during development and must not be called an untouched
 holdout. The hybrid also preserves all 72 generated pulse fixtures spanning
-40–239 BPM. These finite checks establish neither universal metre detection
-nor physical LIVE acquisition, audio fidelity or scratch robustness.
+40–239 BPM. These offline checks alone establish neither universal metre detection nor
+physical LIVE acquisition, audio fidelity or scratch robustness. See
+VALIDATION.md for the separate finite physical application checks.

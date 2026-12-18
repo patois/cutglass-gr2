@@ -19,14 +19,13 @@ passes. Relative to the preceding `ce982b4e…` release, only `libcutglass.so`,
 physical-control modules and assets are identical. Installed-app physical
 validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 
-## Beat selection and LIVE evidence tracking — active development
+## Beat selection and LIVE evidence tracking — final installation pending
 
-**In progress; installed release remains `33112454…`.** The owner requests
+**Implemented and finitely validated; installed release remains `33112454…`.** The owner requests
 both more reliable musical beat selection and stronger LIVE evidence tracking,
-without sacrificing audio stability or scratching robustness. Completion still
-has passed the hybrid candidate's physical FILE/LIVE/change/stalled-capture,
-playlist and protocol scratch/PCM checks below. Its full native build and
-package verification pass (768 unit tests plus required native/workflow gates).
+without sacrificing audio stability or scratching robustness. The hybrid
+candidate passes the physical FILE/LIVE/change/stalled-capture, playlist and
+protocol scratch/PCM checks below.
 The final startup-ordering change passes all **770 host/native unit tests**,
 full native/workflow build gates and package verification. Its matching Python
 source also passes repeated physical FILE/load and three cold-start checks.
@@ -44,8 +43,8 @@ consensus; LIVE retains a decaying candidate distribution and source-scoped
 hysteresis. Capture stalls discard old history before reacquisition. Audio
 callbacks, reconstruction, buffering and physical mappings retain their paths.
 See TEMPO_ANALYSIS.md and BUILDING.md for policy and reproducible integration.
-All **767 host tests**, license checks and whitespace checks pass; detailed
-software and standalone physical-backend evidence is in VALIDATION.md.
+All **770 host/native unit tests**, required native/workflow gates, license
+checks and whitespace checks pass. Detailed evidence is in VALIDATION.md.
 
 The hybrid preserves all 72 generated 40–239 BPM cases and reaches **85/92**
 strict annotated beat levels within 4% (five wrong, two unknown), compared with
@@ -53,8 +52,9 @@ strict annotated beat levels within 4% (five wrong, two unknown), compared with
 Those 92 public tracks have now informed development; they are not an untouched
 holdout. A further frozen, disjoint 24-track evaluation returns **20/24**, versus
 12/24 installed and 17/24 percussion-only (two hybrid errors, two unknowns).
-The source/model policy remains unchanged through that evaluation. Audio, derived features, weights and research outputs remain outside
-source exports. Paced integrated host LIVE checks acquire the 90-BPM reference at 17 seconds
+The classifier/model policy remains unchanged through that evaluation. Audio,
+derived features, weights and research outputs remain outside source exports.
+Paced integrated host LIVE checks acquire the 90-BPM reference at 17 seconds
 and the 170-BPM reference at 18 seconds, with no wrong locked observations in
 two 48-second excerpts. These timings apply to the host, not the instrument.
 Remaining work: install the staged verified final package in the next
