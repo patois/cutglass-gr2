@@ -10009,3 +10009,37 @@ must not be described as held-out accuracy or installed behavior. Source audio,
 derived feature caches, research programs and raw results remain outside exports.
 Dataset and initial track attribution remain in the preceding validation record;
 final public selection/provenance and independent results follow when frozen.
+
+
+## Percussion-role and context-aware LIVE prototype — 2026-12-18
+
+Development source only; installed release remains `33112454…`. Adds the
+version 3 percussion-role scorer described in TEMPO_ANALYSIS.md, native
+available-context reporting, context-gated temporal acquisition and retained
+supported-level behavior. No capture/output callback, buffering, playback or
+scratch reconstruction code changes.
+
+With the source-prepared artwork cache, `python3 -m unittest discover -s tests`
+passes **742 tests** in 54.4 seconds. The generated full spectral sweep retains
+72/72 known tempos across 40–239 BPM. Added checks cover isolated kick/noise
+pulses, percussion roles, dense subdivisions, actual context/reset duration,
+source cache invalidation and LIVE acquisition/retention. These are host
+software checks, not new physical audio or control validation.
+
+The frozen complete-file public-music comparison yields **25/31 development**
+against installed 12/31, and **18/29 first reserved evaluation** against
+installed 15/29, at the annotated beat level within 4%. Unknown counts as a miss.
+The two published 90-BPM development examples now read approximately 90, while
+some other slow tracks still double. The reserved gain is insufficient to
+establish general musical reliability. That 29-track split has now been
+inspected and is research material for subsequent candidates.
+
+Causal half-second replays expose a further limitation: retaining credible old
+metrical support can preserve an initially wrong level; increasing acquisition
+contrast can instead delay a correct 90-BPM lock. Current thresholds remain
+experimental. No new physical build is installed and no real-time performance
+claim follows from the host replay. A new 32-track stratified public selection
+is frozen before the next method is selected. External beat-model experiments
+remain separate research: no learned weights or external code are linked or
+packaged. Source audio, private examples, features and operational reports stay
+outside source exports.

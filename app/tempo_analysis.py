@@ -3,7 +3,7 @@
 import ctypes as C
 import math
 
-ANALYZER_VERSION = ('spectral-hypotheses', 2, 'power-bass/flux', False, 48000, 480, 2048)
+ANALYZER_VERSION = ('spectral-hypotheses', 3, 'percussion-meter', False, 48000, 480, 2048)
 
 
 class Analyzer:
@@ -18,6 +18,8 @@ class Analyzer:
             fn=getattr(lib,name);fn.argtypes=args;fn.restype=result
         self.handle=lib.deck_tempo_open(int(whiten))
         if not self.handle:raise MemoryError('Cannot allocate tempo analyzer')
+        self.context=getattr(lib,'deck_tempo_context',None)
+        if self.context:self.context.argtypes=[C.c_void_p];self.context.restype=C.c_double
     def push(self,samples):
         if len(samples)%2:raise ValueError('Expected stereo source samples')
         pcm=(C.c_float*len(samples)).from_buffer(samples)
@@ -26,7 +28,7 @@ class Analyzer:
     def result(self):
         rows=(C.c_double*36)();summary=(C.c_double*3)()
         count=self.lib.deck_tempo_result(self.handle,rows,summary)
-        return dict(bpm=summary[0] or None,confidence=summary[1],ambiguity=summary[2],
+        return dict(bpm=summary[0] or None,confidence=summary[1],ambiguity=summary[2],context_seconds=self.context(self.handle) if self.context else None,
                     candidates=[tuple(rows[3*i:3*i+3]) for i in range(count)])
     def close(self):
         if self.handle:self.lib.deck_tempo_close(self.handle);self.handle=None

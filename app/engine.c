@@ -1418,6 +1418,7 @@ void *deck_tempo_open(int whiten){
 }
 void deck_tempo_close(SpectralTempo *s){free(s);}
 int deck_tempo_push(SpectralTempo *s,const float *pcm,int frames){return s && spectral_push(s,pcm,frames);}
+double deck_tempo_context(SpectralTempo *s){return s?fmin(16.,s->frames/48000.):0.;}
 int deck_tempo_result(SpectralTempo *s,double *rows,double *summary){
  if(!s || !rows || !summary)return 0;
  TempoResult result;summary[0]=spectral_result(s,&summary[1],&result);summary[2]=result.ambiguity;

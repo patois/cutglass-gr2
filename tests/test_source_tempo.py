@@ -102,7 +102,8 @@ class Tests(unittest.TestCase):
         self.assertEqual(starts,[0,RATE*8,RATE*16])
     def test_versioned_cache_ignores_previous_analyzer(self):
         track=self.track();self.files[0].mode=True;self.files[0].track=track
-        self.counter.cache[(str(track.path),track.fingerprint,False,('spectral-hypotheses',1,'flux',False,48000,480,1024))]=(60,.99)
+        for old in (('spectral-hypotheses',1,'flux',False,48000,480,1024),('spectral-hypotheses',2,'power-bass/flux',False,48000,480,2048)):
+            self.counter.cache[(str(track.path),track.fingerprint,False,old)]=(60,.99)
         self.assertEqual(self.counter.sample()[0],(120,.9));self.assertEqual(len(self.reads),1)
     def test_track_change_cancels_before_next_read_without_caching(self):
         owner=self

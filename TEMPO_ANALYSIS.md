@@ -274,3 +274,27 @@ old evidence even if the route name stays the same. The causal benchmark uses
 this path and includes lock state in its contours. The change remains uninstalled
 pending musical and physical workload evaluation; no capture/output buffering or
 reconstruction behavior is changed. See ROADMAP.md for active status.
+
+## Percussion-role version 3 experiment
+
+Uninstalled development source changes the worker frontend and metrical fusion.
+A geometric mean of 600–5000 Hz power suppresses isolated tonal bins before
+extracting positive midrange attacks. Treble uses spectral flux; bass retains
+its activity floor to avoid amplifying faint hat leakage. Timing proposals use
+one-, two- and four-period correlations. Midrange may describe a backbeat, and
+treble retains both eighth/sixteenth interpretations as one correlated vote.
+A backbeat requires corroboration from bass or treble. Strong matching raw
+pulse trains use direct pulse fusion instead of inventing percussion roles.
+These are musical heuristics, not instrument classification or probabilities.
+The original energy reference and previous pulse diagnostic profiles remain
+available unchanged. The analyzer cache identity advances to version 3.
+
+LIVE now receives actual available source-context seconds; acquisition cannot
+qualify before eight seconds for this role interpretation. Longer consistent
+moderate-strength evidence can qualify without raising the reported native
+confidence. Related competing levels may preserve a currently supported lock.
+The acquisition policy is still under evaluation: an initially wrong level can
+remain plausible, and thresholds that prevent this can delay correct slow-track
+acquisition. Do not equate passing generated state-machine tests with musical
+reliability. See ROADMAP.md and the dated validation checkpoint for the separate
+real-music results and remaining work.

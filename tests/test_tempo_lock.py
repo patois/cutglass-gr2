@@ -86,5 +86,35 @@ class Tests(unittest.TestCase):
         lock=TempoLock()
         for i in range(80):value,_=lock.observe(self.evidence((90,.9,1),(180,.9,1)),i*.5,'capture')
         self.assertIsNone(value);self.assertFalse(lock.locked)
+    def test_short_context_waits_for_backbeat_evidence_before_acquisition(self):
+        lock=TempoLock()
+        for i in range(16):
+            evidence=dict(self.evidence((180,.9,1.4)),context_seconds=i*.5)
+            self.assertIsNone(lock.observe(evidence,i*.5,'capture')[0]);self.assertFalse(lock.locked)
+    def test_moderate_strength_needs_sustained_separated_support_to_lock(self):
+        lock=TempoLock()
+        for i in range(16):
+            lock.observe(self.evidence((170,.49,1.4),(85,.5,.3)),i*.5,'capture')
+            self.assertFalse(lock.locked)
+        for i in range(16,25):value,_=lock.observe(self.evidence((170,.49,1.4),(85,.5,.3)),i*.5,'capture')
+        self.assertTrue(lock.locked);self.assertAlmostEqual(value,170)
+        self.assertLess(lock.confidence,.55)
+    def test_moderate_octave_challenger_must_persist_before_replacing_a_lock(self):
+        lock=self.candidate_lock();old=lock.value
+        for i in range(30):
+            value,_=lock.observe(self.evidence((180,.5,1.4)),8.5+i*.5,'capture')
+            self.assertEqual(value,old)
+        for i in range(30,65):value,_=lock.observe(self.evidence((180,.5,1.4)),8.5+i*.5,'capture')
+        self.assertAlmostEqual(value,180);self.assertTrue(lock.locked)
+    def test_supported_established_level_survives_a_sustained_octave_rank_reversal(self):
+        lock=self.candidate_lock();old=lock.value
+        for i in range(90):
+            value,_=lock.observe(self.evidence((180,.85,1.4),(90,.7,1.)),8.5+i*.5,'capture')
+            self.assertEqual(value,old)
+        self.assertTrue(lock.locked)
+    def test_strong_but_competing_levels_do_not_become_a_confident_lock(self):
+        lock=TempoLock()
+        for i in range(90):lock.observe(self.evidence((90,.9,1.4),(180,.9,1.)),i*.5,'capture')
+        self.assertFalse(lock.locked)
 
 if __name__=='__main__':unittest.main()

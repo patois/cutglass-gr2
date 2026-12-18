@@ -50,12 +50,36 @@ class TempoLock:
         if self.evidence_choice is None or abs(self.evidence_choice-value)>max(.8,value*.015):
             self.evidence_choice=value;self.evidence_since=now
         supported=any(abs(bpm-value)<=max(.8,value*.015) and q>=.32 and s>=maximum*.25 for bpm,q,s in rows)
+        if self.locked:
+            tolerance=max(.6,self.value*.012)
+            related=abs(value-self.value)<=tolerance or abs(value*2-self.value)<=tolerance or abs(value/2-self.value)<=tolerance
+            matches=[row for row in rows if abs(row[0]-self.value)<=tolerance and row[1]>=.4 and row[2]>=maximum*.5]
+            if related and matches:
+                # Texture changes can exchange the winning metrical level while
+                # the established beat remains directly supported. Only start
+                # an octave handoff after that support actually disappears.
+                if abs(value-self.value)>tolerance:self.evidence_since=now
+                bpm,q,_=max(matches,key=lambda row:row[2])
+                return self.update(bpm,q,now,key,allow_lock=False)
         ready=(self.locked or now-self.evidence_since>=2.5) and margin>=.12 and hits>=self.evidence_mass*.6
+        context=result.get('context_seconds')
+        if context is not None and context<8:ready=False
         if not supported or not ready:return self.update(None,0.,now,key)
-        return self.update(value,confidence/score*(.8+.2*margin),now,key)
+        confidence/=score;relative=score/max(self.evidence_mass,1e-12)
+        separated=margin>=.5 and relative>=.7
+        # A long, well-separated candidate can qualify despite moderate window
+        # strength. This is temporal evidence, not an artificial confidence boost.
+        different=self.value is not None and abs(value-self.value)>max(.6,self.value*.012)
+        octave=different and (abs(value*2-self.value)<=max(.6,self.value*.012) or abs(value/2-self.value)<=max(.6,self.value*.012))
+        duration=16 if self.locked and octave else 8
+        if confidence>=.45 and margin>=.6 and relative>=.8 and now-self.evidence_since>=duration:
+            if not self.locked or different:
+                self.value=value;self.confidence=confidence;self.locked=True;self.last_good=now
+                self.observations.clear();self.candidate.clear()
+        return self.update(value,confidence,now,key,allow_lock=separated)
     @staticmethod
     def coherent(rows,value,tolerance):return [row for row in rows if abs(row[1]-value)<=tolerance]
-    def update(self,value,confidence,now,key):
+    def update(self,value,confidence,now,key,*,allow_lock=True):
         if key!=self.key or self.last_time is not None and now<self.last_time:
             self.reset();self.key=key
         dt=max(0,min(1,now-self.last_time)) if self.last_time is not None else .5
@@ -72,7 +96,7 @@ class TempoLock:
             rows=self.coherent(self.observations,value,max(.6,value*.012))
             self.value=median(row[1] for row in rows);self.confidence=confidence;self.last_good=now
             strong=[row for row in rows if row[2]>=.55]
-            if len(strong)>=4 and strong[-1][0]-strong[0][0]>=2.5:
+            if allow_lock and len(strong)>=4 and strong[-1][0]-strong[0][0]>=2.5:
                 self.value=median(row[1] for row in strong);self.confidence=sum(row[2] for row in strong)/len(strong);self.locked=True
             return self.value,self.confidence
         tolerance=max(.6,self.value*.012)
@@ -90,7 +114,7 @@ class TempoLock:
             consistent=[row for row in rows if abs(row[1]-target)<=.2 and abs(row[1]-self.value)>.15 and (row[1]-self.value)*(target-self.value)>0]
             if len(consistent)>=12 and consistent[-1][0]-consistent[0][0]>=8 and abs(target-self.value)>.15:
                 self.value+=max(-.08*dt,min(.08*dt,target-self.value))
-        elif confidence>=.60:
+        elif allow_lock and confidence>=.60:
             if self.candidate and abs(value-median(row[1] for row in self.candidate))>max(.7,value*.01):self.candidate.clear()
             self.candidate.append((now,value,confidence))
             required=16 if octave else 5

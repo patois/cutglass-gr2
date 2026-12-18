@@ -116,9 +116,11 @@ class Tests(unittest.TestCase):
                 self.lib.fixture(pcm,frames,128,0);lib.deck_append_float(engine,pcm,frames)
                 self.assertTrue(live.capture(engine));first=live.result()
                 self.assertLess(abs(first['bpm']-128),.6)
+                self.assertEqual(first['context_seconds'],16)
                 self.assertTrue(live.capture(engine));self.assertEqual(live.result(),first)
                 lib.test_capture_reset(engine);self.assertTrue(live.capture(engine))
                 self.assertIsNone(live.result()['bpm'])
+                self.assertEqual(live.result()['context_seconds'],0)
                 self.lib.fixture(pcm,frames,90,0);lib.deck_append_float(engine,pcm,frames)
                 self.assertTrue(live.capture(engine));self.assertLess(abs(live.result()['bpm']-90),.6)
                 # Falling behind the source ring resets analysis instead of
@@ -152,6 +154,54 @@ class Tests(unittest.TestCase):
         rng=random.Random(197);data=(C.c_float*6400)(*[.02+.03*rng.random() for _ in range(6400)])
         self.lib.pulse_bands.argtypes=[C.c_void_p,C.c_int,C.c_void_p];self.lib.pulse_bands.restype=C.c_double
         confidence=C.c_double();self.assertEqual(self.lib.pulse_bands(data,1600,C.byref(confidence)),0)
+
+    def metrical(self,data):
+        self.lib.metrical_bands.argtypes=[C.c_void_p,C.c_int,C.c_void_p]
+        self.lib.metrical_bands.restype=C.c_double
+        confidence=C.c_double();buf=(C.c_float*len(data))(*data)
+        value=self.lib.metrical_bands(buf,len(data)//4,C.byref(confidence))
+        return value,confidence.value
+    @staticmethod
+    def attacks(bpm,amplitude=1.,offset=5.4):
+        row=[0.]*1600;period=6000/bpm
+        for n in range(math.ceil(1600/period)):
+            center=offset+n*period
+            for j in range(max(0,int(center)-5),min(1600,int(center)+6)):
+                row[j]+=amplitude*math.exp(-.5*((j-center)/.9)**2)
+        return row
+    def test_instrument_timing_disambiguates_subdivision_heavy_hiphop_and_dnb(self):
+        for bpm,bass,hats in ((90,180,360),(170,170,340)):
+            with self.subTest(bpm=bpm):
+                data=self.attacks(bass)+self.attacks(bass)+self.attacks(bpm/2,offset=8.2)+self.attacks(hats)
+                value,confidence=self.metrical(data)
+                self.assertLess(abs(value-bpm),.6);self.assertGreaterEqual(confidence,.32)
+    def test_isolated_noise_cannot_invent_a_double_rate_backbeat(self):
+        for bpm in (60,90,128,174):
+            with self.subTest(bpm=bpm):
+                data=self.attacks(bpm)+[0.]*1600+self.attacks(bpm)+[0.]*1600
+                self.assertLess(abs(self.metrical(data)[0]-bpm),.6)
+    def test_metrical_profile_retains_alternating_accents_and_real_missing_pulses(self):
+        for bpm in (110,128,148,174,208):
+            for weak in (0.,.16,.3):
+                with self.subTest(bpm=bpm,weak=weak):
+                    period=6000/bpm;row=[0.]*1600
+                    for n in range(math.ceil(1600/period)):
+                        center=5.4+n*period
+                        for j in range(max(0,int(center)-5),min(1600,int(center)+6)):
+                            row[j]+=(1 if n%2==0 else weak)*math.exp(-.5*((j-center)/.9)**2)
+                    self.assertLess(abs(self.metrical(row*4)[0]-(bpm if weak else bpm/2)),.6)
+    def test_metrical_profile_rejects_nonperiodic_features(self):
+        import random
+        rng=random.Random(197)
+        self.assertEqual(self.metrical([.02+.03*rng.random() for _ in range(6400)])[0],0)
+    def test_spectral_isolated_kicks_and_noise_pulses_keep_their_source_rate(self):
+        for mode in (4,5):
+            for bpm in (60,90,128,174,208):
+                with self.subTest(mode=mode,bpm=bpm):
+                    frames=16*48000;pcm=(C.c_float*(frames*2))();self.lib.fixture(pcm,frames,bpm,mode)
+                    with Analyzer(self.lib) as analyzer:
+                        analyzer.push(array('f',pcm));value=analyzer.result()['bpm']
+                    self.assertIsNotNone(value);self.assertLess(abs(value-bpm),.6)
 
     def test_constant_tone_has_no_periodic_attacks(self):
         frames=8*48000;pcm=(C.c_float*(frames*2))();out=(C.c_float*1600)()

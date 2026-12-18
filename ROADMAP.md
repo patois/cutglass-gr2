@@ -35,23 +35,31 @@ alternatives stay unknown, and an old distribution cannot refresh a lock without
 current source support. Native capture epochs reset temporal evidence even when
 the route name is unchanged. The causal benchmark uses the same path and records
 lock state. Audio buffering, capture/output callbacks and reconstruction are
-unchanged. All 732 host tests pass with the documented prepared artwork cache;
-new tests cover duplicate hypotheses, brief rank reversals, unresolved rivals,
-sustained changes, stale evidence, capture epochs and clock reversal. This is
-software validation, not physical or general music acceptance.
+unchanged. All **742 host tests pass** with the prepared artwork cache. Tests
+cover distribution behavior, capture epochs/stalls, context duration, noise-only
+and kick-only pulses, percussion roles and alternating accents. This is software
+validation; the evolving acquisition thresholds are not musically accepted.
 
-A fixed public-music selection initially contains 28 development and 24 reserved
-evaluation tracks. Eight further hip-hop tracks are selected before inspecting
-their analyzer results, with additional artists reserved for evaluation. All
-music/derived features/research binaries stay outside source. The installed
-analyzer reaches 12/28 within 4% at the annotated beat level on the development
-subset; standalone offline Librosa reaches 15/28 and source-built Queen Mary
-reaches 10/28 (14/28 with whitening) on that same subset/default configurations.
-Those results do not rank the methods generally. An original experimental
-percussion-role/metrical scorer reaches 23/28 and resolves both known 90-BPM
-examples. It is not integrated or selected yet: additional music, negative and
-synthetic/accent cases, reserved evaluation and physical workload checks remain.
-No external analyzer code or model is imported into the application.
+The source now includes an experimental version 3 percussion-role scorer:
+resolved bass attacks, broadband midrange attacks as possible backbeats, and
+both eighth/sixteenth interpretations of treble timing. A backbeat must have
+independent bass/treble corroboration. Clear common pulse trains preserve the
+direct pulse interpretation; no fixed genre BPM range or track identity is used.
+The generated 72-case 40–239 BPM sweep still passes. Its frozen complete-file
+music comparison reaches **25/31 development** and **18/29 first reserved
+evaluation** cases within 4%, versus **12/31** and **15/29** for the installed
+method. Unknowns count as misses. The small reserved gain and remaining slow
+track doubling mean this candidate is not ready to install as the final fix.
+
+Standalone research additionally compares Librosa, Queen Mary and licensed
+beat models outside the application. The original 60 public examples are now
+research/development material; their earlier reserved split must not be reused
+as an untouched test after tuning. A further 32-track stratified selection is
+frozen before choosing the next candidate. Neither audio, derived features,
+neural weights, research binaries nor external analyzer code are imported into
+application source/exports. Next: finish the stronger model's bounded-context
+comparison and physical CPU/memory preflight, then select and validate an
+integration and its LIVE acquisition policy. Installed behavior is unchanged.
 
 ## Alternating-accent / half-time correction — 2026-12-18
 

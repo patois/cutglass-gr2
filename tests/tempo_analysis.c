@@ -28,6 +28,8 @@ void fixture(float *out,int frames,double bpm,int mode){
   double hat=(mode==1?.7:.09)*noise*exp(-hat_age*160);
   double pad=.24*sin(6.283185307179586*220*time)+.18*sin(6.283185307179586*329.63*time);
   double value=kick+snare+hat+pad;
+  if(mode==4)value=.6*noise*exp(-age*45);
+  if(mode==5)value=kick;
   out[i*2]=(float)value;out[i*2+1]=(float)(mode==3?-value:value);
  }
 }
@@ -60,4 +62,7 @@ int candidates(const float *data,int count,TempoCandidate *out){
 
 double pulse_bands(const float *data,int count,double *confidence){
  return tempo_multiband_result_mode((const float (*)[TEMPO_HISTORY])data,count,confidence,NULL,1);
+}
+double metrical_bands(const float *data,int count,double *confidence){
+ return tempo_multiband_result_mode((const float (*)[TEMPO_HISTORY])data,count,confidence,NULL,2);
 }

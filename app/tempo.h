@@ -56,8 +56,8 @@ static double tempo_analyze_mode(const float *input,int count,double *confidence
  for(int i=0;i<count;i++){smooth[i]=.25*onset[i?i-1:0]+.5*onset[i]+.25*onset[i+1<count?i+1:i];mean+=smooth[i];}
  mean/=count;for(int i=0;i<count;i++){signal[i]=smooth[i]-mean;energy+=signal[i]*signal[i];}
  if(energy<.02)return 0;
- double corr[455]={0},scores[152]={0};
- for(int lag=24;lag<=454 && lag<count;lag++){
+ double corr[607]={0},scores[152]={0};
+ for(int lag=24;lag<=(pulse_mode>=2?606:454) && lag<count;lag++){
   double a=0,b=0,cross=0;
   for(int i=lag;i<count;i++){double x=signal[i],y=signal[i-lag];a+=x*x;b+=y*y;cross+=x*y;}
   corr[lag]=a*b>1e-24?cross/sqrt(a*b):0;
@@ -66,7 +66,7 @@ static double tempo_analyze_mode(const float *input,int count,double *confidence
   scores[p]=-1;
   for(int j=-5;j<=5;j++){
    double period=p+j*.1;
-   double a=tempo_correlation_at(corr,period),b=tempo_correlation_at(corr,period*2),c=tempo_correlation_at(corr,period*3);
+   double a=tempo_correlation_at(corr,period),b=tempo_correlation_at(corr,period*2),c=tempo_correlation_at(corr,period*(pulse_mode>=2?4:3));
    /* Alternating accents can anti-correlate at the beat interval. They are
     * valid timing proposals only if the independent attack grid supports them. */
    double score=pulse_mode?.55*fabs(a)+.3*fabs(b)+.15*fabs(c):.55*a+.3*b+.15*c;
@@ -110,11 +110,12 @@ static double tempo_analyze_mode(const float *input,int count,double *confidence
  best=order[choice];
  double period=0,weight=0;
  for(int m=1;m<=3;m++){
-  int center=best*m,peak=center-m<25?25:center-m,hi=center+m>451?451:center+m;
+  int multiple=pulse_mode>=2 && m==3?4:m,limit=pulse_mode>=2?603:451;
+  int center=best*multiple,peak=center-multiple<25?25:center-multiple,hi=center+multiple>limit?limit:center+multiple;
   for(int p=peak+1;p<=hi;p++)if(corr[p]>corr[peak])peak=p;
   double den=corr[peak-1]-2*corr[peak]+corr[peak+1];
   double offset=fabs(den)>1e-10?fmax(-.5,fmin(.5,.5*(corr[peak-1]-corr[peak+1])/den)):0;
-  if(corr[peak]>.1){double w=m*corr[peak];period+=(peak+offset)/m*w;weight+=w;}
+  if(corr[peak]>.1){double w=multiple*corr[peak];period+=(peak+offset)/multiple*w;weight+=w;}
  }
  if(weight<=0)continue;
  period/=weight;
@@ -180,21 +181,96 @@ static inline double tempo_analyze(const float *input,int count,double *confiden
 static inline double tempo_estimate(const float *input,int count,double *confidence){
  return tempo_analyze(input,count,confidence,NULL);
 }
+/* A backbeat interpretation needs another instrument's timing support. A
+ * strong isolated noise pulse must not become twice the pulse rate simply
+ * because it could have been a snare. Aggregate flux is correlated evidence
+ * and cannot corroborate this interpretation on its own. */
+static int tempo_meter_peer(const TempoResult *bands,double bpm){
+ for(int band=1;band<=3;band+=2){
+  double maximum=0,local=0;
+  for(int j=0;j<bands[band].count;j++){
+   TempoCandidate c=bands[band].candidates[j];double quality=c.strength*c.sequence;
+   maximum=fmax(maximum,quality);
+   if(c.strength>=.32 && fabs(c.bpm-bpm)<=fmax(.8,bpm*.015))local=fmax(local,quality);
+  }
+  if(maximum>0 && local>=maximum*.5)return 1;
+ }
+ return 0;
+}
+/* Hi-hats may mark eighths or sixteenths. Keep both interpretations as one
+ * correlated feature, choosing at most one vote per quarter-note hypothesis.
+ * Interpolation happens on low-rate features, never on playback samples. */
+static void tempo_subdivisions(const float *features,int count,TempoResult *out){
+ TempoCandidate choices[2*TEMPO_CANDIDATES];int used=0;double ignored;
+ for(int factor=2;factor<=4;factor+=2){
+  float subdivision[TEMPO_HISTORY];int n=count<TEMPO_HISTORY/factor?count:TEMPO_HISTORY/factor,start=count-n;
+  for(int i=0;i<n*factor;i++){
+   double at=start+i/(double)factor;int j=(int)at;double f=at-j;
+   subdivision[i]=(float)(features[j]*(1-f)+features[j+(j+1<count)]*f);
+  }
+  TempoResult result;tempo_analyze_mode(subdivision,n*factor,&ignored,&result,2);double maximum=0;
+  for(int j=0;j<result.count;j++)maximum=fmax(maximum,result.candidates[j].sequence);
+  for(int j=0;j<result.count;j++){
+   TempoCandidate candidate=result.candidates[j];candidate.sequence/=fmax(maximum,1e-12);choices[used++]=candidate;
+  }
+ }
+ out->count=0;out->ambiguity=0;
+ while(used && out->count<TEMPO_CANDIDATES){
+  int pick=0;
+  for(int j=1;j<used;j++)if(choices[j].strength*choices[j].sequence>choices[pick].strength*choices[pick].sequence)pick=j;
+  TempoCandidate candidate=choices[pick];int duplicate=0;
+  for(int j=0;j<out->count;j++)if(fabs(out->candidates[j].bpm-candidate.bpm)<=fmax(.8,candidate.bpm*.015))duplicate=1;
+  if(!duplicate)out->candidates[out->count++]=candidate;
+  choices[pick]=choices[--used];
+ }
+}
+/* A clear common attack train has no evidence for distinct drum roles. Keep
+ * its directly supported pulse, rather than inventing a backbeat/subdivision
+ * interpretation for identical broadband clicks. */
+static int tempo_common_pulse(const float features[4][TEMPO_HISTORY],int count,const TempoResult *bass){
+ int best=-1;
+ for(int j=0;j<bass->count;j++)if(best<0 || bass->candidates[j].strength*bass->candidates[j].sequence>bass->candidates[best].strength*bass->candidates[best].sequence)best=j;
+ if(best<0 || bass->candidates[best].strength<.85)return 0;
+ double bpm=bass->candidates[best].bpm,ignored;
+ for(int band=2;band<4;band++){
+  TempoResult result;tempo_analyze_mode(features[band],count,&ignored,&result,2);int pick=-1;
+  for(int j=0;j<result.count;j++)if(pick<0 || result.candidates[j].strength*result.candidates[j].sequence>result.candidates[pick].strength*result.candidates[pick].sequence)pick=j;
+  if(pick<0 || result.candidates[pick].strength<.85 || fabs(result.candidates[pick].bpm-bpm)>fmax(.8,bpm*.015))return 0;
+ }
+ return 1;
+}
 /* Retain per-feature alternatives through fusion. The aggregate is correlated
  * with the bands and gets only half a vote. Bass retains its two-vote pulse
  * prior, while its competing supported periods remain available to fusion. */
 static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY],int count,double *confidence,TempoResult *out,int pulse_mode){
- TempoResult bands[4];double ignored,weights[4]={.5,2.,1.,.75};
+ TempoResult bands[4];double ignored,weights[4]={.5,2.,pulse_mode>=2?2.:1.,.75};
  TempoCandidate anchors[4*TEMPO_CANDIDATES];int n=0;
+ if(pulse_mode>=2){
+  tempo_analyze_mode(features[1],count,&ignored,&bands[1],2);
+  if(tempo_common_pulse(features,count,&bands[1]))return tempo_multiband_result_mode(features,count,confidence,out,1);
+ }
  for(int b=0;b<4;b++){
-  tempo_analyze_mode(features[b],count,&ignored,&bands[b],pulse_mode);
+  if(pulse_mode>=2 && b==1){/* Already checked for a common pulse. */}
+  else if(pulse_mode>=2 && b==2){
+   float backbeat[TEMPO_HISTORY];
+   for(int i=0;i<count/2;i++)backbeat[i]=fmax(features[b][2*i],features[b][2*i+1]);
+   tempo_analyze_mode(backbeat,count/2,&ignored,&bands[b],2);
+  }else if(pulse_mode>=2 && b==3)tempo_subdivisions(features[b],count,&bands[b]);
+  else tempo_analyze_mode(features[b],count,&ignored,&bands[b],pulse_mode);
   for(int j=0;j<bands[b].count;j++)anchors[n++]=bands[b].candidates[j];
  }
  double scores[4*TEMPO_CANDIDATES]={0},values[4*TEMPO_CANDIDATES]={0},strengths[4*TEMPO_CANDIDATES]={0};
- int best=-1;
+ int best=-1;double backbeat_quality[TEMPO_CANDIDATES]={0},backbeat_maximum=0;
+ if(pulse_mode>=2)for(int j=0;j<bands[2].count;j++){
+  TempoCandidate c=bands[2].candidates[j];
+  if(c.strength>=.35 && tempo_meter_peer(bands,c.bpm))backbeat_quality[j]=c.strength*c.sequence;
+  backbeat_maximum=fmax(backbeat_maximum,backbeat_quality[j]);
+ }
  for(int a=0;a<n;a++){
   double total=0,value=0,periodic=0;
+  int peer=pulse_mode>=2?tempo_meter_peer(bands,anchors[a].bpm):1;
   for(int b=0;b<4;b++){
+   if(pulse_mode>=2 && b==2 && !peer)continue;
    double maximum=0;for(int j=0;j<bands[b].count;j++)maximum=fmax(maximum,bands[b].candidates[j].sequence);
    double vote=0;int selected=-1;
    for(int j=0;j<bands[b].count;j++){
@@ -205,7 +281,15 @@ static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY]
    }
    if(selected>=0){double w=weights[b]*vote;total+=w;value+=w*bands[b].candidates[selected].bpm;periodic+=w*bands[b].candidates[selected].strength;}
   }
-  if(total>0){scores[a]=total;values[a]=value/total;strengths[a]=periodic/total;}
+  if(total>0){
+   values[a]=value/total;strengths[a]=periodic/total;
+   if(pulse_mode>=2 && backbeat_maximum>.01){
+    double local=0;
+    for(int j=0;j<bands[2].count;j++)if(fabs(bands[2].candidates[j].bpm-anchors[a].bpm)<=fmax(.8,anchors[a].bpm*.015))local=fmax(local,backbeat_quality[j]);
+    total*=.4+.6*local/backbeat_maximum;
+   }
+   scores[a]=total;
+  }
   /* Equivalent supported integer levels prefer the shortest pulse; this is
    * deliberately a small tie-break, never a fixed DJ tempo range. */
 
@@ -215,7 +299,7 @@ static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY]
  double ranked[4*TEMPO_CANDIDATES];
  for(int a=0;a<n;a++){
   ranked[a]=scores[a];
-  for(int j=0;j<n;j++){
+  for(int j=0;pulse_mode<2 && j<n;j++){
    if(values[a]<=0)continue;
    double ratio=values[j]/values[a];
    if(ratio>1.8 && fabs(ratio-round(ratio))<.04*round(ratio) && scores[j]>=scores[a]*.8){ranked[a]*=.7;break;}
