@@ -115,12 +115,14 @@ allocations; it is not isolated per-track memory. Process CPU/RSS excludes
 decoder child processes. Beat alignment/drift cannot
 be measured by this scalar detector because it publishes no beat timestamps.
 
-No representative annotated music/owner problem-track or external-baseline
-comparison has been completed for this revision. Do not equate synthetic
-success or display stability with musical correctness. Physical background
-load during dual playback/scratching, real input acquisition/reacquisition,
-owner listening and metrical-level acceptance remain separate work. See
-[VALIDATION.md](VALIDATION.md) for the actual checks performed.
+Two finite music spot checks on the physical GR-2 now include an owner-tapped
+144-BPM reference (143.9977 estimated). A separate 75/150-BPM interpretation
+remains unresolved. These examples do not establish a general accuracy gain or
+replace a diverse annotated/held-out corpus and external-analyzer comparison.
+Finite physical FILE/LIVE checks cover concurrent analysis, protocol scratching,
+USB acquisition/change/expiry and zero added reported xruns. Known-tempo analog
+input, manual scratching/touch, listening and broader metrical acceptance remain
+open. See [VALIDATION.md](VALIDATION.md) for measured scope and limitations.
 
 ## Manual source-scoped tap tempo
 

@@ -10,20 +10,46 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current installed integration — 2026-12-18
 
-Installed release `fa7f1741696c956de33622e704b47fbd26087d1d53222a6cfad2fd9ab2573684`
-adds the shared encoder-detent trial to the preceding browser-targeting, Tap
-Tempo and retained rendering integration. Its only changed runtime members
-are four Python control/guide modules and build provenance. Native audio,
-decoder and renderer assets remain hash-identical to the preceding installed
-release. The native Debian 12 ARM64 source build passes its required native
-and workflow gates and all 707 Python checks. Source-only export accompanies
-the completed commit. The new detector experiment below is source-only and is
-not part of that installed release.
+Installed release `ce982b4e1d734e18828c116cf447b8a4fbf407d85db14c48ed6f6563bc3411ac`
+adds the source BPM worker implementation from `5ed5bfc` to the retained
+rendering, encoder-detent, browser-targeting and Tap Tempo integration. Two
+native Debian 12 ARM64 source builds produce the same package identity; all
+720 Python checks, required native/workflow gates and package verification
+pass. The installer preserves preferences, launcher metadata and ten checked
+saved recordings. The owner session is reopened and task staging is removed.
+Compared with the preceding release, only `audio.py`, `source_tempo.py`, the
+new `tempo_analysis.py`, `libcutglass.so`, licensing and build provenance
+change; decoder, renderer assets and physical-control modules are identical.
+
+## Physical source BPM installation — 2026-12-18
+
+**Installed and finitely validated on the physical GR-2. Broader music accuracy
+and listening/feel acceptance remain open.** The owner manually taps the music
+reference at 144 BPM; the new complete-file analyzer returns 143.9977 BPM
+(previous estimator 143.9945). A second music example still returns 75.0137
+against a 150-BPM store reference, while another catalogue uses 75. This
+metrical ambiguity remains unresolved; these two spot checks do not establish
+an improvement in general musical correctness or replace a held-out corpus.
+No music files, paths or recordings accompany the evidence.
+
+Known 123.45/90-BPM FILE fixtures return 123.4524/90.0384 during dual-deck
+protocol scratching. Both held records and continued independent control after
+one release are observed through the application feed/status on the physical
+instrument. Two USB LIVE analyzers lock at 123.4452/123.4473, reacquire
+160.0083 BPM, then expire on continuously received non-rhythmic input. Main
+and USB each advance over 5.27 million frames during LIVE checks with zero
+added xruns/recoveries; FILE adds 926,928 output frames without xruns.
+These are finite physical protocol/audio-stream checks, not manual scratching,
+capacitive touch, listening or kernel-disconnection acceptance. No known-tempo
+analog feed is tested in this session. See
+[detailed validation](VALIDATION.md#physical-multi-hypothesis-bpm-installation--2026-12-18).
+Next: diverse annotated/held-out music and external-method comparisons,
+remaining metrical failures, analog acquisition and owner listening/feel.
 
 ## Multi-hypothesis source BPM implementation — 2026-12-18
 
-**Implemented, source-built and software-validated; not installed. Music and
-physical acceptance remain open.** Implements the researched original-method
+**Implemented, source-built and software-validated; subsequent physical
+installation/checks are recorded above. Broader music acceptance remains open.** Implements the researched original-method
 experiment: up to twelve period hypotheses per feature survive band fusion;
 onset coverage and timing residual compare each supported beat sequence.
 Worker-only stereo spectral flux augments the aggregate without replacing the
@@ -47,14 +73,13 @@ See [method and benchmark use](TEMPO_ANALYSIS.md) and
 
 The corpus runner separates strict/octave-tolerant accuracy, confidence coverage,
 tempo contours, CPU/wall time and process RSS for development/held-out splits,
-and can compare externally generated Queen Mary/Essentia predictions. No
-representative annotated music, owner problem-track or external-baseline
-comparison was available/completed here. Spectral-vs-complex-domain feature
-selection, whitening selection, beat alignment/drift (no beat timestamps),
-variable-tempo tracking, physical dual-playback/scratch load and owner listening
-remain unvalidated. Keep the current installed release; this task has not
-installed or physically tested the new detector. Next: corpus comparison and
-physical load/acquisition checks before installation/acceptance claims.
+and can compare externally generated Queen Mary/Essentia predictions. The
+finite physical checks above add two music spot checks and FILE/LIVE load
+checks. A representative annotated corpus and external-analyzer comparison,
+spectral-vs-complex-domain/whitening selection, beat alignment/drift (no beat
+timestamps), variable-tempo tracking, analog acquisition and owner listening
+remain open. Continue corpus comparisons and resolve metrical failures without
+treating the existing finite checks as general accuracy acceptance.
 
 ## Shared encoder detent trial — 2026-12-18
 
@@ -4024,4 +4049,4 @@ runtime behavior; the new source implementation is separately recorded above.
 The owner's reported musical correctness problem still requires representative
 music acceptance. Next: compare the implementation and external baselines on
 privately held failing examples and a held-out annotated corpus, then validate
-physical load/acquisition before installation.
+remaining physical input/listening acceptance.

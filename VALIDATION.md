@@ -9719,8 +9719,9 @@ beat-grid measurement. Keep personal audio and operational paths outside source.
 
 ## Multi-hypothesis source BPM implementation — 2026-12-18
 
-Source-only implementation; no installation or physical test in this task.
-The retained installed-release evidence remains as recorded in ROADMAP.md.
+Initial implementation checkpoint (`5ed5bfc`): no installation or physical
+test at that checkpoint. The subsequent physical-installation entry below
+supersedes its deployment status; ROADMAP.md records the installed release.
 
 - All **720** Python checks pass on the development host using freshly prepared
   source artwork. The native tempo fixture compiles the actual engine with
@@ -9766,3 +9767,68 @@ or external analyzer code. Complex-domain comparison, whitening selection,
 beat alignment/drift, changing-tempo behavior, real-input acquisition and
 physical dual-playback/scratch load, listening and metrical acceptance remain
 open. No stock OS or installed application/data was modified.
+
+
+## Physical multi-hypothesis BPM installation — 2026-12-18
+
+Release `ce982b4e1d734e18828c116cf447b8a4fbf407d85db14c48ed6f6563bc3411ac`
+from runtime source `5ed5bfc` is installed on the physical GR-2. A second native
+Debian 12 ARM64 build from the committed source export passes all 720 Python
+checks and required native/workflow gates, producing the **same package
+identity** as the first build. Package verification passes before installation.
+Only audio/source-tempo Python integration, the new worker binding, the native
+library, licensing and provenance differ from the preceding installed release;
+all decoder, artwork, retained rendering helpers and control modules retain
+their hashes.
+
+Music spot checks use existing material in place; no source files/paths,
+recordings or operational logs are included in project deliverables:
+
+- The owner manually confirms **144 BPM** for one example. Complete-track
+  background analysis returns **143.997668 BPM**; the previous three-region
+  detector returns **143.994528 BPM** on the same input. This confirms agreement
+  for that example; it does not demonstrate a general accuracy improvement.
+- Another example returns **75.013689 BPM**, against **75.001190 BPM** previously.
+  A store reference uses 150 BPM while another tempo catalogue uses 75. The
+  faster metrical interpretation is still unresolved; there is no blanket
+  doubling/range correction. These references and two spot checks are not a
+  diverse annotated held-out corpus or independent-analyzer benchmark.
+- The separate background music scan runs alongside playback/capture on the
+  physical instrument: output/analog advance 2,390,656/2,390,668 frames with
+  zero added xruns. This preflight uses the then-running previous application
+  and the new worker analyzer; it is separate from the installed-app tests.
+
+Installed-app checks use generated sources and an isolated writable task
+session, through the launcher input feed and the real native audio session:
+
+- Concurrent complete-track FILE analysis of 120-second 123.45/90-BPM sources
+  returns **123.452366/90.038434 BPM**. Protocol gestures hold/move both records,
+  release only one while the other remains controlled, re-grab and release.
+  The FILE interval advances **926,928 output frames**, with zero added xruns
+  or recoveries. The observed low-priority file-worker interval consumes
+  **4.02 process CPU seconds** across its two threads; it excludes earlier
+  startup and decoder-child CPU, and is not total per-file processing cost.
+- Both USB LIVE analyzers lock at **123.445241/123.447254 BPM**. Sustained source
+  change reacquires **160.008276/160.008294 BPM**. The checked established
+  Deck 1 values have zero measured spread in each finite stable interval.
+- Forty-four seconds of continuously received low-level non-rhythmic tone
+  expires both readings to unknown. USB continues advancing; this is not a
+  stalled/disconnected-input substitute for silence expiry.
+- LIVE output/USB advance **5,279,688/5,279,664 frames**, with **zero** added
+  xruns or recoveries. Analog is inactive in this isolated two-USB-deck test;
+  it must not be reported as a known-tempo analog validation. No USB gadget
+  rebind or driver modification is needed in this session.
+- Return/reopening succeeds. Owner preferences and launcher metadata compare
+  equal, and **ten saved recording hashes** are preserved. The temporary
+  launcher entry is restored; both original transports, view and selected deck
+  are restored. Final owner-session output is active with zero xruns. The
+  dedicated task staging, generated sources, isolated session and diagnostics
+  are removed; installed releases and saved user data remain in place.
+
+These are finite protocol-driven tests on the physical instrument, not manual
+encoder/touch/scratching, audio listening, analog accuracy, calibrated latency,
+physical disconnection or broad musical acceptance. The initial scratch harness
+needed its status-to-geometry adapter corrected before the successful gesture
+run; no application change was needed. General metrical accuracy, the remaining
+75/150 case, external-method/held-out corpus comparison and owner listening
+remain open. Stock filesystems remain read-only throughout.
