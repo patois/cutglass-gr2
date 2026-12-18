@@ -24,7 +24,7 @@ validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 **In progress; installed release remains `33112454…`.** The owner requests
 both more reliable musical beat selection and stronger LIVE evidence tracking,
 without sacrificing audio stability or scratching robustness. Completion still
-requires held-out musical evaluation, a native source build and finite physical
+requires a complete native source build and finite physical
 FILE/LIVE/change/stale-capture and dual-deck scratch/load checks.
 
 The current version 4 development source combines the original percussion-role
@@ -46,7 +46,10 @@ Those 92 public tracks have now informed development; they are not an untouched
 holdout. A further frozen, disjoint 24-track evaluation returns **20/24**, versus
 12/24 installed and 17/24 percussion-only (two hybrid errors, two unknowns).
 The source/model policy remains unchanged through that evaluation. Audio, derived features, weights and research outputs remain outside
-source exports. Remaining work: integrated causal acquisition verification, complete
+source exports. Paced integrated host LIVE checks acquire the 90-BPM reference at 17 seconds
+and the 170-BPM reference at 18 seconds, with no wrong locked observations in
+two 48-second excerpts. These timings apply to the host, not the instrument.
+Remaining work: complete
 native application build/package gates, and actual application FILE/LIVE,
 playlist/source-change, stale capture and simultaneous scratch/load tests on
 the physical GR-2. Standalone backend checks do not satisfy those app gates.

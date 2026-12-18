@@ -10112,3 +10112,16 @@ without pacing. A targeted regression verifies half-second pacing, source
 cursor progression and LIVE mode selection. The complete application's source
 policy is unchanged. Earlier neural-only cached/replayed estimates are research
 results, not measurements of this integrated request scheduling.
+
+
+Two integrated model-enabled host replays now run at actual source cadence,
+each for 48 seconds through Analyzer/ModelSlot/ModelPool and TempoLock. The
+published 90-BPM hip-hop reference first locks at 17 source seconds and ends
+at 89.9945 BPM. The 170-BPM DnB reference first locks at 18 seconds and ends
+at 171.1023 BPM. Neither contains a wrong locked observation under the 4%
+criterion. Each first publishes a provisional reading at eight seconds;
+provisional display is distinct from a lock. Wall durations are 48.020 and
+48.019 seconds. This is host scheduling evidence, not physical input latency
+or instrument performance. Four complete-file integrated host checks also
+retain three correct DnB results and one unresolved DnB track, consistent
+with the prior batch comparison. No policy thresholds changed for these runs.
