@@ -25,7 +25,8 @@ class SessionControls:
         self.global_ready=global_ready;self.migration=None;self.globals=GlobalSettings(controllers[selected]);self.settings_tabs={}
         self.saver=ScreenSaver();self.saver_lighting=SaverLighting()
         self.lights=DeviceLights()
-        for c in self.controllers:c.lights=self.lights
+        detents=self.controllers[0].detents
+        for c in self.controllers:c.lights=self.lights;c.detents=detents
         for index,c in enumerate(self.controllers):
             c.global_scope=global_ready;c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate;c.camera_refresh=self.refresh_scene_contacts
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
@@ -192,7 +193,7 @@ class SessionControls:
         if self.scene_view==2 and old.view==0:
             self.current.view=0;self.current.help=False
         if self.scene_view!=2:self.scene_view=index;self.publish_view()
-        for controller in self.controllers:controller.acceleration.history.clear()
+        for controller in self.controllers:controller.acceleration.history.clear();controller.detents.clear()
         self.current.notice='DECK '+str(index+1);self.current.preferences_dirty=True
         self.refresh_scene_contacts()
     def update_nudge(self,owner):

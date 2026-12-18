@@ -9647,3 +9647,71 @@ after collecting scalar evidence. Installed releases and saved recordings are
 preserved. These are protocol-driven application checks on physical hardware,
 not a new panel-wiring or manual chord-feel measurement. Existing audio and
 USB-receive acceptance limits are unchanged.
+
+
+## Shared encoder detent trial — 2026-12-18
+
+Implemented one encoder zero/default policy across performance, both right
+banks, Settings, explicit camera targets and the last-used-setting shortcut.
+Two additional same-direction detents are absorbed after crossing an interior
+anchor. Reversal or a pause longer than 0.6 seconds leaves immediately; ordinary
+range limits and an edit beginning at an anchor do not add holds. Slipmat has
+no sticky point during this owner trial. Source timestamps, the canonical
+acceleration API, Operator direction normalization and shared volume/fader
+ownership remain in their existing paths. CONTROLS.md lists the exact anchors;
+AGENTS.md requires consistent behavior across routes.
+
+Software validation:
+
+- Nine new integration regressions cover every interior anchor from both
+  directions in normal/fine mode, actual grouped/fractional event counts,
+  independent simultaneous holds, reversal/pause, external same-value edits,
+  target/deck switches, input loss, both camera families, both DJ EQ columns,
+  last-used Settings and the slipmat/endpoint exceptions.
+- An initial host-wide run used an obsolete artwork cache and the old
+  immediate-next-click pitch assertion. The pitch assertion now checks the
+  intended hold; the clean native build regenerates artwork from source.
+- The complete pinned native Debian 12 ARM64 build with `--curvature-review`
+  passes all 707 Python checks and all required native, gesture/controller,
+  decoder/file, routing/session and packaging gates. License and source-lock
+  checks pass; bundle verification checks 489 members.
+- Comparing the new and preceding installed bundle manifests finds only
+  `controls.py`, `camera_settings.py`, `session_controls.py`, `control_guide.py`
+  and build provenance changed. Native audio/graphics, decoder and rendering
+  assets are byte-identical. Automatic BPM modules are unchanged.
+
+Instrument installation and finite checks:
+
+- Verified and installed release
+  `fa7f1741696c956de33622e704b47fbd26087d1d53222a6cfad2fd9ab2573684`.
+  Graceful application shutdown leaves the launcher running. The installer
+  preserves the saved preferences, launcher metadata and both checked saved
+  capture files byte-for-byte (four checked files). Existing releases remain.
+- The launcher reopens the new runtime and it reaches ready state. All nine
+  focused regressions pass against its installed Python modules with stub
+  audio. These are on-device software checks, not operated physical encoders.
+- A separate protocol-driven smoke check opens the contextual guide with live
+  controls off, sends TOP1/RIGHT1 reports and verifies both decks' parameter
+  dictionaries remain unchanged. It closes the guide, retains Deck 2 focus and
+  its performance view, restores both prior running motors, and observes output
+  frame progression with zero added reported xruns. This is finite protocol
+  evidence, not a physical-switch, finger, audio-fidelity or latency test.
+- Completed task staging/diagnostics are removed from the dedicated work area.
+  Settings and deliberately saved recordings remain in place. No operational
+  user-data backup or stock filesystem modification is performed.
+
+Owner-operated assessment of the two-click hold, 0.6-second pause, breakaway,
+fine mode and consistency across the physical encoders remains pending. Software
+checks and installation do not establish that the hold strength feels right.
+
+## BPM detector improvement research — 2026-12-18
+
+Reviewed current feature extraction, per-band candidate selection/fusion, FILE
+window consensus/cache and the separate LIVE TempoLock, then searched primary
+Queen Mary, Mixxx, Essentia and FMP references. Findings, links, an implementation
+experiment and acceptance metrics are in
+[TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md#detector-improvement-research--2026-12-18).
+No replacement library, model or algorithm is integrated. The owner-reported
+wrong musical tempo remains unresolved; a plausible half-tempo interpretation
+and a public catalogue estimate do not constitute an independent annotated
+beat-grid measurement. Keep personal audio and operational paths outside source.

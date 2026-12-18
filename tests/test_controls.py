@@ -351,7 +351,9 @@ class Tests(unittest.TestCase):
                 self.c.turn('TOP1',direction,10+index*.001)
                 if self.c.values['pitch']==0:break
             self.assertEqual(self.c.values['pitch'],0.0)
-            self.c.turn('TOP1',direction,10.01)
+            for stamp in (10.01,10.02):
+                self.c.turn('TOP1',direction,stamp);self.assertEqual(self.c.values['pitch'],0.0)
+            self.c.turn('TOP1',direction,10.03)
             self.assertAlmostEqual(self.c.values['pitch'],direction*.0004)
         self.c.set('pitch',.0007);self.c.turn('TOP1',-3,11)
         grouped=self.c.values['pitch'];self.c.set('pitch',.0007)

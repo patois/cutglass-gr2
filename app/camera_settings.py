@@ -32,7 +32,7 @@ def refresh(c):
     if callback:callback(force=True)
     c.action('geometry')
 
-def change(c,key,requested):
+def change(c,key,requested,*,encoder=False):
     field=camera_field(key)
     if field is None:return
     selected=c if key.startswith('camera_both_') else targets(c,key)[0]
@@ -47,6 +47,7 @@ def change(c,key,requested):
         updates={field:max(low,min(high,float(requested)))}
     for target in targets(c,key):
         for name,number in updates.items():
+            if not encoder or target is not selected:target.detents.clear((id(target),name,c.camera_family))
             if c.camera_family=='TWO DECKS':setattr(target,'combined_'+name,number)
             else:setattr(target.geometry,'overview_zoom' if name=='zoom' else name,number)
         target.preferences_dirty=True
@@ -64,16 +65,19 @@ def link(c,enabled):
 def turn(c,key,encoder,delta,stamp):
     field=camera_field(key)
     if field not in ('zoom','pan_x','pan_y'):return
-    from controls import fine_adjust
     current=value(c,key);gain=c.acceleration.gain(encoder,delta,c.shift,stamp)
     if field=='zoom':
         travel=.035*(1+(gain-1)/3)*(.5 if c.shift else 1)
-        wanted=fine_adjust(current,delta,travel,(.05,1),True) if c.shift else current*math.exp(delta*travel)
+        logarithmic=True
     else:
         if c.invert_pan:delta=-delta
         extent=(1024/c.geometry.px if field=='pan_x' else 600/c.geometry.py)/zoom(c,targets(c,key)[0])
         travel=.0125*extent*(1+(gain-1)/3)*(.5 if c.shift else 1)
-        wanted=fine_adjust(current,delta,travel,(-360,0,360)) if c.shift else current+delta*travel
-    change(c,key,wanted)
+        logarithmic=False
+    target=c if key.startswith('camera_both_') else targets(c,key)[0]
+    token=(id(target),field,c.camera_family)
+    wanted=target.detents.adjust(token,encoder,current,delta,travel,(0.,) if field!='zoom' else (),stamp,
+                                 (.05,1.) if field=='zoom' else (-360.,360.),logarithmic)
+    change(c,key,wanted,encoder=True)
 
 def numeric(key):return camera_field(key) in ('zoom','pan_x','pan_y')

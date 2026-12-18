@@ -20,7 +20,7 @@ The right encoders form four rows. EQ starts lit: the DJ EQ bank is active.
 | 3 | RIGHT5: Low | RIGHT6: Low |
 | 4 | RIGHT7: Trim | RIGHT8: Trim |
 
-Shift gives fine adjustment on all eight EQ controls, with acceleration disabled. All six band controls land exactly at 0 dB when a turn crosses neutral, in normal or fine mode. The next detent moves away normally; trim similarly lands at unity. Deck ownership follows
+Shift gives fine adjustment on all eight EQ controls, with acceleration disabled. All six band controls land exactly at 0 dB when a turn crosses neutral, in normal or fine mode. The shared two-click hold below applies; trim holds at unity. Deck ownership follows
 the columns, independent of selected deck/view. EQ toggles to the utility
 bank below and turns its lamp off; normal and Shift utility assignments return
 unchanged. A touch-through legend shows the active bank, labels and EQ values.
@@ -72,7 +72,7 @@ Unless a page override below says otherwise:
 - Clockwise increases continuous values; discrete selectors move to the next
   choice, subject to the exceptions listed below. INVERT PAN reverses pan.
 - Shift halves continuous encoder travel and disables acceleration, except Shift+PAN selects the vertical axis with the same moderate response as horizontal pan. Crossed
-  neutral values such as zero pitch, unity and 100% zoom land exactly. Discrete
+  zero/default values use the same sticky rule in normal and fine mode (below). Discrete
   choices do not acquire a finer intermediate value.
 - WIN/FIL/MIX/MAC and Record act on press. Other button actions act on release
   using the Shift state and owning deck captured at press time. Shift+Record
@@ -172,11 +172,48 @@ restores normal boundary fades and can allow recurring fades when positive
 pitch catches LIVE. Genuine source interruption is not concealed by a replay
 or manufactured samples. ENV resets pitch; Shift+Play returns LIVE without
 changing the request or motor. The touch pitch rail snaps within ±0.10% of
-zero. Normal encoder turns land on crossed zero; the next detent leaves it.
+zero. Encoder turns use the shared sticky-zero rule below.
 Shift+TOP1 retains fine settings inside the touch detent. No pitch/rpm control
 is disabled or silently reset by protection.
 
 Cue positions appear as solid CUE lines in both horizontal and vertical source monitors, with directional edge flags when outside the window. Expired or cleared cues disappear. FILE playlists show dashed track boundaries and T1/T2 labels, LOOP for single-track repeats and END at the finite end; dense boundaries are reduced to readable screen bins. These marks do not alter the vinyl artwork. Input and crossfader popups use four choice cards; zoom compensation uses two. Active and pending choices have distinct indicators, and curve graphs retain their proportions. FILE track selection uses five fading rows.
+
+## Shared encoder zero/default holds
+
+All continuous encoder editing paths use the same rule, including performance,
+DJ EQ, utility, Operator value editing in Settings, explicit camera editors and
+SETTINGS + Operator. Crossing a listed interior point lands exactly on it and
+absorbs two additional detents in that direction; the following detent moves
+away. Reversing immediately leaves the point. A pause longer than 0.6 seconds
+also releases the hold. Normal and Shift/fine edits use the same hold rule;
+existing travel, fine adjustment and acceleration remain parameter-appropriate.
+Grouped events count their actual detents. Starting an edit already at an
+anchor moves immediately: a hold is armed by crossing it, not by opening a page.
+
+| Parameter | Sticky point |
+| --- | --- |
+| Pitch | 0% |
+| Startup / brake | 0.70 / 0.30 seconds |
+| Vinyl trim | 80% |
+| DJ EQ high / mid / low, both decks | 0 dB |
+| DJ trim, both decks | 1X / 0 dB |
+| Horizontal / vertical camera pan, both framing families | 0 mm |
+| Scope gain / window | 1X / 2048 frames (42.7 ms at 48 kHz) |
+| Input gain | 1X |
+| Relative deck-mix value edits | Center (50%); physical fader remains direct with pickup |
+| Record mass | 140 g (reference default for a 12-inch record) |
+| Crossfader cut lag | 1 mm |
+| Track-end warning lead | 15 seconds |
+
+Slipmat friction has no sticky point during this trial. Other scope-window
+landmarks are not enabled. Zoom and opacity already stop at their 100% upper
+limits; all range endpoints clamp normally and move away on the next turn.
+Discrete choices, tracks and sources keep their existing behavior. Touch edits
+retain their own direct behavior and clear any encoder hold on the edited
+parameter. Target/deck changes and input loss clear stale holds; unrelated
+encoders retain independent holds. Shared Master/Phones and the physical
+crossfader keep their existing operation. Physical owner acceptance of the
+trial's hold strength is pending.
 
 ## Tap Tempo and readable BPM field
 

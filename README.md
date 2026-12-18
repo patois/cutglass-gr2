@@ -145,12 +145,12 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | Shift + Play / Preset | LIVE: jump live; FILE: reset to start / Open files |
 | Shift + Operator push | Performance: open input selector; if already visible, confirm its input preview. Settings/browser: parent |
 | Shift + Menu | Save latest input history for selected deck, up to 30 seconds |
-| Shift + continuous encoder | Half travel, no acceleration; crossed neutral snaps. Utility PAN selects vertical with moderate acceleration; utility ZOOM retains fine zoom. |
+| Shift + continuous encoder | Half travel, no acceleration; shared zero/default holds. Utility PAN selects vertical with moderate acceleration; utility ZOOM retains fine zoom. |
 
 EQ starts lit, with a stereo DJ EQ per deck on the right bank: Deck 1 left,
 Deck 2 right, High / Mid / Low / Trim from top to bottom. Press EQ to restore
 the utility bank with EQ unlit. Utility Shift functions follow the table;
-Shift gives fine adjustment on every DJ EQ control. Each band snaps exactly to 0 dB when crossing neutral, in normal or fine mode; the next detent moves away normally. The bank legend and guide
+Shift gives fine adjustment on every DJ EQ control. Each band holds exactly at crossed 0 dB for two extra clicks, in normal or fine mode; reversal or a pause longer than 0.6 seconds releases it. The bank legend and guide
 show the active assignments. FX toggles visual linking (lit means linked); Operator
 turn previews its source and only push confirms.
 
@@ -350,6 +350,8 @@ The source-clock trajectory queue, sensor-aware STABILIZED tracking and DIRECT a
 Settings → VINYL → HAND FOLLOW offers CURRENT (default) and experimental OBSERVER per deck. OBSERVER estimates motion from source-time coordinate intervals; it reduces ripple in slow steady fixtures but is not uniformly better on fast strokes. Changes apply on the next grab. Compare with the same pickup and PREDICTION OFF. Saved ACCURATE pickup selections migrate to PHONO II.
 
 For audition material, `python3 tools/make-scratch-playlist.py DIRECTORY` generates original dry 90/110/130 BPM breaks and isolated kick/snare/hat tracks.
+
+Continuous encoder edits share [zero/default holds](CONTROLS.md#shared-encoder-zerodefault-holds) across performance and Settings. Slipmat friction is excluded during the owner trial.
 
 ## Build and installation
 

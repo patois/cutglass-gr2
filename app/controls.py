@@ -44,24 +44,54 @@ DEFAULTS.update(eq_low=0,eq_mid=0,eq_high=0,eq_trim=1)
 KEYS.update(eq_low=32,eq_mid=33,eq_high=34,eq_trim=35)
 BUTTON_ACTIONS=dict(ENV='QUARTZ',EFX='CAMERA LINK',PEQ='BANK')
 
-def fine_adjust(value,delta,travel,landmarks,logarithmic=False):
-    """Retain fine travel but land exactly on crossed neutral detents.
+# Only meaningful interior points need a hold; endpoints already clamp naturally.
+# Slipmat friction intentionally has no anchor during this owner trial.
+DETENT_ANCHORS=dict(pitch=(0.,),torque=(.7,),brake=(.3,),level=(.8,),
+                    eq_low=(0.,),eq_mid=(0.,),eq_high=(0.,),eq_trim=(1.,),
+                    input_gain=(1.,),mix=(.5,),mass=(.14,),cut_lag=(1.,),warning_lead=(15.,),
+                    scope_gain=(1.,),scope_time=(2048.,),pan_x=(0.,),pan_y=(0.,))
 
-    Use each actual detent so a grouped relative event matches separate events.
-    Starting at a landmark must permit the next detent to leave it normally.
-    """
-    direction=1 if delta>0 else -1;remaining=abs(delta)
-    anchors=sorted(set(landmarks),reverse=direction<0)
-    while remaining>0:
-        portion=min(1,remaining)
-        requested=value*math.exp(direction*travel*portion) if logarithmic else value+direction*travel*portion
-        tolerance=max(1e-12,abs(requested-value)*1e-9)
-        for anchor in anchors:
-            crossed=(value<anchor and requested>=anchor-tolerance) if direction>0 else (value>anchor and requested<=anchor+tolerance)
-            if crossed:
-                requested=float(anchor);break
-        value=requested;remaining-=portion
-    return value
+class EncoderDetents:
+    """Shared, source-timed capture and two-click hold for continuous edits."""
+    HOLD_CLICKS=2.
+    PAUSE=.6
+    def __init__(self):self.pending={};self.bindings={}
+    def clear(self,target=None):
+        if target is None:self.pending.clear();self.bindings.clear()
+        else:self.pending.pop(target,None)
+    def bind(self,encoder,target):
+        old=self.bindings.get(encoder)
+        if old!=target:
+            if old is not None:self.clear(old)
+            self.bindings[encoder]=target
+    def adjust(self,target,encoder,current,delta,travel,anchors,timestamp,limits,logarithmic=False):
+        self.bind(encoder,target)
+        direction=1 if delta>0 else -1
+        now=float(timestamp) if type(timestamp) in (int,float) and math.isfinite(timestamp) else time.monotonic()
+        state=self.pending.pop(target,None)
+        remaining=0.
+        if state:
+            anchor,previous_direction,remaining,stamp=state
+            if current!=anchor or direction!=previous_direction or not 0<=now-stamp<=self.PAUSE:remaining=0.
+        lo,hi=limits
+        ordered=sorted((a for a in anchors if lo<a<hi),reverse=direction<0)
+        motion=abs(delta)
+        # Consume actual detents, including grouped/fractional source events.
+        while motion>1e-12:
+            if remaining>0:
+                used=min(motion,remaining);motion-=used;remaining-=used
+                continue
+            portion=min(1.,motion);motion-=portion
+            wanted=current*math.exp(direction*travel*portion) if logarithmic else current+direction*travel*portion
+            tolerance=max(1e-12,abs(wanted-current)*1e-9)
+            for anchor in ordered:
+                crossed=(current<anchor and wanted>=anchor-tolerance) if direction>0 else (current>anchor and wanted<=anchor+tolerance)
+                if crossed:
+                    wanted=float(anchor);remaining=self.HOLD_CLICKS;break
+            current=max(lo,min(hi,wanted))
+            if current==(hi if direction>0 else lo):break
+        if remaining>0:self.pending[target]=(current,direction,remaining,now)
+        return current
 
 class Controls:
     def __init__(self,audio,action,geometry=None):
@@ -72,7 +102,7 @@ class Controls:
         self.contacts={};self.grip=None;self.pressed={};self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.quick_setting_edit=False;self.last_setting=dict(key='theme',deck=0,camera_family='SINGLE');self.shift=False;self.focus='pitch';self.help=False
         self.radius_lock=False;self._locked_radius_mm=None
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
-        self.acceleration=Acceleration();self.previous=None;self.applied=None;self.pickup=True
+        self.acceleration=Acceleration();self.detents=EncoderDetents();self.previous=None;self.applied=None;self.pickup=True
         self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
@@ -184,6 +214,7 @@ class Controls:
         x0,x1=self.geometry.fader_track;shift=self.content_bounds[0]
         return x0+shift,x1+shift
     def restore(self,preferences):
+        self.detents.clear()
         from usb_cue import restore
         restore(self,preferences)
         self.geometry.record_angle=preferences.get('record_angle') is True
@@ -250,6 +281,7 @@ class Controls:
         from last_setting import validate
         self.last_setting=validate(preferences.get('last_setting'))
     def change_view(self,index=None):
+        self.detents.clear()
         if self.browser:self.browser.clear_pressed()
         self.cancel_manual_source()
         self.settings_help_interaction()
@@ -390,12 +422,16 @@ class Controls:
                 contact[1].angle=self.geometry.contact(contact[2],contact[3],self.view)[0];active=True
         if active:self.reanchor_grip();self.audio.set(22,1)
     def reset_camera(self):
+        self.detents.clear()
         if self.combined_camera_active:
             self.combined_zoom=None;self.combined_pan_x=self.combined_pan_y=0.;self.action('geometry');return
         setattr(self.geometry,'overview_zoom' if self.camera_view==0 else 'zoom',min(1.,self.geometry.overview_fit) if self.camera_view==0 else 1.)
         self.geometry.pan_x=self.geometry.pan_y=0.
         self.reanchor_camera_contacts();self.action('geometry')
-    def geometry_change(self,key,value):
+    def geometry_change(self,key,value,*,encoder=False):
+        if not encoder:
+            if key in ('zoom','overview_zoom','pan_x','pan_y'):self.detents.clear(self.encoder_target('zoom' if key=='overview_zoom' else key))
+            else:self.detents.clear()
         if self.combined_camera_active and key in ('zoom','overview_zoom','pan_x','pan_y'):
             setattr(self,'combined_'+('zoom' if key=='overview_zoom' else key),value);self.action('geometry');return
         if key in ('zoom','overview_zoom','pan_x','pan_y','focus','orientation'):
@@ -425,6 +461,7 @@ class Controls:
         if field in ('zoom','pan_x','pan_y'):return RANGES[field]
         return (-self.pitch_range/100,self.pitch_range/100) if key=='pitch' else RANGES[key]
     def set_pitch_range(self,value):
+        self.detents.clear()
         limit=10 if value==10 else 8
         pitch=self.values['pitch']*limit/self.pitch_range
         self.pitch_range=limit;self.acceleration.history.clear()
@@ -434,11 +471,17 @@ class Controls:
     def remember_setting(self,key):
         from last_setting import remember
         remember(self,key)
-    def set(self,key,value,fader=False):
+    def encoder_target(self,key):
+        return (id(self),key,'TWO DECKS' if self.combined_camera_active else 'SINGLE') if key in ('zoom','pan_x','pan_y') else (id(self),key)
+    def encoder_value(self,name,key,current,delta,travel,timestamp,logarithmic=False):
+        return self.detents.adjust(self.encoder_target(key),name,current,delta,travel,
+                                   DETENT_ANCHORS.get(key,()),timestamp,self.parameter_range(key),logarithmic)
+    def set(self,key,value,fader=False,*,encoder=False):
+        if not encoder:self.detents.clear(self.encoder_target(key))
         if not fader:self.remember_setting(key)
         if key.startswith('camera_') and key!='camera_family':
             from camera_settings import change
-            change(self,key,value);self.focus=key;return
+            change(self,key,value,encoder=encoder);self.focus=key;return
         if key in LIGHT_RANGES:
             if self.view!=2 or self.lights is None or not self.lights.change(key,value):
                 self.notice='BRIGHTNESS NOT AVAILABLE';return
@@ -448,7 +491,7 @@ class Controls:
         else:
             lo,hi=self.parameter_range(key);value=max(lo,min(hi,float(value)))
         if key in ('width_mm','height_mm','zoom','pan_x','pan_y'):
-            self.geometry_change('overview_zoom' if key=='zoom' and self.camera_view==0 else key,value);self.focus=key;return
+            self.geometry_change('overview_zoom' if key=='zoom' and self.camera_view==0 else key,value,encoder=encoder);self.focus=key;return
         if key=='warning_lead':value=round(value*2)/2
         if key=='record_lines':value=int(round(value))
         self.values[key]=value
@@ -662,6 +705,7 @@ class Controls:
             if self.encoder_popup and self.encoder_popup[1]=='source':self.encoder_popup=None
         self.op_source_press=None
     def reset_input(self):
+        self.detents.clear()
         self.tempo_popup=False;self.tap_tempo.restart()
         if self.browser:self.browser.clear_pressed()
         self.cancel_manual_source()
@@ -828,6 +872,7 @@ class Controls:
         if name=='OP':
             delta=-delta
             if self.view==2 and not self.calibrating and self.settings_level!='EDIT' and not (self.shift and self.settings_level=='ITEMS' and self.focus in RANGES):
+                self.detents.bind(name,(id(self),'navigation'))
                 if self.settings_level=='CATEGORIES':
                     pages=settings_pages(self.settings_page)
                     self.settings_category(pages[(pages.index(settings_parent(self.settings_page))+int(delta))%len(pages)],level='CATEGORIES')
@@ -859,6 +904,7 @@ class Controls:
         self.remember_setting(key)
         return self.edit_setting(name,key,delta,timestamp)
     def edit_setting(self,name,key,delta,timestamp):
+        if not key.startswith('camera_') or key=='camera_family':self.detents.bind(name,self.encoder_target(key))
         if key in ('cue_device','cue_source','cue_profile'):
             from usb_cue import change
             change(self,key,int(delta))
@@ -889,7 +935,7 @@ class Controls:
         if key=='pitch_range':
             self.set_pitch_range((8,10)[((0 if self.pitch_range==8 else 1)+int(delta))%2]);return
         if key=='warning_lead':
-            self.set(key,self.values[key]+delta*(.5 if self.shift else 1));return
+            self.set(key,self.encoder_value(name,key,self.values[key],delta,.5 if self.shift else 1,timestamp),encoder=True);return
         if key in ('reset_all','copy_vinyl'):return
         if key in ('mass','input_gain') and self.view!=2:return
         self.focus=key
@@ -967,15 +1013,12 @@ class Controls:
             self.geometry_change(key,choices[index]);self.focus=key;return
         if key=='rpm':self.set('rpm',45 if delta>0 else 100/3);return
         lo,hi=self.parameter_range(key)
-        anchors=[lo,hi]+([0] if lo<0<hi else [])+([1] if lo<1<hi else [])
-        if key=='mix':anchors.append(.5)
-        if key=='scope_time':anchors.extend((512,2048,8192,32768))
         if key in ('scope_gain','scope_time','zoom'):
             gain=self.acceleration.gain(name,delta,self.shift,timestamp)
             travel=(.035*(1+(gain-1)/3) if key=='zoom' else .02*math.log(hi/lo)*gain)*(.5 if self.shift else 1)
             current=self.zoom_value if key=='zoom' else self.values[key]
-            value=fine_adjust(current,delta,travel,anchors,True) if self.shift else current*math.exp(delta*travel)
-            self.set(key,value);return
+            value=self.encoder_value(name,key,current,delta,travel,timestamp,True)
+            self.set(key,value,encoder=True);return
         if key in ('pan_x','pan_y'):
             if self.invert_pan:delta=-delta
             fine=self.shift and not (name=='RIGHT3' and key=='pan_y')
@@ -986,12 +1029,12 @@ class Controls:
                 _,_,width,height=combined_slot(self,0)
             extent=(width/self.geometry.px if key=='pan_x' else height/self.geometry.py)/self.zoom_value
             travel=.0125*extent*gain*(.5 if fine else 1);current=self.camera_pan(key)
-            self.set(key,fine_adjust(current,delta,travel,(lo,0,hi)) if self.shift or key=='pitch' or key.startswith('eq_') else current+delta*travel);return
+            self.set(key,self.encoder_value(name,key,current,delta,travel,timestamp),encoder=True);return
         step=.1/(hi-lo) if key in ('width_mm','height_mm') else .005 if key=='pitch' else .02
         gain=self.acceleration.gain(name,delta,self.shift,timestamp)
         current=getattr(self.geometry,key) if key in ('width_mm','height_mm','zoom','pan_x','pan_y') else self.values[key]
         travel=step*(hi-lo)*gain*(.5 if self.shift else 1)
-        self.set(key,fine_adjust(current,delta,travel,anchors) if self.shift or key=='pitch' or key.startswith('eq_') else current+delta*travel)
+        self.set(key,self.encoder_value(name,key,current,delta,travel,timestamp),encoder=True)
     def drag(self,motion,delta,noise):
         arguments=[delta/math.tau*48000*1.8,motion.interval,motion.path_velocity]
         if noise[0]>0:arguments.extend(noise)

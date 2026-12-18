@@ -96,3 +96,85 @@ include the upstream source and speed for invalidation, without propagating
 manual values. This performance state is not serialized. See
 [CONTROLS.md](CONTROLS.md#tap-tempo-and-readable-bpm-field) for ownership and
 modal behavior, and VALIDATION.md for software/physical validation boundaries.
+
+
+## Detector improvement research — 2026-12-18
+
+Status: researched proposal, not a detector replacement or musical acceptance.
+An owner-reported half-tempo result motivates the work; no private track files,
+paths, recordings or operational logs form part of this document.
+
+The present estimator chooses one autocorrelation candidate per onset band,
+then combines those four winners. Bass receives twice a full vote. A strong
+bass pattern repeating every two intended beats can therefore support a slower
+metrical level; this is a plausible failure mechanism, not a measured diagnosis
+of any particular recording. The phase-grid check tests only the chosen period,
+not competing beat sequences. FILE consensus samples at most three 16-second
+regions and caches its single winner; the LIVE TempoLock does not select or
+stabilize FILE results. More display smoothing cannot repair a wrong FILE
+metrical choice.
+
+Primary references and their implications:
+
+- [Queen Mary Tempo and Beat Tracker documentation](https://www.vamp-plugins.org/plugin-doc/qm-vamp-plugins.html)
+  describes complex-domain onset detection, optional adaptive whitening and a
+  hybrid context-dependent/dynamic-programming tracker. Its bar tracker first
+  estimates a tempo contour and then recovers beat locations.
+- [Mixxx's Queen Mary analyzer integration](https://github.com/mixxxdj/mixxx/blob/main/src/analyzer/plugins/analyzerqueenmarybeats.cpp)
+  uses complex spectral difference and TempoTrackV2; its current integration
+  disables adaptive whitening. Treat whitening as a benchmark choice rather
+  than assuming every established implementation enables it.
+- [Mixxx's beat-detection manual](https://manual.mixxx.org/2.5/en/chapters/preferences/beat_detection)
+  documents complete-track analysis by default and a faster first-minute mode.
+  This is a useful FILE design reference, not a guarantee of correct estimates.
+- [Essentia's rhythm tutorial](https://essentia.upf.edu/tutorial_rhythm_beatdetection.html)
+  recommends multifeature extraction for offline analysis and explicitly says
+  its whole-track statistics are unsuitable for real-time detection. Its
+  [extractor reference](https://essentia.upf.edu/reference/streaming_RhythmExtractor2013.html)
+  requires 44.1 kHz input; never feed Cutglass's 48 kHz samples without resampling.
+- [FMP: tempo and beat](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C6/C6S2_TempoBeat.html)
+  explains half/double-tempo ambiguity and the different harmonic biases of
+  Fourier versus autocorrelation tempograms. [FMP: dynamic-programming tracking](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C6/C6S3_BeatTracking.html)
+  scores onset-aligned beat sequences with a tempo-deviation penalty and states
+  the limitations of a fixed-tempo formulation for changing-tempo music.
+
+Recommended implementation experiment:
+
+1. Retain several period hypotheses per feature, including half/double and
+   relevant triple relations, before band fusion. Add spectral onset evidence
+   in a background analyzer; compare complex-domain/spectral-flux features and
+   whitening on held-out music. Keep audio callbacks and reconstruction unchanged.
+2. For FILE, accumulate low-rate onset features over the whole track in a
+   cancellable, low-priority worker, initially publishing a provisional result
+   from several beat-rich regions. Keep bounded decoding and memory, avoid
+   treating silent intros/outros as equally informative, and compare retained
+   hypotheses using beat-sequence consistency and tempo contours. More context
+   alone cannot eliminate metrical ambiguity.
+3. For LIVE, use a causal rolling feature history and incremental hypothesis
+   tracking. Measure acquisition/reacquisition and worker cost separately from
+   offline accuracy. Do not transplant the whole-track algorithm into capture
+   or output workers or add audio buffering to improve a visual estimate.
+4. Return candidates and ambiguity separately from periodicity strength.
+   Permit unresolved/low-confidence feedback rather than a deceptively certain
+   number. Do not blindly double low BPM or force every genre into a DJ range.
+   A documented tempo-range preference or explicit half/double override can
+   complement automatic selection, subject to owner approval of that UI.
+5. Cache analysis by file identity plus analyzer/version/options; invalidate
+   older results after an algorithm change. Preserve source/track identity,
+   stale-result cancellation and exactly-once playback-speed scaling.
+6. Compare against Queen Mary and Essentia offline as external research
+   baselines before selecting an integration. Their source/model licenses must
+   be reviewed against this project's careware terms; no library/model/code is
+   imported by this research task. [Essentia's licensing page](https://essentia.upf.edu/licensing_information.html)
+   lists AGPLv3/commercial library options and separate model terms. An original
+   implementation can use the published methods without copying their code.
+
+Acceptance needs an annotated, diverse real-music corpus with a held-out split,
+including the owner's failing examples analyzed privately. Report strict
+metrical-level accuracy separately from octave-tolerant accuracy, BPM error,
+beat alignment/drift, confidence coverage, acquisition time and CPU/memory.
+Include slow material, fast techno/drum-and-bass, half-time arrangements,
+syncopation, weak/noisy attacks, intros/breaks, silence and tempo changes. Retain
+synthetic regression fixtures, but do not equate ideal-click success with music
+accuracy. Benchmark physical background analysis during dual-deck playback and
+scratching; owner comparison/listening and performance acceptance remain open.

@@ -10,13 +10,41 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Current installed integration — 2026-12-18
 
-Installed release `8c5ca9f52bbc82475d04ad86307791e3e599a9f72b638d2fdb0c2698aed9d9d8`
-adds context-preserving browser deck targeting to the retained renderer, source
-detector, Tap Tempo, TECHNO, saver and licensing integration. The native audio/
-graphics library is hash-identical to the preceding installed release. The
-native Debian 12 ARM64 source build passes required native gates; the final
-Python payload passes all 698 unit checks. Source-only export accompanies the
-completed commit.
+Installed release `fa7f1741696c956de33622e704b47fbd26087d1d53222a6cfad2fd9ab2573684`
+adds the shared encoder-detent trial to the preceding browser-targeting, Tap
+Tempo and retained rendering integration. Its only changed runtime members
+are four Python control/guide modules and build provenance. Native audio,
+decoder and renderer assets remain hash-identical to the preceding installed
+release. The native Debian 12 ARM64 source build passes its required native
+and workflow gates and all 707 Python checks. Source-only export accompanies
+the completed commit. BPM research below does not change automatic detection.
+
+## Shared encoder detent trial — 2026-12-18
+
+**Implemented, source-built and installed; owner-operated feel acceptance open.**
+One source-timed policy covers normal/fine continuous edits in performance,
+DJ EQ, utility, Settings, explicit camera editors and SETTINGS + Operator.
+Crossing a chosen zero/default lands exactly there, absorbs two further clicks,
+then moves away. Reversal or a pause longer than 0.6 seconds releases the hold.
+Already-at-anchor edits and range endpoints move immediately. Slipmat friction
+is deliberately excluded during the trial; sources/tracks/choices stay discrete.
+See the [complete anchor list and behavior](CONTROLS.md#shared-encoder-zerodefault-holds).
+AGENTS.md records the shared-policy requirement and trial exception.
+
+Nine focused regressions cover both signs/fine modes, every interior anchor,
+grouped/fractional reports, concurrent holds, touch/external invalidation,
+input loss, camera families/deck targeting, DJ EQ columns and the last-used
+Settings shortcut. All 707 Python checks and the complete native/workflow build
+pass. The nine focused checks also pass against installed modules on the GR-2
+with stub audio; these are on-device software checks, not physical-knob tests.
+A separate finite launcher-protocol smoke check verifies guide inspection
+blocks encoder edits, restores the performance view and prior transport, and
+adds zero reported xruns while output advances. The installer preserves
+preferences, launcher metadata and both checked saved capture files byte-for-byte;
+the completed task staging is removed. [Detailed evidence](VALIDATION.md#shared-encoder-detent-trial--2026-12-18).
+Next: owner trial of hold strength, pause/breakaway and consistency using the
+physical encoders; refine the single shared policy from that feedback. No claim
+of manual encoder feel or new audio/listening acceptance is made.
 
 ## Browser Shift+WIN / Shift+FIL targeting — 2026-12-18
 
@@ -3899,7 +3927,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 2 | P0 | LIVE USB receive freeze confirmed during cue testing; unresolved | With a verified continuous Mac source, capture hardware/application pointers remained frozen for 45 seconds and source RMS was zero. A volatile gadget reconnect/fresh source did not recover; cue/main output continued with zero xruns. This does not establish the installed driver’s source provenance. Keep the existing driver/OS read-only and do not implement per-app switching. Separate receiver diagnosis remains open; see the cue validation record. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
-| 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
+| 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate the installed shared-detent trial with physical encoders, then subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
 | 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | All 2,376 numerical cases pass. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Follow the [session-close test plan](#item-6-follow-up-tests--session-close-handoff): capture 10-inch travel, then stage radius/deck, zoom/policy and tracker/release/held-camera checks. Independent sensor accuracy and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
@@ -3924,21 +3952,6 @@ and the user manual with its quick start (18). Discretionary feature/cosmetic wo
 for core sound, latency and representative feel acceptance, with correctness,
 legibility and accessibility fixes still eligible. See the [product assessment](#product-assessment-and-revised-priorities--2026-12-13).
 
-## Global encoder detent requirement — 2026-12-18
-
-Documentation implemented: AGENTS.md now requires one shared sticky zero/default
-policy across continuous encoder edits in performance, DJ EQ, utility, Settings
-and camera contexts. Parameter-specific anchors are allowed; capture/hold/
-breakaway and fine-mode rules must be consistent across editing routes.
-Discrete choices retain their existing selection semantics.
-
-Runtime implementation is pending owner selection of anchors and hold behavior.
-No encoder behavior or installed build changed. Validation: reviewed the source
-editing routes and documentation diff; whitespace check passed. No runtime or
-physical tests were run for this documentation-only change. Next: agree the
-anchor set and shared detent interaction, then implement and validate it across
-all continuous editing paths, including physical feel.
-
 ## Documentation audit completed — 2026-12-13
 
 ROADMAP.md and HANDOFF.md were reconciled against dated validation and source
@@ -3956,3 +3969,19 @@ validation-section anchors, checked the diff for whitespace errors and retained
 all existing item numbers 1–15. No application/runtime/physical tests were run;
 no installed artifact was changed. Broader audio/scratch acceptance remains
 incomplete; subsequent unattended authorization is recorded above.
+
+
+## BPM detector research — 2026-12-18
+
+Research completed; implementation remains planned. Reviewed Queen Mary/Mixxx,
+Essentia and FMP primary references and compared their methods with the current
+native estimator and FILE cache/router. The present per-band winner reduction
+and weighted fusion can lose competing metrical hypotheses; an observed wrong
+FILE result cannot be fixed by tuning LIVE lock hysteresis. See
+[TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md#detector-improvement-research--2026-12-18)
+for the proposed multi-candidate spectral/beat-sequence experiment, separate
+FILE/LIVE execution, analyzer-version cache invalidation, dependency/license
+constraints and real-music acceptance plan. No BPM runtime behavior changed;
+the owner's reported musical correctness problem remains open. Next: benchmark
+candidate methods on privately held failing examples and a held-out annotated
+corpus, then implement the supported approach and validate physical load.

@@ -14,12 +14,14 @@ do not add artificial holds to sources, tracks, pages or choice lists.
 
 Keep detent state scoped to the target parameter/deck and resynchronize after
 touch/external edits, target changes and input loss. Preserve the canonical
-encoder response and source timestamps. Confirm anchor choices with the owner
-before implementation; the earlier two-extra-click proposal is not an accepted
-setting. Document the eventual common behavior in CONTROLS.md and the contextual
-guide, verify all editing routes in software, and validate feel on the physical
-instrument. This requirement records the intended design, not an implemented
-or physically accepted change.
+encoder response and source timestamps. The owner authorized an instrument
+trial on 2026-12-18 for the proposed
+zero/default points, with slipmat friction excluded pending review. Use the
+shared two-extra-click hold and 0.6-second pause release as trial values; owner
+feel acceptance is still required. Document the common behavior in CONTROLS.md
+and the contextual guide, verify all editing routes in software, and validate feel on the physical
+instrument. Keep implementation and software/protocol checks distinct from
+owner acceptance on the physical instrument.
 
 ## Stock OS must remain read-only
 
@@ -108,7 +110,7 @@ VERTICAL LEFT/RIGHT monitors use two adjacent 60-pixel lanes on the chosen edge.
 
 The global crossfade overlay and both monitors are read-only overlays. They never capture touch; touches pass to the actual record geometry underneath. Scope gain, time and opacity use Settings and the utility right bank (Shift+RIGHT4 opacity, RIGHT7 amplitude, RIGHT8 time). Settings uses full-screen grouped label/value cards, without performance top or bottom bars. The owner rejected replacing Settings with virtual encoders. Right-encoder changes show brief semi-transparent, non-interactive label/value popups. Capture input gain is now Settings / INPUT only. Utility RIGHT1 edits selected-deck vinyl playback trim; Shift+RIGHT1 retains source preview. TOP5 edits the same trim, with Shift for fine adjustment.
 
-EQ/PEQ toggles the shared right bank, default DJ EQ with EQ lit. DJ EQ rows are High/Mid/Low/Trim, Deck 1 left and Deck 2 right independent of focused deck; Shift gives fine adjustment on all eight; band controls snap exactly to 0 dB when crossing neutral, and the next detent moves away normally. Utility restores the assignments below and their Shift actions. Display the active bank/labels; keep overlays touch-through. EQ positions are per deck, type shared, separate from View Link; smooth both controls and type changes. FX toggles VIEW LINK and is lit when linked. Current utility performance mappings: ENV toggles 33⅓/45 RPM once on release; RIGHT1 is selected-deck vinyl trim and Shift+RIGHT1 previews input source. RIGHT2 selects the shared crossfader curve, discretely with or without Shift. RIGHT3 is PAN X and Shift+RIGHT3 PAN Y; RIGHT4 is actual-size zoom with Shift overlay opacity; RIGHT5 is unassigned in utility; RIGHT6 is SLIP grip with Shift fine adjustment. Record mass remains Settings-only. Keep render and touch camera transforms inverse, preserve independent held contacts on camera edits, and keep camera operations separate from scratch gestures. TOP5 remains vinyl trim.
+EQ/PEQ toggles the shared right bank, default DJ EQ with EQ lit. DJ EQ rows are High/Mid/Low/Trim, Deck 1 left and Deck 2 right independent of focused deck; Shift gives fine adjustment on all eight; band controls use the shared zero/default hold when crossing 0 dB (superseding the earlier immediate-next-detent escape). Utility restores the assignments below and their Shift actions. Display the active bank/labels; keep overlays touch-through. EQ positions are per deck, type shared, separate from View Link; smooth both controls and type changes. FX toggles VIEW LINK and is lit when linked. Current utility performance mappings: ENV toggles 33⅓/45 RPM once on release; RIGHT1 is selected-deck vinyl trim and Shift+RIGHT1 previews input source. RIGHT2 selects the shared crossfader curve, discretely with or without Shift. RIGHT3 is PAN X and Shift+RIGHT3 PAN Y; RIGHT4 is actual-size zoom with Shift overlay opacity; RIGHT5 is unassigned in utility; RIGHT6 is SLIP grip with Shift fine adjustment. Record mass remains Settings-only. Keep render and touch camera transforms inverse, preserve independent held contacts on camera edits, and keep camera operations separate from scratch gestures. TOP5 remains vinyl trim.
 
 Zoom is an actual-size percentage: 100% uses calibrated real vinyl dimensions. Keep the sole Overview view; do not reintroduce the retired 1:1 page or its toolbar. Camera Settings offers zoom/pan/size/reset/100%. Shift+Preset opens the full-screen ordered file browser. FILE Shift+Operator turn selects a track and the next push cues its start, whether Shift remains held or has been released; both remain discrete and direction-normalized once. Keep file decoding/publication off rendering, live capture independent, and replacement adoption atomic and delayed until record release. Never infer physical fidelity from workflow checks.
 
