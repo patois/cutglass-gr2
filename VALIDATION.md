@@ -10386,3 +10386,18 @@ identity, and synthetic settings/recording/userdata plus custom launcher metadat
 remain unchanged. Exact committed-source export is the post-commit handoff gate,
 recorded separately below. Owner listening/control feel, the changed physical mappings,
 manual walkthrough and instrument reopening/data checks remain pending.
+
+
+Configuration-simplification completion artifacts (2026-12-19): the 675-file
+source export passes exact committed-HEAD comparison with licenses, corresponding
+build/install/manual inputs and no generated runtime/data/cache members. The
+current runtime audit retains `release_accepted: false` and the physical gates.
+The final manual matches application revision `d4d6146`, with 44 pages and 40
+outline entries; all text bounds pass. Changed figure/caption pagination was
+reinspected after grouping, and a second independent PDF generation is
+byte-identical. Reviewed PDF SHA-256:
+`56f5025a367b3cf216f26125a2c17c2f04828932432f0bac8b5abe584a23943f`.
+The generated manual-build.json and source-audit report record concrete source
+revisions and input hashes. Export/audit is repeated after this documentation
+record so the delivered source archive includes it. No physical deployment or
+new instrument observation is claimed.

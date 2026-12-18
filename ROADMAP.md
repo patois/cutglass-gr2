@@ -46,7 +46,8 @@ LEGACY ANGLE. No hardware access or installation is part of this source session.
 - CONTROLS.md, illustrated guide, README, profile and editable manual/screens
   reflect the new arrangement. The regenerated searchable PDF is 44 pages;
   its contents/outline, source-screen provenance and text bounds pass, and all
-  pages were reviewed with screenshot/table detail checks.
+  pages were reviewed with screenshot/table detail checks. The matching app
+  revision is `d4d6146`; repeated PDF generation is byte-identical.
 
 All **782 host and native Python tests pass**, including seven new migration/
 navigation/input-path regressions. The complete pinned native Debian 12 ARM64
@@ -55,8 +56,8 @@ gates passes. Its verified 500-file package is `8320ddc91501…`. Compared with
 `80c722e2…`, only the eight changed Python modules and build provenance differ;
 all native libraries, model/decoder and artwork remain byte-identical.
 Local packaging/reinstallation audits pass with byte-identical repacks and
-preserved synthetic data/custom launcher metadata. Exact committed-source export
-is the remaining post-commit handoff gate. Physical controls, feel and walkthrough require a later authorized
+preserved synthetic data/custom launcher metadata. The 675-file source export passes exact committed-HEAD comparison, required
+license/build/manual-content checks and generated/private-member rejection. Physical controls, feel and walkthrough require a later authorized
 session. No installation occurred; the installed release remains `33112454…`.
 The preceding `80c722e2…` candidate is retained as a comparison; `8320ddc91501…`
 is the current combined BPM/configuration source-built candidate.
