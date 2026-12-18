@@ -14,13 +14,32 @@ static double tempo_correlation_at(const double *corr,double position){
  int i=(int)nearbyint(position);double f=position-i;
  return fmax(-1,fmin(1,corr[i]+.5*f*(corr[i+1]-corr[i-1])+.5*f*f*(corr[i-1]-2*corr[i]+corr[i+1])));
 }
+/* Pulse coherence distinguishes an every-beat attack train from a repeating
+ * accent pattern. Only worker analysis calls this; recurrence avoids a trig
+ * call per feature sample. Squaring restores uncompressed novelty so faint
+ * background attacks cannot become beats through accent compression alone.
+ * Magnitude preserves arbitrary source phase. */
+static double tempo_pulse(const double *onset,int count,double period,double *strength){
+ double angle=6.283185307179586/period,wr=cos(angle),wi=sin(angle),ar=1,ai=0,re=0,im=0,squares=0,total=0;
+ for(int i=0;i<count;i++){
+  double value=onset[i]*onset[i];
+  re+=value*ar;im+=value*ai;squares+=value*value;total+=value;
+  double next=ar*wr-ai*wi;ai=ar*wi+ai*wr;ar=next;
+ }
+ /* Phase concentration relative to weighted envelope energy. Three bins
+  * allow local envelope/FFT overlap correlation. This is an evidence heuristic,
+  * not a calibrated probability or independent-event count. */
+ double concentration=(re*re+im*im)/fmax(1e-12,3*squares);
+ *strength=1-exp(-fmax(0,concentration-1)/8);
+ return total>1e-12?fmin(1,hypot(re,im)/total):0;
+}
 #define TEMPO_CANDIDATES 12
 typedef struct {double bpm,strength,sequence;} TempoCandidate;
 typedef struct {TempoCandidate candidates[TEMPO_CANDIDATES];int count;double ambiguity;} TempoResult;
 #if defined(__GNUC__) && !defined(__clang__)
 __attribute__((optimize("no-tree-vectorize"),noinline))
 #endif
-static double tempo_analyze(const float *input,int count,double *confidence,TempoResult *result){
+static double tempo_analyze_mode(const float *input,int count,double *confidence,TempoResult *result,int pulse_mode){
  if(result){result->count=0;result->ambiguity=0;}
  *confidence=0;if(count>TEMPO_HISTORY){input+=count-TEMPO_HISTORY;count=TEMPO_HISTORY;}if(count<400)return 0;
  double recent=0,prefix[TEMPO_HISTORY+1]={0},onset[TEMPO_HISTORY],smooth[TEMPO_HISTORY],signal[TEMPO_HISTORY];
@@ -47,7 +66,10 @@ static double tempo_analyze(const float *input,int count,double *confidence,Temp
   scores[p]=-1;
   for(int j=-5;j<=5;j++){
    double period=p+j*.1;
-   double score=.55*tempo_correlation_at(corr,period)+.3*tempo_correlation_at(corr,period*2)+.15*tempo_correlation_at(corr,period*3);
+   double a=tempo_correlation_at(corr,period),b=tempo_correlation_at(corr,period*2),c=tempo_correlation_at(corr,period*3);
+   /* Alternating accents can anti-correlate at the beat interval. They are
+    * valid timing proposals only if the independent attack grid supports them. */
+   double score=pulse_mode?.55*fabs(a)+.3*fabs(b)+.15*fabs(c):.55*a+.3*b+.15*c;
    scores[p]=fmax(scores[p],score);
   }
  }
@@ -74,7 +96,14 @@ static double tempo_analyze(const float *input,int count,double *confidence,Temp
    int j=used;while(j>0 && scores[order[j-1]]<scores[candidates[i]]){order[j]=order[j-1];j--;}
    order[j]=candidates[i];used++;
   }
-  if(used>TEMPO_CANDIDATES)used=TEMPO_CANDIDATES;
+  if(!pulse_mode && used>TEMPO_CANDIDATES)used=TEMPO_CANDIDATES;
+  int primary=pulse_mode?used:0;
+  for(int j=0;j<primary;j++)for(int m=2;m<=3;m++){
+   int related=(int)nearbyint(order[j]/(double)m),exists=0;
+   if(related<25 || related>150)continue;
+   for(int k=0;k<used;k++)if(order[k]==related)exists=1;
+   if(!exists && used<126)order[used++]=related;
+  }
  }else{order[0]=best;used=1;}
  double answer=0;
  for(int choice=0;choice<used;choice++){
@@ -120,11 +149,33 @@ static double tempo_analyze(const float *input,int count,double *confidence,Temp
  if(result){
   /* Grid occupancy and timing residual are separate from periodicity. The
    * explained-onset term penalizes sparse grids and weak subdivisions. */
-  result->candidates[result->count++]=(TempoCandidate){bpm,fmax(0,fmin(1,scores[best])),
-   support*exp(-residual/fmax(1.5,period*.12))*covered/fmax(mean*count,1e-12)};
+  double pulse_strength=0,pulse=pulse_mode?tempo_pulse(onset,count,period,&pulse_strength):1;
+  TempoCandidate candidate={bpm,pulse_mode?.5*fmax(0,fmin(1,scores[best]))+.5*pulse_strength:fmax(0,fmin(1,scores[best])),
+   support*exp(-residual/fmax(1.5,period*.12))*covered/fmax(mean*count,1e-12)*pulse};
+  /* A narrow once-per-beat attack also has Fourier overtones. Extra grid
+   * positions must add pulse coherence, rather than merely following a higher
+   * harmonic of the same attacks. Keep ambiguous overtones as weak alternatives. */
+  for(int m=2;pulse_mode && m<=3;m++)if(period*m<=150.5){
+   double ignored,slower=tempo_pulse(onset,count,period*m,&ignored);
+   if(slower>=pulse*.9){candidate.sequence*=.25;break;}
+  }
+  /* Evaluate related proposals before reducing to twelve: an accented beat
+   * can be an autocorrelation trough and must not disappear before grid scoring. */
+  int slot=result->count;
+  if(slot==TEMPO_CANDIDATES){
+   slot=0;
+   for(int j=1;j<result->count;j++)if(result->candidates[j].strength*result->candidates[j].sequence<result->candidates[slot].strength*result->candidates[slot].sequence)slot=j;
+   if(candidate.strength*candidate.sequence<=result->candidates[slot].strength*result->candidates[slot].sequence)continue;
+  }else result->count++;
+  result->candidates[slot]=candidate;
  }
  }
  return answer;
+}
+/* Preserve the energy-only diagnostic/reference API. The spectral worker
+ * selects the pulse profile after extracting its own resolved bass features. */
+static inline double tempo_analyze(const float *input,int count,double *confidence,TempoResult *result){
+ return tempo_analyze_mode(input,count,confidence,result,0);
 }
 static inline double tempo_estimate(const float *input,int count,double *confidence){
  return tempo_analyze(input,count,confidence,NULL);
@@ -132,11 +183,11 @@ static inline double tempo_estimate(const float *input,int count,double *confide
 /* Retain per-feature alternatives through fusion. The aggregate is correlated
  * with the bands and gets only half a vote. Bass retains its two-vote pulse
  * prior, while its competing supported periods remain available to fusion. */
-static double tempo_multiband_result(const float features[4][TEMPO_HISTORY],int count,double *confidence,TempoResult *out){
+static double tempo_multiband_result_mode(const float features[4][TEMPO_HISTORY],int count,double *confidence,TempoResult *out,int pulse_mode){
  TempoResult bands[4];double ignored,weights[4]={.5,2.,1.,.75};
  TempoCandidate anchors[4*TEMPO_CANDIDATES];int n=0;
  for(int b=0;b<4;b++){
-  tempo_analyze(features[b],count,&ignored,&bands[b]);
+  tempo_analyze_mode(features[b],count,&ignored,&bands[b],pulse_mode);
   for(int j=0;j<bands[b].count;j++)anchors[n++]=bands[b].candidates[j];
  }
  double scores[4*TEMPO_CANDIDATES]={0},values[4*TEMPO_CANDIDATES]={0},strengths[4*TEMPO_CANDIDATES]={0};
@@ -149,7 +200,7 @@ static double tempo_multiband_result(const float features[4][TEMPO_HISTORY],int 
    for(int j=0;j<bands[b].count;j++){
     TempoCandidate c=bands[b].candidates[j];
     if(fabs(c.bpm-anchors[a].bpm)>fmax(.8,anchors[a].bpm*.015))continue;
-    double evidence=c.strength*sqrt(c.sequence/fmax(maximum,1e-12));
+    double evidence=c.strength*(pulse_mode?c.sequence/fmax(maximum,1e-12):sqrt(c.sequence/fmax(maximum,1e-12)));
     if(evidence>vote){vote=evidence;selected=j;}
    }
    if(selected>=0){double w=weights[b]*vote;total+=w;value+=w*bands[b].candidates[selected].bpm;periodic+=w*bands[b].candidates[selected].strength;}
@@ -189,6 +240,9 @@ static double tempo_multiband_result(const float features[4][TEMPO_HISTORY],int 
   }
  }
  return *confidence>=.32?values[best]:0;
+}
+static double tempo_multiband_result(const float features[4][TEMPO_HISTORY],int count,double *confidence,TempoResult *out){
+ return tempo_multiband_result_mode(features,count,confidence,out,0);
 }
 static double tempo_multiband(const float features[4][TEMPO_HISTORY],int count,double *confidence){
  return tempo_multiband_result(features,count,confidence,NULL);

@@ -469,7 +469,9 @@ capture cannot refresh it forever. Changing input or track resets the relevant
 state. Both LIVE inputs use up to 16 seconds of recent audio, without buffering
 playback for analysis. Independent stereo energy bands and background spectral
 flux retain competing 40–240 BPM hypotheses through onset-grid comparison.
-The bass pulse prior and supported faster-grid preference remain musical
+Resolved bass-power attacks and pulse-frequency coherence distinguish supported
+beats from a repeating two-beat accent pattern; weak FILE regions retain less
+voting weight. The bass pulse prior and supported faster-grid preference remain musical
 heuristics; confidence and ambiguity are evidence, not proof of intended metre.
 Acquisition needs at least four seconds and five supported attacks. FILE scans
 the whole track in separate background workers, publishes provisional results,

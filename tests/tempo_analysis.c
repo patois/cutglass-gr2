@@ -57,3 +57,7 @@ int candidates(const float *data,int count,TempoCandidate *out){
  for(int i=0;i<result.count;i++)out[i]=result.candidates[i];
  return result.count;
 }
+
+double pulse_bands(const float *data,int count,double *confidence){
+ return tempo_multiband_result_mode((const float (*)[TEMPO_HISTORY])data,count,confidence,NULL,1);
+}

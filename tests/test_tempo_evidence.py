@@ -34,6 +34,17 @@ class Tests(unittest.TestCase):
         self.assertEqual(evidence.result(),(None,0.))
         for n in range(10000):evidence.add(result((40+(n%200),.8,1)))
         self.assertLess(len(evidence.bins),365)
+    def test_weak_outro_regions_cannot_outvote_strong_beat_sections(self):
+        evidence=TrackEvidence()
+        for _ in range(4):evidence.add(result((148,.8,2.4),(74,.6,.35)))
+        for _ in range(20):evidence.add(result((74,.4,.05)))
+        value,_=evidence.result();self.assertAlmostEqual(value,148)
+    def test_equal_region_strengths_still_require_a_supported_consensus(self):
+        evidence=TrackEvidence()
+        for _ in range(4):evidence.add(result((148,.8,2.4)))
+        for _ in range(4):evidence.add(result((74,.8,2.4)))
+        self.assertEqual(evidence.result(),(None,0.))
+
     def test_benchmark_reports_strict_and_octave_accuracy_separately(self):
         spec=importlib.util.spec_from_file_location('benchmark_tempo',Path(__file__).resolve().parents[1]/'tools/benchmark-tempo.py')
         module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)

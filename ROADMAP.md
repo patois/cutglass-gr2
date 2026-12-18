@@ -21,6 +21,38 @@ Compared with the preceding release, only `audio.py`, `source_tempo.py`, the
 new `tempo_analysis.py`, `libcutglass.so`, licensing and build provenance
 change; decoder, renderer assets and physical-control modules are identical.
 
+## Alternating-accent / half-time correction — 2026-12-18
+
+**Implemented and source-built; installation and broader physical genre checks
+in progress.** The owner identifies Deck 2's current 74-BPM reading as a
+148-BPM pulse. That report is pinned to the actual playing file while the
+playlist continues; later tracks are not treated as the same reference.
+
+The spectral worker now resolves bass log-power onsets with a 2048-point FFT,
+combines magnitude-autocorrelation proposals with pulse coherence before accent
+compression, checks overtones against half/third rates, and retains metrical
+alternatives through grid scoring. FILE consensus retains absolute regional
+evidence so weak sections cannot get a full strong-section vote. The legacy
+energy-only diagnostic/reference API is preserved. Analyzer version 2
+invalidates old cache identities. No tempo-range or track-specific correction
+is imposed; no controls or playback reconstruction change.
+
+All 725 host checks and the complete native Debian 12 ARM64 build/native/
+workflow gates pass. Added regressions cover alternating accents versus actual
+missing intervening beats, nonperiodic input, weak-outro votes, versioned cache
+invalidation, and audio-head playlist advancement/wrap with a fixed browser
+selection. On the physical GR-2, complete-file preflight returns **148.0069**
+for the owner's 148-BPM case, **150.0052** for the earlier half-time case and
+**143.9882** for the tapped 144-BPM control. These three development examples
+are not a representative held-out corpus.
+
+Additional independent music tests are in progress. Two GiantSteps drum-and-
+bass previews annotated 170 BPM return 170.9546 and 169.9736 in the frozen
+revision's complete-file analyzer. A creator-labelled 90-BPM hip-hop example
+still returns 179.9998: that double-time interpretation remains a known failure
+and must not be reported as exact-level success. Installed-app FILE, playlist,
+LIVE/music-change and load checks follow before the completion record.
+
 ## Physical source BPM installation — 2026-12-18
 
 **Installed and finitely validated on the physical GR-2. Broader music accuracy

@@ -128,6 +128,31 @@ class Tests(unittest.TestCase):
                 self.assertTrue(live.capture(engine));self.assertLess(abs(live.result()['bpm']-160),.6)
         finally:lib.test_capture_close(engine)
 
+    def test_alternating_accents_keep_the_supported_beat_rate(self):
+        import random
+        self.lib.pulse_bands.argtypes=[C.c_void_p,C.c_int,C.c_void_p]
+        self.lib.pulse_bands.restype=C.c_double
+        for bpm in (110,128,148,174,208):
+            for weak in (0.,.16,.3):
+                with self.subTest(bpm=bpm,weak=weak):
+                    rng=random.Random(137);data=[];period=6000/bpm
+                    for band in range(4):
+                        row=[rng.random()*.0001 for _ in range(1600)]
+                        for n in range(math.ceil(1600/period)):
+                            center=5.4+n*period+band*.2;amplitude=(1 if n%2==0 else weak)*(1-band*.1)
+                            for j in range(max(0,int(center)-5),min(1600,int(center)+6)):
+                                row[j]+=amplitude*math.exp(-.5*((j-center)/.9)**2)
+                        data.extend(row)
+                    buf=(C.c_float*len(data))(*data);confidence=C.c_double()
+                    result=self.lib.pulse_bands(buf,1600,C.byref(confidence))
+                    self.assertLess(abs(result-(bpm if weak else bpm/2)),.6)
+                    self.assertGreaterEqual(confidence.value,.32)
+    def test_nonperiodic_features_do_not_gain_a_pulse_from_harmonics(self):
+        import random
+        rng=random.Random(197);data=(C.c_float*6400)(*[.02+.03*rng.random() for _ in range(6400)])
+        self.lib.pulse_bands.argtypes=[C.c_void_p,C.c_int,C.c_void_p];self.lib.pulse_bands.restype=C.c_double
+        confidence=C.c_double();self.assertEqual(self.lib.pulse_bands(data,1600,C.byref(confidence)),0)
+
     def test_constant_tone_has_no_periodic_attacks(self):
         frames=8*48000;pcm=(C.c_float*(frames*2))();out=(C.c_float*1600)()
         for i in range(frames):pcm[2*i]=pcm[2*i+1]=.3*math.sin(2*math.pi*220*i/48000)

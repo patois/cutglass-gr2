@@ -102,7 +102,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(starts,[0,RATE*8,RATE*16])
     def test_versioned_cache_ignores_previous_analyzer(self):
         track=self.track();self.files[0].mode=True;self.files[0].track=track
-        self.counter.cache[(str(track.path),track.fingerprint,False)]=(60,.99)
+        self.counter.cache[(str(track.path),track.fingerprint,False,('spectral-hypotheses',1,'flux',False,48000,480,1024))]=(60,.99)
         self.assertEqual(self.counter.sample()[0],(120,.9));self.assertEqual(len(self.reads),1)
     def test_track_change_cancels_before_next_read_without_caching(self):
         owner=self
@@ -138,6 +138,23 @@ class Tests(unittest.TestCase):
             start=time.monotonic();self.assertEqual(counter.sample()[1],(90,.8));self.assertLess(time.monotonic()-start,.5)
         finally:counter.close()
         self.assertTrue(cancelled.is_set());self.assertFalse(any(t.is_alive() for t in counter.file_workers))
+
+    def test_playlist_advances_follow_the_audio_head_with_fixed_browser_selection(self):
+        import threading
+        from file_deck import FileDeck
+        from file_timeline import FileTimeline
+        tracks=[self.track('a',120),self.track('b',148)]
+        for track in tracks:track.name=track.path.name
+        timeline=FileTimeline(tracks,repeat='ALL',order='REVERSE')
+        head=[timeline.origin];file=object.__new__(FileDeck);file.lock=threading.Lock()
+        file.selected=0;file.playlist=timeline
+        file.source=SimpleNamespace(status=lambda:SimpleNamespace(mode=True,position=head[0]),samples_finite=lambda _:True)
+        self.s.files[0]=file
+        for offset,bpm in ((0,148),(480,120),(960,148)):
+            head[0]=timeline.origin+offset
+            self.assertEqual(self.counter.sample()[0],(bpm,.9))
+            self.assertEqual(file.selected,0)
+        self.assertEqual(self.reads,[Path('b'),Path('a')])
 
     def test_stalled_capture_cannot_refresh_an_established_bpm_forever(self):
         now=[0.];count=[0]

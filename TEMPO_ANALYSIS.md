@@ -13,16 +13,17 @@ At the fixed 48 kHz source clock, stereo one-pole crossovers at 180 and
 The audio workers retain their existing inexpensive energy features. They do
 not perform spectral analysis, period search or decoding.
 
-The background analyzer adds an original 1024-point radix-two FFT with a Hann
-window every 480 source frames. Stereo power is combined before positive
-log-magnitude spectral flux. Flux detects spectral changes within a band even
-when total energy barely changes. The independent energy-band votes remain
-intact; normalized spectral evidence augments only the correlated aggregate,
-which receives half a vote. Bass retains the existing two-vote pulse prior;
-mid receives one vote and treble 0.75. This remains a musical heuristic.
-Optional per-bin adaptive whitening is exposed to the benchmark runner and is
-off by default; no corpus comparison yet establishes a preferred feature.
-This code does not embed an external FFT, analyzer, learned model or library.
+The version 2 background analyzer uses an original 2048-point radix-two FFT
+with a Hann window every 480 source frames. Stereo power is combined before
+flux extraction. The bass vote uses independently normalized low-frequency
+**log-power** flux: resolving the low-frequency bins and retaining power
+contrast reduces pad/hat leakage and faint subdivision attacks in the earlier
+one-pole bass envelope. Mid/treble retain their energy features. A hybrid of
+energy and spectral flux supplies the correlated aggregate, with only half a
+vote. Bass retains two votes, mid one and treble 0.75. This remains a musical
+heuristic. Optional per-bin adaptive whitening is exposed to the benchmark
+runner and is off by default; no held-out corpus comparison yet establishes a
+preferred feature. The code embeds no external FFT, analyzer or learned model.
 
 LIVE consumes new source samples incrementally from the existing capture ring,
 copying at most 128 frames under the engine mutex and releasing it before
@@ -34,14 +35,31 @@ No capture/output buffering or reconstruction changes are introduced.
 
 Local floor removal, accent compression, fractional-lag harmonic
 autocorrelation and multi-beat regression retain their 40–240 BPM range.
-The single-envelope Python reference remains a reference for the original
-single-candidate estimator, with numerical parity checks. Native fusion now
-retains up to twelve local period peaks **per feature**, including supported
-half/double/triple relations, before choosing a metrical level. Every retained
-candidate must independently support at least five attacks and 55% of its
-predicted grid positions. Timing residual and the fraction of onset activity
-explained near the grid's attacks contribute sequence evidence, reducing the
-advantage of a sparse grid that follows only loud accents.
+The single-envelope Python reference and the energy-only diagnostic API retain
+their established amplitude-periodicity profile and numerical parity. The
+production spectral worker uses a pulse profile: magnitude autocorrelation
+also proposes periods where alternating accents anti-correlate, and explicit
+half/triple-period relations survive through beat-grid scoring. Up to twelve
+candidates **per feature** are retained after scoring. Every retained candidate
+must support at least five attacks and 55% of predicted grid positions.
+
+Pulse-frequency coherence complements pattern repetition. The analyzer restores
+uncompressed positive novelty before the Fourier sum, preventing square-root
+accent compression from turning very faint background attacks into beats.
+The normalized Fourier magnitude weights explained onset coverage and timing
+residual. Candidate strength averages autocorrelation evidence with a bounded
+phase-concentration heuristic, using squared Fourier magnitude relative to
+three times summed squared novelty, a unit noise allowance and an exponential
+response scale of eight. These are heuristic overlap/response coefficients,
+not calibrated probabilities or independent sample counts.
+
+A faster grid that adds little Fourier evidence over a supported half/third
+rate is retained with a quarter sequence weight: a sharp once-per-beat attack
+has overtones too. This check compares coherence at the same underlying source
+clock; it does not impose a tempo range or blindly double low readings. The
+combined comparison distinguishes a repeating two-beat accent pattern from its
+supported beat pulse while retaining legitimate slow material in regression
+checks. Timing residual and explained onset coverage remain part of the score.
 
 Fusion compares all retained hypotheses, taking at most one vote per feature
 within 1.5% or 0.8 BPM. An integer-related faster pulse with at least 80% of a
@@ -65,7 +83,10 @@ files are tiled to 16 seconds; non-looped files are not artificially repeated.
 
 PCM and feature histories stay bounded independently of track length. Fixed
 logarithmic tempo bins retain weighted competing hypotheses from rhythmic
-regions over the entire track; silent regions contribute no votes. Near-equal
+regions over the entire track; silent regions contribute no votes. Version 2
+preserves each region's fused evidence strength instead of normalizing a weak
+outro to the same vote as a strong drum section. Region support uses those
+same weights. Near-equal
 strong competing levels or incompatible region votes return unknown. This is
 whole-track constant-tempo consensus, not a beat map or a guarantee of correct
 metre. Only the bounded final feature window overlaps when the tail is short.
@@ -85,9 +106,12 @@ fixtures. It checks the original energy pipeline, spectral streaming across
 arbitrary chunk boundaries, invalid-chunk atomicity, silence expiry, source
 resets and overwritten LIVE history. The generated kick/snare/hat/pad sweeps
 cover 40–239 BPM, dominant offbeats, missing kicks, anti-phase stereo and
-fractional tempos. Router/worker tests cover bounded whole-file reads, silent
+fractional tempos. Additional generated feature fixtures cover alternating
+accents at 110–208 BPM, genuinely missing intervening beats (which must retain
+the slower pulse), and nonperiodic input. Router/worker tests cover bounded whole-file reads, silent
 intros, short loops, versioned caching, cancellation, stale results and FILE/LIVE
-independence. These are synthetic/software checks, not music acceptance.
+independence and automatic playlist advancement/wrap while browser selection
+stays fixed. These are synthetic/software checks, not music acceptance.
 
 Use a locally source-built runtime to benchmark private annotated music:
 
@@ -115,14 +139,14 @@ allocations; it is not isolated per-track memory. Process CPU/RSS excludes
 decoder child processes. Beat alignment/drift cannot
 be measured by this scalar detector because it publishes no beat timestamps.
 
-Two finite music spot checks on the physical GR-2 now include an owner-tapped
-144-BPM reference (143.9977 estimated). A separate 75/150-BPM interpretation
-remains unresolved. These examples do not establish a general accuracy gain or
-replace a diverse annotated/held-out corpus and external-analyzer comparison.
-Finite physical FILE/LIVE checks cover concurrent analysis, protocol scratching,
-USB acquisition/change/expiry and zero added reported xruns. Known-tempo analog
-input, manual scratching/touch, listening and broader metrical acceptance remain
-open. See [VALIDATION.md](VALIDATION.md) for measured scope and limitations.
+The version 2 pre-install analyzer checks on the physical GR-2 return 148.0069
+for the owner's tapped 148-BPM example, 150.0052 for the earlier 75/150 example,
+and 143.9882 for the tapped 144-BPM control. These are development spot checks
+on three tracks, not a held-out corpus or external-analyzer comparison. Track
+identity is read from the actual playback head; an advancing playlist does not
+turn a pinned problem-file comparison into an annotation of the next track.
+See [VALIDATION.md](VALIDATION.md) for installed-app tests, measured scope and
+remaining acceptance.
 
 ## Manual source-scoped tap tempo
 

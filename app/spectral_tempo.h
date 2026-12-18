@@ -3,9 +3,9 @@
 #define CUTGLASS_SPECTRAL_TEMPO_H
 /* Original radix-two FFT / positive spectral flux. Worker only: no allocation,
  * FFT or period search is added to capture, reconstruction or output callbacks.
- * 1024 source samples, Hann window, 480-sample hop, stereo power before flux.
+ * 2048 source samples, Hann window, 480-sample hop, stereo power before flux.
  * Whitening is an explicit analysis option for benchmarks, off by default. */
-#define TEMPO_FFT 1024
+#define TEMPO_FFT 2048
 typedef struct {
  float pcm[2][TEMPO_FFT],features[4][TEMPO_HISTORY];
  double window[TEMPO_FFT],previous[TEMPO_FFT/2+1],floor[TEMPO_FFT/2+1],level[3];
@@ -48,20 +48,21 @@ static void spectral_hop(SpectralTempo *s){
  for(int i=1;i<=TEMPO_FFT/2;i++){
   double magnitude=sqrt(power[i])/TEMPO_FFT;
   s->floor[i]+=.02*(magnitude-s->floor[i]);
-  double value=log1p(magnitude*(s->whiten?1/fmax(.001,s->floor[i]):100));
   int band=i*48000.0/TEMPO_FFT<180?0:i*48000.0/TEMPO_FFT<1800?1:2;
+  double scaled=magnitude*(s->whiten?1/fmax(.001,s->floor[i]):100);
+  double value=log1p(band==0?scaled*scaled:scaled);
   flux[band]+=fmax(0,value-s->previous[i]);bins[band]++;s->previous[i]=value;
  }
  int slot=s->ticks%TEMPO_HISTORY,energy_slot=(s->energy.ticks-1)%BEAT_HISTORY;
  s->features[0][slot]=0;
  for(int band=0;band<3;band++){
   double f=flux[band]/bins[band];s->level[band]+=.02*(f-s->level[band]);
-  /* Keep the independent energy bands intact. Spectral change contributes
-   * to the correlated aggregate only, avoiding three extra votes for the same
-   * broadband spectral attack (e.g. a loud hat leaking into several bins). */
+  /* Resolved low-frequency power attacks avoid broadband hat/pad leakage in
+   * the one-pole bass envelope. Mid/treble keep their energy evidence; the
+   * correlated hybrid aggregate receives only half a vote in fusion. */
   double energy=s->energy.bands[band][energy_slot];
   double hybrid=.5*energy+.5*f/(.01+s->level[band]);
-  s->features[band+1][slot]=(float)energy;
+  s->features[band+1][slot]=(float)(band==0?f/(.01+s->level[band]):energy);
   s->features[0][slot]+=(float)(hybrid*(band==0?1:band==1?.8:.6));
  }
  s->ticks++;
@@ -81,6 +82,6 @@ static int spectral_push(SpectralTempo *s,const float *pcm,int frames){
 static double spectral_result(SpectralTempo *s,double *confidence,TempoResult *result){
  float features[4][TEMPO_HISTORY];int count=(int)fmin(s->ticks,TEMPO_HISTORY);
  for(int b=0;b<4;b++)for(int i=0;i<count;i++)features[b][i]=s->features[b][(s->ticks-count+i)%TEMPO_HISTORY];
- return tempo_multiband_result(features,count,confidence,result);
+ return tempo_multiband_result_mode(features,count,confidence,result,1);
 }
 #endif

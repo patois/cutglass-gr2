@@ -9832,3 +9832,54 @@ needed its status-to-geometry adapter corrected before the successful gesture
 run; no application change was needed. General metrical accuracy, the remaining
 75/150 case, external-method/held-out corpus comparison and owner listening
 remain open. Stock filesystems remain read-only throughout.
+
+
+## Alternating-accent source tempo correction — 2026-12-18
+
+Implementation checkpoint; final installation/physical workflow evidence follows.
+The owner reports Deck 2 reading approximately 74 BPM and taps 148 BPM. Read-only
+inspection identifies the actual playing file at that moment and confirms normal
+RPM/zero pitch. Comparisons pin that file identity while the playlist continues.
+Later playback is checked independently, rather than assuming one tempo across
+the playlist. No source material or private file paths form part of this record.
+
+- The version 2 spectral pulse profile uses resolved bass-power novelty, 2048
+  FFT samples, Fourier pulse coherence before accent compression, metrical
+  proposals including anti-correlation from alternating accents, overtone
+  checks and strength-weighted FILE regions. The energy-only reference path
+  retains its numerical behavior. No audio reconstruction/control change.
+- All **725** host checks pass, as does the pinned native Debian 12 ARM64 source
+  build with required native/workflow gates. Existing 72-case energy and
+  spectral sweeps retain their 0.6-BPM checks. Fifteen generated accent/missing-
+  beat cases cover 110–208 BPM and genuine half-rate pulses, plus nonperiodic,
+  weak-region and actual FileTimeline advancement/reverse/wrap regressions.
+- On the physical GR-2, complete-file preflight on the owner's tapped 148-BPM
+  case changes from **73.9984** to **148.006867 BPM**. The earlier 75/150 case
+  returns **150.005171**, and the tapped 144-BPM control returns **143.988195**.
+  These are development spot checks, not held-out or general music acceptance.
+
+Independent genre checks use music, not generated drum fixtures, without
+changing the frozen revision to fit those examples:
+
+- Two 170-BPM drum-and-bass previews are selected by stable ID order from the
+  [GiantSteps Tempo dataset](https://github.com/GiantSteps/giantsteps-tempo-dataset),
+  metadata revision `d51ab2422e76abacfaa86616a57054bc222ec9fd`, v2 tempo/genre
+  annotations. IDs `1240669.LOFI` and `1676961.LOFI` match the dataset's published
+  audio MD5s. Complete-file preflight returns **170.954585/169.973564 BPM**
+  (prior implementation **42.734170/170.005337**). The first differs from the
+  annotation by about 0.95 BPM; it must not be described as within 0.6 BPM.
+  Dataset reference: Knees et al., *Two Data Sets for Tempo Estimation and Key
+  Detection in Electronic Dance Music Annotated from User Corrections*, ISMIR
+  2015, [dataset overview](https://www.cp.jku.at/datasets/giantsteps/).
+- Kevin MacLeod's **Griphop** is described by its creator as a 90-BPM hip-hop/
+  rap beat. Complete-file preflight remains **179.999783 BPM** (prior
+  **180.002985**): a double-time failure against the creator's intended tempo,
+  not exact-level success. [Creator tempo/credit reference](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1100413).
+  Credit: “Griphop” Kevin MacLeod (incompetech.com),
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+These preflights execute the new worker on the physical instrument alongside
+the existing app. Installed-app FILE/LIVE and playback-load results remain
+separate. Music, derived features and operational logs are kept out of source
+exports; public test audio is not bundled. Held-out genre spot checks are small,
+include a known hip-hop failure, and do not establish universal metrical accuracy.

@@ -3,7 +3,7 @@
 import ctypes as C
 import math
 
-ANALYZER_VERSION = ('spectral-hypotheses', 1, 'flux', False, 48000, 480, 1024)
+ANALYZER_VERSION = ('spectral-hypotheses', 2, 'power-bass/flux', False, 48000, 480, 2048)
 
 
 class Analyzer:
@@ -40,20 +40,23 @@ class TrackEvidence:
     A region contributes at most one vote per bin. Competing hypotheses remain
     visible; silence contributes nothing. This is evidence, not probability.
     """
-    def __init__(self):self.bins={};self.regions=0
+    def __init__(self):self.bins={};self.regions=0;self.weight=0.
     def add(self,result):
         rows=result['candidates']
         rows=[(b,c,s) for b,c,s in rows if all(math.isfinite(x) for x in (b,c,s)) and 40<=b<=240 and c>=.32 and s>0]
         if not rows:return
         self.regions+=1;maximum=max(s for _,_,s in rows);seen=set()
+        # Preserve evidence strength across regions. Normalizing every region
+        # to one vote gives a weak outro the same power as a clear drum section.
+        region_weight=maximum;self.weight+=region_weight
         for bpm,confidence,score in rows:
             # A logarithmic grid preserves relative tolerance across the range.
             key=round(math.log(bpm/40)/math.log(1.005))
             for k in (key-1,key,key+1):
                 if k in seen:continue
-                seen.add(k);w=score/maximum
+                seen.add(k);w=score
                 row=self.bins.setdefault(k,[0.,0.,0.,0])
-                row[0]+=w;row[1]+=bpm*w;row[2]+=confidence*w;row[3]+=1
+                row[0]+=w;row[1]+=bpm*w;row[2]+=confidence*w;row[3]+=region_weight
     def result(self):
         if not self.bins:return None,0.
         best=max(self.bins.values(),key=lambda row:row[0]);score,total,confidence,hits=best
@@ -61,5 +64,5 @@ class TrackEvidence:
         rival=max((row[0] for row in self.bins.values() if abs(row[1]/row[0]-value)>max(.8,value*.04)),default=0)
         # Conflicting strong regions/metrical levels remain unresolved. Do not
         # make silent intros count as evidence against a later rhythmic region.
-        if rival>=score*.97 or hits<self.regions*.5:return None,0.
+        if rival>=score*.97 or hits<self.weight*.5:return None,0.
         return value,min(1.,confidence/score)*( .75 if rival>=score*.90 else 1.)
