@@ -168,7 +168,7 @@ class Tests(unittest.TestCase):
         self.router.select(1);self.touch('down',9);self.router.select(0)
         first,other=self.c;first.geometry.pan_x=40;first.geometry.overview_zoom=.8
         first.theme='EMBER';first.values['scope_gain']=2
-        other.geometry.size=7;other.geometry.travel_mode='ANGLE';other.values['pitch']=-.03
+        other.geometry.size=7;other.geometry.travel_mode='REAL MM';other.values['pitch']=-.03
         first.source_to_live=True;self.audio[1].calls.clear()
         first.visuals_linked=True
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=10))
@@ -179,7 +179,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(other.monitor_layout,'HORIZONTAL');self.assertIn(9,other.contacts)
         self.assertEqual(other.contacts[9][0],'disk');self.assertIn((22,1),self.audio[1].calls)
         self.assertFalse(any(key in (11,13,10) for key,value in self.audio[1].calls))
-        self.assertEqual(other.geometry.size,7);self.assertFalse(other.geometry.overview_scale)
+        self.assertEqual(other.geometry.size,7);self.assertTrue(other.geometry.overview_scale)
         self.assertEqual(other.values['pitch'],-.03);self.assertFalse(other.source_to_live)
         first.visuals_linked=False;old_pan=other.geometry.pan_x
         self.router.message(dict(type='panel',event=['turn','RIGHT3',1],timestamp=11))
@@ -217,7 +217,7 @@ class Tests(unittest.TestCase):
             for selected in (0,1) if scene==2 else (scene,):
                 cs=[Controls(Audio(),lambda _:None) for _ in range(2)]
                 r=SessionControls(cs,selected,scene_view=scene);a,b=cs[selected],cs[1-selected]
-                b.geometry.focus='INNER';b.geometry.orientation='TOP';b.geometry.travel_mode='ANGLE'
+                b.geometry.focus='INNER';b.geometry.orientation='TOP';b.geometry.travel_mode='REAL MM'
                 b.values.update(scope_gain=3,scope_time=8192,mass=.2,slip=.12,pitch=.03)
                 before=(b.geometry.focus,b.geometry.orientation,b.geometry.travel_mode,dict(b.values))
                 a.geometry.overview_zoom=.3;a.geometry.pan_x=25;a.combined_zoom=.18;a.combined_pan_x=35

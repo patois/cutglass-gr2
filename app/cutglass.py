@@ -48,7 +48,7 @@ def draw(d,c,s,angle):
         draw_control_guide(d,c);return
     if c.view==3 and c.browser:
         d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
-        draw_browser(d,c.browser,t,shift=c.shift,order_label=parameter_value(c,'order'));draw_overlays(d,c,t);return
+        draw_browser(d,c.browser,t,shift=c.shift,order_label=parameter_value(c,'playback_policy'));draw_overlays(d,c,t);return
     if c.view==2:
         d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
         draw_settings(d,c,t);draw_overlays(d,c,t);return

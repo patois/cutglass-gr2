@@ -8,7 +8,7 @@ from settings_scope import scope
 
 HOLD_DELAY=.4
 
-ACTIONS=frozenset(('screen_saver_settings','calibration','copy_vinyl','reset_all'))
+ACTIONS=frozenset(('screen_saver_settings','vinyl_advanced','audio_advanced','calibration','copy_vinyl','reset_all'))
 ELIGIBLE=frozenset(key for page in SETTINGS_KEYS for key in page
                    if key not in ACTIONS and not key.endswith(('_reset','_actual')))
 ELIGIBLE=ELIGIBLE|frozenset('camera_'+deck+'_'+field for deck in ('both','d1','d2') for field in ('zoom','pan_x','pan_y'))
@@ -18,10 +18,12 @@ TOGGLES=frozenset(('live_guard','scratch_prediction','hf_limiter','transport_bar
     'end_warning','ask_load','invert_pan','beats','link_scope_gain','link_scope_window'))
 BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality','scope_style','cartridge'))
 CYCLES=frozenset(('cue_device','cue_source','cue_profile','screen_saver_leds','screen_saver_type','popup_time','theme','monitors','marker_style','marker_position','size',
-                 'repeat','order','latency','scratch_response','travel','fader_curve'))
+                 'playback_policy','latency','scratch_response','fader_curve'))
 
 
 def validate(value):
+    if isinstance(value,dict) and isinstance(value.get('key'),str):
+        value=dict(value);value['key']={'cut':'level','repeat':'playback_policy','order':'playback_policy','travel':'scratch_response'}.get(value.get('key'),value.get('key'))
     if not isinstance(value,dict) or not isinstance(value.get('key'),str) or value['key'] not in ELIGIBLE:return dict(key='theme',deck=0,camera_family='SINGLE')
     deck=value.get('deck');deck=deck if type(deck) is int and deck in (0,1) else 0
     family='TWO DECKS' if value.get('camera_family')=='TWO DECKS' else 'SINGLE'
@@ -115,12 +117,13 @@ def adjust(c,delta,stamp):
             steps=int(delta)
             if not steps:return
             from palette import THEMES
-            from geometry import MONITOR_LAYOUTS,TRAVEL_MODES,SCRATCH_RESPONSES
+            from geometry import MONITOR_LAYOUTS,SCRATCH_RESPONSES
+            from file_timeline import TRACK_MODES
             from scratch_markers import MARKER_STYLES
             from crossfader import FADER_CURVES
             periods=dict(screen_saver_leds=4,screen_saver_type=3,popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
-                         marker_position=3,size=3,repeat=3,order=3,latency=3,
-                         scratch_response=len(SCRATCH_RESPONSES),travel=len(TRAVEL_MODES),fader_curve=len(FADER_CURVES))
+                         marker_position=3,size=3,playback_policy=len(TRACK_MODES),latency=3,
+                         scratch_response=len(SCRATCH_RESPONSES),fader_curve=len(FADER_CURVES))
             for _ in range(abs(steps)%periods.get(key,2)):cycle(edited,key,1 if steps>0 else -1,stamp)
         else:
             edit_key='camera_both_'+key.split('_',2)[2] if key.startswith(('camera_d1_','camera_d2_')) and edited.visuals_linked else key

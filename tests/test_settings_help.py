@@ -54,7 +54,7 @@ class Tests(unittest.TestCase):
         x,y,_,_=settings_help_rect(1,'pitch_range');self.tap((x+20,y+20))
         self.assertIsNone(c.settings_help_key());self.assertEqual(c.values,original);self.assertEqual(c.pitch_range,8)
     def test_encoder_dismisses_help_and_continues_existing_edit(self):
-        c=self.c;c.focus='mass';c.settings_level='EDIT';old=c.values['mass']
+        c=self.c;c.settings_category(12);c.focus='mass';c.settings_level='EDIT';old=c.values['mass']
         self.open_help('mass');self.assertEqual(c.settings_level,'EDIT')
         c.turn('OP',-1,10)
         self.assertIsNone(c.settings_help_key());self.assertGreater(c.values['mass'],old)

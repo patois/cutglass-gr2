@@ -35,6 +35,16 @@ between gestures and reframe with RESET VIEW if needed. Existing app reset is
 broader: it changes calibration, views, sources and brightness too. Prefer the
 scoped profile to resetting everything during sound comparisons.
 
+## Where the choices live
+
+The main VINYL page has pickup, response, zoom-independent travel, pitch range,
+size and copy. Its ADVANCED VINYL child holds tracking, hand-follow, radius lock,
+mass and slip. GLOBAL / AUDIO / ADVANCED AUDIO holds prediction and HF limiter.
+MIXER has vinyl trim and post-EQ DJ trim. Old VINYL CUT attenuation folds into
+vinyl trim on restore. Retired pixel-angle preferences migrate to STANDARD with
+their compensation choice retained. GLOBAL / FILES has one PLAYBACK POLICY
+editor for all order/repeat pairs; the baseline is FORWARD (once).
+
 ## Compare and recover a known baseline
 
 1. Record runtime identity, all departures from the profile, source passage,

@@ -46,8 +46,9 @@ class Tests(unittest.TestCase):
         for a,b in zip(cs,restored):
             for key in fields:self.assertEqual(getattr(a,key),getattr(b,key),key)
             for key in DEFAULTS:
-                if key!='mix':self.assertEqual(a.values[key],b.values[key],key)
-            self.assertEqual(a.geometry.__dict__,b.geometry.__dict__)
+                if key not in ('mix','level','cut'):self.assertEqual(a.values[key],b.values[key],key)
+            self.assertAlmostEqual(a.values['level']*a.values['cut'],b.values['level']);self.assertEqual(b.values['cut'],1)
+            self.assertEqual(dict(a.geometry.__dict__,overview_scale=True),b.geometry.__dict__)
             self.assertEqual((a.combined_zoom,a.combined_pan_x,a.combined_pan_y),(b.combined_zoom,b.combined_pan_x,b.combined_pan_y))
 
     def test_reopened_fader_shows_first_actual_sample_without_overwriting_saved_mix(self):

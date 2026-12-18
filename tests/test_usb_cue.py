@@ -50,13 +50,13 @@ class Tests(unittest.TestCase):
         self.assertEqual((other.cue_device,other.cue_source),('usb-a','DECK 1'))
         self.assertIn('DISCONNECTED',value(other,'cue_device'));self.assertEqual(choices(other)[0]['id'],'')
         other.restore(dict(cue_source='bad',cue_device=12));self.assertEqual((other.cue_device,other.cue_source),('','MAIN'))
-    def test_utility_right1_is_discrete_global_cue_shift_remains_capture(self):
+    def test_utility_right1_is_discrete_global_cue_shift_is_unassigned(self):
         actions=[];c=Controls(Audio(),actions.append);trim=c.values['level'];source=c.source
         c.turn('RIGHT1',1,10);self.assertEqual(c.cue_source,'DECK 1')
         c.turn('RIGHT1',1,10.0001);self.assertEqual(c.cue_source,'DECK 2')
         c.turn('RIGHT1',-1,10.0002);self.assertEqual(c.cue_source,'DECK 1')
         self.assertEqual((c.values['level'],c.source),(trim,source));self.assertEqual(c.encoder_popup[1],'cue_source')
-        c.shift=True;actions.clear();c.turn('RIGHT1',1,11);self.assertEqual(actions,['input_step']);self.assertEqual(c.cue_source,'DECK 1')
+        c.shift=True;actions.clear();c.turn('RIGHT1',1,11);self.assertEqual(actions,[]);self.assertEqual(c.cue_source,'DECK 1')
         c.shift=False;c.turn('TOP5',1,12);self.assertGreater(c.values['level'],trim)
     def test_controller_only_opens_discovered_device_and_stops_before_audio_owner(self):
         class Backend:

@@ -75,12 +75,12 @@ class Tests(unittest.TestCase):
     def test_settings_choices_are_discrete_and_remain_settings_only(self):
         from controls import Controls
         from test_controls import Audio
-        actions=[];c=Controls(Audio(),actions.append);c.change_view(2);c.settings_level='EDIT';c.focus='repeat'
-        c.turn('OP',-2,10);self.assertEqual(c.repeat,'ALL');self.assertEqual(actions[-1],'playlist_policy')
-        c.focus='order';c.turn('OP',-3,11);self.assertEqual(c.order,'RANDOM');seed=c.shuffle_seed
+        actions=[];c=Controls(Audio(),actions.append);c.change_view(2);c.settings_level='EDIT';c.focus='playback_policy'
+        c.turn('OP',-4,10);self.assertEqual(c.repeat,'ALL');self.assertEqual(actions[-1],'playlist_policy')
+        c.focus='playback_policy';c.turn('OP',-4,11);self.assertEqual(c.order,'RANDOM');seed=c.shuffle_seed
         c.restore(dict(repeat='SINGLE',order='RANDOM',shuffle_seed=seed))
         self.assertEqual((c.repeat,c.order,c.shuffle_seed),('SINGLE','RANDOM',seed))
-        c.change_view(0);c.focus='repeat';actions.clear();c.shift=True;c.turn('OP',-1,12)
+        c.change_view(0);c.focus='playback_policy';actions.clear();c.shift=True;c.turn('OP',-1,12)
         self.assertEqual(c.repeat,'SINGLE');self.assertEqual(actions,['input_manual'])
 
 if __name__=='__main__':unittest.main()

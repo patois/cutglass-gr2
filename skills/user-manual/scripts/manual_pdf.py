@@ -13,7 +13,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (BaseDocTemplate, Frame, PageTemplate, Paragraph, Spacer,
-                               PageBreak, Image, LongTable, TableStyle)
+                               PageBreak, Image, LongTable, TableStyle, KeepTogether)
 from reportlab.platypus.tableofcontents import TableOfContents
 
 
@@ -118,7 +118,7 @@ def build(manual,appendix,output,revision):
                         image_path=(path.parent/picture.attrGet('src')).resolve()
                         image=Image(str(image_path));ratio=min(507/image.imageWidth,300/image.imageHeight)
                         image.drawWidth=image.imageWidth*ratio;image.drawHeight=image.imageHeight*ratio
-                        story.append(image);story.append(Paragraph(escape(picture.content),caption))
+                        story.append(KeepTogether([image,Paragraph(escape(picture.content),caption)]))
                 else:
                     style=ParagraphStyle('List',parent=styles['BodyText'],leftIndent=12*len(list_stack)) if list_stack else styles['BodyText']
                     story.append(Paragraph(item_marker+inline(content),style));item_marker=''

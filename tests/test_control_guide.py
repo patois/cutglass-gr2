@@ -81,8 +81,8 @@ class Tests(unittest.TestCase):
                     self.assertIn('D1 LEFT / D2 RIGHT',words)
                     self.assertIn('HIGH MID LOW TRIM / SHIFT: FINE',words)
                 else:
-                    self.assertIn('TRIM/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',words)
-                    self.assertIn('INPUT / PAN Y / FINE ZOOM / FINE',words)
+                    self.assertIn('PHONES/CURVE PAN/ZOOM SCOPE OPACITY/SLIP',words)
+                    self.assertIn('RIGHT1 UNUSED / PAN Y / FINE',words)
                 self.assertEqual(len(panel_help(c)),12)
                 self.assertTrue(all(104+len(line)*12<=946 for line in panel_help(c)))
 

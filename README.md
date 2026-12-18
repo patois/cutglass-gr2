@@ -9,6 +9,14 @@ covers every context; [release engineering](RELEASE.md) separates reproducible
 build/package checks from pending physical acceptance. Regenerate the searchable
 PDF with [the authoring instructions](docs/manual/AUTHORING.md).
 
+VINYL now keeps primary setup together and opens tracking, hand-follow, radius
+lock, mass and slip under ADVANCED VINYL. Shared prediction and HF limiter live
+under AUDIO / ADVANCED AUDIO. MIXER has VINYL TRIM and post-EQ DJ TRIM; saved
+VINYL CUT attenuation migrates into VINYL TRIM. FILES uses one PLAYBACK POLICY
+editor for all nine order/repeat combinations. Utility Shift+RIGHT1 and the
+pixel-angle scratch mode are removed; Shift+Operator selects recording input.
+Physical acceptance of this update remains pending.
+
 Cutglass is source-available careware by **sdkboi**. If it brings you joy,
 consider supporting a charity you trust or doing something kind; this is entirely
 voluntary. Paid DJ sets, performances, commercial recordings and monetized
@@ -43,13 +51,13 @@ independent.
 
 Capture input gain is Settings → DECK 1 / DECK 2 → INPUT only. TOP5 controls
 that deck's VINYL TRIM; Shift+TOP5 gives fine trim. Utility RIGHT1 selects the
-global headphone cue; Shift+RIGHT1 retains recording-input source preview.
+global headphone cue; Shift+RIGHT1 is unassigned.
 
 ## Decks and sources
 
 WIN selects Deck 1, FIL selects Deck 2, and MIX shows both decks. Its number appears at the far left of the compact top strip, and the corresponding monitor lane is highlighted. Controls act on the selected deck. A finger already holding a record remains attached to that deck when selection changes; releasing another deck's contact does not release it. Operator never applies tempo nudge.
 
-In LIVE or FILE, Shift+Operator push (or Shift+turn) opens this deck’s input popup; release Shift and keep turning Operator while it remains visible; Plain push confirms the input selected when pressed; Shift is only needed to open it. Waiting never applies a source. Utility Shift+RIGHT1 and Settings → INPUT → INPUT SOURCE retain their timed selection. With no visible input popup, plain Operator turn selects tracks in FILE, and push loads or queues the selected track using GLOBAL FILES. Without a preview, plain push toggles LIVE/FILE and opens the browser if needed; plain turn in LIVE does nothing. A visible input chooser owns plain Operator turn and push, including one opened with another control. Touching a timed chooser with Operator makes it wait for confirmation. Sources remain analog, USB, the other deck and FILE. Reciprocal background capture is allowed while at least one actual FILE head breaks the audible dependency; returning both decks to LIVE is rejected until an input changes. Background capture continues, and the combined output is never a recording source.
+In LIVE or FILE, Shift+Operator push (or Shift+turn) opens this deck’s input popup; release Shift and keep turning Operator while it remains visible; Plain push confirms the input selected when pressed; Shift is only needed to open it. Waiting never applies a source. Settings → INPUT → INPUT SOURCE retains its timed selection; utility Shift+RIGHT1 is unassigned. With no visible input popup, plain Operator turn selects tracks in FILE, and push loads or queues the selected track using GLOBAL FILES. Without a preview, plain push toggles LIVE/FILE and opens the browser if needed; plain turn in LIVE does nothing. A visible input chooser owns plain Operator turn and push, including one opened with another control. Touching a timed chooser with Operator makes it wait for confirmation. Sources remain analog, USB, the other deck and FILE. Reciprocal background capture is allowed while at least one actual FILE head breaks the audible dependency; returning both decks to LIVE is rejected until an input changes. Background capture continues, and the combined output is never a recording source.
 
 **Settings → DECK 1/2 → INPUT → SOURCE TO LIVE** is a per-deck toggle, default OFF. OFF preserves the playhead when changing recording input. ON moves LIVE playback to the newest captured position once enough samples from the new input exist for reconstruction; a held record waits for release. Turning it off cancels a delayed jump. FILE playback keeps its position; a source change updates its saved LIVE bookmark instead. Unavailable inputs do not trigger a jump into old-source samples.
 
@@ -202,7 +210,6 @@ Camera Link and TOUCH TRACK.
 | --- | --- |
 | STANDARD (default) | Calibrated angular motion, with the existing basic center dead zone. |
 | SPINDLE GUARD | The same angular law, with touch-cell-aware center protection, crossing rejection and safe reanchoring. |
-| LEGACY ANGLE | Retains the older screen-pixel angular law for existing users. Unequal X/Y display calibration can make this differ from calibrated angles. |
 
 **ZOOM-INDEPENDENT TRAVEL ON (default)** preserves audio travel for the same calibrated
 screen arc at the same relative record radius across zoom levels. A smaller
@@ -213,13 +220,14 @@ out. In both cases, shorter-radius tangential strokes turn farther and purely
 radial movement adds no rotation. These statements describe geometric travel,
 not measured touch accuracy, latency or scratch authenticity.
 
-Existing saved choices retain their behavior without overwriting preferences:
+Supported saved choices retain their behavior. The removed pixel-angle choice
+migrates to calibrated STANDARD, preserving its zoom-compensation choice:
 
 | Previous choice | Scratch response | Zoom compensation |
 | --- | --- | --- |
 | FIXED 100% | STANDARD | ON |
 | REAL MM | STANDARD | OFF |
-| ANGLE | LEGACY ANGLE | OFF |
+| ANGLE (retired) | STANDARD, calibrated angular law | OFF |
 | RECORD ANGLE | SPINDLE GUARD | OFF |
 
 Changing response preserves compensation; changing compensation preserves
@@ -240,7 +248,7 @@ compensation state, adding the requested state and NEXT GRAB when held. It lasts
 1.1 seconds; MOD's LED continues to show the active state. Hiding SCRATCH GUIDE
 hides touch feedback but keeps compensation messages. Audio and input stay active. These overlays never capture touch.
 
-VINYL → RADIUS LOCK (default OFF, per deck) uses the first finger's radius for
+VINYL → ADVANCED VINYL → RADIUS LOCK (default OFF, per deck) uses the first finger's radius for
 scratch sensitivity and every Scratch Guide arc until all record contacts end.
 Moving inward/outward keeps the same sensitivity to tangential finger travel;
 pure radial motion adds no rotation. Additional fingers share this reference,
@@ -297,9 +305,17 @@ GLOBAL → WORKFLOW → TRACK END WARNING enables a compact remaining-track coun
 
 MAC opens the focused deck file browser. In FILE, plain Operator shows five fading track rows centered on the selection. Push loads or queues it according to GLOBAL FILES / TRACK SELECT ACTION (LOAD NOW default / QUEUE NEXT). Preset cancels the preview; five seconds without input also cancels it. Each deck has its own queue. Selecting a replacement changes that deck’s next choice; queueing preserves a held scratch. Selection does not move the playhead until confirmed. Operator push finishes a numeric edit without changing transport or pitch.
 
-Shift+MAC and GLOBAL FILES → TRACK ORDER cycle FORWARD, REVERSE, RANDOM, SINGLE REPEAT and REPEAT ALL. The first three play once; SINGLE REPEAT loops each deck’s current track and REPEAT ALL loops its playlist, using forward order for the two repeat presets. The shortcut works in performance, Settings and either browser view, except while a confirmation/inspection-only guide blocks it; it acts once on press and retains that intent if Shift is released first. GLOBAL FILES → REPEAT also retains OFF, SINGLE or ALL for independent/legacy combinations. OFF plays the finite ordered record; SINGLE loops the currently playing track, and ALL loops the complete record. In SINGLE, plain Operator can still select another track silently; push loads its repeated unit now or queues it after the current track, according to TRACK SELECT ACTION. The countdown says LOOP for a repeated single track. Repeated joins are part of the continuous sample timeline, so scratching can cross them in either direction without a transport seek at the join.
+Shift+MAC and GLOBAL FILES → PLAYBACK POLICY use one editor for all nine
+combinations of forward/reverse/random order and once/track-loop/playlist-loop.
+The cycle is FORWARD, REVERSE, RANDOM, SINGLE REPEAT, REPEAT ALL, SINGLE REPEAT /
+REVERSE, REPEAT ALL / REVERSE, SINGLE REPEAT / RANDOM, REPEAT ALL / RANDOM.
+There is no separate REPEAT card. Saved pairs and per-deck playlists, shuffle
+seeds, positions and queues persist. Changing repeat within RANDOM preserves
+its permutation; entering RANDOM from another order creates a new permutation
+for the edited deck. Policy work stays off-thread, preserves transport and
+waits for held-record release. The shortcut keeps press-time Shift ownership
+and is blocked by confirmations and inspection-only help.
 
-TRACK ORDER includes the five-mode cycle above. REVERSE changes file order, not sample direction. RANDOM creates a saved permutation that stays fixed across cycles, backward scratches and reopening; choosing RANDOM again makes a new permutation. Original import order is retained separately, so reopening does not reverse or shuffle an already reordered list again. The mode is shared; each deck keeps its own playlist, shuffle seed, current track and queue.
 
 Policy changes prepare a cache window in the background and wait for record release. They preserve the playing track and its offset where possible, remap silent selection by track identity, and clear the file cue when changing the record timeline. Settings shows WAIT until a changed policy is adopted, or ERROR if preparation fails; the previous record remains available on failure. Saved state retains the requested global policy; track identities are remapped if native preparation is still pending. Repeating records use a bounded, long virtual timeline with backward scratch room; this does not allocate audio in proportion to its duration or increase the existing cache/history budgets.
 
@@ -354,7 +370,7 @@ Settings → GLOBAL → AUDIO → X-FADER CURVE or utility RIGHT2 selects BLEND,
 
 The source-clock trajectory queue, sensor-aware STABILIZED tracking and DIRECT alternative are described in [MODEL.md](MODEL.md). Reference recordings, fine near-spindle gestures, high-frequency material, complete latency and manual release/scratch acceptance remain unverified. Sampled near-60-fps rendering and narrow numerical checks do not establish authentic turntable behavior under every workload.
 
-Settings → VINYL → HAND FOLLOW offers CURRENT (default) and experimental OBSERVER per deck. OBSERVER estimates motion from source-time coordinate intervals; it reduces ripple in slow steady fixtures but is not uniformly better on fast strokes. Changes apply on the next grab. Compare with the same pickup and PREDICTION OFF. Saved ACCURATE pickup selections migrate to PHONO II.
+Settings → VINYL → ADVANCED VINYL → HAND FOLLOW offers CURRENT (default) and experimental OBSERVER per deck. OBSERVER estimates motion from source-time coordinate intervals; it reduces ripple in slow steady fixtures but is not uniformly better on fast strokes. Changes apply on the next grab. Compare with the same pickup and PREDICTION OFF. Saved ACCURATE pickup selections migrate to PHONO II.
 
 For audition material, `python3 tools/make-scratch-playlist.py DIRECTORY` generates original dry 90/110/130 BPM breaks and isolated kick/snare/hat tracks.
 
@@ -528,14 +544,14 @@ reference](CONTROLS.md#settings-global-deck-1-and-deck-2) for every category.
 
 Deck VINYL configurations remain independent, including pickup, tracking,
 mass, slipmat, scratch response, zoom compensation, radius lock and pitch range.
-COPY VINYL SETUP previews those eight
-values for the other deck before applying, defaulting to Cancel. It requires
+COPY VINYL SETUP previews nine setup choices, including hand-follow,
+for the other deck before applying, defaulting to Cancel. It requires
 the recipient's held contacts to be released and preserves sources, playlists,
 transport/cues, record size, cameras and mixer levels. Changing pitch range
 preserves the recipient's fader fraction, scaling its numeric pitch accordingly.
-CURRENT is the sole interpolation policy. Every saved travel behavior is retained.
-VINYL CUT now lives in each deck's MIXER: it multiplies VINYL TRIM, with 0%
-muting that vinyl signal and 100% adding no attenuation; motor/capture continue.
+CURRENT is the sole interpolation policy. Supported travel choices retain their behavior; retired ANGLE/LEGACY ANGLE preferences migrate to calibrated STANDARD while retaining zoom compensation.
+MIXER shows VINYL TRIM and post-EQ DJ TRIM. The retired VINYL CUT is folded
+into saved VINYL TRIM during restoration; its effective playback gain is preserved.
 
 Schema 4 stores globals once and the two deck configurations separately.
 Factory defaults stay unchanged. Legacy conflicting interface preferences are
@@ -547,12 +563,12 @@ When zoom compensation is OFF, release detection rejects isolated fast lift
 spikes while retaining sustained spins and independent multi-finger grips.
 See [the touch reference](CONTROLS.md) for scope and limitations.
 
-Global → Audio → HF Energy Limiter adds optional stereo-linked treble reduction
+Global → Audio → Advanced Audio → HF Energy Limiter adds optional stereo-linked treble reduction
 above 4 kHz after mixing. It defaults OFF and is saved globally. The low band
 and recorded sources retain their level; output peak protection stays active.
 See [the full control reference](CONTROLS.md#global-audio-hf-energy-limiter).
 
-Global → Audio → Scratch Prediction adds an experimental, saved OFF/ON choice
+Global → Audio → Advanced Audio → Scratch Prediction adds an experimental, saved OFF/ON choice
 (default OFF). It can lead established scratching by up to 6 ms without seeking
 on first touch or changing the measured cue/gesture. Each deck latches the
 choice on its next grab. Prediction is bounded at track and sample-window

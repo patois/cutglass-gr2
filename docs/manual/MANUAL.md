@@ -1,6 +1,6 @@
 # Cutglass user manual
 
-Source-verified edition, 18 December 2026. This manual describes the current
+Source-verified edition, 19 December 2026. This manual describes the current
 application source, including the hybrid automatic-BPM candidate. That candidate
 still awaits final installation verification. The PDF build record identifies
 the exact matching application revision and source hashes. Screens below are
@@ -63,7 +63,7 @@ TRIM. Hold Shift for fine continuous edits. SPEED is a discrete 33⅓/45 choice.
 ENV resets pitch; Shift+ENV toggles RPM. MOD toggles zoom-independent travel,
 deferring a held-grip change until release. FX links camera zoom/pan, not sound.
 EQ switches the right bank between DJ EQ and utility. MAC opens FILES;
-Shift+MAC cycles TRACK ORDER. Menu opens Settings; Shift+Menu exports audio.
+Shift+MAC cycles PLAYBACK POLICY. Menu opens Settings; Shift+Menu exports audio.
 Preferences autosave; exporting is not a settings-save command.
 
 ![Source-rendered illustrated panel guide. Top buttons and five encoders are separate groups; the right bank has four paired rows.](assets/panel.png)
@@ -103,12 +103,15 @@ chooser is visible, Operator edits that chooser instead. Shift+Operator opens
 input selection; release Shift and turn, then push to confirm. Waiting never
 confirms an Operator-owned input preview.
 
-GLOBAL / FILES owns shared TRACK ORDER, REPEAT and TRACK SELECT ACTION.
-Shift+MAC cycles FORWARD, REVERSE, RANDOM, SINGLE REPEAT, REPEAT ALL. Each deck
-keeps its own files and playing position. Policy changes preserve transport
-and wait for record release when needed. New/reopened playlists load stopped;
-successful append and in-playlist seeks preserve transport. Shift+Play returns
-FILE to the virtual-record start without replacing the cue.
+![Source-rendered Global Files settings. One PLAYBACK POLICY card covers order and repeat; the second card controls track confirmation behavior.](assets/files.png)
+
+GLOBAL / FILES owns PLAYBACK POLICY and TRACK SELECT ACTION. Choose
+forward/reverse/random order with play once, repeat current track or repeat
+playlist: nine combinations in one card. Shift+MAC cycles the same list.
+Changing repeat within RANDOM preserves its permutation. Each deck keeps its
+own files, positions and queue. Policy changes preserve transport and wait
+for held-record release. Shift+Play returns FILE to the virtual-record start
+without replacing its cue.
 
 ## Use LIVE history and sources
 
@@ -118,9 +121,9 @@ stop capture. Older material is eventually overwritten; reaching unavailable
 history fades at the boundary. Export a wanted passage deliberately rather
 than assuming RAM history survives closing the application.
 
-Use Shift+Operator to choose inputs with explicit confirmation. The utility
-bank's Shift+RIGHT1 and the INPUT SOURCE Settings card use timed application
-unless Operator takes ownership. ACTIVE and PREVIEW identify the sounding and
+Use Shift+Operator to choose inputs with explicit confirmation. The INPUT SOURCE
+Settings card uses timed application unless Operator takes ownership. Utility
+Shift+RIGHT1 is unassigned and changes neither recording input nor headphone cue. ACTIVE and PREVIEW identify the sounding and
 proposed sources. An invalid feedback route leaves the previous route intact.
 Both LIVE decks cannot audibly record each other. An actual FILE head can break
 that dependency; returning it to LIVE is rejected until the routes are valid.
@@ -141,6 +144,15 @@ receiver. Held scratches, stopped motors and FILE retain their own behavior.
 
 ![Source-rendered GLOBAL AUDIO settings. The selected AUDIO BUFFER card is upper left; USB destination, source and buffer are the lower three cards.](assets/audio.png)
 
+MIXER contains VINYL TRIM before EQ and DJ TRIM after EQ. The DJ EQ bank's
+bottom row edits the same DJ TRIM. VINYL CUT has been removed: an old saved
+cut value is multiplied into VINYL TRIM during restoration, preserving the
+previous playback gain. A saved mute becomes a visible 0% VINYL TRIM; raising
+that control can open it again. Capture gain stays in INPUT and affects only
+newly captured material.
+
+![Source-rendered Mixer settings. Vinyl trim is the playback control; DJ trim follows EQ and is also on the right-bank bottom row.](assets/mixer.png)
+
 The physical fader crossfades Deck 1 on the left to Deck 2 on the right. Pickup
 prevents the physical position overwriting a saved value until it catches it.
 Touch/external edits re-arm pickup. Four global curves are available: BLEND,
@@ -156,7 +168,7 @@ With EQ off, utility RIGHT1 selects PHONES SOURCE; RIGHT2 changes crossfader
 curve. RIGHT3 pans horizontally, or vertically with Shift. RIGHT4 zooms, Shift
 fine. RIGHT5/RIGHT6 set display-only scope gain/window. RIGHT7 sets overlay
 opacity; RIGHT8 sets modeled slipmat grip. Shift gives fine adjustment on
-RIGHT5–RIGHT8. Shift+RIGHT1 previews capture input, not phones destination.
+RIGHT5–RIGHT8. Shift+RIGHT1 is unassigned; Shift+Operator selects recording input.
 
 Select a detected USB-host output under GLOBAL / AUDIO / USB PHONES OUTPUT.
 PHONES SOURCE selects MAIN, DECK 1 or DECK 2. Deck cue is post-EQ/trim and
@@ -182,19 +194,19 @@ An update does not apply the profile or replace your saved preferences.
 | --- | --- |
 | PICKUP | DIGITAL: assess source/playback without pickup coloration. Compare PHONO/PHONO II later with matched source and levels. |
 | TOUCH TRACK / HAND FOLLOW | STABILIZED / CURRENT: retain the existing default path. DIRECT and OBSERVER remain comparison choices; change one at a time. |
-| SCRATCH RESPONSE | STANDARD: calibrated angular travel; retain SPINDLE GUARD and legacy behavior for deliberate comparisons. |
+| SCRATCH RESPONSE | STANDARD: calibrated angular travel; SPINDLE GUARD adds center-crossing protection. The old pixel-angle mode has been removed. |
 | ZOOM-INDEPENDENT TRAVEL / RADIUS LOCK | ON / OFF: retain the default calibrated travel; do not combine radius/zoom experiments during the first comparison. |
 | RECORD SIZE / MASS / SLIPMAT | 12 inches / 140 g / 0.160: explicit model baseline, not a measured reference-turntable identification. |
 | SPEED / PITCH / STARTUP / BRAKE | 33⅓ RPM / 0% / 0.70 s / 0.30 s: repeatable nominal transport. |
-| VINYL TRIM / VINYL CUT / INPUT GAIN | 80% / 100% / 1X: known playback/capture settings; check actual source peaks. |
+| VINYL TRIM / DJ TRIM / INPUT GAIN | 80% / 100% / 1X: known playback, post-EQ and capture settings; check actual source peaks. |
 | DJ EQ / DJ TRIM | Flat / unity, CLASSIC type: no intentional EQ boost. |
 | AUDIO BUFFER / SCRATCH PREDICTION / HF ENERGY LIMITER | 6 ms requested / OFF / OFF: preserve the existing request and clean comparison. Requested buffering is not physical latency. Try 12/20 ms only as a recorded comparison if underruns occur, then reopen. |
 | LIVE EDGE PROTECTION / SOURCE TO LIVE | ON / OFF: prevent free-running boundary catch-up while retaining deliberate playback position. |
 | X-FADER CURVE / CUT LAG | BLEND / 1 nominal mm: begin with mixing; select SHARP deliberately for cut practice. |
-| Files / display | LOAD NOW, FORWARD, REPEAT OFF, ASK BEFORE LOAD ON; PERFORMANCE quality and SCRATCH GUIDE ON. Keep useful feedback visible. |
+| Files / display | LOAD NOW, FORWARD (play once), ASK BEFORE LOAD ON; PERFORMANCE quality and SCRATCH GUIDE ON. Keep useful feedback visible. |
 
 Set these in GLOBAL / AUDIO, GLOBAL / FILES and each deck's INPUT, VINYL and
-MIXER cards. STARTUP/BRAKE and PITCH/SPEED also have direct top encoders.
+MIXER cards. Advanced settings are grouped below. STARTUP/BRAKE and PITCH/SPEED also have direct top encoders.
 Changing record size changes the modeled geometry; do this between gestures.
 Do not use RESET ALL SETTINGS merely to change a sound profile: it also resets
 calibration, views, routing and brightness. It asks for confirmation, default NO.
@@ -209,6 +221,16 @@ routes, playlists, bookmarks, cue-output choice, camera and calibration.
 
 ![Source-rendered Deck 1 VINYL settings. The header names the editing scope; each card's question mark opens specific help.](assets/vinyl.png)
 
+VINYL keeps PICKUP, SCRATCH RESPONSE, ZOOM-INDEPENDENT TRAVEL, PITCH RANGE,
+RECORD SIZE and COPY VINYL SETUP. Its narrow ADVANCED VINYL bar opens TOUCH
+TRACK, HAND FOLLOW, RADIUS LOCK, RECORD MASS and SLIPMAT for the selected deck.
+GLOBAL / AUDIO / ADVANCED AUDIO contains shared SCRATCH PREDICTION and HF ENERGY
+LIMITER. Defaults work without opening either Advanced page. Select the bar and
+push Operator, or tap OPEN; use the BACK bar or Shift+push to return. From value
+editing, Shift+push first returns to the card list, then to the parent.
+
+![Source-rendered Advanced Vinyl settings. Tracking and hand-follow are the upper pair; radius lock and the mechanical model stay scoped to the named deck.](assets/vinyl-advanced.png)
+
 The header chooses GLOBAL, DECK 1 or DECK 2. In Categories, turn Operator and
 push to enter. In Items, turn to a card and push to edit. Turn in Value editing
 to change it; Shift halves continuous travel and disables acceleration. Push
@@ -217,11 +239,13 @@ Preferences autosave. Audio-buffer requests take effect after reopening.
 The ? explains the selected parameter, its range and default.
 
 STANDARD uses calibrated angle with the normal center dead zone. SPINDLE GUARD
-adds touch-cell-aware center protection/reanchoring. LEGACY ANGLE preserves the
-older pixel-angle response. With ZOOM-INDEPENDENT TRAVEL ON, the same calibrated
+adds touch-cell-aware center protection/reanchoring. LEGACY ANGLE is removed;
+old pixel-angle preferences migrate to calibrated STANDARD while retaining their
+zoom-compensation choice. With unequal X/Y calibration, travel can change from
+that retired mode. With ZOOM-INDEPENDENT TRAVEL ON, the same calibrated
 screen arc at the same relative radius retains audio travel across zoom. OFF
 follows the displayed record: one full circle away from center is one revolution.
-RADIUS LOCK keeps the first contact's sensitivity for that grip. Purely radial
+ADVANCED VINYL / RADIUS LOCK keeps the first contact's sensitivity for that grip. Purely radial
 movement adds no rotation. These are geometric laws, not sensor-accuracy claims.
 
 Shorter tangential strokes near the center rotate farther. Avoid the spindle
@@ -281,7 +305,7 @@ instructions are maintained separately in BUILDING.md.
 
 | Symptom | Check and next action |
 | --- | --- |
-| No main sound | Confirm a loaded/advancing source, Play on, open crossfader side, nonzero vinyl cut/trim and Master. Flat EQ avoids accidental kills. Check the source actually contains audio. |
+| No main sound | Confirm a loaded/advancing source, Play on, open crossfader side, nonzero vinyl trim/DJ trim and Master. Flat EQ avoids accidental kills. Check the source actually contains audio. |
 | No USB cue | Choose the connected USB PHONES OUTPUT, PHONES SOURCE and Phones level. Re-select the correct connection after changing ports. A missing saved endpoint does not redirect automatically. Onboard phones follow main. |
 | Echo between main and USB phones | They have separate clocks/buffers. Try FAST and listen to one copy at a time. No sample-alignment guarantee is provided. |
 | LIVE fades periodically | Check LIVE EDGE PROTECTION and REQ/ACT. Pull back into captured history or use Shift+Play for the fresh edge. Protection cannot repair missing input. |

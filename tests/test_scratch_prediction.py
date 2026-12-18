@@ -21,8 +21,8 @@ class Tests(unittest.TestCase):
         for saved,expected in ((True,True),(False,False),(1,False),('ON',False),(None,False)):
             c.restore(dict(scratch_prediction=saved));self.assertEqual(c.scratch_prediction,expected)
             self.assertEqual([v for k,v in c.audio.calls if k==40][-1],expected)
-        s=test_settings_scope.Tests().make();a,b=s.controllers;a.change_view(2);a.settings_category(8)
-        x,y,w,h=dict(settings_rows(8,a))['scratch_prediction']
+        s=test_settings_scope.Tests().make();a,b=s.controllers;a.change_view(2);a.settings_category(13)
+        x,y,w,h=dict(settings_rows(13,a))['scratch_prediction']
         for phase in ('down','up'):a.touch([phase,1,x+20,y+20],10)
         self.assertTrue(a.scratch_prediction);s.router.sync_shared(0);self.assertTrue(b.scratch_prediction)
         saved=s.preference_value();self.assertTrue(saved['global_settings']['scratch_prediction'])

@@ -19,7 +19,53 @@ passes. Relative to the preceding `ce982b4e…` release, only `libcutglass.so`,
 physical-control modules and assets are identical. Installed-app physical
 validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 
+## Configuration simplification — 2026-12-19
+
+**Implemented, source-built and software-validated; physical validation pending.** The owner requests simplifying playback gain,
+playlist policy and scratch setup, removing utility Shift+RIGHT1 and removing
+LEGACY ANGLE. No hardware access or installation is part of this source session.
+
+- MIXER now has VINYL TRIM and post-EQ DJ TRIM. Restoring old preferences folds
+  VINYL CUT into VINYL TRIM and resets the internal compatibility gain to unity,
+  preserving the old product and making a saved mute visible/recoverable.
+- FILES has one PLAYBACK POLICY card for all nine forward/reverse/random and
+  once/track-loop/playlist-loop pairs. Shift+MAC uses the same cycle. Existing
+  saved pairs restore exactly; changing repeat within random preserves its
+  saved permutation. Policy workers retain deferred adoption and transport.
+- VINYL keeps primary choices, with tracking, hand-follow, radius lock, mass and
+  slip under its ADVANCED VINYL child. Shared prediction and HF limiter move
+  under AUDIO / ADVANCED AUDIO. Touch and Operator support entry, value edits,
+  parent return and the existing per-deck/global ownership.
+- Utility Shift+RIGHT1 is unassigned. Plain RIGHT1 still selects USB cue; Shift
+  remains fine adjustment in the DJ EQ bank. Shift+Operator and Settings retain
+  recording-input selection. Old shortcut bindings cannot reactivate it.
+- LEGACY ANGLE and its pixel-angle calculation are removed. Saved old flags
+  migrate to calibrated STANDARD while keeping zoom compensation. This changes
+  that retired mode's travel under unequal X/Y calibration; supported calibrated
+  and spindle-guard behavior remains covered by the numerical/gesture checks.
+- CONTROLS.md, illustrated guide, README, profile and editable manual/screens
+  reflect the new arrangement. The regenerated searchable PDF is 44 pages;
+  its contents/outline, source-screen provenance and text bounds pass, and all
+  pages were reviewed with screenshot/table detail checks.
+
+All **782 host and native Python tests pass**, including seven new migration/
+navigation/input-path regressions. The complete pinned native Debian 12 ARM64
+source build with `--curvature-review` and its required native/workflow/graphics
+gates passes. Its verified 500-file package is `8320ddc91501…`. Compared with
+`80c722e2…`, only the eight changed Python modules and build provenance differ;
+all native libraries, model/decoder and artwork remain byte-identical.
+Local packaging/reinstallation audits pass with byte-identical repacks and
+preserved synthetic data/custom launcher metadata. Exact committed-source export
+is the remaining post-commit handoff gate. Physical controls, feel and walkthrough require a later authorized
+session. No installation occurred; the installed release remains `33112454…`.
+The preceding `80c722e2…` candidate is retained as a comparison; `8320ddc91501…`
+is the current combined BPM/configuration source-built candidate.
+See [validation](VALIDATION.md#configuration-simplification--2026-12-19).
+
 ## Items 17, 11 and 18 — source implementation, 2026-12-18
+
+This preceding task record is superseded for the current UI/manual by the
+configuration-simplification section above. Its validation evidence remains historical.
 
 **Implemented and software-validated; physical walkthrough, recommended-profile
 acceptance and overall product release acceptance remain open.** Hardware was
@@ -66,6 +112,10 @@ license/build/manual-content checks. Generated audit reports identify the concre
 revision without conflating engineering results with physical acceptance.
 
 ## Beat selection and LIVE evidence tracking — final installation pending
+
+The following records the preceding BPM candidate `80c722e2…`; the combined
+BPM/configuration candidate above supersedes it for the next physical review.
+The installed release and remaining physical cleanup/acceptance stay unchanged.
 
 **Implemented and finitely validated; installed release remains `33112454…`.** The owner requests
 both more reliable musical beat selection and stronger LIVE evidence tracking,
@@ -4152,10 +4202,10 @@ not be re-created simply because their broader acceptance gate stays open.
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
 | 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate the installed shared-detent trial with physical encoders, then subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
-| 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | All 2,376 numerical cases pass. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Follow the [session-close test plan](#item-6-follow-up-tests--session-close-handoff): capture 10-inch travel, then stage radius/deck, zoom/policy and tracker/release/held-camera checks. Independent sensor accuracy and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
+| 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | The previous 2,376-case audit is historical; current tests pass 1,440 signed calibration cases for supported modes plus migration/ownership checks. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Follow the [session-close test plan](#item-6-follow-up-tests--session-close-handoff): capture 10-inch travel, then stage radius/deck, zoom/policy and tracker/release/held-camera checks. Independent sensor accuracy and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
-| 17 | P1 | Provisional starting-point profile, offline preparation and learning/comparison path implemented; physical acceptance pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
+| 17 | P1 | Starting-point profile plus simplified gain/playlist/scratch setup implemented; physical acceptance pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
 | 18 | P1 | Reusable skill/template, manual/quick start and inspected 42-page searchable PDF implemented; physical walkthrough pending | Maintain the source-verified manual, screen provenance and directly included CONTROLS.md appendix. Complete the physical walkthrough and incorporate accepted default-profile choices when items 5/17 close; preserve USB cue/input limitations and explicit evidence scope. See [manual](docs/manual/MANUAL.md) and [maintenance](docs/manual/AUTHORING.md). |
 | 11 | P2 | Source/export and verified runtime/reinstallation audits implemented and validated; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, user manual/quick start (18) and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |

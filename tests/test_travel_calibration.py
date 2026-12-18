@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
         # Generate screen coordinates from calibrated millimetres, not the
         # implementation's forward projection or scratch_delta function.
         dimensions=((154.,86.),(220.,50.))
-        modes=('REAL MM','FIXED 100%','ANGLE')
+        modes=('REAL MM','FIXED 100%')
         cases=itertools.product(dimensions,(7,10,12),modes,(.05,.25,1.,2.,4.),
                                 (.35,.6,.9),(100/3,45),(-1,1),(0.,3.13))
         count=0
@@ -35,10 +35,7 @@ class Tests(unittest.TestCase):
                 px,py=1024/width,600/height
                 radius={7:87.3,10:125.4,12:150.8}[size]*fraction
                 def world(angle):
-                    # In ANGLE, a constant screen-polar speed is the reference;
-                    # unequal calibrated X/Y scales intentionally distort world angles.
-                    theta=math.atan2(px*math.sin(angle),py*math.cos(angle)) if mode=='ANGLE' else angle
-                    return radius*math.cos(theta),radius*math.sin(theta)
+                    return radius*math.cos(angle),radius*math.sin(angle)
                 wx,wy=world(start)
                 fit=459/(radius/fraction*math.sqrt(px*py))
                 g.pan_x=-wx;g.pan_y=-wy-90/(py*fit)
@@ -59,7 +56,7 @@ class Tests(unittest.TestCase):
                 self.assertEqual(c.audio.calls[-1][0],13)
                 self.assertAlmostEqual(c.audio.calls[-1][1],sign/3*factor*1.8/math.tau,delta=1e-8)
                 self.assertNotIn(1,c.contacts);count+=1
-        self.assertEqual(count,2160)
+        self.assertEqual(count,1440)
 
     def test_equal_screen_arcs_have_declared_zoom_and_radius_response(self):
         for mode,size,zoom,fraction,sign in itertools.product(
@@ -76,7 +73,7 @@ class Tests(unittest.TestCase):
             self.assertAlmostEqual(g.scratch_delta(a,b,0),expected,delta=1e-12)
 
     def test_radial_motion_and_cancel_do_not_create_travel_or_release_throw(self):
-        for mode,size,zoom in itertools.product(('REAL MM','FIXED 100%','ANGLE'),(7,10,12),(.25,1.,4.)):
+        for mode,size,zoom in itertools.product(('REAL MM','FIXED 100%'),(7,10,12),(.25,1.,4.)):
             g=Geometry(size=size,overview_zoom=zoom);g.travel_mode=mode
             # Keep the stroke visible even at high zoom; use a vertical radial line.
             g.pan_x=0;g.pan_y=-g.radius*.6-90/(g.py*g.overview_fit)
@@ -91,7 +88,7 @@ class Tests(unittest.TestCase):
 
     def test_stationary_contacts_survive_pan_and_zoom_in_each_deck_view(self):
         for mode,size,scene,zoom in itertools.product(
-                ('REAL MM','FIXED 100%','ANGLE'),(7,10,12),(0,1,2),(.25,1.,4.)):
+                ('REAL MM','FIXED 100%'),(7,10,12),(0,1,2),(.25,1.,4.)):
             with self.subTest(mode=mode,size=size,scene=scene,zoom=zoom):
                 controllers=[Controls(Audio(),lambda _:None,Geometry(size=size)) for _ in range(2)]
                 selected=1 if scene==1 else 0

@@ -34,7 +34,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(Geometry.from_preferences({}).travel_mode,'FIXED 100%')
         positional=Geometry(154.,86.,12,'OUTER','VERTICAL',True,False,1.,.4,12.,-8.)
         self.assertEqual((positional.travel_mode,positional.overview_zoom,positional.pan_x,positional.pan_y),('REAL MM',.4,12.,-8.))
-        self.assertEqual(Geometry.from_preferences(dict(overview_scale=False)).travel_mode,'ANGLE')
+        self.assertEqual(Geometry.from_preferences(dict(overview_scale=False)).travel_mode,'REAL MM')
         for mode in TRAVEL_MODES[:3]:
             g=Geometry();g.travel_mode=mode;flags=(g.fixed_zoom_travel,g.overview_scale)
             restored=Geometry.from_preferences(dict(g.__dict__))
@@ -87,7 +87,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.geometry.scratch_response,'SPINDLE GUARD')
         self.assertTrue(c.geometry.compensates_zoom)
         c.focus='scratch_response';c.settings_level='EDIT';c.turn('OP',-1,10.02)
-        self.assertEqual(c.geometry.scratch_response,'LEGACY ANGLE')
+        self.assertEqual(c.geometry.scratch_response,'STANDARD')
         c.shift=True;c.turn('OP',1,10.03)
         self.assertEqual(value(c,'scratch_response'),'SPINDLE GUARD')
         self.assertEqual(help_default(c,'scratch_response'),'STANDARD')

@@ -23,7 +23,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.hand_follow,'CURRENT');self.assertEqual(c.cartridge,'PHONO II')
     def test_deck_scope_save_copy_and_touch_choice(self):
         s=test_settings_scope.Tests().make();a,b=s.controllers
-        a.change_view(2);a.settings_category(1);x,y,w,h=dict(settings_rows(1))['hand_follow']
+        a.change_view(2);a.settings_category(12);x,y,w,h=dict(settings_rows(12))['hand_follow']
         for phase in ('down','up'):a.touch([phase,1,x+50,y+25],10)
         self.assertEqual(a.hand_follow,'OBSERVER');s.router.sync_shared(0);self.assertEqual(b.hand_follow,'CURRENT')
         saved=s.preference_value();self.assertNotIn('hand_follow',saved['global_settings'])

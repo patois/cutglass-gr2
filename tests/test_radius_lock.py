@@ -84,8 +84,8 @@ class Tests(unittest.TestCase):
             c,g=self.make();c.restore(saved);self.assertEqual(c.radius_lock,expected)
         a,g=self.make();b,h=self.make(False)
         apply_config(b,capture_config(a));self.assertTrue(b.radius_lock)
-        b.change_view(2);b.settings_category(1)
-        x,y,w,height=dict(settings_rows(1))['radius_lock']
+        b.change_view(2);b.settings_category(12)
+        x,y,w,height=dict(settings_rows(12))['radius_lock']
         for phase in ('down','up'):b.touch([phase,5,x+20,y+20],12)
         self.assertFalse(b.radius_lock);self.assertTrue(a.radius_lock)
         b.focus='radius_lock';b.settings_level='EDIT';b.turn('OP',-1,12.1)

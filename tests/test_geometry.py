@@ -164,10 +164,9 @@ class Tests(unittest.TestCase):
         for radius in (80,150,300):
             angle=g.contact(*g.overview_project(radius*.6,-radius*.8),0)[0]
             self.assertAlmostEqual(g.scratch_delta(math.atan2(-.8,.6),angle,0),0)
-        g.overview_scale=False
-        a=g.overview_project(100*math.cos(3.1),100*math.sin(3.1));b=g.overview_project(100*math.cos(-3.1),100*math.sin(-3.1));o=g.overview_project(0,0)
-        delta=math.atan2(b[1]-o[1],b[0]-o[0])-math.atan2(a[1]-o[1],a[0]-o[0])
-        self.assertAlmostEqual(g.scratch_delta(3.1,-3.1,0),math.atan2(math.sin(delta),math.cos(delta)))
+        g.overview_scale=False  # Even a stale in-memory flag cannot restore pixel-angle travel.
+        self.assertAlmostEqual(g.scratch_delta(3.1,-3.1,0),math.atan2(math.sin(-6.2),math.cos(-6.2)))
+
     def test_scaled_controls_release_uses_same_physical_units(self):
         g=Geometry(width_mm=153.6,height_mm=90,fixed_zoom_travel=False);a=Audio();c=Controls(a,lambda _:None,g)
         radius=g.radius*.6;start=-1.;rate=1.5
@@ -179,19 +178,15 @@ class Tests(unittest.TestCase):
         c.touch(['up',1,*point(start+rate*.072)],10.072)
         self.assertEqual(a.calls[-1][0],13)
         self.assertAlmostEqual(a.calls[-1][1],rate*scale/(math.tau/1.8),places=6)
-    def test_travel_mode_setting_and_operator_preserve_contact_safety(self):
-        a=Audio();c=Controls(a,lambda _:None);c.geometry.travel_mode='REAL MM'
-        c.touch(['down',1,700,300],10)
-        c.setting('travel');self.assertFalse(c.geometry.overview_scale)
-        self.assertEqual(c.contacts[1][0],'blocked');self.assertIn((10,0),a.calls)
-        c.change_view(2);c.settings_level='EDIT';c.focus='travel'
-        c.turn('OP',-1,10.1);self.assertEqual(c.geometry.travel_mode,'FIXED 100%')
-        c.turn('OP',1,10.2);self.assertFalse(c.geometry.overview_scale)
-        c.change_view(2);c.settings_category(1)
-        from geometry import settings_rows
-        _,(x,y,w,h)=next(row for row in settings_rows(1) if row[0]=='scratch_response')
-        c.touch(['down',2,x+w/2,y+h/2],10.3);c.touch(['up',2,x+w/2,y+h/2],10.31)
-        self.assertTrue(c.geometry.overview_scale)
+    def test_response_setting_and_operator_preserve_contact_safety(self):
+        c=Controls(Audio(),lambda _:None);c.change_view(0)
+        point=c.geometry.overview_project(50,0)
+        c.touch(['down',1,*point],10);self.assertEqual(c.contacts[1][0],'disk')
+        c.setting('scratch_response');self.assertEqual(c.geometry.scratch_response,'SPINDLE GUARD')
+        self.assertEqual(c.contacts[1][0],'blocked')
+        c.settings_level='EDIT';c.view=2;c.focus='scratch_response';c.turn('OP',-1,11)
+        self.assertEqual(c.geometry.scratch_response,'STANDARD')
+
     def test_encoded_cell_uncertainty_tracks_radius_and_calibration(self):
         quantum=(1023/799,599/479);g=Geometry();scale=48000*1.8/math.tau
         for radius in (30,60,120):

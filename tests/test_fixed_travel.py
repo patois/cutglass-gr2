@@ -16,7 +16,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(Geometry().travel_mode,'FIXED 100%')
         self.assertEqual(Geometry.from_preferences({}).travel_mode,'FIXED 100%')
         for saved,expected in ((dict(overview_scale=True),'REAL MM'),
-                               (dict(overview_scale=False),'ANGLE'),
+                               (dict(overview_scale=False),'REAL MM'),
                                (dict(overview_scale=True,fixed_zoom_travel=False),'REAL MM'),
                                (dict(overview_scale=True,fixed_zoom_travel=True),'FIXED 100%')):
             before=deepcopy(saved);g=Geometry.from_preferences(saved)
@@ -76,5 +76,5 @@ class Tests(unittest.TestCase):
         self.assertEqual(b.geometry.travel_mode,'REAL MM')
         self.assertEqual(Geometry(**a.geometry.__dict__).travel_mode,'FIXED 100%')
         a.contacts[7]=('disk',None);b.contacts[8]=('disk',None)
-        a.geometry_change('travel_mode','ANGLE')
+        a.geometry_change('travel_mode','REAL MM')
         self.assertEqual(a.contacts[7],('blocked',));self.assertEqual(b.contacts[8][0],'disk')

@@ -10333,3 +10333,56 @@ The current installed runtime and pending hybrid deployment remain unchanged.
 Physical manual walkthrough, profile listening/feel and all previously open
 product release gates remain pending. A green engineering audit always retains
 `release_accepted: false` while these gates are open.
+
+
+## Configuration simplification — 2026-12-19
+
+Implemented the owner's requested gain/playlist/scratch setup reduction and
+removal of utility Shift+RIGHT1 and LEGACY ANGLE. No hardware was accessed or
+updated; the installed release remains `33112454…`.
+
+- All **782 host tests** and all **782 native-builder Python tests** pass.
+  Initial failures were old expectations for removed modes/cards/shortcuts;
+  retained tests now cover the supported UI paths, with dedicated migration
+  assertions for retired behavior. There were no runtime test bypasses.
+- Seven added regressions cover saved gain-product preservation and visible
+  mutes, idempotent restoration, old pixel-angle flag migration with compensation
+  preserved, all nine policy pairs, touch/Operator child-page navigation/back,
+  inert utility Shift+RIGHT1 with retained DJ EQ fine behavior, stale quick-edit
+  bindings and independent deck/global advanced-setting ownership. Existing
+  gesture/input-loss, guide safety, settings help and persistence tests pass.
+- The current numerical calibration audit exercises **1,440 signed generated
+  cases** for the supported REAL MM/FIXED 100% reference modes, plus remaining
+  guard/geometry/ownership tests. Historical counts including removed pixel-angle
+  cases are not claimed as the current supported-mode count. These are geometric
+  software checks, not physical touch accuracy, latency or feel measurements.
+- The pinned native Debian 12 ARM64 source build using the retained
+  `--curvature-review` visual variant passes all required native audio/gesture,
+  ABI/GIL, source-publication/cache, startup-graphics and application workflow
+  gates. The updated production two-deck workflow exercises all nine playback
+  policies through the real file workers while preserving transport, plus saved
+  migration, routing/feedback and drawing in each monitor layout. Timed source
+  preview in that harness uses the Settings handler; it no longer sends the
+  removed utility shortcut. Host tests separately cover actual panel events.
+- Package verification passes for all **500 runtime members**, identity
+  `8320ddc91501f502498ba02a1dbb573f815c03b278124b434b289a2e050af28a`.
+  Against the preceding `80c722e2…` package, only build provenance and eight
+  Python modules change. `libcutglass.so`, renderer libraries, model/runtime,
+  decoder and all artwork are byte-identical. No DSP or artwork quality reduction
+  is introduced. This is source/build evidence, not listening acceptance.
+- The manual/control reference, illustrated guide, seven source-rendered Settings/
+  panel screens and source/pixel provenance are updated. The PDF has **44 pages**,
+  **40 outline entries**, linked contents and searchable text; text bounds pass.
+  All page contact sheets and changed screenshot/table details were inspected.
+  A caption/page split was corrected by keeping each screenshot and caption
+  together; the shared manual skill's generator is updated consistently.
+  Final matching-revision PDF identity is recorded after the application commit
+  in the generated manual-build.json and the completion record below.
+
+Licensing and whitespace checks pass. Generated PDFs, caches, packages and raw
+build logs remain outside source commits. The actual generated runtime passes
+local repack/reinstallation audits: two repacks are byte-identical with the same
+identity, and synthetic settings/recording/userdata plus custom launcher metadata
+remain unchanged. Exact committed-source export is the post-commit handoff gate,
+recorded separately below. Owner listening/control feel, the changed physical mappings,
+manual walkthrough and instrument reopening/data checks remain pending.

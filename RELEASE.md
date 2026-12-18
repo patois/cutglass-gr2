@@ -3,8 +3,8 @@
 Item 11 has a repeatable local audit that complements the required native source
 build. Engineering checks do not mark the instrument accepted. Source, generated
 artifacts and physical/owner evidence have separate identities and scopes.
-The current installed release and pending final BPM installation remain recorded
-in ROADMAP.md; this documentation/tooling task does not install a runtime.
+The installed release, current source-built candidate and pending physical
+validation remain recorded in ROADMAP.md. Building/auditing does not install a runtime.
 
 ## Build and validate
 

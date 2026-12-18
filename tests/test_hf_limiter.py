@@ -24,9 +24,9 @@ class Tests(unittest.TestCase):
         self.assertIn('4 kHz',HINTS['hf_limiter']);self.assertEqual(scope('hf_limiter',c),'GLOBAL')
 
     def test_touch_and_operator_edit_toggle_only_the_global_limiter(self):
-        session=test_settings_scope.Tests().make();c,other=session.controllers;c.change_view(2);c.settings_category(8)
+        session=test_settings_scope.Tests().make();c,other=session.controllers;c.change_view(2);c.settings_category(13)
         self.assertIn('hf_limiter',settings_keys(c))
-        x,y,w,h=dict(settings_rows(8,c))['hf_limiter']
+        x,y,w,h=dict(settings_rows(13,c))['hf_limiter']
         before=[dict(d.values) for d in session.controllers]
         for phase in ('down','up'):c.touch([phase,1,x+20,y+20],10)
         self.assertTrue(c.hf_limiter);session.router.sync_shared(0)

@@ -21,7 +21,7 @@ class Tests(unittest.TestCase):
     def test_legacy_saved_choices_preserve_law_and_default(self):
         for mode,response,compensation in (
                 ('FIXED 100%','STANDARD',True),('REAL MM','STANDARD',False),
-                ('ANGLE','LEGACY ANGLE',False),('RECORD ANGLE','SPINDLE GUARD',False)):
+                ('RECORD ANGLE','SPINDLE GUARD',False)):
             g=Geometry(overview_zoom=.25);g.travel_mode=mode
             old=g.scratch_delta(.3,.4,0)
             restored=Geometry.from_preferences(g.__dict__)

@@ -78,22 +78,22 @@ class Tests(unittest.TestCase):
         for page,keys in enumerate(SETTINGS_KEYS):
             for key in keys:self.assertEqual(key in GLOBAL_KEYS,page in GLOBAL_PAGES,(page,key))
             self.assertEqual([p for p,rect in settings_tabs(page)],list(settings_pages(page)))
-        self.assertEqual(set(SETTINGS_KEYS[1]),{'cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','copy_vinyl','size'})
-        self.assertIn('cut',SETTINGS_KEYS[2]);self.assertNotIn('scratch_interpolation',SETTINGS_KEYS[8]);self.assertEqual(SETTINGS_KEYS[6],('repeat','order','track_action'))
+        self.assertEqual(set(SETTINGS_KEYS[1]),{'vinyl_advanced','cartridge','scratch_response','zoom_compensation','pitch_range','copy_vinyl','size'})
+        self.assertNotIn('cut',SETTINGS_KEYS[2]);self.assertIn('eq_trim',SETTINGS_KEYS[2]);self.assertNotIn('scratch_interpolation',SETTINGS_KEYS[8]);self.assertEqual(SETTINGS_KEYS[6],('playback_policy','track_action'))
     def test_display_preferences_follow_both_decks_without_linking_vinyl(self):
         s=self.make();a,b=s.controllers
-        a.cartridge='PHONO';a.tracking=False;a.geometry.travel_mode='ANGLE';a.set('mass',.2);a.set('slip',.1)
+        a.cartridge='PHONO';a.tracking=False;a.geometry.travel_mode='REAL MM';a.set('mass',.2);a.set('slip',.1)
         a.marker_style='TAPE';a.encoder_overlay=False;a.beats=False;a.values['record_lines']=4
         b.set('pitch',.03);before=capture_config(b);native=list(b.audio.calls)
         s.router.sync_shared(0)
         self.assertEqual(capture_config(b),before);self.assertEqual(b.audio.calls,native)
         self.assertEqual((b.marker_style,b.encoder_overlay,b.beats,b.values['record_lines']),('TAPE',False,False,4))
         s.router.select(1);s.router.sync_shared(1)
-        self.assertEqual((a.geometry.travel_mode,a.tracking,a.values['mass']),('ANGLE',False,.2))
+        self.assertEqual((a.geometry.travel_mode,a.tracking,a.values['mass']),('REAL MM',False,.2))
     def test_global_schema_stores_once_and_preserves_every_deck_setup(self):
         s=self.make();a,b=s.controllers
         for i,c in enumerate((a,b)):
-            c.cartridge=('PHONO','DIGITAL')[i];c.tracking=bool(i);c.geometry.travel_mode=('ANGLE','RECORD ANGLE')[i]
+            c.cartridge=('PHONO','DIGITAL')[i];c.tracking=bool(i);c.geometry.travel_mode=('REAL MM','RECORD ANGLE')[i]
             c.set('mass',.12+i*.07);c.set('slip',.08+i*.1);c.set_pitch_range((10,8)[i]);c.set('pitch',(.04,-.03)[i])
         s.router.sync_shared(1);saved=s.preference_value()
         self.assertEqual(saved['session_schema'],4)
@@ -144,7 +144,7 @@ class Tests(unittest.TestCase):
                     if key not in ('overview_scale','fixed_zoom_travel','record_angle','zoom_compensation'):self.assertEqual(getattr(b.geometry,key),camera[key],key)
                 self.assertFalse(any(k in (0,1,6,7,9,10,14,15,18,38) for k,v in b.audio.calls[len(native):]))
     def test_review_is_frozen_defaults_cancel_and_blocks_held_destination(self):
-        s=self.make();a,b=s.controllers;a.geometry.travel_mode='ANGLE';a.values['mass']=.2
+        s=self.make();a,b=s.controllers;a.geometry.travel_mode='REAL MM';a.values['mass']=.2
         a.setting('copy_vinyl');self.assertEqual(a.question_kind,'vinyl_copy');self.assertFalse(a.load_yes)
         frozen=deepcopy(a.vinyl_copy_review['config']);a.values['mass']=.23
         b.contacts[88]=('disk',None);before=capture_config(b);calls=list(b.audio.calls)
@@ -156,7 +156,7 @@ class Tests(unittest.TestCase):
         a.setting('copy_vinyl');s.router.select(1);self.assertIsNone(a.load_question);self.assertIsNone(a.vinyl_copy_review)
     def test_legacy_conflict_review_only_lists_interface_changes_and_keeps_file_until_choice(self):
         s=self.make();a,b=s.controllers;a.encoder_overlay=False;b.encoder_overlay=True
-        a.cartridge='PHONO';a.tracking=False;a.geometry.travel_mode='ANGLE';a.values['mass']=.2
+        a.cartridge='PHONO';a.tracking=False;a.geometry.travel_mode='REAL MM';a.values['mass']=.2
         original=dict(session_schema=2,decks=[{'tracking':False},{'tracking':True}])
         with TemporaryDirectory() as td:
             s.root=Path(td);s.original_preferences=deepcopy(original);p=s.root/'geometry.json';p.write_text(json.dumps(original));before=p.read_bytes()

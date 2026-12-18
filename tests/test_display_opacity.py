@@ -50,8 +50,8 @@ class Tests(unittest.TestCase):
         d.text=text
         try:
             draw(d,c,SimpleNamespace(),0)
-            self.assertEqual(set(dict(settings_rows(6))),{'repeat','order','track_action'})
-            for label in ('REPEAT','TRACK ORDER','TRACK SELECT ACTION','LOAD NOW'):self.assertIn(label,seen)
+            self.assertEqual(set(dict(settings_rows(6))),{'playback_policy','track_action'})
+            for label in ('PLAYBACK POLICY','TRACK SELECT ACTION','LOAD NOW'):self.assertIn(label,seen)
             self.assertFalse(any('PRIVATE TRACK' in item or item in ('PLAYLIST','SELECTED TRACK') for item in seen))
         finally:d.close()
     def test_scene_clip_matches_pixels_and_restores_after_nested_draws(self):

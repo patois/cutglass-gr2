@@ -152,8 +152,8 @@ class Tests(unittest.TestCase):
         gain=self.c.values['input_gain'];trim=self.c.values['level'];self.c.turn('RIGHT1',1,13)
         self.assertEqual(self.c.cue_source,'DECK 1');self.assertEqual(self.c.values['level'],trim);self.assertEqual(self.c.values['input_gain'],gain)
         actions=[];self.c.action=actions.append;self.c.shift=True;self.c.turn('RIGHT1',1,14)
-        self.assertEqual(self.c.values['input_gain'],gain);self.assertEqual(actions,['input_step'])
-        self.assertEqual(self.c.source_steps,1)
+        self.assertEqual(self.c.values['input_gain'],gain);self.assertEqual(actions,[])
+        self.assertFalse(hasattr(self.c,'source_steps'))
     def test_capture_gain_settings_only_and_trim_available_for_live_and_file(self):
         for file in (False,True):
             c=Controls(Audio(),lambda _:None);c.file_info['mode']=file
@@ -256,7 +256,7 @@ class Tests(unittest.TestCase):
         self.c.change_view(2);self.a.calls.clear()
         for phase in ('down','up'):self.c.touch([phase,1,100,208],10)
         self.assertEqual(self.c.view,2);self.assertEqual(self.c.settings_page,1)
-        self.assertEqual(self.c.focus,'cartridge')
+        self.assertEqual(self.c.focus,'vinyl_advanced')
         self.tap_setting('cartridge',10.1)
         self.assertEqual(self.c.cartridge,'PHONO');self.assertEqual(self.a.calls[-1],(20,True))
         self.c.turn('OP',1,10.2);self.assertEqual(self.c.cartridge,'DIGITAL')
@@ -415,7 +415,7 @@ class Tests(unittest.TestCase):
     def test_saved_mixer_values_remain_intact(self):
         self.c.restore(dict(mix_schema=1,values=dict(mix=.25,monitor=.4,cut=.6)))
         self.assertEqual(self.c.values['mix'],.25);self.assertEqual(self.c.values['monitor'],.4)
-        self.assertEqual(self.c.values['cut'],.6)
+        self.assertEqual(self.c.values['cut'],1);self.assertAlmostEqual(self.c.values['level'],.8*.6)
     def test_center_full_crossfade_curve(self):
         for position,expected in ((0,(1,0)),(.25,(1,.5)),(.5,(1,1)),(.75,(.5,1)),(1,(0,1))):
             self.assertEqual(crossfade_gains(position),expected)

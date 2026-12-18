@@ -112,12 +112,11 @@ def application(library,decoder):
             assert session.controllers[0].values['pitch']==.02 and session.controllers[0].values['input_gain']==1.5
             assert session.controllers[0].audio.status().playing and not session.controllers[1].audio.status().playing and session.audio.mix==0
             assert [c.source for c in session.controllers]==['usb','analog']
-            assert all(c.geometry.width_mm==153.6 and not c.geometry.overview_scale for c in session.controllers)
+            assert all(c.geometry.width_mm==153.6 and c.geometry.overview_scale for c in session.controllers)
             def button(name,down):session.router.message(dict(type='panel',event=['button',name,down],timestamp=10))
             def source_turn(delta,stamp):
-                button('SHIFT',True)
-                session.router.message(dict(type='panel',event=['turn','RIGHT1',delta],timestamp=stamp))
-                button('SHIFT',False)
+                # Exercise the Settings input-card handler and real route workers.
+                session.router.current.edit_setting('OP','source',delta,stamp)
             button('FIL',True);button('FIL',False);assert session.router.selected==1
             # This fixture has no render loop to advance the view transition.
             session.router.advance_view_slide(time.monotonic()+1)
@@ -166,7 +165,7 @@ def application(library,decoder):
                 for i,label in enumerate(('PITCH','SPEED','STARTUP','BRAKE','VINYL TRIM')):
                     assert any(word==label and abs(x-TOP_CENTERS[i])<100 for x,y,word in texts)
                 if layout!='OFF':assert any('DECK1' in word.replace(' ','') for x,y,word in texts) and any('DECK2' in word.replace(' ','') for x,y,word in texts)
-            # Shift+RIGHT1 includes FILE; Shift+Operator is still a quick mode toggle.
+            # Settings input preview includes FILE; utility Shift+RIGHT1 is unassigned.
             # Populate deck 2 without changing its retained USB capture route.
             session.files[1].load([path],activate=False)
             wait(lambda:session.files[1].snapshot()['phase']=='READY');session.poll_files()
@@ -322,7 +321,7 @@ def application(library,decoder):
             assert [deck['source'] for deck in reset['decks']]==['analog','usb']
             assert all(deck['vinyl_source']=='LIVE' for deck in reset['decks'])
             assert reset['global_settings']['repeat']=='OFF' and reset['global_settings']['order']=='FORWARD'
-            # The physical shortcut applies the five canonical modes through
+            # The physical shortcut applies all nine order/repeat combinations through
             # the real policy workers, preserving both deck transports.
             from file_timeline import TRACK_MODES,track_mode,track_policy
             before_playing=[bool(c.audio.status().playing) for c in session.controllers]

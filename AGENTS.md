@@ -1,5 +1,19 @@
 # Cutglass development
 
+## Simplified configuration — 2026-12-18
+
+The owner removed the utility Shift+RIGHT1 source shortcut and LEGACY ANGLE.
+Shift+RIGHT1 is unassigned in utility; DJ EQ Shift fine adjustment stays active.
+Retired pixel-angle preferences migrate to calibrated STANDARD while retaining
+zoom compensation. MIXER exposes VINYL TRIM and post-EQ DJ TRIM; old VINYL CUT
+attenuation is folded into VINYL TRIM on restore. FILES has one PLAYBACK POLICY
+editor for all nine persisted order/repeat combinations, also used by Shift+MAC.
+VINYL keeps primary choices and an ADVANCED VINYL child for tracking, hand-follow,
+radius lock, mass and slip. AUDIO has an ADVANCED AUDIO child for shared prediction
+and HF limiter. Do not restore the superseded shortcuts/cards from older notes
+below. Keep CONTROLS.md, illustrated guide, manual/screens and migration tests
+consistent; hardware validation of this change remains pending.
+
 ## Consistent encoder detents across the UI
 
 When implementing sticky zero/default values, use one shared detent policy for

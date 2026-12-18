@@ -76,7 +76,7 @@ class Tests(unittest.TestCase):
         s=test_settings_scope.Tests().make();a,b=s.controllers
         a.track_action='QUEUE NEXT';a.repeat='ALL';a.order='REVERSE';a.eq_type='ISOLATOR';s.router.sync_shared(0)
         self.assertEqual((b.track_action,b.repeat,b.order,b.eq_type),('QUEUE NEXT','ALL','REVERSE','ISOLATOR'))
-        self.assertEqual(SETTINGS_KEYS[2],('level','cut'))
+        self.assertEqual(SETTINGS_KEYS[2],('level','eq_trim'))
         for i,c in enumerate((a,b)):
             for n,key in enumerate(('eq_high','eq_mid','eq_low','eq_trim')):c.set(key,(n+i+1)*.1)
             c.file_info.update(paths=(f'/track-{i}.flac',),selected=i,current=0,queued_track=None)

@@ -20,7 +20,6 @@ def run(exe,zoom,comp,response,radius,frequency,observer,tracking,prediction):
     def angle(t):return amplitude*math.sin(math.tau*frequency*t)
     def truth(t):
         a=angle(t)
-        if response=='LEGACY ANGLE':a=math.atan2(g.py*math.sin(a),g.px*math.cos(a))
         return a*factor*RATE*1.8/math.tau
     audio=Audio();c=Controls(audio,lambda _:None,g);c.view=0;c.radius_lock=True;c.tracking=tracking
     previous=None;bounds=[];coordinates=[]

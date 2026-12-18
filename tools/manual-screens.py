@@ -33,12 +33,12 @@ def main():
     router=SessionControls([c,Controls(SilentAudio(),lambda _:None)])
     d=Display()
     try:
-        for name in ('panel','vinyl','audio'):
+        for name,page in (('panel',None),('vinyl',1),('audio',8),('vinyl-advanced',12),('audio-advanced',13),('files',6),('mixer',2)):
             c.help=name=='panel'
             if name=='panel':c.view=0;c.guide_selected='TOP1'
             else:
                 c.view=2;c.settings_level='ITEMS'
-                c.settings_category(1 if name=='vinyl' else 8)
+                c.settings_category(page)
             draw(d,c,SimpleNamespace(),0)
             raw=target/(name+'.ppm');d.screenshot(raw)
             with Image.open(raw) as image:image.save(target/(name+'.png'))

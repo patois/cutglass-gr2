@@ -65,6 +65,8 @@ class Geometry:
         if self.zoom_compensation is not None and type(self.zoom_compensation) is not bool:raise ValueError('Invalid zoom compensation')
         if type(self.fixed_zoom_travel) is not bool:raise ValueError('Invalid fixed travel mode')
         if type(self.overview_scale) is not bool:raise ValueError('Invalid overview travel mode')
+        # Retired pixel-angle preferences migrate to calibrated STANDARD travel.
+        self.overview_scale=True
         if self.size not in RECORD_DIAMETERS or self.focus not in FOCUS_FRACTIONS or self.orientation not in ORIENTATIONS:raise ValueError('Invalid record geometry')
     @property
     def diameter(self):return RECORD_DIAMETERS[self.size]
@@ -114,34 +116,29 @@ class Geometry:
         return self.zoom_compensation if self.zoom_compensation is not None else self.fixed_zoom_travel and not self.record_angle
     @property
     def scratch_response(self):
-        return 'SPINDLE GUARD' if self.record_angle else 'LEGACY ANGLE' if not self.overview_scale and not self.fixed_zoom_travel else 'STANDARD'
+        return 'SPINDLE GUARD' if self.record_angle else 'STANDARD'
     @scratch_response.setter
     def scratch_response(self,value):
         if value not in SCRATCH_RESPONSES:raise ValueError('Invalid scratch response')
         compensation=self.compensates_zoom
         self.record_angle=value=='SPINDLE GUARD'
-        self.overview_scale=value!='LEGACY ANGLE'
+        self.overview_scale=True
         self.fixed_zoom_travel=False
         self.zoom_compensation=compensation
     @property
     def travel_mode(self):
-        return 'RECORD ANGLE' if self.record_angle else 'FIXED 100%' if self.fixed_zoom_travel else 'REAL MM' if self.overview_scale else 'ANGLE'
+        return 'RECORD ANGLE' if self.record_angle else 'FIXED 100%' if self.fixed_zoom_travel else 'REAL MM'
     @travel_mode.setter
     def travel_mode(self,value):
         if value not in TRAVEL_MODES:raise ValueError('Invalid travel mode')
         self.zoom_compensation=None
         self.record_angle=value=='RECORD ANGLE'
         if self.record_angle:return  # Preserve the old mode's flags while trying the new mode.
-        self.fixed_zoom_travel=value=='FIXED 100%';self.overview_scale=value!='ANGLE'
+        self.fixed_zoom_travel=value=='FIXED 100%';self.overview_scale=True
     def scratch_delta(self,previous,angle,view):
         delta=math.atan2(math.sin(angle-previous),math.cos(angle-previous))
         factor=self.actual_zoom(view) if self.compensates_zoom else 1
-        if self.record_angle or view!=0 or self.overview_scale or self.fixed_zoom_travel:return delta*factor
-        # Optional legacy pixel-angle response. REAL MM uses calibrated world
-        # angles, so 100% produces identical travel in both performance views.
-        a=math.atan2(self.py*math.sin(previous),self.px*math.cos(previous))
-        b=math.atan2(self.py*math.sin(previous+delta),self.px*math.cos(previous+delta))
-        return math.atan2(math.sin(b-a),math.cos(b-a))*factor
+        return delta*factor
     def touch_noise(self,x,y,view,quantum):
         """Source-frame variance scale and bound from an encoded touch cell.
 
@@ -168,7 +165,7 @@ class Geometry:
         qx,qy=quantum
         if view==0:
             qx*=metric/(px*lens);qy*=metric/(py*lens)
-            factor=1 if self.record_angle or self.overview_scale or self.fixed_zoom_travel else px*py/((px*math.cos(angle))**2+(py*math.sin(angle))**2)
+            factor=1
         else:qx/=px*zoom;qy/=py*zoom;factor=1
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
         if self.compensates_zoom:factor*=self.actual_zoom(view)
@@ -189,27 +186,30 @@ class Geometry:
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 
-TRAVEL_MODES=('REAL MM','ANGLE','FIXED 100%','RECORD ANGLE')
-SCRATCH_RESPONSES=('STANDARD','SPINDLE GUARD','LEGACY ANGLE')
+TRAVEL_MODES=('REAL MM','FIXED 100%','RECORD ANGLE')
+SCRATCH_RESPONSES=('STANDARD','SPINDLE GUARD')
 
-SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS','SCREEN SAVER')
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS','SCREEN SAVER','ADVANCED VINYL','ADVANCED AUDIO')
 SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(7))
 SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
-GLOBAL_PAGES=(3,4,5,6,8,9,7,11)
-DECK_PAGES=(0,1,2,10)
+GLOBAL_PAGES=(3,4,5,6,8,9,7,11,13)
+DECK_PAGES=(0,1,2,10,12)
 SETTINGS_KEYS=(('source','input_gain','source_to_live','live_guard'),
-               ('cartridge','tracking','hand_follow','mass','slip','scratch_response','zoom_compensation','radius_lock','pitch_range','size','copy_vinyl'),
-               ('level','cut'),
+               ('vinyl_advanced','cartridge','scratch_response','zoom_compensation','pitch_range','size','copy_vinyl'),
+               ('level','eq_trim'),
                ('screen_saver_settings','theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue','visual_quality','marker_position','popup_time','scope_opacity'),
                ('monitors','scope_style','beats','link_scope_gain','link_scope_window'),
                ('visuals_linked','camera_family','invert_pan','camera_both_zoom','camera_both_pan_x','camera_both_pan_y','camera_both_reset','camera_both_actual'),
-               ('repeat','order','track_action'),
+               ('playback_policy','track_action'),
                ('calibration','screen_brightness','led_brightness','reset_all'),
-               ('latency','eq_type','scratch_prediction','hf_limiter','fader_curve','cut_lag','cue_device','cue_source','cue_profile'),
+               ('audio_advanced','latency','eq_type','fader_curve','cut_lag','cue_device','cue_source','cue_profile'),
                ('end_warning','warning_lead','ask_load'),
                ('scope_time','scope_gain'),
-               ('screen_saver','screen_saver_type','screen_saver_leds'))
-SETTINGS_PARENTS={11:3}
+               ('screen_saver','screen_saver_type','screen_saver_leds'),
+               ('tracking','hand_follow','radius_lock','mass','slip'),
+               ('scratch_prediction','hf_limiter'))
+SETTINGS_PARENTS={11:3,12:1,13:8}
+SETTINGS_SUBPAGES=dict(screen_saver_settings=11,vinyl_advanced=12,audio_advanced=13)
 SETTINGS_SUBPAGE_BAR=(224,58,772,28)
 def settings_parent(page):return SETTINGS_PARENTS.get(page,page)
 def settings_pages(page):return tuple(p for p in (GLOBAL_PAGES if page in GLOBAL_PAGES else DECK_PAGES) if p not in SETTINGS_PARENTS)
@@ -219,9 +219,10 @@ def settings_keys(c):
     return SETTINGS_KEYS[5][:3]+tuple('camera_'+deck+'_'+field for field in ('zoom','pan_x','pan_y','reset','actual') for deck in ('d1','d2'))
 
 def settings_rows(page,controller=None):
-    if page==3:
-        keys=SETTINGS_KEYS[3][1:]
-        return (('screen_saver_settings',SETTINGS_SUBPAGE_BAR),)+tuple((key,(224+(i%2)*396,90+(i//2)*64,376,58)) for i,key in enumerate(keys))
+    if page in (1,3,8):
+        keys=SETTINGS_KEYS[page][1:]
+        step,height=(64,58) if page==3 else (110,104) if page==8 else (150,128)
+        return ((SETTINGS_KEYS[page][0],SETTINGS_SUBPAGE_BAR),)+tuple((key,(224+(i%2)*396,90+(i//2)*step,376,height)) for i,key in enumerate(keys))
     if page==5:
         linked=controller is None or controller.visuals_linked
         rows=[(key,(224+i*262,90,248,66)) for i,key in enumerate(SETTINGS_KEYS[5][:3])]

@@ -117,7 +117,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | TOP4 | BRAKE: stopping time, 0.05–2 seconds. |
 | TOP5 | VINYL TRIM: playback level, 0–100%, before the global mix; Shift gives fine adjustment. |
 | RIGHT1 (utility) | PHONES SOURCE: global MAIN / DECK 1 / DECK 2 selection, discrete with no acceleration. Deck cue is post-EQ/trim and pre-crossfader/Master. MAIN follows the protected crossfade before Master. Applies to a USB device selected in Global AUDIO; does not change deck recording inputs. TOP5 retains vinyl trim. Capture INPUT GAIN stays Settings → DECK 1 / DECK 2 → INPUT only. |
-| Shift+RIGHT1 (utility) | Preview analog / USB / other deck / FILE. The last choice applies after the source popup expires (normally 1.4 seconds); no push is needed. Invalid feedback routes leave the valid input unchanged. FILE opens the browser if no playlist exists. |
+| Shift+RIGHT1 (utility) | Unassigned. It changes neither recording input nor headphone cue. Use Shift+Operator to choose recording input. |
 | RIGHT2 (utility) | Cycle BLEND / SHARP / EQUAL POWER / LINEAR; Shift retains discrete selection. Shared across decks, with a gain-curve graph. |
 | RIGHT3 | PAN: horizontal normally; Shift pans vertically. Both use moderate acceleration and 1.25–2.5% viewport steps. INVERT PAN reverses both axes. |
 | RIGHT4 | VINYL ZOOM: 5–100%; 100% is calibrated actual size. Smaller proportional steps with acceleration capped at 2×. Shift gives fine zoom adjustment. |
@@ -139,7 +139,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | MOD | Toggle focused-deck zoom compensation; lit when active. During a held grip, defer the change until release/next grab. A small fading message shows the active state and NEXT GRAB for a queued change. | Same. |
 | FX | Toggle CAMERA LINK linking; lit means linked absolute layout edits within this view family. | Same. |
 | EQ | Toggle DJ EQ / utility bank. Lit means EQ; new settings default to DJ EQ/lit; the saved bank is restored on reopening. | Same. |
-| MAC | Open/close the focused deck’s file browser. | Cycle shared TRACK ORDER in place: FORWARD → REVERSE → RANDOM → SINGLE REPEAT → REPEAT ALL. |
+| MAC | Open/close the focused deck’s file browser. | Cycle shared PLAYBACK POLICY in place: the same nine order/repeat combinations as GLOBAL FILES. |
 | Record | Set the focused deck's cue; capture continues. With a finger on vinyl, also place the visual cue under the first remaining finger. | Clear this deck's current LIVE/FILE cue; other mode's bookmark remains. |
 | Play | Toggle the focused motor. | LIVE: jump live; FILE: return to virtual-record start without replacing the saved cue. Preserve motor state. |
 | Preset | Cancel a pending track preview; otherwise recall the focused deck cue, cancelling active record gestures and old scratch-release motion. A stopped motor stays exactly at the cue; running playback continues. A blocked finger must lift before a new scratch. | Cancel a pending track preview; otherwise open the browser. |
@@ -160,7 +160,7 @@ underlying deck. Use Settings → CAMERA → RESET VIEW to restore framing. Drag
 vertically to edit it; SPEED selects between its two RPM values. Tap a deck
 badge to select it without grabbing the vinyl.
 
-Performance Shift+Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged and keep the chooser open for another plain Operator selection. Utility Shift+RIGHT1 retains timed preview unless Operator takes over a visible chooser; Operator then keeps it open and plain push confirms. FX controls visual linking; select an input with Shift+Operator to leave FILE.
+Performance Shift+Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged and keep the chooser open for another plain Operator selection. Settings INPUT SOURCE retains timed preview unless Operator takes over the chooser; Operator then keeps it open and plain push confirms. Utility Shift+RIGHT1 is unassigned. FX controls visual linking; select an input with Shift+Operator to leave FILE.
 
 LIVE EDGE PROTECTION is a saved per-deck INPUT switch, default ON. It keeps
 free-running LIVE playback continuous near the recording front by limiting
@@ -315,8 +315,8 @@ steal menu focus. Performance bars are absent from Settings.
 | DISPLAY | VISUAL QUALITY (default PERFORMANCE, global and saved) switches both decks between PERFORMANCE and FULL. Tap to switch, or select with Operator and push into value edit; clockwise selects FULL, counterclockwise PERFORMANCE. Shift retains these discrete choices. PERFORMANCE targets 60 fps using lean lighting interpolation and batched stereo waveform envelopes; full-resolution artwork, the record silhouette, text, cues, markers and touch geometry remain intact. SIMPLE scope style retains its shapes and uses native batching. FULL retains fine shading and detailed traces, adding moving surface reflection to the original eighteen schemes, including ALWAYS BLACK VINYL. TECHNO retains its complete saver art and separate reflection in both modes. The scope-style preference is preserved in both modes. MARKER POSITION is global and saved: OUTER (default), INNER or LABEL, adapted to each record and its label. Tap to cycle; Operator push enters edit, clockwise moves toward LABEL and counterclockwise toward OUTER without wrapping; Shift keeps these discrete choices. Shift+push backs out. It applies immediately to every scratch-marker style/count, including label placement above the artwork, without moving the audio cue or the separate finger-placed cue ring. The ? help explains the tradeoff and workload-dependent FPS. SCHEME selects a shared scheme for both decks, including TECHNO (matched graphite cases and complete cream / ivory-navy saver records with independent reflections; identical record art/lighting in both quality modes), SUGAR (pink enamel, cream ribbon labels and ROSE / SUGAR INK pressings) and 8BIT (gray console housings, red/blue caps and distinct pixel-art records); ALWAYS BLACK VINYL overrides vinyl color while retaining artwork. TRANSPORT BAR, FADER BAR, ENCODER OVERLAY and BUTTON POPUPS toggle shared visibility/feedback. MARKER COUNT adjusts 0–8 (tap cycles/wraps, drag/Operator adjusts); SCRATCH MARKER opens the five-style chooser. SCRATCH GUIDE toggles live contact feedback in all views/modes. |
 | MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. SCOPE STYLE selects DETAILED / SIMPLE. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
-| FILES | Global REPEAT: OFF / SINGLE / ALL; TRACK ORDER: FORWARD / REVERSE / RANDOM / SINGLE REPEAT / REPEAT ALL; TRACK SELECT ACTION: LOAD NOW / QUEUE NEXT, default LOAD NOW. Queues, playlists, current tracks and selection cursors remain per deck. Policy changes prepare off-thread and preserve transport. |
-| AUDIO | AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR with a smooth transition; band/trim positions stay per deck. SCRATCH PREDICTION toggles experimental motion lead, default OFF, applying on each deck’s next grab. Both lead and correction speed are smoothed; switching targets must not step playback speed. HF ENERGY LIMITER toggles shared treble reduction, default OFF; see the detailed references below. X-FADER CURVE selects BLEND / SHARP / EQUAL POWER / LINEAR; CUT LAG adjusts 0–5 nominal mm of SHARP endpoint dead space. USB PHONES OUTPUT selects OFF or a detected USB-host playback endpoint; PHONES SOURCE selects MAIN / DECK 1 / DECK 2. USB PHONES BUFFER selects FAST (default) / ROBUST. See USB cue details below. |
+| FILES | PLAYBACK POLICY is the single order/repeat editor: FORWARD, REVERSE, RANDOM, SINGLE REPEAT, REPEAT ALL, SINGLE REPEAT / REVERSE, REPEAT ALL / REVERSE, SINGLE REPEAT / RANDOM, REPEAT ALL / RANDOM. TRACK SELECT ACTION selects LOAD NOW / QUEUE NEXT. Policy is global; files, queues, current tracks and shuffle permutations stay per deck. |
+| AUDIO | ADVANCED AUDIO opens shared SCRATCH PREDICTION and HF ENERGY LIMITER (both default OFF). AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR. X-FADER CURVE and CUT LAG edit shared crossfading. USB PHONES OUTPUT, PHONES SOURCE and USB PHONES BUFFER select cue destination, signal and FAST / ROBUST buffering. |
 | WORKFLOW | TRACK END WARNING toggles remaining-track feedback on both lanes. WARNING LEAD adjusts 1–120 source seconds (Operator: 1 second, Shift: 0.5 seconds). ASK BEFORE LOAD toggles file-load confirmation, default ON. |
 | TOOLS | DISPLAY CALIBRATION opens the ruler; SCREEN BRIGHTNESS and LED BRIGHTNESS use actual launcher readback and show errors/unavailable state. RESET ALL SETTINGS opens confirmation, default No, restoring both decks/mixer/views/calibration and 100% brightness while retaining recordings/playlists. |
 
@@ -324,23 +324,33 @@ For boolean cards Operator clockwise selects ON, counterclockwise OFF; tap
 toggles. Enum choices remain discrete with or without Shift. Brightness is
 Settings-only. Shared preferences are independent of Camera Link.
 
-Shift+MAC also works from performance and Settings, changing the same global
-policy as TRACK ORDER. SINGLE REPEAT follows each deck's currently playing track;
-REPEAT ALL loops each whole playlist. The first three modes disable repeat; the
-two repeat presets choose forward order. The independent REPEAT card retains
-legacy combinations such as RANDOM + ALL, shown explicitly by TRACK ORDER until
-an explicit preset selection. Policy changes preserve transport and current-track
-offset where possible and wait for held-record release; queued choices follow
-the existing policy-change cancellation rules. Normal MAC keeps its browser
-role. Guide inspection and modal confirmations cannot apply this shortcut.
+Shift+MAC works from performance, Settings and the browser and cycles the same
+nine PLAYBACK POLICY choices. FORWARD, REVERSE and RANDOM play once. SINGLE
+REPEAT loops each deck's current track, and REPEAT ALL loops each playlist;
+reverse/random variants retain that order. Changing repeat within RANDOM keeps
+its existing saved permutation; entering RANDOM from another order creates a
+new one for the edited deck. Saved order/repeat pairs restore without collapsing
+into a forward-only preset. Policy preparation stays off-thread, preserves
+transport and waits for held-record release. Confirmation dialogs and the guide's
+inspection gate block the shortcut. Duplicate downs do not advance twice, and
+releasing Shift first cannot open the browser.
+
+ADVANCED VINYL is a per-deck child of VINYL; ADVANCED AUDIO is a global child
+of AUDIO. Touch the narrow OPEN bar or select it with Operator and push. Entering
+starts in Items without changing values. Operator edits and Shift fine behavior
+match other Settings. Shift+push leaves Value editing first; from child Items it
+returns to the parent with the OPEN bar selected. The touch BACK bar does the
+same. Selecting another category or header scope exits normally. Input loss
+cancels pending gestures; these pages retain normal shared Master/Phones and
+physical performance controls. They do not create an alternate scratch engine.
 
 ### DECK 1 / DECK 2 categories
 
 | Category | Cards and actions |
 | --- | --- |
 | INPUT | INPUT SOURCE previews analog/USB/other deck/FILE, applying after the transient popup as before. INPUT GAIN adjusts 0–4× for new capture. SOURCE TO LIVE toggles the fresh-source LIVE return policy, default OFF. LIVE EDGE PROTECTION is per deck, default ON; tap to toggle, or turn Operator in value edit (clockwise ON, counterclockwise OFF, including Shift). Push finishes editing; Shift+push follows normal Settings back navigation. It applies immediately, remains available in LIVE/FILE, and only limits free-running LIVE near the recording front. |
-| VINYL | PICKUP selects DIGITAL / PHONO / PHONO II, independently per deck. Touch cycles the three choices; in value-edit mode Operator steps through them with endpoint clamping. PHONO retains the original response; PHONO II adds an eight-times oversampled loaded-MM circuit and 20 Hz replay coupling. Changes crossfade over 50 ms and autosave. Shift+Operator returns to the parent as usual; there is no confirmation dialog. Held record contacts, transport, fader and the other deck remain active. COPY VINYL SETUP includes this choice. TOUCH TRACK selects DIRECT / STABILIZED (default). RECORD MASS adjusts 35–250 g; SLIPMAT adjusts 0.01–0.35. SCRATCH RESPONSE selects STANDARD (default), SPINDLE GUARD or LEGACY ANGLE; independent ZOOM-INDEPENDENT TRAVEL defaults ON. Saved travel behavior is preserved; see the mapping below. PITCH RANGE selects ±8% / ±10%, preserving pitch-fader fraction when changed. RECORD SIZE selects 7/10/12 inches and updates the physical record model. COPY VINYL SETUP opens the review described below. |
-| MIXER | VINYL TRIM adjusts 0–100%, also TOP5. VINYL CUT is a second 0–100% gain multiplied by VINYL TRIM: 0% mutes the vinyl signal while motor/capture continue; 100% adds no attenuation. EQ is edited through the physical DJ EQ bank; its per-deck bands/trim and global type persist on exit. CLASSIC uses shelves plus a mid bell (−26..+6 dB); ISOLATOR uses full-kill bands (+6 dB maximum). The fixed splits/shelves are 250 Hz and 2.5 kHz; CLASSIC’s mid bell is 1 kHz. Frequencies are part of the models; per-deck band/trim positions and shared type are saved. |
+| VINYL | PICKUP selects DIGITAL / PHONO / PHONO II; SCRATCH RESPONSE selects STANDARD / SPINDLE GUARD; ZOOM-INDEPENDENT TRAVEL toggles compensation. PITCH RANGE selects ±8% / ±10%; RECORD SIZE selects 7/10/12 inches; COPY VINYL SETUP reviews a copy. ADVANCED VINYL opens TOUCH TRACK, HAND FOLLOW, RADIUS LOCK, RECORD MASS and SLIPMAT for this deck. Defaults work without opening Advanced. |
+| MIXER | VINYL TRIM adjusts playback before EQ, also TOP5. DJ TRIM adjusts post-EQ gain, also the bottom row of the DJ EQ bank. VINYL CUT is removed: saved attenuation is folded into VINYL TRIM on restore, retaining the old audible product and leaving the internal compatibility gain at unity. Existing full mutes remain visible as 0% VINYL TRIM. |
 | MONITORS | SCOPE WINDOW adjusts 128–65,536 frames (tap cycles presets; drag/Operator supports intermediate values). SCOPE GAIN adjusts 0.25–8× waveform height. Both remain independently editable unless their respective global link switch is ON. These controls affect display only. |
 
 
@@ -351,8 +361,8 @@ mixer values and camera state remain independent.
 
 ### Copy vinyl setup
 
-COPY VINYL SETUP reviews the eight setup choices from the explicitly selected
-deck to the other deck: pickup, tracking, mass, slipmat, scratch response,
+COPY VINYL SETUP reviews the nine setup choices from the explicitly selected
+deck to the other deck: pickup, tracking, hand-follow, mass, slipmat, scratch response,
 zoom compensation, radius lock and pitch range. The review shows the recipient's current value and the proposed
 value for each. The source values and recipient are frozen when opening it.
 APPLY/CANCEL use touch or Operator selection/push; Cancel is initially selected.
@@ -406,7 +416,7 @@ scratch-marker chooser too; it is absent from performance and the browser.
 
 ## Hand-follow comparison
 
-Settings → focused DECK → VINYL → HAND FOLLOW selects CURRENT (default) or
+Settings → focused DECK → VINYL → ADVANCED VINYL → HAND FOLLOW selects CURRENT (default) or
 OBSERVER (experimental), independently per deck and independently of PICKUP.
 Touch cycles the choice; Operator turn selects it, push uses the normal Settings
 navigation and Shift retains the same discrete choices. A change during a grab
@@ -433,7 +443,7 @@ shared physical display calibration, not independent deck parameters.
 | Operator turn | Adjust focused parameter; initially DISPLAY WIDTH. Tap the height value or turn TOP2 to focus DISPLAY HEIGHT. Nominal width/height step is 0.1 mm; Shift gives finer movement. |
 | Operator push / Preset / Menu | Finish calibration; shifted versions also finish, rather than invoke their ordinary actions. |
 | RIGHT1–RIGHT8 | Retain their normal assignments and can change Operator focus. |
-| MAC | Finish calibration and open the focused deck file browser. Shift finishes calibration and cycles shared TRACK ORDER instead. |
+| MAC | Finish calibration and open the focused deck file browser. Shift finishes calibration and cycles shared PLAYBACK POLICY instead. |
 | WIN / FIL / MIX and other buttons | Retain session view-selection and normal panel actions; they are not calibration confirmation buttons. |
 | Physical fader / Phones / Master | Remain active. |
 | Touch width/height | Choose which measurement Operator edits. |
@@ -466,7 +476,7 @@ OS sandbox.
 | Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
 | Preset | In FILES, LOAD replaces the playlist; Shift+Preset appends. May open confirmation. Ignored in BOOKMARKS. |
 | MAC | Close and return to the opening view; no popup. |
-| Shift+MAC | Cycle shared TRACK ORDER through FORWARD / REVERSE / RANDOM / SINGLE REPEAT / REPEAT ALL, retaining view, folder, pending selection and target deck. The header shows the selected mode and WAIT/ERROR while applicable. Duplicate held presses do not advance twice; releasing Shift first cannot open/close the browser. Confirmations block it. This replaces the former target-deck toggle. |
+| Shift+MAC | Cycle shared PLAYBACK POLICY through all nine order/repeat combinations, retaining view, folder, pending selection and target deck. The header shows the selected mode and WAIT/ERROR while applicable. Duplicate held presses do not advance twice; releasing Shift first cannot open/close the browser. Confirmations block it. This replaces the former target-deck toggle. |
 | Menu | Open Settings; Shift+Menu exports capture. |
 | WIN / FIL / MIX | Return to the respective performance view. |
 | Shift+WIN / Shift+FIL | Target Deck 1 / Deck 2 while staying in the browser. Preserve the current folder, FILES/BOOKMARKS view, cursor/scroll and ordered pending selection; the pending files move to the new target. The next LOAD/APPEND affects that deck only. Selecting the already targeted deck is a no-op. Switching cancels confirmations and held browser actions; a stale release cannot load or toggle a source. Cameras, playback, playlists and parameters are not edited. |
@@ -567,7 +577,7 @@ DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
 WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
 camera reset. ENV reports reset pitch or the shifted RPM and affected deck; MOD shows a compact fading compensation message; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
 Opening/closing Settings with Menu clears any previous button message
-and never creates a popup. Plain MAC opens/closes the browser without a popup. Shift+MAC shows TRACK ORDER in the browser header, or a brief encoder-style result outside the browser; Shift+MIX reports guide state. View/Help feedback
+and never creates a popup. Plain MAC opens/closes the browser without a popup. Shift+MAC shows PLAYBACK POLICY in the browser header, or a brief encoder-style result outside the browser; Shift+MIX reports guide state. View/Help feedback
 follows their press actions; the other top buttons report after their release actions. Delayed
 releases retain their press-time deck and modifier. Disabled messages do not
 suppress the actions. Inspection-only guide input and rejected modal actions
@@ -591,7 +601,7 @@ DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
 | SHOW SHIFT or the drawn SHIFT button | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
 | Hold physical Shift | Show actual Shift-layer functions while keeping the selected explanation visible. |
 | LIVE CONTROLS OFF/ON, beside SHOW SHIFT | Default OFF each time the guide opens. OFF makes app buttons, encoders and fader inspect only; ON restores their normal actions. The crossfader remains global; Master/Phones volume always remains available. |
-| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN/FIL select and reset Deck 1/Deck 2 in single views. Plain MAC closes help and opens the focused deck file browser; shifted MAC cycles TRACK ORDER and requires LIVE CONTROLS on. |
+| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN/FIL select and reset Deck 1/Deck 2 in single views. Plain MAC closes help and opens the focused deck file browser; shifted MAC cycles PLAYBACK POLICY and requires LIVE CONTROLS on. |
 | CLOSE or physical Shift+MIX | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
 | Touch elsewhere | Leave the guide open. New guide contacts do not operate the deck beneath it. |
 | Physical encoders, buttons and fader | With LIVE OFF, select their explanation without editing values, cues, transport, sources or camera. With LIVE ON, normal actions apply to the active deck (crossfader global). Shift+MIX always closes the guide; unshifted MIX retains its view action only when LIVE CONTROLS is ON. |
@@ -693,7 +703,6 @@ Camera Link and TOUCH TRACK.
 | --- | --- |
 | STANDARD (default) | Calibrated angular motion, with the existing basic center dead zone. |
 | SPINDLE GUARD | The same angular law, with touch-cell-aware center protection, crossing rejection and safe reanchoring. |
-| LEGACY ANGLE | Retains the older screen-pixel angular law for existing users. Unequal X/Y display calibration can make this differ from calibrated angles. |
 
 **ZOOM-INDEPENDENT TRAVEL ON (default)** preserves audio travel for the same calibrated
 screen arc at the same relative record radius across zoom levels. A smaller
@@ -713,13 +722,15 @@ the others independently active. Compensation ON retains its existing release
 behavior. This is a release heuristic, not a guaranteed distinction between an
 intentional flick and touch noise.
 
-Existing saved choices retain their behavior without overwriting preferences:
+Saved supported choices retain their behavior. The removed ANGLE/LEGACY ANGLE
+pixel-angle law migrates to calibrated STANDARD, preserving its zoom-compensation
+choice. Unequal X/Y calibration can therefore change travel for this retired mode:
 
 | Previous choice | Scratch response | Zoom compensation |
 | --- | --- | --- |
 | FIXED 100% | STANDARD | ON |
 | REAL MM | STANDARD | OFF |
-| ANGLE | LEGACY ANGLE | OFF |
+| ANGLE (retired) | STANDARD, calibrated angular law | OFF |
 | RECORD ANGLE | SPINDLE GUARD | OFF |
 
 Changing response preserves compensation; changing compensation preserves
@@ -743,7 +754,7 @@ message and restart its timer. This feedback remains available with SCRATCH
 GUIDE or BUTTON POPUPS hidden. Settings uses the value card; no delayed hint
 appears on returning to performance. These overlays never capture touch.
 
-VINYL → RADIUS LOCK (default OFF, per deck) uses the first finger's radius for
+VINYL → ADVANCED VINYL → RADIUS LOCK (default OFF, per deck) uses the first finger's radius for
 scratch sensitivity and every Scratch Guide arc until all record contacts end.
 Moving inward/outward keeps the same sensitivity to tangential finger travel;
 pure radial motion adds no rotation. Additional fingers share this reference,
@@ -797,7 +808,7 @@ GUIDE draws each finger's spoke/point while enabled, independently of the grip.
 
 ### Global Audio: HF energy limiter
 
-GLOBAL → AUDIO → HF ENERGY LIMITER is a saved global OFF/ON choice, default
+GLOBAL → AUDIO → ADVANCED AUDIO → HF ENERGY LIMITER is a saved global OFF/ON choice, default
 OFF. Tap its card to toggle. Operator push enters value edit; turn clockwise
 for ON, counterclockwise for OFF, with the same choices under Shift. Shift+push
 returns to item navigation; normal Settings exit paths are unchanged. The ?
@@ -834,7 +845,7 @@ PHONO and PHONO II retain their signed, speed-dependent pickup response.
 
 ### Global Audio: scratch prediction
 
-GLOBAL → AUDIO → SCRATCH PREDICTION is a saved global OFF/ON choice, default
+GLOBAL → AUDIO → ADVANCED AUDIO → SCRATCH PREDICTION is a saved global OFF/ON choice, default
 OFF. Tap the card to toggle. Operator push enters value edit; clockwise selects
 ON and counterclockwise OFF. Shift retains the same two choices. Shift+push
 returns to item navigation; normal Settings exit paths remain available. The ?
@@ -1026,7 +1037,7 @@ port produces a new selectable connection. A hub can expose further devices.
 
 PHONES SOURCE defaults MAIN; tap or turn Operator in value edit to cycle MAIN,
 DECK 1 and DECK 2. Utility RIGHT1 edits this same saved global choice directly
-and shows feedback. Shift+RIGHT1 retains the timed recording-input chooser.
+and shows feedback. Shift+RIGHT1 is unassigned; use Shift+Operator for recording input.
 The DJ EQ bank remains High/Mid/Low/Trim in deck columns. TOP5 remains the
 focused deck vinyl trim, with Shift fine adjustment. Cue selection and output
 are independent of deck focus and CAMERA LINK. A deck can cue while its main

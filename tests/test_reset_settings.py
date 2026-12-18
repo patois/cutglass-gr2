@@ -14,11 +14,11 @@ from test_controls import Audio
 
 class Tests(unittest.TestCase):
     def test_shift_operator_fine_edits_an_item_without_entering_edit_mode(self):
-        c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(1)
-        c.settings_index=SETTINGS_KEYS[1].index('mass');c.focus='mass';c.shift=True
+        c=Controls(Audio(),lambda _:None);c.change_view(2);c.settings_category(12)
+        c.settings_index=SETTINGS_KEYS[12].index('mass');c.focus='mass';c.shift=True
         before=c.values['mass'];c.turn('OP',-1,10)
         self.assertAlmostEqual(c.values['mass']-before,.00215)
-        self.assertEqual((c.settings_level,c.settings_index),('ITEMS',SETTINGS_KEYS[1].index('mass')))
+        self.assertEqual((c.settings_level,c.settings_index),('ITEMS',SETTINGS_KEYS[12].index('mass')))
         c.shift=False;c.turn('OP',-1,11);self.assertEqual(c.focus,'slip')
     def test_reset_confirmation_defaults_to_no_and_cancel_never_resets(self):
         calls=[];c=Controls(Audio(),calls.append);c.change_view(2);c.settings_category(7)

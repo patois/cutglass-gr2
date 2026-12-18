@@ -172,11 +172,12 @@ class ManualOperatorTests(unittest.TestCase):
         self.push(c);self.assertEqual(c.source,'analog');self.assertEqual(c.source_preview_error,'FEEDBACK LOOP')
         c.turn('OP',-1,12);self.push(c,shift=False)
         self.assertIsNone(c.source_pending);self.assertTrue(self.s.files[1].desired)
-    def test_timed_input_gesture_supersedes_manual_preview(self):
+    def test_removed_shift_right1_leaves_manual_preview_untouched(self):
         c=self.s.controllers[1];self.turn_input(c,-1,10)
+        before=(c.source,c.source_pending,c.cue_source)
         c.shift=True;c.turn('RIGHT1',-1,11);c.shift=False
-        self.assertFalse(c.source_manual);self.s.poll_sources(float('inf'))
-        self.assertEqual(c.source,'analog')
+        self.assertTrue(c.source_manual)
+        self.assertEqual((c.source,c.source_pending,c.cue_source),before)
 
     def test_plain_live_turn_is_inert_and_shift_push_opens_without_changing_route(self):
         c=self.s.controllers[1];before=dict(c.values)
