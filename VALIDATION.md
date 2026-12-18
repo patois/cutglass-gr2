@@ -10071,7 +10071,13 @@ Unknown counts as a miss. This set includes published slow hip-hop and DnB,
 but all 92 have now been inspected during development. Earlier reserved splits
 must not be described as untouched tests for this policy. A further 24-track
 selection (three per eight genre/tempo groups) is frozen with source/model
-hashes before evaluation, excluding all 92. Its results are pending here.
+hashes before evaluation, excluding all 92. The frozen policy returns **20/24** correct (two wrong levels, two unknowns),
+versus 12/24 installed and 17/24 percussion-only. DnB, techno, house, breaks
+and trance each pass 3/3; slow and other each pass 2/3; dubstep passes 1/3.
+The slow failure doubles 87 BPM; another track halves 179 BPM. Source/model
+hashes remain unchanged through evaluation, and all 24 IDs are disjoint from
+the preceding 92. This small, stratified public set does not establish general
+accuracy or independence from the pretrained model's training music.
 Dataset provenance remains GiantSteps annotations revision
 `d51ab2422e76abacfaa86616a57054bc222ec9fd`, checked preview MD5s and the published
 hip-hop references described in preceding entries. Audio, feature caches,
@@ -10094,3 +10100,15 @@ playlist/source changes, stalled-input recovery and simultaneous scratch/load
 checks with saved data preserved. Model CPU cost, queue progress and memory
 must be checked with the actual application; backend inference alone does not
 establish these. The owner currently has the physical instrument for use.
+
+
+### Causal model replay correction
+
+The benchmark now explicitly selects asynchronous LIVE analysis, advances its
+source cursor on pushed chunks, and paces model-enabled input in real time.
+Otherwise a fast offline loop would exercise blocking FILE model semantics
+and produce misleading acquisition evidence. Native-only replay still runs
+without pacing. A targeted regression verifies half-second pacing, source
+cursor progression and LIVE mode selection. The complete application's source
+policy is unchanged. Earlier neural-only cached/replayed estimates are research
+results, not measurements of this integrated request scheduling.

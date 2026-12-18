@@ -43,8 +43,10 @@ The hybrid preserves all 72 generated 40–239 BPM cases and reaches **85/92**
 strict annotated beat levels within 4% (five wrong, two unknown), compared with
 44/92 for the installed method and 68/92 for the percussion-only prototype.
 Those 92 public tracks have now informed development; they are not an untouched
-holdout. Audio, derived features, weights and research outputs remain outside
-source exports. Remaining work: additional frozen musical verification, complete
+holdout. A further frozen, disjoint 24-track evaluation returns **20/24**, versus
+12/24 installed and 17/24 percussion-only (two hybrid errors, two unknowns).
+The source/model policy remains unchanged through that evaluation. Audio, derived features, weights and research outputs remain outside
+source exports. Remaining work: integrated causal acquisition verification, complete
 native application build/package gates, and actual application FILE/LIVE,
 playlist/source-change, stale capture and simultaneous scratch/load tests on
 the physical GR-2. Standalone backend checks do not satisfy those app gates.

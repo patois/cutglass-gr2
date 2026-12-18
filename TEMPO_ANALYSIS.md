@@ -128,7 +128,10 @@ The manifest is a JSON list of objects with opaque `id`, audio `path`, annotated
 reports outside the source checkout. Reports omit paths and audio; use opaque
 IDs without personal metadata. `--live` causally replays half-second chunks
 through TempoLock, recording the input-context length at first acquisition;
-it is not a physical input/timing test. `--whiten` selects the optional whitening
+with a model worker present it uses the asynchronous LIVE policy and paces
+source chunks in real time, so completion latency and source age remain causal.
+Without a model worker, native-only replay can run faster than real time.
+Neither mode is a physical input/timing test. `--whiten` selects the optional whitening
 experiment. Repeated `--baseline` arguments accept externally generated JSON
 lists of `{"id":"opaque-id","bpm":120}` (or null for unknown), allowing Queen
 Mary/Essentia comparisons without importing their code/licenses into Cutglass.

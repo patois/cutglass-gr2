@@ -32,9 +32,16 @@ def analyze(lib,decoder,row,live=False,whiten=False):
     position=last=0;first=None;contour=[];value=None;confidence=0
     wall=time.monotonic();cpu=time.process_time()
     with Analyzer(lib,whiten=whiten) as analyzer:
+        analyzer.live=live
+        paced=bool(live and analyzer.model)
         while position<track.frames:
             count=min(RATE//2 if live else MAX_READ,track.frames-position)
             analyzer.push(decoder.read(track,position,count));position+=count
+            if live:
+                # push() has no capture cursor. Preserve source time for the
+                # asynchronous LIVE request cadence and model-evidence age.
+                analyzer.cursor[0]=position
+                if paced:time.sleep(max(0.,wall+position/RATE-time.monotonic()))
             if live or position-last>=RATE*16 or position==track.frames:
                 result=analyzer.result();last=position
                 if live:value,confidence=tracker.observe(result,position/RATE,'corpus')
@@ -42,7 +49,7 @@ def analyze(lib,decoder,row,live=False,whiten=False):
                 if value and first is None:first=position/RATE
                 contour.append(dict(seconds=position/RATE,bpm=value,confidence=confidence,ambiguity=result['ambiguity'],locked=tracker.locked if live else False))
     return dict(id=row['id'],split=row['split'],reference=row['bpm'],estimated=value,confidence=confidence,
-                first_estimate_context_seconds=first,wall_seconds=time.monotonic()-wall,
+                first_estimate_context_seconds=first,wall_seconds=time.monotonic()-wall,replay_paced=paced,
                 cpu_seconds=time.process_time()-cpu,contour=contour)
 
 
@@ -51,7 +58,7 @@ def main():
     parser.add_argument('manifest',type=Path,help='JSON list: opaque id, path, bpm, split (development/held-out)')
     parser.add_argument('--library',type=Path,required=True);parser.add_argument('--decoder',type=Path,required=True)
     parser.add_argument('--output',type=Path,required=True);parser.add_argument('--baseline',type=Path,action='append',default=[])
-    parser.add_argument('--live',action='store_true');parser.add_argument('--whiten',action='store_true')
+    parser.add_argument('--live',action='store_true',help='Causal half-second LIVE replay; real-time paced when a model worker is present');parser.add_argument('--whiten',action='store_true')
     args=parser.parse_args();rows=json.loads(args.manifest.read_text());seen=set()
     for row in rows:
         if row['id'] in seen or row['split'] not in ('development','held-out') or not math.isfinite(row['bpm']) or not 30<=row['bpm']<=300:raise ValueError('Invalid corpus annotation')
