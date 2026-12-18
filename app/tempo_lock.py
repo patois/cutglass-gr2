@@ -10,6 +10,49 @@ class TempoLock:
         self.key=None;self.value=None;self.confidence=0.;self.locked=False
         self.observations=deque(maxlen=65);self.candidate=deque(maxlen=65)
         self.last_good=None;self.last_time=None
+        self.evidence={};self.evidence_mass=0.;self.evidence_time=None
+        self.evidence_choice=None;self.evidence_since=None
+    def observe(self,result,now,key):
+        """Integrate candidate support in source time before scalar hysteresis.
+
+        Overlapping windows are correlated: elapsed time controls decay, and
+        duplicate candidates can contribute only once to a tempo neighbourhood.
+        A historical winner cannot refresh a lock without current support.
+        """
+        if key!=self.key or self.last_time is not None and now<self.last_time:
+            self.reset();self.key=key
+        dt=max(0.,now-self.evidence_time) if self.evidence_time is not None else .5
+        self.evidence_time=now
+        decay=math.exp(-dt/4.);weight=1-math.exp(-min(dt,1.)/4.)
+        self.evidence_mass*=decay
+        for bin_id,row in list(self.evidence.items()):
+            self.evidence[bin_id]=[value*decay for value in row]
+            if self.evidence[bin_id][0]<1e-8:del self.evidence[bin_id]
+        rows=[]
+        for bpm,confidence,score in result.get('candidates',()):
+            if all(isinstance(v,(int,float)) and math.isfinite(v) for v in (bpm,confidence,score)) and 40<=bpm<=240 and .25<=confidence<=1 and score>0:
+                rows.append((bpm,confidence,min(8.,score)))
+        if not rows:return self.update(None,0.,now,key)
+        maximum=max(score for _,_,score in rows);self.evidence_mass+=weight*maximum
+        current={}
+        for bpm,confidence,score in rows:
+            bin_id=round(math.log(bpm/40)/math.log(1.005))
+            for k in range(bin_id-2,bin_id+3):
+                if k not in current or score>current[k][2]:current[k]=(bpm,confidence,score)
+        for k,(bpm,confidence,score) in current.items():
+            row=self.evidence.setdefault(k,[0.,0.,0.,0.]);w=weight*score
+            row[0]+=w;row[1]+=w*bpm;row[2]+=w*confidence
+            row[3]+=weight*maximum
+        best=max(self.evidence,key=lambda k:self.evidence[k][0]);score,total,confidence,hits=self.evidence[best]
+        value=total/score
+        rival=max((row[0] for row in self.evidence.values() if abs(row[1]/row[0]-value)>max(.8,value*.025)),default=0.)
+        margin=max(0.,1-rival/score)
+        if self.evidence_choice is None or abs(self.evidence_choice-value)>max(.8,value*.015):
+            self.evidence_choice=value;self.evidence_since=now
+        supported=any(abs(bpm-value)<=max(.8,value*.015) and q>=.32 and s>=maximum*.25 for bpm,q,s in rows)
+        ready=(self.locked or now-self.evidence_since>=2.5) and margin>=.12 and hits>=self.evidence_mass*.6
+        if not supported or not ready:return self.update(None,0.,now,key)
+        return self.update(value,confidence/score*(.8+.2*margin),now,key)
     @staticmethod
     def coherent(rows,value,tolerance):return [row for row in rows if abs(row[1]-value)<=tolerance]
     def update(self,value,confidence,now,key):

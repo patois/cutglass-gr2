@@ -259,3 +259,18 @@ not establish the intended musical beat level. These double-time results are
 known failures against the published 90-BPM references. Tap Tempo remains the
 available manual correction. See VALIDATION.md for source credits, exact values
 and the distinction between analyzer preflight and installed workflow checks.
+
+## Candidate-distribution LIVE development
+
+The development branch integrates full candidate distributions over time before
+scalar locking. A four-second exponential decay uses elapsed observation time;
+repeated overlapping windows are not counted as independent samples. At most one
+candidate contributes per small tempo neighbourhood in each observation. A
+consistent leading neighbourhood is required for 2.5 seconds before acquisition
+feedback; existing lock/reacquisition hysteresis still applies. Close competing
+hypotheses suppress provisional output. Historical support alone cannot refresh
+a lock without current matching evidence, and native capture epochs invalidate
+old evidence even if the route name stays the same. The causal benchmark uses
+this path and includes lock state in its contours. The change remains uninstalled
+pending musical and physical workload evaluation; no capture/output buffering or
+reconstruction behavior is changed. See ROADMAP.md for active status.

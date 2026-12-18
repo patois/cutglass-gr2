@@ -166,4 +166,17 @@ class Tests(unittest.TestCase):
         now[0]=35.;self.assertIsNone(self.counter.sample()[0][0])
         now[0]=36.;count[0]+=48000;self.assertEqual(self.counter.sample()[0][0],90)
 
+    def test_native_candidate_tracking_resets_on_capture_epoch_and_expires_a_stall(self):
+        now=[0.];count=[0];self.counter.clock=lambda:now[0]
+        self.audio[0].status=lambda:SimpleNamespace(captured=count[0])
+        self.audio[0].tempo_evidence=dict(candidates=[(90,.8,1.2),(180,.7,.4)])
+        self.audio[0].tempo_epoch=0
+        for i in range(17):now[0]=i*.5;count[0]=i*24000;self.counter.sample()
+        self.assertTrue(self.counter.trackers[0].locked)
+        now[0]=45.;self.assertIsNone(self.counter.sample()[0][0])
+        for i in range(17):now[0]=46+i*.5;count[0]+=24000;self.counter.sample()
+        self.assertTrue(self.counter.trackers[0].locked)
+        self.audio[0].tempo_epoch=1;now[0]+=.5;count[0]+=24000
+        self.assertIsNone(self.counter.sample()[0][0]);self.assertFalse(self.counter.trackers[0].locked)
+
 if __name__=='__main__':unittest.main()

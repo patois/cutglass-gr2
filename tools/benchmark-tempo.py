@@ -37,10 +37,10 @@ def analyze(lib,decoder,row,live=False,whiten=False):
             analyzer.push(decoder.read(track,position,count));position+=count
             if live or position-last>=RATE*16 or position==track.frames:
                 result=analyzer.result();last=position
-                if live:value,confidence=tracker.update(result['bpm'],result['confidence'],position/RATE,'corpus')
+                if live:value,confidence=tracker.observe(result,position/RATE,'corpus')
                 else:evidence.add(result);value,confidence=evidence.result()
                 if value and first is None:first=position/RATE
-                contour.append(dict(seconds=position/RATE,bpm=value,confidence=confidence,ambiguity=result['ambiguity']))
+                contour.append(dict(seconds=position/RATE,bpm=value,confidence=confidence,ambiguity=result['ambiguity'],locked=tracker.locked if live else False))
     return dict(id=row['id'],split=row['split'],reference=row['bpm'],estimated=value,confidence=confidence,
                 first_estimate_context_seconds=first,wall_seconds=time.monotonic()-wall,
                 cpu_seconds=time.process_time()-cpu,contour=contour)

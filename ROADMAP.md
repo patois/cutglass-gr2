@@ -19,6 +19,40 @@ passes. Relative to the preceding `ce982b4e…` release, only `libcutglass.so`,
 physical-control modules and assets are identical. Installed-app physical
 validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 
+## Beat selection and LIVE evidence tracking — active development
+
+**In progress; installed release remains `33112454…`.** The owner requests
+both more reliable musical beat selection and stronger LIVE evidence tracking,
+without sacrificing audio stability or scratching robustness. Completion still
+requires held-out musical evaluation, a native source build and finite physical
+FILE/LIVE/change/stale-capture and dual-deck scratch/load checks.
+
+The development source now integrates the full native LIVE candidate list in
+a bounded decaying tempo distribution before the existing lock hysteresis.
+Neighbouring duplicate hypotheses contribute only once per observation; elapsed
+time controls accumulation. Acquisition waits for a consistent lead, unresolved
+alternatives stay unknown, and an old distribution cannot refresh a lock without
+current source support. Native capture epochs reset temporal evidence even when
+the route name is unchanged. The causal benchmark uses the same path and records
+lock state. Audio buffering, capture/output callbacks and reconstruction are
+unchanged. All 732 host tests pass with the documented prepared artwork cache;
+new tests cover duplicate hypotheses, brief rank reversals, unresolved rivals,
+sustained changes, stale evidence, capture epochs and clock reversal. This is
+software validation, not physical or general music acceptance.
+
+A fixed public-music selection initially contains 28 development and 24 reserved
+evaluation tracks. Eight further hip-hop tracks are selected before inspecting
+their analyzer results, with additional artists reserved for evaluation. All
+music/derived features/research binaries stay outside source. The installed
+analyzer reaches 12/28 within 4% at the annotated beat level on the development
+subset; standalone offline Librosa reaches 15/28 and source-built Queen Mary
+reaches 10/28 (14/28 with whitening) on that same subset/default configurations.
+Those results do not rank the methods generally. An original experimental
+percussion-role/metrical scorer reaches 23/28 and resolves both known 90-BPM
+examples. It is not integrated or selected yet: additional music, negative and
+synthetic/accent cases, reserved evaluation and physical workload checks remain.
+No external analyzer code or model is imported into the application.
+
 ## Alternating-accent / half-time correction — 2026-12-18
 
 **Implemented, installed and finitely tested on the physical GR-2. Intended

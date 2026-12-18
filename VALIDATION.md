@@ -9971,3 +9971,41 @@ but slow hip-hop metrical selection, LIVE confidence/acquisition, representative
 held-out/external-method comparison, manual feel and listening acceptance remain
 open. Whole-file spot checks and generated regressions do not establish general
 musical accuracy, audio fidelity, calibrated timing or physical disconnect safety.
+
+
+## Candidate-distribution LIVE tracking checkpoint — 2026-12-18
+
+Development source only; installed release remains `33112454…`. The complete
+native candidate list now feeds a bounded, time-decayed distribution before
+scalar lock hysteresis. It preserves competing levels, caps duplicate votes,
+requires a consistent lead and current source support, and resets for native
+capture epoch changes. The causal benchmark follows this actual application
+path and reports lock state. Capture/output/reconstruction code is unchanged.
+
+All **732 host tests pass** with `CUTGLASS_THEME_ART_PATH` pointing to the
+source-prepared artwork cache. The first bare test invocation lacked that
+required cache; rerunning with the documented environment resolves its asset
+errors. Seven added behavioral regressions exercise candidate ambiguity,
+duplicate hypotheses, short rank reversals, unsupported old evidence, sustained
+changes, capture epochs/stalls and clock reversal. Native source build, physical
+workload and real-music acquisition acceptance remain pending. No new build is
+installed at this checkpoint.
+
+Offline research freezes 28 development/24 reserved public tracks before
+algorithm comparisons, then selects eight further hip-hop examples with artists
+reserved for evaluation before inspecting their results. The initial development
+subset yields 12/28 strict beat-level results within 4% for the installed method,
+15/28 for Librosa 1.1.0, and 10/28 for source-built Queen Mary (14/28 with
+whitening), using the respective default settings. These are small-sample
+configuration-specific comparisons, not general rankings. Queen Mary is built
+and run solely as a separate offline research baseline; its GPL code is not
+linked, copied or packaged into Cutglass.
+
+The original experimental percussion-role scorer reaches 23/28 on development
+and resolves the two published 90-BPM cases while retaining the two known DnB
+cases near 171/170 BPM. It remains outside production pending synthetic/negative,
+additional music, reserved evaluation and physical tests. Development accuracy
+must not be described as held-out accuracy or installed behavior. Source audio,
+derived feature caches, research programs and raw results remain outside exports.
+Dataset and initial track attribution remain in the preceding validation record;
+final public selection/provenance and independent results follow when frozen.

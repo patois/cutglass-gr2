@@ -109,12 +109,15 @@ class SourceBeatCounters:
             return (value*self.speed(self.session.controllers[1-index]) if value else None),confidence
         audio=self.session.audio.decks[index];now=self.clock()
         value,confidence=audio.tempo(False)
+        evidence=getattr(audio,'tempo_evidence',None)
         status=getattr(audio,'status',None)
         if status is not None:
             count=status().captured;previous=self.capture_progress[index]
             if previous is None or previous[0]!=count:self.capture_progress[index]=(count,now)
-            elif now-previous[1]>1.5:value,confidence=None,0.
-        return self.trackers[index].update(value,confidence,now,('live',index,audio.source))
+            elif now-previous[1]>1.5:value,confidence=None,0.;evidence=None
+        key=('live',index,audio.source,getattr(audio,'tempo_epoch',None))
+        if evidence is not None:return self.trackers[index].observe(evidence,now,key)
+        return self.trackers[index].update(value,confidence,now,key)
     def sample(self):
         if not self.session.router.current.beats:
             for tracker in self.trackers:tracker.reset()

@@ -51,4 +51,40 @@ class Tests(unittest.TestCase):
         self.assertEqual(consensus([(110,.8),(128,.9),(145,.8)]),(None,0))
         self.assertEqual(consensus([(None,0),(128,.8),(None,0)]),(128,.8))
 
+    @staticmethod
+    def evidence(*rows):return dict(candidates=rows)
+    def candidate_lock(self):
+        lock=TempoLock()
+        for i in range(17):lock.observe(self.evidence((90,.8,1.2),(180,.8,.4)),i*.5,'capture')
+        self.assertTrue(lock.locked);self.assertAlmostEqual(lock.value,90);return lock
+    def test_candidate_tracking_waits_for_support_and_does_not_count_duplicates(self):
+        lock=TempoLock();evidence=self.evidence((90,.8,1.2),*((180,.8,.4),)*12)
+        self.assertEqual(lock.observe(evidence,0,'capture'),(None,0.))
+        for i in range(1,17):value,_=lock.observe(evidence,i*.5,'capture')
+        self.assertTrue(lock.locked);self.assertAlmostEqual(value,90)
+    def test_brief_candidate_rank_reversal_preserves_the_established_alternative(self):
+        lock=self.candidate_lock();old=lock.value
+        for i in range(6):
+            value,_=lock.observe(self.evidence((180,.9,1.25),(90,.8,1.2)),8.5+i*.5,'capture')
+            self.assertEqual(value,old)
+        self.assertTrue(lock.locked)
+    def test_historical_candidate_cannot_refresh_without_current_source_support(self):
+        lock=self.candidate_lock()
+        for i in range(70):value,_=lock.observe(self.evidence((90,.25,.1)),8.5+i*.5,'capture')
+        self.assertIsNone(value);self.assertFalse(lock.locked)
+    def test_candidate_source_epoch_and_clock_reversal_drop_old_evidence(self):
+        for key,now in (('new-capture',8.5),('capture',1.)):
+            with self.subTest(key=key,now=now):
+                lock=self.candidate_lock()
+                self.assertEqual(lock.observe(self.evidence((140,.9,1.2)),now,key),(None,0.))
+                self.assertFalse(lock.locked)
+    def test_sustained_new_candidate_replaces_the_old_tempo(self):
+        lock=self.candidate_lock()
+        for i in range(40):value,_=lock.observe(self.evidence((140,.9,1.4)),8.5+i*.5,'capture')
+        self.assertAlmostEqual(value,140)
+    def test_repeated_ambiguous_evidence_is_not_a_confident_tempo(self):
+        lock=TempoLock()
+        for i in range(80):value,_=lock.observe(self.evidence((90,.9,1),(180,.9,1)),i*.5,'capture')
+        self.assertIsNone(value);self.assertFalse(lock.locked)
+
 if __name__=='__main__':unittest.main()
