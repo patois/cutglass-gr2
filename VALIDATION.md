@@ -10172,3 +10172,79 @@ timeout interrupted a long scan before its cleanup. The helper is corrected,
 the installed launcher template/owner session restored, and the complete FILE
 run uses a detached controller with persistent task-local logs. No stock OS
 filesystem changes or operational user-data backups are made.
+
+
+### Physical LIVE, source changes and PCM evidence
+
+On the physical GR-2, two LIVE decks subscribe independently to the same USB
+music input. Both lock near 90 BPM, then follow a controlled 90→170-BPM change
+at approximately 171 BPM. A seven-second host stream pause produces a genuine
+capture-counter stall. Both locks clear on resumed capture instead of using
+pre-gap history, then reacquire 170-BPM material. A steady 1-kHz tone expires to
+unknown on both decks. **13,141,192 output frames (273.77 seconds)** and
+12,794,352 USB frames advance with zero output/USB xruns or recoveries, and
+23 model requests finish with zero failures. Analog capture is inactive in this
+LIVE phase; this does not establish known-reference analog tempo acquisition.
+
+Measured from each phase's first sample, initial locks take 22.34/30.44 seconds;
+new 170-BPM locks take 44.65/41.55 seconds after the music change. The old reading
+can remain visible until approximately 34.44 seconds into that transition.
+Following the interruption, fresh locks take 33.38/20.20 seconds from the
+reacquisition phase's first sample. Tone-phase last known readings occur at
+22.30/30.34 seconds. These are sample-relative observations with polling and
+shared-worker delay, not input-to-output latency guarantees. Conservative
+windowing/holding remains a visible acquisition tradeoff. An earlier run used
+an incorrect RPM gesture; another test player stopped its input early. Those
+incomplete runs do not count as passing transition tests. The corrected test
+verifies continued capture progress and restores host playback/audio routes.
+
+An isolated application FILE check pins the owner's original tapped 148-BPM
+file independently of the active playlist and reads **148.0505 BPM**. It cues
+to a DnB file, waits for pending inference, then returns to the original source.
+No wrong-source DnB estimate appears after the allowed polling interval; the
+original source reacquires near 148.0263 BPM. During pending analysis, a
+screen-quantized protocol scratch drives a separate, channel-isolated 1-kHz
+DIGITAL source. All **192,000 retained PCM frames** pass the continuous-window
+reference, including 85,537 positive, 82,246 negative and 23,058 reduced-gain
+frames. RMS error is **1.1704e-5**, peak error **3.4143e-5**, maximum absolute
+rate 0.78572. Across 3,482,368 output frames (72.55 seconds), output/analog
+xrun/recovery deltas remain zero. These are PCM accepted by the output API,
+not post-DAC capture or manual scratching/listening acceptance.
+
+Automatic playlist checking follows 148/90/170-BPM sources through indices
+**0→1→2→0→1→2→0** while browser selection remains zero. Every source obtains a
+correct estimate; FILE→LIVE→FILE changes reset tracking and recover the cached
+FILE estimate. A +0.0064 nominal pitch change scales 147.9976516 to
+148.9448366 BPM exactly once. A separate physical LIVE check scales about
+90.1139 to 121.6537 at 45 RPM, then returns to the original value at 33⅓ RPM.
+The successful playlist run advances 7,579,560 output frames (157.91 seconds)
+with zero output/analog xruns or recoveries. Owner settings and ten saved
+recording hashes remain unchanged through the passing runs.
+
+Separate production-analyzer checks on the physical instrument use pinned
+intro/middle/tail windows of the owner's three reference files, including the
+native scorer, model and fusion guard. Regional consensus returns **147.9596,
+143.9073 and 150.0171 BPM** for the 148/144/150 controls. Nine model requests
+complete without failures while the normal app advances 3,042,416 output frames
+(63.38 seconds), with zero output/analog xruns/recoveries. This checks production
+analysis on selected regions; it is not a full GUI scan of all three files.
+
+### Startup resource ordering
+
+One exploratory mixed LIVE/FILE session remains at 288 accepted output frames
+while analog input progresses, so it cannot establish playlist advancement or
+audio stability. Controlled reopening restores progress. A matching installed
+build startup subsequently advances normally, and the repeated hybrid playlist
+run above also starts and passes. No kernel audio error is logged in the
+observed failure interval. The cause of that isolated startup stall is not
+established, and it must not be described as fixed by the following ordering
+change.
+
+Optional FILE analysis now waits until accepted output passes 24,000 frames
+(half a second at 48 kHz), beyond the instrument's initial playback buffer,
+before creating its tempo decoder/loading inference. This keeps optional work
+out of audio initialization without changing audio callbacks, buffering,
+reconstruction or classifier rules. Cancellation/close still work while waiting.
+All **770 host tests pass in 57.000 seconds**, including two startup-ordering and
+cancellation regressions. The final native rebuild and physical startup/FILE
+recheck for this ordering change are pending.

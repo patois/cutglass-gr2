@@ -341,7 +341,9 @@ consensus. No genre label, file name or preferred DJ BPM range selects the level
 
 One low-priority process shares a single-threaded CPU session across analyzers.
 Its bounded queue prioritizes LIVE and replaces obsolete requests by owner;
-FILE workers wait outside the audio engine. LIVE inference normally runs every
+FILE workers wait outside the audio engine. Production FILE jobs also wait
+for half a second of accepted output progress before starting decoder/model
+work, giving audio initialization priority. LIVE inference normally runs every
 16 source seconds, or eight seconds while prior model evidence lacks support.
 Before semantic evidence arrives, ambiguous classical observations remain below
 lock thresholds. Model evidence expires after 40 source seconds. Source epochs,

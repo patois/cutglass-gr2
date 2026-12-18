@@ -84,6 +84,11 @@ class SourceBeatCounters:
                 self.partial.pop(key,None)
                 if self.decoders.get(index) is decoder:self.decoders.pop(index,None)
                 if self.active.get(index)==key:self.active.pop(index,None)
+    def output_ready(self):
+        status=getattr(self.session.audio,'status',None)
+        # Optional FILE decoding/inference starts after the output has moved
+        # beyond initial buffering. Audio initialization owns startup resources.
+        return status is None or status().stream[0].frames>=RATE//2
     def run_files(self,index):
         try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),15)
         except (AttributeError,OSError):pass
@@ -94,6 +99,8 @@ class SourceBeatCounters:
                 cached=job and job[0] in self.cache
             if job and not cached:
                 key,track,looped=job
+                while not self.cancelled(index,key) and not self.output_ready():
+                    if self.stop.wait(.05):return
                 if not self.cancelled(index,key):self.analyze_file(index,key,track,looped)
     def base(self,index,visited=()):
         if index in visited:return None,0

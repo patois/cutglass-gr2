@@ -202,4 +202,36 @@ class Tests(unittest.TestCase):
         now[0]=12.5;count[0]+=24000
         self.assertIsNone(self.counter.sample()[0][0]);self.assertFalse(self.counter.trackers[0].locked)
 
+
+
+    def test_file_scan_waits_for_output_progress_before_creating_decoder(self):
+        import threading
+        entered=threading.Event();output=SimpleNamespace(frames=0)
+        self.s.audio.status=lambda:SimpleNamespace(stream=[output])
+        self.files[0].mode=True;self.files[0].track=self.track()
+        class Decoder:
+            def __init__(self,**kwargs):entered.set()
+            def read(self,track,start,count):return array('f',[track.bpm]*count*2)
+            def cancel(self):pass
+        counter=SourceBeatCounters(self.s,decoder_factory=Decoder)
+        try:
+            self.assertFalse(entered.wait(.15))
+            output.frames=RATE
+            self.assertTrue(entered.wait(2))
+        finally:counter.close()
+
+    def test_queued_file_scan_can_cancel_and_close_before_output_starts(self):
+        import threading,time
+        entered=threading.Event()
+        self.s.audio.status=lambda:SimpleNamespace(stream=[SimpleNamespace(frames=0)])
+        self.files[0].mode=True;self.files[0].track=self.track()
+        class Decoder:
+            def __init__(self,**kwargs):entered.set()
+            def cancel(self):pass
+        counter=SourceBeatCounters(self.s,decoder_factory=Decoder)
+        self.assertFalse(entered.wait(.15));self.files[0].mode=False
+        start=time.monotonic();counter.close()
+        self.assertLess(time.monotonic()-start,1.)
+        self.assertFalse(entered.is_set());self.assertFalse(any(t.is_alive()for t in counter.file_workers))
+
 if __name__=='__main__':unittest.main()

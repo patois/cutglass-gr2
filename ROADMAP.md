@@ -24,9 +24,11 @@ validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 **In progress; installed release remains `33112454…`.** The owner requests
 both more reliable musical beat selection and stronger LIVE evidence tracking,
 without sacrificing audio stability or scratching robustness. Completion still
-requires finite physical FILE/LIVE/change/stale-capture and dual-deck
-scratch/load checks. The complete native source build and package verification
-now pass (768 unit tests plus required native/workflow gates; see VALIDATION.md).
+has passed the hybrid candidate's physical FILE/LIVE/change/stalled-capture,
+playlist and protocol scratch/PCM checks below. Its full native build and
+package verification pass (768 unit tests plus required native/workflow gates).
+A final startup-ordering change passes 770 host tests; native rebuild and
+physical startup/FILE recheck for that change remain pending.
 
 The current version 4 development source combines the original percussion-role
 candidate scorer with the MIT-licensed Beat This! small0 model in a separately
@@ -50,15 +52,27 @@ The source/model policy remains unchanged through that evaluation. Audio, derive
 source exports. Paced integrated host LIVE checks acquire the 90-BPM reference at 17 seconds
 and the 170-BPM reference at 18 seconds, with no wrong locked observations in
 two 48-second excerpts. These timings apply to the host, not the instrument.
-Remaining work: actual application FILE/LIVE,
-playlist/source-change, stale capture and simultaneous scratch/load tests on
-the physical GR-2. Standalone backend checks do not satisfy those app gates.
-The physical FILE application passes complete 170/90-BPM scans and initial
-simultaneous protocol scratch/independent-release checks: 178.37 seconds of
-output/analog progress, zero xruns/recoveries, fourteen successful model jobs,
-settings and ten recordings preserved. LIVE transitions, interrupted capture,
-source/playlist changes and output/load checks remain in progress. Testing
-uses isolated configuration in writable application storage; see VALIDATION.md.
+Remaining work: final startup-ordering build/recheck, installation verification,
+source export/cleanup and owner listening/feel acceptance.
+Physical candidate checks pass 170/90-BPM FILE scans, two-deck USB LIVE
+acquisition/change/real interruption/tone expiry, automatic playlist advancement
+and two wraps with fixed browser selection, pending-result source changes,
+exact nominal pitch/RPM scaling, independent protocol contacts, and a complete
+192,000-frame DIGITAL scratch PCM reference. Output/active-capture xrun and
+recovery deltas remain zero in those passing workloads; settings and ten saved
+recordings are preserved. The original source reads 148.05 BPM; selected-region
+production analysis also retains the 144/150 controls. LIVE acquisition remains
+conservative (initial 22–30 seconds; measured change 42–45 seconds).
+
+One separate startup accepted only its first output buffer; reopening restored
+progress and matching baseline/repeated candidate starts progressed normally.
+Its cause remains unestablished. Optional FILE tempo jobs now wait for proven
+output progress before decoding/loading the model, keeping optional work out
+of initialization. Audio/DSP callbacks and classifier rules remain unchanged.
+See VALIDATION.md for failed-attempt scope, exact measurements and remaining
+final-build/physical recheck; do not present this ordering guard as a proven
+fix for the isolated startup stall.
+
 
 ## Alternating-accent / half-time correction — 2026-12-18
 
