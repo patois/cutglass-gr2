@@ -9,6 +9,13 @@ pages, focus rules, modifiers or dialogs change.
 
 ## Panel layout and common rules
 
+For a task-oriented introduction, use the [user manual](docs/manual/MANUAL.md)
+and [Starting point profile](PROFILE.md). The profile is provisional and applied
+only by deliberate choice; updates retain saved preferences. Its offline tool
+prepares a separate settings candidate and adds no panel or modal mappings.
+The searchable PDF includes this complete reference directly; see
+[manual maintenance](docs/manual/AUTHORING.md).
+
 TOP1–TOP5 are the five encoders above the display, from left to right. The
 eight top buttons are a separate group: WIN, FIL, MIX, ENV, MOD, FX, EQ, MAC.
 The right encoders form four rows. EQ starts lit: the DJ EQ bank is active.

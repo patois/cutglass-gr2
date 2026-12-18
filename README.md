@@ -2,6 +2,13 @@
 <!-- Copyright (c) 2026 sdkboi -->
 # Cutglass for GR-2
 
+Start with the [user manual and first-five-minutes guide](docs/manual/MANUAL.md).
+The [starting-point profile](PROFILE.md) explains the provisional recommended
+setup without replacing saved preferences. The [complete control reference](CONTROLS.md)
+covers every context; [release engineering](RELEASE.md) separates reproducible
+build/package checks from pending physical acceptance. Regenerate the searchable
+PDF with [the authoring instructions](docs/manual/AUTHORING.md).
+
 Cutglass is source-available careware by **sdkboi**. If it brings you joy,
 consider supporting a charity you trust or doing something kind; this is entirely
 voluntary. Paid DJ sets, performances, commercial recordings and monetized

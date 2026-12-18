@@ -10281,3 +10281,55 @@ cleanup must wait for the next authorized hardware session. Source/docs/export
 completion continues locally. Owner listening/scratch-feel acceptance also
 remains open; accepted-output PCM/protocol checks must not be relabeled as
 post-DAC listening or manual feel approval.
+
+
+## Items 17, 11 and 18 — source profile, release audit and manual — 2026-12-18
+
+No physical hardware was used and no runtime was installed. App/DSP/control
+sources remain unchanged; matching application revision is `4716ffe`.
+
+- All **775 host tests pass** with the complete source-derived artwork cache;
+  its 327 compressed artwork payloads also match their declared pixel digests.
+  The initial 773-test attempt used an older cache missing TECHNO and failed one
+  artwork load; rerunning the full current 775-test suite with complete artwork
+  passes. No runtime workaround or source quality reduction was introduced.
+- Profile regressions verify actual Controls/Geometry/scope restoration,
+  non-mutating/idempotent scoped merging, preservation of personal session fields
+  and rejection of old/malformed schemas. CLI smoke confirms input unchanged,
+  separate candidate creation and refusal to overwrite it. There are no physical
+  baseline, latency, feel or listening observations in this task.
+- Release archive tests reject unsafe paths, links, duplicate/generated members
+  and changed source content. The actual final previously native-built package
+  `80c722e29e8bbbd43e477620cc47b324e2511f16ea44b6ed62e95b92377fda8f`
+  verifies all 500 runtime files; two fresh repacks have identical archive bytes
+  and the original bundle identity. Temporary local installation/reinstallation
+  preserves synthetic saved-audio/settings/userdata and custom launcher metadata.
+  Modules present in app/ match this package. The older canonical local archive
+  was rejected for four mismatching modules; the verified final candidate is the
+  runtime audit input. This is packaging/local reinstallation evidence, not a
+  new native compilation, on-device upgrade, audio or physical test.
+- The reusable manual skill validates with skill-creator's validator and is
+  installed for reuse, retaining its portable source/template/style/PDF workflow
+  in the project. Its PDF pipeline was exercised on the actual manual and full
+  control reference. No suitable installed PDF/writing skill was available; the
+  workflow is self-contained with pinned authoring dependencies.
+- The source-rendered panel/VINYL/AUDIO screens use actual UI drawing with
+  synthetic idle state and module/pixel SHA-256 provenance. They establish UI
+  labels/layout only. No operational details or personal audio/files appear.
+- The final manual PDF has **42 pages**, **40 outline entries**, linked contents,
+  page numbers and searchable embedded text. All page contact sheets were
+  inspected, with readable-scale inspection of the guide, settings screenshots
+  and dense/split control/settings tables. Automated text bounds pass on every
+  page. Review caught absent Vera glyphs for one-third and arrows; explicit text
+  equivalents replace boxes, and unknown absent glyphs now stop generation.
+  Two complete generations produce byte-identical PDF bytes. Reviewed PDF SHA-256:
+  `35f69cddd7d1d694d9e3a6b699fef7ed4bb1ca411abd44467023b57636f5640a`.
+
+Generated PDF/renders, package/audit reports and archives remain outside source
+commits. The 670-file committed-source export passes exact-HEAD content comparison,
+generated/private-member rejection and corresponding license/build/manual checks.
+The generated source-audit report records the concrete exported revision.
+The current installed runtime and pending hybrid deployment remain unchanged.
+Physical manual walkthrough, profile listening/feel and all previously open
+product release gates remain pending. A green engineering audit always retains
+`release_accepted: false` while these gates are open.

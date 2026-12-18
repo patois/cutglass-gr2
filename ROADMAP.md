@@ -19,6 +19,52 @@ passes. Relative to the preceding `ce982b4e…` release, only `libcutglass.so`,
 physical-control modules and assets are identical. Installed-app physical
 validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 
+## Items 17, 11 and 18 — source implementation, 2026-12-18
+
+**Implemented and software-validated; physical walkthrough, recommended-profile
+acceptance and overall product release acceptance remain open.** Hardware was
+unavailable for this task. No installed runtime, saved preferences, recordings,
+panel mappings or DSP path changed; the pending hybrid installation above/below
+retains its status.
+
+- **17:** [Starting point](PROFILE.md) now defines a precise, provisional
+  clean/default profile in `profiles/starting-point.json`, explains the choices
+  and comparison/reset procedure, and supplies an offline diff/candidate tool.
+  It never edits the input, overwrites an existing candidate or applies changes
+  to a running app. Scope tests preserve routing, playlists, calibration,
+  camera, crossfade, bookmarks and unrelated preferences; actual controller
+  restoration tests confirm the intended sound/travel values. Advanced options
+  remain available. Recommended sound/latency/feel still needs physical evidence
+  and owner acceptance; an offline profile is not that acceptance.
+- **11:** [Release engineering](RELEASE.md) now has one local audit for source
+  locks/licenses, exact committed source exports, verified runtime packaging,
+  byte-identical repacks and fixture-data/custom-entry preservation on reinstall.
+  Root build/install scripts, docs, licenses, profiles and skills join the source
+  lock. Export refuses a dirty checkout. The final prior native-built candidate
+  `80c722e2…` passes its 500-file runtime audit; a stale local archive is correctly
+  rejected for mismatching modules. This task does not repeat native compilation
+  or imply a physical install/upgrade. Overall release acceptance stays blocked
+  by the core audio, latency, memory/workflow, USB input and manual-control gates.
+- **18:** [User manual](docs/manual/MANUAL.md), first-five-minutes guide,
+  troubleshooting, three current source-rendered screens and their provenance,
+  build/maintenance instructions and a reusable `user-manual` skill/template/
+  style/PDF workflow are implemented. The skill is installed for reuse. The
+  searchable **42-page PDF** includes CONTROLS.md directly, 40 outline entries,
+  contents and page numbers. All pages were visually reviewed, with detailed
+  screenshot/table inspection and automated text-bound/searchability checks.
+  Repeated generation is byte-identical. Screens use synthetic state and are
+  explicitly labelled; physical walkthrough and sound/feel acceptance remain
+  pending. USB cue timing and LIVE input limitations are included in onboarding.
+
+Validation: **775 host tests pass**, profile CLI preservation/exclusive-output
+smoke checks pass, skill validation and whitespace checks pass. Generated PDF,
+reports and runtime/source artifacts stay outside source commits. Detailed
+checks, PDF identity and remaining scope are in
+[VALIDATION.md](VALIDATION.md#items-17-11-and-18--source-profile-release-audit-and-manual--2026-12-18).
+The 670-file source export passes exact committed-HEAD comparison and required
+license/build/manual-content checks. Generated audit reports identify the concrete
+revision without conflating engineering results with physical acceptance.
+
 ## Beat selection and LIVE evidence tracking — final installation pending
 
 **Implemented and finitely validated; installed release remains `33112454…`.** The owner requests
@@ -643,9 +689,11 @@ and fresh selection on re-entry. A native Settings capture shows LEDS OFF.
 Preferences, recordings and launcher metadata were preserved; original saver,
 LED, brightness, transport and focus settings were restored.
 
-## Create a reusable user-manual skill and apply it to Cutglass — planned, 2026-12-17
+## Original user-manual plan — 2026-12-17 (source implementation recorded above)
 
-**Planned only (item 18); no skill, template or manual implemented.**
+**Historical planning scope for item 18.** The skill, template, manual and PDF
+are now implemented in the 2026-12-18 section above; physical acceptance remains
+open. The following preserves the original requirements and plan.
 Expand the existing first-five-minutes guide item into a reusable user-manual
 skill for all GR-2 ports, with Cutglass as its first application. Combine clear
 technical writing with the PDF skill for polished layout. Establish a shared
@@ -4083,8 +4131,8 @@ checks, not a new hands-on playing/listening result or an acceptance claim.
    and the existing illustrated guide consistent with the manual.
 
 The [remaining work index](#remaining-work-index) incorporates these priorities
-without renumbering existing items. Defaults and guide work are planned;
-existing implementation and physical acceptance statuses remain distinct.
+without renumbering existing items. The source profile and guide are now implemented (2026-12-18 section above);
+physical recommendation/walkthrough and broader acceptance remain distinct.
 Validation for this documentation update: checked item numbers, priority order,
 internal references and whitespace. No new runtime or physical test evidence
 is claimed by this assessment.
@@ -4107,9 +4155,9 @@ not be re-created simply because their broader acceptance gate stays open.
 | 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | All 2,376 numerical cases pass. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Follow the [session-close test plan](#item-6-follow-up-tests--session-close-handoff): capture 10-inch travel, then stage radius/deck, zoom/policy and tracker/release/held-camera checks. Independent sensor accuracy and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
-| 17 | P1 | Scratch response/compensation simplified and installed; broader recommended-profile audit pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
-| 18 | P1 | Planned only; reusable manual skill and Cutglass manual pending | Create a reusable user-manual skill and apply it to Cutglass, incorporating the first-five-minutes guide rather than duplicating it. Combine technical writing and the PDF skill; deliver a shared template/style guide, task-oriented manual, current annotated screenshots/control diagrams, editable source and inspected searchable PDF. Verify against the app and CONTROLS.md; keep pending physical acceptance explicit. See [scope, acceptance criteria, dependencies and next steps](#create-a-reusable-user-manual-skill-and-apply-it-to-cutglass--planned-2026-12-17). |
-| 11 | P2 | Package reproducibility and selected build-rule delegation fixed; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, user manual/quick start (18) and explicit headphone-cue limitation in release readiness. |
+| 17 | P1 | Provisional starting-point profile, offline preparation and learning/comparison path implemented; physical acceptance pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
+| 18 | P1 | Reusable skill/template, manual/quick start and inspected 42-page searchable PDF implemented; physical walkthrough pending | Maintain the source-verified manual, screen provenance and directly included CONTROLS.md appendix. Complete the physical walkthrough and incorporate accepted default-profile choices when items 5/17 close; preserve USB cue/input limitations and explicit evidence scope. See [manual](docs/manual/MANUAL.md) and [maintenance](docs/manual/AUTHORING.md). |
+| 11 | P2 | Source/export and verified runtime/reinstallation audits implemented and validated; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, user manual/quick start (18) and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
 | 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; the retained renderer is preserved in the current integration. Appearance acceptance remains open. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |
 | 13 | P3 | Nineteen schemes implemented; optional polish | Further work only for specific contrast/readability findings in deck, waveform, menus and playhead feedback. Discretionary polish waits for core audio/latency/feel acceptance; concrete legibility/accessibility defects remain actionable. |

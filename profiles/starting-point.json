@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "name": "Starting point",
+  "acceptance": "Provisional: owner listening, latency and feel acceptance pending",
+  "global_settings": {
+    "output_latency_us": 6000,
+    "scratch_prediction": false,
+    "hf_limiter": false,
+    "visual_quality": "PERFORMANCE",
+    "eq_type": "CLASSIC",
+    "encoder_bank": "DJ EQ",
+    "fader_curve": "BLEND",
+    "ask_load": true,
+    "track_action": "LOAD NOW",
+    "repeat": "OFF",
+    "order": "FORWARD",
+    "scratch_guide": true,
+    "values": {"cut_lag": 1}
+  },
+  "deck": {
+    "cartridge": "DIGITAL",
+    "tracking": true,
+    "hand_follow": "CURRENT",
+    "radius_lock": false,
+    "pitch_range": 8,
+    "record_angle": false,
+    "live_guard": true,
+    "source_to_live": false,
+    "geometry": {
+      "overview_scale": true,
+      "fixed_zoom_travel": true,
+      "zoom_compensation": true,
+      "size": 12
+    },
+    "values": {
+      "pitch": 0,
+      "rpm": 33.333333333333336,
+      "torque": 0.7,
+      "brake": 0.3,
+      "mass": 0.14,
+      "slip": 0.16,
+      "level": 0.8,
+      "cut": 1,
+      "input_gain": 1,
+      "eq_high": 0,
+      "eq_mid": 0,
+      "eq_low": 0,
+      "eq_trim": 1
+    }
+  }
+}

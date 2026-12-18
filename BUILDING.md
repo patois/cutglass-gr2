@@ -2,6 +2,11 @@
 <!-- Copyright (c) 2026 sdkboi -->
 # Build from source
 
+See [RELEASE.md](RELEASE.md) for committed-source export, runtime packaging and
+local installer/data-preservation audits, and [manual authoring](docs/manual/AUTHORING.md)
+for the separate PDF toolchain. Source locks also cover root build/install
+scripts, documentation, profiles, licenses and the reusable manual skill.
+
 Cutglass is original application source and requires no proprietary input. Its automatic tempo worker uses the pinned MIT-licensed Beat This! small0 pretrained parameters and source-built ONNX Runtime CPU described below. This repository, its VERSION and checked `sources.sha256` are the default source revision. Compiler dependencies are selected from the signed Debian snapshot `20261201T000000Z`; the optional Docker base is pinned by digest in Dockerfile. Package versions and the source lock are recorded in each locally built bundle. Do not distribute prebuilt images or application/runtime binaries; distribute the source export and these scripts.
 
 Use a dedicated native Debian 12 ARM64 builder. Dependency installation belongs only in that builder, never on the instrument:
