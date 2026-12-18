@@ -9715,3 +9715,54 @@ No replacement library, model or algorithm is integrated. The owner-reported
 wrong musical tempo remains unresolved; a plausible half-tempo interpretation
 and a public catalogue estimate do not constitute an independent annotated
 beat-grid measurement. Keep personal audio and operational paths outside source.
+
+
+## Multi-hypothesis source BPM implementation — 2026-12-18
+
+Source-only implementation; no installation or physical test in this task.
+The retained installed-release evidence remains as recorded in ROADMAP.md.
+
+- All **720** Python checks pass on the development host using freshly prepared
+  source artwork. The native tempo fixture compiles the actual engine with
+  `-std=c11 -O2 -Wall -Wextra -Werror`. Existing single-envelope C/Python parity
+  and 72-case energy-front-end regressions remain intact. Added coverage includes
+  competing half/full candidates, arbitrary spectral chunk boundaries, atomic
+  invalid-chunk rejection, silence expiry, incremental LIVE capture, source-epoch
+  reset and overwritten history.
+- The 72-case spectral stream sweep also passes with the Debian 12 ARM64
+  compiler: **72/72** within 0.6 BPM, no unknowns, maximum error
+  **0.108642 BPM**. Inputs are generated kick/snare/hat/pad mixtures across
+  40–239 BPM, dominant offbeats, omitted kicks and anti-phase stereo. This is
+  synthetic regression evidence, not a held-out music corpus.
+- A finite Debian 12 ARM64 software benchmark feeds two independent analyzers
+  16 seconds of generated 128-BPM PCM in half-second chunks. Combined
+  push/analysis takes **0.246445 seconds process CPU**, with **7.7006 ms** mean
+  and **11.4621 ms** maximum poll wall time. It excludes synthesis and decoding,
+  includes FFT and periodicity work, and runs without an audio device. These
+  figures do not establish physical callback deadlines or playback load.
+- Source-router regressions cover complete sequential bounded reads, silence,
+  short explicit loops, tail coverage, analyzer-version invalidation, failure
+  retries without poisoning the cache, stale-track cancellation, concurrent
+  per-deck FILE jobs, FILE/LIVE independence and shutdown cancellation. Existing
+  original-source routing and exactly-once RPM/pitch tests continue to pass.
+- Whole-track evidence tests reject equal metrical alternatives and incompatible
+  region votes, ignore silent/invalid candidates and bound the voting table.
+  Benchmark metric tests count unknowns in coverage and separate strict from
+  half/double-tempo accuracy. License checks and source-whitespace checks pass.
+
+The complete pinned Debian 12 ARM64 source build (`build.sh --curvature-review`)
+passes all 720 Python checks and every required native audio/graphics, input,
+controller-motion, decoder, file/cache/publication and two-deck workflow gate.
+The resulting local package passes `install.py verify`. Cached upstream decoder
+**source** is checksum-verified and compiled by the normal build scripts.
+The end-to-end corpus command also passes in FILE and causal-replay modes using
+a generated 120-BPM WAV and the source-built decoder: 120.0444 and 120.2891 BPM,
+respectively. This is a command/pipeline smoke check, not music acceptance.
+
+No representative annotated music/owner problem-track or Queen Mary/Essentia
+comparison was performed.
+The benchmark runner makes these comparisons repeatable without bundling music
+or external analyzer code. Complex-domain comparison, whitening selection,
+beat alignment/drift, changing-tempo behavior, real-input acquisition and
+physical dual-playback/scratch load, listening and metrical acceptance remain
+open. No stock OS or installed application/data was modified.

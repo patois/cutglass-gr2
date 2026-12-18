@@ -5,80 +5,122 @@ synchronize playback, delay the audio, or infer tempo from scratched output.
 The implementation is original and dependency-free. Both LIVE capture routes
 and decoded files use the same native analysis.
 
-## Transients and context
+## Worker features and bounded context
 
-At the fixed 48 kHz source clock, stereo one-pole crossovers at 180 and 1800 Hz
-form bass, mid and treble energy envelopes. Channels retain separate filter
-states and contribute energy independently, so opposite-polarity stereo does
-not cancel. Every 480 frames, positive log-RMS differences produce 100 Hz
-transient features. Slow per-band level normalization reduces domination by
-one loud band. The audio workers only accumulate these bounded features;
-period searches and file decoding run in the background worker.
+At the fixed 48 kHz source clock, stereo one-pole crossovers at 180 and
+1800 Hz form independently normalized bass/mid/treble transient envelopes at
+100 Hz. Separate channel states/energies prevent anti-phase cancellation.
+The audio workers retain their existing inexpensive energy features. They do
+not perform spectral analysis, period search or decoding.
 
-Each band and a weighted aggregate retain up to 16 seconds for analysis. LIVE
-uses past audio only, without adding output latency. FILE can read ahead: up
-to three 16-second regions cover the beginning, middle and end of the track.
-Shorter tracks have overlapping regions; repeatable short loops are tiled.
-Each decoder read remains bounded to eight seconds, with adjacent reads joined
-before analysis. Consensus is cached by file identity and loop policy.
+The background analyzer adds an original 1024-point radix-two FFT with a Hann
+window every 480 source frames. Stereo power is combined before positive
+log-magnitude spectral flux. Flux detects spectral changes within a band even
+when total energy barely changes. The independent energy-band votes remain
+intact; normalized spectral evidence augments only the correlated aggregate,
+which receives half a vote. Bass retains the existing two-vote pulse prior;
+mid receives one vote and treble 0.75. This remains a musical heuristic.
+Optional per-bin adaptive whitening is exposed to the benchmark runner and is
+off by default; no corpus comparison yet establishes a preferred feature.
+This code does not embed an external FFT, analyzer, learned model or library.
 
-## Tempo hypotheses and beat sequences
+LIVE consumes new source samples incrementally from the existing capture ring,
+copying at most 128 frames under the engine mutex and releasing it before
+analysis. It retains only the latest 16 seconds of low-rate features. A source
+epoch change or a missed/overwritten history span resets the worker history.
+No capture/output buffering or reconstruction changes are introduced.
 
-Analysis removes a local onset floor, compresses dominant accents, and smooths
-the onset envelope. Normalized autocorrelation examines candidate periods for
-40–240 BPM. Harmonics at one, two and three beat intervals contribute to the
-score. Fractional-lag evaluation avoids favoring tempos whose periods happen
-to fall exactly on a 10 ms feature bin. Supported shorter fundamentals can
-replace redundant integer multiples; close unrelated candidates reduce
-confidence.
+## Competing tempo hypotheses and beat sequences
 
-The winning candidate must also support a phase-aligned beat grid: at least
-five nearby attacks and 55% of predicted positions. A fit of attack time
-against beat number refines the spacing across the window when its residual
-and deviation from the periodicity estimate are small. Otherwise the harmonic
-period estimate is retained. The Python single-envelope reference and native
-implementation have numerical parity tests.
+Local floor removal, accent compression, fractional-lag harmonic
+autocorrelation and multi-beat regression retain their 40–240 BPM range.
+The single-envelope Python reference remains a reference for the original
+single-candidate estimator, with numerical parity checks. Native fusion now
+retains up to twelve local period peaks **per feature**, including supported
+half/double/triple relations, before choosing a metrical level. Every retained
+candidate must independently support at least five attacks and 55% of its
+predicted grid positions. Timing residual and the fraction of onset activity
+explained near the grid's attacks contribute sequence evidence, reducing the
+advantage of a sparse grid that follows only loud accents.
 
-Each band supplies a separate tempo hypothesis. Agreement within 1.5% or
-0.8 BPM forms a cluster. Votes weight the correlated aggregate 0.5, bass 2,
-mid 1 and treble 0.75. This favors a kick pulse over competing hi-hat
-subdivisions without a fixed preferred BPM. It is an explicit musical
-heuristic: a bass instrument can also play subdivisions, and intended metre
-cannot always be recovered from audio alone. Confidence is evidence strength,
-not a calibrated probability or proof of the correct metrical level.
+Fusion compares all retained hypotheses, taking at most one vote per feature
+within 1.5% or 0.8 BPM. An integer-related faster pulse with at least 80% of a
+slower candidate's fused evidence discounts that redundant slow interpretation
+by 0.7. This documented metrical heuristic is not blind doubling or a preferred
+DJ BPM range. It can still choose the wrong intended metre. Candidates retain
+periodicity strength separately from sequence/fusion score. The result also
+reports the strongest competing level's score ratio as ambiguity; a near tie
+reduces published confidence by 25%. LIVE keeps the existing confidence/time
+lock and signal expiry, so overlapping windows are not independent evidence.
+The sequence check is a bounded grid/regression comparison, not a variable-tempo
+dynamic-programming tracker. Changing-tempo music remains a limitation.
 
-The existing source tracker still requires sustained strong evidence to lock,
-resists brief changes, and expires a missing signal. Overlapping LIVE windows
-are correlated observations, not independent confirmations. A value can remain
-provisional. Longer context improves precision but slows response to actual
-tempo changes; ambiguous, sparse, changing or nonperiodic music can remain
-unknown or resolve to a half/double interpretation.
+## Whole-track FILE analysis
 
-## Validation and further work
+Two dedicated low-priority workers, one per deck, scan the complete decoded
+source in chunks of at most eight seconds. They publish provisional consensus
+after each 16 seconds of context and at the tail. Neither a long FILE scan nor
+the other deck's scan blocks the LIVE polling worker. Short explicitly looped
+files are tiled to 16 seconds; non-looped files are not artificially repeated.
 
-`tests/test_tempo_analysis.py` compiles the standalone native fixture helper
-with the build compiler. It checks generated kick/snare/hat/pad mixtures across
-40–239 BPM, dominant offbeats, missing kicks, anti-phase stereo, fractional
-tempos, tone rejection, invalid features and native/reference agreement.
-Source-router tests cover bounded file reads, shorter-file tail coverage,
-loop repetition, caching, source changes and stale-result suppression. The
-full build also exercises the actual native capture and output feature paths.
-See [VALIDATION.md](VALIDATION.md) for measured instrument results and limits.
-These synthetic checks are not a representative real-music benchmark.
+PCM and feature histories stay bounded independently of track length. Fixed
+logarithmic tempo bins retain weighted competing hypotheses from rhythmic
+regions over the entire track; silent regions contribute no votes. Near-equal
+strong competing levels or incompatible region votes return unknown. This is
+whole-track constant-tempo consensus, not a beat map or a guarantee of correct
+metre. Only the bounded final feature window overlaps when the tail is short.
 
-Further tuning should use a separate annotated music corpus and the owner's
-problem tracks, reporting exact-tempo error separately from octave-tolerant
-accuracy. Do not tune against only ideal clicks or claim musical correctness
-from a stable display. Variable-tempo beat tracking and learned onset models
-are outside this implementation.
+Mode/source/track changes cancel further analysis between bounded reads and
+before result publication. Decoder cancellation also interrupts shutdown.
+Cancelled/failed jobs never become cached unknown results. The 32-entry FILE
+cache includes file identity, loop policy and analyzer version/options, so
+older algorithm results cannot be reused. Provisional state is source-scoped;
+playback RPM/pitch scaling still happens exactly once outside analysis. The
+manual Tap Tempo override and all performance controls retain their behavior.
 
-Method background: [Ellis, Beat Tracking by Dynamic Programming (2007)](https://www.ee.columbia.edu/~dpwe/pubs/Ellis07-beattrack.pdf)
-describes onset periodicity and beat-sequence consistency. Cutglass uses a
-bounded grid check rather than that paper's dynamic-programming tracker.
-[Essentia's rhythm tutorial](https://essentia.upf.edu/tutorial_rhythm_beatdetection.html)
-describes multifeature analysis and explains why its whole-track extractor is
-not a real-time detector; Cutglass does not embed that library or its code.
+## Validation and music benchmark
 
+`tests/test_tempo_analysis.py` compiles the native engine and standalone
+fixtures. It checks the original energy pipeline, spectral streaming across
+arbitrary chunk boundaries, invalid-chunk atomicity, silence expiry, source
+resets and overwritten LIVE history. The generated kick/snare/hat/pad sweeps
+cover 40–239 BPM, dominant offbeats, missing kicks, anti-phase stereo and
+fractional tempos. Router/worker tests cover bounded whole-file reads, silent
+intros, short loops, versioned caching, cancellation, stale results and FILE/LIVE
+independence. These are synthetic/software checks, not music acceptance.
+
+Use a locally source-built runtime to benchmark private annotated music:
+
+```sh
+python3 tools/benchmark-tempo.py /path/outside-checkout/corpus.json \
+  --library build/runtime/libcutglass.so --decoder build/runtime/decoder \
+  --output /path/outside-checkout/file-results.json
+```
+
+The manifest is a JSON list of objects with opaque `id`, audio `path`, annotated
+`bpm`, and `split` (`development` or `held-out`). Keep manifests, music and
+reports outside the source checkout. Reports omit paths and audio; use opaque
+IDs without personal metadata. `--live` causally replays half-second chunks
+through TempoLock, recording the input-context length at first acquisition;
+it is not a physical input/timing test. `--whiten` selects the optional whitening
+experiment. Repeated `--baseline` arguments accept externally generated JSON
+lists of `{"id":"opaque-id","bpm":120}` (or null for unknown), allowing Queen
+Mary/Essentia comparisons without importing their code/licenses into Cutglass.
+
+Reports separate development and held-out strict (4% relative error) and
+half/double-tolerant accuracy, confidence coverage, absolute BPM error, tempo
+contours, processing CPU/wall time and process peak RSS. Unknowns count as
+misses in accuracy and reduce coverage. Peak RSS includes the process's prior
+allocations; it is not isolated per-track memory. Process CPU/RSS excludes
+decoder child processes. Beat alignment/drift cannot
+be measured by this scalar detector because it publishes no beat timestamps.
+
+No representative annotated music/owner problem-track or external-baseline
+comparison has been completed for this revision. Do not equate synthetic
+success or display stability with musical correctness. Physical background
+load during dual playback/scratching, real input acquisition/reacquisition,
+owner listening and metrical-level acceptance remain separate work. See
+[VALIDATION.md](VALIDATION.md) for the actual checks performed.
 
 ## Manual source-scoped tap tempo
 
@@ -100,7 +142,9 @@ modal behavior, and VALIDATION.md for software/physical validation boundaries.
 
 ## Detector improvement research — 2026-12-18
 
-Status: researched proposal, not a detector replacement or musical acceptance.
+Historical research proposal. The original implementation experiment above now
+implements multi-candidate fusion, worker spectral flux and whole-track FILE
+consensus. External-method/corpus selection and physical acceptance remain open.
 An owner-reported half-tempo result motivates the work; no private track files,
 paths, recordings or operational logs form part of this document.
 

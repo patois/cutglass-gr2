@@ -1,0 +1,86 @@
+/* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
+#ifndef CUTGLASS_SPECTRAL_TEMPO_H
+#define CUTGLASS_SPECTRAL_TEMPO_H
+/* Original radix-two FFT / positive spectral flux. Worker only: no allocation,
+ * FFT or period search is added to capture, reconstruction or output callbacks.
+ * 1024 source samples, Hann window, 480-sample hop, stereo power before flux.
+ * Whitening is an explicit analysis option for benchmarks, off by default. */
+#define TEMPO_FFT 1024
+typedef struct {
+ float pcm[2][TEMPO_FFT],features[4][TEMPO_HISTORY];
+ double window[TEMPO_FFT],previous[TEMPO_FFT/2+1],floor[TEMPO_FFT/2+1],level[3];
+ BeatFeatures energy;uint64_t frames,ticks;int hop,whiten;
+} SpectralTempo;
+static void spectral_init(SpectralTempo *s,int whiten){
+ memset(s,0,sizeof(*s));s->whiten=whiten;
+ for(int i=0;i<TEMPO_FFT;i++)s->window[i]=.5-.5*cos(6.283185307179586*i/(TEMPO_FFT-1));
+}
+static void spectral_fft(double *re,double *im){
+ for(int i=1,j=0;i<TEMPO_FFT;i++){
+  int bit=TEMPO_FFT>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+  if(i<j){double t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}
+ }
+ for(int length=2;length<=TEMPO_FFT;length*=2){
+  double angle=-6.283185307179586/length,wr=cos(angle),wi=sin(angle);
+  for(int start=0;start<TEMPO_FFT;start+=length){
+   double ar=1,ai=0;
+   for(int j=0;j<length/2;j++){
+    int lo=start+j,hi=lo+length/2;
+    double r=re[hi]*ar-im[hi]*ai,q=re[hi]*ai+im[hi]*ar;
+    re[hi]=re[lo]-r;im[hi]=im[lo]-q;re[lo]+=r;im[lo]+=q;
+    double next=ar*wr-ai*wi;ai=ar*wi+ai*wr;ar=next;
+   }
+  }
+ }
+}
+static void spectral_hop(SpectralTempo *s){
+ double power[TEMPO_FFT/2+1]={0},re[TEMPO_FFT],im[TEMPO_FFT];
+ for(int ch=0;ch<2;ch++){
+  for(int i=0;i<TEMPO_FFT;i++){
+   /* Missing startup history is zero; channels never cancel each other. */
+   int slot=(int)((s->frames+i)%TEMPO_FFT);
+   re[i]=s->pcm[ch][slot]*s->window[i];im[i]=0;
+  }
+  spectral_fft(re,im);
+  for(int i=1;i<=TEMPO_FFT/2;i++)power[i]+=.5*(re[i]*re[i]+im[i]*im[i]);
+ }
+ double flux[3]={0};int bins[3]={0};
+ for(int i=1;i<=TEMPO_FFT/2;i++){
+  double magnitude=sqrt(power[i])/TEMPO_FFT;
+  s->floor[i]+=.02*(magnitude-s->floor[i]);
+  double value=log1p(magnitude*(s->whiten?1/fmax(.001,s->floor[i]):100));
+  int band=i*48000.0/TEMPO_FFT<180?0:i*48000.0/TEMPO_FFT<1800?1:2;
+  flux[band]+=fmax(0,value-s->previous[i]);bins[band]++;s->previous[i]=value;
+ }
+ int slot=s->ticks%TEMPO_HISTORY,energy_slot=(s->energy.ticks-1)%BEAT_HISTORY;
+ s->features[0][slot]=0;
+ for(int band=0;band<3;band++){
+  double f=flux[band]/bins[band];s->level[band]+=.02*(f-s->level[band]);
+  /* Keep the independent energy bands intact. Spectral change contributes
+   * to the correlated aggregate only, avoiding three extra votes for the same
+   * broadband spectral attack (e.g. a loud hat leaking into several bins). */
+  double energy=s->energy.bands[band][energy_slot];
+  double hybrid=.5*energy+.5*f/(.01+s->level[band]);
+  s->features[band+1][slot]=(float)energy;
+  s->features[0][slot]+=(float)(hybrid*(band==0?1:band==1?.8:.6));
+ }
+ s->ticks++;
+}
+static int spectral_push(SpectralTempo *s,const float *pcm,int frames){
+ if(!pcm || frames<0 || frames>48000*16)return 0;
+ /* Reject a corrupt chunk atomically, without poisoning future history. */
+ for(int i=0;i<frames*2;i++)if(!isfinite(pcm[i]))return 0;
+ for(int i=0;i<frames;i++){
+  int slot=s->frames%TEMPO_FFT;
+  s->pcm[0][slot]=pcm[2*i];s->pcm[1][slot]=pcm[2*i+1];s->frames++;
+  beat_sample(&s->energy,pcm[2*i],pcm[2*i+1]);
+  if(++s->hop==BEAT_HOP){s->hop=0;spectral_hop(s);}
+ }
+ return 1;
+}
+static double spectral_result(SpectralTempo *s,double *confidence,TempoResult *result){
+ float features[4][TEMPO_HISTORY];int count=(int)fmin(s->ticks,TEMPO_HISTORY);
+ for(int b=0;b<4;b++)for(int i=0;i<count;i++)features[b][i]=s->features[b][(s->ticks-count+i)%TEMPO_HISTORY];
+ return tempo_multiband_result(features,count,confidence,result);
+}
+#endif

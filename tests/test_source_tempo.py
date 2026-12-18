@@ -15,7 +15,18 @@ class Tests(unittest.TestCase):
         class Audio:
             source='analog'
             def tempo(self,vinyl):owner.assertFalse(vinyl);return 90,.8
-            def estimate_tempo(self,samples):return samples[0],.9
+            def estimate_tempo(self,samples):return samples[-1],.9
+            def tempo_analyzer(self):
+                audio=self
+                class Analyzer:
+                    def __init__(self):self.samples=array('f')
+                    def push(self,samples):self.samples.extend(samples);self.samples=self.samples[-RATE*16*2:]
+                    def result(self):
+                        value,confidence=audio.estimate_tempo(self.samples)
+                        return dict(bpm=value,confidence=confidence,ambiguity=0,candidates=[(value,confidence,1)] if value else [])
+                    def __enter__(self):return self
+                    def __exit__(self,*_):pass
+                return Analyzer()
         class File:
             source=SimpleNamespace(samples_finite=lambda _:True)
             track=None;mode=False;looped=False
@@ -58,7 +69,7 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(self.counter.sample()[1][0],162)
         self.files[0].mode=False;self.assertEqual(self.counter.sample(),((None,0),(None,0)))
 
-    def test_long_file_uses_three_regions_with_bounded_reads_and_skips_silent_intro(self):
+    def test_whole_file_uses_bounded_reads_and_skips_silent_intro(self):
         starts=[];owner=self
         class Decoder:
             def __init__(self,**kwargs):pass
@@ -69,8 +80,8 @@ class Tests(unittest.TestCase):
         self.counter.decoder_factory=Decoder
         self.files[0].mode=True;self.files[0].track=self.track();self.files[0].track.frames=48000*90
         self.assertEqual(self.counter.sample()[0],(128,.9))
-        self.assertEqual(starts,[0,8*RATE,37*RATE,45*RATE,74*RATE,82*RATE])
-        self.counter.sample();self.assertEqual(len(starts),6)
+        self.assertEqual(starts,list(range(0,90*RATE,8*RATE)))
+        self.counter.sample();self.assertEqual(len(starts),12)
     def test_short_loop_is_repeated_to_analysis_window(self):
         lengths=[]
         self.files[0].mode=True;self.files[0].looped=True;self.files[0].track=self.track()
@@ -88,7 +99,46 @@ class Tests(unittest.TestCase):
         self.counter.decoder_factory=Decoder
         self.files[0].mode=True;self.files[0].track=self.track();self.files[0].track.frames=RATE*24
         self.assertEqual(self.counter.sample()[0],(128,.9))
-        self.assertEqual(starts,[0,RATE*8,RATE*4,RATE*12,RATE*8,RATE*16])
+        self.assertEqual(starts,[0,RATE*8,RATE*16])
+    def test_versioned_cache_ignores_previous_analyzer(self):
+        track=self.track();self.files[0].mode=True;self.files[0].track=track
+        self.counter.cache[(str(track.path),track.fingerprint,False)]=(60,.99)
+        self.assertEqual(self.counter.sample()[0],(120,.9));self.assertEqual(len(self.reads),1)
+    def test_track_change_cancels_before_next_read_without_caching(self):
+        owner=self
+        class Decoder:
+            def __init__(self,**kwargs):pass
+            def read(self,track,start,count):
+                owner.reads.append(start);owner.files[0].track=owner.track('next')
+                return array('f',[128])*count*2
+            def cancel(self):pass
+        self.counter.decoder_factory=Decoder
+        self.files[0].mode=True;track=self.track();track.frames=RATE*90;self.files[0].track=track
+        self.assertEqual(self.counter.sample()[0],(None,0));self.assertEqual(self.reads,[0])
+        self.assertFalse(self.counter.cache)
+    def test_decoder_failure_does_not_cache_unknown(self):
+        def fail(*_):raise ValueError('synthetic decode failure')
+        self.files[0].mode=True;self.files[0].track=self.track();self.audio[0].estimate_tempo=fail
+        self.assertEqual(self.counter.sample()[0],(None,0));self.assertFalse(self.counter.cache)
+    def test_file_worker_does_not_block_live_or_other_file_and_close_cancels(self):
+        import threading,time
+        entered=[threading.Event(),threading.Event()];cancelled=threading.Event();owner=self
+        class Decoder:
+            def __init__(self,**kwargs):pass
+            def read(self,track,start,count):
+                entered[int(str(track.path))].set();cancelled.wait(3)
+                if cancelled.is_set():raise ValueError('cancelled')
+                return array('f',[128])*count*2
+            def cancel(self):cancelled.set()
+        for i in range(2):self.files[i].mode=True;self.files[i].track=self.track(str(i));self.files[i].track.frames=RATE*90
+        counter=SourceBeatCounters(self.s,decoder_factory=Decoder)
+        try:
+            for event in entered:self.assertTrue(event.wait(2))
+            self.files[1].mode=False
+            start=time.monotonic();self.assertEqual(counter.sample()[1],(90,.8));self.assertLess(time.monotonic()-start,.5)
+        finally:counter.close()
+        self.assertTrue(cancelled.is_set());self.assertFalse(any(t.is_alive() for t in counter.file_workers))
+
     def test_stalled_capture_cannot_refresh_an_established_bpm_forever(self):
         now=[0.];count=[0]
         self.counter.clock=lambda:now[0]

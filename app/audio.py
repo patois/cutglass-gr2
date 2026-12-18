@@ -66,6 +66,7 @@ class Audio:
         if self.owner:self.owner.decorate_status(state,self.deck_index)
         return state
     def close(self):
+        self.close_tempo()
         if self.handle:
             if not self.owner:self.lib.deck_close(self.handle)
             self.handle=None
@@ -110,7 +111,18 @@ class Audio:
         if not self.lib.deck_waveforms(self.handle,int(frames),columns,live,vinyl,C.byref(info)):raise ValueError('Invalid waveform window')
         return live,vinyl,info
 
+    def tempo_analyzer(self):
+        from tempo_analysis import Analyzer
+        return Analyzer(self.lib)
+    def close_tempo(self):
+        analyzer=getattr(self,'_source_analyzer',None)
+        if analyzer:analyzer.close();self._source_analyzer=None
     def tempo(self,vinyl):
+        if not vinyl:
+            if not getattr(self,'_source_analyzer',None):self._source_analyzer=self.tempo_analyzer()
+            if not self._source_analyzer.capture(self.handle):return None,0.
+            result=self._source_analyzer.result();self.tempo_evidence=result
+            return result['bpm'],result['confidence']
         confidence=C.c_double();bpm=self.lib.deck_tempo(self.handle,int(vinyl),C.byref(confidence))
         return (bpm if bpm>0 else None),confidence.value
     def estimate_tempo(self,samples):

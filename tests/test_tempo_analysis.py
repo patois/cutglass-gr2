@@ -10,6 +10,8 @@ import tempfile
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from tempo import estimate
+from tempo_analysis import Analyzer,TrackEvidence
+from array import array
 
 class Tests(unittest.TestCase):
     @classmethod
@@ -18,7 +20,7 @@ class Tests(unittest.TestCase):
         if not compiler:raise unittest.SkipTest('C compiler unavailable')
         cls.work=tempfile.TemporaryDirectory()
         path=Path(cls.work.name)/'tempo.so'
-        subprocess.run([compiler,'-std=c11','-O2','-Wall','-Wextra','-Werror','-shared','-fPIC',str(Path(__file__).with_name('tempo_analysis.c')),'-o',str(path),'-lm'],check=True)
+        subprocess.run([compiler,'-std=c11','-O2','-Wall','-Wextra','-Werror','-shared','-fPIC',str(Path(__file__).with_name('tempo_worker.c')),'-ldl','-pthread','-o',str(path),'-lm'],check=True)
         cls.lib=C.CDLL(str(path))
         cls.lib.fixture.argtypes=[C.POINTER(C.c_float),C.c_int,C.c_double,C.c_int]
         cls.lib.features.argtypes=[C.POINTER(C.c_float),C.c_int,C.POINTER(C.c_float)]
@@ -73,6 +75,59 @@ class Tests(unittest.TestCase):
                     result=self.lib.analyze_pcm(pcm,frames,C.byref(confidence))
                     self.assertLess(abs(result-bpm),.6)
                     self.assertGreater(confidence.value,.32)
+    def test_competing_metrical_hypotheses_survive_before_fusion(self):
+        class Candidate(C.Structure):
+            _fields_=[('bpm',C.c_double),('strength',C.c_double),('sequence',C.c_double)]
+        data=self.pcm(128,2);buf=(C.c_float*len(data))(*data);out=(Candidate*12)()
+        count=self.lib.candidates(buf,len(data),out)
+        for bpm in (128,64):self.assertTrue(any(abs(row.bpm-bpm)<.6 for row in out[:count]))
+        self.assertTrue(all(0<=row.strength<=1 and row.sequence>0 for row in out[:count]))
+    def test_spectral_streaming_across_decoder_chunks(self):
+        for bpm,mode in ((b,m) for m in (0,1,2,3) for b in (40,50,60,70,83.33,90,100,112,123.45,128,140,150,160,174,180,200,210,239)):
+            with self.subTest(bpm=bpm,mode=mode):
+                frames=48000*16;pcm=(C.c_float*(frames*2))()
+                self.lib.fixture(pcm,frames,bpm,mode);samples=array('f',pcm)
+                with Analyzer(self.lib) as analyzer:
+                    for start in range(0,len(samples),2*7919):analyzer.push(samples[start:start+2*7919])
+                    result=analyzer.result();self.assertIsNotNone(result['bpm'])
+                    self.assertLess(abs(result['bpm']-bpm),.6)
+                    self.assertTrue(any(abs(row[0]-bpm)<.6 for row in result['candidates']))
+                    self.assertTrue(0<=result['ambiguity']<=1)
+                    evidence=TrackEvidence();evidence.add(result)
+                    value,_=evidence.result()
+                    if value is not None:self.assertLess(abs(value-bpm),.6)
+    def test_spectral_invalid_chunk_is_atomic_and_silence_expires(self):
+        frames=48000*16;pcm=(C.c_float*(frames*2))();self.lib.fixture(pcm,frames,128,0)
+        with Analyzer(self.lib) as analyzer:
+            analyzer.push(array('f',pcm));before=analyzer.result()
+            for bad in (math.nan,math.inf):
+                with self.assertRaises(ValueError):analyzer.push(array('f',[0.,0.,bad,0.]))
+                self.assertEqual(analyzer.result(),before)
+            analyzer.push(array('f',[0.])*(frames*2));self.assertIsNone(analyzer.result()['bpm'])
+
+    def test_live_capture_incremental_epoch_reset_and_overwritten_history(self):
+        lib=self.lib;lib.test_capture_open.restype=C.c_void_p
+        lib.deck_append_float.argtypes=[C.c_void_p,C.c_void_p,C.c_int]
+        lib.test_capture_reset.argtypes=[C.c_void_p];lib.test_capture_close.argtypes=[C.c_void_p]
+        engine=lib.test_capture_open();self.assertTrue(engine)
+        frames=48000*16;pcm=(C.c_float*(frames*2))()
+        try:
+            with Analyzer(lib) as live:
+                self.lib.fixture(pcm,frames,128,0);lib.deck_append_float(engine,pcm,frames)
+                self.assertTrue(live.capture(engine));first=live.result()
+                self.assertLess(abs(first['bpm']-128),.6)
+                self.assertTrue(live.capture(engine));self.assertEqual(live.result(),first)
+                lib.test_capture_reset(engine);self.assertTrue(live.capture(engine))
+                self.assertIsNone(live.result()['bpm'])
+                self.lib.fixture(pcm,frames,90,0);lib.deck_append_float(engine,pcm,frames)
+                self.assertTrue(live.capture(engine));self.assertLess(abs(live.result()['bpm']-90),.6)
+                # Falling behind the source ring resets analysis instead of
+                # combining a stale window with a discontinuous new one.
+                self.lib.fixture(pcm,frames,160,0)
+                for _ in range(2):lib.deck_append_float(engine,pcm,frames)
+                self.assertTrue(live.capture(engine));self.assertLess(abs(live.result()['bpm']-160),.6)
+        finally:lib.test_capture_close(engine)
+
     def test_constant_tone_has_no_periodic_attacks(self):
         frames=8*48000;pcm=(C.c_float*(frames*2))();out=(C.c_float*1600)()
         for i in range(frames):pcm[2*i]=pcm[2*i+1]=.3*math.sin(2*math.pi*220*i/48000)

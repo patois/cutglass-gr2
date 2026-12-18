@@ -4,13 +4,19 @@ from collections import OrderedDict
 import os
 import threading
 import time
-from tempo_lock import TempoLock,consensus
+from tempo_lock import TempoLock
+from tempo_analysis import ANALYZER_VERSION,TrackEvidence
 from playlist import Decoder,RATE,MAX_READ
 
 class SourceBeatCounters:
     def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic):
         self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.tracking=()
-        self.values=((None,0),(None,0));self.stop=threading.Event();self.lock=threading.Lock();self.decoder=None
+        self.values=((None,0),(None,0));self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
+        self.jobs={};self.partial={};self.active={};self.wake=threading.Event();self.file_workers=[]
+        if autostart:
+            for index in range(2):
+                thread=threading.Thread(target=self.run_files,args=(index,),daemon=True)
+                self.file_workers.append(thread);thread.start()
         self.worker=threading.Thread(target=self.run,daemon=True) if autostart else None
         if self.worker:self.worker.start()
     @staticmethod
@@ -20,35 +26,73 @@ class SourceBeatCounters:
             self.cache[key]=result
             while len(self.cache)>32:self.cache.popitem(last=False)
         return result
+    @staticmethod
+    def file_key(track,looped):return (str(track.path),track.fingerprint,looped,ANALYZER_VERSION)
+    def current_file(self,index,key):
+        mode,track,looped=self.session.files[index].tempo_track()
+        return bool(mode and track is not None and self.file_key(track,looped)==key)
+    def cancelled(self,index,key):return self.stop.is_set() or not self.session.router.current.beats or not self.current_file(index,key)
     def file_tempo(self,index,track,looped):
-        key=(str(track.path),track.fingerprint,looped)
-        if key in self.cache:self.cache.move_to_end(key);return self.cache[key]
+        key=self.file_key(track,looped)
+        with self.lock:
+            if key in self.cache:self.cache.move_to_end(key);return self.cache[key]
+            if self.file_workers:
+                if self.active.get(index)!=key:self.jobs[index]=(key,track,looped);self.wake.set()
+                return self.partial.get(key,(None,0))
+        return self.analyze_file(index,key,track,looped)
+    def analyze_file(self,index,key,track,looped):
         decoder=self.decoder_factory(sample_validator=self.session.files[index].source.samples_finite)
         with self.lock:
-            if self.stop.is_set():decoder.cancel();return None,0
-            self.decoder=decoder
+            if self.cancelled(index,key):decoder.cancel();return None,0
+            self.decoders[index]=decoder;self.active[index]=key
         try:
-            count=min(track.frames,RATE*16)
-            starts=(0,) if track.frames<=count else (0,(track.frames-count)//2,track.frames-count)
-            results=[]
-            for start in starts:
-                if self.stop.is_set():return None,0
-                # Preserve the decoder's bounded eight-second read contract.
-                first=min(count,MAX_READ)
-                samples=decoder.read(track,start,first)
-                if count>first:
-                    if self.stop.is_set():return None,0
-                    samples.extend(decoder.read(track,start+first,count-first))
-                if looped and count and count<RATE*16:
-                    samples=(samples*((RATE*16+count-1)//count))[:RATE*16*2]
-                results.append(self.session.audio.decks[index].estimate_tempo(samples))
-            result=consensus(results)
-            return self.remember(key,result)
-        except (OSError,ValueError,RuntimeError):return self.remember(key,(None,0))
+            evidence=TrackEvidence();processed=0;last=0
+            with self.session.audio.decks[index].tempo_analyzer() as analyzer:
+                while processed<track.frames:
+                    if self.cancelled(index,key):return None,0
+                    count=min(MAX_READ,track.frames-processed)
+                    samples=decoder.read(track,processed,count)
+                    if len(samples)!=count*2:raise ValueError('Short tempo decoder read')
+                    # Repeat a short, explicitly looped source, keeping each
+                    # native push inside the bounded read/analysis contract.
+                    if looped and track.frames<RATE*16:
+                        if processed==0:loop_samples=samples
+                        else:loop_samples.extend(samples)
+                    analyzer.push(samples);processed+=count
+                    if processed-last>=RATE*16 or processed==track.frames:
+                        if looped and track.frames and track.frames<RATE*16:
+                            remaining=RATE*16-track.frames
+                            while remaining:
+                                if self.cancelled(index,key):return None,0
+                                n=min(remaining,track.frames,MAX_READ)
+                                analyzer.push(loop_samples[:n*2]);remaining-=n
+                        if self.cancelled(index,key):return None,0
+                        evidence.add(analyzer.result());last=processed
+                        with self.lock:self.partial[key]=evidence.result()
+                    # Yield between decoder chunks without delaying LIVE work.
+                    if self.file_workers and self.stop.wait(.005):return None,0
+            if self.cancelled(index,key):return None,0
+            with self.lock:return self.remember(key,evidence.result())
+        except (OSError,ValueError,RuntimeError):
+            # Cancellation/transient decoder errors must not poison the cache.
+            return None,0
         finally:
             decoder.cancel()
             with self.lock:
-                if self.decoder is decoder:self.decoder=None
+                self.partial.pop(key,None)
+                if self.decoders.get(index) is decoder:self.decoders.pop(index,None)
+                if self.active.get(index)==key:self.active.pop(index,None)
+    def run_files(self,index):
+        try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),15)
+        except (AttributeError,OSError):pass
+        while not self.stop.is_set():
+            self.wake.wait(.5);self.wake.clear()
+            with self.lock:
+                job=self.jobs.pop(index,None)
+                cached=job and job[0] in self.cache
+            if job and not cached:
+                key,track,looped=job
+                if not self.cancelled(index,key):self.analyze_file(index,key,track,looped)
     def base(self,index,visited=()):
         if index in visited:return None,0
         file=self.session.files[index];mode,track,looped=file.tempo_track()
@@ -88,5 +132,10 @@ class SourceBeatCounters:
     def close(self):
         self.stop.set()
         with self.lock:
-            if self.decoder:self.decoder.cancel()
+            for decoder in self.decoders.values():decoder.cancel()
+        self.wake.set()
         if self.worker:self.worker.join()
+        for thread in self.file_workers:thread.join()
+        for audio in self.session.audio.decks:
+            close=getattr(audio,'close_tempo',None)
+            if close:close()

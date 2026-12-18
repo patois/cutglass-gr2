@@ -51,3 +51,9 @@ void band_results(const float *pcm,int frames,double *values,double *confidence)
   values[band]=tempo_estimate(data,count,&confidence[band]);
  }
 }
+
+int candidates(const float *data,int count,TempoCandidate *out){
+ TempoResult result;double confidence;tempo_analyze(data,count,&confidence,&result);
+ for(int i=0;i<result.count;i++)out[i]=result.candidates[i];
+ return result.count;
+}

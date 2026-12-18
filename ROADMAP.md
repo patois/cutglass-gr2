@@ -17,7 +17,44 @@ are four Python control/guide modules and build provenance. Native audio,
 decoder and renderer assets remain hash-identical to the preceding installed
 release. The native Debian 12 ARM64 source build passes its required native
 and workflow gates and all 707 Python checks. Source-only export accompanies
-the completed commit. BPM research below does not change automatic detection.
+the completed commit. The new detector experiment below is source-only and is
+not part of that installed release.
+
+## Multi-hypothesis source BPM implementation — 2026-12-18
+
+**Implemented, source-built and software-validated; not installed. Music and
+physical acceptance remain open.** Implements the researched original-method
+experiment: up to twelve period hypotheses per feature survive band fusion;
+onset coverage and timing residual compare each supported beat sequence.
+Worker-only stereo spectral flux augments the aggregate without replacing the
+independent energy bands. LIVE consumes only new causal capture samples, resets
+on source epochs/gaps, and retains existing lock/expiry behavior. Two separate
+FILE workers scan the complete track with bounded reads/memory, publish
+provisional consensus, preserve ambiguous alternatives, cancel stale sources
+and use analyzer-versioned cache identities. Audio reconstruction and callback
+feature collection, playback scaling and manual Tap Tempo behavior are retained.
+
+The complete pinned native Debian 12 ARM64 source build, all required native/
+workflow gates, package verification and all 720 Python checks pass; the host
+suite passes too. On Debian 12 ARM64, the new
+spectral synthetic sweep returns all 72 known tempos within 0.6 BPM (maximum
+error 0.109 BPM). Two causal analyzer handles over 16 seconds of generated input
+consume 0.246 seconds of process CPU; their half-second polls average 7.70 ms
+and peak at 11.46 ms in this finite software benchmark. These are builder
+measurements, not physical instrument timing, load or audio acceptance.
+See [method and benchmark use](TEMPO_ANALYSIS.md) and
+[detailed validation](VALIDATION.md#multi-hypothesis-source-bpm-implementation--2026-12-18).
+
+The corpus runner separates strict/octave-tolerant accuracy, confidence coverage,
+tempo contours, CPU/wall time and process RSS for development/held-out splits,
+and can compare externally generated Queen Mary/Essentia predictions. No
+representative annotated music, owner problem-track or external-baseline
+comparison was available/completed here. Spectral-vs-complex-domain feature
+selection, whitening selection, beat alignment/drift (no beat timestamps),
+variable-tempo tracking, physical dual-playback/scratch load and owner listening
+remain unvalidated. Keep the current installed release; this task has not
+installed or physically tested the new detector. Next: corpus comparison and
+physical load/acquisition checks before installation/acceptance claims.
 
 ## Shared encoder detent trial — 2026-12-18
 
@@ -3973,7 +4010,8 @@ incomplete; subsequent unattended authorization is recorded above.
 
 ## BPM detector research — 2026-12-18
 
-Research completed; implementation remains planned. Reviewed Queen Mary/Mixxx,
+Research completed; its original-method experiment is now implemented in the
+source-only multi-hypothesis section above. Reviewed Queen Mary/Mixxx,
 Essentia and FMP primary references and compared their methods with the current
 native estimator and FILE cache/router. The present per-band winner reduction
 and weighted fusion can lose competing metrical hypotheses; an observed wrong
@@ -3981,7 +4019,9 @@ FILE result cannot be fixed by tuning LIVE lock hysteresis. See
 [TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md#detector-improvement-research--2026-12-18)
 for the proposed multi-candidate spectral/beat-sequence experiment, separate
 FILE/LIVE execution, analyzer-version cache invalidation, dependency/license
-constraints and real-music acceptance plan. No BPM runtime behavior changed;
-the owner's reported musical correctness problem remains open. Next: benchmark
-candidate methods on privately held failing examples and a held-out annotated
-corpus, then implement the supported approach and validate physical load.
+constraints and real-music acceptance plan. Research itself did not change
+runtime behavior; the new source implementation is separately recorded above.
+The owner's reported musical correctness problem still requires representative
+music acceptance. Next: compare the implementation and external baselines on
+privately held failing examples and a held-out annotated corpus, then validate
+physical load/acquisition before installation.

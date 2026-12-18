@@ -19,6 +19,7 @@
 #include "mechanics.h"
 #include "beat_features.h"
 #include "tempo.h"
+#include "spectral_tempo.h"
 #include "graphics.h"
 #include "pressing_light.h"
 #include "peak_guard.h"
@@ -1410,3 +1411,39 @@ double deck_tempo(Engine *e,int vinyl,double *confidence){
 #include "session_core.h"
 #include "cue_output.h"
 #include "session_io.h"
+
+/* Background analyzer ABI: each handle has a single worker owner. */
+void *deck_tempo_open(int whiten){
+ SpectralTempo *s=malloc(sizeof(*s));if(s)spectral_init(s,whiten);return s;
+}
+void deck_tempo_close(SpectralTempo *s){free(s);}
+int deck_tempo_push(SpectralTempo *s,const float *pcm,int frames){return s && spectral_push(s,pcm,frames);}
+int deck_tempo_result(SpectralTempo *s,double *rows,double *summary){
+ if(!s || !rows || !summary)return 0;
+ TempoResult result;summary[0]=spectral_result(s,&summary[1],&result);summary[2]=result.ambiguity;
+ for(int i=0;i<result.count;i++){
+  rows[3*i]=result.candidates[i].bpm;rows[3*i+1]=result.candidates[i].strength;rows[3*i+2]=result.candidates[i].sequence;
+ }
+ return result.count;
+}
+/* Incremental causal worker snapshot. Each short copy releases the engine
+ * mutex before FFT work. Cursor also remembers the capture-source epoch. */
+int deck_tempo_capture(Engine *e,SpectralTempo *s,uint64_t *cursor){
+ if(!e || !s || !cursor)return 0;
+ pthread_mutex_lock(&e->lock);
+ uint64_t end=e->written,epoch=end-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
+ uint64_t first=oldest(e);if(first<epoch)first=epoch;
+ if(end-first>RATE*16)first=end-RATE*16;
+ pthread_mutex_unlock(&e->lock);
+ if(cursor[1]!=epoch || cursor[0]<first || cursor[0]>end){int whiten=s->whiten;spectral_init(s,whiten);cursor[0]=first;cursor[1]=epoch;}
+ while(cursor[0]<end){
+  float pcm[BLOCK*2];int count=(int)fmin(BLOCK,end-cursor[0]);
+  pthread_mutex_lock(&e->lock);
+  uint64_t current_epoch=e->written-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
+  if(current_epoch!=epoch || cursor[0]<oldest(e)){pthread_mutex_unlock(&e->lock);spectral_init(s,s->whiten);return 0;}
+  for(int i=0;i<count;i++)for(int ch=0;ch<2;ch++)pcm[2*i+ch]=e->ring[((cursor[0]+i)%(uint64_t)e->capacity)*2+ch];
+  pthread_mutex_unlock(&e->lock);
+  spectral_push(s,pcm,count);cursor[0]+=count;
+ }
+ return 1;
+}
