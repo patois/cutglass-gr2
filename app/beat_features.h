@@ -3,14 +3,33 @@
 #define CUTGLASS_BEAT_FEATURES_H
 #define BEAT_HISTORY 2048
 #define BEAT_HOP 480
-/* 100 Hz positive log-energy differences; independent capture/output clocks. */
-typedef struct {float onset[BEAT_HISTORY];uint64_t ticks;double energy,previous;int samples;} BeatFeatures;
+/* Stereo three-band positive log-energy flux at 100 Hz. Filter states are
+ * independent per channel: anti-phase stereo must not cancel an attack.
+ * Fixed one-pole crossovers at 180 / 1800 Hz (48 kHz source clock).
+ * All allocation/period search stays outside the audio workers. */
+typedef struct {
+ float onset[BEAT_HISTORY],bands[3][BEAT_HISTORY];uint64_t ticks;
+ double low[2],mid[2],energy[3],previous[3],floor[3];int samples;
+} BeatFeatures;
 static void beat_sample(BeatFeatures *b,double left,double right){
- b->energy+=(left*left+right*right)*.5;
+ double channels[2]={left,right};
+ for(int ch=0;ch<2;ch++){
+  b->low[ch]+=.023286529625232*(channels[ch]-b->low[ch]);
+  b->mid[ch]+=.209918717062244*(channels[ch]-b->mid[ch]);
+  double bands[3]={b->low[ch],b->mid[ch]-b->low[ch],channels[ch]-b->mid[ch]};
+  for(int band=0;band<3;band++)b->energy[band]+=.5*bands[band]*bands[band];
+ }
  if(++b->samples==BEAT_HOP){
-  double value=log1p(100*sqrt(b->energy/BEAT_HOP));
-  b->onset[b->ticks++%BEAT_HISTORY]=(float)fmax(0,value-b->previous);
-  b->previous=value;b->energy=0;b->samples=0;
+  double onset=0;const double weights[3]={1.,.8,.6};
+  for(int band=0;band<3;band++){
+   double value=log1p(100*sqrt(b->energy[band]/BEAT_HOP));
+   double flux=fmax(0,value-b->previous[band]);
+   b->floor[band]+=.02*(value-b->floor[band]);
+   double attack=flux/(.1+b->floor[band]);
+   b->bands[band][b->ticks%BEAT_HISTORY]=(float)attack;onset+=weights[band]*attack;
+   b->previous[band]=value;b->energy[band]=0;
+  }
+  b->onset[b->ticks++%BEAT_HISTORY]=(float)onset;b->samples=0;
  }
 }
 #endif

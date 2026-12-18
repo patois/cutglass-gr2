@@ -450,15 +450,28 @@ A loaded file or playlist is cued at its start while preserving the motor state 
 
 BEAT COUNTERS estimate original-source tempo, scaled by nominal RPM/pitch.
 Scratching, holding and braking do not change the estimate or synchronize
-playback. LIVE locks after consistent strong evidence, resists brief conflicting
-readings, and only retunes small offsets after sustained evidence. A genuine
-new tempo can replace the lock; octave changes require longer confirmation.
-A known value can survive a break for up to 30 seconds; stale capture cannot
-refresh it forever. Changing input or track resets the relevant state. FILE
-analysis compares up to three eight-second windows across a track and caches
-their consensus, so a beatless intro need not prevent detection. Conflicting
-or nonperiodic material can remain unknown. EMBER uses yellow Deck 1 and red Deck 2
-vinyl, matching the deck accents unless ALWAYS BLACK VINYL is enabled.
+playback. LIVE locks after consistent strong evidence, resists brief
+conflicting readings, and only retunes small offsets after sustained evidence.
+A genuine new tempo can replace the lock; octave changes require longer
+confirmation. A known value can survive a break for up to 30 seconds; stale
+capture cannot refresh it forever. Changing input or track resets the relevant
+state. Both LIVE inputs use up to 16 seconds of recent audio, without buffering
+playback for analysis. Stereo bass/mid/treble transient envelopes retain attacks
+under sustained sounds; separate band estimates vote on tempo. Harmonic
+periodicity, fractional lag search and a supported multi-beat grid replace
+momentary loudness matching. Beat spacing is refined across the window. The
+search covers 40–240 BPM; the bass vote favors the kick pulse when treble
+subdivisions disagree. This is a musical heuristic, not a guarantee of the
+intended metrical level. Confidence measures rhythmic evidence and is not a
+calibrated probability. Acquisition needs at least four seconds and five
+supported attacks; longer history improves precision but slows response to a
+tempo change. FILE analysis reads ahead in up to three 16-second regions
+spanning the track and caches their consensus, so a beatless intro need not
+prevent detection. Short repeatable tracks are tiled; nearby regions overlap on
+shorter files. See [tempo analysis](TEMPO_ANALYSIS.md) for the method and
+limitations. Conflicting or nonperiodic material can remain unknown. EMBER uses
+yellow Deck 1 and red Deck 2 vinyl, matching the deck accents unless ALWAYS
+BLACK VINYL is enabled.
 
 
 Settings save automatically and restore when reopening, including the selected

@@ -9450,3 +9450,81 @@ recordings were restored/preserved. The work directories were cleared afterward,
 preserving installed releases and all ten saved WAVs by hash. Manual aesthetic /
 touch acceptance, analog end-to-end delay, broad musical and endurance testing
 remain separate. No stock OS or driver modifications were made.
+
+
+## Multi-band source tempo rework — 2026-12-18
+
+The owner reports inaccurate BPM for USB LIVE, analog LIVE and files. Earlier
+click-pattern and stability checks did not establish musical accuracy. The new
+native detector keeps separate stereo bass/mid/treble transient envelopes,
+uses up to 16 seconds, scores fractional harmonic periods and checks a supported
+beat grid before refining beat spacing across the window. Band votes and FILE
+region consensus supplement the existing temporal lock. Details and method
+references are in [TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md).
+
+The native Debian 12 ARM64 source build with retained curvature passes all 668
+unit checks and all required native gates, including the actual capture/output
+beat pipeline and decoded-file/session checks. New tests cover 40–239 BPM,
+fractional clocks, dominant offbeats, missing kicks, anti-phase stereo, sustained
+harmony, tone rejection, invalid features, native/reference parity, loop tiling,
+bounded eight-second decoder reads and 16–32-second file-tail coverage. Host
+AddressSanitizer/UndefinedBehaviorSanitizer checks pass for 84 generated rhythm
+cases and feature lengths 399 through 2048. These are software checks.
+
+A separate run on the physical GR-2 analyzes 72 generated PCM cases (18 tempos
+across four percussion/pad arrangements). All 72 are within 0.6 BPM, versus
+34/72 for the previously installed detector on the same fixtures using its
+eight-second limit. Maximum new error is 0.156879 BPM. Complete 16-second PCM
+analysis, including feature extraction, costs mean 41.857 ms / maximum 42.068 ms
+of CPU time in this finite standalone run. This does not measure continuous
+worker cost, end-to-end latency or a representative music-corpus error rate.
+
+The source-built application reports FILE estimates 123.450220 and 90.092499 BPM
+for generated 123.45-BPM loud-offbeat/pad and 90-BPM missing-kick/pad tracks.
+Twelve-second samples on both decks have zero measured spread, with main and
+analog capture counters advancing and zero added xruns. USB LIVE initially locks
+123.462565 BPM, then follows a sustained change to 160.006180 BPM; established
+samples in both phases have zero spread. These are protocol-driven checks on
+the physical instrument, not manual listening acceptance.
+
+The first integration harness is **not an all-checks pass**: USB receive stops
+advancing during the final all-zero-input phase while host callbacks, main
+output and analog capture continue. Tempo expires correctly, but the harness's
+receive-progress assertion fails. A subsequent run repeats FILE success but
+receives no USB frames, so its LIVE assertion fails. Both runs restore the saved
+preferences. This resembles the already documented receive-freeze symptom;
+zero xruns alone is not evidence of healthy capture. No root cause or remedy
+is inferred from changing the end-phase stimulus.
+
+A follow-up uses the existing supported live-session receive-recovery helper
+and a volatile rebind of the unchanged USB gadget. Stock OS, modules, boot files
+and descriptors remain untouched. Host default output selections are preserved.
+The follow-up passes its complete LIVE harness: 28 seconds at 123.45 BPM,
+32 seconds after the sustained change to 160 BPM, and 43 seconds of steady
+low-level 1 kHz input. Established readings are 123.458163 / 159.953064 BPM,
+with zero measured spread in both established samples. The non-rhythmic phase
+expires to unknown while 2,042,640 fresh USB frames arrive across its sampled
+window. Across the measured LIVE sequence, main advances 5,052,856 frames and
+analog/USB each advance 5,052,816, with zero added xruns on all three. Both decks
+render/play during the check. Ten saved WAV hashes plus two launcher metadata
+hashes match before/after; original preferences and transport/view are restored,
+and Cutglass remains open through the launcher. Task staging, generated audio
+and diagnostics are removed after scalar evidence collection. The existing
+receive helper remains tied to this launcher's lifetime. This finite pass does
+not resolve the underlying receiver issue or establish endurance.
+
+The initially tested runtime is
+`5e47ba683a824ca6165dc3ad5ed1f157f28f01115b91710e0944966f2fcfaf0e`.
+Final installed runtime is
+`d847d27786120f144fd9381bf5c7e9a0cd152bc9fdf3950a993f2518bc96014c`:
+manifest comparison finds only `build-provenance.json` changed, adding checksums
+for the new test sources; every executable, Python module and visual asset is
+byte-identical. Both bundles pass installer verification. This metadata-only
+repack does not substitute a binary-repackaging workflow for the source build.
+
+Known limits: generated fixtures are not representative annotated music;
+known-tempo analog accuracy has not been measured. Analog capture operation is
+checked concurrently. Bass weighting is a musical heuristic, confidence is not
+a probability, and octave/metre ambiguity and variable tempo remain possible.
+Further acceptance needs the owner's problem tracks and a diverse annotated
+corpus, with exact and octave-tolerant accuracy reported separately.

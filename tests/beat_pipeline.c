@@ -27,10 +27,10 @@ int main(void){
  assert(fabs(source_bpm-120)<1 && source_confidence>.32);
  original[0]=NAN;assert(deck_pcm_tempo(original,RATE*8,&source_confidence)==0 && source_confidence==0);
  free(original);
- float features[800];
+ float features[TEMPO_HISTORY];
  for(int stream=0;stream<2;stream++){
-  assert(deck_beat_features(e,stream,features,800)==800);
-  for(int i=0;i<800;i++)printf("%.8f%c",features[i],i==799?'\n':' ');
+  int count=deck_beat_features(e,stream,features,TEMPO_HISTORY);assert(count>=800);
+  for(int i=0;i<count;i++)printf("%.8f%c",features[i],i==count-1?'\n':' ');
   double confidence,bpm=deck_tempo(e,stream,&confidence);printf("%.9f %.9f\n",bpm,confidence);
  }
  free(e->ring);pthread_mutex_destroy(&e->lock);free(e);

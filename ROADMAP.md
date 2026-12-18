@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-17
+# Cutglass roadmap and handoff — 2026-12-18
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -8,15 +8,41 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Current installed integration — 2026-12-17
+## Current installed integration — 2026-12-18
 
-Installed release `8ac9b00e0a225d28abaf0b6ab9304250bab7e2df32b661f102aec1a55381640c`
-contains TECHNO, stable source BPM, the approved careware boundary documents,
-early loading / three-record saver and dedicated diagnostic paths. The complete
-native Debian 12 ARM64 source build with retained curvature passed all 661 unit
-checks and required native gates. Original saved settings, transport, selected
-view/scheme, launcher entry and recordings were restored/preserved. Source
-changes are committed and a source-only export accompanies this checkpoint.
+Installed release `d847d27786120f144fd9381bf5c7e9a0cd152bc9fdf3950a993f2518bc96014c`
+adds the source-tempo analysis below to the retained renderer, TECHNO, saver and
+licensing integration. The native Debian 12 ARM64 build with retained curvature
+passes all 668 unit checks and required native gates. No physical mappings or
+appearance were changed. Source-only export accompanies the completed commit.
+
+## Source BPM detector rework — 2026-12-18
+
+**Implemented, source-built, installed and finitely validated on the physical GR-2.** The owner
+reports inaccurate BPM on both LIVE inputs and files; the earlier regular-click
+checks and display smoothing did not establish real-music accuracy. Replaced the
+broadband eight-second detector with independently normalized stereo bass/mid/
+treble transient envelopes, up to 16 seconds of context, fractional harmonic
+periodicity search, supported beat grids and multi-beat spacing refinement.
+Separate band votes favor bass pulse over treble subdivisions. FILE looks ahead
+in three longer regions using bounded decoder reads and cached consensus.
+Existing source routing, speed scaling and lock/expiry semantics remain.
+
+The 72-case generated kick/snare/hat/pad sweep passes on the physical GR-2
+(maximum error 0.157 BPM versus 34/72 correct with the previous detector at the
+same 0.6-BPM tolerance). These are synthetic fixtures, not a music corpus.
+Instrument FILE checks return 123.4502 and 90.0925 BPM for known 123.45/90-BPM
+material, with zero measured spread. After the existing USB receive-stall recovery,
+LIVE locks 123.4582 and 159.9531 BPM, then expires on continuously received
+non-rhythmic input. Main/analog/USB each advance over five million frames with
+zero added xruns. Preferences, ten saved recording hashes and launcher metadata
+are preserved; task files are removed. Receive reliability remains a separate
+known limitation, not a BPM fix. See [method](TEMPO_ANALYSIS.md) and
+[dated evidence](VALIDATION.md#multi-band-source-tempo-rework--2026-12-18).
+
+Representative annotated music, the owner's problem tracks and known-tempo
+analog input remain acceptance work. Half/double metrical ambiguity and changing
+tempo remain limitations; this implementation is not universal music accuracy.
 
 ## TECHNO complete-vinyl scheme — 2026-12-17
 
@@ -40,7 +66,7 @@ quality modes; they do not currently reach 60 FPS. Main/input/Tonverk counters
 remain clean in the finite runs. Manual aesthetic/touch feel and long endurance
 remain open. See [evidence](VALIDATION.md#techno-complete-vinyl-and-bpm-integration--2026-12-17).
 
-## Stable source BPM — 2026-12-17
+## Previous source BPM smoothing — 2026-12-17 (detector superseded)
 
 **Implemented, source-built, installed and finitely validated on real hardware.**
 Confidence/time hysteresis protects an established LIVE tempo from ordinary

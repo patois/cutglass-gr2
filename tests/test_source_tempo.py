@@ -7,6 +7,7 @@ import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from source_tempo import SourceBeatCounters
+from playlist import RATE,MAX_READ
 
 class Tests(unittest.TestCase):
     def setUp(self):
@@ -57,17 +58,37 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(self.counter.sample()[1][0],162)
         self.files[0].mode=False;self.assertEqual(self.counter.sample(),((None,0),(None,0)))
 
-    def test_long_file_uses_three_windows_and_can_skip_a_silent_intro(self):
-        starts=[]
+    def test_long_file_uses_three_regions_with_bounded_reads_and_skips_silent_intro(self):
+        starts=[];owner=self
         class Decoder:
             def __init__(self,**kwargs):pass
-            def read(self,track,start,count):starts.append(start);return array('f',[128 if start else 0]*count*2)
+            def read(self,track,start,count):
+                owner.assertLessEqual(count,MAX_READ)
+                starts.append(start);return array('f',[128 if start else 0]*count*2)
             def cancel(self):pass
         self.counter.decoder_factory=Decoder
         self.files[0].mode=True;self.files[0].track=self.track();self.files[0].track.frames=48000*90
         self.assertEqual(self.counter.sample()[0],(128,.9))
-        self.assertEqual(len(set(starts)),3)
-        self.counter.sample();self.assertEqual(len(starts),3)
+        self.assertEqual(starts,[0,8*RATE,37*RATE,45*RATE,74*RATE,82*RATE])
+        self.counter.sample();self.assertEqual(len(starts),6)
+    def test_short_loop_is_repeated_to_analysis_window(self):
+        lengths=[]
+        self.files[0].mode=True;self.files[0].looped=True;self.files[0].track=self.track()
+        original=self.audio[0].estimate_tempo
+        def estimate(samples):lengths.append(len(samples));return original(samples)
+        self.audio[0].estimate_tempo=estimate
+        self.assertEqual(self.counter.sample()[0],(120,.9))
+        self.assertEqual(lengths,[RATE*16*2])
+    def test_file_between_sixteen_and_thirty_two_seconds_checks_its_tail(self):
+        starts=[]
+        class Decoder:
+            def __init__(self,**kwargs):pass
+            def read(self,track,start,count):starts.append(start);return array('f',[128]*count*2)
+            def cancel(self):pass
+        self.counter.decoder_factory=Decoder
+        self.files[0].mode=True;self.files[0].track=self.track();self.files[0].track.frames=RATE*24
+        self.assertEqual(self.counter.sample()[0],(128,.9))
+        self.assertEqual(starts,[0,RATE*8,RATE*4,RATE*12,RATE*8,RATE*16])
     def test_stalled_capture_cannot_refresh_an_established_bpm_forever(self):
         now=[0.];count=[0]
         self.counter.clock=lambda:now[0]

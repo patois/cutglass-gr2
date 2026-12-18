@@ -5,7 +5,7 @@ import os
 import threading
 import time
 from tempo_lock import TempoLock,consensus
-from playlist import Decoder,RATE
+from playlist import Decoder,RATE,MAX_READ
 
 class SourceBeatCounters:
     def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic):
@@ -28,14 +28,19 @@ class SourceBeatCounters:
             if self.stop.is_set():decoder.cancel();return None,0
             self.decoder=decoder
         try:
-            count=min(track.frames,RATE*8)
-            starts=(0,) if track.frames<=RATE*16 else (0,(track.frames-count)//3,2*(track.frames-count)//3)
+            count=min(track.frames,RATE*16)
+            starts=(0,) if track.frames<=count else (0,(track.frames-count)//2,track.frames-count)
             results=[]
             for start in starts:
                 if self.stop.is_set():return None,0
-                samples=decoder.read(track,start,count)
-                if looped and count and count<RATE*8:
-                    samples=(samples*((RATE*8+count-1)//count))[:RATE*8*2]
+                # Preserve the decoder's bounded eight-second read contract.
+                first=min(count,MAX_READ)
+                samples=decoder.read(track,start,first)
+                if count>first:
+                    if self.stop.is_set():return None,0
+                    samples.extend(decoder.read(track,start+first,count-first))
+                if looped and count and count<RATE*16:
+                    samples=(samples*((RATE*16+count-1)//count))[:RATE*16*2]
                 results.append(self.session.audio.decks[index].estimate_tempo(samples))
             result=consensus(results)
             return self.remember(key,result)
