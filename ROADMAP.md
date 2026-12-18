@@ -24,8 +24,9 @@ validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 **In progress; installed release remains `33112454…`.** The owner requests
 both more reliable musical beat selection and stronger LIVE evidence tracking,
 without sacrificing audio stability or scratching robustness. Completion still
-requires a complete native source build and finite physical
-FILE/LIVE/change/stale-capture and dual-deck scratch/load checks.
+requires finite physical FILE/LIVE/change/stale-capture and dual-deck
+scratch/load checks. The complete native source build and package verification
+now pass (768 unit tests plus required native/workflow gates; see VALIDATION.md).
 
 The current version 4 development source combines the original percussion-role
 candidate scorer with the MIT-licensed Beat This! small0 model in a separately
@@ -49,11 +50,15 @@ The source/model policy remains unchanged through that evaluation. Audio, derive
 source exports. Paced integrated host LIVE checks acquire the 90-BPM reference at 17 seconds
 and the 170-BPM reference at 18 seconds, with no wrong locked observations in
 two 48-second excerpts. These timings apply to the host, not the instrument.
-Remaining work: complete
-native application build/package gates, and actual application FILE/LIVE,
+Remaining work: actual application FILE/LIVE,
 playlist/source-change, stale capture and simultaneous scratch/load tests on
 the physical GR-2. Standalone backend checks do not satisfy those app gates.
-The instrument is currently reserved for the owner's use; local work continues.
+The physical FILE application passes complete 170/90-BPM scans and initial
+simultaneous protocol scratch/independent-release checks: 178.37 seconds of
+output/analog progress, zero xruns/recoveries, fourteen successful model jobs,
+settings and ten recordings preserved. LIVE transitions, interrupted capture,
+source/playlist changes and output/load checks remain in progress. Testing
+uses isolated configuration in writable application storage; see VALIDATION.md.
 
 ## Alternating-accent / half-time correction — 2026-12-18
 

@@ -10125,3 +10125,50 @@ provisional display is distinct from a lock. Wall durations are 48.020 and
 or instrument performance. Four complete-file integrated host checks also
 retain three correct DnB results and one unresolved DnB track, consistent
 with the prior batch comparison. No policy thresholds changed for these runs.
+
+
+### Complete native hybrid build
+
+The complete native Debian 12 ARM64 build from committed revision `3e227d0`
+passes with `bash build.sh --curvature-review`: **768 unit tests**, required
+native audio/motor/controller/multitouch/cache/file/workflow checks, complete
+startup-graphics parity and the retained curvature renderer gate. The source
+model/runtime builder and converter run as part of this normal build. Package
+verification accepts all **500 members**, identity
+`e4f93cc1a289f3bb0c37fe8532f035ac1a2cfe63e96fad1e3f90993f9db1af0f`.
+The preceding `b106d0c` candidate also passes its full build and verification;
+all 76 Python/native application components compare byte-identical between
+the two builds. Later changes add benchmark pacing/tests and documentation.
+
+The committed source export is checked against every source-lock entry and
+required integration/build/license member; it contains no music, model weights,
+compiled runtimes, build caches or user data. These are build/package checks;
+they do not replace the physical application workload gates below.
+
+
+### Physical hybrid FILE application and dual-deck protocol load
+
+The verified candidate runs on the physical GR-2 with isolated writable test
+configuration, leaving the installed release in place. Complete DnB/hip-hop
+FILE scans finish with **170.8997 and 90.0459 BPM**, respectively. Fourteen
+model requests complete with zero failed requests; the queue drains and remains
+idle. Initial simultaneous protocol-driven record gestures capture both decks;
+releasing Deck 1 leaves Deck 2 held, then releasing Deck 2 clears both contacts.
+This establishes delivered application/protocol behavior, not manual touch feel.
+
+Across **8,561,864 output frames (178.37 seconds)** and 8,561,816 analog input
+frames, output/analog xrun and recovery deltas remain zero. USB does not advance
+in this FILE phase, so it is not exercised here. The passing run verifies all
+ten saved recording hashes and owner settings unchanged, then restores the
+normal entry/session. Eleven sampled load observations show maximum app RSS
+958.55 MiB and model-worker RSS 355.79 MiB. The two-record combined scene has
+median 28.60 FPS over nine model-active observations and 34.05 over two inactive
+observations. That small, non-paired sample is not a controlled renderer-cost
+comparison or listening/latency acceptance; further LIVE/load checks follow.
+
+Initial automation attempts do not count as passing workload tests: a camera
+helper rejected the status-only `physical_zoom` field, then a short SSH wrapper
+timeout interrupted a long scan before its cleanup. The helper is corrected,
+the installed launcher template/owner session restored, and the complete FILE
+run uses a detached controller with persistent task-local logs. No stock OS
+filesystem changes or operational user-data backups are made.
