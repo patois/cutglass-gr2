@@ -3924,6 +3924,21 @@ and the user manual with its quick start (18). Discretionary feature/cosmetic wo
 for core sound, latency and representative feel acceptance, with correctness,
 legibility and accessibility fixes still eligible. See the [product assessment](#product-assessment-and-revised-priorities--2026-12-13).
 
+## Global encoder detent requirement — 2026-12-18
+
+Documentation implemented: AGENTS.md now requires one shared sticky zero/default
+policy across continuous encoder edits in performance, DJ EQ, utility, Settings
+and camera contexts. Parameter-specific anchors are allowed; capture/hold/
+breakaway and fine-mode rules must be consistent across editing routes.
+Discrete choices retain their existing selection semantics.
+
+Runtime implementation is pending owner selection of anchors and hold behavior.
+No encoder behavior or installed build changed. Validation: reviewed the source
+editing routes and documentation diff; whitespace check passed. No runtime or
+physical tests were run for this documentation-only change. Next: agree the
+anchor set and shared detent interaction, then implement and validate it across
+all continuous editing paths, including physical feel.
+
 ## Documentation audit completed — 2026-12-13
 
 ROADMAP.md and HANDOFF.md were reconciled against dated validation and source

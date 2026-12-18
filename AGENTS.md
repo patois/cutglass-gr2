@@ -1,5 +1,26 @@
 # Cutglass development
 
+## Consistent encoder detents across the UI
+
+When implementing sticky zero/default values, use one shared detent policy for
+all continuous encoder edits throughout the UI, including performance controls,
+both right-bank modes, Settings and camera editors. Behavior follows the
+underlying parameter, not the physical encoder or the route used to edit it.
+Use consistent capture, temporary hold, breakaway, reversal and Shift/fine-mode
+rules; do not retain competing legacy snap behaviors in individual handlers.
+Parameter units, ranges and meaningful zero/default anchors may differ, but the
+interaction rule must remain consistent. Discrete selections remain discrete;
+do not add artificial holds to sources, tracks, pages or choice lists.
+
+Keep detent state scoped to the target parameter/deck and resynchronize after
+touch/external edits, target changes and input loss. Preserve the canonical
+encoder response and source timestamps. Confirm anchor choices with the owner
+before implementation; the earlier two-extra-click proposal is not an accepted
+setting. Document the eventual common behavior in CONTROLS.md and the contextual
+guide, verify all editing routes in software, and validate feel on the physical
+instrument. This requirement records the intended design, not an implemented
+or physically accepted change.
+
 ## Stock OS must remain read-only
 
 Never modify the stock OS by remounting its overlay, lower root filesystem or
