@@ -22,6 +22,7 @@ from settings_scope import hydrate,strip
 from settings_migration import Migration
 from vinyl_config import capture_config,apply_config,config_busy,review_config
 from capture_health import CaptureHealth
+from state_writer import JsonStateWriter
 from device_lights import LIGHT_RANGES,LIGHT_DEFAULTS
 from crossfader import curve_code
 from palette import THEMES
@@ -85,7 +86,7 @@ def normalize_preferences(value):
 
 class PerformanceSession:
     def __init__(self,preferences,root,*,audio=None):
-        self.cue_control=None
+        self.cue_control=None;self.state_writer=None
         self.original_preferences=deepcopy(preferences) if isinstance(preferences,dict) else {}
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
@@ -372,13 +373,38 @@ class PerformanceSession:
         except OSError:
             migration.error='BACKUP FAILED / ORIGINAL SETTINGS KEPT';return
         self.router.adopt_globals(deepcopy(migration.candidates[index]))
-    def save_preferences(self):
+    def start_persistence(self):
+        if self.state_writer is None:self.state_writer=JsonStateWriter(self.root)
+    def poll_persistence(self):
+        writer=getattr(self,'state_writer',None)
+        if writer is None:return
+        failures=writer.poll_errors()
+        if failures:
+            with self.event_lock:
+                if 'preferences' in failures:
+                    for c in self.controllers:c.preferences_dirty=True
+                self.router.current.notice=('SAVE FAILED / '+next(iter(failures.values()))).upper()[:80]
+    def save_preferences(self,*,background=False):
         if not self.router.global_ready:return
         try:
-            self.backup_scope_preferences()
-            temp=self.root/'geometry.tmp';temp.write_text(json.dumps(self.preference_value()));temp.replace(self.root/'geometry.json')
-            for c in self.controllers:c.preferences_dirty=False
-        except OSError as error:self.router.current.notice=str(error).upper()[:80]
+            # Capture once under the input lock; never hold it across I/O or a
+            # synchronous flush. Later input edits retain their own dirty flag.
+            with self.event_lock:
+                value=self.preference_value()
+                for c in self.controllers:c.preferences_dirty=False
+            writer=getattr(self,'state_writer',None)
+            if writer is None:
+                self.backup_scope_preferences()
+                from state_writer import atomic_json
+                atomic_json(self.root/'geometry.json',value)
+            else:
+                generation=writer.submit('preferences',value,before=self.backup_scope_preferences)
+                if not background:writer.flush('preferences',generation)
+            return True
+        except (OSError,ValueError,TypeError,RuntimeError) as error:
+            for c in self.controllers:c.preferences_dirty=True
+            self.router.current.notice=('SAVE FAILED / '+str(error)).upper()[:80]
+            return False
     def close(self):
         self.running=False
         if self.router:self.router.reset_input()
@@ -386,6 +412,8 @@ class PerformanceSession:
         for browser in self.browsers:browser.close()
         if getattr(self,'cue_control',None):self.cue_control.close()
         self.audio.close()
+        writer=getattr(self,'state_writer',None)
+        if writer is not None:writer.close();self.poll_persistence()
 
 
 def file_state(info):
@@ -425,8 +453,11 @@ def main(display=None):
     capture=[False];diagnostic=[False];diagnostic_path=[''];frames=deque(maxlen=240);previous_present=None
     try:
         placement=ProcessingLayout()
+        session.start_persistence()
         visuals=SaverVisuals()
         if d is None:d=Display()
+        from menu_cache import MenuCache
+        d.menu_cache=MenuCache(d,session.event_lock)
         boot_progress(.16,'WAKING THE SOUND CHIPS')
         d.audio=session.audio.decks[0]
         from saver_art import prepare as prepare_saver_art
@@ -498,7 +529,8 @@ def main(display=None):
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
                 diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,args=(index,),daemon=True);diagnostic_worker.start()
             if now-report>1:
-                if any(c.preferences_dirty for c in session.controllers):session.save_preferences()
+                session.poll_persistence()
+                if any(c.preferences_dirty for c in session.controllers):session.save_preferences(background=True)
                 rendering=dict(d.renderer_info,stages=dict(d.profile))
                 if frames:
                     intervals=sorted(item[0] for item in frames)
@@ -515,7 +547,8 @@ def main(display=None):
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
                     transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
                     output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),tempo_model=getattr(beats,'model_status',[]),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
-                temp=root/'status.tmp';temp.write_text(json.dumps(state));temp.replace(root/'status.json');report=now
+                state.update(snapshot_monotonic=now,state_writer=session.state_writer.snapshot())
+                session.state_writer.submit('status',state);report=now
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
             if previous_present is not None:frames.append((present_done-previous_present,draw_finished-frame_start,present_done-present_start))
             previous_present=present_done

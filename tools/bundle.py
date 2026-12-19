@@ -38,7 +38,7 @@ def pack(source,output):
     if b'from loading import' in files.get('cutglass.py',b'') and 'loading.py' not in files:raise ValueError('Missing early loading screen')
     if b'from startup_cache import' in files.get('artwork.py',b'') and 'startup_cache.py' not in files:
         raise ValueError('Missing startup graphics integration module')
-    for module in ('settings_scope','settings_migration','vinyl_config'):
+    for module in ('settings_scope','settings_migration','vinyl_config','state_writer','menu_cache'):
         if any(('from '+module+' import').encode() in files.get(name,b'') for name in ('session_app.py','session_controls.py','settings_ui.py')) and module+'.py' not in files:
             raise ValueError('Missing settings integration module: '+module)
     manifest=dict(format=1,app=APP_ID,files={n:digest(d) for n,d in files.items()})

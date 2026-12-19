@@ -19,6 +19,22 @@ passes. Relative to the preceding `ce982b4e…` release, only `libcutglass.so`,
 physical-control modules and assets are identical. Installed-app physical
 validation is recorded below and in [VALIDATION.md](VALIDATION.md).
 
+## Menu and persistence optimizations — 2026-12-19
+
+The owner selected optimization suggestions **2 and 3**: move routine JSON
+publication off the render thread and cache unchanged Settings/browser content.
+Implemented and software-validated with a bounded single writer, detached snapshots, atomic replacement,
+latest-value coalescing, preference retry and shutdown drain. One preallocated
+2,457,600-byte menu target preserves live overlays and invalidates from visible
+state; AUDIO, animated previews and transient help/choosers use direct drawing.
+No physical access, installation, DSP or control-mapping change is part of this
+task. Installed integration above remains the physical baseline. Software
+validation and candidate identity are recorded in
+[VALIDATION.md](VALIDATION.md#menu-and-persistence-optimizations--2026-12-19).
+All 798 host/native Python checks and required native/workflow gates pass;
+502-file source-built candidate `91b42f03…` is verified. Physical timing/feel and
+the existing release-acceptance gates remain open.
+
 ## Configuration simplification — 2026-12-19
 
 **Implemented, source-built and software-validated; physical validation pending.** The owner requests simplifying playback gain,

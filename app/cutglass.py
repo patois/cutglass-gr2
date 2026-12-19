@@ -48,10 +48,24 @@ def draw(d,c,s,angle):
         draw_control_guide(d,c);return
     if c.view==3 and c.browser:
         d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
-        draw_browser(d,c.browser,t,shift=c.shift,order_label=parameter_value(c,'playback_policy'));draw_overlays(d,c,t);return
+        cache=getattr(d,'menu_cache',None);policy=parameter_value(c,'playback_policy')
+        if cache is None:draw_browser(d,c.browser,t,shift=c.shift,order_label=policy)
+        else:
+            from menu_cache import browser_key
+            state=c.browser.snapshot()
+            cache.draw(browser_key(state,t,c.shift,policy),lambda:draw_browser(d,c.browser,t,shift=c.shift,order_label=policy,state=state))
+        draw_overlays(d,c,t);return
     if c.view==2:
         d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
-        draw_settings(d,c,t);draw_overlays(d,c,t);return
+        cache=getattr(d,'menu_cache',None)
+        if cache is None:draw_settings(d,c,t)
+        else:
+            from menu_cache import settings_key,settings_snapshot
+            with cache.state_lock:menu=settings_snapshot(c)
+            cache.draw(settings_key(menu,t),lambda:draw_settings(d,menu,t))
+        draw_overlays(d,c,t);return
+    cache=getattr(d,'menu_cache',None)
+    if cache is not None:cache.invalidate()
     if not hasattr(d,'artwork_cache'):d.artwork_cache={}
     if c.geometry.size not in d.artwork_cache:d.artwork_cache[c.geometry.size]=PhysicalArtwork(d,c.geometry)
     d.physical_artwork=d.artwork_cache[c.geometry.size]

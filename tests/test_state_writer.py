@@ -1,0 +1,112 @@
+# SPDX-License-Identifier: MIT
+import json
+from pathlib import Path
+import sys
+import tempfile
+import threading
+import unittest
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from state_writer import JsonStateWriter,atomic_json
+import test_settings_scope
+
+
+class Tests(unittest.TestCase):
+    def test_slow_storage_does_not_block_submit_and_pending_snapshots_coalesce(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);entered=threading.Event();release=threading.Event();calls=[]
+            def write(path,value):
+                calls.append((path.name,threading.get_ident()))
+                if len(calls)==1:entered.set();self.assertTrue(release.wait(5))
+                atomic_json(path,value)
+            writer=JsonStateWriter(root,write=write)
+            original=dict(values=[1]);writer.submit('preferences',original)
+            self.assertTrue(entered.wait(2));original['values'].append(2)
+            try:
+                for i in range(1000):writer.submit('status',dict(frame=i))
+                writer.submit('preferences',dict(values=[3]))
+                latest=writer.submit('preferences',dict(values=[4]))
+                self.assertEqual(len(writer.snapshot()['pending']),2)
+                self.assertGreaterEqual(writer.snapshot()['coalesced'],999)
+            finally:release.set();writer.close()
+            self.assertEqual(json.loads((root/'geometry.json').read_text()),dict(values=[4]))
+            self.assertEqual(json.loads((root/'status.json').read_text()),dict(frame=999))
+            self.assertEqual(len(calls),3)
+            self.assertTrue(all(ident!=threading.get_ident() for _,ident in calls))
+            writer.flush('preferences',latest,timeout=1)
+            with self.assertRaises(RuntimeError):writer.submit('status',{})
+
+    def test_submitted_nested_state_is_detached_before_worker_reads_it(self):
+        with tempfile.TemporaryDirectory() as name:
+            entered=threading.Event();release=threading.Event();seen=[]
+            def write(path,value):
+                entered.set();self.assertTrue(release.wait(5));seen.append(value)
+            writer=JsonStateWriter(Path(name),write=write)
+            value=dict(decks=[dict(pitch=1)])
+            try:
+                writer.submit('preferences',value);self.assertTrue(entered.wait(2))
+                value['decks'][0]['pitch']=9
+            finally:release.set();writer.close()
+            self.assertEqual(seen,[dict(decks=[dict(pitch=1)])])
+
+    def test_failed_serialization_preserves_file_cleans_temporary_and_recovers(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);path=root/'geometry.json';path.write_text('{"previous": true}');path.chmod(0o640)
+            writer=JsonStateWriter(root)
+            try:
+                generation=writer.submit('preferences',dict(valid=[1],bad=object()))
+                with self.assertRaises(OSError):writer.flush('preferences',generation,timeout=2)
+                self.assertEqual(json.loads(path.read_text()),dict(previous=True))
+                self.assertEqual(list(root.glob('.geometry.json-*')),[])
+                self.assertIn('preferences',writer.poll_errors())
+                generation=writer.submit('preferences',dict(latest=2));writer.flush('preferences',generation,timeout=2)
+                self.assertEqual(json.loads(path.read_text()),dict(latest=2))
+                self.assertEqual(path.stat().st_mode&0o777,0o640)
+                self.assertFalse(writer.snapshot()['errors'])
+            finally:writer.close()
+
+    def test_before_failure_never_replaces_previous_preferences(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);path=root/'geometry.json';path.write_text('{}')
+            writer=JsonStateWriter(root)
+            def refuse():raise OSError('fixture migration check failed')
+            try:
+                generation=writer.submit('preferences',dict(new=True),before=refuse)
+                with self.assertRaisesRegex(OSError,'migration check'):writer.flush('preferences',generation,timeout=2)
+                self.assertEqual(path.read_text(),'{}')
+            finally:writer.close()
+
+    def test_session_snapshot_and_later_edit_keep_independent_dirty_state(self):
+        with tempfile.TemporaryDirectory() as name:
+            session=test_settings_scope.Tests().make();session.root=Path(name)
+            entered=threading.Event();release=threading.Event()
+            def write(path,value):entered.set();release.wait(5);atomic_json(path,value)
+            session.state_writer=JsonStateWriter(session.root,write=write)
+            try:
+                c=session.controllers[0];c.preferences_dirty=True
+                self.assertTrue(session.save_preferences(background=True));self.assertTrue(entered.wait(2))
+                self.assertFalse(c.preferences_dirty)
+                c.values['pitch']=.03;c.preferences_dirty=True
+                release.set();session.state_writer.flush(timeout=2)
+                self.assertTrue(c.preferences_dirty)
+                self.assertNotEqual(json.loads((session.root/'geometry.json').read_text())['decks'][0]['values']['pitch'],.03)
+                self.assertTrue(session.save_preferences())
+                self.assertEqual(json.loads((session.root/'geometry.json').read_text())['decks'][0]['values']['pitch'],.03)
+            finally:release.set();session.state_writer.close()
+
+    def test_autosave_failure_rearms_retry_without_losing_new_changes(self):
+        with tempfile.TemporaryDirectory() as name:
+            session=test_settings_scope.Tests().make();session.root=Path(name)
+            def fail(path,value):raise OSError('fixture full storage')
+            session.state_writer=JsonStateWriter(session.root,write=fail)
+            try:
+                session.controllers[0].preferences_dirty=True
+                self.assertTrue(session.save_preferences(background=True))
+                with self.assertRaises(OSError):session.state_writer.flush(timeout=2)
+                session.poll_persistence()
+                self.assertTrue(all(c.preferences_dirty for c in session.controllers))
+                self.assertIn('SAVE FAILED',session.router.current.notice)
+                session.state_writer.write=atomic_json
+                self.assertTrue(session.save_preferences())
+                self.assertEqual(json.loads((session.root/'geometry.json').read_text())['session_schema'],4)
+            finally:session.state_writer.close()

@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
+"""Bounded, single-owner publication of detached JSON state snapshots."""
+from copy import deepcopy
+import json
+import os
+from pathlib import Path
+import stat
+import tempfile
+import threading
+
+
+def atomic_json(path,value):
+    """Stream serialization off the caller; leave the last file intact on error."""
+    temporary=None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=path.parent,
+                                         prefix='.'+path.name+'-',delete=False) as out:
+            temporary=Path(out.name)
+            try:mode=stat.S_IMODE(path.stat().st_mode)
+            except FileNotFoundError:mode=0o644
+            os.chmod(temporary,mode)
+            # iterencode yields between small pieces instead of one large C
+            # encoding pass holding Python execution for an entire playlist.
+            for block in json.JSONEncoder().iterencode(value):out.write(block)
+            out.flush()
+        os.replace(temporary,path)
+    finally:
+        if temporary is not None:temporary.unlink(missing_ok=True)
+
+
+class JsonStateWriter:
+    """One active job and at most one latest pending snapshot per named file."""
+    FILES={'preferences':'geometry.json','status':'status.json'}
+    def __init__(self,root,*,write=atomic_json):
+        self.root=Path(root);self.write=write;self.condition=threading.Condition()
+        self.pending={};self.latest={};self.finished={};self.errors={};self.notifications={}
+        self.sequence=0;self.coalesced=0;self.published=0;self.active=None;self.closing=False
+        self.thread=threading.Thread(target=self._run,name='cutglass-state',daemon=True)
+        self.thread.start()
+    def submit(self,name,value,*,before=None):
+        if name not in self.FILES:raise ValueError('Unknown state channel')
+        snapshot=deepcopy(value)
+        with self.condition:
+            if self.closing:raise RuntimeError('State writer is closed')
+            self.sequence+=1;generation=self.sequence;self.latest[name]=generation
+            if name in self.pending:self.coalesced+=1
+            self.pending[name]=(generation,snapshot,before)
+            self.condition.notify_all()
+            return generation
+    def _run(self):
+        while True:
+            with self.condition:
+                self.condition.wait_for(lambda:self.pending or self.closing)
+                if not self.pending:return
+                name=next(iter(self.pending));generation,value,before=self.pending.pop(name)
+                self.active=name
+            error=None
+            try:
+                if before is not None:before()
+                self.write(self.root/self.FILES[name],value)
+            except Exception as failure:
+                error=str(failure) or type(failure).__name__
+            with self.condition:
+                self.finished[name]=generation;self.active=None
+                if error is None:
+                    self.published+=1;self.errors.pop(name,None);self.notifications.pop(name,None)
+                else:
+                    self.errors[name]=(generation,error);self.notifications[name]=error
+                self.condition.notify_all()
+    def flush(self,name=None,generation=None,timeout=None):
+        with self.condition:
+            targets={name:generation or self.latest.get(name,0)} if name else dict(self.latest)
+            if not self.condition.wait_for(lambda:all(self.finished.get(n,0)>=g for n,g in targets.items()),timeout):
+                raise TimeoutError('State publication did not finish')
+            for channel,wanted in targets.items():
+                failure=self.errors.get(channel)
+                if failure is not None and failure[0]>=wanted:raise OSError(failure[1])
+    def poll_errors(self):
+        with self.condition:
+            result=dict(self.notifications);self.notifications.clear();return result
+    def snapshot(self):
+        with self.condition:
+            return dict(active=self.active,pending=list(self.pending),published=self.published,
+                        coalesced=self.coalesced,errors={key:value[1] for key,value in self.errors.items()})
+    def close(self):
+        with self.condition:self.closing=True;self.condition.notify_all()
+        self.thread.join()

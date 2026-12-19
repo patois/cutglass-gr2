@@ -10401,3 +10401,72 @@ The generated manual-build.json and source-audit report record concrete source
 revisions and input hashes. Export/audit is repeated after this documentation
 record so the delivered source archive includes it. No physical deployment or
 new instrument observation is claimed.
+
+
+## Menu and persistence optimizations — 2026-12-19
+
+Implemented the owner's selections 2 and 3. Routine preference/status JSON
+encoding and filesystem publication run in one worker, with one active job and
+at most one latest pending snapshot per file. Snapshots are detached; failure
+leaves the previous file intact, surfaces an error and re-arms preference retry.
+A blocked-storage fixture submits 1,000 status updates plus later preference
+edits while the worker is held, verifies bounded coalescing and latest values,
+and drains on close. Serialization and migration-hook failure, temporary-file
+cleanup, retained permissions, nested mutation and dirty-flag races are covered.
+Explicit synchronous saves still wait; the one-time migration-adoption backup
+remains a synchronous safety check. Snapshot construction/copying still consumes
+application-thread time, and Python encoding still shares the interpreter.
+
+The menu cache allocates one 2,457,600-byte SDL target before audio startup.
+Exact visible RGB comparisons cover all 14 Settings pages at category/item/edit
+levels, browser scan/selection/scroll/held/modifier/policy/bookmark changes,
+values/focus/scope/theme/camera changes, input-limit/USB/lighting feedback,
+overlay expiry, detached state, unavailable targets and paint-error restoration.
+SDL software rendering differed for cached diagonal crossfader graph pixels;
+AUDIO therefore remains on the direct path. Help, marker chooser and the
+animated TECHNO preview also bypass caching. Popups and confirmations draw
+live; the cache does not alter performance artwork, resolution or audio.
+
+A host SDL dummy/software draw-and-flush benchmark (10 warmup frames, median
+of 200 frames per unchanged view, no readback/presentation) measured:
+
+| View | Direct | Cache enabled |
+| --- | ---: | ---: |
+| VINYL Settings | 1.134 ms | 0.182 ms |
+| MIXER Settings | 0.556 ms | 0.180 ms |
+| CAMERA Settings | 1.201 ms | 0.197 ms |
+| Browser, 1,200 files | 0.880 ms | 0.168 ms |
+
+These host measurements establish reduced work for static views, not physical
+frame latency, audio fidelity, scratching feel or resolution of the earlier
+input-age spike. No hardware was accessed or updated; physical validation and
+overall release acceptance remain pending. The existing manual's illustrated
+control flows remain applicable; its recorded source provenance stays historical.
+
+
+All **798 host tests** and **798 native Debian 12 ARM64 Python tests** pass.
+The retained `--curvature-review` source build passes every required native
+signal/gesture, ABI/GIL, source-publication/cache, startup-graphics and application
+workflow gate. The final geometry-snapshot correction changes Python only;
+all 798 native tests and the production two-deck workflow were repeated after
+it, including exact Settings RGB comparisons with prepared artwork/native marker
+geometry. Native source and artwork inputs were asserted unchanged before
+updating the source-built package. These are software fixtures, not physical
+controls, delivered-audio or touch-latency observations.
+
+Package verification passes for **502 runtime members**, identity
+`91b42f0379865609108f9835cc4e405abed614c3b875926301f01fd99e6b300a`.
+Against `8320ddc9…`, it adds `menu_cache.py` and `state_writer.py`; only
+`cutglass.py`, `file_browser.py`, `session_app.py`, licensing and build provenance
+otherwise change. All native libraries, decoder/model/runtime and artwork are
+byte-identical. Independent MIT display/encoder modules remain unchanged.
+The installed instrument and its saved data remain untouched.
+
+
+The local runtime audit passes: two repacks are byte-identical with the same
+identity, current application modules match the package, and reinstallation
+preserves synthetic settings/recording/userdata plus custom launcher metadata.
+Licensing, source-lock and whitespace checks pass. The 679-file source-only
+export and final audit are generated from committed HEAD, retaining the existing
+physical acceptance gates and `release_accepted: false`. Generated packages,
+reports, caches and raw logs stay outside source commits.

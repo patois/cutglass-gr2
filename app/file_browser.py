@@ -216,8 +216,8 @@ def action_label(name,state,shift):
     if name=='BOOKMARK':return 'REMOVE BOOKMARK' if shift else 'ADD BOOKMARK'
     return name
 
-def draw_browser(d,browser,theme,*,shift=False,order_label=None):
-    s=browser.snapshot();ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
+def draw_browser(d,browser,theme,*,shift=False,order_label=None,state=None):
+    s=browser.snapshot() if state is None else state;ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
     d.rect(0,0,1024,600,ink);d.text(24,22,'BROWSER',text,3)
     d.rect(190,6,338,50,theme['raised'])
     d.text(24,62,str(s['path']).upper()[-115:],dim,1)

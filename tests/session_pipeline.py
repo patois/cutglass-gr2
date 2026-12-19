@@ -103,7 +103,8 @@ def application(library,decoder):
                    geometry=dict(width_mm=153.6,height_mm=90,overview_scale=False),playlist_paths=[str(path)],vinyl_source='FILE')
         def make(value):
             with patch('session.dual_deck_policy',return_value=policy):audio=DualAudio(library=Path(library).resolve())
-            with patch('session_app.FileDeck',lambda source:FileDeck(source,lambda:Decoder(decoder))):return PerformanceSession(value,root,audio=audio)
+            with patch('session_app.FileDeck',lambda source:FileDeck(source,lambda:Decoder(decoder))):result=PerformanceSession(value,root,audio=audio)
+            result.start_persistence();return result
         session=make(prefs);d=None
         try:
             assert session.bookmarks.value()==['/media/Cutglass Bookmark Test']
@@ -155,6 +156,8 @@ def application(library,decoder):
             assert saved['decks'][0]['playlist_paths']==[str(path)] and sentinel.read_bytes()==b'preserved user capture'
             os.environ.update(SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',GR2_SDL_LIBRARY=ctypes.util.find_library('SDL2-2.0'))
             d=Display();d.audio=session.audio.decks[1]
+            from menu_cache import MenuCache
+            d.menu_cache=MenuCache(d,session.event_lock)
             texts=[];original=d.text
             def text(x,y,value,*args):texts.append((x,y,value));return original(x,y,value,*args)
             d.text=text
@@ -230,6 +233,24 @@ def application(library,decoder):
             assert marker is not None and abs(marker[0])<1e-8
             c.activate('CLEAR CUE');assert cue_marker_state(c) is None
 
+            # Compare Settings with actual prepared art and native marker geometry.
+            from menu_cache import settings_key,settings_snapshot
+            from settings_ui import draw_settings
+            from geometry import SETTINGS_KEYS
+            from palette import deck_palette
+            def settings_pixels(cached):
+                menu=settings_snapshot(c);palette=deck_palette(c.theme,c.deck_index)
+                d.clear()
+                if cached:d.menu_cache.draw(settings_key(menu,palette),lambda:draw_settings(d,menu,palette))
+                else:draw_settings(d,menu,palette)
+                d.flush();pixels=(C.c_uint32*(1024*600))()
+                assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096)==0
+                return tuple(value&0xffffff for value in pixels)
+            for page in range(len(SETTINGS_KEYS)):
+                c.settings_category(page);direct=settings_pixels(False)
+                assert settings_pixels(True)==direct,('native Settings cache',page)
+                assert settings_pixels(True)==direct,('native Settings cache reuse',page)
+            print('PASS: native Settings cache RGB matches direct drawing with prepared artwork')
         finally:
             if d:d.close()
             session.close()

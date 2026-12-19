@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: MIT
+"""Exact SDL software pixels and cache invalidation; no hardware claims."""
+import ctypes as C
+import ctypes.util
+import os
+from pathlib import Path
+import sys
+import tempfile
+import time
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from controls import Controls
+from cutglass import draw
+from display import Display
+from file_browser import FileBrowser
+from menu_cache import MenuCache,settings_key,settings_snapshot
+from palette import deck_palette
+from test_controls import Audio
+
+
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        library=ctypes.util.find_library('SDL2-2.0')
+        if not library:raise unittest.SkipTest('SDL2 unavailable')
+        cls.previous={k:os.environ.get(k) for k in ('SDL_VIDEODRIVER','SDL_RENDER_DRIVER','GR2_SDL_LIBRARY')}
+        os.environ.update(SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',GR2_SDL_LIBRARY=library)
+    @classmethod
+    def tearDownClass(cls):
+        for key,value in cls.previous.items():
+            if value is None:os.environ.pop(key,None)
+            else:os.environ[key]=value
+    def setUp(self):
+        self.d=Display();self.addCleanup(self.d.close)
+        self.cache=MenuCache(self.d)
+        if not self.cache.texture:self.skipTest('SDL renderer lacks target textures')
+        self.c=Controls(Audio(),lambda _:None);self.c.change_view(2)
+    def frame(self,cached=True):
+        self.d.menu_cache=self.cache if cached else None
+        draw(self.d,self.c,SimpleNamespace(),0);self.d.flush()
+        pixels=(C.c_uint32*(1024*600))()
+        self.assertEqual(self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16161804,pixels,4096),0)
+        raw=C.string_at(pixels,C.sizeof(pixels))
+        return b''.join(raw[i::4] for i in ((0,1,2) if sys.byteorder=='little' else (1,2,3)))
+    def equal(self):
+        plain=self.frame(False);self.assertTrue(self.frame(True)==plain,'Cached RGB differs from uncached RGB')
+        self.assertTrue(self.frame(True)==plain,'Repeated cached RGB differs from uncached RGB')
+    def test_all_settings_pages_match_uncached_pixels_and_reuse_one_target(self):
+        from geometry import SETTINGS_KEYS
+        initial=len(self.d.textures)
+        for page in range(len(SETTINGS_KEYS)):
+            for level in ('CATEGORIES','ITEMS','EDIT'):
+                self.c.settings_category(page,level);self.equal()
+        self.assertEqual(len(self.d.textures),initial)
+        self.assertGreater(self.cache.hits,0)
+        self.assertEqual(self.d.renderer_info['menu_cache_bytes'],1024*600*4)
+    def test_live_values_focus_cameras_deck_and_palette_invalidate(self):
+        c=self.c;c.settings_category(2);self.equal();misses=self.cache.misses
+        c.set('level',.37);self.equal();self.assertGreater(self.cache.misses,misses)
+        for change in (lambda:setattr(c,'focus','eq_trim'),lambda:setattr(c,'deck_index',1),
+                       lambda:setattr(c,'theme','PAPER')):
+            misses=self.cache.misses;change();self.equal();self.assertGreater(self.cache.misses,misses)
+        c.settings_category(5);self.equal();misses=self.cache.misses
+        c.geometry.pan_x=27;c.geometry.overview_zoom=.42
+        self.equal();self.assertGreater(self.cache.misses,misses)
+    def test_input_limit_usb_status_and_saver_errors_remain_live(self):
+        c=self.c;c.settings_category(0);self.equal()
+        c.deck_states=(SimpleNamespace(live_guard_active=True,live_requested_rate=1.1,live_effective_rate=1),)
+        self.equal();misses=self.cache.misses
+        c.deck_states[0].live_effective_rate=1.01;self.equal();self.assertGreater(self.cache.misses,misses)
+        c.settings_category(8);self.equal();misses=self.cache.misses
+        c.cue_status='DISCONNECTED';self.equal();self.assertIsNone(self.cache.key)
+        c.values['mix']=.72;self.equal();self.assertIsNone(self.cache.key)
+        c.settings_category(11);self.equal();misses=self.cache.misses
+        c.lights=SimpleNamespace(values={},errors={},changes={},saver_supported=True,saver_error='fixture failure')
+        self.equal();self.assertGreater(self.cache.misses,misses)
+    def test_help_marker_chooser_and_animated_theme_bypass_cache(self):
+        c=self.c;c.settings_category(1);c.settings_help=c.focus;self.equal()
+        self.assertIsNone(self.cache.key)
+        c.settings_help=None;c.marker_picker=1;self.equal();self.assertIsNone(self.cache.key)
+        c.marker_picker=None;c.settings_category(3);c.theme='TECHNO'
+        self.assertIsNone(settings_key(settings_snapshot(c),deck_palette(c.theme)))
+    def test_transient_overlay_expiry_does_not_leave_cached_pixels(self):
+        c=self.c;c.settings_category(2)
+        baseline=self.frame(True);misses=self.cache.misses
+        c.encoder_popup=('TOP1','pitch',101.)
+        with patch('settings_ui.time.monotonic',return_value=100.8):self.equal()
+        self.assertEqual(self.cache.misses,misses)
+        with patch('settings_ui.time.monotonic',return_value=102.):self.assertEqual(self.frame(True),baseline)
+    def test_browser_scan_selection_scroll_held_feedback_modifier_and_policy(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name)
+            for i in range(10):(root/f'{i:02}.wav').write_bytes(b'fixture')
+            browser=FileBrowser(root,root=root);self.addCleanup(browser.close);browser.open()
+            deadline=time.monotonic()+2
+            while browser.snapshot()['loading']:
+                if time.monotonic()>deadline:self.fail('Browser scan timed out')
+                time.sleep(.001)
+            c=self.c;c.view=3;c.browser=browser;self.equal()
+            entry=browser.snapshot()['entries'][1]
+            for change in (lambda:browser.toggle(entry.path),lambda:browser.press('finger',entry.path),
+                           lambda:browser.press('finger'),lambda:browser.move(8),
+                           lambda:setattr(c,'shift',True),lambda:setattr(c,'repeat','ALL'),
+                           lambda:browser.show_favourites()):
+                misses=self.cache.misses;change();self.equal();self.assertGreater(self.cache.misses,misses)
+    def test_settings_snapshot_is_detached_from_later_edits(self):
+        c=self.c;c.settings_category(2);frozen=settings_snapshot(c)
+        key=settings_key(frozen,deck_palette(c.theme));c.values['level']=.2;c.geometry.pan_x=99
+        self.assertEqual(settings_key(frozen,deck_palette(frozen.theme)),key)
+        self.assertNotEqual(frozen.values['level'],c.values['level'])
+        self.assertNotEqual(frozen.geometry.pan_x,c.geometry.pan_x)
+    def test_two_deck_camera_snapshot_survives_later_other_deck_edits(self):
+        c=self.c;other=Controls(Audio(),lambda _:None)
+        c.theme_decks=(c,other);c.visuals_linked=False;c.settings_category(5)
+        frozen=settings_snapshot(c);key=settings_key(frozen,deck_palette(c.theme))
+        c.geometry.pan_x=20;other.geometry.pan_x=42
+        self.assertEqual(settings_key(frozen,deck_palette(c.theme)),key)
+        self.assertNotEqual(frozen.theme_decks[1].geometry.pan_x,other.geometry.pan_x)
+
+    def test_paint_exception_restores_target_and_cannot_reuse_partial_frame(self):
+        self.frame(True);previous=self.d.s.SDL_GetRenderTarget(self.d.renderer)
+        def fail():
+            self.d.rect(1,1,15,15,(255,0,0));raise ValueError('fixture paint error')
+        with self.assertRaises(ValueError):self.cache.draw(('new',),fail)
+        self.assertEqual(self.d.s.SDL_GetRenderTarget(self.d.renderer),previous)
+        self.assertIsNone(self.cache.key);self.equal()
+
+    def test_unavailable_target_and_outer_clip_use_direct_drawing(self):
+        self.c.settings_category(2);plain=self.frame(False)
+        self.cache.texture=None
+        self.assertTrue(self.frame(True)==plain);self.assertIsNone(self.cache.key)
+        with self.d.clip((0,0,1024,600)):
+            self.assertTrue(self.frame(True)==plain);self.assertIsNone(self.cache.key)

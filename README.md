@@ -680,3 +680,23 @@ starts; the record stays selected until the next saver activation.
 An early arcade-style loading screen appears before the main app imports and
 shows completed initialization stages in its progress bar. It uses the same
 display as the performance view and adds no startup animation worker.
+
+## Menu rendering and state publication
+
+Routine preference autosaves and diagnostic status publication use one background
+JSON writer. It retains one active job and only the latest pending snapshot for
+each file, publishes through an atomic replacement, retries failed preference
+saves and drains queued work on shutdown. Snapshot capture still runs on the
+application thread; explicit synchronous saves wait for publication. The existing
+one-time migration backup remains a synchronous safety check before adoption.
+`status.json` includes `snapshot_monotonic` and bounded `state_writer` diagnostics
+so a reader can distinguish the sampled time from delayed publication.
+
+Unchanged Settings and browser content reuses one preallocated 1024×600 render
+target (2,457,600 bytes). Visible values, focus, scope, theme, directory rows,
+selection and loading state invalidate it. Popups and confirmations redraw every
+frame. AUDIO's live fader graph, contextual help, marker chooser and animated
+TECHNO Settings previews draw directly; unsupported render targets also use the
+direct path. Performance artwork, resolution and audio processing are unchanged.
+Software RGB comparisons and timing evidence are in [VALIDATION.md](VALIDATION.md#menu-and-persistence-optimizations--2026-12-19);
+physical timing and control feel remain unverified for this candidate.

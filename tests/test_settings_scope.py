@@ -5,6 +5,7 @@ from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from unittest.mock import patch
 import json
+import threading
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
@@ -20,6 +21,7 @@ from test_controls import Audio
 class Tests(unittest.TestCase):
     def make(self):
         session=PerformanceSession.__new__(PerformanceSession)
+        session.event_lock=threading.RLock()
         session.audio=SimpleNamespace(mix=.37,decks=[Audio(),Audio()])
         session.controllers=[Controls(a,lambda name,i=i:session.action(i,name)) for i,a in enumerate(session.audio.decks)]
         session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2

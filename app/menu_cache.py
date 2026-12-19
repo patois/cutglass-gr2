@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
+"""One preallocated, pixel-preserving Settings/browser render target."""
+import ctypes as C
+from copy import copy
+import threading
+from display import Rect
+
+
+def settings_snapshot(c):
+    c.settings_help_key()
+    result=copy(c)
+    result.values=dict(c.values);result.geometry=copy(c.geometry)
+    result.contacts=dict(c.contacts);result.file_info=dict(c.file_info)
+    result.cue_devices=[dict(device) for device in c.cue_devices]
+    result.deck_states=tuple(copy(state) for state in getattr(c,'deck_states',()))
+    decks=[]
+    for deck in getattr(c,'theme_decks',(c,)):
+        frozen=result if deck is c else copy(deck)
+        if deck is not c:frozen.geometry=copy(deck.geometry)
+        decks.append(frozen)
+    result.theme_decks=tuple(decks)
+    if c.lights is not None:
+        result.lights=copy(c.lights)
+        result.lights.values=dict(c.lights.values);result.lights.errors=dict(c.lights.errors)
+        result.lights.changes=copy(c.lights.changes)
+    return result
+
+
+def settings_key(c,palette):
+    from geometry import settings_rows
+    from settings_ui import value
+    # Keep the live crossfader graph on SDL's window drawing path.
+    if c.settings_page==8 or c.marker_picker is not None or c.settings_help_key() is not None:return None
+    cards=tuple((key,rect,'OPEN RULER' if key=='calibration' else value(c,key)) for key,rect in settings_rows(c.settings_page,c))
+    lights=c.lights
+    extra=()
+    if c.settings_page==0:
+        from live_edge import feedback
+        states=getattr(c,'deck_states',());index=getattr(c,'deck_index',0)
+        extra=feedback(states[index]) if len(states)>index else None
+    if c.settings_page==11:
+        extra=(getattr(lights,'saver_supported',False),getattr(lights,'saver_error',None))
+    previews=tuple((deck.theme,deck.black_vinyl,deck.vinyl_color) for deck in getattr(c,'theme_decks',(c,))) if c.settings_page==3 else ()
+    # TECHNO's genuine Settings preview has a continuously drifting reflection.
+    if any(theme=='TECHNO' for theme,_,_ in previews):return None
+    return ('settings',getattr(c,'deck_index',0),c.settings_page,c.settings_level,c.focus,
+            getattr(c,'global_scope',False),c.theme,c.vinyl_color,c.marker_position,
+            tuple(palette.items()),cards,previews,
+            extra)
+
+
+def browser_key(state,palette,shift,policy):
+    from file_browser import ROWS
+    entries=state['entries'];offset=state['offset']
+    visible=tuple((entry,state['selection'].get(entry.path)) for entry in entries[offset:offset+ROWS])
+    return ('browser',tuple(palette.items()),shift,policy,state['path'],len(entries),
+            state['cursor'],offset,len(state['selected']),state['loading'],state['error'],
+            state['favourites'],state['bookmark'],state['bookmarked'],state['bookmark_count'],
+            state['pressed'],state['actions'],state['action'],visible)
+
+
+class MenuCache:
+    BYTES=1024*600*4
+    def __init__(self,display,state_lock=None):
+        self.display=display;self.texture=None;self.key=None;self.hits=0;self.misses=0
+        self.state_lock=state_lock or threading.RLock()
+        if display.renderer_info['flags']&8:
+            texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
+            if texture:
+                self.texture=texture;display.textures.append(texture)
+                display.s.SDL_SetTextureBlendMode(texture,0)
+        display.renderer_info['menu_cache_bytes']=self.BYTES if self.texture else 0
+    def invalidate(self):self.key=None
+    def draw(self,key,paint):
+        d=self.display
+        if not self.texture or key is None or d.clip_region is not None:
+            self.key=None;paint();return
+        if key!=self.key:
+            self.key=None;self.misses+=1;d.flush()
+            previous=d.s.SDL_GetRenderTarget(d.renderer)
+            old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)
+            d.s.SDL_RenderGetClipRect(d.renderer,C.byref(old_clip))
+            if d.s.SDL_SetRenderTarget(d.renderer,self.texture):
+                self.texture=None;paint();return
+            try:
+                d.s.SDL_RenderSetClipRect(d.renderer,None)
+                d.clear();paint();d.flush()
+            except BaseException:
+                d.pending.clear();raise
+            finally:
+                d.s.SDL_SetRenderTarget(d.renderer,previous)
+                d.s.SDL_RenderSetClipRect(d.renderer,C.byref(old_clip) if clipped else None)
+            self.key=key
+        else:self.hits+=1
+        d.flush()
+        if d.s.SDL_RenderCopy(d.renderer,self.texture,None,None):
+            self.key=None;self.texture=None;paint()
+        d.profile.update(menu_cache_hits=self.hits,menu_cache_misses=self.misses)
