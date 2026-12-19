@@ -172,14 +172,23 @@ class Display:
         self.s.SDL_RenderSetLogicalSize(self.renderer,1024,600)
         self.pending=[];self.pending_color=None
         self.textures=[];self.texture_sizes={};self.clip_region=None
+        self.ui_batch=None;self.vertex_pointer=C.POINTER(Vertex);self.rect_pointer=C.POINTER(Rect)
         self.font_texture=self.s.SDL_CreateTexture(self.renderer,0x16362004,0,96,48)
         if not self.font_texture:raise RuntimeError(self.s.SDL_GetError().decode())
         atlas=(C.c_uint32*(96*48))()
         for char in GLYPHS:
             index=ord(char)-32;ox=(index%16)*6;oy=(index//16)*8
             for x,y in glyph_rectangles(char,1):atlas[(oy+y)*96+ox+x]=0xffffffff
+        # Unreferenced by any glyph; constant UVs let opaque rectangles and
+        # text share one ordered draw without changing the font's pixels.
+        for yy in range(44,48):
+            for xx in range(92,96):atlas[yy*96+xx]=0xffffffff
         self.s.SDL_UpdateTexture(self.font_texture,None,atlas,96*4)
         self.s.SDL_SetTextureBlendMode(self.font_texture,1)
+        if self.geometry_text and self.renderer_info['name']!='software':
+            from ui_batch import UiBatch,CAPACITY,VERTEX_BYTES as batch_vertex_bytes
+            self.ui_batch=UiBatch(self)
+            self.renderer_info['ui_batch_bytes']=CAPACITY*batch_vertex_bytes
         self.palette=dict(background=BG,grid=GRID,text=TEXT,left=CYAN,right=GOLD,
                           muted=MUTED,error=RED,panel=(19,30,40),active=(30,65,75),
                           inactive=(20,31,42),menu=(19,30,40))
@@ -224,12 +233,15 @@ class Display:
             polygon=[(*p,*uv) for p,uv in zip(points,((0,0),(1,0),(1,1),(0,1)))]
         else:polygon=clipped_texture_polygon(points,bounds)
         if len(polygon)<3:return True
-        self.flush();order=[i for k in range(1,len(polygon)-1) for i in (0,k,k+1)]
+        self.flush()
+        if not self.geometry_text:return False
+        order=[i for k in range(1,len(polygon)-1) for i in (0,k,k+1)]
         vertices=(Vertex*len(order))(*(Vertex(*polygon[i][:2],*color,255,*polygon[i][2:]) for i in order))
         return self.geometry_text(self.renderer,texture,vertices,len(vertices),None,0)==0
     def textured_vertices(self,texture,buffer,count):
         if not self.geometry_text or count<=0:return False
         self.flush()
+        if not self.geometry_text:return False
         return self.geometry_text(self.renderer,texture,C.cast(buffer,C.POINTER(Vertex)),count,None,0)==0
     def textured_chassis(self,texture,buffer,count):
         # Software rasterizers handle axis-aligned copies much more cheaply
@@ -273,6 +285,7 @@ class Display:
     def additive_vertices(self,buffer,count):
         if count<=0 or not self.geometry_text:return
         self.flush()
+        if not self.geometry_text:return
         self.s.SDL_SetRenderDrawBlendMode(self.renderer,2)
         try:return self.geometry_text(self.renderer,None,C.cast(buffer,C.POINTER(Vertex)),count,None,0)==0
         finally:self.s.SDL_SetRenderDrawBlendMode(self.renderer,0)
@@ -291,7 +304,7 @@ class Display:
             self.clip_region=previous_region
 
     @contextmanager
-    def opacity(self,amount):
+    def opacity(self,amount,bounds=None):
         """Composite a complete monitor layer once, including its background."""
         if amount>=1:
             yield;return
@@ -309,7 +322,18 @@ class Display:
             self.flush()
             self.s.SDL_SetRenderTarget(self.renderer,previous)
             self.s.SDL_SetTextureAlphaMod(self.opacity_texture,round(max(0,min(1,amount))*255))
-            if self.s.SDL_RenderCopy(self.renderer,self.opacity_texture,None,None):raise RuntimeError(self.s.SDL_GetError().decode())
+            region=None
+            if bounds is not None:
+                x,y,w,h=bounds;left=max(0,math.floor(x));top=max(0,math.floor(y))
+                right=min(1024,math.ceil(x+w));bottom=min(600,math.ceil(y+h))
+                region=Rect(left,top,max(0,right-left),max(0,bottom-top))
+            if region is None or region.w and region.h:
+                pointer=C.byref(region) if region is not None else None
+                if self.s.SDL_RenderCopy(self.renderer,self.opacity_texture,pointer,pointer):raise RuntimeError(self.s.SDL_GetError().decode())
+
+    def opacity_region(self,amount,bounds):
+        """Composite a known panel's bounds without sampling unrelated pixels."""
+        return self.opacity(amount,bounds)
 
     def drop_texture(self,texture):
         self.s.SDL_DestroyTexture(texture);self.textures.remove(texture);self.texture_sizes.pop(texture,None)
@@ -330,9 +354,24 @@ class Display:
             rects=(Rect*len(self.pending))(*self.pending)
             self.s.SDL_RenderFillRects(self.renderer,rects,len(rects))
             self.pending.clear()
+        batch=getattr(self,'ui_batch',None)
+        if batch is not None:batch.flush()
+    def discard_pending(self):
+        self.pending.clear()
+        batch=getattr(self,'ui_batch',None)
+        if batch is not None:batch.discard()
     def clear(self):
         self.flush();self.color(self.palette['background']);self.s.SDL_RenderClear(self.renderer)
     def rect(self,x,y,w,h,color):
+        batch=getattr(self,'ui_batch',None)
+        if batch is not None:
+            x,y,w,h=int(x),int(y),int(w),int(h);color=tuple(color)
+            if w>0 and h>0:
+                if batch.add_rect(x,y,w,h,color):return
+            else:
+                # SDL versions differ on degenerate rectangles. Preserve
+                # that backend's existing path rather than inventing pixels.
+                self.flush()
         if color!=self.pending_color:self.flush();self.pending_color=color
         self.pending.append(Rect(int(x),int(y),int(w),int(h)))
     def alpha_rect(self,x,y,w,h,color,alpha):
@@ -372,6 +411,10 @@ class Display:
         for label,ink in text_spans(str(text).upper(),tuple(color),getattr(self,'deck_colors',None)):
             self.text_run(x,y,label,ink,scale);x+=len(label)*6*scale
     def text_run(self,x,y,text,color,scale):
+        batch=getattr(self,'ui_batch',None)
+        if batch is not None:
+            vertices=text_vertices(int(x),int(y),str(text).upper(),scale,color)
+            if batch.add(vertices,('text_run',(x,y,text,color,scale))):return
         self.flush()
         if self.geometry_text:
             vertices=text_vertices(int(x),int(y),str(text).upper(),scale,color)
@@ -407,6 +450,7 @@ class Display:
         temporary.replace(path)
     def present(self):self.flush();self.s.SDL_RenderPresent(self.renderer)
     def close(self):
+        self.discard_pending()
         self.s.SDL_DestroyTexture(self.font_texture)
         for texture in self.textures:self.s.SDL_DestroyTexture(texture)
         self.s.SDL_DestroyRenderer(self.renderer);self.s.SDL_DestroyWindow(self.window);self.s.SDL_Quit()

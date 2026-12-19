@@ -15,6 +15,13 @@ class Tests(unittest.TestCase):
         for name in ('entry/launch.sh','launch.sh','cutglass.py','audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py','libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'):
             p=root/name;p.parent.mkdir(exist_ok=True);p.write_text('fixture')
         (root/'entry/gr2-app.json').write_text(json.dumps(dict(id='cutglass-gr2',boot_compatible=True,command=['/bin/bash','launch.sh'])))
+    def test_renderer_requires_its_batching_module(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            (src/'display.py').write_text('from ui_batch import UiBatch')
+            with self.assertRaisesRegex(ValueError,'UI batching'):bundle.pack(src,root/'app.tar.gz')
+            (src/'ui_batch.py').write_text('fixture')
+            bundle.pack(src,root/'app.tar.gz');bundle.verify(root/'app.tar.gz')
     def test_model_integration_requires_executable_parameters_runtime_and_notices(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'

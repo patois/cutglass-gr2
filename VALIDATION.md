@@ -10592,3 +10592,147 @@ The final app runs exclusively from its installed release; the persistent tempo
 cache, installed releases, settings and deliberately saved recordings remain.
 Final status retains AUTO 117.026889 BPM, both decks playing, Deck 2 selected,
 combined view, no model process and zero output/analog/USB xrun counters.
+
+## Shared rendering optimization — 2026-12-19
+
+The owner requests source optimization across modes while the physical GR-2 is
+temporarily unavailable. No instrument access, installation, live audio capture
+or physical control/touch test occurs in this task. The installed `f7f5386a…`
+release remains unchanged. This section separates numerical/source checks from
+pending instrument FPS, latency, listening and interaction acceptance.
+
+The shared GPU UI now batches ordered opaque rectangles and font triangles
+through the existing font texture's unused opaque patch. A fixed 163,800-byte
+buffer and bounded replay metadata preserve draw order without sorting; clip,
+opacity, target, native-line and other geometry boundaries flush the stream.
+Large solid runs retain packed integer SDL rectangles, including a 9,600-cell
+case, and software rendering keeps its previous path. Long text has no truncation
+or spacing change. A failed geometry call replays through existing rendering;
+an aborted menu paint discards queued primitives before restoring its target.
+The adapted renderer and its new support module retain MIT terms, with updated
+component hashes/notices and bundle rejection of missing integration code.
+
+The original and candidate pixel paths match exactly in the tested software SDL
+and offscreen OpenGL ES 2 runs: mixed colors and overlaps, fractional text,
+random positive/zero/negative rectangles, nested clips and opacity, buffer overflow,
+long strings, fallback replay, menu paint states, control guide and idle updates.
+The menu matrix covers SILVER/PAPER/8BIT/TECHNO, all 14 Settings pages and three
+navigation levels, plus guide frames. Idle tests retain blank, deterministic Life
+progress and the bouncing-record drawing path using generated test texture data.
+These are offscreen software/backend checks, not physical display evidence.
+
+An initial native test run exposed differences between SDL versions: zero and
+negative rectangle dimensions and the existing geometry-versus-copy text fallback
+do not rasterize identically across backends. Degenerate rectangles now keep
+that backend's previous rectangle API, and fallback is compared against the
+previous fallback itself. The corrected checks pass on both tested SDL versions
+and offscreen OpenGL ES 2. Assertions are not relaxed to tolerate changed pixels.
+
+Recording actual UI-function submissions (without GPU timing or audio/input
+devices) gives:
+
+| Repaint path | Prior draw calls | Batched draw calls |
+| --- | ---: | ---: |
+| Performance readouts, monitors OFF | 32 | 6 |
+| DJ EQ overlay | 20 | 3 |
+| Utility overlay | 12 | 3 |
+| Mixer cards | 32 | 2 |
+| Live audio Settings | 79 | 7 |
+| Control guide | 411 | 304 |
+| Tap Tempo popup | 23 | 14 |
+| File browser | 43 | 1 |
+| Life generation | 2 | 2 |
+| Blank saver | 1 | 1 |
+
+These count uncached repaint construction. Existing cached menus already copy
+one retained target on a cache hit; those frames must not be assigned the repaint
+speedup. Solid-run paths preserve their compact submission count. Animation and
+waveform sampling are not reduced. `tools/count-ui-submissions.py` reproduces the
+recording-backend count; it deliberately excludes native record meshes, waveform
+reduction and instrument timing.
+
+Native retained meshes now evaluate each referenced corner once before emitting
+the unchanged triangle order. Atlas mapping retains its intermediate float
+rounding. Curved PERFORMANCE shading omits only corners that its original coarse
+mesh never uses; FULL still evaluates all corners. Fixed emitter/view terms are
+precomputed separately from angle-dependent material slopes. The fixed native
+cache grows by 390,004 bytes; original shape data, profile assignments, vertex
+counts, pixels and signed-angle behavior are retained.
+
+Before/after libraries built with the same compiler/flags compare **12,960
+byte-identical vertex cases** on each of the workstation and native ARM64 build
+platforms. The matrix covers direct style, production atlas and curved surfaces,
+all 18 retained themes, both decks, three record sizes, black/material variants,
+both qualities, two cameras and five phases including reverse, wrap and large
+angles. Synthetic illumination maps are used; no owner recordings are involved.
+The native build-platform process-CPU medians over five alternating-order samples
+and 200 calls per sample are:
+
+| Compute path | Prior µs/call | Candidate µs/call | Speedup |
+| --- | ---: | ---: | ---: |
+| Retained PERFORMANCE | 19.301670 | 9.827295 | 1.96× |
+| Retained FULL | 47.667085 | 20.967290 | 2.27× |
+| Curved PERFORMANCE | 135.340420 | 54.593960 | 2.48× |
+| Curved FULL | 169.583335 | 128.935625 | 1.32× |
+
+These are compute-only comparisons, excluding GPU submission, display timing,
+audio and input. They cannot establish GR-2 FPS or end-to-end responsiveness.
+`tools/benchmark-graphics.py` and BUILDING.md document reproduction against a
+complete prior source revision. Original application profiles and mesh detail
+are preserved; no performance gain is obtained by changing quality mode.
+
+All **815 native unit checks** pass, including the added renderer and packaging
+regressions; nine pixel/batching checks additionally pass under offscreen OpenGL
+ES 2. The host suite preceding the final compatibility correction passes 812
+checks, and the final nine renderer checks pass on the host. Native compilation,
+2,160 curvature cases and generated/cached graphics checks pass. An unchanged USB
+cue wall-clock FIFO assertion failed on initial gate attempts; pre-change and
+candidate diagnostic builds and an unmodified candidate recheck subsequently
+pass all six finite-FIFO cases. No production cue/audio code or assertion is
+changed. The required native/workflow gates are repeated unchanged; final build
+and packaging results follow below after completion. This intermittent observation
+must not be presented as physical cue reliability evidence or a proven timing fix.
+
+
+A final Python-only integration restricts the encoder-bank opacity copy to its
+known padded 198×115 panel bounds: 22,770 copied pixels rather than 614,400,
+a **96.3% reduction in that composite's copied area**. It retains the full-size
+render target, clearing and every visible panel pixel; other opacity groups
+retain their prior full-canvas compositing. Fractional-alpha, opaque and hidden
+states across the tested palettes, banks and EQ types compare exactly against
+the prior full-canvas path. Offscreen/empty bounds preserve exception propagation
+and restore the canvas. This is a bandwidth/work reduction, not a measured FPS
+claim. Final native unit/backend/workflow results are recorded below.
+
+
+Final native source checks pass **817 tests in 39.909 seconds**, followed by all
+**11 offscreen OpenGL ES 2 renderer tests in 6.900 seconds**. The decoded shared
+session, cached/direct Settings pixels and all-layout migration/rendering workflow
+pass again with the final Python panel integration. The unchanged native/audio/
+file/gesture gates pass in the repeated full gate run, including the USB cue FIFO
+assertion. The final candidate integrates only the checked Python rendering and
+panel changes plus test/license/documentation metadata after that native build;
+native/model/artwork source hashes remain fixed. Hardware FPS, physical control
+feel, touch and listening remain pending; no installation is performed.
+
+
+Final queue-failure coverage also verifies that failure during a pending UI flush
+preserves the next textured-quad, native-mesh or additive-mesh fallback instead
+of calling a disabled geometry function. After these guards, **818 native unit
+checks** and all **12 offscreen OpenGL ES 2 checks** pass. This supersedes the
+preceding 817/11 checkpoint; the native C build and required gates remain unchanged.
+
+
+The verified final 503-file source-built candidate is
+`6b452af177d69dd85875b557d55f057b09685f26ff123b75f2e3d602fdc7d655`,
+archive SHA256 `ad74d4e0b522ba2de01817b93ad7d93ce7a5a883bc93df5deede72d4f39d46b0`.
+Its installer/packaging audit confirms present application-source matching,
+byte-identical repacks and fixture data/custom-launcher-entry preservation on
+reinstall. Against the hardware-verified `f7f5386a…` baseline, all **411**
+artwork, saver, startup-cache, decoder and model-related members are byte-identical,
+including the retained native normal arrays. Only the rendering modules, renderer
+helpers inside `libcutglass.so`, separate curvature library and license/build
+metadata change, with `ui_batch.py` added. Audio/input source paths are unchanged.
+The final source export includes the later validation notes; runtime provenance
+records the actual checked build snapshot. Physical FPS and interaction remain
+pending, and no claim is made that every mode will run at a specified FPS.

@@ -7,6 +7,11 @@
 #define NORMAL_SIZE 256
 static float uneven_shape[36][3][NORMAL_SIZE][NORMAL_SIZE][3];
 static int uneven_ready[72],normal_ready,flat_reference;
+/* Fixed emitter/view terms depend only on deck, radius and mesh corner. */
+typedef struct {double lx,ly,z,denominator_squared,gl;} UnevenScene;
+static UnevenScene uneven_scene[2][3][STYLE_CORNERS];
+static int uneven_scene_ready;
+static void uneven_prepare_scene(void);
 void option4_flat(int flat){flat_reference=flat!=0;}
 double option4_height(int theme,int deck,double radius,double x,double y){
  if(theme<0 || theme>=18 || deck<0 || deck>1 || radius<=50)return 0;
@@ -42,10 +47,24 @@ int option4_prepare(int theme,int deck,int black,const uint32_t *map,int size){
  if(!normal_ready)uneven_prepare_normals();
  int slot=(theme*2+deck)*2+black;
  if(!style_prepare(slot,map,size))return 0;
+ if(!uneven_scene_ready)uneven_prepare_scene();
  uneven_ready[slot]=1;return 1;
 }
-size_t option4_cache_bytes(void){return sizeof(uneven_shape)+sizeof(uneven_ready);}
+size_t option4_cache_bytes(void){return sizeof(uneven_shape)+sizeof(uneven_ready)+sizeof(uneven_scene)+sizeof(uneven_scene_ready);}
 static void unit(double *v){double length=sqrt(v[0]*v[0]+v[1]*v[1]+v[2]*v[2]);for(int i=0;i<3;i++)v[i]/=length;}
+static void uneven_prepare_scene(void){
+ for(int deck=0;deck<2;deck++)for(int ri=0;ri<3;ri++)for(int index=0;index<STYLE_CORNERS;index++){
+  double radius=reference_radii[ri],x=style_xy[ri][index][0]/radius,y=style_xy[ri][index][1]/radius;
+  UnevenScene *scene=&uneven_scene[deck][ri][index];
+  scene->lx=-220-(deck?250:-250)-x*radius;scene->ly=-1800-y*radius;
+  double light[3]={scene->lx,scene->ly,2200};unit(light);
+  double half[3]={light[0],light[1],light[2]+1};unit(half);
+  const double alpha2=.22*.22;double denominator=half[2]*half[2]*(alpha2-1)+1;
+  scene->z=light[2];scene->denominator_squared=denominator*denominator;
+  scene->gl=2*light[2]/(light[2]+sqrt(alpha2+(1-alpha2)*light[2]*light[2]));
+ }
+ uneven_scene_ready=1;
+}
 int option4_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
  if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1 || !uneven_ready[(theme*2+deck)*2+black])return 0;
  int count=deck_pressing_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black);
@@ -54,6 +73,10 @@ int option4_surface(DeckVertex *vertices,int maximum,double cx,double cy,double 
  if(ri==3)return 0;
  uint8_t colors[STYLE_CORNERS][3];double co=cos(angle),si=sin(angle);
  for(int index=0;index<STYLE_CORNERS;index++){
+  int ring=index/(STYLE_SECTORS+1);
+  /* PERFORMANCE never reads intermediate rings: retain every used sample,
+   * including all four outer bands, without shading discarded corners. */
+  if(!full && ring<STYLE_RINGS-4 && ring%4)continue;
   double x=style_xy[ri][index][0]/radius,y=style_xy[ri][index][1]/radius;
   /* Sample a material-space slope and turn that normal with the real record. */
   double u=fmax(0,fmin(255,((x*co+y*si)/2.16+.5)*NORMAL_SIZE-.5)),v=fmax(0,fmin(255,((-x*si+y*co)/2.16+.5)*NORMAL_SIZE-.5));
@@ -64,16 +87,15 @@ int option4_surface(DeckVertex *vertices,int maximum,double cx,double cy,double 
   /* Geometric height/normal in mm, one point emitter and overhead view.
    * GGX response is evaluated for the curved and flat surfaces under that
    * SAME light. No slope gain, displaced painted map or second light. */
-  double lx=-220-(deck?250:-250)-x*radius,ly=-1800-y*radius,lz=2200-shape[0];
-  double light[3]={lx,ly,lz},flat_light[3]={lx,ly,2200};unit(light);unit(flat_light);
-  double half[3]={light[0],light[1],light[2]+1},flat_half[3]={flat_light[0],flat_light[1],flat_light[2]+1};unit(half);unit(flat_half);
+  const UnevenScene *scene=&uneven_scene[deck][ri][index];
+  double light[3]={scene->lx,scene->ly,2200-shape[0]};unit(light);
+  double half[3]={light[0],light[1],light[2]+1};unit(half);
   double nl=n[0]*light[0]+n[1]*light[1]+n[2]*light[2],nv=n[2],nh=n[0]*half[0]+n[1]*half[1]+n[2]*half[2];
   const double alpha2=.22*.22;
-  double denom=nh*nh*(alpha2-1)+1,flat_denom=flat_half[2]*flat_half[2]*(alpha2-1)+1;
+  double denom=nh*nh*(alpha2-1)+1;
   double gl=2*nl/(nl+sqrt(alpha2+(1-alpha2)*nl*nl)),gv=2*nv/(nv+sqrt(alpha2+(1-alpha2)*nv*nv));
-  double flat_gl=2*flat_light[2]/(flat_light[2]+sqrt(alpha2+(1-alpha2)*flat_light[2]*flat_light[2]));
-  double spec_ratio=flat_denom*flat_denom/(denom*denom)*gl*gv/(flat_gl*nv);
-  double response=.35*nl/flat_light[2]+.65*spec_ratio;
+  double spec_ratio=scene->denominator_squared/(denom*denom)*gl*gv/(scene->gl*nv);
+  double response=.35*nl/scene->z+.65*spec_ratio;
   for(int c=0;c<3;c++)colors[index][c]=(uint8_t)lround(fmax(0,fmin(255,style_light[(theme*2+deck)*2+black][ri][index][c]*response)));
  }
  int at=30;const int order[6]={0,1,2,0,2,3};

@@ -8,6 +8,49 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shared rendering optimization — source candidate, 2026-12-19
+
+**Implemented and software-validated; physical FPS/interaction acceptance pending.**
+The owner makes the instrument temporarily unavailable and requests higher FPS
+across modes without lost functionality. This task accesses no instrument and
+performs no installation. Installed release below remains `f7f5386a…`.
+
+- Shared GPU text/rectangle submission preserves order, clip/opacity/target
+  boundaries and existing font pixels. Encoder-bank opacity copies use their
+  padded panel bounds instead of sampling the unrelated canvas (96.3% fewer
+  pixels in that composite). A bounded 163,800-byte buffer reduces
+  repaint calls, while large solid runs and software renderers retain their
+  compact paths. Geometry failures replay the existing fallback.
+- Retained PERFORMANCE/FULL meshes reuse identical shared-corner calculations;
+  curvature skips only previously unused PERFORMANCE corners and precomputes
+  fixed emitter terms. The original profiles, vertex counts, detail and signed
+  angle response remain intact; fixed native cache growth is 390,004 bytes.
+- Both host and native ARM64 comparisons pass **12,960 byte-identical vertex
+  cases**. Native compute speedups are 1.96×/2.27× for retained PERFORMANCE/FULL
+  meshes and 2.48×/1.32× for curved PERFORMANCE/FULL surfaces. These are isolated
+  compute comparisons, not GR-2 FPS measurements.
+- Recording-backend counts fall 32→6 for performance readouts (monitors OFF),
+  79→7 for live audio Settings and 43→1 for browser repaints. Existing cached
+  menus already use one copy; these counts describe repaint construction.
+  Solid idle draw counts remain unchanged. No refresh/frame sampling is reduced.
+- Exact pixels pass on SDL software and offscreen OpenGL ES 2 across the tested
+  menu/palette, guide, idle, clipping, opacity, capacity and fallback cases.
+  All **818 final native unit checks**, 12 offscreen GLES2 rendering checks and
+  the required native/workflow gates pass. Final package verification is recorded
+  in [validation](VALIDATION.md#shared-rendering-optimization--2026-12-19).
+
+Verified 503-file candidate:
+`6b452af177d69dd85875b557d55f057b09685f26ff123b75f2e3d602fdc7d655`.
+Packaging/reinstallation audits pass; 411 art/startup/decoder/model members are
+byte-identical to the installed baseline. No runtime is installed in this task.
+The source-only export follows the standard committed-source workflow.
+
+Actual GR-2 frame rates in every view/quality/monitor configuration, physical
+interaction and listening remain unverified for this candidate. Next hardware
+step is a matched before/after test of the final source-built candidate once
+physical access is authorized again. Audio, controls and touch geometry retain
+their paths; software results alone do not close instrument acceptance.
+
 ## Current installed integration — 2026-12-19
 
 Installed release `f7f5386aab075d913db7e4d93216c41ea314f07e294486567d62f020e9dc0479`

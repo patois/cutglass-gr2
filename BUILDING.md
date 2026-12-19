@@ -721,3 +721,54 @@ runtime flags and resulting artifact hashes in `tempo-model-provenance.json`.
 Changing a model input also requires changing `MODEL_REVISION` before building,
 so FILE cache identities describe the selected model. Original application
 sources remain selected through `--ref` or `--source` as described above.
+
+
+## Rendering optimization checks
+
+The shared GPU UI path combines ordered text and opaque rectangles in a bounded
+163,800-byte vertex buffer. Large solid-rectangle runs retain the compact integer
+SDL path; software renderers keep their existing drawing path. Clip changes,
+render targets, opacity layers and other draw types flush in order. Unsupported
+or failed geometry replays queued commands through the retained fallback.
+Degenerate rectangles use the backend's original path because SDL versions differ.
+Known encoder-bank opacity composites copy only their 198×115-pixel padded
+panel area instead of the full 1024×600 canvas (22,770 versus 614,400 copied
+pixels). Other opacity layers keep their existing full-canvas behavior; target
+resolution and all panel pixels remain unchanged.
+No font detail, interface dimensions, waveform detail or animation sampling is
+reduced. Settings/browser caching still uses its existing invalidation policy.
+
+Retained record meshes calculate each used shared corner once, preserving the
+original triangle stream and intermediate float rounding. Curved lighting skips
+only corners absent from the existing PERFORMANCE mesh, and precomputes fixed
+emitter/view terms. FULL keeps every sample. The fixed scene table adds 390,004
+native bytes; normal-map source/cache pixels and the 36 profile assignments stay
+unchanged. No audio callback or physical-control code changes.
+
+Reproduce the UI submission counts (a recording backend, not a GPU/FPS test):
+
+```sh
+python3 tools/count-ui-submissions.py --output build/ui-submissions.json
+python3 -m unittest discover -s tests -p test_ui_batch.py
+# Optional offscreen OpenGL ES 2 pixel comparison, when available in the builder:
+CUTGLASS_TEST_VIDEO_DRIVER=offscreen CUTGLASS_TEST_RENDERER=opengles2 \
+EGL_PLATFORM=surfaceless python3 -m unittest discover -s tests -p test_ui_batch.py
+```
+
+Compare native graphics with a complete prior source checkout/archive extracted
+at `BASELINE_SOURCE`, using the same compiler/flags for both libraries:
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared \
+  "$BASELINE_SOURCE/demos/vinyl-lighting-v4/lighting.c" -o build/baseline-graphics.so -lm
+cc -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared \
+  demos/vinyl-lighting-v4/lighting.c -o build/candidate-graphics.so -lm
+python3 tools/benchmark-graphics.py build/baseline-graphics.so \
+  build/candidate-graphics.so --output build/graphics-comparison.json
+```
+
+This uses generated illumination maps, compares all output vertex bytes in
+12,960 cases and alternates timing order over five samples. It opens no display,
+audio or input devices. CPU timings and submission counts do not establish GR-2
+FPS, input latency, audio fidelity or hardware compatibility. Validate actual
+frame timing and interactive behavior on the instrument separately.

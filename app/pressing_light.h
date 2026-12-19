@@ -35,25 +35,45 @@ int style_prepare(int slot,const uint32_t *map,int size){
  }
  style_ready[slot]=1;return 1;
 }
-int style_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,int tile_x,int tile_y){
  if(!vertices || maximum<STYLE_VERTICES || !isfinite(cx+cy+sx+sy+radius+angle) || sx<=0 || sy<=0 || theme<0 || theme>=18 || deck<0 || deck>1 || (full!=0 && full!=1) || (black!=0 && black!=1))return 0;
  int slot=(theme*2+deck)*2+black;
  if(!style_ready[slot])return 0;
  int ri=-1;for(int j=0;j<3;j++)if(fabs(radius-reference_radii[j])<1e-6)ri=j;
  if(ri<0 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,black))return 0;
  double co=cos(angle),si=sin(angle);int count=30;const int order[6]={0,1,2,0,2,3};
+ /* Shared corners have identical source coordinates, UVs and colors. Evaluate
+  * each used corner once, then retain the original triangle order and bytes. */
+ DeckVertex corners_vertex[STYLE_CORNERS];
+ for(int ring=0;ring<=STYLE_RINGS;ring++){
+  if(!full && ring<STYLE_RINGS-4 && ring%4)continue;
+  for(int sector=0;sector<=STYLE_SECTORS;sector++){
+   int index=ring*(STYLE_SECTORS+1)+sector;const float *p=style_xy[ri][index];
+   double x=p[0]/radius,y=p[1]/radius;const uint8_t *light=style_light[slot][ri][index];
+   DeckVertex v={(float)(cx+p[0]*sx),(float)(cy+p[1]*sy),light[0],light[1],light[2],255,(float)(((black?2.5:1.5)+(x*co+y*si)/2.08)/3),(float)(.5+(-x*si+y*co)/2.08)};
+   if(tile_x>=0){
+    /* Preserve the original intermediate float rounding before atlas mapping. */
+    v.u=(float)((tile_x+(v.u*3-(black?2:1))*352)/4096.);
+    v.v=(float)((tile_y+v.v*352)/4096.);
+   }
+   corners_vertex[index]=v;
+  }
+ }
  for(int ring=0;ring<STYLE_RINGS;){
   int step=full || ring>=STYLE_RINGS-4?1:4;
   for(int sector=0;sector<STYLE_SECTORS;sector++){
    int corners[4]={ring*(STYLE_SECTORS+1)+sector,(ring+step)*(STYLE_SECTORS+1)+sector,(ring+step)*(STYLE_SECTORS+1)+sector+1,ring*(STYLE_SECTORS+1)+sector+1};
    for(int j=0;j<6;j++){
-    int index=corners[order[j]];const float *p=style_xy[ri][index];double x=p[0]/radius,y=p[1]/radius;const uint8_t *light=style_light[slot][ri][index];
-    vertices[count++]=(DeckVertex){(float)(cx+p[0]*sx),(float)(cy+p[1]*sy),light[0],light[1],light[2],255,(float)(((black?2.5:1.5)+(x*co+y*si)/2.08)/3),(float)(.5+(-x*si+y*co)/2.08)};
+    vertices[count++]=corners_vertex[corners[order[j]]];
    }
   }
   ring+=step;
  }
  return count;
+}
+
+int style_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+ return style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,-1,-1);
 }
 
 /* Production atlas: a full-resolution common metal platter and guarded
@@ -66,13 +86,10 @@ static void pressing_tile(int slot,int *x,int *y){
  }
 }
 int deck_pressing_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
- int count=style_surface(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black);
- if(!count)return 0;
+ if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1)return 0;
  int slot=(theme*2+deck)*2+black,x=0,y=0;pressing_tile(slot,&x,&y);
- for(int i=30;i<count;i++){
-  vertices[i].u=(float)((x+(vertices[i].u*3-(black?2:1))*352)/4096.);
-  vertices[i].v=(float)((y+vertices[i].v*352)/4096.);
- }
+ int count=style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,x,y);
+ if(!count)return 0;
  if(theme<10){
   DeckVertex platter[54];
   if(!deck_record_surface_vertices(platter,54,cx,cy,sx,sy,radius,2048,255,255,255,1))return 0;

@@ -86,7 +86,7 @@ class MenuCache:
                 d.s.SDL_RenderSetClipRect(d.renderer,None)
                 d.clear();paint();d.flush()
             except BaseException:
-                d.pending.clear();raise
+                d.discard_pending();raise
             finally:
                 d.s.SDL_SetRenderTarget(d.renderer,previous)
                 d.s.SDL_RenderSetClipRect(d.renderer,C.byref(old_clip) if clipped else None)

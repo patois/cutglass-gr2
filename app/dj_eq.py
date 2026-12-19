@@ -18,8 +18,9 @@ def bank_rows(c):
 
 def draw_bank(d,c,t):
     if not c.encoder_overlay or c.values['scope_opacity']<=0:return
-    with d.opacity(c.values['scope_opacity']):
-        left,right=c.content_bounds;x=right-202;y=73;w=194;h=111
+    left,right=c.content_bounds;x=right-202;y=73;w=194;h=111
+    region=getattr(d,'opacity_region',None)
+    with (region(c.values['scope_opacity'],(x-2,y-2,w+4,h+4)) if region else d.opacity(c.values['scope_opacity'])):
         d.rect(x,y,w,h,t['ink'])
         d.text(x+7,y+6,'EQ: '+('DJ EQ / '+c.eq_type if c.encoder_bank=='DJ EQ' else 'UTILITY'),t['accent'],1)
         for row,pair in enumerate(bank_rows(c)):

@@ -9,6 +9,7 @@ Earlier MIT, GPL and other grants remain valid, including any earlier permission
 to sell copies. Neither new headers nor this index withdraws those permissions.
 
 app/display.py is adapted from audio-station-gr2 (MIT) and remains MIT.
+Its local ordered-draw batching changes and app/ui_batch.py also remain MIT.
 app/encoder_response.py is the complete canonical gr2-launcher API 2 (MIT),
 including its embedded copyright/license. tools/provenance.json retains exact
 upstream revisions/hashes. No careware restriction applies to these components.

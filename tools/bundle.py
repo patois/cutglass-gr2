@@ -32,6 +32,7 @@ def pack(source,output):
     if any(b'SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0' in data[:1000] for name,data in files.items() if name.endswith('.py')) and 'licensing.json' not in files:raise ValueError('Missing careware license boundary documents')
     if b'from record_angle import' in files.get('controls.py',b'') and 'record_angle.py' not in files:
         raise ValueError('Missing record-angle integration module')
+    if b'from ui_batch import' in files.get('display.py',b'') and 'ui_batch.py' not in files:raise ValueError('Missing UI batching integration module')
     if b'from tap_tempo import' in files.get('controls.py',b'') and not {'tap_tempo.py','tempo_ui.py'}<=files.keys():raise ValueError('Missing tap-tempo integration modules')
     if b'from multi_grip import' in files.get('controls.py',b'') and 'multi_grip.py' not in files:
         raise ValueError('Missing multi-grip integration module')
