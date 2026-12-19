@@ -8,12 +8,42 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Shared rendering optimization — source candidate, 2026-12-19
+## Current physical deployment — 2026-12-19
 
-**Implemented and software-validated; physical FPS/interaction acceptance pending.**
-The owner makes the instrument temporarily unavailable and requests higher FPS
-across modes without lost functionality. This task accesses no instrument and
-performs no installation. Installed release below remains `f7f5386a…`.
+**Installed and finitely validated on the physical GR-2; broader owner acceptance
+remains open.** Source commit `d185b43` is deployed as verified 503-file release
+`6b452af177d69dd85875b557d55f057b09685f26ff123b75f2e3d602fdc7d655`,
+superseding `f7f5386a…` while retaining the preceding immutable release.
+
+- Source/export/package and reinstallation audits pass. Installation preserves
+  preferences; all 16 protected saved/integration files retain their hashes.
+  Reopening confirms the requested runtime and original view/deck/transport.
+- Fourteen matched SILVER rendering cases cover combined view with all six
+  monitor layouts in both qualities, plus both single views in FULL. Sampled
+  FPS improves 5.7–12.0%; every before/after measurement interval has zero new
+  reported audio xruns/recoveries. This is finite sequential evidence, not an
+  all-schemes or guaranteed-FPS claim.
+- Settings, browser and inspection-guide navigation pass through protocol input.
+  Five protocol-fed contacts remain independent across both decks through
+  release/cancel. A further 60-second two-deck FILE playback check passes with
+  zero new reported xruns/recoveries. Physical touchscreen/panel operation,
+  listening, live USB and disconnected USB cue are not established by this task.
+
+All 503 installed members pass final manifest hashing. Completed task artifacts
+are removed and the application closes cleanly. The instrument is shut down at
+the owner's request after the tests pass; the subsequent SSH probe is offline.
+See [detailed validation](VALIDATION.md#physical-rendering-deployment--2026-12-19).
+Remaining work: owner listening/control-feel acceptance and broader sustained,
+scheme/camera, touch/latency and live-input coverage. No DSP or mapping source
+change is introduced by this deployment task.
+
+## Shared rendering optimization — source-phase record, 2026-12-19
+
+**Implemented and software-validated during the source phase.**
+The owner initially made the instrument temporarily unavailable and requested
+higher FPS across modes without lost functionality. That source phase accessed
+no instrument and performed no installation; its baseline was `f7f5386a…`.
+The subsequent authorized deployment and finite physical checks are recorded above.
 
 - Shared GPU text/rectangle submission preserves order, clip/opacity/target
   boundaries and existing font pixels. Encoder-bank opacity copies use their
@@ -42,16 +72,16 @@ performs no installation. Installed release below remains `f7f5386a…`.
 Verified 503-file candidate:
 `6b452af177d69dd85875b557d55f057b09685f26ff123b75f2e3d602fdc7d655`.
 Packaging/reinstallation audits pass; 411 art/startup/decoder/model members are
-byte-identical to the installed baseline. No runtime is installed in this task.
+byte-identical to the preceding installed baseline. No runtime was installed
+during the source-only phase; subsequent deployment is recorded above.
 The source-only export follows the standard committed-source workflow.
 
-Actual GR-2 frame rates in every view/quality/monitor configuration, physical
-interaction and listening remain unverified for this candidate. Next hardware
-step is a matched before/after test of the final source-built candidate once
-physical access is authorized again. Audio, controls and touch geometry retain
-their paths; software results alone do not close instrument acceptance.
+At source-phase completion, physical FPS/interaction/listening remained
+unverified. The subsequent finite SILVER comparison above adds instrument FPS
+evidence; it does not close broader configuration or owner acceptance. Audio,
+controls and touch geometry retain their paths.
 
-## Current installed integration — 2026-12-19
+## Previous installed integration — historical, 2026-12-19
 
 Installed release `f7f5386aab075d913db7e4d93216c41ea314f07e294486567d62f020e9dc0479`
 supersedes `33112454…`. It includes the source-built version 4 hybrid BPM

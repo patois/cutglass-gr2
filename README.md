@@ -699,4 +699,5 @@ frame. AUDIO's live fader graph, contextual help, marker chooser and animated
 TECHNO Settings previews draw directly; unsupported render targets also use the
 direct path. Performance artwork, resolution and audio processing are unchanged.
 Software RGB comparisons and timing evidence are in [VALIDATION.md](VALIDATION.md#menu-and-persistence-optimizations--2026-12-19);
-physical timing and control feel remain unverified for this candidate.
+the integrated build now has [finite physical rendering/deployment checks](VALIDATION.md#physical-rendering-deployment--2026-12-19).
+Owner listening and control-feel acceptance remain open.

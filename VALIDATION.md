@@ -10736,3 +10736,87 @@ metadata change, with `ui_batch.py` added. Audio/input source paths are unchange
 The final source export includes the later validation notes; runtime provenance
 records the actual checked build snapshot. Physical FPS and interaction remain
 pending, and no claim is made that every mode will run at a specified FPS.
+
+
+## Physical rendering deployment — 2026-12-19
+
+**Installed and finitely tested on the physical GR-2.** Source commit
+`d185b4305a8e05e5842afd1bdadfef10c4bc6eba` is deployed as verified 503-file
+release `6b452af177d69dd85875b557d55f057b09685f26ff123b75f2e3d602fdc7d655`,
+replacing `f7f5386aab075d913db7e4d93216c41ea314f07e294486567d62f020e9dc0479`.
+The preceding immutable release remains available. The archive SHA256 is
+`ad74d4e0b522ba2de01817b93ad7d93ce7a5a883bc93df5deede72d4f39d46b0`.
+
+Before deployment, source locks/licenses and committed-source export matching
+pass. The supplied native source-built runtime matches the present application
+sources, verifies, repacks byte-identically and passes fixture reinstallation/
+custom-launcher-entry preservation. This session uses that already validated
+native build; it does not claim another fresh compilation or repeat of all
+818 unit checks. On-device verification and installation pass, preserving
+preferences byte-for-byte at the installation boundary. All 16 protected files
+(saved application/user files and launcher integration) retain their hashes.
+Temporary preference changes exist only for the finite check; original
+preferences are restored from process memory without creating an operational
+user-data backup. Reopening waits for fresh status from the requested runtime,
+then restores the original view, selected deck and transport intent.
+
+The following before/after observations use SILVER, DETAILED scopes, original
+camera/mix/playlist settings, Deck 1 playing and Deck 2 stopped, with the saver
+disabled. Combined view covers all six monitor layouts in both quality modes;
+single-deck checks use FULL with VERTICAL LEFT. Each row is the median of four
+fresh status FPS reports after a settling interval. These are sequential finite
+workloads with ongoing file playback, not identical-phase frame captures,
+randomized repeated trials, comparisons between quality modes, or a guarantee
+for every scheme/source/camera. The application reports no active model request
+at the sampled endpoints. Layout/menu transitions and package verification are
+outside these reported measurement windows.
+
+| View | Quality | Monitor layout | Previous FPS | Installed FPS | Change |
+| --- | --- | --- | ---: | ---: | ---: |
+| Combined | PERFORMANCE | HORIZONTAL | 29.69 | 32.89 | 10.8% |
+| Combined | PERFORMANCE | HORIZONTAL STACKED | 35.13 | 38.87 | 10.6% |
+| Combined | PERFORMANCE | VERTICAL LEFT | 34.57 | 38.20 | 10.5% |
+| Combined | PERFORMANCE | VERTICAL RIGHT | 34.65 | 37.76 | 9.0% |
+| Combined | PERFORMANCE | VERTICAL L/R | 35.06 | 37.86 | 8.0% |
+| Combined | PERFORMANCE | OFF | 43.19 | 48.38 | 12.0% |
+| Combined | FULL | HORIZONTAL | 31.98 | 34.28 | 7.2% |
+| Combined | FULL | HORIZONTAL STACKED | 32.61 | 34.48 | 5.7% |
+| Combined | FULL | VERTICAL LEFT | 40.70 | 43.35 | 6.5% |
+| Combined | FULL | VERTICAL RIGHT | 40.64 | 43.46 | 6.9% |
+| Combined | FULL | VERTICAL L/R | 40.72 | 43.23 | 6.2% |
+| Combined | FULL | OFF | 50.60 | 55.58 | 9.9% |
+| Deck 1 | FULL | VERTICAL LEFT | 53.58 | 57.08 | 6.5% |
+| Deck 2 | FULL | VERTICAL LEFT | 42.22 | 45.64 | 8.1% |
+
+All 28 measurement intervals advance output and analog capture with **zero new
+reported xruns or recoveries**. USB capture supplies zero frames throughout;
+this session does not validate live USB reception or the disconnected USB
+headphone device. A further 60-second simultaneous FILE-playback interval
+advances output by 2,918,928 frames and analog capture by 2,918,960 frames, again
+with zero new reported xruns/recoveries. These counters do not establish
+listening quality, analog signal fidelity or touch-to-output latency.
+
+Protocol-driven checks on the physical application pass Settings hierarchy/value
+navigation, file browser navigation/return, guide opening with LIVE CONTROLS OFF,
+and guide closing. Native screenshots of combined performance, browser and guide
+are inspected for obvious rendering corruption; no defect is observed. No
+recordings or personal screenshots are included in source deliverables.
+
+A separate protocol-fed five-contact check holds three contacts on Deck 1 and
+two on Deck 2, moves them, releases one contact while both decks remain held,
+cancels the remaining Deck 1 contacts without releasing Deck 2, then releases
+Deck 2. Contact/held state clears correctly and output continues with no new
+reported xruns/recoveries. This exercises the real running application/backend
+through its input protocol, **not the physical touchscreen**, panel wiring,
+physical kernel overflow/disconnection or owner-operated control feel.
+
+Owner listening, actual touch/knob/fader feel, broader scheme/camera coverage,
+long-duration/full-memory operation and overall release acceptance remain open.
+The preceding source-phase evidence remains historical; this session closes its
+finite installation/rendering comparison gate, not all instrument acceptance.
+
+Final on-device hashing verifies all **503 installed runtime members** against
+their manifest. The application closes cleanly and the completed task directory
+is removed, retaining installed releases and saved user data. At the owner's
+request, an orderly system poweroff is issued after the checks pass; SSH closes
+from the remote host and a subsequent connection times out.
