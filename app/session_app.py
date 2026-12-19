@@ -484,7 +484,7 @@ def main(display=None):
         draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
         d.present()
         placement.start_workers()
-        beats=DeckBeatCounters(session);session.audio.start()
+        beats=DeckBeatCounters(session,analysis_cpu=placement.analysis);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
         def input_loop():
             import select

@@ -1,18 +1,26 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Source tempo, independent of scratched output and instantaneous transport speed."""
 from collections import OrderedDict
+import json
+import math
 import os
+from pathlib import Path
 import threading
 import time
 from tempo_lock import TempoLock
 from tempo_analysis import ANALYZER_VERSION,TrackEvidence
 from playlist import Decoder,RATE,MAX_READ
+from state_writer import atomic_json
 
 class SourceBeatCounters:
-    def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic):
+    def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic,analysis_cpu=None):
+        self.analysis_cpu=analysis_cpu
         self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
         self.values=((None,0),(None,0));self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
         self.jobs={};self.partial={};self.active={};self.wake=threading.Event();self.file_workers=[]
+        root=getattr(session,'root',None)
+        self.cache_path=Path(root)/'tempo-cache.json' if root is not None else None
+        self.load_cache()
         if autostart:
             for index in range(2):
                 thread=threading.Thread(target=self.run_files,args=(index,),daemon=True)
@@ -21,10 +29,37 @@ class SourceBeatCounters:
         if self.worker:self.worker.start()
     @staticmethod
     def speed(controller):return controller.values['rpm']/(100/3)*(1+controller.values['pitch'])
+    def load_cache(self):
+        if self.cache_path is None:return
+        try:
+            with self.cache_path.open('rb') as source:data=source.read(524289)
+            if len(data)>524288:return
+            data=json.loads(data)
+            if data['format']!=1 or data['analyzer']!=json.loads(json.dumps(ANALYZER_VERSION)):return
+            rows=data['entries']
+            if not isinstance(rows,list) or len(rows)>32:return
+            loaded=OrderedDict()
+            for path,fingerprint,looped,value,confidence in rows:
+                if not isinstance(path,str) or len(path)>4096 or not isinstance(fingerprint,list) or len(fingerprint)!=4 or any(type(v)is not int for v in fingerprint) or type(looped)is not bool:return
+                if value is not None and (type(value)not in (int,float) or not math.isfinite(value) or not 40<=value<=240):return
+                if type(confidence)not in (int,float) or not math.isfinite(confidence) or not 0<=confidence<=1 or (value is None and confidence!=0):return
+                loaded[(path,tuple(fingerprint),looped,ANALYZER_VERSION)]=(value,confidence)
+            self.cache.update(loaded)
+        except (OSError,ValueError,TypeError,KeyError,RecursionError,OverflowError):pass
+    def save_cache(self):
+        if self.cache_path is None:return
+        try:
+            atomic_json(self.cache_path,dict(format=1,analyzer=ANALYZER_VERSION,
+                entries=[[key[0],key[1],key[2],*value] for key,value in self.cache.items()]))
+        except (OSError,ValueError):pass
     def remember(self,key,result):
         if not self.stop.is_set():
             self.cache[key]=result
             while len(self.cache)>32:self.cache.popitem(last=False)
+            # Only completed analyses reach this point. Provisional regional
+            # estimates and transient/cancelled jobs never survive a restart.
+            # Called on analysis workers, outside rendering and audio callbacks.
+            self.save_cache()
         return result
     @staticmethod
     def file_key(track,looped):return (str(track.path),track.fingerprint,looped,ANALYZER_VERSION)
@@ -89,9 +124,16 @@ class SourceBeatCounters:
         # Optional FILE decoding/inference starts after the output has moved
         # beyond initial buffering. Audio initialization owns startup resources.
         return status is None or status().stream[0].frames>=RATE//2
-    def run_files(self,index):
-        try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),15)
+    def prepare_worker(self,priority):
+        try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),priority)
         except (AttributeError,OSError):pass
+        # Decoder children and the model-pool thread inherit this mask. Keep
+        # optional analysis off the display, capture and output CPUs.
+        if self.analysis_cpu is not None:
+            try:os.sched_setaffinity(0,{self.analysis_cpu})
+            except (AttributeError,OSError,ValueError):pass
+    def run_files(self,index):
+        self.prepare_worker(15)
         while not self.stop.is_set():
             self.wake.wait(.5);self.wake.clear()
             with self.lock:
@@ -162,8 +204,7 @@ class SourceBeatCounters:
         self.model_status=pool_status()
         self.values=tuple(values);self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
     def run(self):
-        try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
-        except (AttributeError,OSError):pass
+        self.prepare_worker(10)
         while not self.stop.is_set():
             self.sample();self.stop.wait(.5)
     def close(self):

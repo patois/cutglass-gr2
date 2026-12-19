@@ -31,6 +31,7 @@ class Tests(unittest.TestCase):
             result=p.finish();self.assertTrue(result['enabled'])
             self.assertEqual(masks,{100:{2},101:{3},102:{1},103:{1},104:{0,1,2,3}})
             self.assertEqual(result['worker_cpus'],{'output':3,'analog':1,'usb':1})
+            self.assertEqual(result['analysis_cpu'],0)
     def test_display_preparation_does_not_constrain_new_audio_workers(self):
         with self.system() as (root,masks,calls,spawn):
             p=ProcessingLayout(root);spawn(False)
@@ -41,13 +42,16 @@ class Tests(unittest.TestCase):
         with self.system((3,5,7,9)) as (root,masks,calls,spawn):
             p=ProcessingLayout(root);p.start_workers();spawn();self.assertTrue(p.finish()['enabled'])
             self.assertEqual(masks[100],{7});self.assertEqual(masks[101],{9});self.assertEqual(masks[102],{5})
+            self.assertEqual(p.analysis,3)
     def test_smaller_cpu_set_uses_os_placement(self):
         with self.system((0,1)) as (root,masks,calls,spawn):
             p=ProcessingLayout(root);p.start_workers();spawn();self.assertFalse(p.finish()['enabled']);self.assertFalse(calls)
+            self.assertIsNone(p.analysis)
     def test_failed_worker_pin_restores_display_and_inherited_workers(self):
         with self.system(deny_output=True) as (root,masks,calls,spawn):
             p=ProcessingLayout(root);p.start_workers();spawn();result=p.finish()
             self.assertFalse(result['enabled']);self.assertIn('denied',result['error'])
+            self.assertIsNone(p.analysis)
             for mask in masks.values():self.assertEqual(mask,{0,1,2,3})
     def test_missing_worker_names_restore_original_cpu_access(self):
         with self.system() as (root,masks,calls,spawn):

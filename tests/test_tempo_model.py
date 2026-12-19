@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 import unittest
+from unittest.mock import patch,MagicMock
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from tempo_model import FRAMES,ModelPool,ModelSlot,Pending,beat_timing,refine
 
@@ -22,6 +23,14 @@ def curve(bpm,plateau=1):
 
 
 class Tests(unittest.TestCase):
+    def test_model_affinity_respects_allowed_cpus_inheritance_and_opt_out(self):
+        for allowed,disabled,target in (({3,5,7,9},False,{3}),({5},False,None),({0,1,2,3},True,None)):
+            with self.subTest(allowed=allowed,disabled=disabled):
+                process=MagicMock(pid=321);pool=ModelPool([],autostart=False)
+                with patch('tempo_model.subprocess.Popen',return_value=process),patch.object(pool,'read',return_value=struct.pack('=I',0x43544d31)),patch('tempo_model.os.setpriority',side_effect=PermissionError,create=True),patch('tempo_model.os.sched_getaffinity',return_value=allowed,create=True),patch('tempo_model.os.sched_setaffinity',create=True) as pin,patch.dict('tempo_model.os.environ',{'GR2_CPU_SEPARATION':'0' if disabled else '1'}):
+                    pool.open()
+                    if target is None:pin.assert_not_called()
+                    else:pin.assert_called_once_with(321,target)
     def test_quarter_note_timing_includes_fast_and_slow_music(self):
         for bpm in (40,60,74,90,128,148,170,208,239):
             with self.subTest(bpm=bpm):

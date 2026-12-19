@@ -10470,3 +10470,125 @@ Licensing, source-lock and whitespace checks pass. The 679-file source-only
 export and final audit are generated from committed HEAD, retaining the existing
 physical acceptance gates and `release_accepted: false`. Generated packages,
 reports, caches and raw logs stay outside source commits.
+
+## Deck 2 double-time report and BPM scheduling — 2026-12-19
+
+The owner reports approximately 118 BPM while the automatic field reads about
+234. Read-only inspection pins the actual playing Deck 2 file, independently
+of browser selection and subsequent playlist advancement. Nominal pitch is
+zero and RPM is 33⅓; the installed automatic estimate is 234.074651 BPM.
+
+The production version 4 hybrid analyzer, run on the physical GR-2 over that
+same complete 353.219833-second source, returns **117.026889 BPM**, confidence
+0.774681. Its 23 regions require 22 model requests, with zero failed requests;
+wall time is 168.727544 seconds. Separate 0/60/120-second windows return
+117.100092 / unknown / 117.039617, with combined estimate 117.054505. These
+checks establish agreement with the owner's approximate tap for this source,
+not universal beat-level correctness. Individual regions still include a
+234-BPM interpretation; whole-track evidence resolves the reported example.
+
+The old installed application is measured in its unchanged combined SILVER,
+FULL-quality, vertical-left-monitor performance view, both decks playing,
+with the screensaver kept inactive. Valid 25-second intervals give median
+39.471824 FPS with beat counters off and 39.149878 FPS with counters on after
+analysis; corresponding median rolling p95 frame times are 32.712519 and
+33.101361 ms. A separate warm-on interval gives 39.232858 FPS. Every interval
+advances output/analog capture and adds zero xruns/recoveries. A concurrent
+headless complete-track analysis workload yields median 26.909012 FPS and
+61.116481 ms p95, also without audio xruns/recoveries. This is a separate
+additional workload, not an isolated measurement of the installed detector's
+own scan. The 39-FPS off/on intervals follow playlist advancement: their
+subsequent automatic value is 166.018554 BPM, whereas the concurrent-analysis
+interval retains the original source's 234.074651 BPM. The 39-versus-27
+comparison therefore cannot establish an analysis-induced FPS loss. The
+settings-view interval from an initially unsuccessful toggle is excluded; it
+is not comparable performance evidence.
+
+Source changes place the two FILE tempo threads and LIVE counter on the first
+originally allowed CPU when four-CPU separation is available. Decoder children
+and the model-pool thread inherit the mask. Model startup respects inherited
+and noncontiguous allowed masks and the separation opt-out, independently of
+nice permission. Missing/denied scheduling support remains nonfatal. The
+musical classifier, model, audio callbacks and reconstruction are unchanged
+relative to the preceding version 4 candidate. The earlier installed version
+uses the preceding detector; installation of the hybrid supplies the beat-level
+correction for this report.
+
+All **801 host Python/native tests pass** with the prepared source-derived
+artwork path. An initial run without that path fails only missing generated
+artwork prerequisites; the correctly configured complete run passes. Focused
+source-tempo, placement and model tests pass; license and whitespace checks pass.
+The complete pinned native Debian 12 ARM64 build also passes all 801 unit
+checks and required native/workflow/graphics gates, producing intermediate
+502-file bundle `28f75038…`.
+
+The running intermediate app reaches the complete **117.02688917115925 BPM /
+0.774681178961079 confidence**, identical to the separate whole-source check,
+with 28 completed model jobs and zero failures (this total also includes the
+preceding source before the target was cued). A 204.098204-second protocol-driven
+window while scanning advances 9,748,088 output and 9,748,144 analog frames,
+with zero xrun/recovery deltas. It includes a controlled 10.2-second model-only
+pause/resume to investigate contention and is therefore exploratory timing,
+not an uninterrupted scan benchmark. Its median FPS is 24.637129 and median
+rolling p95 is 63.854629 ms; it contains transient double-time provisional
+readings before whole-track consensus. After full completion, a separate
+25-second interval gives **39.227130 FPS / 31.804740 ms p95**, zero new
+xruns/recoveries. CPU placement alone does not remove first-scan contention.
+
+The follow-up persists only completed results in a 32-entry, fingerprinted and
+analyzer-versioned application cache. Cache tests cover restart reuse without
+decoding, source/version invalidation, corrupt/nonfinite/oversized entries,
+atomic all-or-nothing loading, write failure with usable RAM results, and
+exclusion of provisional/transient results. All **805 unit checks pass in the
+native builder**; repeated actual decoded-file/session/migration/rendering
+workflows pass with prepared artwork. A first standalone workflow invocation
+without that artwork path fails its generated-art prerequisite; the correctly
+configured rerun passes. The incremental Python integration verifies every
+source lock, permits only `source_tempo.py`, its tests and documentation to
+differ from the passing full build, and retains every native/model/artwork
+source and runtime member unchanged except build provenance. It produces
+**`f7f5386aab075d913db7e4d93216c41ea314f07e294486567d62f020e9dc0479`**,
+archive SHA256 `7288047ade3353d4e17c499c85cc1e7de1f122cb10c03d6f7f285593653bfbda`.
+Its 502-file bundle verifies, matches present application sources, repacks byte
+identically and preserves fixture data/custom launcher metadata on reinstall.
+
+Physical installation of both candidates preserves all **14 protected user
+files**, with saved preferences byte-identical across installation. The complete
+production estimate is fingerprint-checked and migrated using the new cache
+writer; it is not a manual BPM override. The final install and an additional
+application reopen both recover AUTO **117.026889 BPM** with zero model jobs
+and no model process. The latter advances 193,488 output / 193,528 analog frames
+in its measured interval, adding zero xruns/recoveries. The cache is 648 bytes;
+both decks play, Deck 2 stays selected and the combined view is restored.
+Previously unseen/changed sources still require a first scan and may show
+provisional metre changes and temporary FPS reduction. Broader listening,
+physical feel and overall release acceptance remain open.
+
+
+The final cached build's original-source, model-free 25-second interval gives
+**27.469448 FPS / 50.961296 ms rolling p95**, with 1,176,376 output / 1,176,352
+analog frames and zero xrun/recovery deltas. Thus removing repeated inference
+does not by itself fix this performance view's approximately 27 FPS. The earlier
+39.227130-FPS completed-source interval occurred in a later section; it must
+not be used as a matched before/after improvement. A screensaver-consumed
+Settings wake led to another excluded toggle attempt. The final matched
+on/off comparison explicitly wakes the screen and checks Settings before
+toggling; unverified toggle intervals are excluded.
+
+
+Two final sequential 20-second intervals on the original source, with the
+screensaver inactive, give **27.759035 FPS off / 28.375680 FPS on**; median
+rolling p95 is 51.091407 / 49.874500 ms. Output advances 981,584 / 972,416 frames
+and analog advances 981,588 / 972,356 frames respectively; all xrun/recovery
+deltas are zero. AUTO restores 117.026889 BPM with no model requests/process.
+This supports no material cached-BPM frame-rate penalty in this view. The
+remaining roughly 28-FPS rendering limit is **unresolved**, independently of
+the fixed beat-level reading and avoided repeat analysis. No first-scan FPS
+improvement or general rendering fix is claimed.
+
+
+After retrieving diagnostics, both completed physical task folders are removed.
+The final app runs exclusively from its installed release; the persistent tempo
+cache, installed releases, settings and deliberately saved recordings remain.
+Final status retains AUTO 117.026889 BPM, both decks playing, Deck 2 selected,
+combined view, no model process and zero output/analog/USB xrun counters.

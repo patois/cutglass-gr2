@@ -196,6 +196,20 @@ path coverage on ARM64. These are numerical gates, not listening acceptance.
 
 ## Audio scheduling and timing diagnostics
 
+With four-CPU separation enabled, optional source-BPM threads and their decoder
+children use the first originally allowed CPU, leaving the display, capture and
+output CPUs for their assigned work. The model inherits this placement; its
+fallback placement respects allowed CPU indices and `GR2_CPU_SEPARATION=0`.
+`processing_layout.analysis_cpu` reports the selected analysis CPU. Missing or
+denied affinity support leaves analysis usable under normal OS placement.
+
+Completed FILE tempo estimates persist in `data/tempo-cache.json` (32 entries),
+validated against file fingerprints and the complete analyzer/model revision.
+Only final analysis is saved, atomically from the worker. Cache corruption or
+write failure is nonfatal. Reopening an unchanged analyzed file reuses its
+result without decoding/inference; first-time scans still consume resources.
+The cache is derived application data, never a source/build input or export.
+
 On Linux, the shared session requests FIFO priority 10 for playback and 9 for its two capture workers. The UI, decoder and other workers retain their existing scheduling. Audio/session mutexes request priority inheritance to reduce inversion when a lower-priority thread owns a lock needed by an audio worker. Scheduling permission failure leaves playback available under the existing policy; `audio_io` in the status JSON reports each worker's actual policy, priority and scheduling error. The application does not change system scheduling limits or install capabilities. Set `GR2_AUDIO_REALTIME=0` when launching for a normal-policy comparison. Linux scheduling semantics and permissions are described in [sched(7)](https://man7.org/linux/man-pages/man7/sched.7.html).
 
 The status JSON's `audio_timing` contains cumulative block counts, render wall/CPU/lock-wait nanoseconds, their maxima, maximum successful-write gap, and the most recent output-underrun context. Lock time covers acquisition of the session and both deck locks during rendering; wall time also includes descheduling and rendering. The underrun context retains the preceding render's measurements and the elapsed time since the last successful output write. It does not prove which thread or kernel activity caused a delay. Reopening/recovering output resets the write-gap baseline, and no diagnostic audio dump is required to read these counters. Timings describe the application's output path, not physical sensor or analog-output latency.

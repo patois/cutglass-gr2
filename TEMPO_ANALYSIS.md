@@ -311,9 +311,9 @@ The development implementation combines the original percussion-role candidate
 scorer with MIT-licensed [Beat This! small0](https://github.com/CPJKU/beat_this)
 (2,099,960 parameters). [ONNX Runtime](https://github.com/microsoft/onnxruntime)
 is compiled from pinned source. No external analyzer is linked into the audio
-engine. The candidate passes finite physical application checks. The final package
-is not yet installed; installed-release/reopening and owner listening/feel
-acceptance remain pending. See ROADMAP.md for current gates.
+engine. The candidate passes finite physical application checks. The version 4 detector is installed as of 2026-12-19; the current
+release also separates optional analysis CPU work. Owner listening/feel
+acceptance remains pending. See ROADMAP.md for current gates.
 
 The native worker retains bass, broadband midrange and treble hypotheses. Bass
 supports quarter notes, midrange backbeats require independent corroboration,
@@ -341,6 +341,13 @@ by piling up weak classical-only sections; further semantic regions must supply
 consensus. No genre label, file name or preferred DJ BPM range selects the level.
 
 One low-priority process shares a single-threaded CPU session across analyzers.
+When four-CPU separation is available, both FILE analysis threads and the LIVE
+counter thread use the first originally allowed CPU. Decoder children and the
+model-pool thread inherit that placement; display, capture and output retain
+their separate CPUs. Model startup respects inherited/restricted CPU masks and
+the CPU-separation opt-out instead of assuming CPU zero is available. Placement
+failure remains nonfatal. This reduces scheduling competition; it does not
+promise a fixed frame rate during inference or remove shared-memory contention.
 Its bounded queue prioritizes LIVE and replaces obsolete requests by owner;
 FILE workers wait outside the audio engine. Production FILE jobs also wait
 for half a second of accepted output progress before starting decoder/model
@@ -371,3 +378,19 @@ holdout. The hybrid also preserves all 72 generated pulse fixtures spanning
 40–239 BPM. These offline checks alone establish neither universal metre detection nor
 physical LIVE acquisition, audio fidelity or scratch robustness. See
 VALIDATION.md for the separate finite physical application checks.
+
+
+## Persistent FILE results — 2026-12-19
+
+Completed whole-source results, including completed unknown/nonrhythmic results,
+are retained in `data/tempo-cache.json` across application restarts. The cache
+holds at most 32 entries. Keys include the absolute source path, device/inode/
+size/modification-time fingerprint, loop interpretation and full analyzer/model
+revision. Changed files and updated analyzers therefore require fresh analysis.
+Only final completed jobs write the cache, using atomic replacement on the
+analysis worker; provisional regional readings and cancelled/transient failures
+are excluded. Invalid, obsolete or oversized caches are ignored. Read/write
+failure leaves ordinary in-memory analysis available. This avoids repeating
+expensive scans on reopen; a previously unseen source still incurs its first
+scan and can temporarily lower FPS. It does not improve the classifier's known
+remaining metrical ambiguities.

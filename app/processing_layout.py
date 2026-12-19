@@ -10,12 +10,13 @@ WORKERS={'cutglass-out':'output','cutglass-ain':'analog','cutglass-uin':'usb'}
 class ProcessingLayout:
     def __init__(self,task_root=Path('/proc/self/task')):
         self.task_root=task_root;self.main=threading.get_native_id();self.allowed=set();self.before={};self.display=None
-        self.info=dict(enabled=False,available_cpus=[],display_cpu=None,worker_cpus={},error='')
+        self.analysis=None
+        self.info=dict(enabled=False,available_cpus=[],display_cpu=None,analysis_cpu=None,worker_cpus={},error='')
         if os.environ.get('GR2_CPU_SEPARATION')=='0' or not hasattr(os,'sched_getaffinity'):return
         try:
             self.allowed=set(os.sched_getaffinity(0));cpus=sorted(self.allowed);self.info['available_cpus']=cpus
             if len(cpus)<4:return
-            self.display=cpus[2];self.output=cpus[3];self.capture=cpus[1]
+            self.analysis=cpus[0];self.display=cpus[2];self.output=cpus[3];self.capture=cpus[1]
             for tid in self.tasks():
                 try:self.before[tid]=set(os.sched_getaffinity(tid))
                 except ProcessLookupError:continue
@@ -28,7 +29,8 @@ class ProcessingLayout:
             except (OSError,ValueError):continue
         return names
     def fallback(self,error):
-        self.info.update(enabled=False,display_cpu=None,worker_cpus={},error=error)
+        self.analysis=None
+        self.info.update(enabled=False,display_cpu=None,analysis_cpu=None,worker_cpus={},error=error)
         if not self.allowed:self.display=None;return
         try:names=self.tasks()
         except OSError:names={self.main:''}
@@ -72,7 +74,7 @@ class ProcessingLayout:
                         if set(os.sched_getaffinity(tid))=={self.display}:os.sched_setaffinity(tid,self.allowed)
                     except ProcessLookupError:continue
             os.sched_setaffinity(self.main,{self.display})
-            self.info.update(enabled=True,display_cpu=self.display,
+            self.info.update(enabled=True,display_cpu=self.display,analysis_cpu=self.analysis,
                 worker_cpus={WORKERS[name]:self.output if WORKERS[name]=='output' else self.capture for name in workers})
         except (OSError,ValueError) as error:self.fallback(str(error))
         return self.info

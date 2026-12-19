@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-18
+# Cutglass roadmap and handoff — 2026-12-19
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -8,16 +8,61 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Current installed integration — 2026-12-18
+## Current installed integration — 2026-12-19
 
-Installed release `33112454bfd8957edf102622dde909636f2b45138c8a2926bd92ee584eefe52e`
-contains the alternating-accent source-tempo correction from `a059d7c`, built
-from source in the pinned native Debian 12 ARM64 environment. All 725 host
-checks and required native/workflow build gates pass; package verification
-passes. Relative to the preceding `ce982b4e…` release, only `libcutglass.so`,
-`tempo_analysis.py` and build provenance differ. The retained renderer, decoder,
-physical-control modules and assets are identical. Installed-app physical
-validation is recorded below and in [VALIDATION.md](VALIDATION.md).
+Installed release `f7f5386aab075d913db7e4d93216c41ea314f07e294486567d62f020e9dc0479`
+supersedes `33112454…`. It includes the source-built version 4 hybrid BPM
+analyzer, optional-analysis CPU placement, persistent completed FILE analysis,
+and the preceding configuration and
+menu/persistence source changes. The clean native Debian 12 ARM64 build passes
+all **801 unit tests** and required native/workflow/graphics gates. The final
+Python-only cache integration passes **805 native unit tests** and repeated
+decoded-file/session workflows; native/model/artwork source hashes are unchanged. Its 502-file
+bundle verifies; local packaging is byte reproducible and reinstall preserves
+fixture data/custom launcher metadata. Physical installation preserves all 14
+protected user files and the saved preferences during installation, then
+restores owner view/transport. Detailed track/timing checks are recorded in
+[VALIDATION.md](VALIDATION.md#deck-2-double-time-report-and-bpm-scheduling--2026-12-19).
+Both completed physical task folders are cleaned up; installed releases,
+preferences, saved recordings and the new derived cache are retained.
+Broader listening, control-feel and release-acceptance gates remain open.
+Historical records below retain their original pre-installation scope/status;
+this current integration supersedes their older installed-build claims.
+
+## Deck 2 double-time report and BPM scheduling — 2026-12-19
+
+The owner reports approximately 118 BPM against an automatic 234.074651 BPM.
+The exact originally playing source is pinned before playlist advancement.
+Physical whole-source preflight with version 4 returns **117.026889 BPM** over
+353.219833 seconds, with 22 successful model requests and no failures. This
+resolves this reported source; it does not establish universal beat-level accuracy.
+
+Optional FILE/LIVE analysis threads and decoder children now use the first
+originally allowed CPU when four-CPU separation is available, alongside the
+single-thread model worker. Display/capture/output placement is preserved.
+Restricted/noncontiguous CPU masks, opt-out and denied nice/affinity calls are
+covered. Completed FILE results also persist in a bounded 32-entry application
+cache, keyed by source fingerprint, loop mode and the complete analyzer/model
+identity. Provisional and cancelled/failed analysis is never persisted. Malformed,
+oversized or obsolete caches are ignored; write failures preserve in-memory
+results. The original source's measured complete result is migrated through the
+new cache writer after fingerprint verification. Physical install and a further
+reopen restore **117.026889 BPM** without spawning the model or submitting
+inference, preserving both playing decks, selected deck and combined view.
+ Actual physical placement confirms analysis/model CPU 0, display CPU
+2, capture CPU 1 and output CPU 3.
+
+The preceding application measures median **39.47 FPS off / 39.15 FPS on**
+after the playlist advances to a successor source. The original source measures
+26.91 FPS during an additional headless analysis workload and 27.47 FPS in the
+final cached build with no model process. These are different source sections;
+the 39-versus-27 comparison does not isolate a BPM cost. Persistence removes
+repeated analysis on reopen, but it does not resolve the remaining approximately
+27-FPS performance-view rendering. New tracks still incur first-scan contention.
+The final same-source 20-second intervals measure **27.76 FPS off / 28.38 FPS
+on**, with zero new audio xruns/recoveries and no model process. **Remaining
+rendering FPS is unresolved**; first-scan performance is not claimed fixed.
+See the linked validation for exact scope and limitations.
 
 ## Menu and persistence optimizations — 2026-12-19
 
@@ -128,7 +173,9 @@ The 670-file source export passes exact committed-HEAD comparison and required
 license/build/manual-content checks. Generated audit reports identify the concrete
 revision without conflating engineering results with physical acceptance.
 
-## Beat selection and LIVE evidence tracking — final installation pending
+## Beat selection and LIVE evidence tracking — preceding candidate
+
+Final installation is superseded by the current integration above.
 
 The following records the preceding BPM candidate `80c722e2…`; the combined
 BPM/configuration candidate above supersedes it for the next physical review.

@@ -98,7 +98,11 @@ class ModelPool:
         # separation. Restricted hosts may reject this; low priority still holds.
         try:
             if hasattr(os,'setpriority'):os.setpriority(os.PRIO_PROCESS,self.process.pid,19)
-            if hasattr(os,'sched_setaffinity') and os.cpu_count() and os.cpu_count()>=4:os.sched_setaffinity(self.process.pid,{0})
+        except (OSError,ValueError):pass
+        try:
+            if os.environ.get('GR2_CPU_SEPARATION')!='0' and hasattr(os,'sched_getaffinity'):
+                allowed=os.sched_getaffinity(self.process.pid)
+                if len(allowed)>=4:os.sched_setaffinity(self.process.pid,{min(allowed)})
         except (OSError,ValueError):pass
         if struct.unpack('=I',self.read(4,30))[0]!=0x43544d31:raise RuntimeError('Tempo worker protocol mismatch')
         self.ready=True

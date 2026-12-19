@@ -2,9 +2,12 @@
 """Routing/cache behavior with fake source estimators; native DSP is checked separately."""
 from array import array
 from pathlib import Path
+import json
+import tempfile
 from types import SimpleNamespace
 import sys
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from source_tempo import SourceBeatCounters
 from playlist import RATE,MAX_READ
@@ -40,6 +43,54 @@ class Tests(unittest.TestCase):
         self.s=SimpleNamespace(files=self.files,audio=SimpleNamespace(decks=self.audio),controllers=self.controllers,router=SimpleNamespace(current=self.controllers[0]))
         self.counter=SourceBeatCounters(self.s,decoder_factory=Decoder,autostart=False)
     def track(self,path='song',bpm=120):return SimpleNamespace(path=Path(path),fingerprint=(1,2,3,4),frames=480,bpm=bpm)
+    def test_completed_file_cache_survives_restart_without_decoding(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.s.root=Path(folder);self.counter.cache_path=self.s.root/'tempo-cache.json'
+            self.files[0].mode=True;self.files[0].track=self.track()
+            self.assertEqual(self.counter.sample()[0],(120,.9))
+            restarted=SourceBeatCounters(self.s,decoder_factory=lambda **_:self.fail('Cached track decoded again'),autostart=False)
+            self.assertEqual(restarted.sample()[0],(120,.9))
+            self.files[0].track.fingerprint=(1,2,4,5)
+            self.assertNotIn(restarted.file_key(self.files[0].track,False),restarted.cache)
+    def test_persistent_cache_rejects_old_versions_and_malformed_results(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.s.root=Path(folder);self.counter.cache_path=self.s.root/'tempo-cache.json'
+            self.files[0].mode=True;self.files[0].track=self.track();self.counter.sample()
+            original=json.loads(self.counter.cache_path.read_text())
+            for alteration in ('version','nan','range','fingerprint','oversize','partial-invalid'):
+                value=json.loads(json.dumps(original))
+                if alteration=='version':value['analyzer']=['older']
+                elif alteration=='nan':value['entries'][0][-1]=float('nan')
+                elif alteration=='range':value['entries'][0][-2]=301
+                elif alteration=='fingerprint':value['entries'][0][1]=[1,2]
+                elif alteration=='oversize':value['entries']*=33
+                else:value['entries'].append(['invalid'])
+                self.counter.cache_path.write_text(json.dumps(value))
+                restarted=SourceBeatCounters(self.s,autostart=False);self.assertFalse(restarted.cache,alteration)
+            self.counter.cache_path.write_bytes(b' '*524289)
+            self.assertFalse(SourceBeatCounters(self.s,autostart=False).cache)
+    def test_failed_cache_write_preserves_in_memory_analysis(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.counter.cache_path=Path(folder)/'tempo-cache.json';self.files[0].mode=True;self.files[0].track=self.track()
+            with patch('source_tempo.atomic_json',side_effect=PermissionError):
+                self.assertEqual(self.counter.sample()[0],(120,.9))
+            self.assertEqual(self.counter.sample()[0],(120,.9));self.assertEqual(len(self.reads),1)
+    def test_transient_and_provisional_results_are_not_persisted(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.counter.cache_path=Path(folder)/'tempo-cache.json';self.files[0].mode=True;self.files[0].track=self.track()
+            self.counter.partial['uncompleted']=(234,.8)
+            self.audio[0].estimate_tempo=lambda _:(_ for _ in ()).throw(RuntimeError('Transient'))
+            self.assertEqual(self.counter.sample()[0],(None,0));self.assertFalse(self.counter.cache_path.exists())
+    def test_analysis_affinity_applies_even_when_nice_is_denied(self):
+        self.counter.analysis_cpu=5
+        with patch('source_tempo.os.setpriority',side_effect=PermissionError,create=True),patch('source_tempo.os.sched_setaffinity',create=True) as pin:
+            self.counter.prepare_worker(15)
+        pin.assert_called_once_with(0,{5})
+    def test_analysis_affinity_opt_out_and_restricted_host_are_safe(self):
+        with patch('source_tempo.os.setpriority',create=True),patch('source_tempo.os.sched_setaffinity',create=True) as pin:
+            self.counter.prepare_worker(10);pin.assert_not_called()
+            self.counter.analysis_cpu=0;pin.side_effect=PermissionError
+            self.counter.prepare_worker(10)
     def test_live_uses_capture_and_target_speed_without_scratch_output(self):
         for held,speed in ((False,1),(True,-12),(False,.1)):
             self.controllers[0].held=held;self.controllers[0].velocity=speed
