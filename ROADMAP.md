@@ -13,15 +13,36 @@ deployment entries are historical and superseded by later records.
 
 ## Dialog/fader frame consistency — 2026-12-20
 
-**Candidate; native release gates and physical installation pending.** Input can
-open a dialog while a direct DJ frame is painting. Previously the same frame
-could begin with DJ layout and then draw its fader using dialog coordinates.
-Latch the direct frame's controller under the existing input lock; render outside
-the lock. Keep panel motion, fades and input response unchanged. A deterministic
-SDL pixel regression injects Settings, Files and Guide changes between screen
-selection and readout painting: all three fail before the fix and pass after,
-including the native GLES readout case. The regression checks actual lower-bar
-pixels and next-frame input state, with no added render targets or audio work.
+**Installed and protocol-validated on the physical GR-2; owner visual acceptance
+remains open.** Opening a dialog during a direct DJ frame could change its
+fader to dialog coordinates halfway through painting. Latch that frame's
+controller under the existing input lock, then render outside the lock. Panel
+snapshots/motion, fades, deck zoom, audio and render-target allocation stay as
+before. The deterministic SDL regression injects Settings, Files and Guide
+changes between frame selection and lower-bar painting: all three subcases fail
+before the fix and pass after. Settings/Files retain exact readout pixels; Guide
+retains the frame's Help state while the next frame receives the input.
+
+Runtime source **686553f** is installed as verified **510-member** release
+`0cd87663a926a62a4a198e70794b0761f932c93893199962ac510f9c0be7eca4`.
+All **878 Python tests**, required native/file/session/application gates, startup,
+monitor and CPU/GPU pixel checks pass. Native libraries rebuild byte-identically;
+unchanged source-built dependencies/artwork are verified reuse. Runtime install/
+reinstall/repack and source-only/license audits pass. The initial unprepared host
+run lacked generated artwork; the complete native suite passes with those inputs.
+
+On the physical instrument, inspected **24** entry/exit captures across all three
+panels; six exposed fader regions match their stationary baseline after fitting
+the black fade, with at most **one 8-bit channel level** of rounding difference.
+Exclude the guide's held-Shift hint and covered pixels from that comparison.
+Rapid reversals, handoffs, **30** further uncaptured transitions and normal
+reopening pass. No added output/analog xruns or recoveries; no USB stream was
+active in this pass. Reported median **54.49 FPS**, median p95 **27.674 ms**, p99
+**37.279 ms**, largest reported frame **54.627 ms** are scoped observations, not
+universal 60 Hz or owner motion/listening acceptance. Keep the existing
+**7,372,800-byte** transition targets. Installation preserves **16** protected
+data files and launcher metadata; saved files/cameras/layout/focus restore.
+Transport is explicitly restored with supported panel actions after reopening.
 
 ## Guide motion and DJ background fades — 2026-12-20
 

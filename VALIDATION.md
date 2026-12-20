@@ -12268,12 +12268,49 @@ open.
 
 ## Dialog/fader frame consistency — 2026-12-20
 
-Candidate source latches the direct-frame controller under the existing input
-lock before drawing. The deterministic mid-frame dialog regression reproduces
-mixed fader coordinates for Settings/Files and a changed Guide flag; all three
-subcases fail before the fix and pass afterward. All 18 menu transition tests
-pass on the host SDL software renderer and in the native Debian 12 ARM64
-GLES run (the new case uses GLES). The initial full host invocation lacks
-prepared artwork/dependencies and reports 49 errors out of 878; it is not a
-release-gate pass. Full release checks use the verified native build inputs.
-Native packaging and physical validation remain pending at this checkpoint.
+The direct DJ path previously retained the live controller while input could
+open a dialog. A frame could begin in DJ coordinates and then paint the fader
+using a dialog's full-width origin. Source **686553f** snapshots that controller
+under the shared event lock, with SDL painting outside the lock. Existing panel
+snapshots, animation trajectories, fade composition and native/audio code stay
+unchanged; no added textures. The deterministic regression changes Settings,
+Files or Guide after screen selection but before actual readout painting: all
+three subcases fail before the fix. Settings/Files change actual readout pixels;
+Guide changes the frame's Help flag. Afterward the pixels and frame state stay
+fixed and the live controller retains the input for the next frame.
+
+All **18 menu transition tests** pass on the host SDL software renderer and in
+the native Debian 12 ARM64 run (the new readout regression uses GLES there).
+The first full host invocation lacks prepared artwork, reporting **49 errors /
+878 tests**; that is not a release pass. The complete native suite with verified
+prepared inputs passes **878 tests**, all required native/file/session/application
+gates, **86 startup uploads / 1,448 draw cases**, **60 monitor pixel cases** and
+**218 CPU/GPU comparisons**. This is an incremental source build: all three app
+libraries rebuild byte-identically; unchanged source-built dependencies and
+prepared assets are verified reuse, not a clean dependency rebuild.
+
+The verified **510-member** runtime identity is
+`0cd87663a926a62a4a198e70794b0761f932c93893199962ac510f9c0be7eca4`.
+Runtime auditing passes byte-reproducible repacking, data-preserving reinstallation
+and matching app sources. Installation on the physical GR-2 preserves all **16
+protected data files** and launcher metadata. Normal startup/reopening restores
+files, cameras, monitor layout, combined scene and Deck 1 focus. Normal startup
+playing is `[true,false]`; supported panel actions explicitly restore the original
+`[false,true]`. No claim of automatic persisted transport restoration.
+
+Physical protocol checks capture **24 opening/closing frames**, four timings per
+direction for Settings, Files and Guide. Inspection retains panel brightness,
+entry bounce, exit motion and background fade with stable exposed fader geometry.
+Six exposed static fader regions match baseline pixels after a fitted uniform
+black fade (brightness **0.5551–1.0**), with maximum **one 8-bit channel level**
+of residual. Covered pixels and the guide's live held-Shift hint are excluded;
+this is sampled-frame evidence, not proof about every display refresh. Rapid
+reversals, panel handoffs and **30** additional uncaptured transitions pass,
+followed by normal return/reopening and restored context. In that counter pass,
+output advances **485,304 frames**, analog capture **485,272** with **zero added
+xruns/recoveries**. USB advances zero; USB streaming was not exercised. Reported
+median FPS **54.4902**, median p95 **27.6735 ms**, median p99 **37.2791 ms**, and
+largest reported frame **54.6270 ms** do not establish universal 60 Hz, audible
+fidelity, manual gesture feel or owner visual acceptance. Transition target
+storage remains **7,372,800 bytes**, excluding driver overhead. Task artifacts
+are removed after verifying the installed and preceding release manifests.

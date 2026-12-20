@@ -1,5 +1,16 @@
 # Cutglass development
 
+## Dialog frame consistency — 2026-12-20
+
+The owner reports background/fader glitches as dialogs open. Input runs beside
+rendering: latch the direct DJ frame's controller under the shared input lock
+before painting, including the path where no panel transition is active. Never
+let a partly drawn frame read a new dialog `view` for fader/layout coordinates.
+Keep SDL painting outside the lock and retain the existing panel snapshots.
+Regress this with actual readout pixels and a dialog event injected after frame
+selection but before lower-bar painting; cover Settings, Files and Guide.
+
+
 ## Smooth support platter and circular TECHNO grooves — 2026-12-20
 
 The owner requests smoothing the pixelated mat/platter underneath the record
