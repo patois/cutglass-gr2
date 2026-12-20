@@ -28,7 +28,7 @@ class GeometryCacheTests(unittest.TestCase):
   from pressing_light import Pressings
   calls=[]
   def native(buffer,capacity,*args):
-   calls.append(args);C.memset(buffer,42,11000*20);return 9246
+   calls.append(args);C.memset(buffer,42,11000*20);return 9246 if args[-2] else 3486
   def lamp(buffer,capacity,count,*args):
    C.memset(C.addressof(buffer)+count*20,71,1152*20);return count+1152
   d=SimpleNamespace(assembly_lamp_ready=True,append_lamp_native=lamp,flush=lambda:None,
@@ -36,7 +36,7 @@ class GeometryCacheTests(unittest.TestCase):
   p=Pressings.__new__(Pressings);p.fn=native;p.display=d;p.pixel=False;p.texture=object()
   p.buffer=C.create_string_buffer(11000*20)
   p.surface_buffers=[C.create_string_buffer(11000*20) for _ in range(2)]
-  p.surface_slots=[None,None];p.flat_slots=[None,None]
+  p.surface_slots=[None,None]
   return p,calls
 
  def test_full_cache_is_exact_per_deck_and_invalidates_every_input(self):
@@ -55,23 +55,14 @@ class GeometryCacheTests(unittest.TestCase):
   args[5]=0.;p.vertices(*args);before=len(calls);args[5]=-0.;p.vertices(*args)
   self.assertEqual(len(calls),before+1)
 
- def test_flat_rotation_reuses_base_but_full_switch_and_camera_invalidate_it(self):
-  import struct,math
+ def test_performance_keeps_lit_mesh_and_exact_angle_cache(self):
   p,calls=self.fixture();args=[512.,300.,1.2,1.3,150.8,.7,'ORBITAL/1',False,False]
-  a,n=p.vertices(*args);self.assertEqual(n,1194);self.assertEqual(len(calls),1)
-  original=bytes(a);self.assertEqual(original[720:840],original[480:600])
-  args[5]=-.7;b,m=p.vertices(*args)
-  self.assertEqual(m,n);self.assertEqual(len(calls),1)
-  self.assertEqual(bytes(b)[:600],original[:600]);self.assertEqual(bytes(b)[720:n*20],original[720:n*20])
-  self.assertNotEqual(bytes(b)[600:720],original[600:720])
-  x,y,*rest=struct.unpack_from('=ff4Bff',b,600)
-  e=args[4]*1.04;co,si=math.cos(args[5]),math.sin(args[5])
-  self.assertAlmostEqual(x,args[0]+(-e*co+e*si)*args[2],places=4)
-  self.assertAlmostEqual(y,args[1]+(-e*si-e*co)*args[3],places=4)
-  self.assertEqual(rest[:4],[255]*4)
-  args[8]=True;p.vertices(*args);args[8]=False;p.vertices(*args)
-  self.assertEqual(len(calls),3)
-  args[0]+=1;p.vertices(*args);self.assertEqual(len(calls),4)
+  a,n=p.vertices(*args);self.assertEqual(n,4638);self.assertEqual(len(calls),1)
+  self.assertEqual(calls[-1][-2],0)
+  self.assertEqual(bytes(p.vertices(*args)[0]),bytes(a));self.assertEqual(len(calls),1)
+  args[5]=-.7;p.vertices(*args);self.assertEqual(len(calls),2)
+  args[8]=True;p.vertices(*args);self.assertEqual(len(calls),3)
+  args[8]=False;p.vertices(*args);self.assertEqual(len(calls),4)
 
 class StrobeCacheTests(unittest.TestCase):
  def test_two_decks_have_independent_exact_strobe_caches(self):

@@ -58,7 +58,7 @@ def build(source):
         review=out/'curvature-review';review.mkdir()
         shutil.copy2(source/'demos/vinyl-lighting-v4/profiles.json',review/'profiles.json')
         (review/'ENABLED').write_text('Owner-requested option 3 physical review; appearance not accepted.\n')
-        subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror','-ffile-prefix-map='+str(source)+'=.',str(source/'demos/vinyl-lighting-v4/lighting.c'),'-o',str(out/'libcutglass-curvature.so'),'-lm'],check=True)
+        subprocess.run(['cc','-std=c11','-O2','-fno-math-errno','-fPIC','-shared','-Wall','-Wextra','-Werror','-ffile-prefix-map='+str(source)+'=.',str(source/'demos/vinyl-lighting-v4/lighting.c'),'-o',str(out/'libcutglass-curvature.so'),'-lm'],check=True)
         executable=ROOT/'build/curvature-review-check'
         subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'demos/vinyl-lighting-v4/check.c'),'-o',str(executable),'-lm'],check=True)
         subprocess.run([str(executable)],check=True)
@@ -82,9 +82,9 @@ def build(source):
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-shared','-fPIC',
                     str(source/'tests/input_motion_binding.c'),'-o',str(input_binding),'-ldl'],check=True)
     subprocess.run(['python3',str(source/'tests/input_motion_binding.py'),str(input_binding)],check=True)
-    for name in ('live_edge','usb_cue','file_browser_clear','hand_observer','sparse_scratch','scratch_prediction','hf_limiter','hf_limiter_session','dj_eq','dj_eq_session','engine','cue_recall','touch_tracker','accurate','phono','phono_phase','phase_alignment','io_timing','diagnostics','resampler','resampler_bandwidth','resampler_pair','resampler_dual','pickup_transition','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','file_scratch_boundary','file_queue','interpolation_switch','motion_delivery','waveforms','pressing_light','lamp_light','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','file_deck_routing','deck_routing','render_stem','session_core','session_io','session_recovery','source_jump','source_transition','cross_deck_boundary'):
+    for name in ('live_edge','usb_cue','file_browser_clear','hand_observer','sparse_scratch','scratch_prediction','hf_limiter','hf_limiter_session','dj_eq','dj_eq_session','engine','cue_recall','touch_tracker','accurate','phono','phono_phase','phase_alignment','io_timing','diagnostics','resampler','resampler_bandwidth','resampler_pair','resampler_dual','pickup_transition','scratch_quality','scratch_stream','monotone_scratch','release_trajectory','sampled_trajectory','continuation','flat_spans','mixer','crossfader','peak_guard','trajectory_limits','file_scratch_boundary','file_queue','interpolation_switch','motion_delivery','waveforms','vinyl_material','curvature_exact','pressing_light','lamp_light','graphics','mechanics','platter_gesture','platter_control','corner_brake','file_cache','file_engine','file_deck_routing','deck_routing','render_stem','session_core','session_io','session_recovery','source_jump','source_transition','cross_deck_boundary'):
         executable=ROOT/'build'/(name+'-test')
-        subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
+        subprocess.run(['cc','-std=c11','-O2',*(['-fno-math-errno'] if name=='curvature_exact' else []),'-Wall','-Wextra','-Werror',str(source/'tests'/(name+'.c')),'-o',str(executable),'-lm','-ldl','-pthread'],check=True)
         subprocess.run([str(executable)],check=True)
     dual_bandwidth=ROOT/'build/resampler-dual-bandwidth-test'
     subprocess.run(['cc','-std=c11','-O2','-Wall','-Wextra','-Werror','-DTEST_DUAL_FILTER',str(source/'tests/resampler_bandwidth.c'),'-o',str(dual_bandwidth),'-lm','-ldl','-pthread'],check=True)

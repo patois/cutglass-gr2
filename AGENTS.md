@@ -1,5 +1,18 @@
 # Cutglass development
 
+## Circular vinyl and quality feedback — 2026-12-20
+
+The owner reports broken/incomplete records in ORBITAL, INDUSTRIAL, SUGAR,
+8BIT and RISOGRAPH, unrealistic grooves and imperfect circles in FULL too.
+Correct the source-derived vinyl material and circular coverage in both modes.
+Use the same complete lit record in PERFORMANCE and FULL; vary shading mesh
+sampling rather than omitting sections or flattening the material. Preserve
+labels, cases, controls, nominal record radii, calibration and audio behavior.
+Old approved source PNGs remain comparison inputs; replacement procedural
+material is not owner-approved merely because the source artwork was approved.
+This supersedes the earlier flat PERFORMANCE/reflection omission choices.
+
+
 ## Owner performance priority — 2026-12-20
 
 The owner now prioritizes stable roughly 60 FPS and uninterrupted audio above

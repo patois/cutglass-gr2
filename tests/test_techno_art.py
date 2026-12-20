@@ -36,14 +36,14 @@ class Tests(unittest.TestCase):
                     centre=(min(v[axis] for v in light)+max(v[axis] for v in light))/2
                     self.assertAlmostEqual(centre,g.overview_project(0,0)[axis],places=3)
                 base=VERTEX_BYTES.unpack_from(d.calls[0][1]);self.assertEqual(base[-1],.375)
-    def test_performance_keeps_complete_photo_and_exact_cached_base_without_extra_light(self):
+    def test_performance_keeps_complete_photo_light_and_exact_cached_base(self):
         d=self.display();g=Geometry();original=d.audio.record_surface_vertices
         with patch.object(d.audio,'record_surface_vertices',wraps=original) as source:
             record(d,g,'TECHNO/1',.3,performance=True)
-            self.assertEqual(len(d.calls),2);base=d.calls[0][1]
+            self.assertEqual(len(d.calls),3);base=d.calls[0][1]
             self.assertIs(d.calls[1][0],d.saver_records)
             record(d,g,'TECHNO/1',-.7,performance=True)
-            self.assertEqual(source.call_count,1);self.assertEqual(d.calls[2][1],base)
+            self.assertEqual(source.call_count,1);self.assertEqual(d.calls[3][1],base)
             record(d,g,'TECHNO/1',-.7,performance=False)
             self.assertEqual(source.call_count,1);self.assertIs(d.calls[-1][0],d.saver_reflection)
             g.pan_x+=1;record(d,g,'TECHNO/1',-.7,performance=True)

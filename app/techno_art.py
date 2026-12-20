@@ -50,7 +50,7 @@ def record(display,g,label,angle,overview=True,performance=False):
     if not display.textured_vertices(display.pressings.texture,buffer,count):raise RuntimeError('Cannot draw TECHNO platter')
     index=RECORDS[int(label[-1])-1];extent=g.radius*SIZE/(SIZE-4)
     quad(display,display.saver_records,project,extent,angle,(index/3,0.,(index+1)/3,1.))
-    if not performance:quad(display,display.saver_reflection,project,extent,math.radians(light_angle(time.monotonic())))
+    quad(display,display.saver_reflection,project,extent,math.radians(light_angle(time.monotonic())))
 
 def preview(display,index,x,y,size):
     from saver_art import draw

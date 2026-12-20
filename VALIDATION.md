@@ -11174,3 +11174,91 @@ capture workers CPU 1. No temporary bootstrap is running. The saved renderer
 choices verify, the task work folder is removed and the normal application stays
 running with restored transport intent. The final committed source additionally
 passes all 833 workstation unit checks after the prefetch correction.
+
+
+## Circular vinyl and frame pacing — 2026-12-20
+
+The owner reports incomplete ORBITAL, INDUSTRIAL, SUGAR, 8BIT and RISOGRAPH
+records, unrealistic grooves, and imperfect circularity in FULL too. Inspection
+of the retained source albedo/light images shows radial reconstruction seams
+and platter contamination. The replacement native startup material uses an
+analytical circular coverage mask, low-contrast concentric detail, the existing
+vinyl color palette and a separate fixed scene-light field. It is a visual
+approximation, not a measured PVC BRDF or simulated audio groove. The old source
+PNGs and their approval provenance are retained unchanged. Approval does not
+transfer to this new material.
+
+PERFORMANCE restores the complete lit reduced mesh (4,638 vertices including
+its lamp contribution); FULL retains 10,398. Labels/controls and calibration
+are unchanged; linear sampling keeps the vinyl mask smooth even in pixel-art
+schemes. TECHNO restores its separate slow reflection in PERFORMANCE too.
+The fused shader evaluates a shared corner once and expands the original
+triangle stream without a second color rewrite. Production uses
+`-fno-math-errno`, without fast-math. 4,752 native synthetic comparisons with
+the retained scalar reference preserve every output byte for all themes,
+decks, record sizes, black modes, qualities and eleven signed/stopped angles.
+An independent 360-case comparison against the installed old binary also
+passes on the physical instrument. Its summed thread CPU time is 314.00 ms
+before and 237.39 ms after; this microbenchmark is not a whole-frame speedup.
+Retaining Python execution during native shading calls did not show a reliable
+frame-rate benefit and is not shipped.
+
+The circular-material native gate checks solid interiors, empty exteriors,
+reflection/quarter-turn symmetry and valid/invalid light preparation. The
+opaque encoder legend now uses its existing bounded cache at full opacity.
+Eight legend/header tests pass software and offscreen GLES pixel comparisons
+across palettes, banks, modifiers, opacity, edits and failure paths. These are
+software pixel checks, not physical display/touch evidence.
+
+The physical render comparison uses both FILE decks playing, the saved camera,
+opaque mono monitors, and the five requested themes in FULL then PERFORMANCE.
+Only render snapshots override theme/quality; saved choices are preserved.
+Each phase waits eight seconds then samples eight reports about 1.05 seconds
+apart. Native renderer markers confirm the requested material/theme/quality.
+Screenshots are taken after measurement. The measured phase medians are:
+
+| Scheme | FULL FPS | FULL p95 ms | PERFORMANCE FPS | PERFORMANCE p95 ms |
+| --- | ---: | ---: | ---: | ---: |
+| ORBITAL | 59.43 | 18.47 | 59.69 | 17.63 |
+| INDUSTRIAL | 59.45 | 18.87 | 59.82 | 17.61 |
+| SUGAR | 59.45 | 18.85 | 59.70 | 17.85 |
+| 8BIT | 59.44 | 18.06 | 59.94 | 17.46 |
+| RISOGRAPH | 59.47 | 18.28 | 58.74 | 20.96 |
+
+All ten phases have zero added output/analog/USB reported xruns or recoveries;
+output and analog frame counters advance. The largest observed frames are
+40.55 ms in FULL and 53.36 ms in PERFORMANCE. Ten physical captures show complete
+records with clean circular boundaries in calibrated coordinates. These are
+finite rendering/counter checks, not a claim of locked 60 Hz, audible fidelity,
+touch alignment, scratch feel or owner acceptance. Active model inference and
+all possible workloads are not established by this comparison.
+
+Earlier diagnostic-only runs are excluded: mutable input-history iteration and
+non-atomic configuration reads crashed test hooks, and stale launcher command
+selection invalidated some trials. An assumed scheme shortcut targeted the
+last-used quality editor instead; FULL was restored and subsequent scheme
+comparisons use render-only snapshots. These issues are outside the packaged
+application. Only runs with verified candidate markers are tabulated above.
+
+The required decoded file pipeline repeatedly exposed an inherited out-of-cache
+seek failure with a five-second cache. When forward demand is smaller than one
+CHUNK, prioritizing backward history on an empty window leaves the head outside
+it. The next pass resets/discards that work; one diagnostic records 865 epochs
+while still loading. Empty windows now fill forward through the head first.
+The new regression reaches the complete cache with exactly one reset and then
+idles; the preceding implementation fails its negative control. The original
+decoded file pipeline passes after the fix. Existing moving-head prefetch still
+finishes in four jobs and idles; no native cache capacity or sample changes.
+
+Native Debian 12 ARM64 validation passes 835 Python tests, required native
+input/audio/motion/graphics gates, circular/curvature checks, decoder quality,
+publication/prefetch/decoded pipeline, replacement, queue and session pipeline
+checks. Application C libraries and prepared artwork/startup caches are rebuilt.
+Unchanged source-built decoder/model/ONNX Runtime inputs are reused only after
+bundle checksum verification and matching dependency build-source hashes.
+This is an incremental source build, not a clean dependency rebuild. A physical 5 / 1 / 5 / 1 ms Python thread-switch comparison gives FULL FPS
+medians 59.45 / 59.45 / 59.55 / 59.69 and reported p95 medians
+18.35 / 18.32 / 18.44 / 18.35 ms, with zero added reported audio xruns/recoveries.
+This does not show a repeatable scheduling improvement, so the existing Python
+interval is retained. Physical normal-release installation is recorded below
+when complete.

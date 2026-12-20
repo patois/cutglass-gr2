@@ -30,7 +30,7 @@ class Tests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):cls.environment.stop()
     def setUp(self):
-        self.d=Display();self.addCleanup(self.d.close);self.cache=OverlayCache(self.d)
+        self.d=Display();self.addCleanup(self.d.close);self.cache=OverlayCache(self.d,opaque=True)
         if not self.cache.texture:self.skipTest('SDL target texture unavailable')
         self.c=Controls(Audio(),lambda _:None)
         self.c.theme_decks=(self.c,Controls(Audio(),lambda _:None))
@@ -71,6 +71,11 @@ class Tests(unittest.TestCase):
         for key in ('encoder_overlay',):
             setattr(c,key,False);self.equal();setattr(c,key,True);self.equal()
         c.values['scope_opacity']=0;self.equal()
+    def test_full_opacity_legend_uses_cache_without_repainting(self):
+        self.c.values['scope_opacity']=1;self.equal();misses=self.cache.misses
+        with patch('dj_eq.paint_bank',side_effect=AssertionError('repainted opaque legend')):
+            self.frame(True)
+        self.assertEqual(self.cache.misses,misses)
     def test_unavailable_target_clip_and_failed_paint_restore_drawing(self):
         self.c.values['scope_opacity']=.45;self.equal()
         previous=self.d.s.SDL_GetRenderTarget(self.d.renderer)
@@ -83,6 +88,11 @@ class Tests(unittest.TestCase):
         self.cache.texture=None;self.equal()
 
 class HeaderTests(Tests):
+    def test_full_opacity_legend_uses_cache_without_repainting(self):
+        self.equal();misses=self.cache.misses
+        with patch('cutglass.draw_header',side_effect=AssertionError('repainted opaque header')):
+            self.frame(True)
+        self.assertEqual(self.cache.misses,misses)
     def setUp(self):
         super().setUp();self.cache=OverlayCache(self.d,name='header',opaque=True)
     def frame(self,cached=True):

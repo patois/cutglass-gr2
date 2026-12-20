@@ -10,7 +10,7 @@ ROOT=Path(__file__).resolve().parent
 def prepare(pressings,display):
  marker=ROOT/'curvature-review/ENABLED'
  if not marker.is_file():return
- from pressing_light import load
+ from pressing_light import light_pixels
  profiles=json.loads((marker.parent/'profiles.json').read_text())
  rows=profiles['profiles']
  if len(rows)!=36 or {(p['theme'],p['deck']) for p in rows}!={(t,d) for t in THEMES for d in (1,2)} or any(not 0<=p['peak_lift_mm']<=1 for p in rows):raise ValueError('Invalid curvature review profiles')
@@ -29,8 +29,8 @@ def prepare(pressings,display):
  for ti,theme in enumerate(THEMES):
   for deck in (0,1):
    for black in (0,1):
-    if not prep(ti,deck,black,load(f'{theme.lower()}-{deck+1}-{black}-light',248),248):raise RuntimeError('Cannot prepare option 3 curvature')
+    if not prep(ti,deck,black,light_pixels(lib,theme,deck,black),248):raise RuntimeError('Cannot prepare option 3 curvature')
  fn=lib.option4_surface;fn.argtypes=pressings.fn.argtypes;fn.restype=C.c_int
  pressings.curvature_library=lib;pressings.fn=fn
  lib.option4_cache_bytes.restype=C.c_size_t;lib.style_cache_bytes.restype=C.c_size_t
- display.renderer_info.update(curvature_review=True,curvature_option=3,curvature_accepted=False,curvature_shape_bytes=lib.option4_cache_bytes(),curvature_additional_native_bytes=lib.option4_cache_bytes()+lib.style_cache_bytes(),curvature_peak_lift_mm=1.,theme_material='retained pressing / single fixed light / physical curvature review')
+ display.renderer_info.update(curvature_review=True,curvature_option=3,curvature_accepted=False,curvature_shape_bytes=lib.option4_cache_bytes(),curvature_additional_native_bytes=lib.option4_cache_bytes()+lib.style_cache_bytes(),curvature_peak_lift_mm=1.,theme_material='circular PVC / single fixed light / curvature review')

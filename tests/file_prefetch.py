@@ -73,6 +73,24 @@ def main(library):
             assert source.encodes==count and count-before<=5,(before,count,source.encodes)
             status=source.status();assert status.first<status.position<status.end
             assert status.end-status.position>RATE*2
+            # With less than one CHUNK of forward demand, an out-of-cache
+            # seek must fill through the head before backfilling history. The
+            # old choice kept resetting its empty window and never became ready.
+            small_handle=lib.pipeline_open();assert small_handle
+            small=NativeFileSource(SimpleNamespace(lib=lib,handle=small_handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*5)
+            small_deck=FileDeck(small,ConstantDecoder)
+            try:
+                small_deck.configure(repeat='ALL');small_deck.load((path,))
+                wait(lambda:small_deck.snapshot()['phase']=='READY' and small.status().end-small.status().first==small.capacity)
+                prior=small.status();target=prior.end+RATE*2
+                assert small.seek(target)
+                wait(lambda:not small.status().loading and small.status().end-small.status().first==small.capacity)
+                status=small.status();assert status.first<target<status.end
+                assert status.epoch==prior.epoch+1,(prior.epoch,status.epoch)
+                time.sleep(.2);assert small.status().epoch==status.epoch
+                assert not small_deck.snapshot()['error']
+            finally:small_deck.close();lib.pipeline_close(small_handle)
+        print('PASS: out-of-cache seek with a five-second cache fills through the head before history; one window reset')
         print(f'PASS: advancing-head prefetch fills both sides in {count-before} jobs and idles')
         print('PASS: stationary repeated-file prefetch fills both sides in three jobs, then idles; left/right movement each needs one job and settles')
     finally:deck.close();lib.pipeline_close(handle)

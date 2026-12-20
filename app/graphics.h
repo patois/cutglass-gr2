@@ -2,6 +2,7 @@
 #ifndef CUTGLASS_GRAPHICS_H
 #define CUTGLASS_GRAPHICS_H
 #include <stdlib.h>
+#include "vinyl_material.h"
 static uint32_t artwork_rgba(double r,double g,double b,int a){return ((uint32_t)a<<24)|((uint32_t)r<<16)|((uint32_t)g<<8)|(uint32_t)b;}
 static double artwork_shine(double dx,double dy,double radius){double a=fabs((dx+dy)/(fmax(1,radius)*1.4142135623730951));double a2=a*a,a4=a2*a2,a8=a4*a4;return a8*a8*a8;}
 /* Heritage pressing: a lead-in, four track divisions, fine concentric grooves

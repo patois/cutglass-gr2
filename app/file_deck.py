@@ -430,11 +430,13 @@ class FileDeck:
                     if retained<capacity:
                         wanted_first=max(0,min(head-capacity//2,playlist.frames-capacity))
                         wanted_end=min(playlist.frames,wanted_first+capacity);space=capacity-retained
+                        # An empty window must reach the head before backfilling:
+                        # otherwise the next pass resets/discards that history.
                         # A moving head can keep the forward target a few samples
                         # ahead forever. Finish missing history before decoding a
                         # tiny forward job; once full, the normal margin gives
                         # prefetch its existing chunk-sized hysteresis.
-                        if s.end<wanted_end and (wanted_end-s.end>=min(CHUNK,space) or s.first<=wanted_first):start=s.end;count=min(CHUNK,space,wanted_end-s.end)
+                        if s.end<wanted_end and (not retained or wanted_end-s.end>=min(CHUNK,space) or s.first<=wanted_first):start=s.end;count=min(CHUNK,space,wanted_end-s.end)
                         elif s.first>wanted_first:count=min(CHUNK,space,s.first-wanted_first);start=s.first-count
                         else:self.cache_event.wait(.05);self.cache_event.clear();continue
                     else:

@@ -284,10 +284,10 @@ RESET VIEW and ACTUAL SIZE. Actual size uses display calibration. FX links
 cameras only. GLOBAL / MONITORS chooses horizontal, stacked, vertical or OFF;
 scope gain/window links are independent. Monitors use solid mono envelopes that retain peaks from either channel; the former SCOPE STYLE selector is retired. Monitor/fader overlays do not capture
 touch: a finger can reach the record underneath. Hiding bars leaves controls
-working. PERFORMANCE uses flat rotating vinyl textures and fixed lamp reflections
+working. PERFORMANCE uses fewer curved shading samples on complete circular vinyl
 with sharp separate labels and calibrated touch geometry. FULL retains curved
 shading at a higher rendering cost. TECHNO keeps its complete photographic record
-in both modes; only FULL adds its separate slow reflection. Audio processing is unchanged.
+and its separate slow reflection in both modes. Audio processing is unchanged.
 
 GLOBAL / DISPLAY selects scheme, black-vinyl override, feedback and SCREEN
 SAVER. Saver time/type/DIM LEDS are independent saved choices. The first waking

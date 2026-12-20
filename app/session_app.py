@@ -458,7 +458,7 @@ def main(display=None):
         if d is None:d=Display()
         from menu_cache import MenuCache,OverlayCache
         d.menu_cache=MenuCache(d,session.event_lock)
-        d.encoder_cache=OverlayCache(d)
+        d.encoder_cache=OverlayCache(d,opaque=True)
         d.header_cache=OverlayCache(d,name="header",opaque=True)
         boot_progress(.16,'WAKING THE SOUND CHIPS')
         d.audio=session.audio.decks[0]

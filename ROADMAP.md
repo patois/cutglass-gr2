@@ -8,7 +8,51 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Current physical deployment — 2026-12-20
+## Circular vinyl and frame pacing follow-up — 2026-12-20
+
+**Source checks and physical rendering comparison passed; installation pending.**
+The owner reports broken/incomplete records in ORBITAL, INDUSTRIAL, SUGAR,
+8BIT and RISOGRAPH, unrealistic grooves and imperfect circles in FULL too.
+A clean circular PVC material replaces the source-derived vinyl albedo/light
+maps in both modes. Its analytical edge has no platter fragments or radial
+reconstruction seams. Existing labels, chassis, controls, nominal radii,
+physical calibration and audio DSP remain intact. Replacement material is not
+owner-approved yet; the old approved PNGs remain comparison inputs.
+
+PERFORMANCE again uses the complete lit reduced mesh, rather than an unshaded
+quad. FULL retains its fine curved shading. TECHNO keeps the complete photo
+and slow reflection in both modes. Shared-corner shading is fused before
+triangle expansion; 4,752 native comparisons preserve every reference vertex
+byte. The fully opaque encoder legend now uses its exact pixel cache too.
+
+Both FILE decks running on the physical instrument, in the saved camera/view:
+
+| Mode | Range of five phase median FPS | Median reported p95 | Largest frame |
+| --- | ---: | ---: | ---: |
+| FULL | 59.43–59.47 | 18.47 ms | 40.55 ms |
+| PERFORMANCE | 58.74–59.94 | 17.63 ms | 53.36 ms |
+
+These are short settled comparisons with render-only scheme/quality overrides,
+not installed-release measurements or a locked-60-Hz claim. All ten phases
+report zero added audio xruns/recoveries. Ten captures show complete records;
+owner appearance acceptance and listening remain open. Isolated long frames
+remain. Saved FULL preference is retained. A shorter Python thread-switch interval shows no repeatable benefit and is
+not shipped. The normal installed-runtime check is pending.
+
+Validation also exposed an inherited small-cache seek loop. An empty cache
+must fill through the head before backfilling history; otherwise the next pass
+resets and discards that preparation. The fix passes the new five-second-cache
+regression with one window reset; the preceding implementation fails it.
+The original decoded file pipeline and all remaining integration gates pass.
+The native Debian 12 ARM64 unit suite passes 835 tests, with native graphics,
+audio/motion/file gates, circular coverage, and eight GLES legend/header pixel
+comparisons. The incremental source build recompiles application libraries and
+regenerates artwork/startup caches while verifying unchanged source-built
+model/decoder dependencies. It is not a clean dependency rebuild.
+
+See the [detailed evidence](VALIDATION.md#circular-vinyl-and-frame-pacing--2026-12-20).
+
+## Previous near-60-FPS physical deployment — 2026-12-20
 
 **Installed and verified; finite near-60-FPS result, owner acceptance open.**
 Source `7256868` is installed as 503-file release
@@ -37,7 +81,7 @@ All 503 members of the new and both retained releases verify (1,509 files),
 with no extra release files. Temporary task artifacts are removed.
 See [detailed evidence](VALIDATION.md#installed-performance-follow-up--2026-12-20).
 
-## Stable-FPS follow-up — 2026-12-20
+## Earlier flat PERFORMANCE implementation — superseded
 
 **Implemented, source-validated and installed above; owner acceptance remains open.** The owner now puts stable
 roughly 60 FPS and uninterrupted audio ahead of vinyl artwork fidelity.

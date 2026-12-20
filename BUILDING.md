@@ -100,8 +100,37 @@ CUTGLASS_THEME_ART_PATH=/tmp/cutglass-theme-art python3 -m unittest discover -s 
 ```
 
 The packaged runtime finds its prepared `theme-art/` directory automatically.
-Artwork loading/upload finishes before audio starts; record atlases, draw
-passes and audio memory budgets remain unchanged. The artwork and shared material additions total 49,966,080 cached texture bytes (about 47.7 MiB): twelve chassis surfaces, twelve sleeves, twelve moving fader-cap textures and twelve 1056×352 per-deck surface atlases. Each atlas packs the native platter, reference-derived colored vinyl and neutral black override; it retains one surface draw batch. A shared 496×496 source cache holds the four fixed RISOGRAPH/ORBITAL illumination maps. Before audio starts, native code samples them into bounded per-size vertex colors (2,211,840 bytes); their surface UVs rotate within the existing batch. Global VISUAL QUALITY defaults to PERFORMANCE. It samples the same cached illumination on nine radial bands instead of 24, retaining all four original outer rings and all 64 angular boundary sectors, exact camera/UV mapping and full-resolution textures (3,486 rather than 9,246 submitted vertices). Stereo envelopes aggregate each pair of source columns natively without dropping extrema; SIMPLE's existing four-pixel mono shapes also use native batching. Both styles keep fresh waveforms, labels, cue marks and the saved scope style. Per-deck 8 KiB rectangle buffers are allocated before audio starts. FULL retains the fine mesh and detailed trace path; RISOGRAPH and ORBITAL add the same broad rotating surface-normal variation. Startup caches 468,000 bytes of relief-response coefficients and 18,432 bytes of shared-corner indices. Playback changes vertex color within the existing batch, with no new GPU texture or draw pass. All other themes and BLACK use a Full-only additive specular mesh (3,072 vertices per visible record), submitted before the rotating label and markers. Its broad surface slope uses the negative record angle; stationary or reversed records still freeze or retrace the reflection. The RISOGRAPH/ORBITAL Full normal response is reversed likewise, while material UVs retain the original record angle. Alpha is bounded at 48/255 and both outer bands remain unlit. Startup adds 80,145 shared normal/light cache bytes and a 61,440-byte vertex buffer per deck, with no new texture or audio work. PERFORMANCE skips this pass. Software-renderer lighting fallback stays static. Software renderers without geometry drawing use the startup-composited static reference fallback. Normal FWD/REV caps are composited before upload. Both states are packed into the unused chassis hole and selected by two quads in the existing chassis batch; neither state adds a texture or draw call. The builder uses checked per-deck reference coordinates, removes static platters beneath native surfaces, reconstructs only occluded areas and extracts moving caps with aspect-preserving padding. Native chassis meshes are prepared from each reference case before audio starts. The ten retained themes keep their platter/chassis textures; their rotating record uses RISOGRAPH-derived grain and neutralized cached lighting in the same atlas surface pass.
+Artwork loading/upload finishes before audio starts. The rotating PVC material
+uses an analytical circular coverage mask and low-contrast concentric detail,
+with no platter pixels or reconstructed angular wedges. Theme colors come from
+the existing palette; labels, chassis and controls keep their source artwork.
+The old approved pressing PNGs remain comparison inputs, rather than evidence
+of owner approval for the replacement material. TECHNO retains its complete
+photographic record and separate slow reflection in both quality modes.
+
+Both modes use the same 4096-pixel atlas (67,108,864 bytes) and fixed scene light.
+PERFORMANCE uses a reduced curved mesh (3,486 surface vertices); FULL uses 9,246.
+The existing lamp contribution adds 1,152 vertices per record in either mode.
+Coverage stays circular in normalized record coordinates, with unchanged nominal
+record radii and calibrated physical pixel aspect. Linear sampling applies to
+the vinyl edge, including schemes whose labels/controls use pixel art.
+No per-frame texture generation or additional surface draw pass is introduced.
+The retained curvature variant keeps its existing bounded normal cache and
+profiles; only material preparation and duplicate shading work change.
+
+The fused curvature renderer evaluates each shared corner once, then expands
+the existing triangle order. Its production compiler uses `-fno-math-errno`
+without fast-math. The required `curvature_exact` native gate compares every
+output byte with the retained scalar reference under the production math flag.
+The circular coverage gate checks complete interiors, empty exteriors and
+reflection/quarter-turn symmetry. These are functional software checks;
+physical frame pacing, appearance and audio continuity need instrument tests.
+
+An empty file-cache window always fills through the requested playhead before
+backfilling history. This also applies when forward demand is smaller than one
+preparation chunk; the required prefetch regression covers an out-of-cache seek
+with a five-second cache and verifies a single window reset.
+
 
 ## Source-only export
 

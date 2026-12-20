@@ -1,9 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
-"""Approved source pressings; fixed paired lighting, one bounded startup atlas."""
+"""Circular PVC material; fixed paired lighting, one bounded startup atlas."""
 import ctypes as C
 import os
 import struct
-import math
 from pathlib import Path
 import zlib
 from palette import RETAINED_THEMES as THEMES
@@ -19,6 +18,16 @@ def load(name,size):
  if len(raw)!=size*size*4 or not decoder.eof or decoder.unconsumed_tail or decoder.unused_data:raise ValueError('Invalid approved pressing cache: '+name)
  return (C.c_uint32*(size*size)).from_buffer_copy(raw)
 
+def light_pixels(lib,theme,index,black):
+ from labels import vinyl_color
+ from vinyl_colors import VINYL_COLORS
+ color=None if black else VINYL_COLORS[vinyl_color(theme,index)]
+ color=color or (18,20,23)
+ data=(C.c_uint32*(248*248))()
+ fn=lib.deck_pvc_light;fn.argtypes=[C.c_void_p]+[C.c_int]*5;fn.restype=C.c_int
+ if not fn(data,248,index,*color):raise RuntimeError('Cannot prepare PVC illumination')
+ return data
+
 class Pressings:
  def __init__(self,display):
   self.display=display;lib=display.audio.lib
@@ -27,7 +36,6 @@ class Pressings:
   self.buffer=C.create_string_buffer(11000*20)
   self.surface_buffers=[C.create_string_buffer(11000*20) for _ in range(2)]
   self.surface_slots=[None,None]
-  self.flat_slots=[None,None]
   boot_progress(.42,'PRESSING THE GROOVES')
   pixels=(C.c_uint32*(SIZE*SIZE))()
   # The stock metal platter is generated at its original 2048px resolution.
@@ -40,13 +48,17 @@ class Pressings:
   def tile(slot,data):
    x,y=CELLS[slot]
    for row in range(TILE):C.memmove(C.addressof(pixels)+((y+row)*SIZE+x)*4,C.addressof(data)+row*TILE*4,TILE*4)
+  albedo=(C.c_uint32*(TILE*TILE))()
+  material=getattr(display,'material_library',lib)
+  fn=material.deck_pvc_albedo;fn.argtypes=[C.c_void_p,C.c_int];fn.restype=C.c_int
+  if not fn(albedo,TILE):raise RuntimeError('Cannot prepare circular PVC')
   for ti,theme in enumerate(THEMES):
    boot_progress(.45+.12*ti/len(THEMES),'POLISHING THE PLATTERS')
    for deck in (0,1):
     for black in (0,1):
-     stem=f'{theme.lower()}-{deck+1}-{black}';slot=(ti*2+deck)*2+black
-     tile(slot,load(stem+'-albedo',TILE))
-     if not prep(slot,load(stem+'-light',248),248):raise RuntimeError('Cannot prepare approved illumination')
+     slot=(ti*2+deck)*2+black
+     tile(slot,albedo)
+     if not prep(slot,light_pixels(material,theme,deck,black),248):raise RuntimeError('Cannot prepare PVC illumination')
   if hasattr(lib,'deck_neutral_reference_platter'):
    neutral=lib.deck_neutral_reference_platter;neutral.argtypes=[C.c_void_p,C.c_int,C.c_int];neutral.restype=C.c_int
    for slot,pixel in ((72,0),(73,1)):
@@ -58,16 +70,16 @@ class Pressings:
   else:tile(72,load('print-platter',TILE));tile(73,load('pixel-platter',TILE))
   self.texture=display.texture(SIZE,SIZE,pixels,linear=True);self.pixel=False
   lib.style_cache_bytes.restype=C.c_size_t
-  display.renderer_info.update(approved_pressings=True,pressing_atlas_bytes=SIZE*SIZE*4,pressing_native_bytes=lib.style_cache_bytes(),pressing_surface_vertices=dict(PERFORMANCE=3486,FULL=9246),theme_material='retained pressing / one fixed scene emitter')
-  display.renderer_info.update(pressing_geometry_cache_bytes=2*11000*20+2*5280*20,performance_surface='flat rotating albedo / fixed lamp',pressing_surface_vertices=dict(PERFORMANCE=1194,FULL=10398))
-  del pixels
+  display.renderer_info.update(approved_pressings=False,circular_pvc=True,pressing_atlas_bytes=SIZE*SIZE*4,pressing_native_bytes=lib.style_cache_bytes(),pressing_surface_vertices=dict(PERFORMANCE=3486,FULL=9246),theme_material='circular PVC / one fixed scene emitter')
+  display.renderer_info.update(pressing_geometry_cache_bytes=2*11000*20+2*5280*20,performance_surface='lit curved albedo / reduced mesh',pressing_surface_vertices=dict(PERFORMANCE=4638,FULL=10398))
+  del pixels,albedo
   from lamp_light import prepare as prepare_lamps
   prepare_lamps(display)
   if hasattr(display,'assembly_lamp_ready'):display.renderer_info.update(lamp_reflection_vertices=1152)
   from curvature_review import prepare as prepare_curvature_review
   prepare_curvature_review(self,display)
  def vertices(self,cx,cy,sx,sy,radius,angle,key,black,full):
-  theme,side=key.split('/');pixel=theme in ('ARCADE','8BIT')
+  theme,side=key.split('/');pixel=False
   if pixel!=self.pixel:
    self.display.flush()
    if self.display.s.SDL_SetTextureScaleMode(self.texture,0 if pixel else 1):raise RuntimeError('Cannot set pressing sampling')
@@ -79,34 +91,9 @@ class Pressings:
             struct.pack('=6d',cx,cy,sx,sy,radius,angle),key,black,full)
   slot=self.surface_slots[index]
   if slot is not None and slot[0]==key_bits:return buffer,slot[1]
-  if full:
-   self.flat_slots[index]=None
-   count=self.fn(buffer,11000,cx,cy,sx,sy,radius,angle,THEMES.index(theme),index,1,int(black))
-   if hasattr(self.display,'assembly_lamp_ready'):
-    count=self.display.append_lamp_native(buffer,11000,count,cx,cy,sx,sy,THEMES.index(theme)*2+index)
-  else:
-   # PERFORMANCE retains the source albedo and sharp separate label, while
-   # replacing per-frame curved shading with one rotating textured quad.
-   base_key=(self.fn,getattr(self.display,'append_lamp_native',None),
-             struct.pack('=5d',cx,cy,sx,sy,radius),key,black)
-   base=self.flat_slots[index]
-   if base is None or base[0]!=base_key:
-    if self.fn(buffer,11000,cx,cy,sx,sy,radius,0.,THEMES.index(theme),index,0,int(black))<=0:
-     raise RuntimeError('Invalid flat pressing base')
-    # Restore the original central spindle above the flat albedo.
-    C.memmove(C.addressof(buffer)+36*20,C.addressof(buffer)+24*20,6*20)
-    count=42
-    if hasattr(self.display,'assembly_lamp_ready'):
-     count=self.display.append_lamp_native(buffer,11000,count,cx,cy,sx,sy,THEMES.index(theme)*2+index)
-    self.flat_slots[index]=(base_key,count)
-   else:count=base[1]
-   x,y=CELLS[(THEMES.index(theme)*2+index)*2+int(black)]
-   extent=radius*1.04;co,si=math.cos(angle),math.sin(angle)
-   corners=((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))
-   uv=((x/SIZE,y/SIZE),((x+TILE)/SIZE,y/SIZE),((x+TILE)/SIZE,(y+TILE)/SIZE),(x/SIZE,(y+TILE)/SIZE))
-   for i,j in enumerate((0,1,2,0,2,3)):
-    xx,yy=corners[j]
-    struct.pack_into('=ff4Bff',buffer,(30+i)*20,cx+(xx*co-yy*si)*sx,cy+(xx*si+yy*co)*sy,255,255,255,255,*uv[j])
+  count=self.fn(buffer,11000,cx,cy,sx,sy,radius,angle,THEMES.index(theme),index,int(full),int(black))
+  if hasattr(self.display,'assembly_lamp_ready'):
+   count=self.display.append_lamp_native(buffer,11000,count,cx,cy,sx,sy,THEMES.index(theme)*2+index)
   if count<=0:raise RuntimeError('Invalid approved pressing surface')
   self.surface_slots[index]=(key_bits,count)
   return buffer,count

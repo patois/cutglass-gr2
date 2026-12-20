@@ -35,7 +35,8 @@ int style_prepare(int slot,const uint32_t *map,int size){
  }
  style_ready[slot]=1;return 1;
 }
-static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,int tile_x,int tile_y){
+typedef void (*StyleShade)(int,double,double,const uint8_t *,uint8_t *,void *);
+static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,int tile_x,int tile_y,StyleShade shade,void *context){
  if(!vertices || maximum<STYLE_VERTICES || !isfinite(cx+cy+sx+sy+radius+angle) || sx<=0 || sy<=0 || theme<0 || theme>=18 || deck<0 || deck>1 || (full!=0 && full!=1) || (black!=0 && black!=1))return 0;
  int slot=(theme*2+deck)*2+black;
  if(!style_ready[slot])return 0;
@@ -50,11 +51,16 @@ static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,doubl
   for(int sector=0;sector<=STYLE_SECTORS;sector++){
    int index=ring*(STYLE_SECTORS+1)+sector;const float *p=style_xy[ri][index];
    double x=p[0]/radius,y=p[1]/radius;const uint8_t *light=style_light[slot][ri][index];
-   DeckVertex v={(float)(cx+p[0]*sx),(float)(cy+p[1]*sy),light[0],light[1],light[2],255,(float)(((black?2.5:1.5)+(x*co+y*si)/2.08)/3),(float)(.5+(-x*si+y*co)/2.08)};
+   double material_x=x*co+y*si,material_y=-x*si+y*co;
+   DeckVertex v={(float)(cx+p[0]*sx),(float)(cy+p[1]*sy),light[0],light[1],light[2],255,(float)(((black?2.5:1.5)+material_x/2.08)/3),(float)(.5+material_y/2.08)};
    if(tile_x>=0){
     /* Preserve the original intermediate float rounding before atlas mapping. */
     v.u=(float)((tile_x+(v.u*3-(black?2:1))*352)/4096.);
     v.v=(float)((tile_y+v.v*352)/4096.);
+   }
+   if(shade){
+    uint8_t rgb[3];shade(index,material_x,material_y,light,rgb,context);
+    v.r=rgb[0];v.g=rgb[1];v.b=rgb[2];
    }
    corners_vertex[index]=v;
   }
@@ -73,7 +79,7 @@ static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,doubl
 }
 
 int style_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
- return style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,-1,-1);
+ return style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,-1,-1,NULL,NULL);
 }
 
 /* Production atlas: a full-resolution common metal platter and guarded
@@ -85,10 +91,10 @@ static void pressing_tile(int slot,int *x,int *y){
   if(index++==slot){*x=col*360+4;*y=row*360+4;return;}
  }
 }
-int deck_pressing_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+static int pressing_surface_colored(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,StyleShade shade,void *context){
  if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1)return 0;
  int slot=(theme*2+deck)*2+black,x=0,y=0;pressing_tile(slot,&x,&y);
- int count=style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,x,y);
+ int count=style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,x,y,shade,context);
  if(!count)return 0;
  if(theme<10){
   DeckVertex platter[54];
@@ -102,4 +108,8 @@ int deck_pressing_surface_vertices(DeckVertex *vertices,int maximum,double cx,do
   }
  }
  return count;
+}
+
+int deck_pressing_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+ return pressing_surface_colored(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,NULL,NULL);
 }

@@ -30,17 +30,17 @@ An original stereo scratch sampler with two independent virtual turntables. Each
 The target is the Technics SL-1200MK2. Published constraints inform an averaged motor/slipmat model; this is not measured identification of the original electronics or a claim of reference-deck equivalence. See [MODEL.md](MODEL.md), [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md) and [VALIDATION.md](VALIDATION.md) for the model, research, evidence and remaining limits. Scratch fidelity and physical acceptance remain work in progress.
 
 Global Settings → DISPLAY → VISUAL QUALITY selects PERFORMANCE (default) or
-FULL for both decks. PERFORMANCE targets 60 fps with flat rotating source textures
-and fixed lamp reflections. FULL retains curved vinyl shading at higher cost.
+FULL for both decks. PERFORMANCE targets 60 fps with a reduced curved shading mesh. FULL uses
+finer shading at higher cost. Both keep complete circular records and fixed scene lighting.
 Both use native peak-preserving mono monitors and keep sharp labels, cues,
 markers and calibrated touch geometry. Audio processing is unchanged. Actual
 frame rate depends on the view and workload.
 
-The ten original themes reuse RISOGRAPH's actual separated groove texture,
-neutralized and tinted with each theme's existing vinyl colors. Their chassis,
-labels and platter remain their own. The textured pressing rotates with the
-record in both modes. FULL adds fine stationary-light shading, rotating normal
-variation and a more visible curved gloss reflection; PERFORMANCE uses flat unshaded albedo with a fixed lamp reflection. Texture preparation stays before playback.
+The retained themes share clean concentric PVC detail and an analytical circular
+edge, tinted with each theme's existing vinyl colors. Their chassis, labels and
+platters remain their own. Fixed scene lighting stays separate from the rotating
+material. FULL samples curved shading more densely; PERFORMANCE keeps the same
+complete lit record with fewer shading samples. Preparation finishes before audio starts.
 
 Global DISPLAY → MARKER POSITION places rotating scratch markers on OUTER
 grooves (default), INNER grooves or the LABEL. It is saved for both decks and
@@ -341,13 +341,13 @@ pixel labels). Each has separate Deck 1/Deck 2
 artwork. Existing saved themes retain their names and appearance. Those eighteen
 choices apply to both decks together. Their original source artwork is included;
 the builder prepares bounded caches before playback. Added texture storage is
-69,244,928 bytes (about 66.0 MiB), including sixteen independent chassis surfaces, sixteen labels, sixteen fader caps, sixteen per-deck surface atlases, eight lighting maps and the shared cue-sticker atlas. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL, SUGAR and 8BIT rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every retained theme keeps one base record-surface pass. PERFORMANCE uses a flat rotating albedo quad and fixed lamp reflection; FULL uses the curved surface mesh and its lighting. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
+69,244,928 bytes (about 66.0 MiB), including sixteen independent chassis surfaces, sixteen labels, sixteen fader caps, sixteen per-deck surface atlases, eight lighting maps and the shared cue-sticker atlas. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis and label artwork come from the approved reference images. Vinyl uses an analytical circular mask and restrained concentric PVC detail; the old reconstructed pressing images remain source comparison inputs. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL, SUGAR and 8BIT rotate the concentric surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every retained theme keeps one base record-surface pass. PERFORMANCE and FULL use the same complete circular material and curved lighting, with fewer radial shading samples in PERFORMANCE. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
 
 
 **TECHNO** is a nineteenth choice: matched graphite housings, silver controls,
 amber lamps and the complete cream / ivory-navy screensaver records. Their
-grooves and small labels rotate beneath a separate, slowly drifting reflection in FULL.
-Both quality settings use the full 512-pixel record artwork. PERFORMANCE omits the separate moving reflection; FULL retains it.
+grooves and small labels rotate beneath a separate, slowly drifting reflection.
+Both quality settings use the full 512-pixel record artwork. Both retain the separate moving reflection.
 TECHNO does not use the older schemes’ additional FULL curvature shader.
 It adds 2,863,616 bytes of chassis/control textures and reuses the already
 loaded screensaver record/reflection atlas. Settings previews use the same art.
@@ -599,10 +599,9 @@ help and confirmation dialogs keep their normal readable appearance. Utility
 RIGHT7 adjusts the shared opacity (Shift fine), including its own popup;
 physical controls and preview/confirmation actions remain active when hidden.
 
-8BIT's rotating pressing contains neutral pixel groove/grain detail. Its
-illustrated directional illumination is stored separately, avoiding a painted
-reflection underneath the lighting. PERFORMANCE uses flat rotating albedo with a fixed lamp reflection; FULL
-also varies curved shading with the rotation angle.
+8BIT keeps its pixel-art labels and controls around a complete circular PVC
+record. Concentric grooves rotate beneath fixed scene lighting. PERFORMANCE
+and FULL share the material; FULL samples the curved shading more densely.
 This is cached material rendering, not a physical reflection simulation.
 
 SUGAR reproduces the owner-approved illustrated concept with separate pink A/B

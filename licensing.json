@@ -323,8 +323,10 @@
     "app/view_transition.py",
     "app/vinyl_colors.py",
     "app/vinyl_config.py",
+    "app/vinyl_material.h",
     "app/visual_review.py",
-    "demos/theme-concepts/techno-v1.png"
+    "demos/theme-concepts/techno-v1.png",
+    "tests/pressing_reference.h"
   ],
   "external_mit_files": {
     "app/display.py": "40839b42db065f0f21f694bd61ef09aaefcb1047a996f1cd3ab358a2ee09e3ba",
