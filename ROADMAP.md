@@ -13,24 +13,42 @@ deployment entries are historical and superseded by later records.
 
 ## Guide motion and DJ background fades — 2026-12-20
 
-**Implemented; final validation and deployment pending.** The guide enters from
-the left with the shared 320 ms bounce and exits back left over 200 ms. All
-three panels now fade the underlying DJ view to black on entry and reveal it
-on final close. Panel-to-panel navigation stays dark, rapid reversal preserves
-brightness and position, and panel contents keep their normal brightness.
-Fully black backgrounds skip deck drawing. Unchanged guide contents reuse its
-moving texture, invalidating on visible controls/context, modifier/live mode,
-selection, theme and exact fader position; settled guide drawing stays direct.
+**Installed and protocol-validated on the physical GR-2; owner motion/gesture
+acceptance remains open.** The guide enters from the left with the shared
+320 ms bounce and exits back left over 200 ms. All three panels fade the DJ view
+to black on entry and reveal it on final close, while panel contents retain
+normal brightness. Panel handoffs stay dark; rapid reversals retain brightness
+and position. Fully black backgrounds skip deck drawing. The guide remains the
+performance Help overlay, preserving its inspection/LIVE CONTROLS rules.
 
-Three startup targets use 7,372,800 bytes, excluding driver overhead. Shared
-contact guards, input loss handling and direct renderer fallback remain. The
-first guide-only physical candidate is installed and passes 32 switches,
-inspection/transport isolation, Settings handoff and injected contact checks;
-its timing pass reports 45.02 FPS without added xruns/recoveries. That predates
-the newly requested fade and guide reuse changes and does not validate them.
-The additional software pixel check confirms moving panels keep their settled
-brightness while their background dims. Final native gates, fade captures and
-deployment remain pending.
+Runtime source **0d83898** is installed as verified **510-member** release
+`5d5965c3d95e51858a66888a88a1636424e787e9e5d1ef9b24c764a7032e54db`.
+All **877 Python tests**, required native/file/session/application gates, startup,
+monitor and CPU/GPU pixel checks pass. The stronger brightness assertion from
+test-only revision **054dc42** also passes its 17-case native panel suite;
+74 focused checks pass. Native libraries rebuild byte-identically; unchanged
+source-built dependencies/artwork are verified reuse. Runtime install/reinstall/
+repack, license and source-only export audits pass.
+
+Three startup targets use **7,372,800 bytes**, excluding driver overhead. Unchanged
+moving-guide contents reuse a keyed texture; visible control/context, modifier,
+live mode, selection, theme and exact fader changes invalidate it. Settled
+performance/menu/guide drawing remains direct. Existing independent contact
+guards, input-loss handling and immediate renderer fallback remain.
+
+Seventeen native frames show entry/bounce/settled/exit for all three panels and
+dark handoffs. Sampled uncovered DJ readouts darken; a 256x4 exposed handoff gap
+is exactly black. Physical protocol checks pass all three panels, reversal,
+five injected contact guards, guide inspection/transport isolation and reopening.
+A separate **32-guide-switch** pass gives **245 texture hits / 33 paints**, median
+**52.72 FPS**, median p95 **33.15 ms**, median p99 **41.67 ms** and largest reported
+frame **58.25 ms**, with zero added reported output/analog xruns or recoveries.
+These overlapping windows do not establish locked 60 Hz or owner feel.
+
+All **16 protected data files**, camera/view context and launcher customization
+are preserved. Original Deck 1 stopped/Deck 2 playing states are explicitly
+restored after restarts. Current/preceding releases verify **1,020 files** and
+task artifacts are removed. See [validation](VALIDATION.md#guide-motion-and-dj-background-fades--2026-12-20).
 
 ## Settings and file-browser motion — 2026-12-20
 

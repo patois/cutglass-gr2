@@ -12171,3 +12171,97 @@ play states are left in use. Current/preceding immutable release manifests verif
 captures and diagnostics are removed; settings, recordings and launcher
 customization are preserved and stock OS mounts are unchanged. Owner bounce/
 visual acceptance, physical touch/gesture feel and broader pacing remain open.
+
+
+## Guide motion and DJ background fades — 2026-12-20
+
+Runtime source **0d83898** includes the guide's 320 ms bounce from the left and
+200 ms exit back left, alongside a shared fade for guide, Settings and browser.
+The underlying DJ view fades to black during entry and returns during final
+exit. Panels keep their normal brightness. The independent smooth fade does
+not inherit the positional bounce's overshoot. Reversals preserve current
+brightness/position; menu-to-menu navigation remains dark. Fully black gaps skip
+deck drawing. No audio DSP, camera values, sources or control mappings change.
+The guide remains Controls.view=0 with its existing Help flag and inspection/
+LIVE CONTROLS rules; its separate presentation key is not a new saved view.
+
+Three startup ARGB targets use **7,372,800 bytes**, excluding driver allocation
+overhead. The existing guide target reuses unchanged content during movement;
+its signature covers actual rendered controls/context, theme/deck, selection,
+Shift/live mode and exact crossfader position. Changes repaint it; settled guide
+painting keeps the original direct window path. There is no additional fade
+texture. Independent touch guards remain active through motion/fade, existing
+releases still route safely, input loss clears guards, and unsupported/failing
+targets retain immediate menus and normal touch handling.
+
+**Source/native checks:** all **877 Python tests** pass with complete prepared
+artwork on the workstation and native Debian 12 ARM64. The 74 focused checks
+cover all three positional directions, overshoot, exits/reversals, fade endpoints
+and monotonicity, dark handoffs, independent contacts, actual guide close/tab
+routing, backdrop skipping, guide cache reuse/invalidation, target failures and
+actual settled Settings/browser/guide RGB pixels across three themes. The
+verification-only revision **054dc42** strengthens the moving-panel brightness
+assertion; its 17-case native panel suite also passes against the same runtime
+code. It changes no application code from the packaged source revision.
+
+Required native audio/decoder/file/session/application gates pass, alongside
+86 exact startup uploads / 1,448 draw cases, 60 monitor pixel cases and 218
+retained CPU/GPU comparisons. Engine, curvature and GPU libraries rebuild
+byte-identically from committed source. Unchanged source-built model/decoder
+inputs, prepared artwork and startup caches are retained after manifest and
+corresponding-source checks. This is an incremental native source build rather
+than a clean dependency rebuild.
+
+**Release:** verified **510-member** bundle
+`5d5965c3d95e51858a66888a88a1636424e787e9e5d1ef9b24c764a7032e54db`
+passes present-source verification, byte-identical repacking and installer/
+reinstaller preservation over synthetic saved-data and customized launcher
+sentinels. Source-only export matches committed source with required licenses
+and build files. Physical installation preserves all **16 protected data files**
+byte-for-byte at the closed-app boundary and preserves the normal launcher entry.
+The existing app defaults to Deck 1 playing/Deck 2 stopped on startup; original
+Deck 1 stopped/Deck 2 playing states are explicitly restored through panel actions
+following installation and the separate reopening check. No automatic transport
+persistence is claimed or added.
+
+**Physical protocol/pixel checks:** seventeen lossless native 1024x600 frames
+cover each panel's pre-open DJ view, moving entry, settled panel, exit and bounce,
+plus Settings/browser and Settings/guide handoffs. They show guide left, Settings
+right and browser top motion, dimmed exposed DJ pixels and full-brightness panel
+contents. Selected static uncovered readout RGB components have median ratios
+to their pre-open reference of Settings **0.851 entry / 0.341 exit**, guide
+**0.826 / 0.428**, browser **0.658 / 0.526**. These are inspection frames at
+different phases, not a measured continuous fade curve or touch/visual latency
+result. A 256x4 exposed lower-left gap during Settings/browser handoff contains
+only zero RGB values. Software pixel checks separately assert unchanged panel
+brightness and exact settled pixels.
+
+All panel entry/exit and rapid reversals, Settings/browser and Settings/guide
+handoffs, and normal reopening pass on the installed launcher command. Five
+injected guide CLOSE contacts starting during entry cannot close it after
+landing, and all release to zero held contacts. With guide LIVE CONTROLS OFF,
+inspecting PLAY preserves both native transport states. These are input-feed
+checks on the physical application, not manual five-finger, kernel overflow or
+physical disconnection acceptance.
+
+A separate **32-guide-state-change** pass, without screenshot readback, yields
+**13 distinct one-second reports** using overlapping 240-frame windows: median
+**52.7170 FPS**, median p95 **33.1496 ms**, median p99 **41.6655 ms**, largest
+reported frame **58.2484 ms**. Transient guide reuse records **245 hits / 33
+paints**. Output advances 628,352 frames and analog capture 628,384 frames with
+**zero added reported xruns/recoveries**; USB capture does not advance. Before the
+fade/cache extension, guide-only release
+`26843364310e4060d7a09243f8a6a69979b0bce63e068bbdf3973e750107016b`
+from **8f66dba** passes the guide checks and reports 45.0233 FPS, median p95
+35.6945 ms, median p99 48.7361 ms and largest reported frame 63.1997 ms in its
+own 32-switch pass. These are separate workloads/time intervals, not a matched
+causal comparison. Neither pass establishes locked 60 Hz, universal frame-time
+bounds, delivered-output listening or manual gesture feel.
+
+Original RISOGRAPH/FULL, both cameras, combined view, Deck 2 focus and original
+play states are left in use. Current/preceding immutable release manifests verify
+**1,020 files** and both releases remain. Dedicated guide-only and final-fade
+physical task staging/captures/diagnostics are removed; settings, recordings and
+launcher customization are preserved, and stock OS mounts are unchanged.
+Owner fade/bounce acceptance, manual touch/gesture feel and broader pacing remain
+open.
