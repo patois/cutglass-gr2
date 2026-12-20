@@ -197,8 +197,9 @@ Zooming out reveals the neighboring deck at full opacity. A deck-colored outline
 
 The guide bounces in from the left and slides back left when closed.
 Settings bounces in from the right and slides back right when closed. The file
-browser bounces down from the top and slides back up. Entry takes 320 ms; closing
-takes 200 ms. New touches become active after the movement settles; physical
+browser bounces down from the top and slides back up. Entry takes 400 ms with a
+soft start and one small overshoot; closing takes 240 ms. Both motions settle
+with zero speed and acceleration. New touches become active after movement; physical
 navigation remains available throughout. All three panels fade the underlying
 DJ view to black on entry and reveal it again on closing. Switching between
 panels keeps that background dark.

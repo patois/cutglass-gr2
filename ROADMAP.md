@@ -11,6 +11,18 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Softer dialog bounce — 2026-12-20
+
+**Candidate; native release gates and installation pending.** Replace the sharp
+back-ease start with a 400 ms entrance that has zero endpoint velocity and
+acceleration and one 2.832% overshoot at 75% of travel. Exit uses a monotone
+240 ms glide with the same endpoint smoothness. The black fade uses monotone
+quintic easing at matching durations. Preserve all three directions, panel
+handoffs, contact guards, bounded targets and the fixed fader layout. All **19**
+focused menu tests pass, including small endpoint speed/acceleration, exactly one
+bounded bounce, exact landing, pixel composition and mid-frame dialog input.
+Physical fluidity and owner acceptance remain unverified for this candidate.
+
 ## Dialog/fader frame consistency — 2026-12-20
 
 **Installed and protocol-validated on the physical GR-2; owner visual acceptance

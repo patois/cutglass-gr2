@@ -16,14 +16,34 @@ class MotionTests(unittest.TestCase):
         for view in MENUS:
             m=MenuMotion();m.sync(view,10)
             self.assertEqual(dict(m.snapshot(10)[1])[view],1)
-            self.assertLess(dict(m.snapshot(10.24)[1])[view],0)
-            self.assertEqual(m.snapshot(10.33)[1],tuple((v,float(v!=view)) for v in m.order))
-            self.assertFalse(m.snapshot(10.33)[2])
+            self.assertLess(dict(m.snapshot(10.30)[1])[view],0)
+            self.assertEqual(m.snapshot(10.41)[1],tuple((v,float(v!=view)) for v in m.order))
+            self.assertFalse(m.snapshot(10.41)[2])
             self.assertEqual(SIZE[view],{2:(1024,0),3:(0,-600),GUIDE:(-1024,0)}[view])
+    def test_entry_starts_softly_has_one_small_bounce_and_settles_without_a_kick(self):
+        from menu_transition import ENTER_SECONDS,EXIT_SECONDS
+        for view in MENUS:
+            motion=MenuMotion();motion.sync(view,10)
+            step=ENTER_SECONDS/10000
+            positions=[dict(motion.snapshot(10+i*step)[1])[view] for i in range(10001)]
+            width=max(abs(v) for v in SIZE[view])
+            self.assertLess((1-positions[1])*width/step,1)
+            self.assertLess(abs(positions[-2])*width/step,1)
+            self.assertLess(abs(positions[2]-2*positions[1]+positions[0])/step**2,1)
+            self.assertLess(abs(positions[-1]-2*positions[-2]+positions[-3])/step**2,1)
+            peak=min(range(len(positions)),key=positions.__getitem__)
+            self.assertEqual(peak,7500)
+            self.assertGreater(min(positions),-.03)
+            self.assertLess(min(positions),-.025)
+            self.assertEqual(positions[:peak+1],sorted(positions[:peak+1],reverse=True))
+            self.assertEqual(positions[peak:],sorted(positions[peak:]))
+            motion.sync(0,11)
+            self.assertFalse(motion.snapshot(11+EXIT_SECONDS+.001)[2])
+
     def test_exit_is_monotone_and_ends_offscreen(self):
         for view in MENUS:
             m=MenuMotion(view);m.sync(0,20)
-            values=[dict(m.snapshot(20+i*.01)[1])[view] for i in range(22)]
+            values=[dict(m.snapshot(20+i*.01)[1])[view] for i in range(26)]
             self.assertEqual(values[0],0);self.assertEqual(values[-1],1)
             self.assertEqual(values,sorted(values))
     def test_rapid_reversal_keeps_position_including_bounce(self):
@@ -56,12 +76,12 @@ class MotionTests(unittest.TestCase):
     def test_background_fade_is_monotone_and_stays_black_between_panels(self):
         for view in MENUS:
             m=MenuMotion();m.sync(view,10)
-            shades=[m.snapshot(10+i*.01)[3] for i in range(34)]
+            shades=[m.snapshot(10+i*.01)[3] for i in range(42)]
             self.assertEqual(shades[0],0);self.assertEqual(shades[-1],1)
             self.assertEqual(shades,sorted(shades));self.assertTrue(all(0<=v<=1 for v in shades))
             m.sync(next(v for v in MENUS if v!=view),11)
-            self.assertEqual([m.snapshot(11+i*.01)[3] for i in range(34)],[1]*34)
-            m.sync(0,12);shades=[m.snapshot(12+i*.01)[3] for i in range(22)]
+            self.assertEqual([m.snapshot(11+i*.01)[3] for i in range(42)],[1]*42)
+            m.sync(0,12);shades=[m.snapshot(12+i*.01)[3] for i in range(26)]
             self.assertEqual(shades[0],1);self.assertEqual(shades[-1],0)
             self.assertEqual(shades,sorted(shades,reverse=True))
     def test_fade_reversal_preserves_brightness_and_panel_handoff_continues_dimming(self):
@@ -70,7 +90,7 @@ class MotionTests(unittest.TestCase):
         shade=m.snapshot(10.12)[3];m.sync(2,10.12)
         self.assertEqual(m.snapshot(10.12)[3],shade)
         m.sync(3,10.17)
-        shades=[m.snapshot(10.17+i*.01)[3] for i in range(35)]
+        shades=[m.snapshot(10.17+i*.01)[3] for i in range(45)]
         self.assertEqual(shades,sorted(shades));self.assertEqual(shades[-1],1)
 
 class RouterTests(unittest.TestCase):
@@ -83,7 +103,7 @@ class RouterTests(unittest.TestCase):
         with patch('menu_transition.time.monotonic',return_value=10):
             r.message(dict(type='touch_contact',event=['down',10,450,30]))
         self.assertEqual(cs[0].settings_page,0)
-        with patch('menu_transition.time.monotonic',return_value=10.4):
+        with patch('menu_transition.time.monotonic',return_value=10.41):
             r.message(dict(type='touch_contact',event=['up',10,450,30]))
             self.assertEqual(cs[0].settings_page,0)
             r.message(dict(type='touch_contact',event=['down',11,450,30]))
@@ -104,7 +124,7 @@ class RouterTests(unittest.TestCase):
         self.assertTrue(cs[0].help);self.assertEqual(cs[0].view,0)
         self.assertEqual(r.menu_motion.target,GUIDE)
         x,y,w,h=CLOSE
-        with patch('menu_transition.time.monotonic',return_value=10.4):
+        with patch('menu_transition.time.monotonic',return_value=10.41):
             for phase in ('down','up'):r.message(dict(type='touch_contact',event=[phase,15,x+w/2,y+h/2]))
         self.assertFalse(cs[0].help);self.assertEqual(r.menu_motion.target,0)
         self.assertIn(GUIDE,r.menu_motion.tweens)
@@ -156,14 +176,14 @@ class PixelTests(unittest.TestCase):
                 self.assertNotEqual(self.pixel(mid,500,y-1),self.pixel(blue,500,y-1))
                 self.assertEqual(self.pixel(mid,500,y),self.pixel(mid,500,599))
                 self.assertLess(sum(self.pixel(mid,500,599)[:3]),sum(self.pixel(blue,500,599)[:3]))
-            landed=self.frame(view,10.33)
+            landed=self.frame(view,10.41)
             point={2:(1023,300),3:(500,0),GUIDE:(0,300)}[view]
             self.assertEqual(self.pixel(mid,*point),self.pixel(landed,*point),'Panel brightness changed during DJ fade')
             self.paint((210,30,40) if view==2 else (30,190,70));self.d.flush()
             raw=(C.c_uint32*(1024*600))();self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16362004,raw,4096)
             self.assertEqual(landed,bytes(raw))
             self.motion.sync(0,11);self.assertEqual(self.frame(0,11),landed)
-            self.assertEqual(self.frame(0,11.21),blue)
+            self.assertEqual(self.frame(0,11.25),blue)
     def test_settled_performance_uses_no_compositor_and_failures_restore_target(self):
         self.assertFalse(self.p.draw(self.c,lambda target=None:None,lambda target=None:None))
         self.motion.sync(2,10);self.c.view=2
@@ -176,7 +196,7 @@ class PixelTests(unittest.TestCase):
         self.assertEqual(len(self.p.textures),3)
         self.assertEqual(self.d.renderer_info['menu_transition_bytes'],7372800)
         self.motion.sync(2,10);self.c.view=2;calls=[]
-        for now in (10.05,10.10,10.4):
+        for now in (10.05,10.10,10.41):
             with patch('menu_transition.time.monotonic',return_value=now):
                 self.p.draw(self.c,lambda target:self.paint((210,30,40)),lambda target:(calls.append(now),self.paint((20,40,180))))
         self.assertEqual(calls,[10.05,10.10])
@@ -188,7 +208,7 @@ class PixelTests(unittest.TestCase):
         self.assertFalse(motion.gate(('down',1,10,10),now=10.01))
 
     def test_black_handoff_skips_deck_drawing_and_keeps_panel_colors(self):
-        self.motion.sync(2,10);self.frame(2,10.4)
+        self.motion.sync(2,10);self.frame(2,10.41)
         self.motion.sync(3,11);self.c.view=3;self.c.help=False
         def fail(target):raise AssertionError('Invisible DJ backdrop drawn')
         with patch('menu_transition.time.monotonic',return_value=11.1):
@@ -196,7 +216,7 @@ class PixelTests(unittest.TestCase):
     def test_moving_guide_reuses_content_and_redraws_when_its_signature_changes(self):
         self.motion.sync(GUIDE,10);self.c.view=0;self.c.help=True;self.c.value='A';calls=[]
         def paint(target):calls.append(target.value);self.paint((210,30,40))
-        for now,value in ((10.05,'A'),(10.1,'A'),(10.15,'B'),(10.4,'B')):
+        for now,value in ((10.05,'A'),(10.1,'A'),(10.15,'B'),(10.41,'B')):
             self.c.value=value
             with patch('menu_transition.time.monotonic',return_value=now):
                 self.p.draw(self.c,paint,lambda target:self.paint((20,40,180)),guide_key=lambda target:target.value)

@@ -658,13 +658,14 @@ in over the exit animation. The panels keep their normal brightness. Switching
 between panels keeps the DJ background dark; rapidly reversing a transition
 continues from its current brightness.
 
-The guide opens from the left with a restrained 320 ms bounce and slides back
-left over 200 ms when closed. Its inspection mode, LIVE CONTROLS switch and
+The guide opens from the left with a restrained 400 ms bounce and slides back
+left over 240 ms when closed. Its inspection mode, LIVE CONTROLS switch and
 physical navigation keep their existing behavior.
 
-Settings opens from the right with a restrained 320 ms bounce and slides back
-right over 200 ms when closed. The file browser bounces down from the top and
-slides back up using the same timings. Switching between them animates both
+Settings opens from the right with a restrained 400 ms bounce and slides back
+right over 240 ms when closed. The file browser bounces down from the top and
+slides back up using the same timings. Each starts gently, makes one small
+overshoot on entry and settles with zero speed and acceleration. Switching between them animates both
 panels; reversing a switch starts from the current panel position. Physical
 navigation remains active. New touches during movement are ignored until their
 individual release/cancel, so landing beneath a finger cannot activate a row.

@@ -1,5 +1,16 @@
 # Cutglass development
 
+## Softer dialog bounce — 2026-12-20
+
+The owner requests a more fluid, satisfying dialog bounce. Use a gentle start,
+one restrained overshoot and a smooth settle with zero endpoint velocity and
+acceleration for Settings, Files and Guide; this supersedes the earlier sharp
+320 ms back-ease entrance. Current entry is 400 ms with 2.832% peak overshoot;
+exit is a monotone 240 ms glide. The black fade follows the same duration with
+monotone easing. Keep directions, new-touch guards and the fader frame fix.
+Judge owner satisfaction separately from trajectory/pixel/counter checks.
+
+
 ## Dialog frame consistency — 2026-12-20
 
 The owner reports background/fader glitches as dialogs open. Input runs beside

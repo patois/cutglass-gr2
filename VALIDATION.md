@@ -12314,3 +12314,14 @@ largest reported frame **54.6270 ms** do not establish universal 60 Hz, audible
 fidelity, manual gesture feel or owner visual acceptance. Transition target
 storage remains **7,372,800 bytes**, excluding driver overhead. Task artifacts
 are removed after verifying the installed and preceding release manifests.
+
+## Softer dialog bounce — 2026-12-20
+
+Candidate changes only UI easing/timings: 400 ms entry, 240 ms exit and matching
+monotone black fades. The entry combines quintic smoothstep with one bounded
+lobe, producing 2.832% overshoot at 75% of entry and zero endpoint velocity /
+acceleration. All 19 host menu tests pass, including dense sampled trajectory
+endpoints, one overshoot, monotone exit/fades, reversal position, exact settled
+pixels, contact guards and the fader-layout regression. Full native release
+gates and physical validation are pending; software trajectory smoothness alone
+does not establish owner visual satisfaction or instrument frame pacing.
