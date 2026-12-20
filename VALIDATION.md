@@ -11868,3 +11868,37 @@ tail. At very short windows the source can naturally advance by a large part
 of the viewport per display frame; this renderer does not phase-lock or freeze
 an oscilloscope waveform. Newly arriving live samples can change a partial bin.
 Owner visual acceptance of the revised scrolling remains separate.
+
+### Normal installed release
+
+Source **b9a74d1** is installed as the verified **508-member** release
+`c0a42c86d9704563da0b343d0d8f16c308bbf37713490cfd43f6ca7ff128f636`.
+The three native application libraries rebuild byte-identically from committed
+source to their tested counterparts. Seven unchanged model/decoder source
+inputs and prepared assets are verified incremental reuse; this is not a clean
+dependency rebuild. Final graphics gates pass 86 exact startup uploads / 1,448
+draw cases, 60 source-grid pixel checks and 218 retained vinyl GLES comparisons.
+An interrupted artifact transfer is rejected by the source-matching audit before
+installation. A replacement built from the committed source reproduces the
+exact previously verified release identity. Bundle verification, byte-identical
+repacking, synthetic saved-data reinstall checks, licensing and source-only
+export audit all pass.
+
+The physical installation preserves **all 16 protected data files byte-for-byte**
+at the closed-app installation boundary and retains launcher customization.
+Normal launcher entry, PLAY/LED response, Settings/browser round trips, controlled
+exit and normal reopening pass. ARCADE/FULL, VERTICAL LEFT, single Deck 1
+view/focus, Deck 1 playing and Deck 2 stopped are retained. Both decks' saved
+monitor gain/window values survive the update. Current and preceding release
+manifests verify **1,016 files**. The normal entry reports the source-aligned
+renderer and has no diagnostic override hooks.
+
+The first twenty normal-entry reports include cache filling: median **58.01 FPS**,
+p95 **23.58 ms**, p99 **31.90 ms**, maximum **89.99 ms** and mean draw **12.13 ms**,
+with zero added reported xruns/recoveries. This is separate from the settled
+same-input comparison above; it does not establish a universal 59.9 FPS startup
+or remove prior decode/encode and long-frame limitations. Owner visual/listening
+and manual gesture acceptance remain separate from these protocol/pixel checks.
+After verifying the normal application runs solely from the installed release,
+task staging/captures/diagnostics are removed. Saved settings, recordings,
+installed releases and the normal launcher entry remain intact.

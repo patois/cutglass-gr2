@@ -13,35 +13,47 @@ deployment entries are historical and superseded by later records.
 
 ## Stable scrolling monitor waveforms — 2026-12-20
 
-**Implemented and physically checked; normal installation verification pending.**
-The official installed release remains the resident-GPU build below until
-normal deployment completes. The owner-approved fix replaces moving screen
-buckets with source-aligned peak groups, retaining both channels' transients
-and int16 clipping. Cached source amplitudes move with fractional pixel coverage
-instead of being regrouped every frame. Gain/zoom remain immediate; both
-orientations and all layouts retain their markers and read-only input behavior.
-Storage is bounded at about 1.2 MB per deck. Audio DSP, mappings, camera and
-vinyl artwork remain unchanged; legacy waveform APIs remain available.
+**Installed and physically validated; owner visual acceptance remains open.**
+Source `b9a74d1` is installed as the verified 508-member release
+`c0a42c86d9704563da0b343d0d8f16c308bbf37713490cfd43f6ca7ff128f636`.
+All 16 protected data files are preserved byte-for-byte at the installation
+boundary, along with launcher customization. Normal launcher entry, PLAY/LED,
+Settings/browser round trips, exit and reopening pass. Current and preceding
+release manifests verify 1,016 files. ARCADE/FULL, VERTICAL LEFT, single Deck 1
+view/focus, Deck 1 playing and Deck 2 stopped are retained, including both decks'
+monitor gain/window settings. Task artifacts are removed.
 
-All 850 Python tests and required native/decoded/session workflow gates pass
-on the native Debian 12 ARM64 builder; the workstation suite also passes.
-704 exact native peak cases and additional cache/coverage/epoch checks pass,
-including ASan/UBSan. Sixty software GLES and sixty physical GR-2 synthetic
-scrolling comparisons show zero shifted-pixel differences for the new path;
-the old path changes 12,400 pixels by more than one level in the same checks.
+The fix replaces moving screen buckets with source-aligned peak groups,
+retaining both channels' transients and int16 clipping. Cached source amplitudes
+move with fractional pixel coverage instead of being regrouped every frame.
+Gain/zoom remain immediate; both orientations and all layouts retain markers
+and read-only input behavior. Storage is bounded at about 1.2 MB per deck.
+Audio DSP, mappings, camera and vinyl artwork remain unchanged; legacy waveform
+APIs remain available. Live partial bins still update as new samples arrive.
 
-Four same-workload ARCADE/FULL vertical-monitor phases preserve configuration
-and add zero reported xruns/recoveries. Native extraction falls from roughly
-1.8 ms to 0.36–0.38 ms; frame rate remains close to 59.9 FPS. These are finite
-measurements, not universally locked 60 Hz or owner visual/listening acceptance.
-Next: verify the normal installed entry/reopening, then retain startup decode/
-encode and isolated frame-tail work from the prior task as open performance items.
+All 850 Python tests pass on the workstation and native Debian 12 ARM64, along
+with required native/decoded/session workflow gates. 704 exact native peak
+cases plus cache/coverage/epoch checks pass, including ASan/UBSan and analytical
+fractional-boundary coverage. Sixty software GLES and sixty physical GR-2
+synthetic scrolling comparisons show zero shifted-pixel differences for the
+new path; the old path changes 12,400 pixels by more than one level in the same
+checks. Exact startup graphics and 218 retained vinyl GLES cases pass; native
+libraries rebuild identically and packaging/source export audits pass.
+
+Four unchanged-workload ARCADE/FULL vertical-monitor phases add zero reported
+xruns/recoveries. Extraction falls from roughly 1.8 ms to **0.36–0.38 ms**;
+settled playback remains near **59.9 FPS**. The first twenty normal-entry reports
+include cache filling: **58.01 FPS**, maximum **89.99 ms**, zero added reported
+xruns/recoveries. These finite samples do not establish universally locked 60 Hz,
+owner visual/listening acceptance or elimination of frame tails. Startup decode/
+encode and isolated frame-tail work remain open; the owner can now review
+scrolling appearance on the installed build.
 
 See [detailed evidence](VALIDATION.md#stable-source-aligned-monitor-waveforms--2026-12-20).
 
 ## Cache, frame tails and resident GPU vinyl — 2026-12-20
 
-**Installed and physically validated; startup/frame-tail acceptance remains open.**
+**Historical resident-GPU deployment; superseded by the monitor update above.**
 Runtime source `1e5be8b` is installed as the verified 508-member release
 `438a9cc67855563be425251893d9319327bab7647576ccd27e8950a258bf8304`.
 The installer preserves all 16 protected files byte-for-byte at the installation
