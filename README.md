@@ -698,6 +698,12 @@ selection and loading state invalidate it. Popups and confirmations redraw every
 frame. AUDIO's live fader graph, contextual help, marker chooser and animated
 TECHNO Settings previews draw directly; unsupported render targets also use the
 direct path. Performance artwork, resolution and audio processing are unchanged.
-Software RGB comparisons and timing evidence are in [VALIDATION.md](VALIDATION.md#menu-and-persistence-optimizations--2026-12-19);
-the integrated build now has [finite physical rendering/deployment checks](VALIDATION.md#physical-rendering-deployment--2026-12-19).
+Software RGB comparisons and timing evidence are in [VALIDATION.md](VALIDATION.md#menu-and-persistence-optimizations--2026-12-19).
+The current build also caches the stable encoder legend, composites only visible
+monitor/bar regions and reduces waveform columns with a stereo ARM64 SIMD path.
+Pixel comparisons retain the existing artwork, detail, opacity and waveform
+samples. [Latest physical comparisons](VALIDATION.md#frame-pacing-physical-comparison-and-deployment--2026-12-20)
+typically improve FPS 8–10% in the tested schemes, but frame spikes remain;
+this is not a locked-60-Hz guarantee. See [ROADMAP.md](ROADMAP.md) for the installed
+release and remaining frame-pacing work.
 Owner listening and control-feel acceptance remain open.

@@ -10878,3 +10878,101 @@ establish a repeatable improvement. No asset, mesh-quality, DSP, mapping or
 touch-path change is made. Physical within-session comparisons and the final
 verified installation are recorded separately; this source record does not
 close the owner's frame-drop complaint or claim a locked 60 Hz renderer.
+
+## Frame-pacing physical comparison and deployment — 2026-12-20
+
+**Installed and finitely checked on the physical GR-2. Frame spikes and owner
+acceptance remain open.** Runtime source `9846e00` is installed as verified
+503-member release
+`f6e8e35fe0ffb40937acf977605793d6525daf3789165cbe51c2f5bbe6a96cfd`;
+bundle SHA256 is
+`5ea073b695e38c55b96bb9fda84cce2eb40bfa2d5aa0ffffa568cc33267b06d0`.
+
+This is an incremental native Debian 12 ARM64 source build of the application
+library and changed Python modules, retaining matching previously source-built
+decoder/model/curvature and artwork inputs. It does not claim another clean
+compilation of those unchanged dependencies. All other application native
+sources and headers match the preceding provenance lock. The
+new bundle changes eight members (five Python modules, application library,
+license-boundary inventory and provenance); the other **495 members are byte-
+identical**, including every artwork/startup/model/decoder member. Source export
+matches committed HEAD, and runtime verification, byte-identical repackaging,
+fixture reinstallation and custom-launcher-metadata preservation pass.
+
+All required native/workflow gates from `tools/build.py` are exercised. The
+first complete attempt fails the timing-sensitive `finite_fifo_start` cue
+assertion. Both before/after diagnostic builds then pass all six FIFO cases,
+and the unchanged candidate cue gate passes again, without relaxed assertions.
+The remaining native, reconstruction, controller, decoder, publication,
+prefetch, replacement, queue and two-deck application gates pass. Retain the
+initial failure as a finite wall-clock validation limit; these fixtures do not
+validate a connected physical USB cue device.
+
+The following comparisons toggle the three changes together within one running
+application, using source-built old/new waveform functions with unchanged
+engine layout. They retain FULL, DETAILED, VERTICAL LEFT, 44.49% opacity, saved
+camera/size, scheme artwork and source files. Each row summarizes six fresh
+one-second reports after a twelve-second settling interval; the application's
+240-frame reporting windows overlap. Order is sequential except that 8BIT runs
+the optimized path first. Both decks are loaded in FILE mode, but per-row motor
+states are not retained, so this is not a controlled simultaneous-playing
+matrix. Source passages/rotation phases and other background work are not
+identical. No sampled model request is active in these final ten windows.
+
+| Scheme / pass | Baseline FPS | Optimized FPS | Baseline median p95 ms | Optimized median p95 ms | Baseline max ms | Optimized max ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ORBITAL, early | 32.27 | 40.50 | 42.98 | 32.43 | 67.87 | 43.91 |
+| SUGAR | 37.35 | 40.84 | 35.27 | 31.80 | 49.99 | 41.09 |
+| 8BIT, reverse order | 38.42 | 42.18 | 34.24 | 30.13 | 45.35 | 46.76 |
+| TECHNO | 40.78 | 44.12 | 31.84 | 29.23 | 41.28 | 43.66 |
+| ORBITAL, repeat | 46.30 | 50.27 | 24.69 | 23.03 | 32.70 | 31.04 |
+
+Most pairs improve FPS 8–10%. The larger early ORBITAL gain must be interpreted
+alongside the substantial baseline variation during this session. Median p95
+improves in each pair; worst-frame maxima do not. All comparison endpoints
+retain zero reported output/analog/USB xruns. These observations neither prove
+all-scheme sustained performance nor close the visible frame-drop complaint.
+
+The owner's separate-core question is checked against source and the running
+instrument: graphics/UI is already pinned to CPU 2, native output to CPU 3,
+capture to CPU 1 and optional analysis to CPU 0. Five two-second samples show
+82.96–85.06% main-thread CPU use, 4.71–6.64% run-queue wait and about 49–55 FPS.
+Other app threads may still run on CPU 2. A separate physical A/B/A/B test
+excludes eleven such threads from that core, preserving native audio-worker
+and analysis masks. Baseline/isolated FPS is 49.09/49.45 and 49.24/49.38;
+run-queue wait falls from 5.97/6.23% to 4.45/4.76%, but tail timing is
+inconsistent (the second max rises 32.94→38.84 ms). Original masks are restored;
+no affinity, priority or Python-switch-interval change is shipped. Parallel
+frame preparation or a renderer process remains an architectural experiment,
+with image fidelity, snapshot ownership and input/display latency still to
+validate; a spare-core switch is not an established fix.
+
+Installation preserves the hashes of all **16 protected data files**,
+byte-preserves preferences at the update boundary, and preserves
+launcher JSON metadata. Both old and new release member manifests verify.
+Normal launcher reopening uses the new immutable release and restores the
+latest owner state: ORBITAL/FULL, Deck 2 view/focus, Deck 1 playing and Deck 2
+stopped. The earlier runtime remains available for comparison.
+
+A subsequent **61.87-second** normal installed-runtime check retains both FILE
+modes and that transport state. Output advances **2,960,128 frames**, analog
+capture **2,960,124 frames**, with zero new reported xruns/recoveries on all
+three streams. USB capture supplies zero frames, so LIVE USB reception and
+disconnected USB cue remain unverified. Median reported FPS is **48.41**, its
+sampled range is **40.39–50.60**, median reported p95 is **25.93 ms**, and the
+largest reported frame is **46.83 ms**. No sampled model request is active.
+This is finite scheduling/counter evidence, not listening, analog quality,
+complete touch-to-output latency or smooth-60-Hz acceptance.
+
+Protocol-driven Settings/browser opening and return pass with original view
+and focus. A native 1024×600 performance capture is inspected without observed
+new rendering corruption; its camera cropping is the retained saved framing.
+Actual panel/touch operation and owner visual/feel acceptance are not newly
+established by these protocol and image checks. No recordings or personal
+screenshots are included in source deliverables.
+
+Final hashing verifies all **503 members of each of the old and new releases**.
+Completed task staging/captures/diagnostics and its generated bytecode are
+removed. Installed releases and saved user data are retained; the normal
+updated application and launcher remain running, without trial wrappers or
+libraries mapped from the task work folder.

@@ -8,9 +8,45 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Frame-pacing work — 2026-12-20
+## Current physical deployment — 2026-12-20
 
-**Implemented and source-validated; physical comparison/deployment in progress.**
+**Installed and verified; frame-drop acceptance remains open.** Source `9846e00`
+is deployed as 503-file release
+`f6e8e35fe0ffb40937acf977605793d6525daf3789165cbe51c2f5bbe6a96cfd`.
+All members verify, all 16 protected files retain their installation-boundary
+hashes, preferences are byte-preserved and launcher metadata is preserved.
+Reopening restores ORBITAL/FULL, Deck 2's view/focus and the latest transport
+intent (Deck 1 playing, Deck 2 stopped). The preceding release remains intact.
+
+Five within-session comparison pairs across ORBITAL, SUGAR, 8BIT and TECHNO
+show lower median 95th-percentile frame times and typically 8–10% higher FPS.
+One early ORBITAL pair improves more amid substantial baseline variation;
+worst-frame maxima do not improve in every pair. These are finite sequential
+observations, not identical-phase playback or a controlled dual-motor test.
+Both FILE decks are loaded; per-row transport states were not retained.
+See [physical evidence](VALIDATION.md#frame-pacing-physical-comparison-and-deployment--2026-12-20).
+
+The requested separate-core investigation confirms graphics/UI already pinned
+to CPU 2, output to CPU 3, capture to CPU 1 and analysis to CPU 0. The main thread
+uses about 83–85% of CPU 2 in the sampled workload. Excluding eleven other app
+threads from CPU 2 changes repeated FPS by less than 1%, with inconsistent tail
+timing; original affinities are restored and no CPU-policy change is shipped.
+Parallel frame preparation or a separate renderer process remains a proposed
+architecture experiment, not an implemented or validated 60 Hz solution.
+
+A 61.87-second installed-runtime check retains that transport state and advances
+2,960,128 output frames with zero added reported xruns/recoveries. Median FPS is
+48.41, median reported p95 is 25.93 ms and the largest reported frame is 46.83 ms.
+Settings/browser protocol navigation and native-frame inspection pass. Final
+hashing verifies all 503 members of both releases; task artifacts are removed
+and the normal updated application remains running. The owner's frame-drop
+complaint remains open; image quality and sampling cadence have not been
+reduced to obtain the measured gains. Actual panel/touch, listening and broader
+timing/owner acceptance remain distinct from these finite protocol checks.
+
+## Frame-pacing source work — 2026-12-20
+
+**Implemented, source-validated and deployed above.**
 The owner still finds frame drops objectionable at the saved settings and with
 some schemes. This task preserves artwork, mesh detail, waveform sampling,
 audio and physical-control behavior. It does not declare smooth 60 Hz accepted.
@@ -32,14 +68,14 @@ two-deck application workflow. Exact offscreen GLES2 checks pass for shared UI,
 legend caching and 288 readout cases. Native waveform/graphics/engine/session
 and startup-cache checks pass. See [detailed evidence](VALIDATION.md#frame-pacing-source-changes--2026-12-20).
 
-Physical within-session comparisons are underway at the owner's saved FULL,
-DETAILED, VERTICAL LEFT, 44.49% opacity, two-FILE-playback camera configuration.
-Early gains are finite and leave frame spikes; the complaint remains awaiting
+Physical within-session comparisons use the saved FULL, DETAILED, VERTICAL
+LEFT, 44.49% opacity camera with both FILE decks loaded. Their finite results
+are recorded above and leave frame spikes; the complaint remains awaiting
 acceptance. Scheduling and interpreter-call experiments are excluded because
-they did not establish a repeatable gain. The previously installed immutable
-release below remains the deployment baseline until the verified update.
+they did not establish a repeatable gain. The preceding immutable release below
+is retained as the comparison baseline.
 
-## Current physical deployment — 2026-12-19
+## Previous physical deployment — historical, 2026-12-19
 
 **Installed and finitely validated on the physical GR-2; broader owner acceptance
 remains open.** Source commit `d185b43` is deployed as verified 503-file release
@@ -4368,7 +4404,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 10 | P0 | Cue seams, load-stop/rollback and held adoption validated finitely; broader source/mixing/listening acceptance pending | All 32 cue transitions and continuous held-replacement PCM pass the original gates during peer scratching; new loads remain stopped. Isolate the 1.279-second input-age spike during replacement/diagnostic load before accepting timing. Broaden material, bidirectional joins, source/mixing changes and rapid policy/cue work under sustained dual-deck load. Repeat failed/new/restored-load checks only for regressions or broader coverage. Record audible results and timing/counters together; protocol/application PCM passes do not establish manual or analog acceptance. |
 | 2 | P0 | LIVE USB receive freeze confirmed during cue testing; unresolved | With a verified continuous Mac source, capture hardware/application pointers remained frozen for 45 seconds and source RMS was zero. A volatile gadget reconnect/fresh source did not recover; cue/main output continued with zero xruns. This does not establish the installed driver’s source provenance. Keep the existing driver/OS read-only and do not implement per-app switching. Separate receiver diagnosis remains open; see the cue validation record. |
 | 3 | P0 | Current-build scaled wrap/known-signal retention pass; full-size memory acceptance pending | Current-build full capacity with known signals on both decks, decoder/cache replacement pressure and 2-GiB hardware. Preserve total-installed-RAM budgets, independent histories and bounded caches. |
-| 4 | P1 | Rendering fixes installed; startup CPU candidate validated in software; physical acceptance pending | Profile moving rims/held records, zoomed-out and combined views, transitions and two file workers with audio counters. Earlier native file validation removed observed regular 100+ ms startup stalls; initial artwork preparation and all-workload frame stability remain open. |
+| 4 | P1 | Legend/readout/SIMD optimizations installed and finitely compared; frame spikes remain | Most of five sequential physical theme pairs improve FPS 8–10% and median p95 frame time, with variable worst-frame maxima. Graphics/UI already uses CPU 2; excluding other app threads adds less than 1% in two repeats. Preserve image/mesh/waveform quality and sampling cadence. Profile remaining CPU frame preparation, held/combined/camera transitions and file-analysis/loading pressure; evaluate parallel preparation or renderer-process isolation with measured input/display latency. Smooth 60 Hz and owner acceptance remain open. See the 2026-12-20 deployment and validation record. |
 | 5 | P1 | Earlier owner checks accepted; revised guide/mappings pass physical protocol checks; manual acceptance pending | Validate the installed shared-detent trial with physical encoders, then subsequent menu/camera/transport changes, both encoder directions/fine mode, physical fader pickup/slow travel/endpoints, modal workflows and input-loss cancellation. Keep protocol checks separate from physical switches/touch. Validate the recommended default profile and learning path from item 17 with the existing contextual control guide. |
 | 6 | P1 | Numerical audit and selected physical ruler/finger checks pass; broader/reference-feel acceptance pending | The previous 2,376-case audit is historical; current tests pass 1,440 signed calibration cases for supported modes plus migration/ownership checks. Owner ruler checks and signed REAL MM / 100% strokes on 7/10/12-inch records pass visually; 7/12-inch native travel traces agree with the reported-coordinate reference, while 10-inch has visual confirmation only. Stationary touch remains steady during zoom. Recording-start-limited attempts are excluded; repeat inside available history. Original data/settings/entry and unchanged runtime are restored/verified. Follow the [session-close test plan](#item-6-follow-up-tests--session-close-handoff): capture 10-inch travel, then stage radius/deck, zoom/policy and tracker/release/held-camera checks. Independent sensor accuracy and reference-deck feel remain unverified. See [reference](TRAVEL_CALIBRATION.md), [numerical evidence](VALIDATION.md#scratch-travel-calibration-audit--2026-12-14) and [physical evidence](VALIDATION.md#physical-travel-markers-and-finger-checks--2026-12-14). |
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
