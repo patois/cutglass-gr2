@@ -135,6 +135,17 @@ class Tests(unittest.TestCase):
             self.d.menu_presentation=MenuPresentation(self.d,MenuMotion(3))
             self.assertEqual(self.frame(True),plain)
 
+    def test_settled_guide_pixels_preserve_the_original_window_path(self):
+        from menu_transition import MenuMotion,MenuPresentation,GUIDE
+        from session_controls import SessionControls
+        SessionControls((self.c,Controls(Audio(),lambda _:None)))
+        self.c.view=0;self.c.help=True
+        for theme in ('SILVER','PAPER','RISOGRAPH'):
+            self.c.theme=theme
+            self.d.menu_presentation=None;plain=self.frame(True)
+            self.d.menu_presentation=MenuPresentation(self.d,MenuMotion(GUIDE))
+            self.assertEqual(self.frame(True),plain,theme)
+
     def test_paint_exception_restores_target_and_cannot_reuse_partial_frame(self):
         self.frame(True);previous=self.d.s.SDL_GetRenderTarget(self.d.renderer)
         def fail():

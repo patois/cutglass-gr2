@@ -9,19 +9,19 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from menu_transition import MenuMotion,MenuPresentation,SIZE
+from menu_transition import MenuMotion,MenuPresentation,SIZE,GUIDE,MENUS,panel
 
 class MotionTests(unittest.TestCase):
     def test_both_entry_axes_bounce_then_land_exactly(self):
-        for view in (2,3):
+        for view in MENUS:
             m=MenuMotion();m.sync(view,10)
             self.assertEqual(dict(m.snapshot(10)[1])[view],1)
             self.assertLess(dict(m.snapshot(10.24)[1])[view],0)
             self.assertEqual(m.snapshot(10.33)[1],tuple((v,float(v!=view)) for v in m.order))
             self.assertFalse(m.snapshot(10.33)[2])
-            self.assertEqual(SIZE[view],(1024,0) if view==2 else (0,-600))
+            self.assertEqual(SIZE[view],{2:(1024,0),3:(0,-600),GUIDE:(-1024,0)}[view])
     def test_exit_is_monotone_and_ends_offscreen(self):
-        for view in (2,3):
+        for view in MENUS:
             m=MenuMotion(view);m.sync(0,20)
             values=[dict(m.snapshot(20+i*.01)[1])[view] for i in range(22)]
             self.assertEqual(values[0],0);self.assertEqual(values[-1],1)
@@ -51,7 +51,7 @@ class MotionTests(unittest.TestCase):
         self.assertFalse(m.blocked);self.assertFalse(m.tweens)
         m.disable();m.sync(3,11)
         self.assertFalse(m.gate(('down',2,100,100),now=11.01))
-        self.assertEqual(dict(m.snapshot(11.01)[1]),{2:1,3:0})
+        self.assertEqual(dict(m.snapshot(11.01)[1]),{2:1,3:0,GUIDE:1})
 
 class RouterTests(unittest.TestCase):
     def test_moving_tab_touch_cannot_activate_after_landing(self):
@@ -71,6 +71,24 @@ class RouterTests(unittest.TestCase):
         self.assertEqual(cs[0].settings_page,3)
         r.reset_input();self.assertFalse(r.menu_motion.blocked)
 
+    def test_guide_uses_left_panel_while_remaining_in_performance_view(self):
+        from controls import Controls
+        from session_controls import SessionControls
+        from control_guide import CLOSE
+        from test_controls import Audio
+        cs=[Controls(Audio(),lambda _:None) for _ in range(2)];r=SessionControls(cs)
+        r.menu_motion.enabled=True
+        with patch('menu_transition.time.monotonic',return_value=10):
+            for name,down in (('SHIFT',True),('MIX',True),('MIX',False),('SHIFT',False)):
+                r.message(dict(type='panel',event=['button',name,down]))
+        self.assertTrue(cs[0].help);self.assertEqual(cs[0].view,0)
+        self.assertEqual(r.menu_motion.target,GUIDE)
+        x,y,w,h=CLOSE
+        with patch('menu_transition.time.monotonic',return_value=10.4):
+            for phase in ('down','up'):r.message(dict(type='touch_contact',event=[phase,15,x+w/2,y+h/2]))
+        self.assertFalse(cs[0].help);self.assertEqual(r.menu_motion.target,0)
+        self.assertIn(GUIDE,r.menu_motion.tweens)
+
 class PixelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -88,9 +106,9 @@ class PixelTests(unittest.TestCase):
     def paint(self,color):
         self.d.palette['background']=color;self.d.clear()
     def frame(self,view,now):
-        self.c.view=view
+        self.c.view=0 if view==GUIDE else view;self.c.help=view==GUIDE
         with patch('menu_transition.time.monotonic',return_value=now):
-            done=self.p.draw(self.c,lambda target=self.c:self.paint((210,30,40) if target.view==2 else (30,190,70)),lambda target=None:self.paint((20,40,180)))
+            done=self.p.draw(self.c,lambda target=self.c:self.paint((210,30,40) if panel(target)==2 else (30,190,70)),lambda target=None:self.paint((20,40,180)))
             if not done:self.paint((20,40,180))
         self.d.flush();pixels=(C.c_uint32*(1024*600))()
         self.assertEqual(self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16362004,pixels,4096),0)
@@ -98,7 +116,7 @@ class PixelTests(unittest.TestCase):
     def pixel(self,pixels,x,y):return pixels[(y*1024+x)*4:(y*1024+x+1)*4]
     def test_horizontal_and_vertical_translation_and_settled_pixels(self):
         blue=self.frame(0,9)
-        for view in (2,3):
+        for view in MENUS:
             self.motion.sync(view,10)
             self.assertEqual(self.frame(view,10),blue)
             mid=self.frame(view,10.08);fraction=dict(self.motion.snapshot(10.08)[1])[view]
@@ -107,6 +125,10 @@ class PixelTests(unittest.TestCase):
                 x=round(1024*fraction)
                 self.assertEqual(self.pixel(mid,x-1,300),self.pixel(blue,x-1,300))
                 self.assertNotEqual(self.pixel(mid,x,300),self.pixel(blue,x,300))
+            elif view==GUIDE:
+                x=round(-1024*fraction)+1024
+                self.assertNotEqual(self.pixel(mid,x-1,300),self.pixel(blue,x-1,300))
+                self.assertEqual(self.pixel(mid,x,300),self.pixel(blue,x,300))
             else:
                 y=round(-600*fraction)+600
                 self.assertNotEqual(self.pixel(mid,500,y-1),self.pixel(blue,500,y-1))
@@ -126,8 +148,8 @@ class PixelTests(unittest.TestCase):
             self.p.draw(self.c,fail,lambda target=None:self.paint((0,0,0)))
         self.assertEqual(self.d.s.SDL_GetRenderTarget(self.d.renderer),previous)
     def test_live_backdrop_only_renders_during_motion_and_storage_is_bounded(self):
-        self.assertEqual(len(self.p.textures),2)
-        self.assertEqual(self.d.renderer_info['menu_transition_bytes'],4915200)
+        self.assertEqual(len(self.p.textures),3)
+        self.assertEqual(self.d.renderer_info['menu_transition_bytes'],7372800)
         self.motion.sync(2,10);self.c.view=2;calls=[]
         for now in (10.05,10.10,10.4):
             with patch('menu_transition.time.monotonic',return_value=now):

@@ -525,7 +525,7 @@ def main(display=None):
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             states=session.audio.frame_states();s=states[index]
             with session.event_lock:
-                session.router.menu_motion.sync(session.router.current.view,now)
+                session.router.menu_motion.sync(session.router.presentation_view,now)
                 session.router.update_tempos(beats.values)
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
             with session.event_lock:

@@ -36,7 +36,7 @@ class SessionControls:
         self.pitch_contacts={}
         self.tempo_owner=None;self.tempo_contacts={};self.tempo_buttons={}
         from menu_transition import MenuMotion
-        self.menu_motion=MenuMotion(self.current.view,enabled=False)
+        self.menu_motion=MenuMotion(self.presentation_view,enabled=False)
         self.publish_view()
         self.sync_shared(selected)
     def publish_view(self):
@@ -132,6 +132,10 @@ class SessionControls:
         self.sync_shared(self.selected)
         return True
     def toggle_browser_deck(self):return self.select_browser_deck(1-self.selected)
+    @property
+    def presentation_view(self):
+        from menu_transition import panel
+        return panel(self.current)
     @property
     def current(self):return self.controllers[self.selected]
     @property
@@ -379,10 +383,10 @@ class SessionControls:
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
-        self.menu_motion.sync(self.current.view)
+        self.menu_motion.sync(self.presentation_view)
         if msg.get('type')=='touch_contact' and self.menu_motion.gate(msg['event'],self.contacts):return
         try:return self.route_message(msg)
-        finally:self.menu_motion.sync(self.current.view)
+        finally:self.menu_motion.sync(self.presentation_view)
     def route_message(self,msg):
         if msg.get('type')=='screen_saver':self.saver_lighting.receive(msg);return
         if msg.get('type')=='brightness':

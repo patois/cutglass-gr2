@@ -11,6 +11,18 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Guide motion from the left — 2026-12-20
+
+**Implemented; final validation and deployment pending.** The guide joins the
+existing panel animation with a 320 ms bounce from the left and 200 ms exit
+back left. It remains the performance view's Help overlay, preserving its
+inspection/LIVE CONTROLS rules, focus, camera and navigation. Shared touch guards,
+rapid reversal, menu handoff and renderer fallback also apply to the guide.
+Three startup targets now use 7,372,800 bytes, excluding driver overhead; settled
+drawing remains direct. Guide trajectories, routing and actual settled pixels
+join the shared checks. Native release checks and physical validation remain
+pending; the preceding menu release below is still installed.
+
 ## Settings and file-browser motion — 2026-12-20
 
 **Installed and protocol-validated on the physical GR-2; owner motion/gesture

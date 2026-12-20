@@ -652,6 +652,10 @@ camera and clipping boundary; the settled combined view retains its x=512 split.
 Focus-only changes in the combined view remain immediate and preserve any
 ongoing zoom.
 
+The guide opens from the left with a restrained 320 ms bounce and slides back
+left over 200 ms when closed. Its inspection mode, LIVE CONTROLS switch and
+physical navigation keep their existing behavior.
+
 Settings opens from the right with a restrained 320 ms bounce and slides back
 right over 200 ms when closed. The file browser bounces down from the top and
 slides back up using the same timings. Switching between them animates both

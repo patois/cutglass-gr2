@@ -6,8 +6,12 @@ import time
 from copy import copy
 from display import Rect
 
-MENUS=(2,3)
-SIZE={2:(1024,0),3:(0,-600)}
+GUIDE=4
+MENUS=(2,3,GUIDE)
+SIZE={2:(1024,0),3:(0,-600),GUIDE:(-1024,0)}
+
+def panel(c):
+    return GUIDE if c.view==0 and getattr(c,'help',False) else c.view
 
 class MenuMotion:
     def __init__(self,view=0,*,enabled=True):
@@ -55,7 +59,7 @@ class MenuMotion:
 
 
 class MenuPresentation:
-    BYTES=2*1024*600*4
+    BYTES=len(MENUS)*1024*600*4
     def __init__(self,display,motion):
         self.d=display;self.motion=motion;self.textures={}
         self.ready=set();self.saved={}
@@ -66,7 +70,7 @@ class MenuPresentation:
                 if not texture:break
                 self.textures[key]=texture;display.textures.append(texture)
                 display.s.SDL_SetTextureBlendMode(texture,0)
-        self.available=len(self.textures)==2
+        self.available=len(self.textures)==len(MENUS)
         display.renderer_info['menu_transition_bytes']=len(self.textures)*1024*600*4
         if self.available:motion.enabled=True
         else:motion.disable()
@@ -90,24 +94,25 @@ class MenuPresentation:
         if not self.available:return False
         with self.state_lock:
             target,positions,moving=self.motion.snapshot()
-            if target!=c.view:return False
-            if c.view not in MENUS and not moving:return False
-            c=freeze(c) if c.view in MENUS else copy(c)
-        if c.view in MENUS and not moving:
-            paint(c);self.saved[c.view]=c;self.ready.discard(c.view)
+            view=panel(c)
+            if target!=view:return False
+            if view not in MENUS and not moving:return False
+            c=freeze(c) if view in MENUS else copy(c)
+        if view in MENUS and not moving:
+            paint(c);self.saved[view]=c;self.ready.discard(view)
             return True
-        if c.view in MENUS:
+        if view in MENUS:
             performance(c)
-            if not self._paint(c.view,lambda:paint(c)):return self._fail()
-            self.saved[c.view]=c
+            if not self._paint(view,lambda:paint(c)):return self._fail()
+            self.saved[view]=c
         else:paint(c)
-        for panel,fraction in positions:
+        for layer,fraction in positions:
             if fraction>=1:continue
-            if panel not in self.ready:
-                if panel not in self.saved:continue
-                if not self._paint(panel,lambda panel=panel:paint(self.saved[panel])):return self._fail()
-            x,y=SIZE[panel]
-            if not self._copy(panel,round(x*fraction),round(y*fraction)):return self._fail()
+            if layer not in self.ready:
+                if layer not in self.saved:continue
+                if not self._paint(layer,lambda layer=layer:paint(self.saved[layer])):return self._fail()
+            x,y=SIZE[layer]
+            if not self._copy(layer,round(x*fraction),round(y*fraction)):return self._fail()
         return True
     def _fail(self):
         self.available=False;self.motion.disable();return False
