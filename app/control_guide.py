@@ -80,11 +80,11 @@ def controls(c):
     limit=feedback(states[selected-1]) if len(states)>=selected else None
     limit_detail=(' Current '+limit[0]+': '+limit[1]+'.') if limit else ''
     button_data=(
-        ('WIN','DECK1','FOCUS D1' if combined else 'RESET D1','Show Deck 1 and select it for encoders.',
+        ('WIN','DECK1','FOCUS D1' if combined else 'RESET D1','Zoom to Deck 1 and select it for encoders.',
          'In Settings/browser, focus Deck 1 and keep the menu context; browser folder, cursor and pending files follow the target. Otherwise '+('focus Deck 1 while keeping both tables visible.' if combined else 'slide to Deck 1 and reset its camera without changing playback.')),
-        ('FIL','DECK2','FOCUS D2' if combined else 'RESET D2','Show Deck 2 and select it for encoders.',
+        ('FIL','DECK2','FOCUS D2' if combined else 'RESET D2','Zoom to Deck 2 and select it for encoders.',
          'In Settings/browser, focus Deck 2 and keep the menu context; browser folder, cursor and pending files follow the target. Otherwise '+('focus Deck 2 while keeping both tables visible.' if combined else 'slide to Deck 2 and reset its camera without changing playback.')),
-        ('MIX','BOTH','GUIDE','Show both tables. When already in the combined view, switch the active deck without releasing held records.','Open or close the contextual guide. It starts with LIVE CONTROLS off; opening it preserves deck focus and both-table framing.'),
+        ('MIX','BOTH','GUIDE','Zoom out to both tables over 240 ms. When already in the combined view, switch the active deck without releasing held records.','Open or close the contextual guide. It starts with LIVE CONTROLS off; opening it preserves deck focus and both-table framing.'),
         ('ENV','QUARTZ','33/45 RPM','Reset the focused deck pitch to exactly zero. ENV is lit while pitch is nonzero and off at neutral.',f'Toggle the focused deck between 33.33 and 45 RPM. Current speed: {v["rpm"]:.2f} RPM. Pitch remains relative to that speed.'),
         ('MOD','ZOOM COMP','ZOOM COMP','Toggle zoom compensation for the focused deck. Lit means compensation is active: equal screen strokes have equal audio travel at any camera zoom. OFF follows the pictured record and rejects isolated fast lift spikes. A held stroke keeps its current law; a small fading message shows the active state and NEXT GRAB for a queued change.','Same action: toggle zoom compensation.'),
         ('EFX','CAMERA LINK','CAMERA LINK','Link only camera zoom and pan. Enabling copies this deck zoom and pan to its peer in both single and two-deck framings. Edit them in Global Settings / CAMERA. Preset and contact region stay per deck. Display preferences are global; waveform gain/window retain separate link switches.','Same action: toggle Camera Link; no input or transport change.'),

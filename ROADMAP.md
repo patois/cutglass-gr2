@@ -11,6 +11,29 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Single/two-deck zoom transitions — 2026-12-20
+
+**Implemented and focused software checks pass; installation and physical visual/
+performance acceptance pending.** MIX eases from a single deck to both tables;
+WIN/FIL ease back into the chosen saved single camera over 240 ms. Independent
+two-deck zoom/pan and the settled centre split are retained. Both projected
+centres, zoom and clipping boundaries animate together, and touch uses the same
+transient geometry. Rapid retargeting starts from the visible pose. Repeated
+view selection and focus-only changes retain an in-flight transition. Settings/
+Help cancel it; saved cameras and audio DSP remain unchanged.
+
+The 109 focused view, routing, guide and menu tests pass, including bidirectional
+endpoints, independent saved cameras, intermediate inverse touch, clipping,
+rapid retargets, focus/repeat handling, modal cancellation and two held contacts
+with independent release. The existing all-layout fit tests now explicitly wait
+for the animation to settle. Full discovery runs 857 tests with the available
+prepared artwork cache: 855 pass; one artwork checksum failure and one missing
+TECHNO label cache prevent a clean full-suite result. These checks do not use
+the modified transition code; no artwork source or cache is changed here.
+Physical frame pacing, appearance and gestures
+remain unverified for this change. The installed release described below remains
+current; this source change has not been packaged or deployed.
+
 ## Smooth support platter and circular TECHNO grooves — 2026-12-20
 
 **Implemented, source-validated and installed; owner appearance acceptance open.** The eight

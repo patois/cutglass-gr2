@@ -16,6 +16,7 @@ class Tests(unittest.TestCase):
         self.r=SessionControls(self.c)
     def press(self,name):
         for down in (True,False):self.r.message(dict(type='panel',event=['button',name,down]))
+        if self.r.view_slide:self.r.advance_view_slide(self.r.view_slide.started+1)
     def test_view_buttons_and_independent_focus_in_combined_view(self):
         self.press('FIL');self.assertEqual((self.r.selected,self.r.scene_view),(1,1))
         self.press('MIX');self.assertEqual((self.r.selected,self.r.scene_view),(1,2))

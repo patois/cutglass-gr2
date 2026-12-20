@@ -646,8 +646,11 @@ WIN/FIL slide between single-deck views over 240 ms, easing both world position
 and zoom into the destination deck's saved camera. Saved per-deck zoom/pan stays
 unchanged. A second switch starts at the currently visible pose. Touch geometry
 follows the displayed pose; stationary held contacts are reanchored without
-adding scratch travel. Combined-view entry/focus stays immediate, with its
-fixed x=512 split and independent camera settings.
+adding scratch travel. MIX zooms out to the two-deck view; WIN/FIL zoom back
+into the chosen deck, also over 240 ms. Each deck eases into its independent
+camera and clipping boundary; the settled combined view retains its x=512 split.
+Focus-only changes in the combined view remain immediate and preserve any
+ongoing zoom.
 
 BEAT COUNTER uses original input/source tempo, scaled by nominal RPM and pitch.
 Scratching, reverse gestures, holding and braking do not alter this estimate or

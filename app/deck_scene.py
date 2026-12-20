@@ -45,10 +45,11 @@ def geometries(controllers,selected):
             left=0 if index==0 else x
             right=x+w if index==0 else 1024
             g.scene_clip=(left,y,right-left,600-y);result.append(g)
-        return tuple(result)
-    camera=owner.geometry
-    target=tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
-    for i,g in enumerate(target):g.art_theme=controllers[i].theme;g.art_index=i
+        target=tuple(result)
+    else:
+        camera=owner.geometry
+        target=tuple(projection(camera,c.geometry,(i-selected)*DECK_SPACING) for i,c in enumerate(controllers))
+        for i,g in enumerate(target):g.art_theme=controllers[i].theme;g.art_index=i
     slide=getattr(owner,'view_slide',None)
     return slide.project(target,DECK_SPACING) if slide else target
 

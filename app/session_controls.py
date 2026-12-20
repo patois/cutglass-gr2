@@ -44,15 +44,20 @@ class SessionControls:
         for c in self.controllers:c.view_slide=None
     def advance_view_slide(self,now):
         if self.view_slide is None:return
-        if self.scene_view==2 or self.current.view!=0 or self.current.help or self.view_slide.advance(now):self.cancel_view_slide()
+        if self.current.view!=0 or self.current.help or self.view_slide.advance(now):self.cancel_view_slide()
         self.refresh_scene_contacts()
     def choose_view(self,view,*,animate=False):
         self.close_tempo()
-        if view==2 or not animate:self.cancel_view_slide()
-        if view in (0,1):self.select(view,animate=animate)
+        if animate and view==self.scene_view and self.current.view==0 and not self.current.help:return
+        before=geometries(self.controllers,self.selected) if animate and view!=self.scene_view and self.current.view==0 and not self.current.help else None
+        self.cancel_view_slide()
+        if view in (0,1):self.select(view)
         self.scene_view=view;self.publish_view()
         if self.current.view!=0:self.current.change_view(0)
         self.current.help=False;self.current.preferences_dirty=True
+        if before is not None:
+            self.view_slide=ViewSlide(before,time.monotonic())
+            for c in self.controllers:c.view_slide=self.view_slide
         self.refresh_scene_contacts()
     def view_button(self,name,shifted=False):
         if name=='MIX' and shifted:
@@ -181,7 +186,7 @@ class SessionControls:
         if animate and self.scene_view!=2 and old.view==0 and not old.help:
             self.view_slide=ViewSlide(geometries(self.controllers,self.selected),time.monotonic())
             for c in self.controllers:c.view_slide=self.view_slide
-        else:self.cancel_view_slide()
+        elif self.scene_view!=2 or old.view!=0 or old.help:self.cancel_view_slide()
         old.cancel_manual_source()
         old.settings_help_interaction();self.controllers[index].settings_help_interaction()
         if old.load_question is not None or old.marker_picker is not None:
