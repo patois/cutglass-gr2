@@ -36,8 +36,8 @@ def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
 def draw(d,c,s,angle):
     presentation=getattr(d,'menu_presentation',None)
     if presentation is not None:
-        from menu_transition import performance_copy,menu_snapshot
-        if presentation.draw(c,lambda target=c:draw_scene(d,target,s,angle),lambda target=c:draw_scene(d,performance_copy(target),s,angle),menu_snapshot):return
+        from menu_transition import performance_copy,menu_snapshot,guide_signature
+        if presentation.draw(c,lambda target=c:draw_scene(d,target,s,angle),lambda target=c:draw_scene(d,performance_copy(target),s,angle),menu_snapshot,guide_signature):return
     draw_scene(d,c,s,angle)
 
 def draw_scene(d,c,s,angle):

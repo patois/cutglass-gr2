@@ -146,6 +146,20 @@ class Tests(unittest.TestCase):
             self.d.menu_presentation=MenuPresentation(self.d,MenuMotion(GUIDE))
             self.assertEqual(self.frame(True),plain,theme)
 
+    def test_guide_signature_tracks_visible_content_and_inspection_state(self):
+        from menu_transition import guide_signature
+        from session_controls import SessionControls
+        from copy import copy
+        SessionControls((self.c,Controls(Audio(),lambda _:None)))
+        self.c.view=0;self.c.help=True;before=guide_signature(self.c)
+        for field,value in (('guide_selected','PLAY'),('guide_live',True),('shift',True),('theme','PAPER')):
+            changed=copy(self.c);setattr(changed,field,value)
+            self.assertNotEqual(guide_signature(changed),before,field)
+        changed=copy(self.c);changed.values=dict(self.c.values,pitch=.05)
+        self.assertNotEqual(guide_signature(changed),before)
+        changed.values=dict(self.c.values,mix=self.c.values['mix']+.0001)
+        self.assertNotEqual(guide_signature(changed),before)
+
     def test_paint_exception_restores_target_and_cannot_reuse_partial_frame(self):
         self.frame(True);previous=self.d.s.SDL_GetRenderTarget(self.d.renderer)
         def fail():

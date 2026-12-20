@@ -199,7 +199,9 @@ The guide bounces in from the left and slides back left when closed.
 Settings bounces in from the right and slides back right when closed. The file
 browser bounces down from the top and slides back up. Entry takes 320 ms; closing
 takes 200 ms. New touches become active after the movement settles; physical
-navigation remains available throughout.
+navigation remains available throughout. All three panels fade the underlying
+DJ view to black on entry and reveal it again on closing. Switching between
+panels keeps that background dark.
 
 ### Scratch response and zoom compensation
 

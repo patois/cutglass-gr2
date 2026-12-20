@@ -652,6 +652,12 @@ camera and clipping boundary; the settled combined view retains its x=512 split.
 Focus-only changes in the combined view remain immediate and preserve any
 ongoing zoom.
 
+Opening the guide, Settings or file browser fades the underlying DJ view to
+black over the entry animation. Closing the last panel fades the DJ view back
+in over the exit animation. The panels keep their normal brightness. Switching
+between panels keeps the DJ background dark; rapidly reversing a transition
+continues from its current brightness.
+
 The guide opens from the left with a restrained 320 ms bounce and slides back
 left over 200 ms when closed. Its inspection mode, LIVE CONTROLS switch and
 physical navigation keep their existing behavior.

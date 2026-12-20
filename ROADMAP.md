@@ -11,17 +11,24 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
-## Guide motion from the left — 2026-12-20
+## Guide motion and DJ background fades — 2026-12-20
 
-**Implemented; final validation and deployment pending.** The guide joins the
-existing panel animation with a 320 ms bounce from the left and 200 ms exit
-back left. It remains the performance view's Help overlay, preserving its
-inspection/LIVE CONTROLS rules, focus, camera and navigation. Shared touch guards,
-rapid reversal, menu handoff and renderer fallback also apply to the guide.
-Three startup targets now use 7,372,800 bytes, excluding driver overhead; settled
-drawing remains direct. Guide trajectories, routing and actual settled pixels
-join the shared checks. Native release checks and physical validation remain
-pending; the preceding menu release below is still installed.
+**Implemented; final validation and deployment pending.** The guide enters from
+the left with the shared 320 ms bounce and exits back left over 200 ms. All
+three panels now fade the underlying DJ view to black on entry and reveal it
+on final close. Panel-to-panel navigation stays dark, rapid reversal preserves
+brightness and position, and panel contents keep their normal brightness.
+Fully black backgrounds skip deck drawing. Unchanged guide contents reuse its
+moving texture, invalidating on visible controls/context, modifier/live mode,
+selection, theme and exact fader position; settled guide drawing stays direct.
+
+Three startup targets use 7,372,800 bytes, excluding driver overhead. Shared
+contact guards, input loss handling and direct renderer fallback remain. The
+first guide-only physical candidate is installed and passes 32 switches,
+inspection/transport isolation, Settings handoff and injected contact checks;
+its timing pass reports 45.02 FPS without added xruns/recoveries. That predates
+the newly requested fade and guide reuse changes and does not validate them.
+Final source/native gates, fade captures and deployment remain pending.
 
 ## Settings and file-browser motion — 2026-12-20
 

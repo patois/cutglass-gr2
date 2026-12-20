@@ -53,6 +53,26 @@ class MotionTests(unittest.TestCase):
         self.assertFalse(m.gate(('down',2,100,100),now=11.01))
         self.assertEqual(dict(m.snapshot(11.01)[1]),{2:1,3:0,GUIDE:1})
 
+    def test_background_fade_is_monotone_and_stays_black_between_panels(self):
+        for view in MENUS:
+            m=MenuMotion();m.sync(view,10)
+            shades=[m.snapshot(10+i*.01)[3] for i in range(34)]
+            self.assertEqual(shades[0],0);self.assertEqual(shades[-1],1)
+            self.assertEqual(shades,sorted(shades));self.assertTrue(all(0<=v<=1 for v in shades))
+            m.sync(next(v for v in MENUS if v!=view),11)
+            self.assertEqual([m.snapshot(11+i*.01)[3] for i in range(34)],[1]*34)
+            m.sync(0,12);shades=[m.snapshot(12+i*.01)[3] for i in range(22)]
+            self.assertEqual(shades[0],1);self.assertEqual(shades[-1],0)
+            self.assertEqual(shades,sorted(shades,reverse=True))
+    def test_fade_reversal_preserves_brightness_and_panel_handoff_continues_dimming(self):
+        m=MenuMotion();m.sync(GUIDE,10);shade=m.snapshot(10.08)[3]
+        m.sync(0,10.08);self.assertEqual(m.snapshot(10.08)[3],shade)
+        shade=m.snapshot(10.12)[3];m.sync(2,10.12)
+        self.assertEqual(m.snapshot(10.12)[3],shade)
+        m.sync(3,10.17)
+        shades=[m.snapshot(10.17+i*.01)[3] for i in range(35)]
+        self.assertEqual(shades,sorted(shades));self.assertEqual(shades[-1],1)
+
 class RouterTests(unittest.TestCase):
     def test_moving_tab_touch_cannot_activate_after_landing(self):
         from controls import Controls
@@ -123,16 +143,19 @@ class PixelTests(unittest.TestCase):
             self.assertNotEqual(mid,blue)
             if view==2:
                 x=round(1024*fraction)
-                self.assertEqual(self.pixel(mid,x-1,300),self.pixel(blue,x-1,300))
+                self.assertEqual(self.pixel(mid,x-1,300),self.pixel(mid,0,300))
+                self.assertLess(sum(self.pixel(mid,0,300)[:3]),sum(self.pixel(blue,0,300)[:3]))
                 self.assertNotEqual(self.pixel(mid,x,300),self.pixel(blue,x,300))
             elif view==GUIDE:
                 x=round(-1024*fraction)+1024
                 self.assertNotEqual(self.pixel(mid,x-1,300),self.pixel(blue,x-1,300))
-                self.assertEqual(self.pixel(mid,x,300),self.pixel(blue,x,300))
+                self.assertEqual(self.pixel(mid,x,300),self.pixel(mid,1023,300))
+                self.assertLess(sum(self.pixel(mid,1023,300)[:3]),sum(self.pixel(blue,1023,300)[:3]))
             else:
                 y=round(-600*fraction)+600
                 self.assertNotEqual(self.pixel(mid,500,y-1),self.pixel(blue,500,y-1))
-                self.assertEqual(self.pixel(mid,500,y),self.pixel(blue,500,y))
+                self.assertEqual(self.pixel(mid,500,y),self.pixel(mid,500,599))
+                self.assertLess(sum(self.pixel(mid,500,599)[:3]),sum(self.pixel(blue,500,599)[:3]))
             landed=self.frame(view,10.33)
             self.paint((210,30,40) if view==2 else (30,190,70));self.d.flush()
             raw=(C.c_uint32*(1024*600))();self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16362004,raw,4096)
@@ -161,6 +184,21 @@ class PixelTests(unittest.TestCase):
         self.assertFalse(presenter.available);self.assertFalse(motion.enabled)
         motion.sync(2,10)
         self.assertFalse(motion.gate(('down',1,10,10),now=10.01))
+
+    def test_black_handoff_skips_deck_drawing_and_keeps_panel_colors(self):
+        self.motion.sync(2,10);self.frame(2,10.4)
+        self.motion.sync(3,11);self.c.view=3;self.c.help=False
+        def fail(target):raise AssertionError('Invisible DJ backdrop drawn')
+        with patch('menu_transition.time.monotonic',return_value=11.1):
+            self.assertTrue(self.p.draw(self.c,lambda target:self.paint((210,30,40) if target.view==2 else (30,190,70)),fail))
+    def test_moving_guide_reuses_content_and_redraws_when_its_signature_changes(self):
+        self.motion.sync(GUIDE,10);self.c.view=0;self.c.help=True;self.c.value='A';calls=[]
+        def paint(target):calls.append(target.value);self.paint((210,30,40))
+        for now,value in ((10.05,'A'),(10.1,'A'),(10.15,'B'),(10.4,'B')):
+            self.c.value=value
+            with patch('menu_transition.time.monotonic',return_value=now):
+                self.p.draw(self.c,paint,lambda target:self.paint((20,40,180)),guide_key=lambda target:target.value)
+        self.assertEqual(calls,['A','B','B'])
 
     def test_failed_composition_disables_motion_and_new_touch_gate(self):
         self.motion.sync(2,10);self.c.view=2
