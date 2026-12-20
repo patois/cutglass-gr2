@@ -28,7 +28,9 @@ first guide-only physical candidate is installed and passes 32 switches,
 inspection/transport isolation, Settings handoff and injected contact checks;
 its timing pass reports 45.02 FPS without added xruns/recoveries. That predates
 the newly requested fade and guide reuse changes and does not validate them.
-Final source/native gates, fade captures and deployment remain pending.
+The additional software pixel check confirms moving panels keep their settled
+brightness while their background dims. Final native gates, fade captures and
+deployment remain pending.
 
 ## Settings and file-browser motion — 2026-12-20
 

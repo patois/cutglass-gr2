@@ -157,6 +157,8 @@ class PixelTests(unittest.TestCase):
                 self.assertEqual(self.pixel(mid,500,y),self.pixel(mid,500,599))
                 self.assertLess(sum(self.pixel(mid,500,599)[:3]),sum(self.pixel(blue,500,599)[:3]))
             landed=self.frame(view,10.33)
+            point={2:(1023,300),3:(500,0),GUIDE:(0,300)}[view]
+            self.assertEqual(self.pixel(mid,*point),self.pixel(landed,*point),'Panel brightness changed during DJ fade')
             self.paint((210,30,40) if view==2 else (30,190,70));self.d.flush()
             raw=(C.c_uint32*(1024*600))();self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16362004,raw,4096)
             self.assertEqual(landed,bytes(raw))
