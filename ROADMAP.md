@@ -8,9 +8,38 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Current physical deployment — 2026-12-20
+
+**Installed and verified; finite near-60-FPS result, owner acceptance open.**
+Source `7256868` is installed as 503-file release
+`d003c298d9e056f0deb9e24779190dd96ca101306e164f2e7b9ae9aa55838296`.
+Installation preserves all 16 protected files byte-for-byte and retains launcher
+metadata. Normal launcher startup is verified. Subsequent intentional rendering
+choices are saved: PERFORMANCE, SIMPLE monitors and opaque overlays. ORBITAL,
+the saved camera, Deck 2's view/focus and original transport intent are retained.
+
+A 214.17-second installed check runs both FILE decks through ORBITAL → TECHNO →
+ORBITAL, with one measured minute per scene after short transition settling.
+Median reported FPS is **59.70** overall (sample range **58.55–60.00**), with
+median reported p95 **17.64 ms** and maximum **37.46 ms**. Phase medians are
+59.94 / 59.70 / 59.45 FPS. Main output advances **10,294,456 frames** and analog
+capture **10,294,468**, with **zero added reported xruns/recoveries**. The minimum
+observed file lookahead is 15.68 / 15.91 seconds; neither deck leaves its cached
+window. No automatic tempo-model request is active in these samples.
+
+This reaches the requested approximate 60 FPS in the tested scenes; isolated
+long frames remain, particularly during later refills. It does not establish a
+locked 60 Hz under all workloads. Listening, scratch feel, touch acceptance,
+active model inference and broader sustained-load checks remain separate.
+Settings/browser protocol return and a native-frame readability check pass.
+The normal app is restored to Deck 1 playing / Deck 2 stopped, selected Deck 2.
+All 503 members of the new and both retained releases verify (1,509 files),
+with no extra release files. Temporary task artifacts are removed.
+See [detailed evidence](VALIDATION.md#installed-performance-follow-up--2026-12-20).
+
 ## Stable-FPS follow-up — 2026-12-20
 
-**Implemented; physical acceptance remains open.** The owner now puts stable
+**Implemented, source-validated and installed above; owner acceptance remains open.** The owner now puts stable
 roughly 60 FPS and uninterrupted audio ahead of vinyl artwork fidelity.
 Detailed stereo/grid monitors and their style selector are retired. Both
 quality modes use native peak-preserving mono envelopes with fresh per-deck
@@ -32,15 +61,13 @@ partially filled, tiny forward target changes no longer repeatedly outrank
 missing history. Cache capacity and published samples stay unchanged; the
 existing full-cache margin takes over once filling completes. A native regression
 uses at most five preparation jobs with the fix; the preceding implementation uses 402
-in its negative-control run and fails the bound. Final physical quality/deployment
-checks below are still pending; earlier renderer-only numbers precede this fix.
+in its negative-control run and fails the bound. The installed physical result is recorded above; earlier renderer-only numbers
+precede this fix.
 
-The first repeated physical ORBITAL comparison with the saved semi-transparent
-vertical monitors measures 48.07 / 48.26 FPS in FULL and 54.58 / 54.50 FPS in
-PERFORMANCE, with no added reported xruns/recoveries. The header cache was added
-after this comparison. These finite windows still show frame-time spikes and do
-not establish stable 60 Hz. Further physical checks and installation are pending.
-See [validation](VALIDATION.md#stable-fps-follow-up--2026-12-20).
+Historical renderer-only comparisons, corrected test invocations and the
+moving-playhead negative control are retained in VALIDATION.md. Use the current
+installed result above for the final candidate; earlier prototype observations
+are not interchangeable with it.
 
 ## Previous physical deployment — 2026-12-20
 

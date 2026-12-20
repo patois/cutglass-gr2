@@ -11105,3 +11105,72 @@ requires 402 jobs in the negative-control run and fails the bounded-job assertio
 The original stationary three-job fill and one-job movement checks still pass.
 Sixteen file-control/timeline unit checks and the native decoded two-deck workflow
 also pass after the correction. Final quality and installed checks follow below.
+
+## Installed performance follow-up — 2026-12-20
+
+Source `7256868` is installed as release
+`d003c298d9e056f0deb9e24779190dd96ca101306e164f2e7b9ae9aa55838296`,
+503 verified members. Bundle SHA-256:
+`288e59bc901a8ffdd8ec44fb1cf90c5b076657126f79c035df952abbbec8927b`.
+The installer preserves all 16 protected files and preferences byte-for-byte at
+its boundary, plus custom launcher metadata. Reopening uses the normal installed
+entry, saved camera, ORBITAL, Deck 2's view/focus and Deck 1 playing / Deck 2
+stopped. Rendering choices are then deliberately changed through the real UI
+protocol and saved: PERFORMANCE, SIMPLE and overlay opacity 1. The MONITORS page
+and SCHEME shortcut are restored without changing the scheme. No DSP parameters,
+audio buffer or shared volume path are changed for FPS.
+
+After the prefetch correction, sequential ORBITAL comparisons with both decks
+playing show PERFORMANCE at saved opacity 0.4449 reaching 59.44 FPS / median
+reported p95 17.46 ms. Opaque PERFORMANCE reaches 59.94 / 17.36 ms, maximum
+25.04 ms. The later FULL comparison reaches 55.84 / 21.74 ms; early FULL windows
+are slower during initialization. All preserve zero added reported xruns and
+recoveries. These changing startup windows justify retaining the lower-cost
+configuration for the installed stability check; they are not matched-phase
+controlled experiments.
+
+The installed check runs 214.17 seconds with both FILE decks playing, saved
+VERTICAL LEFT layout, 65,536-frame scope windows and the above rendering choices.
+Each phase is sampled for about one minute after an eight-second settling period;
+rows summarize the app's overlapping 240-frame rolling reports, not a raw trace.
+
+| Phase | Median FPS | Sampled FPS range | Median reported p95 | Largest reported frame |
+| --- | ---: | ---: | ---: | ---: |
+| ORBITAL | 59.94 | 59.68–60.00 | 17.30 ms | 26.93 ms |
+| TECHNO | 59.70 | 58.97–59.94 | 17.63 ms | 37.46 ms |
+| ORBITAL | 59.45 | 58.55–59.94 | 19.32 ms | 36.48 ms |
+
+Overall median reported FPS is 59.70 (58.55–60.00 sampled), median reported p95
+17.64 ms, maximum 37.46 ms. Main output advances 10,294,456 frames; analog capture
+advances 10,294,468, with zero added reported xruns/recoveries on every stream.
+USB receives no frames in this FILE workload; that is not USB input validation.
+Minimum observed lookahead is 15.68 / 15.91 seconds, and all sampled playback
+heads stay inside their caches. No automatic tempo-model request is active.
+Ordinary cache refills occur within the run; the later phase has higher tail
+cost despite remaining near 60 FPS. Isolated long frames are not declared fixed.
+
+Protocol-driven Settings/browser return preserves view/focus. The native frame
+is inspected: both mono monitor lanes, labels, controls, markers, top values and
+lower bars remain visible/readable at the saved camera. This is a physical
+capture plus protocol check, not manual panel/touch or listening acceptance.
+Transport is restored to Deck 1 playing / Deck 2 stopped, selected Deck 2,
+ORBITAL. The final manual is rebuilt for source `7256868`: 44 searchable pages,
+40 outline entries and bounds pass; only revision/provenance changed from the
+reviewed layout. PDF SHA-256:
+`37e8d85eb6439f171e1b0ec081988e95c7b6a2c84cd19f9ca1df20dfc6fd7554`.
+
+Source and runtime release audits pass: current Python sources match the runtime,
+source lock and licenses verify, source-only export matches committed HEAD,
+repacking is byte-reproducible, and a synthetic reinstall preserves data/custom
+metadata. The native engine was rebuilt and byte-compared; unchanged decoder,
+model, artwork and curvature inputs retain their preceding source-build hashes.
+A local incremental helper initially expected an unpacked manifest already
+removed by packaging; reading it from the verified preceding archive corrects
+that helper. This is not a failure of the distributed installer/build scripts.
+Final hashing verifies all 503 members of each of the new and both retained
+releases (1,509 files), with no extra release files. The active process uses the
+normal installed release, graphics/UI affinity is CPU 2, output CPU 3 and both
+capture workers CPU 1. No temporary bootstrap is running. The saved renderer
+choices verify, the task work folder is removed and the normal application stays
+running with restored transport intent. The final committed source additionally
+passes all 833 workstation unit checks after the prefetch correction.
