@@ -12374,9 +12374,48 @@ staging/captures/diagnostics are removed from the instrument.
 
 ## Quick dialog slides — 2026-12-20
 
-The owner rejects the slower bounce. Candidate source removes its lobe and
-bounce state and uses a monotone 200 ms entrance / 180 ms exit, with matching
-black fades and zero endpoint velocity/acceleration. All 19 host menu tests pass,
-including dense bounded monotone travel with no overshoot, the shorter timing,
-exact pixels, contact guards and the fader-layout regression. Full native gates
-and physical installation/validation remain pending at this checkpoint.
+The owner rejects the slower bounce. Source **2390948** removes its lobe and
+bounce flag/state and uses monotone **200 ms entry / 180 ms exit** with matching
+black fades, zero endpoint velocity/acceleration and no overshoot. Directions,
+contact guards and the fader frame fix remain. README, control reference and
+in-app descriptions now say slide. The dense trajectory test enforces bounded
+monotone positions, gentle endpoints and completion by the shorter deadline.
+
+All **879 native Python tests** and required native/file/session/application
+gates pass, including **86 startup uploads / 1,448 draw cases**, **60 monitor
+pixel cases** and **218 CPU/GPU comparisons**. All **19** focused menu tests pass
+on the host and in the native run; the latter also exercises the actual readout
+regression with GLES. All three native app libraries rebuild byte-identically.
+This is an incremental native Debian 12 ARM64 source build with verified reuse
+of unchanged source-built dependencies and prepared assets, not a clean rebuild
+of all dependencies.
+
+Verified **510-member** runtime
+`91b7877b159d2ad6e25eb076edb45ba6d3f6dece9c2dd74aa3552e06cdd056f5`
+is installed on the physical GR-2. Runtime auditing passes byte-reproducible
+repacking, data-preserving reinstallation and matching app sources. Installation
+preserves **16 protected data files** and launcher metadata. Saved files,
+cameras, combined scene, monitor layout and Deck 1 focus restore normally;
+startup playing `[true,false]` is explicitly returned to the original
+`[false,true]` with panel actions. Normal return/reopening passes.
+
+Physical protocol capture pass: **24 entry/exit frames**, four per direction for
+Settings, Files and Guide, inspected for straight travel, brightness and fade.
+Six exposed static fader regions match their stationary baseline after fitting
+the uniform black fade, with maximum **one 8-bit channel level** residual;
+covered pixels and the guide's held-Shift hint are excluded. This retains sampled
+fader geometry and fade composition, not proof about every refresh or owner feel.
+Reversals and panel handoffs pass. Five injected contacts sent on one connection
+at **130.079–130.785 ms** after the guide's opening event remain blocked through
+release; a fresh contact after settling closes it normally. These are injected
+contact ownership checks, not a new five-finger physical alignment test.
+
+In a separate uncaptured **30-switch** pass on the saved RISOGRAPH/FULL setup,
+output advances **482,104 frames** and analog capture **482,088** with **zero
+added xruns/recoveries**. USB advances zero and was inactive. Median reported FPS
+is **55.5361**, median p95 **26.5506 ms**, median p99 **36.6794 ms**, largest
+reported frame **48.2216 ms**. These overlapping windows are not a controlled
+comparison to the earlier slower schedule, universal 60 Hz, audible-fidelity or
+owner visual acceptance evidence. Transition storage remains **7,372,800 bytes**,
+excluding driver overhead. Current/previous manifests verify **1,020 files** and
+task staging/captures/diagnostics are removed from the instrument.

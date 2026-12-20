@@ -3,7 +3,7 @@
 ## Quick slides instead of bounce — 2026-12-20
 
 The owner rejects the slower 400 ms bounce and now explicitly requests smooth
-slides without any bounce. This supersedes both earlier bounce directions below.
+slides without any bounce. This supersedes both earlier bounce requirements below.
 Use 200 ms entry / 180 ms exit for Settings, Files and Guide, with monotone
 quintic easing and no overshoot. Retain the respective right/top/left directions,
 synchronized black fades, contact guards and the fader frame fix. Keep current

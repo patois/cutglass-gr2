@@ -13,18 +13,42 @@ deployment entries are historical and superseded by later records.
 
 ## Quick dialog slides — 2026-12-20
 
-**Candidate; native release gates and installation pending.** The owner rejects
-the 400 ms bounce as too slow and requests a smooth slide without bounce. All
-three dialogs now use monotone 200 ms entry / 180 ms exit with gentle endpoints
-and matching black fades. There is no overshoot. Keep the existing directions,
-contact guards and fader layout fix. The 19 focused menu tests pass, including
-monotonicity, bounded positions, the shorter deadline and exact composition.
-The preceding bounce release remains installed until the verified update.
+**Installed and protocol-validated on the physical GR-2; owner visual acceptance
+remains open.** The owner rejected the slower bounce. Settings, Files and Guide
+now slide in over **200 ms** and out over **180 ms**, using monotone quintic
+easing with gentle starts/stops and **no bounce or overshoot**. Black fades
+follow the same timings. Preserve the right/top/left directions, contact guards
+and fader-layout fix. Current README, control reference and in-app guide agree.
+
+Runtime source **2390948** is installed as verified **510-member** release
+`91b7877b159d2ad6e25eb076edb45ba6d3f6dece9c2dd74aa3552e06cdd056f5`.
+All **879 Python tests**, required native/file/session/application gates, startup,
+monitor and CPU/GPU pixel checks pass. All **19** focused menu tests pass on
+host/native, with the readout regression also exercised on native GLES. Dense
+samples enforce bounded monotone travel and the shorter deadline. Native app
+libraries rebuild byte-identically; unchanged source-built dependencies/artwork
+are verified reuse. Runtime install/reinstall/repack, license and source-only
+audits pass.
+
+Inspected **24 physical entry/exit captures** across all three panels; six
+exposed fader regions retain baseline geometry after fitting the fade, within
+one 8-bit channel level. Reversals, handoffs, five precisely scheduled injected
+contacts at **130.08–130.79 ms**, fresh touch after landing, **30** further
+uncaptured transitions and normal reopening pass. No added output/analog xruns
+or recoveries; USB streaming was inactive. Reported median **55.54 FPS**, median
+p95 **26.551 ms**, p99 **36.679 ms** and largest reported frame **48.222 ms** are
+scoped observations, not proof of universal 60 Hz or owner feel.
+
+Installation preserves **16** protected data files and launcher metadata; saved
+files/cameras/layout/focus restore. Panel actions explicitly restore the original
+playing states after reopening. Current/previous manifests verify **1,020 files**
+and task artifacts are removed. Transition target storage remains **7,372,800
+bytes**, excluding driver overhead. Earlier bounce timings are superseded.
 
 ## Softer dialog bounce — 2026-12-20
 
-**Installed and protocol-validated on the physical GR-2; owner visual satisfaction
-remains open.** Settings, Files and Guide now start gently, make one restrained
+**Superseded: the owner rejected this bounce as too slow and requested quick
+slides without bounce.** Settings, Files and Guide now start gently, make one restrained
 2.832% overshoot at 75% of their 400 ms entrance, then settle with zero endpoint
 velocity and acceleration. Closing uses a monotone 240 ms glide. The black fade
 uses monotone quintic easing at matching durations. This supersedes the earlier
