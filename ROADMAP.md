@@ -10,7 +10,32 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Circular vinyl and frame pacing follow-up — 2026-12-20
 
-**Source checks and physical rendering comparison passed; installation pending.**
+**Installed and verified; roughly 59 FPS in the tested playback scenes, with
+isolated long frames still present. Owner appearance/listening acceptance open.**
+Source `05f6367` is installed as the 503-file release
+`4475f9a1cf5f08cdbc3bf45cfa8dd0196889cefcc40085e77dc8b3d7847e9ee0`.
+The installer preserves all 16 protected files byte-for-byte at the installation
+boundary and retains launcher customization. The normal launcher entry opens
+this release, with no diagnostic hooks.
+
+The installed check runs both FILE decks through ORBITAL, INDUSTRIAL, SUGAR,
+8BIT, RISOGRAPH and TECHNO in FULL. Phase median FPS ranges **59.20–59.69**
+(median **59.45**), with median reported p95 **19.11 ms**. A later ORBITAL
+PERFORMANCE phase measures **58.75 FPS**, p95 **19.71 ms**. Refills and workload
+vary between phases; these do not establish an unconditional quality-mode
+speed ordering. The largest installed-check frame is **50.84 ms**. Across the
+sample intervals output advances **3,030,800 frames** and analog capture
+**3,030,756**; reported xruns/recoveries remain zero. Minimum observed file
+lookahead is **16.17 / 15.82 seconds**. This is finite near-60-FPS evidence,
+not locked frame pacing or an audible-fidelity claim.
+
+The saved FULL choice, colored vinyl, ORBITAL, selected Deck 2/single view,
+SIMPLE opaque monitors and original Deck 1 playing / Deck 2 stopped intent are
+restored. A normal combined-view capture shows both complete record surfaces.
+All 503 members of the current and three retained releases verify (2,012 files),
+with no extra release files. Display is physically verified on CPU 2, audio
+output on CPU 3 and capture workers on CPU 1. Temporary task artifacts are removed.
+
 The owner reports broken/incomplete records in ORBITAL, INDUSTRIAL, SUGAR,
 8BIT and RISOGRAPH, unrealistic grooves and imperfect circles in FULL too.
 A clean circular PVC material replaces the source-derived vinyl albedo/light
@@ -37,7 +62,7 @@ not installed-release measurements or a locked-60-Hz claim. All ten phases
 report zero added audio xruns/recoveries. Ten captures show complete records;
 owner appearance acceptance and listening remain open. Isolated long frames
 remain. Saved FULL preference is retained. A shorter Python thread-switch interval shows no repeatable benefit and is
-not shipped. The normal installed-runtime check is pending.
+not shipped. The normal installed-runtime result is recorded above.
 
 Validation also exposed an inherited small-cache seek loop. An empty cache
 must fill through the head before backfilling history; otherwise the next pass

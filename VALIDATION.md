@@ -11260,5 +11260,62 @@ This is an incremental source build, not a clean dependency rebuild. A physical 
 medians 59.45 / 59.45 / 59.55 / 59.69 and reported p95 medians
 18.35 / 18.32 / 18.44 / 18.35 ms, with zero added reported audio xruns/recoveries.
 This does not show a repeatable scheduling improvement, so the existing Python
-interval is retained. Physical normal-release installation is recorded below
-when complete.
+interval is retained. Physical normal-release installation is recorded below.
+
+
+### Normal installed runtime and cleanup
+
+Committed application source `05f6367` produces the locally source-built release
+`4475f9a1cf5f08cdbc3bf45cfa8dd0196889cefcc40085e77dc8b3d7847e9ee0`
+with 503 verified files. Bundle SHA-256:
+`0d46e9550feef4062b14674631ab0e958767f2ba4e74a981605d859ae85b14f5`.
+The local runtime audit verifies every member, matching application modules,
+reinstallation/data preservation and byte-identical repackaging. The source
+export matches committed HEAD, with 689 source/art/build/documentation files.
+These packaging checks do not substitute for the native checks above.
+
+Physical installation preserves all 16 protected data files byte-for-byte at
+the installation boundary, including preferences, and preserves customized
+launcher metadata. The normal entry opens the new release without diagnostic
+bootstrap/hooks; the circular-PVC marker and actual scheme/quality are checked.
+Readiness is 9.87 seconds in this launch. Startup/cold-cache frame reports are
+excluded from the settled comparison. Both real FILE decks then run through
+these normal saved-setting choices, using explicit Settings UI selection:
+
+| Scheme | Quality | Phase median FPS | Median reported p95 ms | Largest reported frame ms |
+| --- | --- | ---: | ---: | ---: |
+| ORBITAL | FULL | 59.69 | 17.73 | 26.58 |
+| INDUSTRIAL | FULL | 59.45 | 18.17 | 50.84 |
+| SUGAR | FULL | 59.20 | 19.85 | 37.67 |
+| 8BIT | FULL | 59.45 | 19.67 | 26.58 |
+| RISOGRAPH | FULL | 59.33 | 19.77 | 28.50 |
+| TECHNO | FULL | 59.45 | 18.55 | 26.33 |
+| ORBITAL | PERFORMANCE | 58.75 | 19.71 | 43.96 |
+
+Each phase waits eight seconds then samples eight reports about 1.12 seconds
+apart; both decks play throughout. FULL phase medians span 59.20–59.69 FPS,
+with median 59.45 FPS and median reported p95 19.11 ms. Refills differ across
+phases; the later PERFORMANCE sample is not a controlled quality-only speed
+comparison. Isolated long frames remain, so stable locked 60 Hz is not claimed.
+The sample intervals contain 3,030,800 advancing output frames and 3,030,756
+analog frames; all reported stream xrun/recovery counters remain zero, including
+at final cleanup. USB capture is not streaming in this check. Minimum observed
+file lookahead is 16.17 / 15.82 seconds. No listening, scratch feel, touch timing
+or active-inference acceptance is inferred from these counters.
+
+A normal combined-view physical capture shows both complete ORBITAL surfaces
+under the existing read-only overlays; nominal record radii, calibration and
+camera are retained. The final state is ORBITAL, FULL, black override OFF,
+selected Deck 2/single view, SIMPLE monitors at opacity 1, Deck 1 playing and
+Deck 2 stopped. Last-used Settings target is restored to VISUAL QUALITY.
+The final process uses the normal installed entry. Its main thread is on CPU 2,
+output on CPU 3, and analog/USB capture workers on CPU 1. All four retained/current
+release manifests verify (2,012 files), with no extra files. Task staging,
+captures and diagnostics are removed; installed releases and saved data remain.
+
+The 44-page searchable manual is regenerated for application revision
+`05f6367`; updated pages 13 and 25 are visually inspected, with margin/outline
+checks passing. PDF SHA-256:
+`e4666fbe36a8551ba16b90f7bd8efacf178c7dcb09e4937d4329fd3560589655`.
+Its UI illustrations remain explicitly source-rendered synthetic examples;
+this update does not close the separate physical manual-walkthrough gate.
