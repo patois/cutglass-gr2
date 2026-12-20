@@ -11714,3 +11714,75 @@ source and required to match the fully gated source-built libraries byte for
 byte. Model/decoder source inputs and prepared assets are reused only after
 provenance/hash checks; this is an incremental application build, not a clean
 dependency rebuild.
+
+### Final writer and settled CPU/GPU comparison
+
+After cooperative serialization and five-second trace publication, repeat
+PAPER CPU/GPU then ORBITAL GPU/CPU in combined view with both FILE motors running.
+The saved workload is otherwise retained. Use the same seven-second warmup,
+eight reports and overlapping 240-frame summary method as above. These samples
+have no active tempo-model request; the cache has ample headroom. There is no
+per-frame mesh or normal upload in either GPU measurement.
+
+| Theme / FULL | Path | FPS | p95 ms | p99 ms | max ms | main CPU % |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| PAPER | CPU | 56.88 | 23.98 | 27.27 | 31.17 | 85.28 |
+| PAPER | GPU | 58.44 | 20.87 | 26.60 | 30.42 | 82.60 |
+| ORBITAL | GPU | 58.72 | 19.75 | 25.48 | 50.52 | 77.18 |
+| ORBITAL | CPU | 58.26 | 21.22 | 26.55 | 32.35 | 86.20 |
+
+All four phases add zero reported xruns/recoveries. ORBITAL main CPU decreases
+from 86.20% to 77.18% of one core. Mean surface preparation falls 2.08 → 0.12 ms,
+while submission rises 0.55 → 1.33 ms. The GPU path reduces preparation work;
+its submission overhead and the remainder of the UI still consume substantial
+time. Typical tails improve relative to the first trace implementation, but
+one ORBITAL GPU window reaches 50.52 ms, so spikes are not eliminated. Sequential
+samples include scheduling/cache variation; do not attribute every FPS or tail
+change solely to shaders or infer a universal writer speedup from this pair.
+
+The default flat (non-curvature) build also passes the same **218** offscreen
+GLES cases: maximum mean channel error 0.000092, with no pixels differing by
+more than two levels. This separately covers the default source-build path.
+The shared hardware reference records tested SDL/GLES interoperability with
+firmware/kernel context and limits; its 75-test suite passes with two expected
+source-dependent skips.
+
+### Installed release and normal entry
+
+Runtime source **1e5be8b** is installed as the verified **508-member** release
+`438a9cc67855563be425251893d9319327bab7647576ccd27e8950a258bf8304`.
+The three application native libraries are rebuilt from committed source and
+byte-identical to those exercised by the complete native gates. Seven unchanged
+model/decoder source inputs are checked against the prior source-built runtime;
+prepared assets verify against their manifest and exact startup regeneration
+(86 complete uploads / 1,448 native draw cases). Bundle verification, byte-identical
+repacking and reinstalling over synthetic saved-data sentinels pass. The source
+export matches committed HEAD with corresponding instructions and licenses.
+Generated binaries/caches and personal recordings remain outside source commits.
+
+The physical installer preserves **all 16 protected data files byte-for-byte** at
+the closed-app installation boundary and retains launcher customization. The
+normal entry opens the update, without operational hooks. Saved PAPER/FULL,
+single Deck 2 view/focus, Deck 1 playing and Deck 2 stopped are retained. The
+PLAY action/LED, Settings and browser round trips, normal controlled exit and
+reopening pass. Current and preceding release manifests verify **1,012 files**.
+A native screenshot records the retained saved camera framing and visible UI;
+the owner's zoom/pan can place part of the assembly outside the viewport. This
+is a layout smoke check, not owner appearance/touch/feel acceptance.
+
+The first 40-report normal-entry sample includes cache filling: median **49.13
+FPS**, p95 **31.80 ms**, p99 **42.40 ms**, maximum **121.25 ms**, mean draw
+**18.18 ms**, with zero added reported xruns/recoveries. After normal reopening,
+wait for stable idle cache workers, then sample twelve one-second reports.
+The settled saved scene measures **59.31 FPS**, p95 **18.22 ms**, p99 **23.93 ms**,
+maximum **32.05 ms** and mean draw **13.04 ms**. There are **zero mesh/normal
+uploads** during this sample and zero added reported xruns/recoveries across
+the wait/sample interval. These are rolling overlapping windows and different
+work phases; no cold-start speedup, listening, manual touch/control acceptance
+or continuously locked 60 Hz is implied. Startup decode/encode and remaining
+isolated long frames are still explicit performance work.
+
+Dedicated task staging/captures/diagnostics are removed after confirming the
+application runs only from the installed release. Saved context, recordings,
+preferences, installed releases and normal launcher operation are preserved.
+The new bounded runtime trace remains an application diagnostic feature.

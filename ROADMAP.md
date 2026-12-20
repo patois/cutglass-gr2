@@ -13,37 +13,55 @@ deployment entries are historical and superseded by later records.
 
 ## Cache, frame tails and resident GPU vinyl — 2026-12-20
 
-**Implemented and physically exercised; final installed-release verification pending.**
-The official installed release remains the indexed-surface release documented
-below until final deployment verification. File windows now avoid two payload
-copies and use bounded 8,192-frame Python/native publication with unchanged
-512-frame native locks, per-cell epoch checks and reverse prepend ordering.
+**Installed and physically validated; startup/frame-tail acceptance remains open.**
+Runtime source `1e5be8b` is installed as the verified 508-member release
+`438a9cc67855563be425251893d9319327bab7647576ccd27e8950a258bf8304`.
+The installer preserves all 16 protected files byte-for-byte at the installation
+boundary and retains launcher customization. Normal launcher startup, PLAY/LED,
+Settings/browser round trips, exit and reopening pass. Current and preceding
+release manifests verify 1,012 files. Saved PAPER/FULL, single Deck 2 view/focus,
+Deck 1 playing and Deck 2 stopped are retained. Task artifacts are removed.
+
+File windows avoid two payload copies and use bounded 8,192-frame Python/native
+publication with unchanged 512-frame native locks, per-cell epoch checks and
+reverse prepend ordering. A four-second window needs 24 crossings instead of
+375. Worker publication is faster in the sequential comparison, but total
+display readiness remains similar (9.22 / 9.30 seconds) and startup FPS still
+dips during decode/encode. No total startup-time improvement is established.
+
 Slow-frame context is bounded to 32 events and published asynchronously every
-five seconds; cooperative JSON serialization and shared report snapshots reduce
-reporting contention. The resident GLES2 shader keeps the retained mesh/normal
+five seconds. Cooperative JSON serialization and shared report snapshots reduce
+reporting contention. The resident GLES2 shader keeps retained mesh/normal
 fields on the GPU with uniform camera/rotation updates and a six-entry cache.
 Saved pressings prewarm before audio starts; CPU compatibility fallback remains.
-No mappings, touch geometry, audio DSP or source artwork are redesigned.
+TECHNO retains its photographic path. No mappings, touch geometry, audio DSP or
+source artwork are redesigned; existing CPU caches remain for fallback.
 
-All required native/decoded/file/session gates pass, as do sanitizer cache
-checks and 218 offscreen GLES comparisons. On the physical GR-2, 34 CPU/GPU
-window/texture comparisons differ by at most one colour level. Ten initial
-combined-playback phases add zero reported audio xruns/recoveries and perform
-no warm-frame mesh uploads. Several FULL scenes reduce main-thread CPU by
-7–8 percentage points, but FPS results are mixed and periodic long frames
-remain. The 849-test Python suites pass on the workstation and native Debian 12 ARM64.
-A sequential startup comparison reduces publication crossings from 375 to 24
-per four-second window, with faster measured publication but similar total
-readiness (9.22 / 9.30 seconds) and startup FPS (47.37 / 47.86). Decode/encode
-work and long frames remain. Final settled writer/frame measurements and normal
-deployment verification are pending; do not infer locked 60 Hz or owner
-appearance/listening acceptance.
+The 849-test Python suites pass on the workstation and native Debian 12 ARM64.
+All required native/decoded/file/session gates, cache sanitizer checks, exact
+startup regeneration and reproducible packaging/reinstallation pass. Offscreen
+GLES comparisons pass 218 cases for each curvature/default-flat variant. On the
+physical GR-2, 34 CPU/GPU window/texture comparisons differ by at most one colour
+level. Application libraries rebuild identically from committed source; model/
+decoder dependencies and prepared assets are verified incremental reuse.
+
+Settled combined FULL comparisons improve PAPER **56.88 → 58.44 FPS** and
+ORBITAL **58.26 → 58.72 FPS**; ORBITAL main CPU decreases **86.20% → 77.18%**
+of one core. All four phases add zero reported xruns/recoveries and no GPU
+mesh/normal uploads. Results remain workload-dependent: an ORBITAL GPU window
+still reaches **50.52 ms**. The first normal-entry cache-filling sample measures
+**49.13 FPS**, maximum **121.25 ms**. The settled installed saved scene measures
+**59.31 FPS**, p95 **18.22 ms**, p99 **23.93 ms**, maximum **32.05 ms**, zero
+added reported xruns/recoveries and zero mesh/normal uploads. This does not
+establish continuously locked 60 Hz or owner appearance/listening acceptance.
+Next performance work is startup decode/encode scheduling and remaining isolated
+long-frame causes, using the bounded trace to distinguish active work from idle.
 
 See [detailed evidence](VALIDATION.md#cache-batching-slow-frame-tracing-and-resident-gpu-vinyl--2026-12-20).
 
 ## Indexed surfaces, mono peaks and bounded polling — 2026-12-20
 
-**Installed and physically validated; startup/frame-tail acceptance remains open.**
+**Historical indexed deployment; superseded by the resident GPU release above.**
 Runtime source `cc03eb6` is installed as the verified 504-member release
 `2487dc5840e774ab19da5b772227889dd11b042c324df69263fd54e09a3e15b4`.
 The installer preserves all 16 protected data files byte-for-byte at the
