@@ -304,7 +304,7 @@ class Display:
             self.clip_region=previous_region
 
     @contextmanager
-    def opacity(self,amount,bounds=None):
+    def opacity(self,amount,bounds=None,*,regions=None):
         """Composite a complete monitor layer once, including its background."""
         if amount>=1:
             yield;return
@@ -322,18 +322,28 @@ class Display:
             self.flush()
             self.s.SDL_SetRenderTarget(self.renderer,previous)
             self.s.SDL_SetTextureAlphaMod(self.opacity_texture,round(max(0,min(1,amount))*255))
-            region=None
-            if bounds is not None:
-                x,y,w,h=bounds;left=max(0,math.floor(x));top=max(0,math.floor(y))
-                right=min(1024,math.ceil(x+w));bottom=min(600,math.ceil(y+h))
-                region=Rect(left,top,max(0,right-left),max(0,bottom-top))
-            if region is None or region.w and region.h:
-                pointer=C.byref(region) if region is not None else None
-                if self.s.SDL_RenderCopy(self.renderer,self.opacity_texture,pointer,pointer):raise RuntimeError(self.s.SDL_GetError().decode())
+            areas=regions if regions is not None else (bounds,)
+            for bounds in areas:
+                region=None
+                if bounds is not None:
+                    x,y,w,h=bounds;left=max(0,math.floor(x));top=max(0,math.floor(y))
+                    right=min(1024,math.ceil(x+w));bottom=min(600,math.ceil(y+h))
+                    region=Rect(left,top,max(0,right-left),max(0,bottom-top))
+                if region is None or region.w and region.h:
+                    pointer=C.byref(region) if region is not None else None
+                    if self.s.SDL_RenderCopy(self.renderer,self.opacity_texture,pointer,pointer):raise RuntimeError(self.s.SDL_GetError().decode())
 
     def opacity_region(self,amount,bounds):
         """Composite a known panel's bounds without sampling unrelated pixels."""
         return self.opacity(amount,bounds)
+
+    def readout_opacity(self,amount,c):
+        """Copy disjoint monitor lanes and enabled bars without transparent gaps."""
+        from geometry import monitor_rects,lower_bars_top
+        areas=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)
+        top=lower_bars_top(c.fader_bar,c.transport_bar)
+        if top<600:areas=(*areas,(0,top,1024,600-top))
+        return self.opacity(amount,regions=areas)
 
     def drop_texture(self,texture):
         self.s.SDL_DestroyTexture(texture);self.textures.remove(texture);self.texture_sizes.pop(texture,None)

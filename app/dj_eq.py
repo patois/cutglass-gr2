@@ -19,12 +19,21 @@ def bank_rows(c):
 def draw_bank(d,c,t):
     if not c.encoder_overlay or c.values['scope_opacity']<=0:return
     left,right=c.content_bounds;x=right-202;y=73;w=194;h=111
+    rows=bank_rows(c);bounds=(x-2,y-2,w+4,h+4)
+    cache=getattr(d,'encoder_cache',None)
+    if cache is not None:
+        cache.draw((c.encoder_bank,c.eq_type,tuple(t.items()),rows),bounds,c.values['scope_opacity'],
+                   lambda:paint_bank(d,c,t,x,y,w,h,rows))
+        return
     region=getattr(d,'opacity_region',None)
     with (region(c.values['scope_opacity'],(x-2,y-2,w+4,h+4)) if region else d.opacity(c.values['scope_opacity'])):
-        d.rect(x,y,w,h,t['ink'])
-        d.text(x+7,y+6,'EQ: '+('DJ EQ / '+c.eq_type if c.encoder_bank=='DJ EQ' else 'UTILITY'),t['accent'],1)
-        for row,pair in enumerate(bank_rows(c)):
-            for col,(label,value) in enumerate(pair):
-                color=t['live'] if col==0 and c.encoder_bank=='DJ EQ' else t['vinyl'] if c.encoder_bank=='DJ EQ' else t['text']
-                d.text(x+7+col*94,y+24+row*21,label,color,1)
-                if value:d.text(x+7+col*94,y+33+row*21,value,t['dim'],1)
+        paint_bank(d,c,t,x,y,w,h,rows)
+
+def paint_bank(d,c,t,x,y,w,h,rows):
+    d.rect(x,y,w,h,t['ink'])
+    d.text(x+7,y+6,'EQ: '+('DJ EQ / '+c.eq_type if c.encoder_bank=='DJ EQ' else 'UTILITY'),t['accent'],1)
+    for row,pair in enumerate(rows):
+        for col,(label,value) in enumerate(pair):
+            color=t['live'] if col==0 and c.encoder_bank=='DJ EQ' else t['vinyl'] if c.encoder_bank=='DJ EQ' else t['text']
+            d.text(x+7+col*94,y+24+row*21,label,color,1)
+            if value:d.text(x+7+col*94,y+33+row*21,value,t['dim'],1)

@@ -103,10 +103,16 @@ class Tests(unittest.TestCase):
                 if layout=='VERTICAL L/R':points += [(20,300),(990,300)]
                 elif layout.startswith('VERTICAL'):
                     points += [(20 if layout.endswith('LEFT') else 990,300)]
+                from geometry import monitor_rects,lower_bars_top,inside
+                regions=(*monitor_rects(layout), (0,lower_bars_top(),1024,600-lower_bars_top()))
+                def readouts(display,*_):
+                    # The fixture occupies the same lanes/bars as the real
+                    # painter; the new whole-frame checks cover its contents.
+                    for region in regions:display.rect(*region,overlay)
                 for amount in (0,.5,1):
                     with self.subTest(layout=layout,opacity=amount):
                         controllers[0].values['scope_opacity']=amount
-                        with patch('cutglass.draw_readouts',side_effect=lambda d,*_:d.rect(0,64,1024,536,overlay)), patch.object(d,'alpha_rect',wraps=d.alpha_rect) as alpha:
+                        with patch('cutglass.draw_readouts',side_effect=readouts), patch.object(d,'alpha_rect',wraps=d.alpha_rect) as alpha:
                             draw(d,controllers[0],state,0)
                         dividers=[call.args for call in alpha.call_args_list if call.args[2]==1]
                         self.assertTrue(any(args[0]==512 for args in dividers),dividers)
@@ -116,7 +122,8 @@ class Tests(unittest.TestCase):
                         for x,y in points:
                             actual=tuple(raw[(y*1024+x)*3:(y*1024+x)*3+3])
                             base=colors[int(x>=split)]
-                            expected=tuple(round(a*(1-amount)+b*amount) for a,b in zip(base,overlay))
+                            strength=amount if any(inside(region,x,y) for region in regions) else 0
+                            expected=tuple(round(a*(1-strength)+b*strength) for a,b in zip(base,overlay))
                             self.assertTrue(all(abs(a-b)<=1 for a,b in zip(actual,expected)),(x,y,actual,expected))
         finally:d.close()
 

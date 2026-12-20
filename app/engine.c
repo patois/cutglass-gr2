@@ -15,6 +15,9 @@
 #include <limits.h>
 #include <time.h>
 #include <sched.h>
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 #include "resampler.h"
 #include "mechanics.h"
 #include "beat_features.h"
@@ -1332,6 +1335,27 @@ void deck_scopes(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl){
  * Called only by the UI thread, which owns the preallocated snapshot buffers. */
 typedef struct {double oldest,written,live_head,vinyl_head,cue_position;uint64_t file_epoch;int cue_valid,file_mode;} WaveInfo;
 unsigned deck_wave_info_size(void){return sizeof(WaveInfo);}
+/* UI-only reduction of the already locked/copied finite source snapshot.
+ * Read each stereo sample once. ARM64 reduces two stereo frames per lane
+ * group without dropping any sample, channel or transient. */
+static void waveform_range(const float *samples,int first,int last,double *low,double *high){
+ int i=first;
+ low[0]=low[1]=1;high[0]=high[1]=-1;
+#if defined(__aarch64__)
+ float32x4_t minimum=vdupq_n_f32(1),maximum=vdupq_n_f32(-1);
+ for(;i+1<last;i+=2){
+  float32x4_t values=vld1q_f32(samples+i*2);
+  minimum=vminnmq_f32(minimum,values);maximum=vmaxnmq_f32(maximum,values);
+ }
+ float32x2_t lows=vminnm_f32(vget_low_f32(minimum),vget_high_f32(minimum));
+ float32x2_t highs=vmaxnm_f32(vget_low_f32(maximum),vget_high_f32(maximum));
+ low[0]=vget_lane_f32(lows,0);low[1]=vget_lane_f32(lows,1);
+ high[0]=vget_lane_f32(highs,0);high[1]=vget_lane_f32(highs,1);
+#endif
+ for(;i<last;i++)for(int ch=0;ch<2;ch++){
+  double value=samples[i*2+ch];low[ch]=fmin(low[ch],value);high[ch]=fmax(high[ch],value);
+ }
+}
 int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl,WaveInfo *info){
  if(frames<2 || frames>HIST || columns<1 || columns>1024)return 0;
  for(int stream=0;stream<2;stream++)if(stream || live)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
@@ -1360,20 +1384,22 @@ int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl
  for(int stream=0;stream<2;stream++){
   if(!stream && !live)continue;
   int16_t *out=stream?vinyl:live;const float *samples=e->wave_snapshot[stream];
-  for(int x=0;x<columns;x++)for(int ch=0;ch<2;ch++){
+  for(int x=0;x<columns;x++){
    double position=fractions[stream]+x*frames/(double)columns;
    if(!stream && frames<columns)position=x*(frames-1.0)/fmax(1,columns-1);
-   double low=1,high=-1;
+   double low[2],high[2];
    if(frames<columns){
     int a=(int)position;double fraction=position-a;
-    low=high=samples[a*2+ch]+fraction*(samples[(a+1)*2+ch]-samples[a*2+ch]);
+    for(int ch=0;ch<2;ch++)low[ch]=high[ch]=samples[a*2+ch]+fraction*(samples[(a+1)*2+ch]-samples[a*2+ch]);
    }else{
     int first=(int)floor(position),last=(int)ceil(fractions[stream]+(x+1)*frames/(double)columns);
     if(last>frames+1)last=frames+1;
-    for(int i=first;i<last;i++){double value=samples[i*2+ch];low=fmin(low,value);high=fmax(high,value);}
+    waveform_range(samples,first,last,low,high);
    }
-   out[x*4+ch*2]=(int16_t)lrint(clamp(low*32768,-32768,32767));
-   out[x*4+ch*2+1]=(int16_t)lrint(clamp(high*32768,-32768,32767));
+   for(int ch=0;ch<2;ch++){
+    out[x*4+ch*2]=(int16_t)lrint(clamp(low[ch]*32768,-32768,32767));
+    out[x*4+ch*2+1]=(int16_t)lrint(clamp(high[ch]*32768,-32768,32767));
+   }
   }
  }
  return 1;

@@ -327,7 +327,7 @@
     "demos/theme-concepts/techno-v1.png"
   ],
   "external_mit_files": {
-    "app/display.py": "0080b692fd86cd43e84c41bd95014a04d523f1bbc3c4f5def657516fefc95a9a",
+    "app/display.py": "40839b42db065f0f21f694bd61ef09aaefcb1047a996f1cd3ab358a2ee09e3ba",
     "app/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5",
     "app/ui_batch.py": "b1020c5ead9b346249bbbe8415e426d7fd956d32fe39834acddf6356a8ed0c9c"
   },

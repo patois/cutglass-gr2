@@ -11,6 +11,7 @@ if __name__=='__main__':
 import math
 import time
 import textwrap
+from copy import copy
 from tempo_ui import draw_badge as draw_tempo_badge,draw_popup as draw_tempo_popup
 from file_browser import draw_browser
 from controls import TOP,crossfade_gains
@@ -127,7 +128,11 @@ def draw(d,c,s,angle):
     d.rect(0,TOP_HEIGHT,1024,OVERVIEW_TOP-TOP_HEIGHT,INK)
     d.profile.update(waveform_ms=0,scope_draw_ms=0)
     if v['scope_opacity']>0:
-        with d.opacity(v['scope_opacity']):draw_readouts(d,c,s,t)
+        # Latch the layout flags for both painting and copying. Input can
+        # change the live controller while SDL switches render targets.
+        readouts=copy(c)
+        opacity=getattr(d,'readout_opacity',None)
+        with (opacity(v['scope_opacity'],readouts) if opacity else d.opacity(v['scope_opacity'])):draw_readouts(d,readouts,s,t)
     if hasattr(c,'deck_index'):
         if getattr(c,'scene_view',c.deck_index)==2:
             d.rect(3 if c.deck_index==0 else 27,5,14,22,t['active'])

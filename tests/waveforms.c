@@ -1,7 +1,28 @@
 /* SPDX-License-Identifier: MIT */
 #include "../app/engine.c"
 #include <assert.h>
+#include <float.h>
+static void check_ranges(void){
+ float samples[8194];uint32_t random=0x5ca7c4;
+ for(int i=0;i<8194;i++){
+  random^=random<<13;random^=random>>17;random^=random<<5;
+  samples[i]=((int32_t)(random%200001)-100000)/65536.f;
+ }
+ const float edges[]={0.f,-0.f,FLT_MIN,-FLT_MIN,FLT_MAX,-FLT_MAX,1.f,-1.f};
+ for(int i=0;i<8;i++)samples[4091+i]=edges[i];
+ for(int start=0;start<7;start++)for(int length=1;length<=4090;length+=17){
+  double low[2],high[2];waveform_range(samples,start,start+length,low,high);
+  for(int ch=0;ch<2;ch++){
+   double expected_low=1,expected_high=-1;
+   for(int i=start;i<start+length;i++){
+    expected_low=fmin(expected_low,samples[i*2+ch]);expected_high=fmax(expected_high,samples[i*2+ch]);
+   }
+   assert(low[ch]==expected_low && high[ch]==expected_high);
+  }
+ }
+}
 int main(void){
+ check_ranges();
  Engine *e=calloc(1,sizeof(*e));assert(e);pthread_mutex_init(&e->lock,NULL);
  e->capacity=2048;e->written=4096;e->position=3072.25;e->ring=calloc(4096,sizeof(float));assert(e->ring);
  for(int frame=2048;frame<4096;frame++){

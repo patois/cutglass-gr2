@@ -772,3 +772,32 @@ This uses generated illumination maps, compares all output vertex bytes in
 audio or input devices. CPU timings and submission counts do not establish GR-2
 FPS, input latency, audio fidelity or hardware compatibility. Validate actual
 frame timing and interactive behavior on the instrument separately.
+
+The encoder legend has one additional startup-allocated 1024×600 RGBA target
+(2,457,600 bytes). Its key includes panel position, bank/type, palette and all
+displayed row values. Stable frames copy only its 198×115 padded region with
+the current opacity; full opacity, outer clips and unavailable targets retain
+direct drawing. `tests/test_encoder_cache.py` compares whole-frame pixels on
+cache misses/hits and after edits across all nineteen palettes. Use the same
+offscreen GLES2 environment shown above to check that backend too.
+
+The monitor/bar opacity layer copies disjoint visible lanes and enabled lower
+bars rather than its transparent full-screen gaps. Layout flags are latched
+for that frame so input changes cannot select different paint/copy regions.
+`tests/test_readout_regions.py` compares complete frames against full-canvas
+compositing in 288 cases (576 frames) across layout/style/bar/palette/opacity, including end/WAIT,
+cue and gain feedback. Waveform updates and visual sampling keep their cadence.
+
+Waveform reduction reads each stereo frame once and uses ARM64 NEON for paired
+frames, preserving both channels and every sample in each original column
+interval. Interpolation, source snapshots/locking and the audio path retain
+their existing behavior. Other architectures use the scalar reduction.
+`tests/waveforms.c` compares finite random/edge-value ranges against scalar
+min/max, including odd starts/tails, alongside its source-window, wrap and
+missing-history checks:
+
+```sh
+cc -std=c11 -O2 -Wall -Wextra -Werror tests/waveforms.c \
+  -o build/waveforms-test -lm -ldl -pthread
+build/waveforms-test
+```

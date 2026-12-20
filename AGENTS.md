@@ -1,5 +1,17 @@
 # Cutglass development
 
+## Theme frame pacing — 2026-12-20
+
+The owner reports visibly ugly frame drops with some schemes at their current
+settings. Treat frame-time spikes and moving-record consistency as acceptance
+criteria, alongside average FPS. Measure the actual saved camera, FULL quality,
+monitor opacity/layout and concurrent file analysis before attributing a stall
+to artwork. Compare the same running workload when possible; separate active
+analysis from settled playback. Preserve each scheme's approved pixels, mesh
+detail, sampling, waveform transients, controls and audio behavior. A modest
+average-FPS increase alone does not close this complaint or establish smooth
+60 Hz performance across schemes.
+
 ## Simplified configuration — 2026-12-18
 
 The owner removed the utility Shift+RIGHT1 source shortcut and LEGACY ANGLE.

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
-"""One preallocated, pixel-preserving Settings/browser render target."""
+"""Bounded, pixel-preserving menu and encoder-legend render targets."""
 import ctypes as C
 from copy import copy
 import threading
@@ -96,3 +96,50 @@ class MenuCache:
         if d.s.SDL_RenderCopy(d.renderer,self.texture,None,None):
             self.key=None;self.texture=None;paint()
         d.profile.update(menu_cache_hits=self.hits,menu_cache_misses=self.misses)
+
+
+class OverlayCache:
+    """Retain one stable transparent panel before applying its live opacity.
+
+    Keep the window coordinate system for identical SDL rasterization. Only
+    the panel bounds are copied; transparent canvas pixels never reach it.
+    """
+    BYTES=1024*600*4
+    def __init__(self,display):
+        self.display=display;self.texture=None;self.key=None;self.hits=0;self.misses=0
+        if display.renderer_info['flags']&8:
+            texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
+            if texture:
+                self.texture=texture;display.textures.append(texture)
+                display.s.SDL_SetTextureBlendMode(texture,1)
+        display.renderer_info['encoder_cache_bytes']=self.BYTES if self.texture else 0
+    def draw(self,key,bounds,opacity,paint):
+        d=self.display
+        # At full opacity the existing direct path avoids intermediate-alpha
+        # rounding; clip-local callers also retain their exact prior path.
+        if not self.texture or opacity>=1 or d.clip_region is not None:
+            with d.opacity_region(opacity,bounds):paint()
+            return
+        key=(key,bounds)
+        if key!=self.key:
+            self.key=None;self.misses+=1;d.flush()
+            previous=d.s.SDL_GetRenderTarget(d.renderer)
+            if d.s.SDL_SetRenderTarget(d.renderer,self.texture):
+                self.texture=None
+                with d.opacity_region(opacity,bounds):paint()
+                return
+            try:
+                d.color((0,0,0),0);d.s.SDL_RenderClear(d.renderer)
+                paint();d.flush()
+            except BaseException:
+                d.discard_pending();raise
+            finally:d.s.SDL_SetRenderTarget(d.renderer,previous)
+            self.key=key
+        else:self.hits+=1
+        d.flush()
+        d.s.SDL_SetTextureAlphaMod(self.texture,round(max(0,min(1,opacity))*255))
+        area=Rect(*bounds)
+        if d.s.SDL_RenderCopy(d.renderer,self.texture,C.byref(area),C.byref(area)):
+            self.key=None;self.texture=None
+            with d.opacity_region(opacity,bounds):paint()
+        d.profile.update(encoder_cache_hits=self.hits,encoder_cache_misses=self.misses)

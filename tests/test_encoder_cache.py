@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: MIT
+"""Exact legend pixels across cache hits, edits and failure paths."""
+import ctypes as C
+import ctypes.util
+import os
+from pathlib import Path
+import sys
+import unittest
+from unittest.mock import patch
+
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from controls import Controls
+from display import Display
+from dj_eq import draw_bank
+from menu_cache import OverlayCache
+from palette import THEMES,deck_palette
+from test_controls import Audio
+
+
+class Tests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        library=ctypes.util.find_library('SDL2-2.0')
+        if not library:raise unittest.SkipTest('SDL2 unavailable')
+        cls.environment=patch.dict(os.environ,dict(
+            SDL_VIDEODRIVER=os.environ.get('CUTGLASS_TEST_VIDEO_DRIVER','dummy'),
+            SDL_RENDER_DRIVER=os.environ.get('CUTGLASS_TEST_RENDERER','software'),
+            GR2_SDL_LIBRARY=library))
+        cls.environment.start()
+    @classmethod
+    def tearDownClass(cls):cls.environment.stop()
+    def setUp(self):
+        self.d=Display();self.addCleanup(self.d.close);self.cache=OverlayCache(self.d)
+        if not self.cache.texture:self.skipTest('SDL target texture unavailable')
+        self.c=Controls(Audio(),lambda _:None)
+        self.c.theme_decks=(self.c,Controls(Audio(),lambda _:None))
+    def frame(self,cached=True):
+        d=self.d;d.encoder_cache=self.cache if cached else None
+        d.palette['background']=(41,83,127);d.clear()
+        d.rect(700,50,220,210,(200,140,90))
+        draw_bank(d,self.c,deck_palette(self.c.theme,getattr(self.c,'deck_index',0)));d.flush()
+        pixels=(C.c_uint32*(1024*600))()
+        self.assertEqual(d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,pixels,4096),0)
+        return bytes(pixels)
+    def equal(self):
+        plain=self.frame(False)
+        self.assertEqual(plain,self.frame(True));self.assertEqual(plain,self.frame(True))
+    def test_all_palettes_banks_modifiers_and_opacities_preserve_pixels(self):
+        c=self.c
+        for theme in THEMES:
+            c.theme=theme
+            for bank in ('UTILITY','DJ EQ'):
+                c.encoder_bank=bank
+                for opacity in (.01,.4449072297567816,.5,.99,1):
+                    c.values['scope_opacity']=opacity;self.equal()
+            c.shift=True;self.equal();c.shift=False
+    def test_cache_hit_skips_paint_and_edits_invalidate(self):
+        c=self.c;c.encoder_bank='DJ EQ';c.values['scope_opacity']=.45
+        self.equal();misses=self.cache.misses
+        with patch('dj_eq.paint_bank',side_effect=AssertionError('repainted stable legend')):
+            self.frame(True)
+        for change in (lambda:c.values.update(eq_high=.31),
+                       lambda:c.theme_decks[1].values.update(eq_trim=.72),
+                       lambda:setattr(c,'eq_type','ISOLATOR'),
+                       lambda:setattr(c,'encoder_bank','UTILITY'),
+                       lambda:setattr(c,'cue_source','DECK 2'),
+                       lambda:setattr(c,'shift',True),
+                       lambda:setattr(c,'monitor_layout','VERTICAL RIGHT')):
+            change();self.equal();self.assertGreater(self.cache.misses,misses);misses=self.cache.misses
+        c.values['scope_opacity']=.2;self.equal();self.assertEqual(self.cache.misses,misses)
+        for key in ('encoder_overlay',):
+            setattr(c,key,False);self.equal();setattr(c,key,True);self.equal()
+        c.values['scope_opacity']=0;self.equal()
+    def test_unavailable_target_clip_and_failed_paint_restore_drawing(self):
+        self.c.values['scope_opacity']=.45;self.equal()
+        previous=self.d.s.SDL_GetRenderTarget(self.d.renderer)
+        def fail():
+            self.d.rect(1,1,15,15,(255,0,0));raise ValueError('paint failure')
+        with self.assertRaises(ValueError):self.cache.draw(('new',),(1,1,15,15),.45,fail)
+        self.assertEqual(self.d.s.SDL_GetRenderTarget(self.d.renderer),previous)
+        self.assertIsNone(self.cache.key);self.equal()
+        with self.d.clip((720,70,260,150)):self.equal()
+        self.cache.texture=None;self.equal()

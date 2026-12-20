@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-19
+# Cutglass roadmap and handoff — 2026-12-20
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -7,6 +7,37 @@ failures and superseded builds; [README.md](README.md) describes current usage
 and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
+
+## Frame-pacing work — 2026-12-20
+
+**Implemented and source-validated; physical comparison/deployment in progress.**
+The owner still finds frame drops objectionable at the saved settings and with
+some schemes. This task preserves artwork, mesh detail, waveform sampling,
+audio and physical-control behavior. It does not declare smooth 60 Hz accepted.
+
+- Cache the stable encoder legend before applying live opacity; invalidation
+  follows displayed rows, palette/bank/type and panel position. One additional
+  bounded 2,457,600-byte startup target replaces repeated panel repaints.
+- Copy only disjoint monitor lanes and enabled lower bars from their opacity
+  target. At the observed VERTICAL LEFT layout with both bars, this samples
+  131,200 pixels instead of 614,400 (78.6% fewer). Frame-latched layout flags
+  keep painting and copying aligned through input changes.
+- Reduce source-waveform columns in stereo together, with ARM64 NEON and a
+  portable scalar path. Preserve every original sample/column interval,
+  interpolation, source locking and output quantization. No DSP is changed.
+
+All 822 unit checks pass on the workstation and native ARM64 builder. The final
+layout latch additionally passes the nine opacity checks and native decoded
+two-deck application workflow. Exact offscreen GLES2 checks pass for shared UI,
+legend caching and 288 readout cases. Native waveform/graphics/engine/session
+and startup-cache checks pass. See [detailed evidence](VALIDATION.md#frame-pacing-source-changes--2026-12-20).
+
+Physical within-session comparisons are underway at the owner's saved FULL,
+DETAILED, VERTICAL LEFT, 44.49% opacity, two-FILE-playback camera configuration.
+Early gains are finite and leave frame spikes; the complaint remains awaiting
+acceptance. Scheduling and interpreter-call experiments are excluded because
+they did not establish a repeatable gain. The previously installed immutable
+release below remains the deployment baseline until the verified update.
 
 ## Current physical deployment — 2026-12-19
 

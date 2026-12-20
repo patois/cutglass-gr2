@@ -10820,3 +10820,61 @@ their manifest. The application closes cleanly and the completed task directory
 is removed, retaining installed releases and saved user data. At the owner's
 request, an orderly system poweroff is issued after the checks pass; SSH closes
 from the remote host and a subsequent connection times out.
+
+## Frame-pacing source changes — 2026-12-20
+
+**Implemented and source-validated; physical appearance/feel and smooth-frame
+acceptance remain separate.** Baseline is source `d185b43` and installed runtime
+`6b452af177d69dd85875b557d55f057b09685f26ff123b75f2e3d602fdc7d655`.
+
+The encoder legend retains one startup-allocated 2,457,600-byte transparent
+target. Its cache key follows displayed rows, palette, bank/type and location;
+opacity remains live. Whole-window coordinates retain SDL's rasterization,
+while copies sample only the 198×115 padded panel. Full opacity, outer clips
+and unavailable targets retain direct drawing. Cache misses/edits, hidden
+panels, errors and clip restoration are covered.
+
+Readout compositing now copies disjoint monitor lanes plus enabled full-width
+lower bars, retaining every original sample/label/pixel. VERTICAL LEFT with both
+bars samples 131,200 instead of 614,400 pixels. Layout flags are latched for a
+frame so concurrent input cannot select different paint/copy regions. The
+combined-view opacity fixture now paints actual lane/bar bounds, instead of an
+artificial full-canvas overlay; its six original fixture failures exposed that
+outdated assumption. Assertions still require the expected blended pixels in
+overlays and unchanged scene pixels outside them. A separate direct-versus-
+bounded test compares every pixel of 576 frames in **288 cases** across all six
+layouts, both styles, four bar combinations, two palettes and three opacities,
+with WAIT/end/cue/gain feedback. No mismatch tolerance was introduced.
+
+The UI-only source-waveform reducer visits stereo samples together and uses
+ARM64 NEON for pairs of frames, including odd-start/tail handling. Original
+column intervals, interpolation, quantization and locked source snapshots
+remain intact. The scalar path remains available on other architectures.
+The native waveform gate passes 1,687 random/finite-edge range cases against
+scalar min/max plus its existing source-window, signed-scroll, cue, wrap,
+missing-history, fractional-zoom and omitted-live-stream checks. A separate
+before/after whole-waveform matrix covers 120 window/column/head/live-stream
+cases with equal output hashes (`1050195569508245942`). Compute-only native
+ARM64 timings at 400 columns are 63.286→27.473 µs for 65,536 frames and
+31.617→14.846 µs for 32,768 frames. These are isolated process-CPU observations,
+not instrument FPS, audio latency or sustained frame guarantees.
+
+Validation performed:
+
+- All **822 unit checks** pass on the workstation and native Debian 12 ARM64
+  builder. After the final layout latch, the nine opacity checks and the native
+  decoded two-deck application workflow pass again.
+- All **16 offscreen GLES2 unit checks** pass: twelve existing UI checks, three
+  legend-cache checks and the readout comparison. The legend matrix covers all
+  nineteen schemes, both banks, multiple opacities and modifier/edit cases.
+- Native waveform, graphics, retained pressing (432 cases), lamp/strobe (912
+  cases), engine, session-core and session-I/O gates pass.
+- Startup-cache comparison passes 86 complete uploads and 1,448 native draw
+  cases. Decoded two-deck routing, adoption, Settings-cache RGB, persistent
+  playlists/selection, migration and all monitor-layout workflows pass.
+
+No scheduling/interpreter-call experiment is included: those trials did not
+establish a repeatable improvement. No asset, mesh-quality, DSP, mapping or
+touch-path change is made. Physical within-session comparisons and the final
+verified installation are recorded separately; this source record does not
+close the owner's frame-drop complaint or claim a locked 60 Hz renderer.
