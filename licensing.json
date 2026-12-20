@@ -55,6 +55,7 @@
     "app/mechanics.h",
     "app/memory.py",
     "app/menu_cache.py",
+    "app/menu_transition.py",
     "app/monitor_grid.h",
     "app/monitor_marks.py",
     "app/monitors.py",
