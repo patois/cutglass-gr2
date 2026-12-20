@@ -11939,3 +11939,44 @@ both FILE decks still playing, retained pickup/prediction/tracking/HF/level
 values and zero cumulative output xruns/recoveries. Task staging and diagnostics
 are removed from the device. Application DSP/settings and stock files are not
 changed. Musical/reference listening and physical touch timing remain open.
+
+## Smooth support surfaces and circular TECHNO grooves — 2026-12-20
+
+Source implementation is complete; deployment is initially pending. Eight
+illustrated schemes select the already present 2048px common support mat/metal
+rim. Their first 30 base vertices retain the previous geometry and coverage
+margin; only support UVs change. Original themes and TECHNO retain their existing
+base. Source chassis/label art, strobe styles, vinyl/touch geometry and audio DSP
+are unchanged. CPU, indexed and resident-GPU paths select the same support.
+
+TECHNO's separately prepared record atlas uses a source-derived radial colour
+profile plus quiet concentric microgrooves. A preserved core reaches normalized
+radius 0.36, with a blend to the circular field by 0.39. Each of three prepared
+designs retains 26,252 core pixels exactly and all alpha bytes. All 12,278
+annular squared-radius groups per design have zero within-radius RGB difference,
+including geometrically distinct same-radius points. Original screensaver record
+and reflection hashes remain unchanged. The added atlas is 3,145,728 bytes,
+loaded before playback; both qualities and Settings use it. No texture generation
+or additional platter pass occurs per frame.
+
+**Functional checks:** 852 Python tests pass on workstation and native Debian
+12 ARM64. Complete required native/decoder/file/session/application checks pass.
+The 432 native platter cases verify common-base UVs, conservative geometry and
+exact expanded/indexed reconstruction; the workstation ASan/UBSan build has no
+findings. All 4,752 curvature comparisons retain exact scalar/fused/indexed
+vertex bytes, with the independent reference changed only for the intentional
+support UV selection. The initial reference mismatch was caught before release.
+The documented pinned builder dependencies resolved an initial missing SDL
+development header; no dependency was installed on the instrument.
+
+Exact startup verification passes 86 complete uploads / 1,448 draw cases;
+60 retained monitor-pixel cases pass. All 218 retained CPU/GPU render-target and
+window comparisons pass: maximum mean RGB channel error 0.000315 on 0..255,
+with no pixel differing by more than two levels. These software comparisons
+do not establish physical FPS or owner appearance acceptance. A normal native
+TECHNO screen capture preceded the update; its camera/framing remain owner-set.
+
+Next: committed-source rebuild/reproduction, package/install preservation audit,
+normal physical entry/capture and frame/audio-counter sampling. The currently
+installed release remains the preceding source-grid waveform build until that
+deployment is separately recorded.

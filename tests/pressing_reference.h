@@ -47,11 +47,9 @@ static int reference_pressing_surface(DeckVertex *vertices,int maximum,double cx
   if(!deck_record_surface_vertices(platter,54,cx,cy,sx,sy,radius,2048,255,255,255,1))return 0;
   for(int i=0;i<30;i++){vertices[i]=platter[i];vertices[i].v*=.5f;}
  }else{
-  pressing_tile(theme==15 || theme==17?73:72,&x,&y);
-  for(int i=0;i<30;i++){
-   vertices[i].u=(float)((x+vertices[i].u*3*352)/4096.);
-   vertices[i].v=(float)((y+vertices[i].v*352)/4096.);
-  }
+  /* The approved support-surface change keeps reference geometry/coverage
+   * while selecting the common 2048px base instead of a small platter tile. */
+  for(int i=0;i<30;i++){vertices[i].u*=1.5f;vertices[i].v*=.5f;}
  }
  return count;
 }

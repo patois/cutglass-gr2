@@ -352,12 +352,16 @@ the builder prepares bounded caches before playback. Added texture storage is
 
 
 **TECHNO** is a nineteenth choice: matched graphite housings, silver controls,
-amber lamps and the complete cream / ivory-navy screensaver records. Their
+amber lamps and the cream / ivory-navy photographed record labels. Their
 grooves and small labels rotate beneath a separate, slowly drifting reflection.
-Both quality settings use the full 512-pixel record artwork. Both retain the separate moving reflection.
+Both quality settings use complete 512-pixel records with spindle-centred concentric
+grooves and unchanged photographed paper labels. Both retain the separate moving reflection.
 TECHNO does not use the older schemes’ additional FULL curvature shader.
-It adds 2,863,616 bytes of chassis/control textures and reuses the already
-loaded screensaver record/reflection atlas. Settings previews use the same art.
+It adds 2,863,616 bytes of chassis/control textures and a 3,145,728-byte circular
+record atlas, reusing the existing reflection. Original screensaver sprites stay
+unchanged. Settings previews use the corrected circular art. Every scheme's
+support mat and metal platter use the existing smooth 2048-pixel common base;
+pixel-style schemes retain their own chassis, controls and strobe treatment.
 
 Drag the chassis pitch fader to change that deck’s pitch. VINYL → PITCH RANGE selects a saved per-deck ±8% or ±10% limit; changing the maximum preserves the fader position and scales the current pitch proportionally (+4% at ±8% becomes +5% at ±10%). Touch and encoder edits share the limit. Palette is app-wide and always applies to both decks, regardless of CAMERA LINK; each palette retains distinct Deck 1/Deck 2 artwork. Settings previews both actual records. Older standalone label/material preferences are replaced by the saved theme.
 

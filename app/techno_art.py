@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
-"""The screensaver's complete records, projected into the calibrated deck plane."""
+"""Photographed labels and circular grooves in the calibrated deck plane."""
 import ctypes as C
 import math
 import time
@@ -51,10 +51,10 @@ def record(display,g,label,angle,overview=True,performance=False):
     else:_,buffer,count=cached
     if not display.textured_vertices(display.pressings.texture,buffer,count):raise RuntimeError('Cannot draw TECHNO platter')
     index=RECORDS[int(label[-1])-1];extent=g.radius*SIZE/(SIZE-4)
-    quad(display,display.saver_records,project,extent,angle,(index/3,0.,(index+1)/3,1.))
+    quad(display,display.saver_techno_records,project,extent,angle,(index/3,0.,(index+1)/3,1.))
     quad(display,display.saver_reflection,project,extent,math.radians(light_angle(time.monotonic())))
 
 def preview(display,index,x,y,size):
-    from saver_art import draw
+    from saver_art import draw_circular as draw
     extent=150.8*SIZE/(SIZE-4);span=size*extent/180
     draw(display,RECORDS[index],x+(size-span)/2,y+(size-span)/2,span,0.,time.monotonic())

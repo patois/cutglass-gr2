@@ -1,5 +1,21 @@
 # Cutglass development
 
+## Smooth support platter and circular TECHNO grooves — 2026-12-20
+
+The owner requests smoothing the pixelated mat/platter underneath the record
+and reports egg-shaped TECHNO groove rings. Use the existing full-resolution
+2048px common support mat/metal rim under every pressing, retaining each mesh's
+coverage margin, native strobe styles, chassis, labels and calibrated geometry.
+This supersedes old small/pixel platter sampling for that support surface;
+pixel chassis/control styles remain distinct. TECHNO uses a separately prepared
+spindle-centred groove annulus with exact photographed paper/spindle pixels,
+quiet concentric microgrooves and its independent reflection. This supersedes
+preserving the photographed irregular groove paths, not the approved labels or
+the unchanged original screensaver sprites. Keep preparation in the builder,
+bounded startup textures and both quality modes consistent; add no per-frame
+asset work. Check all sizes, sides, CPU/GPU paths and actual device pixels and
+audio/frame counters. Implementation does not imply owner visual acceptance.
+
 ## Stable scrolling monitor waveforms — 2026-12-20
 
 The owner reports peaks changing shape during scrolling and approves fixed

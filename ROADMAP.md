@@ -11,6 +11,40 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Smooth support platter and circular TECHNO grooves — 2026-12-20
+
+**Implemented and source-validated; physical deployment pending.** The eight
+illustrated/pixel schemes now sample the existing 2048px common support mat and
+metal platter instead of their 352px tiles (including the 128px stepped-circle
+material). Their conservative base mesh and opaque-interior coverage remain;
+original themes and TECHNO already use that high-resolution base. Chassis,
+strobe style, record geometry, calibration, touch and audio DSP are unchanged.
+No additional platter texture or draw pass is introduced.
+
+TECHNO uses a separate builder-prepared 512px record atlas. Groove colour follows
+distance from the spindle, with quiet band-limited concentric microgrooves;
+the source photograph's oval/off-centre ring paths are removed. Each design's
+26,252 core pixels, covering paper/spindle, remain byte-identical. All 12,278
+checked annular squared-radius groups have zero within-radius RGB differences.
+The original screensaver sprites/reflection are byte-identical. Both qualities
+and Settings previews use the circular material and independent reflection.
+The new startup-only texture costs 3,145,728 bytes; no per-frame asset work.
+
+Workstation/native Debian 12 ARM64 Python validation passes **852 tests**. The
+required native/decoder/file/session/application gates, 86 exact startup uploads
+/ 1,448 draw cases, 60 monitor pixel cases and 218 CPU/GPU pixel comparisons pass.
+The 432 platter cases explicitly check high-resolution UVs and preserved base
+geometry; 4,752 scalar/indexed curvature cases retain exact vertex bytes. The
+platter check also passes workstation ASan/UBSan without findings. The old
+scalar reference's small-platter UV expectation was updated for this deliberate
+support-surface change; its independent light/curvature checks remain exact.
+
+The installed release is still
+`c0a42c86d9704563da0b343d0d8f16c308bbf37713490cfd43f6ca7ff128f636`.
+Next: rebuild/reproduce from this committed source, verify packaging and protected
+data, install through normal launcher entry, inspect native pixels and sample
+physical frame/audio counters. Appearance acceptance remains separate.
+
 ## Stable scrolling monitor waveforms — 2026-12-20
 
 **Installed and physically validated; owner visual acceptance remains open.**

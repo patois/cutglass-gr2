@@ -12,6 +12,59 @@ import zlib
 ROOT=Path(__file__).resolve().parents[1]
 SIZE=512
 
+def circular_records(pixels,size=SIZE):
+    """Reconstruct only the groove annulus from the photo's radial average.
+
+    Paper, spindle, circular coverage and original screensaver remain exact.
+    Ring colour depends solely on distance from the registered spindle, so a
+    painted off-centre/oval groove cannot wobble as the sprite rotates. This
+    happens in the builder, never on a display or audio thread.
+    """
+    if size<32 or len(pixels)!=size*size*3*4:
+        raise ValueError('Expected three square ARGB record sprites')
+    result=bytearray(pixels);scale=size/2-2;bins=size+1
+    for design in range(3):
+        sums=[[0.,0.,0.,0.] for _ in range(bins)]
+        for y in range(size):
+            for x in range(size):
+                r=math.hypot(x+.5-size/2,y+.5-size/2)/scale
+                if not .36<=r<1:continue
+                offset=(y*size*3+design*size+x)*4
+                b,g,red,a=pixels[offset:offset+4]
+                if a<255:continue
+                index=min(bins-1,round(r*size))
+                sums[index][0]+=b;sums[index][1]+=g;sums[index][2]+=red;sums[index][3]+=1
+        profile=[];last=None
+        for row in sums:
+            color=[v/row[3] for v in row[:3]] if row[3] else None
+            profile.append(color)
+            if color is not None:last=color
+        if last is None:raise ValueError('Record has no opaque groove annulus')
+        # Empty endpoint bins use their nearest populated neighbour.
+        for i in range(bins-1,-1,-1):
+            if profile[i] is None:profile[i]=last
+            else:last=profile[i]
+        for y in range(size):
+            for x in range(size):
+                r=math.hypot(x+.5-size/2,y+.5-size/2)/scale
+                if not .36<r<1:continue
+                position=r*size;lo=min(bins-2,int(position));fraction=position-lo
+                offset=(y*size*3+design*size+x)*4
+                # Keep the complete photographed label and blend only outside
+                # its edge, before the fully circular groove field begins.
+                blend=max(0.,min(1.,(r-.36)/.03));blend=blend*blend*(3-2*blend)
+                # Angular averaging removes the photographed off-centre rings
+                # and their fine grain together. Restore quiet concentric
+                # microgrooves, below the sprite's radial Nyquist limit, so
+                # circularisation does not turn the pressing into a flat disc.
+                grooves=(1.8*math.sin(math.tau*(r*105+.1*math.sin(r*11)))+
+                         .75*math.sin(math.tau*r*79)+.35*math.sin(math.tau*r*47))
+                for channel in range(3):
+                    value=profile[lo][channel]*(1-fraction)+profile[lo+1][channel]*fraction+grooves
+                    value=max(0.,min(255.,value))
+                    result[offset+channel]=round(pixels[offset+channel]*(1-blend)+value*blend)
+    return result
+
 def prepare(output):
     source=ROOT/'app/saver_art';info=json.loads((source/'provenance.json').read_text())
     spec=importlib.util.spec_from_file_location('theme_png',ROOT/'tools/prepare-theme-art.py')
@@ -47,10 +100,11 @@ def prepare(output):
             struct.pack_into('<I',light,(y*SIZE+x)*4,(alpha<<24)|0xd1dbe0)
     output.mkdir(parents=True,exist_ok=True)
     files={}
-    for name,data in (('records',pixels),('reflection',light)):
+    for name,data in (('records',pixels),('reflection',light),('techno-records',circular_records(pixels))):
         (output/(name+'.argb.z')).write_bytes(zlib.compress(data,6))
         files[name]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
-    info.update(source_sha256=hashlib.sha256((source/info['source']).read_bytes()).hexdigest(),size=SIZE,files=files)
+    info.update(source_sha256=hashlib.sha256((source/info['source']).read_bytes()).hexdigest(),size=SIZE,files=files,
+                techno_grooves='spindle-centred photo radial colour and band-limited microgrooves; exact photo core <=0.36 radius; circular field >=0.39 radius')
     (output/'manifest.json').write_text(json.dumps(info,sort_keys=True,indent=2)+'\n')
     print('Prepared three dedicated diffuse screensaver records and independent reflection.',flush=True)
 

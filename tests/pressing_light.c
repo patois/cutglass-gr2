@@ -21,6 +21,10 @@ int main(void){
   assert(n==style_surface(b,STYLE_VERTICES,512,300,1.3,1.1,radius,.713+6.2831853071795864769,theme,deck,full,black));
   for(int j=30;j<n;j++)assert(fabs(a[j].u-b[j].u)<1e-5 && fabs(a[j].v-b[j].v)<1e-5);
   assert(n==deck_pressing_surface_vertices(b,STYLE_VERTICES,512,300,1.3,1.1,radius,.713,theme,deck,full,black));
+  DeckVertex base[222];
+  if(theme<10)assert(deck_record_surface_vertices(base,222,512,300,1.3,1.1,radius,2048,255,255,255,1)==54);
+  else assert(deck_reference_surface_vertices(base,222,512,300,1.3,1.1,radius,black)==222);
+  for(int j=0;j<30;j++){if(theme>=10)base[j].u*=1.5f;base[j].v*=.5f;assert(!memcmp(b+j,base+j,sizeof(*b)));}
   for(int j=0;j<n;j++){assert(b[j].u>=0 && b[j].u<=1 && b[j].v>=0 && b[j].v<=1);}
   int unique=deck_pressing_surface_indexed(compact,STYLE_VERTICES,512,300,1.3,1.1,radius,.713,theme,deck,full,black);
   assert(unique==(full?1655:680));assert(deck_pressing_surface_indices(indices,STYLE_VERTICES,full)==n);

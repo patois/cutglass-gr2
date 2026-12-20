@@ -10,6 +10,16 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import bundle
 class Tests(unittest.TestCase):
+    def test_saver_payload_requires_separate_circular_techno_material(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'
+            (src/'saver_art.py').write_text('fixture')
+            (src/'saver-art').mkdir()
+            for path in ('manifest.json','records.argb.z','reflection.argb.z'):
+                (src/'saver-art'/path).write_bytes(b'fixture')
+            with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
+            (src/'saver-art/techno-records.argb.z').write_bytes(b'fixture')
+            bundle.pack(src,archive);bundle.verify(archive)
     def test_gpu_renderer_requires_library_and_both_shader_sources(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'

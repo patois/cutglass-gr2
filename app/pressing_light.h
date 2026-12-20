@@ -94,17 +94,18 @@ static void pressing_tile(int slot,int *x,int *y){
  }
 }
 static int pressing_map_base(DeckVertex *vertices,double cx,double cy,double sx,double sy,double radius,int theme){
- int x=0,y=0;
+ /* The support mat and metal rim use the existing 2048px common base even
+  * beneath illustrated/pixel pressings. The old 352px tiles included a 128px
+  * stepped circle; filtering that tile cannot recover a smooth outline.
+  * Chassis, pressing material and strobe styles keep their own sampling. */
  if(theme<10){
   DeckVertex platter[54];
   if(!deck_record_surface_vertices(platter,54,cx,cy,sx,sy,radius,2048,255,255,255,1))return 0;
   for(int i=0;i<30;i++){vertices[i]=platter[i];vertices[i].v*=.5f;}
  }else{
-  pressing_tile(theme==15 || theme==17?73:72,&x,&y);
-  for(int i=0;i<30;i++){
-   vertices[i].u=(float)((x+vertices[i].u*3*352)/4096.);
-   vertices[i].v=(float)((y+vertices[i].v*352)/4096.);
-  }
+  /* Retain the illustrated mesh's conservative opaque-interior omission.
+   * Only UVs change; its three-mm coverage margin also protects small discs. */
+  for(int i=0;i<30;i++){vertices[i].u*=1.5f;vertices[i].v*=.5f;}
  }
  return 1;
 }
