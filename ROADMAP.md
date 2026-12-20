@@ -13,7 +13,7 @@ deployment entries are historical and superseded by later records.
 
 ## Smooth support platter and circular TECHNO grooves — 2026-12-20
 
-**Implemented and source-validated; physical deployment pending.** The eight
+**Implemented, source-validated and installed; owner appearance acceptance open.** The eight
 illustrated/pixel schemes now sample the existing 2048px common support mat and
 metal platter instead of their 352px tiles (including the 128px stepped-circle
 material). Their conservative base mesh and opaque-interior coverage remain;
@@ -39,11 +39,36 @@ platter check also passes workstation ASan/UBSan without findings. The old
 scalar reference's small-platter UV expectation was updated for this deliberate
 support-surface change; its independent light/curvature checks remain exact.
 
-The installed release is still
-`c0a42c86d9704563da0b343d0d8f16c308bbf37713490cfd43f6ca7ff128f636`.
-Next: rebuild/reproduce from this committed source, verify packaging and protected
-data, install through normal launcher entry, inspect native pixels and sample
-physical frame/audio counters. Appearance acceptance remains separate.
+Runtime source **4c101c0** is installed as the verified **509-member** release
+`03a8ca0a3579fe794d3a72aadcd5278bf56a12f1c98cd577d44208669cccbbd3`.
+All three native application libraries rebuild byte-identically from committed
+source; the new saver/TECHNO assets regenerate exactly. Seven unchanged model/
+decoder source inputs and retained theme/startup assets are verified reuse,
+not a clean dependency rebuild. Package verification, byte-identical repacking,
+synthetic saved-data reinstall checks, licensing and source-only export pass.
+
+Physical installation/reinstallation preserves all **16 protected data files**
+byte-for-byte at the closed-app boundary and retains launcher customization.
+Normal entry restores TECHNO/FULL, Deck 1 focus/view, Deck 1 playing and Deck 2
+stopped. An initial assertion sampled transport before deferred FILE restoration
+finished; that incomplete checkpoint is excluded. The repeat explicitly waits
+for loaded files and restored transport. The native screen capture shows the
+corrected concentric grooves; original owner-set camera/zoom remain in use.
+
+After observing idle cache workers, twelve one-second reports measure median
+**59.94 FPS**, median p95 **17.07 ms**, median p99 **17.42 ms**, largest reported
+frame **18.66 ms**, and median mean draw **6.57 ms**. The wait/sample interval
+adds zero reported output/analog xruns or recoveries. These are overlapping
+240-frame windows in the normal owner workload, not a fixed-input before/after
+comparison, listening result or universal pacing bound. Both decks remain FILE;
+Deck 2 is stopped and the fader is at its Deck 2 end in the capture. A temporary
+8BIT capture is skipped to preserve the owner's active context; its source/
+geometry/CPU/GPU cases pass, but no new physical 8BIT capture is claimed.
+
+Current/preceding installed files and final task cleanup are recorded in
+[validation](VALIDATION.md#smooth-support-surfaces-and-circular-techno-grooves--2026-12-20).
+Further work is specific owner appearance feedback and broader workload/gesture
+acceptance; the scratch timing priorities remain open and unchanged.
 
 ## Stable scrolling monitor waveforms — 2026-12-20
 

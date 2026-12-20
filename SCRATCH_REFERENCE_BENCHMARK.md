@@ -123,7 +123,9 @@ Deck levels are 1.0 and 0.7540. The final snapshot has no active touch contacts;
 counter deltas show no added reported xruns/recoveries or clips. This is an observed owner setup, not a
 controlled unity-gain listening profile or scratch stress run.
 
-Installed release remains `c0a42c86d9704563da0b343d0d8f16c308bbf37713490cfd43f6ca7ff128f636`.
+This measurement used baseline release
+`c0a42c86d9704563da0b343d0d8f16c308bbf37713490cfd43f6ca7ff128f636`;
+see [ROADMAP.md](ROADMAP.md) for subsequent deployment records.
 Queue observations cannot simply be summed with separate historical medians
 to claim a measured end-to-end delay. The 28 ms regular source-timeline policy
 and fixed 64-frame transport are distinct known software costs. PHONO II has

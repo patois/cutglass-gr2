@@ -11942,7 +11942,7 @@ changed. Musical/reference listening and physical touch timing remain open.
 
 ## Smooth support surfaces and circular TECHNO grooves — 2026-12-20
 
-Source implementation is complete; deployment is initially pending. Eight
+Source implementation and normal physical deployment are complete. Eight
 illustrated schemes select the already present 2048px common support mat/metal
 rim. Their first 30 base vertices retain the previous geometry and coverage
 margin; only support UVs change. Original themes and TECHNO retain their existing
@@ -11976,7 +11976,45 @@ with no pixel differing by more than two levels. These software comparisons
 do not establish physical FPS or owner appearance acceptance. A normal native
 TECHNO screen capture preceded the update; its camera/framing remain owner-set.
 
-Next: committed-source rebuild/reproduction, package/install preservation audit,
-normal physical entry/capture and frame/audio-counter sampling. The currently
-installed release remains the preceding source-grid waveform build until that
-deployment is separately recorded.
+### Committed source and installed result
+
+Runtime source **4c101c0** produces verified **509-member** release
+`03a8ca0a3579fe794d3a72aadcd5278bf56a12f1c98cd577d44208669cccbbd3`.
+Engine, curvature and GPU libraries rebuild byte-identically from committed
+source to their fully gated counterparts. Regenerated saver/TECHNO files match
+the tested output exactly. Seven unchanged model/decoder source inputs pass
+provenance checks; theme/startup assets are retained verified outputs. This is
+an incremental source build, not a clean dependency rebuild. Runtime audit passes
+verification, deterministic repacking and reinstall over synthetic saved-data
+sentinels. Source-only export matches committed HEAD with corresponding licenses
+and build files.
+
+The physical installer verifies the complete package before closing the app.
+At the closed-app boundary, all **16 protected data files** remain byte-identical
+and launcher customization survives. The first early transport assertion runs
+before deferred FILE restoration has finished; it is an incomplete checkpoint,
+not accepted evidence of restored transport. A second verified reinstall records
+fresh context and waits for loaded files and matching transport before accepting
+normal entry. It retains TECHNO/FULL, Deck 1 view/focus, Deck 1 playing and Deck 2
+stopped. The normal application reports the new circular atlas and supplies a
+native 1024x600 screenshot. The owner-set camera remains free to zoom/pan and
+crop the scene; no geometry change or recenter is used to hide a shape problem.
+
+After an idle-cache observation and five-second wait, twelve one-second reports
+with overlapping 240-frame windows give median **59.9436 FPS**, median p95
+**17.0719 ms**, median p99 **17.4228 ms**, largest reported frame **18.6600 ms**
+and median mean draw **6.5679 ms**. The full wait/sample interval advances
+2,213,792 output frames and 2,213,812 analog-capture frames with **zero added
+reported xruns/recoveries**. USB capture does not advance. This is an observed
+normal workload, not a fixed-input before/after comparison. The capture has
+Deck 1 playing, Deck 2 stopped and the crossfader at Deck 2: it does not establish
+audible playback quality. No new listening or manual touch/control acceptance
+is claimed. A proposed short 8BIT capture is skipped by the active-context guard;
+no parameter is changed for it. Other schemes' numerical/render comparisons
+remain distinct from the physical TECHNO capture.
+
+Session close verifies all **1,017 files** across current/preceding release
+manifests, the normal installed entry, fresh status and zero cumulative output
+xruns/recoveries. Dedicated task staging/captures/diagnostics are removed.
+Preferences, saved recordings, existing
+releases, normal launcher operation and stock read-only files are preserved.
