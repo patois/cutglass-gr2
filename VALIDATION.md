@@ -11534,6 +11534,62 @@ not a universal gain. All four phases advance **1,690,680** main frames with
 zero added reported xruns/recoveries. Minimum sampled lookahead is **123.15 /
 121.67 seconds**. The optimized phases still include a 43.60 ms frame. Saved
 scheme/quality and pre-test transport/view/focus are restored by the script.
-Normal installed startup/reopening and final retained-build counters remain
-pending below. No new listening or manually operated control/touch acceptance
+Normal installed startup/reopening and retained-build checks are recorded
+below. No new listening or manually operated control/touch acceptance
 is inferred from these protocol-driven tests.
+
+### Normal deployment and startup sample
+
+Committed runtime source **cc03eb6**, installed release
+`2487dc5840e774ab19da5b772227889dd11b042c324df69263fd54e09a3e15b4`.
+Both native application libraries recompiled from the committed source are
+byte-identical to the libraries exercised by the complete native gate set.
+The verified package has **504 members**. Local package verification,
+synthetic-data reinstallation, customized-launcher preservation and byte-exact
+repacking pass. The source-only export matches committed HEAD, required
+licenses/build files and the source lock.
+
+Controlled installation preserves all **16 protected data files** and saved
+preferences byte-for-byte at the closed-app installation boundary, and retains
+the launcher metadata exactly. Normal launcher entry starts the new release
+without diagnostic hooks. PLAY press/release toggles the selected native motor
+and the raw transport LED follows it; the original motor state is restored.
+Settings and FILE browser open/close via their normal handlers, returning to
+the original performance scene/focus. Controlled close and normal reopening
+retain source modes, playing intent, scene and focus. Every current/preceding
+release member verifies: **1,007 files** total. These are protocol-driven
+application checks, not new manual panel/touch or listening acceptance.
+
+The first 40 status reports, approximately 42 seconds after initial readiness,
+retain PAPER/PERFORMANCE, combined view, selected Deck 2 and Deck 1 playing /
+Deck 2 stopped. Median reported FPS is **45.07**, p95 **33.15 ms**, p99
+**40.90 ms**, maximum **173.40 ms**, mean draw **19.80 ms**. Main advances
+**2,084,096** frames and analog capture **2,084,064**, with zero added reported
+xruns/recoveries. This early post-startup sample is materially slower than
+settled rendering. There is no matched normal-startup baseline here; do not
+claim a causal startup improvement or regression from this sample. Startup
+cache work and frame tails remain explicit performance limits.
+
+After the separate normal reopening, an additional **90-second settle** precedes
+30 fresh approximately 1.05-second reports in that same saved setup. Median
+reported FPS is **58.96**, p95 **19.25 ms**, p99 **24.16 ms**, maximum
+**36.89 ms**, mean draw **13.78 ms**. Main advances **1,588,696** frames and
+analog capture **1,588,740**, with zero added reported xruns/recoveries. Minimum
+sampled FILE lookahead is **57.84 / 174.76 seconds**. This confirms finite
+settled near-60 playback in the normal installed runtime; it does not erase the
+slower startup sample, establish continuous 60 Hz or validate all schemes,
+concurrent analysis, two simultaneously playing decks in this installed sample,
+or delivered audio fidelity. USB supplies zero frames throughout these samples.
+
+The normal installed application and launcher remain running, without task
+modules or task libraries mapped. Completed staging/capture/diagnostic task
+files are removed; installed releases, saved settings and recordings remain.
+The runtime source stays **cc03eb6**; the subsequent documentation-only source
+revision records installed evidence without changing application code.
+
+Remaining performance work: investigate startup cache-publication/Python
+contention and the remaining report/poll/present tails under matched workloads;
+validate longer all-scheme/two-playing-deck/analysis cases before a broader
+60-Hz claim. A GPU-resident surface path remains a larger architectural option,
+not an implemented feature. Manual controls/touch, owner appearance/listening
+and endurance acceptance remain separately open.

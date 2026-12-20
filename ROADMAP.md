@@ -8,9 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+The first deployment entry below describes the current release. Earlier
+deployment entries are historical and superseded by later records.
+
 ## Indexed surfaces, mono peaks and bounded polling — 2026-12-20
 
-**Implemented and source-validated; physical A/B complete; normal deployment pending.**
+**Installed and physically validated; startup/frame-tail acceptance remains open.**
+Runtime source `cc03eb6` is installed as the verified 504-member release
+`2487dc5840e774ab19da5b772227889dd11b042c324df69263fd54e09a3e15b4`.
+The installer preserves all 16 protected data files byte-for-byte at the
+installation boundary and preserves launcher customization. Normal launcher
+startup, transport LEDs, Settings/browser round trips and close/reopen pass.
+The current and preceding release verify completely (1,007 members).
+Settled normal PAPER/PERFORMANCE combined playback measures **58.96 FPS**,
+reported p95 **19.25 ms**, maximum **36.89 ms**, with zero added reported
+xruns/recoveries. The earlier post-startup sample is slower: **45.07 FPS** and
+maximum **173.40 ms**. Startup/cache work and isolated long frames remain open;
+this update does not establish continuously locked 60 Hz. Saved transport/view/
+focus are retained at reopening and completed diagnostic artifacts are removed.
 The active pressing renderer now reports preparation/submission time. Rolling
 240-frame telemetry adds p99, counts above 20 / 33⅓ ms and per-stage
 distributions, including polling and status construction/writer submission.
@@ -54,7 +69,7 @@ See [detailed evidence](VALIDATION.md#indexed-surfaces-mono-peaks-and-polling--2
 ## Uniform small record labels — 2026-12-20
 
 **Installed and physically checked; owner appearance acceptance remains open.**
-Source `1549568` is installed as the verified 503-file release
+Source `1549568` was installed as the verified 503-file release
 `b20ce7d2188a95c67f1820be954246940af888cf2688ec52a63abdb698e01b46`.
 The installer preserves all 16 protected files byte-for-byte at the installation
 boundary and retains launcher customization. The normal entry opens the update.

@@ -139,8 +139,10 @@ short lock and reduces peaks after releasing that lock.
 `status.json` rendering telemetry retains rolling 240-frame FPS, draw/present
 means and p95/max intervals, and adds p99, frame counts above 20 / 33⅓ ms and
 per-stage mean/p95/p99/max milliseconds. `poll_ms` covers event/state polling;
-`report_ms` includes status construction and detached writer submission. Surface
-preparation/submission now measure the active pressing renderer. Surface timings
+`report_ms` includes status construction and detached writer submission. The current report
+is absent from its own snapshot; its reporting cost appears in subsequent
+frame-window summaries. Surface preparation/submission now measure the active
+pressing renderer. Surface timings
 are contained in artwork time, so overlapping stages must not be added together.
 Each display frame shares one PCM-status/routes read between the two deck
 snapshots. Panel LEDs read fresh native transport/cue state without repeating
