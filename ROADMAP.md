@@ -11,6 +11,18 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Dialog/fader frame consistency — 2026-12-20
+
+**Candidate; native release gates and physical installation pending.** Input can
+open a dialog while a direct DJ frame is painting. Previously the same frame
+could begin with DJ layout and then draw its fader using dialog coordinates.
+Latch the direct frame's controller under the existing input lock; render outside
+the lock. Keep panel motion, fades and input response unchanged. A deterministic
+SDL pixel regression injects Settings, Files and Guide changes between screen
+selection and readout painting: all three fail before the fix and pass after,
+including the native GLES readout case. The regression checks actual lower-bar
+pixels and next-frame input state, with no added render targets or audio work.
+
 ## Guide motion and DJ background fades — 2026-12-20
 
 **Installed and protocol-validated on the physical GR-2; owner motion/gesture

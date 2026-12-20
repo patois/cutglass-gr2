@@ -35,10 +35,15 @@ def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
 
 def draw(d,c,s,angle):
     presentation=getattr(d,'menu_presentation',None)
+    frame=c
     if presentation is not None:
+        # Input runs independently of painting. Latch the screen/layout even
+        # for the direct performance path: opening a dialog halfway through
+        # that frame must not switch its lower bars to dialog coordinates.
+        with presentation.state_lock:frame=copy(c)
         from menu_transition import performance_copy,menu_snapshot,guide_signature
         if presentation.draw(c,lambda target=c:draw_scene(d,target,s,angle),lambda target=c:draw_scene(d,performance_copy(target),s,angle),menu_snapshot,guide_signature):return
-    draw_scene(d,c,s,angle)
+    draw_scene(d,frame,s,angle)
 
 def draw_scene(d,c,s,angle):
     d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)

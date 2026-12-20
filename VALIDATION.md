@@ -12265,3 +12265,15 @@ physical task staging/captures/diagnostics are removed; settings, recordings and
 launcher customization are preserved, and stock OS mounts are unchanged.
 Owner fade/bounce acceptance, manual touch/gesture feel and broader pacing remain
 open.
+
+## Dialog/fader frame consistency — 2026-12-20
+
+Candidate source latches the direct-frame controller under the existing input
+lock before drawing. The deterministic mid-frame dialog regression reproduces
+mixed fader coordinates for Settings/Files and a changed Guide flag; all three
+subcases fail before the fix and pass afterward. All 18 menu transition tests
+pass on the host SDL software renderer and in the native Debian 12 ARM64
+GLES run (the new case uses GLES). The initial full host invocation lacks
+prepared artwork/dependencies and reports 49 errors out of 878; it is not a
+release-gate pass. Full release checks use the verified native build inputs.
+Native packaging and physical validation remain pending at this checkpoint.

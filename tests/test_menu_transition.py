@@ -209,3 +209,39 @@ class PixelTests(unittest.TestCase):
         self.assertFalse(self.motion.enabled);self.assertFalse(self.motion.tweens)
 
 if __name__=='__main__':unittest.main()
+
+class FrameLayoutTests(unittest.TestCase):
+    def test_dialog_input_during_performance_keeps_fader_coordinates(self):
+        from controls import Controls
+        from cutglass import draw,draw_readouts
+        from display import Display
+        from audio import Status
+        from palette import deck_palette
+        from test_readout_regions import WaveAudio
+        library=ctypes.util.find_library('SDL2-2.0')
+        if not library:self.skipTest('SDL2 unavailable')
+        with patch.dict(os.environ,dict(SDL_VIDEODRIVER=os.environ.get('CUTGLASS_TEST_VIDEO_DRIVER','dummy'),
+                SDL_RENDER_DRIVER=os.environ.get('CUTGLASS_TEST_RENDERER','software'),GR2_SDL_LIBRARY=library)):
+            d=Display();self.addCleanup(d.close)
+            motion=MenuMotion();d.menu_presentation=MenuPresentation(d,motion)
+            c=Controls(WaveAudio(),lambda _:None);c.monitor_layout='VERTICAL LEFT';c.previous=65535;c.beat_values=((None,0),(None,0))
+            status=Status();pixels=(C.c_uint32*(1024*600))()
+            def image(change):
+                c.view=0;c.help=False;motion.reset();seen=[]
+                def scene(display,frame,*_):
+                    # Input arrives after the frame has chosen its screen, but
+                    # before its translucent lower bars have been painted.
+                    if change:c.view=change[0];c.help=change[1]
+                    seen.append((frame.view,frame.help))
+                    display.palette['background']=(71,113,151);display.clear()
+                    with display.readout_opacity(.45,frame):draw_readouts(display,frame,status,deck_palette(frame.theme))
+                with patch('cutglass.draw_scene',side_effect=scene):draw(d,c,status,0)
+                d.flush();self.assertEqual(d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,pixels,4096),0)
+                return bytes(pixels),seen
+            expected,_=image(None)
+            for change in ((2,False),(3,False),(0,True)):
+                with self.subTest(dialog=change):
+                    actual,seen=image(change)
+                    self.assertEqual(actual,expected)
+                    self.assertEqual(seen,[(0,False)])
+                    self.assertEqual((c.view,c.help),change)
