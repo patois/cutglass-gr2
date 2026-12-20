@@ -4704,6 +4704,38 @@ Validation for this documentation update: checked item numbers, priority order,
 internal references and whitespace. No new runtime or physical test evidence
 is claimed by this assessment.
 
+## Research and record/fader coordination baseline — 2026-12-20
+
+**Validated finitely; correction and listening acceptance open.**
+[The reference benchmark](SCRATCH_REFERENCE_BENCHMARK.md) checks primary scratch,
+touch-interface and musical-latency research against the retained source. It
+adds a reproducible synthetic shared-mixer diagnostic, executed on the
+workstation and physical GR-2 with matching results. A constructed 10 ms fader
+cut centered on a negative-to-positive record turn is already fully reopened
+23.083 ms before the delivered turn. Prediction OFF/ON reproduce the same
+case. A diagnostic-only 28 ms shift of fader commands aligns that cut; this is
+neither an installed fix nor a recommended workaround. Do not add blanket
+fader latency to close the test. Treat relative record/fader timing as P0 work
+under items 1 and 7, together with motion accuracy and total physical latency.
+
+All 33 application C/header hashes match installed source provenance. The
+standalone probe passes strict workstation/native ARM64 compilation and
+workstation ASan/UBSan. Its hardware execution is compute-only and adds zero
+reported live-application xruns/recoveries; no physical gestures or analog
+output are measured. Existing 40-case controller and 196-replay slow-motion
+checks pass. The latter still has a worst steady relative speed RMS error of
+47.20% at 0.005× in its declared quantized scenario; passing uncertainty-aware
+limits is not perceptual acceptance. Normal physical status sampling records
+a 5.833 ms median output queue over 10.042 seconds, not finger-to-sound delay.
+
+Installed runtime/settings remain unchanged. No reference deck/recorder is
+available for this session; web papers and example pages supply research, not
+a matched listening result. Next: broaden coordinated cuts across both fader
+ends, pickups, cadence and recovery, then compare reduced-delay record-path
+candidates without weakening existing travel/waveform bounds. Details and
+reproduction commands are in the linked benchmark. Item 15 remains deferred;
+cartridge coloration/noise cannot fix this relative timing gap.
+
 ## Remaining work index
 
 Stable item numbers are retained. Priorities describe remaining evidence/work,

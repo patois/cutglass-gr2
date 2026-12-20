@@ -1,5 +1,15 @@
 # Scratch synthesis: engineering references and current gaps
 
+The [2026-12-20 reference benchmark](SCRATCH_REFERENCE_BENCHMARK.md) adds a
+reproduced record/fader coordination gap: a 10 ms cut centered on a constructed
+record turn reopens 23.083 ms before the delivered turn. The same four numerical
+cases run on the physical instrument, without opening audio/input devices.
+This elevates relative control timing alongside absolute latency; no production
+timing change or physical listening acceptance is implied. Fresh slow-motion
+checks pass existing bounds while retaining up to 47.20% relative speed RMS
+error in the slowest checked steady case. Read that dated record for sources,
+settings, measurement scope and precise next work.
+
 The owner still reports poor scratch sound. Passing narrow resampler checks, improving crackle, or reaching the display refresh target does not establish an authentic scratch instrument. This note distinguishes measured research, signal-processing design and the work still required.
 
 ## Primary technical references

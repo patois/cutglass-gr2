@@ -11902,3 +11902,40 @@ and manual gesture acceptance remain separate from these protocol/pixel checks.
 After verifying the normal application runs solely from the installed release,
 task staging/captures/diagnostics are removed. Saved settings, recordings,
 installed releases and the normal launcher entry remain intact.
+
+## Published scratch references and coordinated-cut baseline — 2026-12-20
+
+The [reference benchmark](SCRATCH_REFERENCE_BENCHMARK.md) records checked primary
+research, exact constructed gestures, physical status observations, results and
+limits. The new standalone `tests/scratch_coordination.c` diagnostic executes
+the production shared mixer without audio/input devices. All four JSON rows
+match exactly across strict workstation execution, ASan/UBSan and execution of
+the source-built ARM64 probe on the physical GR-2. The transferred executable's
+SHA-256 matches; all 33 application C/header inputs match installed provenance.
+No sanitizer findings occur. Existing controller checks pass 40 cases and slow
+checks pass 196 OFF/ON replays at unchanged bounds. Licensing and whitespace
+checks pass.
+
+For the declared 1× peak-speed sinusoid, the negative-to-positive delivered turn
+lags its source turn by 29.354 ms. With a simultaneous 10 ms centered SHARP cut,
+the 9 ms fully muted output interval ends 23.083 ms before that turn; delivered
+fader gain at the turn is 1.0. Prediction OFF/ON give the same result. Moving
+only the diagnostic's fader commands 28 ms later mutes the turn. This identifies
+a relative record/fader timing issue; no latency policy is changed or accepted.
+The worst steady slow replay still has 47.20% relative speed RMS error at
+0.005×. Passing the existing bounds does not establish smooth physical motion.
+
+Normal physical status observation spans 10.042 seconds, with 11 unique
+snapshots among 20 observations: output queue 5.667–6.000 ms, median 5.833 ms,
+at a saved 6 ms request. Both FILE decks use PHONO II, tracking, prediction and
+HF limiting. The final baseline snapshot has no contacts; counter deltas show
+no new reported xruns/recoveries/clips. The separate compute-probe interval adds zero reported
+xruns/recoveries. Neither interval measures gesture-to-output latency or analog
+delivery. No reference deck/recorder is available and no web audio is auditioned.
+
+Session close confirms normal installed release
+`c0a42c86d9704563da0b343d0d8f16c308bbf37713490cfd43f6ca7ff128f636`, fresh status,
+both FILE decks still playing, retained pickup/prediction/tracking/HF/level
+values and zero cumulative output xruns/recoveries. Task staging and diagnostics
+are removed from the device. Application DSP/settings and stock files are not
+changed. Musical/reference listening and physical touch timing remain open.
