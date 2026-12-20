@@ -10,7 +10,19 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Uniform small record labels — 2026-12-20
 
-**Source/native checks passed; physical installation pending.** The owner asks
+**Installed and physically checked; owner appearance acceptance remains open.**
+Source `1549568` is installed as the verified 503-file release
+`b20ce7d2188a95c67f1820be954246940af888cf2688ec52a63abdb698e01b46`.
+The installer preserves all 16 protected files byte-for-byte at the installation
+boundary and retains launcher customization. The normal entry opens the update.
+A physical before/after comparison confirms smaller DUB labels in the owner's
+unchanged 12-inch combined view. Final context is DUB/FULL, selected Deck 1,
+both FILE decks playing. The post-update sample measures 58.25 FPS, reported
+p95 20.52 ms and maximum 29.65 ms, with zero added reported xruns/recoveries.
+These short samples do not establish a causal FPS gain or locked 60 Hz.
+Current and four recent retained release manifests verify (2,515 files);
+older releases are untouched. Task staging, captures and diagnostics are removed.
+ The owner asks
 for every scheme to use the same small label as NOIR, replacing the larger
 illustrated-theme labels. Performance, Settings previews and marker previews
 now share one paper radius: 50 mm, capped at half the disc radius on smaller
@@ -27,13 +39,13 @@ All 838 Python tests pass on native Debian 12 ARM64. Projection checks cover
 19 themes × two decks × three record sizes, with matching marker bounds,
 unchanged camera state and Settings/marker preview dimensions. Every native
 C/header input matches the preceding source-built runtime; native libraries
-are retained unchanged. Exact startup graphics comparisons check cached and
-generated assets. The physical baseline uses the owner's DUB/FULL combined
+are retained unchanged. Exact startup graphics comparisons pass 86 complete uploads and 1,448 native
+draw cases across cached/generated assets. The physical baseline uses the owner's DUB/FULL combined
 view with both FILE decks playing: 53.30 FPS median, reported p95 25.00 ms,
 maximum 67.02 ms, zero added reported xruns/recoveries. This is the current
 workload's baseline, not a new universal FPS claim.
 
-## Circular vinyl and frame pacing follow-up — 2026-12-20
+## Prior circular vinyl and frame pacing follow-up — 2026-12-20
 
 **Installed and verified; roughly 59 FPS in the tested playback scenes, with
 isolated long frames still present. Owner appearance/listening acceptance open.**

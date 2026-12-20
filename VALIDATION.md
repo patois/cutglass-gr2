@@ -11355,3 +11355,53 @@ reported p95 25.00 ms, maximum 67.02 ms. Output and analog counters advance by
 the current workload; it does not replace the preceding task's differently
 configured measurements or establish locked 60 FPS. Normal updated-runtime
 validation follows after installation.
+
+
+### Normal installed label-size update
+
+Application source `1549568` is installed as 503-file release
+`b20ce7d2188a95c67f1820be954246940af888cf2688ec52a63abdb698e01b46`.
+Bundle SHA-256:
+`276fc774c169f466232e4ff948efa9f02dc3a6e070aadb3f1e070aadff63506f`.
+The local audit verifies every member, matching application sources, preserving
+synthetic sentinels on reinstall and byte-identical repackaging. The source
+export matches committed HEAD. This is a Python presentation update with
+verified reuse of unchanged source-built native libraries and prepared assets;
+no native/audio/session implementation is changed or freshly recompiled.
+Native startup comparison passes 86 texture uploads and 1,448 draw cases,
+byte-for-byte across generated/cached processes. The complete native-host
+Python suite passes 838 tests.
+
+Physical installation verifies 503 files and preserves the 16 protected files
+byte-for-byte at the install boundary, plus launcher customization. The normal
+entry opens the new release. Deck 2 is initially stopped after reopening;
+playback is explicitly re-armed to reproduce the captured two-playing-deck
+workload, preserving the selected Deck 1 and combined view. This is transport
+setup for the comparison, not a label-size or audio-restore fix.
+
+After settling, twelve reports about 1.05 seconds apart in the owner's DUB/FULL
+combined view give median reported FPS 58.25, reported p95 20.52 ms and maximum
+29.65 ms. Scheme/camera/quality/view remain stable within each before/after
+sample. The new interval advances output/analog by 578,992 / 578,964 frames,
+with zero added reported xruns/recoveries. Earlier baseline: 53.30 FPS,
+p95 25.00 ms, maximum 67.02 ms. These finite samples do not isolate background
+file preparation or prove a causal performance gain from smaller labels;
+no locked-60-Hz or listening claim is made.
+
+The matched physical captures show the smaller DUB A/B paper labels with their
+original artwork, centered on the same spindles and surrounded by the same
+vinyl/cases. All other themes and the smaller TECHNO-disc overlay are covered
+by software projection/preview tests; they are not separately claimed as
+physically accepted. Both physical decks use 12-inch geometry in this check.
+Final context is DUB/FULL, combined view, selected Deck 1, both FILE decks
+playing. Audio counters remain clear at cleanup. All files of the current and
+four recent retained releases verify (2,515 files), with no extra files in those
+five releases. Older installed releases and their existing caches are left
+untouched. Task artifacts are removed; settings, recordings and installed
+releases are retained.
+
+The 44-page searchable manual is regenerated for application revision
+`1549568`; updated pages 13 and 25 are visually inspected, with margin/outline
+checks passing. PDF SHA-256:
+`9a5c46a4cc2abf3af5e6c3d6a19562a7234edf22d18d4cf16db056d43e63e10a`.
+The separate physical manual-walkthrough gate remains open.
