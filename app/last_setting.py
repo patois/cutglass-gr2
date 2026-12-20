@@ -16,14 +16,14 @@ TOGGLES=frozenset(('live_guard','scratch_prediction','hf_limiter','transport_bar
     'encoder_overlay','button_popups','scratch_guide','fader_cut_cue','radius_lock',
     'tracking','zoom_compensation','black_vinyl','source_to_live','visuals_linked',
     'end_warning','ask_load','invert_pan','beats','link_scope_gain','link_scope_window'))
-BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality','scope_style','cartridge'))
+BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality','cartridge'))
 CYCLES=frozenset(('cue_device','cue_source','cue_profile','screen_saver_leds','screen_saver_type','popup_time','theme','monitors','marker_style','marker_position','size',
                  'playback_policy','latency','scratch_response','fader_curve'))
 
 
 def validate(value):
     if isinstance(value,dict) and isinstance(value.get('key'),str):
-        value=dict(value);value['key']={'cut':'level','repeat':'playback_policy','order':'playback_policy','travel':'scratch_response'}.get(value.get('key'),value.get('key'))
+        value=dict(value);value['key']={'scope_style':'monitors','cut':'level','repeat':'playback_policy','order':'playback_policy','travel':'scratch_response'}.get(value.get('key'),value.get('key'))
     if not isinstance(value,dict) or not isinstance(value.get('key'),str) or value['key'] not in ELIGIBLE:return dict(key='theme',deck=0,camera_family='SINGLE')
     deck=value.get('deck');deck=deck if type(deck) is int and deck in (0,1) else 0
     family='TWO DECKS' if value.get('camera_family')=='TWO DECKS' else 'SINGLE'

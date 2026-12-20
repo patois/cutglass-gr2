@@ -105,19 +105,20 @@ class OverlayCache:
     the panel bounds are copied; transparent canvas pixels never reach it.
     """
     BYTES=1024*600*4
-    def __init__(self,display):
+    def __init__(self,display,*,name="encoder",opaque=False):
+        self.name=name;self.opaque=opaque
         self.display=display;self.texture=None;self.key=None;self.hits=0;self.misses=0
         if display.renderer_info['flags']&8:
             texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
             if texture:
                 self.texture=texture;display.textures.append(texture)
                 display.s.SDL_SetTextureBlendMode(texture,1)
-        display.renderer_info['encoder_cache_bytes']=self.BYTES if self.texture else 0
+        display.renderer_info[name+'_cache_bytes']=self.BYTES if self.texture else 0
     def draw(self,key,bounds,opacity,paint):
         d=self.display
         # At full opacity the existing direct path avoids intermediate-alpha
         # rounding; clip-local callers also retain their exact prior path.
-        if not self.texture or opacity>=1 or d.clip_region is not None:
+        if not self.texture or (opacity>=1 and not self.opaque) or d.clip_region is not None:
             with d.opacity_region(opacity,bounds):paint()
             return
         key=(key,bounds)
@@ -142,4 +143,4 @@ class OverlayCache:
         if d.s.SDL_RenderCopy(d.renderer,self.texture,C.byref(area),C.byref(area)):
             self.key=None;self.texture=None
             with d.opacity_region(opacity,bounds):paint()
-        d.profile.update(encoder_cache_hits=self.hits,encoder_cache_misses=self.misses)
+        d.profile.update({self.name+'_cache_hits':self.hits,self.name+'_cache_misses':self.misses})

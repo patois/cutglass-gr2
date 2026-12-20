@@ -1,5 +1,17 @@
 # Cutglass development
 
+## Owner performance priority — 2026-12-20
+
+The owner now prioritizes stable roughly 60 FPS and uninterrupted audio above
+vinyl artwork fidelity. Retire detailed monitor rendering and its style choice.
+If further measured savings are needed, simplifying vinyl rendering is authorized.
+PERFORMANCE may omit TECHNO's extra slow reflection while retaining its complete
+photographic record; FULL preserves it. This supersedes earlier prohibitions on
+lowering detail for this task; preserve
+readable controls, labels, touch geometry and audio behavior. Measure frame tails
+and audio counters on the physical instrument; do not claim universal 60 Hz
+from a short or single-theme result.
+
 ## Theme frame pacing — 2026-12-20
 
 The owner reports visibly ugly frame drops with some schemes at their current

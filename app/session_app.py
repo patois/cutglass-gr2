@@ -459,6 +459,7 @@ def main(display=None):
         from menu_cache import MenuCache,OverlayCache
         d.menu_cache=MenuCache(d,session.event_lock)
         d.encoder_cache=OverlayCache(d)
+        d.header_cache=OverlayCache(d,name="header",opaque=True)
         boot_progress(.16,'WAKING THE SOUND CHIPS')
         d.audio=session.audio.decks[0]
         from saver_art import prepare as prepare_saver_art

@@ -66,10 +66,10 @@ class Tests(unittest.TestCase):
                 c.theme=theme
                 for layout in MONITOR_LAYOUTS:
                     c.monitor_layout=layout
-                    for style in ('SIMPLE','DETAILED'):
-                        c.scope_style=style
+                    for quality in ('PERFORMANCE','FULL'):
+                        c.visual_quality=quality
                         for fader,transport in ((False,False),(False,True),(True,False),(True,True)):
                             c.fader_bar=fader;c.transport_bar=transport
                             for opacity in (.01,.4449072297567816,1):
-                                with self.subTest(theme=theme,layout=layout,style=style,bars=(fader,transport),opacity=opacity):
+                                with self.subTest(theme=theme,layout=layout,quality=quality,bars=(fader,transport),opacity=opacity):
                                     self.assertEqual(image(False,opacity),image(True,opacity))

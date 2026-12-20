@@ -94,6 +94,15 @@ class EncoderDetents:
         return current
 
 class Controls:
+    @property
+    def scope_style(self):
+        """Canonical legacy preference; detailed monitors have been retired."""
+        return 'SIMPLE'
+
+    @scope_style.setter
+    def scope_style(self,value):
+        pass
+
     def __init__(self,audio,action,geometry=None):
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
         self.tap_tempo=TapTempo();self.tempo_popup=False;self.automatic_beat_values=((None,0),(None,0))
@@ -107,7 +116,7 @@ class Controls:
         self.geometry=geometry or Geometry();self.view=0;self.performance_view=0;self.calibrating=False
         self.output_latency_us=self.applied_latency_us=getattr(audio,'output_latency_us',6000)
         self.track_preview_deadline=None;self.track_cancel_button=False
-        self.transport_bar=True;self.fader_bar=True;self.fader_cut_cue=True;self.monitor_layout='HORIZONTAL';self.scope_style='DETAILED';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.settings_global_page=3;self.settings_deck_page=1;self.cartridge='DIGITAL';self.camera_family='SINGLE';self.pending_zoom_compensation=None;self.tracking=True;self.hand_follow=self.hand_follow_active="CURRENT";self.touch_quantum=None
+        self.transport_bar=True;self.fader_bar=True;self.fader_cut_cue=True;self.monitor_layout='HORIZONTAL';self.scope_style='SIMPLE';self.link_scope_layout=False;self.link_scope_gain=False;self.link_scope_window=False;self.fader_curve='BLEND';self.settings_page=0;self.settings_global_page=3;self.settings_deck_page=1;self.cartridge='DIGITAL';self.camera_family='SINGLE';self.pending_zoom_compensation=None;self.tracking=True;self.hand_follow=self.hand_follow_active="CURRENT";self.touch_quantum=None
         self.track_action='LOAD NOW';self.repeat='OFF';self.order='FORWARD';self.shuffle_seed=secrets.randbits(32);self.end_warning=True;self.precise_touch=False;self.theme='SILVER';self.black_vinyl=False;self.visual_quality='PERFORMANCE';self.beats=True;self.fader_mode='MIX';self.preferences_dirty=False
         self.browser=None;self.browser_op_press=None;self.file_deck=None;self.file_info=dict(queued_track=None,queued_ready=False,queued_name='',mode=False,loading=False,names=(),paths=(),selected=0,current=0,phase='EMPTY',error='',desired=False,frames=0,position=0,first=0,end=0)
         self.invert_pan=False;self.ask_load=True;self.load_question=None;self.load_yes=True;self.load_paths=None;self.load_append=False;self.question_kind='load';self.vinyl_copy_review=None
@@ -243,7 +252,7 @@ class Controls:
         for key in ('transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue'):
             value=preferences.get(key,True);setattr(self,key,value if type(value) is bool else True)
         self.monitor_layout=preferences.get('monitor_layout') if preferences.get('monitor_layout') in MONITOR_LAYOUTS else 'HORIZONTAL'
-        self.scope_style=preferences.get('scope_style') if preferences.get('scope_style') in ('DETAILED','SIMPLE') else 'DETAILED'
+        self.scope_style='SIMPLE'
         from popup_time import select
         self.popup_time=select(preferences.get('popup_time'))
         self.screen_saver_type=preferences.get('screen_saver_type') if preferences.get('screen_saver_type') in TYPES else 'BLANK'
@@ -616,7 +625,6 @@ class Controls:
             self.geometry_change(key,choices[(choices.index(getattr(self.geometry,key))+1)%len(choices)]);self.focus=key;return
         elif key=='monitors':
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+1)%len(MONITOR_LAYOUTS)])
-        elif key=='scope_style':self.scope_style='SIMPLE' if self.scope_style=='DETAILED' else 'DETAILED'
         elif key=='fader_curve':
             self.fader_curve=FADER_CURVES[(curve_code(self.fader_curve)+1)%len(FADER_CURVES)];self.audio.set(23,curve_code(self.fader_curve))
         elif key=='hand_follow':
@@ -966,8 +974,6 @@ class Controls:
             self.set_status_bar(key,delta>0);return
         if key=='monitors':
             self.set_monitor_layout(MONITOR_LAYOUTS[(MONITOR_LAYOUTS.index(self.monitor_layout)+(1 if delta>0 else -1))%len(MONITOR_LAYOUTS)]);return
-        if key=='scope_style':
-            self.scope_style='SIMPLE' if delta>0 else 'DETAILED';self.action('geometry');return
         if key=='scratch_prediction':
             if self.scratch_prediction!=(delta>0):self.setting(key)
             return
@@ -1251,9 +1257,9 @@ class Controls:
                 if self.settings_page in SETTINGS_PARENTS:regions.append((SETTINGS_SUBPAGE_BAR,('settings_parent',None)))
                 regions += [(rect,('settings_category',i)) for i,rect in settings_tabs(self.settings_page)]
                 regions += [(rect,('calibrate',None)) for key,rect in rows if key=='calibration']
-                regions += [(rect,('setting',key)) for key,rect in rows if key in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings','vinyl_advanced','audio_advanced') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','playback_policy','live_guard','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
+                regions += [(rect,('setting',key)) for key,rect in rows if key in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings','vinyl_advanced','audio_advanced') or key.endswith(('_reset','_actual')) or key in ('pitch_range','marker_style','track','size','focus','orientation','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','link_scope_layout','link_scope_gain','link_scope_window','beats','playback_policy','live_guard','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl')]
                 for key,rect in rows:
-                    if key not in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings','vinyl_advanced','audio_advanced') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','scope_style','link_scope_layout','link_scope_gain','link_scope_window','beats','playback_policy','live_guard','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
+                    if key not in ('cue_device','cue_source','cue_profile','camera_family','track_action','visual_quality','marker_position','popup_time','screen_saver','screen_saver_type','screen_saver_leds','screen_saver_settings','vinyl_advanced','audio_advanced') and not key.endswith(('_reset','_actual')) and key not in ('pitch_range','marker_style','track','size','focus','orientation','calibration','transport_bar','fader_bar','encoder_overlay','button_popups','scratch_guide','fader_cut_cue','monitors','link_scope_layout','link_scope_gain','link_scope_window','beats','playback_policy','live_guard','source_to_live','end_warning','ask_load','invert_pan','visuals_linked','source','theme','black_vinyl','scratch_response','zoom_compensation','radius_lock','travel','latency','cartridge','tracking','hand_follow','eq_type','scratch_prediction','hf_limiter','fader_curve','reset_all','copy_vinyl') and inside(rect,x,y):
                         value=__import__('camera_settings').value(self,key) if key.startswith('camera_') else self.zoom_value if key=='zoom' else self.camera_pan(key) if key in ('pan_x','pan_y') else getattr(self.geometry,key) if key in ('width_mm','height_mm') else self.values[key]
                         contact=('setting_param',key,x,value)
                         if key=='record_lines':contact+=((x,y),rect,False)

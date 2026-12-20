@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Physical record geometry and shared screen hit regions, in millimetres."""
 import math
+import struct
 from functools import lru_cache
 from dataclasses import dataclass
 
@@ -31,6 +32,12 @@ def overview_transform(width_mm,height_mm,size,zoom,pan_x,pan_y):
     fit=OVERVIEW_RADIUS/(RECORD_DIAMETERS[size]/2*math.sqrt(px*py))
     sx=px*zoom;sy=py*zoom
     return 512+pan_x*sx,300+(OVERVIEW_CENTER[1]-300)*zoom/fit+pan_y*sy,sx,sy
+
+@lru_cache(maxsize=32)
+def _overview_outline(transform,radius,segments):
+    cx,cy,sx,sy=struct.unpack('=4d',transform)
+    return tuple((cx+(radius*math.cos(a*math.tau/segments))*sx,
+                  cy+(radius*math.sin(a*math.tau/segments))*sy) for a in range(segments+1))
 
 @dataclass
 class Geometry:
@@ -107,6 +114,9 @@ class Geometry:
     def overview_project(self,x_mm,y_mm):
         cx,cy,sx,sy=overview_transform(self.width_mm,self.height_mm,self.size,self.overview_zoom,self.pan_x,self.pan_y)
         return cx+x_mm*sx,cy+y_mm*sy
+    def overview_outline(self,radius,segments):
+        transform=overview_transform(self.width_mm,self.height_mm,self.size,self.overview_zoom,self.pan_x,self.pan_y)
+        return _overview_outline(struct.pack('=4d',*transform),radius,segments)
     def polar(self,x,y):
         a,b=self.point(x,y)
         return math.atan2(b,a),math.hypot(a,b)
@@ -198,7 +208,7 @@ SETTINGS_KEYS=(('source','input_gain','source_to_live','live_guard'),
                ('vinyl_advanced','cartridge','scratch_response','zoom_compensation','pitch_range','size','copy_vinyl'),
                ('level','eq_trim'),
                ('screen_saver_settings','theme','black_vinyl','transport_bar','fader_bar','record_lines','marker_style','scratch_guide','encoder_overlay','button_popups','fader_cut_cue','visual_quality','marker_position','popup_time','scope_opacity'),
-               ('monitors','scope_style','beats','link_scope_gain','link_scope_window'),
+               ('monitors','beats','link_scope_gain','link_scope_window'),
                ('visuals_linked','camera_family','invert_pan','camera_both_zoom','camera_both_pan_x','camera_both_pan_y','camera_both_reset','camera_both_actual'),
                ('playback_policy','track_action'),
                ('calibration','screen_brightness','led_brightness','reset_all'),

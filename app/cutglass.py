@@ -101,7 +101,7 @@ def draw(d,c,s,angle):
                         if amount>0 and not themed:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
                 if any(contact[0]=='rim' for contact in contacts):
                     with d.opacity(1):
-                        d.line([scene[index].overview_project(165*math.cos(a*math.tau/96),165*math.sin(a*math.tau/96)) for a in range(97)],t['live'] if index==0 else t['vinyl'])
+                        d.line(scene[index].overview_outline(165,96),t['live'] if index==0 else t['vinyl'])
                 badge=badge_rect(scene[index],c)
                 if badge:
                     x,y,w,h=badge;color=t['live'] if index==0 else t['vinyl']
@@ -109,7 +109,7 @@ def draw(d,c,s,angle):
                     d.line([(x,y+h),(x+w,y+h)],color)
                     d.text(x+7,y+9,('D'+str(index+1)+' LIMIT') if getattr(status,'live_guard_active',False) else 'DECK '+str(index+1),color,1)
                 if index==selected:
-                    d.line([scene[index].overview_project(167*math.cos(a*math.tau/128),167*math.sin(a*math.tau/128)) for a in range(129)],t['live'] if index==0 else t['vinyl'])
+                    d.line(scene[index].overview_outline(167,128),t['live'] if index==0 else t['vinyl'])
         if getattr(c,'scene_view',selected)==2:
             d.alpha_rect(COMBINED_SPLIT,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
         # Captured fingers keep their deck even beyond the rim or scene split.
@@ -133,6 +133,23 @@ def draw(d,c,s,angle):
         readouts=copy(c)
         opacity=getattr(d,'readout_opacity',None)
         with (opacity(v['scope_opacity'],readouts) if opacity else d.opacity(v['scope_opacity'])):draw_readouts(d,readouts,s,t)
+    header=getattr(d,'header_cache',None)
+    if header is None:draw_header(d,c,s,t)
+    else:
+        v=c.values
+        key=(tuple(t.items()),getattr(c,'deck_index',None),getattr(c,'scene_view',None),c.focus,
+             tuple(v[k] for k in ('pitch','rpm','torque','brake','level')),live_edge_feedback(s))
+        header.draw(key,(0,0,1024,32),1,lambda:draw_header(d,c,s,t))
+    waiting=waiting_source(c)
+    if waiting:
+        w=238;x=(content_left+content_right-w)/2;y=bottom-29
+        d.alpha_rect(x,y,w,23,INK,220);d.text(x+10,y+8,waiting+' / WAITING FOR AUDIO',TEAL,1)
+    draw_tempo_badge(d,c,t)
+    draw_overlays(d,c,t)
+    draw_tempo_popup(d,c,t)
+
+def draw_header(d,c,s,t):
+    v=c.values;TEAL,WHITE,DIM=t['accent'],t['text'],t['dim']
     if hasattr(c,'deck_index'):
         if getattr(c,'scene_view',c.deck_index)==2:
             d.rect(3 if c.deck_index==0 else 27,5,14,22,t['active'])
@@ -152,13 +169,6 @@ def draw(d,c,s,angle):
         d.text(left,9,label,TEAL,2)
         d.text(left+(len(label)+1)*12,9,value,WHITE,2)
         d.rect(i*1024/5+12,29,1024/5-24,2,TEAL if c.focus==TOP[i] else t['raised'])
-    waiting=waiting_source(c)
-    if waiting:
-        w=238;x=(content_left+content_right-w)/2;y=bottom-29
-        d.alpha_rect(x,y,w,23,INK,220);d.text(x+10,y+8,waiting+' / WAITING FOR AUDIO',TEAL,1)
-    draw_tempo_badge(d,c,t)
-    draw_overlays(d,c,t)
-    draw_tempo_popup(d,c,t)
 
 def draw_readouts(d,c,s,t):
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']

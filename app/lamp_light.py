@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Source-registered lamp reflections and moving strobes, prepared before audio."""
-import ctypes as C,json,os
+import ctypes as C,json,os,struct
 from pathlib import Path
 from palette import THEMES
 
@@ -18,6 +18,8 @@ def prepare(display):
  display.assembly_lamp_native=lib.deck_assembly_strobe_vertices
  display.assembly_lamp_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int]*4;display.assembly_lamp_native.restype=C.c_int
  display.assembly_lamp_buffer=C.create_string_buffer(5280*20)
+ display.assembly_lamp_buffers=[C.create_string_buffer(5280*20) for _ in range(2)]
+ display.assembly_lamp_slots=[None,None]
  display.append_lamp_native=lib.deck_append_lamp_reflection
  display.append_lamp_native.argtypes=[C.c_void_p,C.c_int,C.c_int]+[C.c_double]*4+[C.c_int];display.append_lamp_native.restype=C.c_int
  display.assembly_lamp_ready=True
@@ -25,6 +27,11 @@ def prepare(display):
 
 def strobes(display,g,angle,bottom,label,pixel,overview=True):
  theme,side=label.split('/');project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)
- n=display.assembly_lamp_native(display.assembly_lamp_buffer,5280,cx,cy,g.px*zoom,g.py*zoom,angle,34,int(bottom),THEMES.index(theme)*2+int(side)-1,int(pixel))
+ index=int(side)-1;buffer=display.assembly_lamp_buffers[index]
+ key=(display.assembly_lamp_native,struct.pack('=5di',cx,cy,g.px*zoom,g.py*zoom,angle,int(bottom)),label,pixel)
+ slot=display.assembly_lamp_slots[index]
+ if slot is not None and slot[0]==key:return buffer,slot[1]
+ n=display.assembly_lamp_native(buffer,5280,cx,cy,g.px*zoom,g.py*zoom,angle,34,int(bottom),THEMES.index(theme)*2+index,int(pixel))
  if n<0:raise RuntimeError('Invalid assembly strobe geometry')
- return display.assembly_lamp_buffer,n
+ display.assembly_lamp_slots[index]=(key,n)
+ return buffer,n

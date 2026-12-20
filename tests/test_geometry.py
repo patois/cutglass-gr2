@@ -11,6 +11,17 @@ class Audio:
     def set(self,key,value):self.calls.append((key,value))
     def drag(self,frames,seconds,velocity,*,source_time=None):self.calls.append((11,frames))
 class Tests(unittest.TestCase):
+    def test_cached_outline_retains_exact_projected_points_and_camera_changes(self):
+        for size in (7,10,12):
+            for zoom in (.1,.7,2):
+                g=Geometry(size=size,overview_zoom=zoom,pan_x=13.7,pan_y=-8.2)
+                for radius,segments in ((165,96),(167,128)):
+                    expected=tuple(g.overview_project(radius*math.cos(a*math.tau/segments),radius*math.sin(a*math.tau/segments)) for a in range(segments+1))
+                    result=g.overview_outline(radius,segments)
+                    self.assertEqual(result,expected)
+                    self.assertIs(g.overview_outline(radius,segments),result)
+                    g.pan_x+=1;self.assertNotEqual(g.overview_outline(radius,segments),result)
+
     def test_camera_overview_and_physical_share_inverse_across_record_sizes(self):
         for size in (7,10,12):
             for orientation in ('VERTICAL','HORIZONTAL','LEFT','TOP'):

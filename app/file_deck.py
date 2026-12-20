@@ -100,6 +100,8 @@ class NativeFileSource:
 def _background_priority():
     try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
     except (AttributeError,OSError):pass
+    from processing_layout import background_file_cpu
+    background_file_cpu()
 
 class FileDeck:
     def __init__(self,source,decoder_factory=None):

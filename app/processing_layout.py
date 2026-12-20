@@ -7,6 +7,16 @@ import time
 
 WORKERS={'cutglass-out':'output','cutglass-ain':'analog','cutglass-uin':'usb'}
 
+def background_file_cpu():
+    """Use the analysis CPU for file work, preserving constrained/opt-out hosts."""
+    if os.environ.get('GR2_CPU_SEPARATION')=='0' or not hasattr(os,'sched_getaffinity'):return None
+    try:
+        allowed=sorted(os.sched_getaffinity(0))
+        if len(allowed)<4:return None
+        os.sched_setaffinity(0,{allowed[0]})
+        return allowed[0]
+    except (OSError,ValueError):return None
+
 class ProcessingLayout:
     def __init__(self,task_root=Path('/proc/self/task')):
         self.task_root=task_root;self.main=threading.get_native_id();self.allowed=set();self.before={};self.display=None

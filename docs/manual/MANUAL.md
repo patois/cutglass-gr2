@@ -1,6 +1,6 @@
 # Cutglass user manual
 
-Source-verified edition, 19 December 2026. This manual describes the current
+Source-verified edition, 20 December 2026. This manual describes the current
 application source, including the hybrid automatic-BPM candidate. That candidate
 still awaits final installation verification. The PDF build record identifies
 the exact matching application revision and source hashes. Screens below are
@@ -282,10 +282,12 @@ audio and meters as well.
 GLOBAL / CAMERA offers separate SINGLE and TWO DECKS framing, zoom, pan,
 RESET VIEW and ACTUAL SIZE. Actual size uses display calibration. FX links
 cameras only. GLOBAL / MONITORS chooses horizontal, stacked, vertical or OFF;
-scope gain/window links are independent. Monitor/fader overlays do not capture
+scope gain/window links are independent. Monitors use solid mono envelopes that retain peaks from either channel; the former SCOPE STYLE selector is retired. Monitor/fader overlays do not capture
 touch: a finger can reach the record underneath. Hiding bars leaves controls
-working. PERFORMANCE quality retains full-resolution artwork and touch geometry;
-FULL costs more rendering work and is optional.
+working. PERFORMANCE uses flat rotating vinyl textures and fixed lamp reflections
+with sharp separate labels and calibrated touch geometry. FULL retains curved
+shading at a higher rendering cost. TECHNO keeps its complete photographic record
+in both modes; only FULL adds its separate slow reflection. Audio processing is unchanged.
 
 GLOBAL / DISPLAY selects scheme, black-vinyl override, feedback and SCREEN
 SAVER. Saver time/type/DIM LEDS are independent saved choices. The first waking

@@ -197,7 +197,7 @@ class PhysicalArtwork:
         printed=theme in ART_THEMES and theme not in ('ARCADE','8BIT') and hasattr(display,'print_material')
         if theme=='TECHNO':
             from techno_art import record as draw_techno_record
-            draw_techno_record(display,g,label,angle,overview)
+            draw_techno_record(display,g,label,angle,overview,performance=visual_quality=='PERFORMANCE')
         elif review:
             vertices,count=review.surface(g,label,angle,vinyl_color=='BLACK',visual_quality=='FULL',overview)
             if not display.textured_vertices(display.theme_materials[label],vertices,count):raise RuntimeError('Cannot draw visual review surface')

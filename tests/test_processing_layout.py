@@ -76,4 +76,19 @@ class Tests(unittest.TestCase):
             with patch('processing_layout.os.sched_getaffinity',side_effect=OSError('unavailable')):
                 p=ProcessingLayout(root);self.assertFalse(p.finish()['enabled']);self.assertIn('unavailable',p.info['error'])
 
+class BackgroundTests(unittest.TestCase):
+    def test_analysis_core_follows_allowed_set_and_respects_small_masks_and_opt_out(self):
+        from processing_layout import background_file_cpu
+        for allowed,wanted in (({0,1,2,3},0),({3,5,7,9},3),({2},None),({1,3},None)):
+            with patch('processing_layout.os.sched_getaffinity',return_value=allowed,create=True),patch('processing_layout.os.sched_setaffinity',create=True) as pin,patch.dict('processing_layout.os.environ',{'GR2_CPU_SEPARATION':'1'}):
+                self.assertEqual(background_file_cpu(),wanted)
+                if wanted is None:pin.assert_not_called()
+                else:pin.assert_called_once_with(0,{wanted})
+        with patch.dict('processing_layout.os.environ',{'GR2_CPU_SEPARATION':'0'}),patch('processing_layout.os.sched_setaffinity',create=True) as pin:
+            self.assertIsNone(background_file_cpu());pin.assert_not_called()
+    def test_denied_placement_does_not_abort_file_work(self):
+        from processing_layout import background_file_cpu
+        with patch('processing_layout.os.sched_getaffinity',return_value={0,1,2,3},create=True),patch('processing_layout.os.sched_setaffinity',side_effect=PermissionError,create=True):
+            self.assertIsNone(background_file_cpu())
+
 if __name__=='__main__':unittest.main()

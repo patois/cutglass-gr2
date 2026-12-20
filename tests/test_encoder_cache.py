@@ -81,3 +81,36 @@ class Tests(unittest.TestCase):
         self.assertIsNone(self.cache.key);self.equal()
         with self.d.clip((720,70,260,150)):self.equal()
         self.cache.texture=None;self.equal()
+
+class HeaderTests(Tests):
+    def setUp(self):
+        super().setUp();self.cache=OverlayCache(self.d,name='header',opaque=True)
+    def frame(self,cached=True):
+        from cutglass import draw_header
+        from types import SimpleNamespace
+        from live_edge import feedback
+        d=self.d;c=self.c;s=SimpleNamespace(live_guard_active=False)
+        t=deck_palette(c.theme)
+        d.palette['background']=(41,83,127);d.clear()
+        paint=lambda:draw_header(d,c,s,t)
+        key=(tuple(t.items()),getattr(c,'deck_index',None),getattr(c,'scene_view',None),c.focus,
+             tuple(c.values[k] for k in ('pitch','rpm','torque','brake','level')),feedback(s))
+        if cached:self.cache.draw(key,(0,0,1024,32),1,paint)
+        else:paint()
+        d.flush();pixels=(C.c_uint32*(1024*600))()
+        self.assertEqual(d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,pixels,4096),0)
+        return bytes(pixels)
+    def test_all_palettes_banks_modifiers_and_opacities_preserve_pixels(self):
+        for theme in THEMES:
+            self.c.theme=theme
+            for deck in (0,1):
+                self.c.deck_index=deck
+                for scene in (0,1,2):
+                    self.c.scene_view=scene;self.equal()
+        for key in ('pitch','rpm','torque','brake','level'):
+            self.c.values[key]+=.01;self.c.focus=key;self.equal()
+    def test_cache_hit_skips_paint_and_edits_invalidate(self):
+        self.equal();misses=self.cache.misses
+        with patch('cutglass.draw_header',side_effect=AssertionError('repainted stable header')):
+            self.frame(True)
+        self.c.values['pitch']+=.01;self.frame(True);self.assertEqual(self.cache.misses,misses+1)

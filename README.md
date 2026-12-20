@@ -30,19 +30,17 @@ An original stereo scratch sampler with two independent virtual turntables. Each
 The target is the Technics SL-1200MK2. Published constraints inform an averaged motor/slipmat model; this is not measured identification of the original electronics or a claim of reference-deck equivalence. See [MODEL.md](MODEL.md), [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md) and [VALIDATION.md](VALIDATION.md) for the model, research, evidence and remaining limits. Scratch fidelity and physical acceptance remain work in progress.
 
 Global Settings → DISPLAY → VISUAL QUALITY selects PERFORMANCE (default) or
-FULL for both decks. PERFORMANCE targets 60 fps using lean lighting meshes and
-batched waveform drawing while retaining full-resolution artwork, stereo scopes,
-labels, cues and touch geometry. FULL keeps finer shading and adds the subtle
-rotating surface reflection in every theme, including black vinyl. Both modes retain the selected
-scope style and identical audio/control behavior. The ? help explains the
-tradeoff; actual frame rate depends on the view and workload.
+FULL for both decks. PERFORMANCE targets 60 fps with flat rotating source textures
+and fixed lamp reflections. FULL retains curved vinyl shading at higher cost.
+Both use native peak-preserving mono monitors and keep sharp labels, cues,
+markers and calibrated touch geometry. Audio processing is unchanged. Actual
+frame rate depends on the view and workload.
 
 The ten original themes reuse RISOGRAPH's actual separated groove texture,
 neutralized and tinted with each theme's existing vinyl colors. Their chassis,
 labels and platter remain their own. The textured pressing rotates with the
 record in both modes. FULL adds fine stationary-light shading, rotating normal
-variation and a more visible curved gloss reflection; PERFORMANCE uses lean
-fixed-light shading. Texture preparation stays before playback.
+variation and a more visible curved gloss reflection; PERFORMANCE uses flat unshaded albedo with a fixed lamp reflection. Texture preparation stays before playback.
 
 Global DISPLAY → MARKER POSITION places rotating scratch markers on OUTER
 grooves (default), INNER grooves or the LABEL. It is saved for both decks and
@@ -295,7 +293,7 @@ Unsupported launcher/hardware combinations show NOT AVAILABLE; failed writes
 show NOT APPLIED. The instrument keeps explicit changes on returning to the
 launcher. See [BUILDING.md](BUILDING.md) for the launcher brightness update.
 
-Settings → GLOBAL → MONITORS selects HORIZONTAL L/R, HORIZONTAL STACKED, VERTICAL LEFT, VERTICAL RIGHT, VERTICAL L/R or OFF. HORIZONTAL L/R places the lanes next to each other; HORIZONTAL STACKED puts Deck 1 above Deck 2 in centered 496-pixel-wide lanes (the same width as each HORIZONTAL L/R lane), retaining half-heights of 39/38 pixels and 77 pixels total height. The motor/status strip stays at the very bottom when shown, with the optional fader strip above it and horizontal monitors above the strips. Vertical lanes sit side by side, flush to the chosen screen border, each 60 pixels wide, bounded by the top menu and enabled lower status bars, with time flowing vertically. RIGHT5 adjusts amplitude (0.25–8×), RIGHT6 the focused deck window (128–65,536 frames) and RIGHT7 common opacity; Shift gives fine adjustment on all three. Peak-preserving min/max aggregation retains short transients when zooming out. SCOPE STYLE selects DETAILED (the existing stereo/grid view) or SIMPLE (solid panels and bold mono envelopes, as in the Silver appearance study). SIMPLE retains peaks from either channel and keeps source/playhead/time/BPM/warning feedback. Whole-panel opacity still applies. These are display controls and do not alter sound.
+Settings → GLOBAL → MONITORS selects HORIZONTAL L/R, HORIZONTAL STACKED, VERTICAL LEFT, VERTICAL RIGHT, VERTICAL L/R or OFF. HORIZONTAL L/R places the lanes next to each other; HORIZONTAL STACKED puts Deck 1 above Deck 2 in centered 496-pixel-wide lanes (the same width as each HORIZONTAL L/R lane), retaining half-heights of 39/38 pixels and 77 pixels total height. The motor/status strip stays at the very bottom when shown, with the optional fader strip above it and horizontal monitors above the strips. Vertical lanes sit side by side, flush to the chosen screen border, each 60 pixels wide, bounded by the top menu and enabled lower status bars, with time flowing vertically. RIGHT5 adjusts amplitude (0.25–8×), RIGHT6 the focused deck window (128–65,536 frames) and RIGHT7 common opacity; Shift gives fine adjustment on all three. Peak-preserving min/max aggregation retains short transients when zooming out. Monitors always use solid panels and bold mono envelopes, retaining peaks from either channel and source/playhead/time/BPM/warning feedback. The detailed stereo/grid renderer and its style selector have been retired to reduce rendering cost. Both visual-quality settings use the native envelope renderer. Whole-panel opacity still applies. These are display controls and do not alter sound.
 
 Monitors and the visual fader are read-only overlays. They never capture touch: contacts pass through to the actual record geometry underneath. Opacity also affects the lower readouts and the EQ/utility encoder panel, including its labels and values. The panel is opaque at 100% and disappears at 0%. DISPLAY → ENCODER OVERLAY separately shows/hides it; physical controls remain active. DISPLAY → BUTTON POPUPS independently toggles brief top-row result messages (default ON, shared across decks). These messages show the actual selected view, RPM, reset pitch, input or bank and do not capture touch. Opening or closing Settings clears messages and creates no popup. Settings → GLOBAL → DISPLAY independently shows/hides TRANSPORT BAR and FADER BAR; hiding them preserves physical controls. **Settings → GLOBAL → WORKFLOW → CAMERA LINK** selects INDIVIDUAL or LINKED; FX toggles the same switch and lights when linked. It copies only zoom/pan within the active camera family. Single and combined cameras stay separate. View preset and contact region stay per deck; markers and BPM visibility are global. MONITORS has **LINK GAIN** and **LINK WINDOW** switches (default OFF), independent of FX; enabling copies the focused deck's value. Monitor layout is global. Scope style and opacity always apply to both decks. Each monitor lane uses its own gain/window while unlinked. Encoder panel and status-bar visibility are global. Existing grips are reanchored without a scratch. Record size, scratch mapping, sound, sources and playlists remain independent; display calibration and the mixer remain shared.
 
@@ -343,13 +341,13 @@ pixel labels). Each has separate Deck 1/Deck 2
 artwork. Existing saved themes retain their names and appearance. Those eighteen
 choices apply to both decks together. Their original source artwork is included;
 the builder prepares bounded caches before playback. Added texture storage is
-69,244,928 bytes (about 66.0 MiB), including sixteen independent chassis surfaces, sixteen labels, sixteen fader caps, sixteen per-deck surface atlases, eight lighting maps and the shared cue-sticker atlas. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL, SUGAR and 8BIT rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every theme retains one base record-surface pass. FULL adds one restrained specular pass for baked-light artwork and black vinyl; RISOGRAPH/ORBITAL/SUGAR/8BIT colored pressings vary their existing light batch. The added reflection fades to zero at the outer edge. PERFORMANCE adds no reflection pass. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
+69,244,928 bytes (about 66.0 MiB), including sixteen independent chassis surfaces, sixteen labels, sixteen fader caps, sixteen per-deck surface atlases, eight lighting maps and the shared cue-sticker atlas. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis, label and pressing artwork come from the approved reference images. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds, label size and control positions; neither the case nor its components are fitted to one universal shape. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL, SUGAR and 8BIT rotate the reference surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every retained theme keeps one base record-surface pass. PERFORMANCE uses a flat rotating albedo quad and fixed lamp reflection; FULL uses the curved surface mesh and its lighting. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
 
 
 **TECHNO** is a nineteenth choice: matched graphite housings, silver controls,
 amber lamps and the complete cream / ivory-navy screensaver records. Their
-grooves and small labels rotate beneath a separate, slowly drifting reflection.
-Both quality settings use the same full 512-pixel record artwork and lighting;
+grooves and small labels rotate beneath a separate, slowly drifting reflection in FULL.
+Both quality settings use the full 512-pixel record artwork. PERFORMANCE omits the separate moving reflection; FULL retains it.
 TECHNO does not use the older schemes’ additional FULL curvature shader.
 It adds 2,863,616 bytes of chassis/control textures and reuses the already
 loaded screensaver record/reflection atlas. Settings previews use the same art.
@@ -388,7 +386,7 @@ Drag the **metal strobe rim** to push the platter forward or backward. The vinyl
 
 USB capture stays open after first use when changing deck sources, with unused samples drained rather than recorded into another source. **USB WAITING FOR AUDIO** and the monitor's **USB WAIT** label indicate missing received frames, independently of RAM capacity. Normal silent USB samples still count as received input. History remains cyclic; an absent USB stream cannot supply new recorded samples.
 
-On supported four-CPU Linux systems, display and audio workers use separate CPUs while the first allowed CPU remains available for system work. `GR2_CPU_SEPARATION=0` restores OS-selected placement. The runtime status includes the applied processing layout; unsupported CPU sets or affinity errors fall back automatically.
+On supported four-CPU Linux systems, display and audio workers use separate CPUs. File loading, prefetch and their decoder children use the first allowed CPU alongside analysis work, reducing competition during cache filling. `GR2_CPU_SEPARATION=0` restores OS-selected placement. The runtime status includes the applied processing layout; unsupported CPU sets or affinity errors fall back automatically.
 
 The tested instrument’s recurring USB receive freeze persisted with application mitigations alone. A finite physical comparison passed after restoring its original kernel-supplied USB driver; the prior override was retained for rollback. See [VALIDATION.md](VALIDATION.md) for the evidence and version-specific limits. Application installation does not change system drivers.
 
@@ -603,8 +601,8 @@ physical controls and preview/confirmation actions remain active when hidden.
 
 8BIT's rotating pressing contains neutral pixel groove/grain detail. Its
 illustrated directional illumination is stored separately, avoiding a painted
-reflection underneath the lighting. PERFORMANCE rotates the texture beneath
-cached deck-fixed lighting; FULL also varies shading with the rotation angle.
+reflection underneath the lighting. PERFORMANCE uses flat rotating albedo with a fixed lamp reflection; FULL
+also varies curved shading with the rotation angle.
 This is cached material rendering, not a physical reflection simulation.
 
 SUGAR reproduces the owner-approved illustrated concept with separate pink A/B

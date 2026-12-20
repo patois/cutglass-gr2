@@ -2,6 +2,8 @@
 """Approved source pressings; fixed paired lighting, one bounded startup atlas."""
 import ctypes as C
 import os
+import struct
+import math
 from pathlib import Path
 import zlib
 from palette import RETAINED_THEMES as THEMES
@@ -23,6 +25,9 @@ class Pressings:
   self.fn=lib.deck_pressing_surface_vertices;self.fn.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int]*4;self.fn.restype=C.c_int
   prep=lib.style_prepare;prep.argtypes=[C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
   self.buffer=C.create_string_buffer(11000*20)
+  self.surface_buffers=[C.create_string_buffer(11000*20) for _ in range(2)]
+  self.surface_slots=[None,None]
+  self.flat_slots=[None,None]
   boot_progress(.42,'PRESSING THE GROOVES')
   pixels=(C.c_uint32*(SIZE*SIZE))()
   # The stock metal platter is generated at its original 2048px resolution.
@@ -54,10 +59,11 @@ class Pressings:
   self.texture=display.texture(SIZE,SIZE,pixels,linear=True);self.pixel=False
   lib.style_cache_bytes.restype=C.c_size_t
   display.renderer_info.update(approved_pressings=True,pressing_atlas_bytes=SIZE*SIZE*4,pressing_native_bytes=lib.style_cache_bytes(),pressing_surface_vertices=dict(PERFORMANCE=3486,FULL=9246),theme_material='retained pressing / one fixed scene emitter')
+  display.renderer_info.update(pressing_geometry_cache_bytes=2*11000*20+2*5280*20,performance_surface='flat rotating albedo / fixed lamp',pressing_surface_vertices=dict(PERFORMANCE=1194,FULL=10398))
   del pixels
   from lamp_light import prepare as prepare_lamps
   prepare_lamps(display)
-  if hasattr(display,'assembly_lamp_ready'):display.renderer_info.update(pressing_surface_vertices=dict(PERFORMANCE=4638,FULL=10398),lamp_reflection_vertices=1152)
+  if hasattr(display,'assembly_lamp_ready'):display.renderer_info.update(lamp_reflection_vertices=1152)
   from curvature_review import prepare as prepare_curvature_review
   prepare_curvature_review(self,display)
  def vertices(self,cx,cy,sx,sy,radius,angle,key,black,full):
@@ -66,11 +72,44 @@ class Pressings:
    self.display.flush()
    if self.display.s.SDL_SetTextureScaleMode(self.texture,0 if pixel else 1):raise RuntimeError('Cannot set pressing sampling')
    self.pixel=pixel
-  count=self.fn(self.buffer,11000,cx,cy,sx,sy,radius,angle,THEMES.index(theme),int(side)-1,int(full),int(black))
-  if hasattr(self.display,'assembly_lamp_ready'):
-   count=self.display.append_lamp_native(self.buffer,11000,count,cx,cy,sx,sy,THEMES.index(theme)*2+int(side)-1)
+  # Exact last geometry per deck. Keep the public scratch buffer independent:
+  # TECHNO writes it directly. Never quantize angles or retain unbounded meshes.
+  index=int(side)-1;buffer=self.surface_buffers[index]
+  key_bits=(self.fn,getattr(self.display,'append_lamp_native',None),
+            struct.pack('=6d',cx,cy,sx,sy,radius,angle),key,black,full)
+  slot=self.surface_slots[index]
+  if slot is not None and slot[0]==key_bits:return buffer,slot[1]
+  if full:
+   self.flat_slots[index]=None
+   count=self.fn(buffer,11000,cx,cy,sx,sy,radius,angle,THEMES.index(theme),index,1,int(black))
+   if hasattr(self.display,'assembly_lamp_ready'):
+    count=self.display.append_lamp_native(buffer,11000,count,cx,cy,sx,sy,THEMES.index(theme)*2+index)
+  else:
+   # PERFORMANCE retains the source albedo and sharp separate label, while
+   # replacing per-frame curved shading with one rotating textured quad.
+   base_key=(self.fn,getattr(self.display,'append_lamp_native',None),
+             struct.pack('=5d',cx,cy,sx,sy,radius),key,black)
+   base=self.flat_slots[index]
+   if base is None or base[0]!=base_key:
+    if self.fn(buffer,11000,cx,cy,sx,sy,radius,0.,THEMES.index(theme),index,0,int(black))<=0:
+     raise RuntimeError('Invalid flat pressing base')
+    # Restore the original central spindle above the flat albedo.
+    C.memmove(C.addressof(buffer)+36*20,C.addressof(buffer)+24*20,6*20)
+    count=42
+    if hasattr(self.display,'assembly_lamp_ready'):
+     count=self.display.append_lamp_native(buffer,11000,count,cx,cy,sx,sy,THEMES.index(theme)*2+index)
+    self.flat_slots[index]=(base_key,count)
+   else:count=base[1]
+   x,y=CELLS[(THEMES.index(theme)*2+index)*2+int(black)]
+   extent=radius*1.04;co,si=math.cos(angle),math.sin(angle)
+   corners=((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))
+   uv=((x/SIZE,y/SIZE),((x+TILE)/SIZE,y/SIZE),((x+TILE)/SIZE,(y+TILE)/SIZE),(x/SIZE,(y+TILE)/SIZE))
+   for i,j in enumerate((0,1,2,0,2,3)):
+    xx,yy=corners[j]
+    struct.pack_into('=ff4Bff',buffer,(30+i)*20,cx+(xx*co-yy*si)*sx,cy+(xx*si+yy*co)*sy,255,255,255,255,*uv[j])
   if count<=0:raise RuntimeError('Invalid approved pressing surface')
-  return self.buffer,count
+  self.surface_slots[index]=(key_bits,count)
+  return buffer,count
  def surface(self,g,key,angle,black,full,overview=True):
   project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)
   return self.vertices(cx,cy,g.px*zoom,g.py*zoom,g.radius,float(angle),key,black,full)

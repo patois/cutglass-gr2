@@ -8,7 +8,33 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Current physical deployment — 2026-12-20
+## Stable-FPS follow-up — 2026-12-20
+
+**Implemented; physical acceptance remains open.** The owner now puts stable
+roughly 60 FPS and uninterrupted audio ahead of vinyl artwork fidelity.
+Detailed stereo/grid monitors and their style selector are retired. Both
+quality modes use native peak-preserving mono envelopes with fresh per-deck
+windows, retaining either channel's transients and source/cue/playhead/time/BPM
+feedback. Legacy style preferences canonicalize to SIMPLE; a saved style
+shortcut migrates to monitor layout.
+
+PERFORMANCE uses a flat rotating source-albedo quad plus fixed lamp reflection,
+keeping sharp separate labels, controls, markers and calibrated touch geometry.
+FULL retains curved shading. TECHNO keeps its complete photographic record, with
+its extra slow reflection reserved for FULL. File loader/cache workers and their
+decoder children use the analysis CPU on eligible hosts; opt-out/fallback remains.
+Exact per-deck last-geometry caches reuse unchanged surfaces and strobes;
+outline caching retains every projected point. A separate bounded header cache
+avoids repainting unchanged top parameter text. Audio/DSP sources are unchanged.
+
+The first repeated physical ORBITAL comparison with the saved semi-transparent
+vertical monitors measures 48.07 / 48.26 FPS in FULL and 54.58 / 54.50 FPS in
+PERFORMANCE, with no added reported xruns/recoveries. The header cache was added
+after this comparison. These finite windows still show frame-time spikes and do
+not establish stable 60 Hz. Further physical checks and installation are pending.
+See [validation](VALIDATION.md#stable-fps-follow-up--2026-12-20).
+
+## Previous physical deployment — 2026-12-20
 
 **Installed and verified; frame-drop acceptance remains open.** Source `9846e00`
 is deployed as 503-file release

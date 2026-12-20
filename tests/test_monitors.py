@@ -30,12 +30,11 @@ class Tests(unittest.TestCase):
             def text(self,x,y,text,color,scale=2):
                 self.bounds(x,y,len(text)*6*scale,7*scale);self.words.append(text)
                 if y==self.lane[1]+5:self.headers.append((y,x,x+len(text)*6*scale))
-            def scope(self,audio,peaks,ch,left,baseline,gain,minimum,maximum,color):
-                assert minimum<baseline<maximum and gain>0
-                self.bounds(left,minimum,len(peaks)//2,maximum-minimum);self.scopes+=1
+            def fast_simple_scope(self,audio,peaks,left,top,width,height,gain,color):
+                self.bounds(left,top,width,height);self.scopes+=1
         decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
         for i,c in enumerate(decks):
-            c.deck_index=i;c.audio.scopes=lambda count,columns,**kw:(None,[0,0]*columns,SimpleNamespace(written=9999,vinyl_head=5000))
+            c.deck_index=i;c.audio.scopes=lambda count,columns,**kw:(None,[0]*columns*4,SimpleNamespace(written=9999,vinyl_head=5000))
         c=decks[0];c.monitor_decks=decks;c.monitor_layout='HORIZONTAL STACKED';c.beats=True;c.beat_values=((123.4,1),(98.7,1))
         for fader in (False,True):
             for transport in (False,True):
@@ -45,7 +44,7 @@ class Tests(unittest.TestCase):
                         d=Drawing()
                         with patch('monitors.waiting_source',return_value=True),patch('monitors.track_warning',return_value=cue):
                             draw_monitors(d,c,deck_palette(c.theme))
-                        self.assertEqual(d.scopes,4)
+                        self.assertEqual(d.scopes,2)
                         self.assertIn('123.4 BPM',d.words);self.assertIn('98.7 BPM',d.words)
                         self.assertIn('END 00:01' if cue else 'WAIT',d.words)
                         for a,b in zip(sorted(d.headers),sorted(d.headers)[1:]):
@@ -100,16 +99,33 @@ class Tests(unittest.TestCase):
                     with patch('monitors.waiting_source',return_value=False):draw_monitors(d,c,deck_palette(c.theme))
         c.scope_style='DETAILED';c.setting('scope_style');self.assertEqual(c.scope_style,'SIMPLE')
         c.restore(dict(scope_style='SIMPLE'));self.assertEqual(c.scope_style,'SIMPLE')
-        c.restore(dict(scope_style='invalid'));self.assertEqual(c.scope_style,'DETAILED')
+        c.restore(dict(scope_style='invalid'));self.assertEqual(c.scope_style,'SIMPLE')
 
-    def test_performance_preserves_stereo_style_gain_and_live_waveform_updates(self):
-        decks=[Controls(Audio(),lambda _:None) for _ in range(2)];calls=[]
-        for deck in decks:deck.audio.scopes=lambda frames,columns,**kw:(None,[0]*columns*4,SimpleNamespace(written=5000,vinyl_head=5000))
-        c=decks[0];c.monitor_decks=decks;c.beats=False;c.scope_style='DETAILED';c.beat_values=((None,0),(None,0))
-        d=SimpleNamespace(profile={},rect=lambda *a:None,line=lambda *a:None,alpha_rect=lambda *a:None,text=lambda *a:None,
-            scope=lambda *a,**kw:calls.append(('full',a[2])),fast_scope=lambda *a,**kw:calls.append(('fast',a[2])))
-        for mode,kind in (('PERFORMANCE','fast'),('FULL','full')):
+    def test_both_qualities_use_native_envelopes_and_fresh_per_deck_windows(self):
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)];calls=[];reads=[]
+        for index,deck in enumerate(decks):
+            def scopes(frames,columns,*,include_live,index=index):
+                reads.append((index,frames,include_live))
+                return None,[index+len(reads)]*columns*4,SimpleNamespace(written=5000,vinyl_head=5000)
+            deck.audio.scopes=scopes
+        c=decks[0];c.monitor_decks=decks;c.beats=False;c.beat_values=((None,0),(None,0))
+        d=SimpleNamespace(profile={},rect=lambda *a:None,line=lambda *a:None,text=lambda *a:None,
+            fast_simple_scope=lambda *a,**kw:calls.append(a))
+        for mode in ('PERFORMANCE','FULL'):
             calls.clear();c.visual_quality=mode
-            with patch('monitors.waiting_source',return_value=False),patch('monitors.track_warning',return_value=None):draw_monitors(d,c,deck_palette(c.theme))
-            self.assertEqual(calls,[(kind,0),(kind,1),(kind,0),(kind,1)])
-            self.assertEqual(c.scope_style,'DETAILED')
+            with patch('monitors.waiting_source',return_value=False),patch('monitors.track_warning',return_value=None):
+                draw_monitors(d,c,deck_palette(c.theme))
+            self.assertEqual([a[0] for a in calls],[deck.audio for deck in decks])
+            self.assertNotEqual(calls[0][1],calls[1][1])
+        self.assertEqual(len(reads),4)
+        self.assertTrue(all(not live for _,_,live in reads))
+
+    def test_legacy_style_is_canonical_and_removed_shortcut_migrates(self):
+        from geometry import SETTINGS_KEYS
+        from last_setting import validate
+        c=Controls(Audio(),lambda _:None)
+        for legacy in ('DETAILED','SIMPLE','invalid',None):
+            c.restore(dict(scope_style=legacy));self.assertEqual(c.scope_style,'SIMPLE')
+            c.scope_style=legacy;self.assertEqual(c.scope_style,'SIMPLE')
+        self.assertFalse(any('scope_style' in page for page in SETTINGS_KEYS))
+        self.assertEqual(validate(dict(key='scope_style',deck=1))['key'],'monitors')
