@@ -12317,11 +12317,57 @@ are removed after verifying the installed and preceding release manifests.
 
 ## Softer dialog bounce — 2026-12-20
 
-Candidate changes only UI easing/timings: 400 ms entry, 240 ms exit and matching
-monotone black fades. The entry combines quintic smoothstep with one bounded
-lobe, producing 2.832% overshoot at 75% of entry and zero endpoint velocity /
-acceleration. All 19 host menu tests pass, including dense sampled trajectory
-endpoints, one overshoot, monotone exit/fades, reversal position, exact settled
-pixels, contact guards and the fader-layout regression. Full native release
-gates and physical validation are pending; software trajectory smoothness alone
-does not establish owner visual satisfaction or instrument frame pacing.
+Source **b4dc2ca** replaces the abrupt back-ease launch with quintic smoothstep
+plus one bounded lobe. Entry is **400 ms**, peak overshoot **2.832%** at 75% of
+entry; exit is a monotone **240 ms** glide. Both have zero endpoint velocity and
+acceleration. The black fade uses monotone quintic easing at matching durations.
+Directions, handoffs, bounded targets, input handling and the fader frame fix
+remain. Computed at an ideal 60 Hz over 1024 px, the first step changes from
+**199.734 px** to **1.999 px** and the largest step from **199.734 px** to
+**105.825 px**. These are trajectory samples, not measured display refreshes.
+
+All **879 Python tests** and required native/file/session/application gates pass
+in the native Debian 12 ARM64 build, including **86 startup uploads / 1,448 draw
+cases**, **60 monitor pixel cases** and **218 CPU/GPU comparisons**. All **19**
+focused menu tests pass on the host and in the native run; the latter also
+exercises the readout regression with GLES. Dense trajectory checks enforce
+small endpoint velocity/acceleration, one bounded overshoot, exact landing,
+monotone exit/fades, reversal position, contact guards and exact SDL composition.
+The three native app libraries rebuild byte-identically. This is an incremental
+source build with verified unchanged source-built dependencies/prepared artwork,
+not a fresh rebuild of all dependencies.
+
+Verified **510-member** release
+`e67a40c493e2b716469c4c6b007b846c65114ef2bdc8e6cd3959f7eca6e59688`
+is installed on the physical GR-2. Runtime auditing passes byte-reproducible
+repacking, data-preserving reinstallation and matching app sources. Installation
+preserves **16 protected data files** and launcher metadata. Saved files,
+cameras, combined scene, monitor layout and Deck 1 focus restore normally;
+startup playing `[true,false]` is explicitly returned to the original
+`[false,true]` with panel actions. Normal return/reopening passes.
+
+Physical protocol capture pass: **24 entry/exit captures**, four per direction
+for Settings, Files and Guide, inspected for trajectory, brightness and fade.
+Six exposed static fader regions match their stationary baseline after fitting
+the uniform black fade, with maximum **one 8-bit channel level** residual;
+covered pixels and the guide's held-Shift hint are excluded. This retains sampled
+fader geometry and fade composition, not every-refresh or perceptual proof.
+Rapid reversals and panel handoffs pass. The first late-contact fixture failed
+without verifying event ages; its per-event setup could consume the intended
+guard window. The precise rerun sends five contacts on one connection at
+**330.120–330.484 ms** after the opening event: all remain blocked through release,
+while a fresh touch after settling closes the guide. No application changes were
+made for that rerun. This validates injected contact timing/ownership, not five
+physical fingers or kernel disconnection behavior.
+
+Separate uncaptured **30-switch** passes use the same saved RISOGRAPH/FULL setup
+and 460/290 ms open/close holds. Previous/candidate median reported FPS is
+**55.0906 / 54.9068**, median p95 **27.0885 / 27.3275 ms**, median p99
+**34.3126 / 34.3662 ms**, largest reported frame **51.9634 / 61.5078 ms**.
+The candidate advances **628,133 output frames** and **628,148 analog frames**
+with **zero added xruns/recoveries**; USB advances zero and was inactive.
+The reports are overlapping windows, not a frame-rate improvement, universally
+locked 60 Hz or an audible-fidelity claim. Owner visual satisfaction/gesture
+feel remain open. Transition storage remains **7,372,800 bytes**, excluding
+driver overhead. Current/previous manifests verify **1,020 files** and task
+staging/captures/diagnostics are removed from the instrument.

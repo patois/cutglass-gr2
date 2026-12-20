@@ -13,15 +13,47 @@ deployment entries are historical and superseded by later records.
 
 ## Softer dialog bounce — 2026-12-20
 
-**Candidate; native release gates and installation pending.** Replace the sharp
-back-ease start with a 400 ms entrance that has zero endpoint velocity and
-acceleration and one 2.832% overshoot at 75% of travel. Exit uses a monotone
-240 ms glide with the same endpoint smoothness. The black fade uses monotone
-quintic easing at matching durations. Preserve all three directions, panel
-handoffs, contact guards, bounded targets and the fixed fader layout. All **19**
-focused menu tests pass, including small endpoint speed/acceleration, exactly one
-bounded bounce, exact landing, pixel composition and mid-frame dialog input.
-Physical fluidity and owner acceptance remain unverified for this candidate.
+**Installed and protocol-validated on the physical GR-2; owner visual satisfaction
+remains open.** Settings, Files and Guide now start gently, make one restrained
+2.832% overshoot at 75% of their 400 ms entrance, then settle with zero endpoint
+velocity and acceleration. Closing uses a monotone 240 ms glide. The black fade
+uses monotone quintic easing at matching durations. This supersedes the earlier
+320/200 ms back-ease/smoothstep timings. Keep all directions, handoffs, independent
+contact guards, the fixed fader layout and existing transition targets.
+
+Runtime source **b4dc2ca** is installed as verified **510-member** release
+`e67a40c493e2b716469c4c6b007b846c65114ef2bdc8e6cd3959f7eca6e59688`.
+All **879 Python tests**, required native/file/session/application gates, startup,
+monitor and CPU/GPU pixel checks pass. The **19** focused menu tests include
+endpoint speed/acceleration, exactly one bounded bounce, exact landing, monotone
+fade/exit, composition and mid-frame dialog input; the readout regression also
+passes on native GLES. Native app libraries rebuild byte-identically; unchanged
+source-built dependencies/artwork are verified reuse. Runtime install/reinstall/
+repack, license and source-only audits pass.
+
+Inspected **24 physical entry/exit captures** across all three panels. Six exposed
+fader regions retain baseline geometry after fitting the black fade (at most one
+8-bit channel level residual). Reversals, handoffs, five precisely scheduled
+injected contacts at **330.12–330.48 ms**, fresh touch after landing, **30** further
+uncaptured transitions and normal reopening pass. An initial unscheduled late-
+touch fixture failed without measured event ages; the precise rerun passes
+without application changes. These are protocol/sample-frame checks, not owner
+feel or proof about every display refresh.
+
+| Scoped physical counter pass, same saved setup and switch schedule | Previous | Softer bounce |
+| --- | ---: | ---: |
+| Median reported FPS | 55.09 | 54.91 |
+| Median reported p95 frame time | 27.088 ms | 27.328 ms |
+| Median reported p99 frame time | 34.313 ms | 34.366 ms |
+| Largest reported frame | 51.963 ms | 61.508 ms |
+| Added output/analog xruns or recoveries | 0 | 0 |
+
+These overlapping windows do not show a frame-rate gain or universally locked
+60 Hz. The change improves the motion curve; owner satisfaction remains open.
+USB streaming was inactive. Installation preserves **16** protected data files
+and launcher metadata; saved files/cameras/layout/focus restore, and supported
+panel actions explicitly restore transport after reopening. Current/previous
+release manifests verify **1,020 files**; task artifacts are removed.
 
 ## Dialog/fader frame consistency — 2026-12-20
 
