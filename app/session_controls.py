@@ -35,6 +35,8 @@ class SessionControls:
         for c in self.controllers:c.view_slide=None
         self.pitch_contacts={}
         self.tempo_owner=None;self.tempo_contacts={};self.tempo_buttons={}
+        from menu_transition import MenuMotion
+        self.menu_motion=MenuMotion(self.current.view,enabled=False)
         self.publish_view()
         self.sync_shared(selected)
     def publish_view(self):
@@ -369,6 +371,7 @@ class SessionControls:
         if not self.current.shift:self.current.tap_tempo.tap(msg.get('timestamp',time.monotonic()))
         return True
     def reset_input(self):
+        self.menu_motion.reset()
         self.close_tempo();self.tempo_contacts.clear();self.tempo_buttons.clear()
         self.saver.reset()
         self.cancel_view_slide();self.settings_tabs.clear()
@@ -376,6 +379,11 @@ class SessionControls:
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
     def message(self,msg):
+        self.menu_motion.sync(self.current.view)
+        if msg.get('type')=='touch_contact' and self.menu_motion.gate(msg['event'],self.contacts):return
+        try:return self.route_message(msg)
+        finally:self.menu_motion.sync(self.current.view)
+    def route_message(self,msg):
         if msg.get('type')=='screen_saver':self.saver_lighting.receive(msg);return
         if msg.get('type')=='brightness':
             self.lights.receive(msg)

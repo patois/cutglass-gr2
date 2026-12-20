@@ -652,6 +652,16 @@ camera and clipping boundary; the settled combined view retains its x=512 split.
 Focus-only changes in the combined view remain immediate and preserve any
 ongoing zoom.
 
+Settings opens from the right with a restrained 320 ms bounce and slides back
+right over 200 ms when closed. The file browser bounces down from the top and
+slides back up using the same timings. Switching between them animates both
+panels; reversing a switch starts from the current panel position. Physical
+navigation remains active. New touches during movement are ignored until their
+individual release/cancel, so landing beneath a finger cannot activate a row.
+Existing captured releases/cancels still finish safely; fresh touches work once
+the panels settle. Input loss clears pending contact guards. Unsupported render
+targets use immediate menus and normal touch handling.
+
 BEAT COUNTER uses original input/source tempo, scaled by nominal RPM and pitch.
 Scratching, reverse gestures, holding and braking do not alter this estimate or
 synchronize playback. Strong consistent LIVE observations establish a lock after

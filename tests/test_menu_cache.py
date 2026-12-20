@@ -120,6 +120,21 @@ class Tests(unittest.TestCase):
         self.assertEqual(settings_key(frozen,deck_palette(c.theme)),key)
         self.assertNotEqual(frozen.theme_decks[1].geometry.pan_x,other.geometry.pan_x)
 
+    def test_settled_menu_compositor_preserves_actual_settings_and_browser_pixels(self):
+        from menu_transition import MenuMotion,MenuPresentation
+        for theme in ('SILVER','PAPER','RISOGRAPH'):
+            self.c.theme=theme
+            for page in (0,3,5,8,11):
+                self.c.settings_category(page)
+                self.d.menu_presentation=None;plain=self.frame(True)
+                self.d.menu_presentation=MenuPresentation(self.d,MenuMotion(2))
+                self.assertEqual(self.frame(True),plain,(theme,page))
+        with tempfile.TemporaryDirectory() as td:
+            self.c.browser=FileBrowser(td);self.c.view=3
+            self.d.menu_presentation=None;plain=self.frame(True)
+            self.d.menu_presentation=MenuPresentation(self.d,MenuMotion(3))
+            self.assertEqual(self.frame(True),plain)
+
     def test_paint_exception_restores_target_and_cannot_reuse_partial_frame(self):
         self.frame(True);previous=self.d.s.SDL_GetRenderTarget(self.d.renderer)
         def fail():

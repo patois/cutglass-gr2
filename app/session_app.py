@@ -459,6 +459,8 @@ def main(display=None):
         if d is None:d=Display()
         from menu_cache import MenuCache,OverlayCache
         d.menu_cache=MenuCache(d,session.event_lock)
+        from menu_transition import MenuPresentation
+        d.menu_presentation=MenuPresentation(d,session.router.menu_motion)
         d.encoder_cache=OverlayCache(d,opaque=True)
         d.header_cache=OverlayCache(d,name="header",opaque=True)
         boot_progress(.16,'WAKING THE SOUND CHIPS')
@@ -522,7 +524,9 @@ def main(display=None):
             now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             states=session.audio.frame_states();s=states[index]
-            with session.event_lock:session.router.update_tempos(beats.values)
+            with session.event_lock:
+                session.router.menu_motion.sync(session.router.current.view,now)
+                session.router.update_tempos(beats.values)
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
             with session.event_lock:
                 sleeping=session.router.saver.update(c.screen_saver,now)

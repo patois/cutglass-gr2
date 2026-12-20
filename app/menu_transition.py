@@ -1,0 +1,129 @@
+# SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
+"""Bounded menu motion and SDL composition; settled performance stays direct."""
+import ctypes as C
+import threading
+import time
+from copy import copy
+from display import Rect
+
+MENUS=(2,3)
+SIZE={2:(1024,0),3:(0,-600)}
+
+class MenuMotion:
+    def __init__(self,view=0,*,enabled=True):
+        self.target=view;self.positions={v:float(v!=view) for v in MENUS}
+        self.tweens={};self.order=list(MENUS);self.blocked=set();self.enabled=enabled
+        self.lock=threading.RLock()
+    def _sample(self,now):
+        for view,(start,end,stamp,duration,bounce) in tuple(self.tweens.items()):
+            t=max(0.,min(1.,(now-stamp)/duration))
+            eased=1+2*(t-1)**3+(t-1)**2 if bounce else t*t*(3-2*t)
+            self.positions[view]=start+(end-start)*eased
+            if t>=1:self.positions[view]=end;del self.tweens[view]
+    def sync(self,view,now=None):
+        now=time.monotonic() if now is None else now
+        with self.lock:
+            self._sample(now)
+            if view==self.target:return
+            self.target=view
+            for panel in MENUS:
+                end=float(panel!=view);start=self.positions[panel]
+                if not self.enabled:self.positions[panel]=end;continue
+                if start!=end:self.tweens[panel]=(start,end,now,.32 if end==0 else .20,end==0)
+            if view in MENUS:self.order.remove(view);self.order.append(view)
+    def snapshot(self,now=None):
+        with self.lock:
+            self._sample(time.monotonic() if now is None else now)
+            return self.target,tuple((v,self.positions[v]) for v in self.order),bool(self.tweens)
+    def gate(self,event,existing=(),now=None):
+        with self.lock:
+            self._sample(time.monotonic() if now is None else now)
+            phase,ident,*_=event
+            if ident in self.blocked:
+                if phase in ('up','cancel'):self.blocked.discard(ident)
+                return True
+            if self.tweens and (phase=='down' or ident not in existing):
+                if phase=='down':self.blocked.add(ident)
+                return True
+            return False
+    def reset(self):
+        with self.lock:
+            self.tweens.clear();self.blocked.clear()
+            self.positions={v:float(v!=self.target) for v in MENUS}
+    def disable(self):
+        with self.lock:self.enabled=False;self.reset()
+
+
+class MenuPresentation:
+    BYTES=2*1024*600*4
+    def __init__(self,display,motion):
+        self.d=display;self.motion=motion;self.textures={}
+        self.ready=set();self.saved={}
+        self.state_lock=getattr(getattr(display,'menu_cache',None),'state_lock',threading.RLock())
+        if display.renderer_info['flags']&8:
+            for key in MENUS:
+                texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
+                if not texture:break
+                self.textures[key]=texture;display.textures.append(texture)
+                display.s.SDL_SetTextureBlendMode(texture,0)
+        self.available=len(self.textures)==2
+        display.renderer_info['menu_transition_bytes']=len(self.textures)*1024*600*4
+        if self.available:motion.enabled=True
+        else:motion.disable()
+    def _paint(self,key,paint):
+        d=self.d;d.flush();previous=d.s.SDL_GetRenderTarget(d.renderer)
+        old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)
+        d.s.SDL_RenderGetClipRect(d.renderer,C.byref(old_clip))
+        if d.s.SDL_SetRenderTarget(d.renderer,self.textures[key]):return False
+        try:
+            d.s.SDL_RenderSetClipRect(d.renderer,None);paint();d.flush()
+        except BaseException:
+            d.discard_pending();raise
+        finally:
+            d.s.SDL_SetRenderTarget(d.renderer,previous)
+            d.s.SDL_RenderSetClipRect(d.renderer,C.byref(old_clip) if clipped else None)
+        self.ready.add(key);return True
+    def _copy(self,key,x=0,y=0):
+        d=self.d;d.flush();rect=Rect(x,y,1024,600)
+        return not d.s.SDL_RenderCopy(d.renderer,self.textures[key],None,C.byref(rect))
+    def draw(self,c,paint,performance,freeze=copy):
+        if not self.available:return False
+        with self.state_lock:
+            target,positions,moving=self.motion.snapshot()
+            if target!=c.view:return False
+            if c.view not in MENUS and not moving:return False
+            c=freeze(c) if c.view in MENUS else copy(c)
+        if c.view in MENUS and not moving:
+            paint(c);self.saved[c.view]=c;self.ready.discard(c.view)
+            return True
+        if c.view in MENUS:
+            performance(c)
+            if not self._paint(c.view,lambda:paint(c)):return self._fail()
+            self.saved[c.view]=c
+        else:paint(c)
+        for panel,fraction in positions:
+            if fraction>=1:continue
+            if panel not in self.ready:
+                if panel not in self.saved:continue
+                if not self._paint(panel,lambda panel=panel:paint(self.saved[panel])):return self._fail()
+            x,y=SIZE[panel]
+            if not self._copy(panel,round(x*fraction),round(y*fraction)):return self._fail()
+        return True
+    def _fail(self):
+        self.available=False;self.motion.disable();return False
+
+
+def performance_copy(c):
+    result=copy(c);result.view=0;result.help=False;result.menu_backdrop=True
+    return result
+
+
+def menu_snapshot(c):
+    from menu_cache import settings_snapshot
+    result=settings_snapshot(c)
+    if c.view==3 and c.browser is not None:
+        state=c.browser.snapshot()
+        state=dict(state,selection=dict(state['selection']),entries=tuple(state['entries']),selected=tuple(state['selected']))
+        result.browser=copy(c.browser)
+        result.browser.snapshot=lambda:state
+    return result

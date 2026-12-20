@@ -34,6 +34,13 @@ def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
     d.line([(cx+r*math.cos(start+(end-start)*i/n),cy+r*math.sin(start+(end-start)*i/n)) for i in range(n+1)],color)
 
 def draw(d,c,s,angle):
+    presentation=getattr(d,'menu_presentation',None)
+    if presentation is not None:
+        from menu_transition import performance_copy,menu_snapshot
+        if presentation.draw(c,lambda target=c:draw_scene(d,target,s,angle),lambda target=c:draw_scene(d,performance_copy(target),s,angle),menu_snapshot):return
+    draw_scene(d,c,s,angle)
+
+def draw_scene(d,c,s,angle):
     d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)
     t=deck_palette(c.theme,getattr(c,'deck_index',0));d.deck_colors=(t['live'],t['vinyl'])
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
@@ -66,7 +73,7 @@ def draw(d,c,s,angle):
             cache.draw(settings_key(menu,t),lambda:draw_settings(d,menu,t))
         draw_overlays(d,c,t);return
     cache=getattr(d,'menu_cache',None)
-    if cache is not None:cache.invalidate()
+    if cache is not None and not getattr(c,'menu_backdrop',False):cache.invalidate()
     if not hasattr(d,'artwork_cache'):d.artwork_cache={}
     if c.geometry.size not in d.artwork_cache:d.artwork_cache[c.geometry.size]=PhysicalArtwork(d,c.geometry)
     d.physical_artwork=d.artwork_cache[c.geometry.size]

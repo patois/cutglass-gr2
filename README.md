@@ -195,6 +195,11 @@ Overview is the sole performance view. In the utility bank, RIGHT4 zooms from 5%
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. Switching single-deck views uses a short eased camera slide into the destination deck's saved zoom/pan; MIX smoothly zooms out to both decks, and WIN/FIL zoom back in over 240 ms. Combined-view cameras remain independent, with a centered split when settled. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
+Settings bounces in from the right and slides back right when closed. The file
+browser bounces down from the top and slides back up. Entry takes 320 ms; closing
+takes 200 ms. New touches become active after the movement settles; physical
+navigation remains available throughout.
+
 ### Scratch response and zoom compensation
 
 Each deck has independent VINYL settings for **SCRATCH RESPONSE** and

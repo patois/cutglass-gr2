@@ -1,0 +1,149 @@
+# SPDX-License-Identifier: MIT
+"""Menu trajectories, contact ownership and exact SDL translation pixels."""
+import ctypes as C
+import ctypes.util
+import os
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from menu_transition import MenuMotion,MenuPresentation,SIZE
+
+class MotionTests(unittest.TestCase):
+    def test_both_entry_axes_bounce_then_land_exactly(self):
+        for view in (2,3):
+            m=MenuMotion();m.sync(view,10)
+            self.assertEqual(dict(m.snapshot(10)[1])[view],1)
+            self.assertLess(dict(m.snapshot(10.24)[1])[view],0)
+            self.assertEqual(m.snapshot(10.33)[1],tuple((v,float(v!=view)) for v in m.order))
+            self.assertFalse(m.snapshot(10.33)[2])
+            self.assertEqual(SIZE[view],(1024,0) if view==2 else (0,-600))
+    def test_exit_is_monotone_and_ends_offscreen(self):
+        for view in (2,3):
+            m=MenuMotion(view);m.sync(0,20)
+            values=[dict(m.snapshot(20+i*.01)[1])[view] for i in range(22)]
+            self.assertEqual(values[0],0);self.assertEqual(values[-1],1)
+            self.assertEqual(values,sorted(values))
+    def test_rapid_reversal_keeps_position_including_bounce(self):
+        m=MenuMotion();m.sync(2,10)
+        for now,target in ((10.08,0),(10.12,2),(10.36,0),(10.40,2)):
+            before=m.snapshot(now)[1];m.sync(target,now)
+            self.assertEqual(dict(m.snapshot(now)[1]),dict(before))
+    def test_cross_menu_transition_and_same_menu_focus(self):
+        m=MenuMotion(2);m.sync(3,10)
+        self.assertEqual(m.order[-1],3);self.assertEqual(set(m.tweens),{2,3})
+        before=dict(m.tweens);m.sync(3,10.05);self.assertEqual(m.tweens,before)
+    def test_five_moving_contacts_stay_blocked_until_individual_release(self):
+        m=MenuMotion();m.sync(2,10)
+        for ident in range(5):self.assertTrue(m.gate(('down',ident,100,100),now=10.05))
+        self.assertTrue(m.gate(('up',2,100,100),now=10.5))
+        self.assertEqual(m.blocked,{0,1,3,4})
+        for ident in (0,1,3,4):
+            self.assertTrue(m.gate(('move',ident,100,100),now=10.6))
+            self.assertTrue(m.gate(('cancel',ident,100,100),now=10.6))
+        self.assertFalse(m.gate(('down',6,100,100),now=10.6))
+    def test_existing_release_and_reset_and_disabled_fallback(self):
+        m=MenuMotion();m.sync(2,10)
+        self.assertFalse(m.gate(('up',42,100,100),existing={42},now=10.05))
+        m.gate(('down',1,100,100),now=10.05);m.reset()
+        self.assertFalse(m.blocked);self.assertFalse(m.tweens)
+        m.disable();m.sync(3,11)
+        self.assertFalse(m.gate(('down',2,100,100),now=11.01))
+        self.assertEqual(dict(m.snapshot(11.01)[1]),{2:1,3:0})
+
+class RouterTests(unittest.TestCase):
+    def test_moving_tab_touch_cannot_activate_after_landing(self):
+        from controls import Controls
+        from session_controls import SessionControls
+        from test_controls import Audio
+        cs=[Controls(Audio(),lambda _:None) for _ in range(2)];r=SessionControls(cs)
+        r.menu_motion.enabled=True;cs[0].change_view(2)
+        with patch('menu_transition.time.monotonic',return_value=10):
+            r.message(dict(type='touch_contact',event=['down',10,450,30]))
+        self.assertEqual(cs[0].settings_page,0)
+        with patch('menu_transition.time.monotonic',return_value=10.4):
+            r.message(dict(type='touch_contact',event=['up',10,450,30]))
+            self.assertEqual(cs[0].settings_page,0)
+            r.message(dict(type='touch_contact',event=['down',11,450,30]))
+            r.message(dict(type='touch_contact',event=['up',11,450,30]))
+        self.assertEqual(cs[0].settings_page,3)
+        r.reset_input();self.assertFalse(r.menu_motion.blocked)
+
+class PixelTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        library=ctypes.util.find_library('SDL2-2.0')
+        if not library:raise unittest.SkipTest('SDL2 unavailable')
+        cls.env=patch.dict(os.environ,dict(SDL_VIDEODRIVER='dummy',SDL_RENDER_DRIVER='software',GR2_SDL_LIBRARY=library));cls.env.start()
+    @classmethod
+    def tearDownClass(cls):cls.env.stop()
+    def setUp(self):
+        from display import Display
+        self.d=Display();self.addCleanup(self.d.close)
+        self.motion=MenuMotion();self.p=MenuPresentation(self.d,self.motion)
+        if not self.p.available:self.skipTest('SDL target textures unavailable')
+        self.c=SimpleNamespace(view=0)
+    def paint(self,color):
+        self.d.palette['background']=color;self.d.clear()
+    def frame(self,view,now):
+        self.c.view=view
+        with patch('menu_transition.time.monotonic',return_value=now):
+            done=self.p.draw(self.c,lambda target=self.c:self.paint((210,30,40) if target.view==2 else (30,190,70)),lambda target=None:self.paint((20,40,180)))
+            if not done:self.paint((20,40,180))
+        self.d.flush();pixels=(C.c_uint32*(1024*600))()
+        self.assertEqual(self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16362004,pixels,4096),0)
+        return bytes(pixels)
+    def pixel(self,pixels,x,y):return pixels[(y*1024+x)*4:(y*1024+x+1)*4]
+    def test_horizontal_and_vertical_translation_and_settled_pixels(self):
+        blue=self.frame(0,9)
+        for view in (2,3):
+            self.motion.sync(view,10)
+            self.assertEqual(self.frame(view,10),blue)
+            mid=self.frame(view,10.08);fraction=dict(self.motion.snapshot(10.08)[1])[view]
+            self.assertNotEqual(mid,blue)
+            if view==2:
+                x=round(1024*fraction)
+                self.assertEqual(self.pixel(mid,x-1,300),self.pixel(blue,x-1,300))
+                self.assertNotEqual(self.pixel(mid,x,300),self.pixel(blue,x,300))
+            else:
+                y=round(-600*fraction)+600
+                self.assertNotEqual(self.pixel(mid,500,y-1),self.pixel(blue,500,y-1))
+                self.assertEqual(self.pixel(mid,500,y),self.pixel(blue,500,y))
+            landed=self.frame(view,10.33)
+            self.paint((210,30,40) if view==2 else (30,190,70));self.d.flush()
+            raw=(C.c_uint32*(1024*600))();self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16362004,raw,4096)
+            self.assertEqual(landed,bytes(raw))
+            self.motion.sync(0,11);self.assertEqual(self.frame(0,11),landed)
+            self.assertEqual(self.frame(0,11.21),blue)
+    def test_settled_performance_uses_no_compositor_and_failures_restore_target(self):
+        self.assertFalse(self.p.draw(self.c,lambda target=None:None,lambda target=None:None))
+        self.motion.sync(2,10);self.c.view=2
+        previous=self.d.s.SDL_GetRenderTarget(self.d.renderer)
+        def fail(target=None):raise ValueError('paint failure')
+        with patch('menu_transition.time.monotonic',return_value=10.1),self.assertRaises(ValueError):
+            self.p.draw(self.c,fail,lambda target=None:self.paint((0,0,0)))
+        self.assertEqual(self.d.s.SDL_GetRenderTarget(self.d.renderer),previous)
+    def test_live_backdrop_only_renders_during_motion_and_storage_is_bounded(self):
+        self.assertEqual(len(self.p.textures),2)
+        self.assertEqual(self.d.renderer_info['menu_transition_bytes'],4915200)
+        self.motion.sync(2,10);self.c.view=2;calls=[]
+        for now in (10.05,10.10,10.4):
+            with patch('menu_transition.time.monotonic',return_value=now):
+                self.p.draw(self.c,lambda target:self.paint((210,30,40)),lambda target:(calls.append(now),self.paint((20,40,180))))
+        self.assertEqual(calls,[10.05,10.10])
+    def test_renderer_without_targets_keeps_instant_menus_and_touch(self):
+        motion=MenuMotion();display=SimpleNamespace(renderer_info={'flags':0})
+        presenter=MenuPresentation(display,motion)
+        self.assertFalse(presenter.available);self.assertFalse(motion.enabled)
+        motion.sync(2,10)
+        self.assertFalse(motion.gate(('down',1,10,10),now=10.01))
+
+    def test_failed_composition_disables_motion_and_new_touch_gate(self):
+        self.motion.sync(2,10);self.c.view=2
+        with patch.object(self.p,'_paint',return_value=False),patch('menu_transition.time.monotonic',return_value=10.1):
+            self.assertFalse(self.p.draw(self.c,lambda target=None:None,lambda target=None:None))
+        self.assertFalse(self.motion.enabled);self.assertFalse(self.motion.tweens)
+
+if __name__=='__main__':unittest.main()

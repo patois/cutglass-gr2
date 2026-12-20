@@ -11,6 +11,26 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Settings and file-browser motion — 2026-12-20
+
+**Implemented; final validation and deployment pending.** Settings enters from
+the right with a restrained 320 ms bounce and exits right over 200 ms. The file
+browser enters downward from the top and exits upward with the same timing.
+Independent panel positions preserve rapid reversals and direct menu-to-menu
+navigation. Focus/page changes inside a menu do not replay the animation.
+
+Two startup-allocated full-screen targets use 4,915,200 bytes. Moving panels
+composite over live decks; settled performance and menus retain their existing
+direct drawing paths, including uncached Settings pages. Detached menu snapshots
+retain outgoing contents, with browser folder/selection frozen for closing.
+New touches during motion remain blocked until individual release/cancel;
+existing releases finish safely and physical navigation remains active. Input
+loss clears guards; missing/failing target support uses immediate menus.
+
+Focused trajectory, SDL translation/settled-pixel, cache, router, menu and guide
+checks pass. Full source/native gates, installation and physical motion/frame/
+input acceptance remain pending. The zoom release below is still installed.
+
 ## Single/two-deck zoom transitions — 2026-12-20
 
 **Installed and protocol-validated on the physical GR-2; owner visual/gesture
