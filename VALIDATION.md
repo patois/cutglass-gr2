@@ -12371,3 +12371,12 @@ locked 60 Hz or an audible-fidelity claim. Owner visual satisfaction/gesture
 feel remain open. Transition storage remains **7,372,800 bytes**, excluding
 driver overhead. Current/previous manifests verify **1,020 files** and task
 staging/captures/diagnostics are removed from the instrument.
+
+## Quick dialog slides — 2026-12-20
+
+The owner rejects the slower bounce. Candidate source removes its lobe and
+bounce state and uses a monotone 200 ms entrance / 180 ms exit, with matching
+black fades and zero endpoint velocity/acceleration. All 19 host menu tests pass,
+including dense bounded monotone travel with no overshoot, the shorter timing,
+exact pixels, contact guards and the fader-layout regression. Full native gates
+and physical installation/validation remain pending at this checkpoint.

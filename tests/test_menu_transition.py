@@ -12,15 +12,15 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from menu_transition import MenuMotion,MenuPresentation,SIZE,GUIDE,MENUS,panel
 
 class MotionTests(unittest.TestCase):
-    def test_both_entry_axes_bounce_then_land_exactly(self):
+    def test_entry_axes_slide_then_land_exactly(self):
         for view in MENUS:
             m=MenuMotion();m.sync(view,10)
             self.assertEqual(dict(m.snapshot(10)[1])[view],1)
-            self.assertLess(dict(m.snapshot(10.30)[1])[view],0)
+            self.assertGreater(dict(m.snapshot(10.10)[1])[view],0)
             self.assertEqual(m.snapshot(10.41)[1],tuple((v,float(v!=view)) for v in m.order))
             self.assertFalse(m.snapshot(10.41)[2])
             self.assertEqual(SIZE[view],{2:(1024,0),3:(0,-600),GUIDE:(-1024,0)}[view])
-    def test_entry_starts_softly_has_one_small_bounce_and_settles_without_a_kick(self):
+    def test_entry_is_quick_monotone_and_settles_without_overshoot(self):
         from menu_transition import ENTER_SECONDS,EXIT_SECONDS
         for view in MENUS:
             motion=MenuMotion();motion.sync(view,10)
@@ -31,12 +31,11 @@ class MotionTests(unittest.TestCase):
             self.assertLess(abs(positions[-2])*width/step,1)
             self.assertLess(abs(positions[2]-2*positions[1]+positions[0])/step**2,1)
             self.assertLess(abs(positions[-1]-2*positions[-2]+positions[-3])/step**2,1)
-            peak=min(range(len(positions)),key=positions.__getitem__)
-            self.assertEqual(peak,7500)
-            self.assertGreater(min(positions),-.03)
-            self.assertLess(min(positions),-.025)
-            self.assertEqual(positions[:peak+1],sorted(positions[:peak+1],reverse=True))
-            self.assertEqual(positions[peak:],sorted(positions[peak:]))
+            self.assertEqual(positions,sorted(positions,reverse=True))
+            self.assertTrue(all(0<=p<=1 for p in positions))
+            self.assertLessEqual(ENTER_SECONDS,.20)
+            self.assertLessEqual(EXIT_SECONDS,.18)
+            self.assertFalse(motion.snapshot(10.21)[2])
             motion.sync(0,11)
             self.assertFalse(motion.snapshot(11+EXIT_SECONDS+.001)[2])
 
@@ -46,7 +45,7 @@ class MotionTests(unittest.TestCase):
             values=[dict(m.snapshot(20+i*.01)[1])[view] for i in range(26)]
             self.assertEqual(values[0],0);self.assertEqual(values[-1],1)
             self.assertEqual(values,sorted(values))
-    def test_rapid_reversal_keeps_position_including_bounce(self):
+    def test_rapid_reversal_keeps_position(self):
         m=MenuMotion();m.sync(2,10)
         for now,target in ((10.08,0),(10.12,2),(10.36,0),(10.40,2)):
             before=m.snapshot(now)[1];m.sync(target,now)

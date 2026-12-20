@@ -11,6 +11,16 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Quick dialog slides — 2026-12-20
+
+**Candidate; native release gates and installation pending.** The owner rejects
+the 400 ms bounce as too slow and requests a smooth slide without bounce. All
+three dialogs now use monotone 200 ms entry / 180 ms exit with gentle endpoints
+and matching black fades. There is no overshoot. Keep the existing directions,
+contact guards and fader layout fix. The 19 focused menu tests pass, including
+monotonicity, bounded positions, the shorter deadline and exact composition.
+The preceding bounce release remains installed until the verified update.
+
 ## Softer dialog bounce — 2026-12-20
 
 **Installed and protocol-validated on the physical GR-2; owner visual satisfaction

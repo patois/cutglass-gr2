@@ -9,14 +9,12 @@ from display import Rect
 GUIDE=4
 MENUS=(2,3,GUIDE)
 SIZE={2:(1024,0),3:(0,-600),GUIDE:(-1024,0)}
-ENTER_SECONDS=.40
-EXIT_SECONDS=.24
+ENTER_SECONDS=.20
+EXIT_SECONDS=.18
 
-def ease(t,bounce=False):
-    # Zero velocity and acceleration at both ends. The extra lobe makes one
-    # 2.832% overshoot at 75% of entry, with a continuous turn into the settle.
-    smooth=max(0.,min(1.,t*t*t*(10+t*(-15+6*t))))
-    return smooth+20*(t*(1-t))**3 if bounce else smooth
+def ease(t):
+    # Monotone slide: zero velocity/acceleration at both ends, no overshoot.
+    return max(0.,min(1.,t*t*t*(10+t*(-15+6*t))))
 
 
 def panel(c):
@@ -29,9 +27,9 @@ class MenuMotion:
         self.shade=float(view in MENUS);self.shade_tween=None
         self.lock=threading.RLock()
     def _sample(self,now):
-        for view,(start,end,stamp,duration,bounce) in tuple(self.tweens.items()):
+        for view,(start,end,stamp,duration) in tuple(self.tweens.items()):
             t=max(0.,min(1.,(now-stamp)/duration))
-            eased=ease(t,bounce)
+            eased=ease(t)
             self.positions[view]=start+(end-start)*eased
             if t>=1:self.positions[view]=end;del self.tweens[view]
         if self.shade_tween is not None:
@@ -52,7 +50,7 @@ class MenuMotion:
             for panel in MENUS:
                 end=float(panel!=view);start=self.positions[panel]
                 if not self.enabled:self.positions[panel]=end;continue
-                if start!=end:self.tweens[panel]=(start,end,now,ENTER_SECONDS if end==0 else EXIT_SECONDS,end==0)
+                if start!=end:self.tweens[panel]=(start,end,now,ENTER_SECONDS if end==0 else EXIT_SECONDS)
             if view in MENUS:self.order.remove(view);self.order.append(view)
     def snapshot(self,now=None):
         with self.lock:

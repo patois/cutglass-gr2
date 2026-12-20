@@ -195,11 +195,10 @@ Overview is the sole performance view. In the utility bank, RIGHT4 zooms from 5%
 
 Zooming out reveals the neighboring deck at full opacity. A deck-colored outline and filled badge identify encoder focus. Its record and platter animate from its own engine state. Touch either visible vinyl to scratch that deck without changing encoder focus; simultaneous contacts can control both. WIN/FIL or a deliberate tap on the deck badge changes the active deck. Switching single-deck views uses a short eased camera slide into the destination deck's saved zoom/pan; MIX smoothly zooms out to both decks, and WIN/FIL zoom back in over 240 ms. Combined-view cameras remain independent, with a centered split when settled. The badge sits outside the vinyl. Render and touch share the same spatial projection, including the inactive record’s actual size and the active overview zoom.
 
-The guide bounces in from the left and slides back left when closed.
-Settings bounces in from the right and slides back right when closed. The file
-browser bounces down from the top and slides back up. Entry takes 400 ms with a
-soft start and one small overshoot; closing takes 240 ms. Both motions settle
-with zero speed and acceleration. New touches become active after movement; physical
+The guide slides in from the left and back left when closed. Settings slides in
+from the right and back right; the file browser slides down from the top and
+back up. Entry takes 200 ms and closing takes 180 ms, with gentle starts/stops
+and no bounce or overshoot. New touches become active after movement; physical
 navigation remains available throughout. All three panels fade the underlying
 DJ view to black on entry and reveal it again on closing. Switching between
 panels keeps that background dark.
