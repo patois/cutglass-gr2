@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Circular PVC material; fixed paired lighting, one bounded startup atlas."""
+import time
 import ctypes as C
 import os
 import struct
@@ -78,7 +79,24 @@ class Pressings:
   if hasattr(display,'assembly_lamp_ready'):display.renderer_info.update(lamp_reflection_vertices=1152)
   from curvature_review import prepare as prepare_curvature_review
   prepare_curvature_review(self,display)
- def vertices(self,cx,cy,sx,sy,radius,angle,key,black,full):
+  library=getattr(self,'curvature_library',lib)
+  self.indexed_fn=getattr(library,'option4_surface_indexed' if hasattr(self,'curvature_library') else 'deck_pressing_surface_indexed',None)
+  self.surface_indices={}
+  if self.indexed_fn is not None:
+   self.indexed_fn.argtypes=self.fn.argtypes;self.indexed_fn.restype=C.c_int
+   indices=library.deck_pressing_surface_indices
+   indices.argtypes=[C.c_void_p,C.c_int,C.c_int];indices.restype=C.c_int
+   for full,corners in ((False,680),(True,1655)):
+    data=(C.c_int*11000)();n=indices(data,len(data),int(full))
+    if n!=(9246 if full else 3486):raise RuntimeError('Invalid pressing index stream')
+    if hasattr(display,'assembly_lamp_ready'):
+     for j in range(1152):data[n+j]=corners+j
+     n+=1152
+    self.surface_indices[full]=(data,n)
+   display.renderer_info['indexed_pressings']=True
+   display.renderer_info['pressing_unique_vertices']={'PERFORMANCE':1832,'FULL':2807}
+   display.renderer_info['pressing_index_bytes']=2*11000*C.sizeof(C.c_int)
+ def vertices(self,cx,cy,sx,sy,radius,angle,key,black,full,*,indexed=False):
   theme,side=key.split('/');pixel=False
   if pixel!=self.pixel:
    self.display.flush()
@@ -87,11 +105,12 @@ class Pressings:
   # Exact last geometry per deck. Keep the public scratch buffer independent:
   # TECHNO writes it directly. Never quantize angles or retain unbounded meshes.
   index=int(side)-1;buffer=self.surface_buffers[index]
-  key_bits=(self.fn,getattr(self.display,'append_lamp_native',None),
+  fn=self.indexed_fn if indexed else self.fn
+  key_bits=(fn,getattr(self.display,'append_lamp_native',None),
             struct.pack('=6d',cx,cy,sx,sy,radius,angle),key,black,full)
   slot=self.surface_slots[index]
   if slot is not None and slot[0]==key_bits:return buffer,slot[1]
-  count=self.fn(buffer,11000,cx,cy,sx,sy,radius,angle,THEMES.index(theme),index,int(full),int(black))
+  count=fn(buffer,11000,cx,cy,sx,sy,radius,angle,THEMES.index(theme),index,int(full),int(black))
   if hasattr(self.display,'assembly_lamp_ready'):
    count=self.display.append_lamp_native(buffer,11000,count,cx,cy,sx,sy,THEMES.index(theme)*2+index)
   if count<=0:raise RuntimeError('Invalid approved pressing surface')
@@ -100,6 +119,19 @@ class Pressings:
  def surface(self,g,key,angle,black,full,overview=True):
   project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)
   return self.vertices(cx,cy,g.px*zoom,g.py*zoom,g.radius,float(angle),key,black,full)
+ def draw(self,g,key,angle,black,full,overview=True):
+  d=self.display;started=time.perf_counter()
+  indexed=bool(getattr(self,'indexed_fn',None) and getattr(d,'indexed_vertices',None))
+  project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)
+  vertices,count=self.vertices(cx,cy,g.px*zoom,g.py*zoom,g.radius,float(angle),key,black,full,indexed=indexed)
+  d.profile['surface_prepare_ms']+=(time.perf_counter()-started)*1000
+  started=time.perf_counter()
+  if indexed:
+   indices,n=self.surface_indices[bool(full)]
+   drawn=d.indexed_vertices(self.texture,vertices,count,indices,n)
+  else:drawn=d.textured_vertices(self.texture,vertices,count)
+  d.profile['surface_submit_ms']+=(time.perf_counter()-started)*1000
+  if not drawn:raise RuntimeError('Cannot draw pressing surface')
  def preview(self,x,y,size,key,black,full):
   return self.vertices(x+size/2,y+size/2,size/360,size/360,150.8,0.,key,black,full)
 

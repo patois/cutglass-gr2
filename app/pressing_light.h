@@ -36,7 +36,7 @@ int style_prepare(int slot,const uint32_t *map,int size){
  style_ready[slot]=1;return 1;
 }
 typedef void (*StyleShade)(int,double,double,const uint8_t *,uint8_t *,void *);
-static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,int tile_x,int tile_y,StyleShade shade,void *context){
+static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,int tile_x,int tile_y,StyleShade shade,void *context,int indexed){
  if(!vertices || maximum<STYLE_VERTICES || !isfinite(cx+cy+sx+sy+radius+angle) || sx<=0 || sy<=0 || theme<0 || theme>=18 || deck<0 || deck>1 || (full!=0 && full!=1) || (black!=0 && black!=1))return 0;
  int slot=(theme*2+deck)*2+black;
  if(!style_ready[slot])return 0;
@@ -45,7 +45,8 @@ static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,doubl
  double co=cos(angle),si=sin(angle);int count=30;const int order[6]={0,1,2,0,2,3};
  /* Shared corners have identical source coordinates, UVs and colors. Evaluate
   * each used corner once, then retain the original triangle order and bytes. */
- DeckVertex corners_vertex[STYLE_CORNERS];
+ DeckVertex expanded[STYLE_CORNERS];
+ DeckVertex *corners_vertex=indexed?vertices+30:expanded;int corner_count=0;
  for(int ring=0;ring<=STYLE_RINGS;ring++){
   if(!full && ring<STYLE_RINGS-4 && ring%4)continue;
   for(int sector=0;sector<=STYLE_SECTORS;sector++){
@@ -62,9 +63,10 @@ static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,doubl
     uint8_t rgb[3];shade(index,material_x,material_y,light,rgb,context);
     v.r=rgb[0];v.g=rgb[1];v.b=rgb[2];
    }
-   corners_vertex[index]=v;
+   corners_vertex[indexed?corner_count++:index]=v;
   }
  }
+ if(indexed)return 30+corner_count;
  for(int ring=0;ring<STYLE_RINGS;){
   int step=full || ring>=STYLE_RINGS-4?1:4;
   for(int sector=0;sector<STYLE_SECTORS;sector++){
@@ -79,7 +81,7 @@ static int style_surface_mapped(DeckVertex *vertices,int maximum,double cx,doubl
 }
 
 int style_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
- return style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,-1,-1,NULL,NULL);
+ return style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,-1,-1,NULL,NULL,0);
 }
 
 /* Production atlas: a full-resolution common metal platter and guarded
@@ -91,10 +93,10 @@ static void pressing_tile(int slot,int *x,int *y){
   if(index++==slot){*x=col*360+4;*y=row*360+4;return;}
  }
 }
-static int pressing_surface_colored(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,StyleShade shade,void *context){
+static int pressing_surface_colored(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,StyleShade shade,void *context,int indexed){
  if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1)return 0;
  int slot=(theme*2+deck)*2+black,x=0,y=0;pressing_tile(slot,&x,&y);
- int count=style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,x,y,shade,context);
+ int count=style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,x,y,shade,context,indexed);
  if(!count)return 0;
  if(theme<10){
   DeckVertex platter[54];
@@ -111,5 +113,26 @@ static int pressing_surface_colored(DeckVertex *vertices,int maximum,double cx,d
 }
 
 int deck_pressing_surface_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
- return pressing_surface_colored(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,NULL,NULL);
+ return pressing_surface_colored(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,NULL,NULL,0);
+}
+
+/* Same triangle order and attributes, with shared corners stored only once.
+ * The caller prepares the immutable index stream once per quality mode. */
+int deck_pressing_surface_indexed(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+ return pressing_surface_colored(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,NULL,NULL,1);
+}
+int deck_pressing_surface_indices(int *indices,int maximum,int full){
+ int required=full?STYLE_VERTICES:3486;
+ if(!indices || maximum<required || (full!=0 && full!=1))return 0;
+ int count=0;for(int i=0;i<30;i++)indices[count++]=i;
+ const int order[6]={0,1,2,0,2,3};int row=0;
+ for(int ring=0;ring<STYLE_RINGS;){
+  int step=full || ring>=STYLE_RINGS-4?1:4;
+  for(int sector=0;sector<STYLE_SECTORS;sector++){
+   int corners[4]={30+row*65+sector,30+(row+1)*65+sector,30+(row+1)*65+sector+1,30+row*65+sector+1};
+   for(int j=0;j<6;j++)indices[count++]=corners[order[j]];
+  }
+  row++;ring+=step;
+ }
+ return count;
 }

@@ -60,17 +60,27 @@ int main(void){
   assert(option4_prepare(t,d,black,map,248));
  }
  const double angles[]={0.,-0.,.001,-.001,.713,-1.426,1.5707963267948966,3.141592653589793,6.283185307179586,37*6.283185307179586+.19,-83.713};
+ DeckVertex *compact=malloc(STYLE_VERTICES*sizeof(*compact));int indices[STYLE_VERTICES];assert(compact);
  int cases=0;
  for(int t=0;t<18;t++)for(int d=0;d<2;d++)for(int ri=0;ri<3;ri++)for(int black=0;black<2;black++)for(int full=0;full<2;full++)for(unsigned phase=0;phase<sizeof(angles)/sizeof(*angles);phase++){
   double radius=reference_radii[ri],angle=angles[phase];
   int n=reference_curvature_surface(a,STYLE_VERTICES,511.25,-37.5,.287,2.13,radius,angle,t,d,full,black);
   int m=option4_surface(b,STYLE_VERTICES,511.25,-37.5,.287,2.13,radius,angle,t,d,full,black);
   if(n!=m || memcmp(a,b,n*sizeof(*a))){fprintf(stderr,"Mismatch theme=%d deck=%d radius=%g full=%d black=%d angle=%.17g\n",t,d,radius,full,black,angle);return 1;}
+  int unique=option4_surface_indexed(compact,STYLE_VERTICES,511.25,-37.5,.287,2.13,radius,angle,t,d,full,black);
+  int indexed=deck_pressing_surface_indices(indices,STYLE_VERTICES,full);
+  assert(unique==(full?1655:680) && indexed==n);
+  for(int j=0;j<n;j++){
+   assert(indices[j]>=0 && indices[j]<unique);
+   if(memcmp(a+j,compact+indices[j],sizeof(*a))){fprintf(stderr,"Indexed mismatch case=%d vertex=%d\n",cases,j);return 1;}
+  }
   cases++;
  }
  assert(!option4_surface(a,STYLE_VERTICES-1,0,0,1,1,150.8,0,0,0,1,0));
  assert(!option4_surface(a,STYLE_VERTICES,0,0,0,1,150.8,0,0,0,1,0));
  assert(!option4_surface(a,STYLE_VERTICES,0,0,1,1,150.8,NAN,0,0,1,0));
- printf("PASS: %d fused/scalar curvature cases retain every vertex byte\n",cases);
- free(map);free(a);free(b);return 0;
+ printf("PASS: %d fused/indexed/scalar curvature cases retain every vertex byte\n",cases);
+ assert(!deck_pressing_surface_indices(indices,3485,0));
+ assert(!deck_pressing_surface_indices(indices,STYLE_VERTICES,2));
+ free(compact);free(map);free(a);free(b);return 0;
 }

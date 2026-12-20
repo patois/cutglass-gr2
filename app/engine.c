@@ -1356,16 +1356,15 @@ static void waveform_range(const float *samples,int first,int last,double *low,d
   double value=samples[i*2+ch];low[ch]=fmin(low[ch],value);high[ch]=fmax(high[ch],value);
  }
 }
-int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl,WaveInfo *info){
- if(frames<2 || frames>HIST || columns<1 || columns>1024)return 0;
- for(int stream=0;stream<2;stream++)if(stream || live)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
- double heads[2],fractions[2];
+static void waveform_snapshot(Engine *e,int frames,int include_live,WaveInfo *info,double fractions[2]){
+ for(int stream=0;stream<2;stream++)if(stream || include_live)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
+ double heads[2];
  pthread_mutex_lock(&e->lock);
  *info=(WaveInfo){.oldest=oldest(e),.written=e->written,.live_head=e->written?e->written-1:0,.vinyl_head=e->position,
   .cue_position=e->cue,.file_epoch=e->files.epoch,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e),.file_mode=e->file_mode};
  heads[0]=info->written-frames*.5;heads[1]=info->vinyl_head;
  for(int stream=0;stream<2;stream++){
-  if(!stream && !live)continue;
+  if(!stream && !include_live)continue;
   double start=heads[stream]-frames*.5;int64_t base=(int64_t)floor(start);
   fractions[stream]=start-base;
   uint64_t retained_first=stream?record_cached_first(e):oldest(e),retained_end=stream?record_cached_end(e):e->written;
@@ -1381,6 +1380,10 @@ int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl
   }
  }
  pthread_mutex_unlock(&e->lock);
+}
+int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl,WaveInfo *info){
+ if(frames<2 || frames>HIST || columns<1 || columns>1024)return 0;
+ double fractions[2];waveform_snapshot(e,frames,live!=NULL,info,fractions);
  for(int stream=0;stream<2;stream++){
   if(!stream && !live)continue;
   int16_t *out=stream?vinyl:live;const float *samples=e->wave_snapshot[stream];
@@ -1401,6 +1404,46 @@ int deck_waveforms(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl
     out[x*4+ch*2+1]=(int16_t)lrint(clamp(high[ch]*32768,-32768,32767));
    }
   }
+ }
+ return 1;
+}
+
+/* Exact four-column mono envelope used by the panel. Merge overlapping source
+ * ranges before reduction; preserve both signs because int16 clipping is
+ * asymmetric. Interpolated zoom still samples every original column. */
+int deck_waveform_mono(Engine *e,int frames,int columns,int32_t *peaks,WaveInfo *info){
+ if(!e || !peaks || !info || frames<2 || frames>HIST || columns<1 || columns>1024)return 0;
+ double fractions[2];waveform_snapshot(e,frames,0,info,fractions);
+ const float *samples=e->wave_snapshot[1];
+ for(int first=0;first<columns;first+=4){
+  int end=first+4<columns?first+4:columns;double low=1,high=-1;
+  if(frames<columns){
+   for(int x=first;x<end;x++){
+    double position=fractions[1]+x*frames/(double)columns;int a=(int)position;double fraction=position-a;
+    for(int ch=0;ch<2;ch++){
+     double value=samples[a*2+ch]+fraction*(samples[(a+1)*2+ch]-samples[a*2+ch]);
+     low=fmin(low,value);high=fmax(high,value);
+    }
+   }
+  }else{
+   int a=(int)floor(fractions[1]+first*frames/(double)columns);
+   int last=(int)ceil(fractions[1]+end*frames/(double)columns);if(last>frames+1)last=frames+1;
+#if defined(__aarch64__)
+   float32x4_t minimum=vdupq_n_f32(1),maximum=vdupq_n_f32(-1);
+   for(;a+1<last;a+=2){
+    float32x4_t values=vld1q_f32(samples+a*2);
+    minimum=vminnmq_f32(minimum,values);maximum=vmaxnmq_f32(maximum,values);
+   }
+   low=vminnmvq_f32(minimum);high=vmaxnmvq_f32(maximum);
+#endif
+   for(;a<last;a++)for(int ch=0;ch<2;ch++){
+    double value=samples[a*2+ch];low=fmin(low,value);high=fmax(high,value);
+   }
+  }
+  int lo=(int)lrint(clamp(low*32768,-32768,32767)),hi=(int)lrint(clamp(high*32768,-32768,32767));
+  if(lo<0)lo=-lo;
+  if(hi<0)hi=-hi;
+  peaks[first/4]=lo>hi?lo:hi;
  }
  return 1;
 }

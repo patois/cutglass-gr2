@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: MIT
+"""One shared status/routes read per frame, retaining independent deck metadata."""
+import ctypes as C
+from pathlib import Path
+import sys
+import unittest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+from audio import Audio,Status
+from session import DualAudio,SessionStatus,Routes
+
+class Tests(unittest.TestCase):
+    def fixture(self):
+        calls=[]
+        class Native:
+            def deck_status(self,handle,value,history):
+                calls.append(('deck',handle));s=C.cast(value,C.POINTER(Status)).contents
+                s.position=handle*17;s.playing=handle==1
+            def session_status(self,handle,value):
+                calls.append(('shared',handle));s=C.cast(value,C.POINTER(SessionStatus)).contents
+                s.mix=.37;s.gain=s.hf_gain=1;s.deck1_gain=.6;s.deck2_gain=.4
+                s.stream[0].xruns=2;s.stream[0].delay=211;s.stream[0].valid=1
+                s.stream[1].xruns=3;s.stream[1].active=1;s.stream[1].delay=87
+                s.stream[2].xruns=5;s.stream[2].active=0;s.stream[2].delay=99
+            def session_routes(self,handle,value):
+                calls.append(('routes',handle));r=C.cast(value,C.POINTER(Routes)).contents;r.capture[0]=0;r.capture[1]=1
+        session=DualAudio.__new__(DualAudio);session.lib=Native();session.handle=17;session.sharp=0;session.lag=1
+        decks=[]
+        for index in range(2):
+            deck=Audio.__new__(Audio);deck.owner=session;deck.deck_index=index;deck.handle=index+1;deck.lib=session.lib;decks.append(deck)
+        session.decks=tuple(decks)
+        return session,calls
+
+    def test_shared_snapshot_preserves_deck_heads_and_capture_routes(self):
+        session,calls=self.fixture();states=session.frame_states()
+        self.assertEqual(calls,[('shared',17),('routes',17),('deck',1),('deck',2)])
+        a,b=states
+        self.assertEqual((a.position,b.position),(17,34))
+        self.assertEqual((a.playing,b.playing),(True,False))
+        self.assertEqual((a.xruns,b.xruns),(5,7))
+        self.assertEqual((a.capture_delay_frames,b.capture_delay_frames),(87,99))
+        self.assertEqual((a.recording,b.recording),(1,0))
+        self.assertEqual(a.output_delay_frames,211);self.assertEqual(b.output_delay_frames,211)
+        self.assertEqual(a.mix,b.mix)
+        a.position=900
+        self.assertEqual(b.position,34)
+
+    def test_panel_status_reads_fresh_transport_without_shared_pcm_queries(self):
+        session,calls=self.fixture()
+        self.assertTrue(session.decks[0].panel_status().playing)
+        self.assertFalse(session.decks[1].panel_status().playing)
+        self.assertEqual(calls,[('deck',1),('deck',2)])
+
+    def test_standalone_status_still_refreshes_shared_state(self):
+        session,calls=self.fixture();session.decks[1].status()
+        self.assertEqual(calls,[('deck',2),('shared',17),('routes',17)])

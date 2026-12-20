@@ -91,14 +91,20 @@ static void uneven_color(int index,double material_x,double material_y,const uin
   double response=.35*nl/scene->z+.65*spec_ratio;
   for(int c=0;c<3;c++)output[c]=(uint8_t)lround(fmax(0,fmin(255,base[c]*response)));
 }
-int option4_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+static int option4_surface_mapped(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,int indexed){
  if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1 || !uneven_ready[(theme*2+deck)*2+black])return 0;
  if(flat_reference || profile_params[theme*2+deck][0]==0)
-  return deck_pressing_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black);
+  return (indexed?deck_pressing_surface_indexed:deck_pressing_surface_vertices)(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black);
  int ri=0;while(ri<3 && fabs(radius-reference_radii[ri])>=1e-6)ri++;
  if(ri==3)return 0;
  UnevenContext context={theme*2+deck,deck,ri,cos(angle),sin(angle)};
  /* Shade shared corners before expanding triangles: identical geometry,
   * UV rounding and colors, with no second full-mesh color rewrite. */
- return pressing_surface_colored(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,uneven_color,&context);
+ return pressing_surface_colored(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,uneven_color,&context,indexed);
+}
+int option4_surface(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+ return option4_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,0);
+}
+int option4_surface_indexed(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
+ return option4_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,1);
 }

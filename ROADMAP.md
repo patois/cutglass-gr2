@@ -8,6 +8,49 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Indexed surfaces, mono peaks and bounded polling — 2026-12-20
+
+**Implemented and source-validated; physical A/B complete; normal deployment pending.**
+The active pressing renderer now reports preparation/submission time. Rolling
+240-frame telemetry adds p99, counts above 20 / 33⅓ ms and per-stage
+distributions, including polling and status construction/writer submission.
+Shared-corner indexed rendering preserves all expanded triangle attributes;
+mono extraction preserves exact four-pixel monitor rectangles and both-channel
+transients. No artwork, calibration, mapping or audio DSP is redesigned.
+
+A separate source profile identified redundant status decoration and empty
+record-contact projections. Display frames share one PCM-status/routes read;
+panel LEDs retain fresh native transport/cue reads without repeated PCM
+queries. Empty record-contact refreshes skip projection while still checking
+held nudge/rim/pitch controls. Expanded graphics APIs remain available.
+
+All **844 Python tests** pass on the workstation and native Debian 12 ARM64.
+All required native/decoded workflow gates pass; final binding/gesture gates,
+432 indexed material cases and 4,752 indexed/scalar curvature cases pass.
+The build recompiles application libraries from source and verifies reuse of
+unchanged source-built decoder/model dependencies and prepared assets; it is
+an incremental build, not a clean dependency rebuild.
+
+Fourteen same-input render-target comparisons on the physical instrument's
+GLES2 renderer produce identical expanded/indexed pixels. The initial 14-phase
+physical matrix finds small preparation savings but **no consistent FPS gain**
+from indexing/mono extraction alone. All phases retain both FILE motors running
+and zero added reported audio xruns/recoveries. Initial matrix phase scene IDs
+were not retained, so those results do not establish a controlled two-record
+rendering improvement.
+
+The follow-up explicitly selects combined view and FULL ORBITAL with both FILE
+motors running. Alternating redundant/optimized polling reports **42.04 / 58.88**
+then **57.36 / 58.73 FPS**. The first pair has substantial startup/workload
+variation; do not claim its full gain as causal. In the later pair reported
+p95 improves **21.23 → 19.78 ms**, p99 **28.58 → 25.87 ms**, mean draw
+**15.99 → 15.51 ms**, and maximum **33.65 → 28.89 ms**. All four phases have
+zero added reported xruns/recoveries. These are finite sequential comparisons,
+not locked 60 Hz, listening or manual touch/control acceptance. Isolated long
+frames remain; the largest optimized follow-up frame is 43.60 ms.
+
+See [detailed evidence](VALIDATION.md#indexed-surfaces-mono-peaks-and-polling--2026-12-20).
+
 ## Uniform small record labels — 2026-12-20
 
 **Installed and physically checked; owner appearance acceptance remains open.**

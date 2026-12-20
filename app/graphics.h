@@ -1015,6 +1015,19 @@ int deck_scope_solid(const int16_t *peaks,int columns,int left,int top,int width
  }
  return count;
 }
+/* Pre-reduced mono peaks retain the existing integer rectangle rounding. */
+int deck_scope_mono(const int32_t *peaks,int columns,int left,int top,int width,int height,double gain,int vertical,int32_t *rects){
+ if(!peaks || !rects || columns<1 || width<1 || height<1 || !isfinite(gain) || gain<0)return 0;
+ int length=vertical?height:width;if(length>columns)length=columns;
+ double center=vertical?left+width/2.:top+height/2.,extent=(vertical?width:height)/2.;int count=0;
+ for(int first=0;first<length;first+=4){
+  int end=first+4<length?first+4:length,peak=peaks[first/4];
+  double half=fmin(extent,fmax(.5,peak/32768.*extent*gain));int32_t *r=rects+count++*4;
+  r[0]=vertical?(int)(center-half):left+first;r[1]=vertical?top+first:(int)(center-half);
+  r[2]=vertical?(int)(half*2):end-first;r[3]=vertical?end-first:(int)(half*2);
+ }
+ return count;
+}
 void deck_scope_points_vertical(const int16_t *peaks,int columns,int channel,int top,int baseline,double gain,int minimum,int maximum,int32_t *points){
  deck_scope_points(peaks,columns,channel,top,baseline,gain,minimum,maximum,points);
  for(int i=0;i<columns*2;i++){int32_t time=points[i*2];points[i*2]=points[i*2+1];points[i*2+1]=time;}

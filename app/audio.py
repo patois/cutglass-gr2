@@ -35,6 +35,11 @@ class Audio:
         self.lib=_session.lib if _session else C.CDLL(str(Path(__file__).with_name('libcutglass.so')))
         for name,args,result in [('deck_status_size',[],C.c_uint),('deck_scope_points_vertical',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_scope_points',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_int,C.c_double,C.c_int,C.c_int,C.c_void_p],None),('deck_metal',[C.c_void_p,C.c_int,C.c_int],None),('deck_artwork',[C.c_void_p,C.c_int,C.c_int,C.c_int,C.c_double,C.c_double,C.c_double,C.c_double,C.c_double],None),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double],None),('deck_label',[C.c_void_p,C.c_int],None),('deck_label_style',[C.c_void_p,C.c_int,C.c_int],None),('deck_tempo',[C.c_void_p,C.c_int,C.POINTER(C.c_double)],C.c_double),('deck_waveforms',[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.c_void_p,C.POINTER(WaveInfo)],C.c_int),('deck_beat_features',[C.c_void_p,C.c_int,C.c_void_p,C.c_int],C.c_int),('deck_diagnostic_frame_size',[],C.c_uint),('deck_diagnostics',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_diagnostics_range',[C.c_void_p,C.c_void_p,C.c_int,C.POINTER(C.c_uint64)],C.c_int),('deck_playback_history',[C.c_void_p,C.c_void_p],None),('deck_platter_drag',[C.c_void_p]+[C.c_double]*3,None),('deck_stream_drag',[C.c_void_p,C.c_double,C.c_double,C.c_double],None),('deck_stream_motion',[C.c_void_p]+[C.c_double]*5,None),('deck_stream_motion_delivery',[C.c_void_p]+[C.c_double]*6,None),('deck_source',[C.c_void_p,C.c_char_p],None),('deck_snapshot',[C.c_void_p,C.c_void_p,C.c_int],C.c_int),('deck_open_flags',[C.c_char_p,C.c_int,C.c_int],C.c_void_p),('deck_close',[C.c_void_p],None),('deck_set',[C.c_void_p,C.c_int,C.c_double],None),('deck_status',[C.c_void_p,C.POINTER(Status),C.c_void_p],None)]:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
+        self.mono_waveforms_ready=hasattr(self.lib,'deck_waveform_mono') and hasattr(self.lib,'deck_scope_mono')
+        if self.mono_waveforms_ready:
+            self.lib.deck_waveform_mono.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.POINTER(WaveInfo)];self.lib.deck_waveform_mono.restype=C.c_int
+            self.lib.deck_scope_mono.argtypes=[C.c_void_p]+[C.c_int]*5+[C.c_double,C.c_int,C.c_void_p];self.lib.deck_scope_mono.restype=C.c_int
+            self._mono_peaks=(C.c_int32*256)();self._mono_info=WaveInfo();self._mono_rects=(C.c_int32*1024)()
         if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
         self.lib.deck_wave_info_size.restype=C.c_uint;self.lib.deck_wave_info_size.argtypes=[]
         if self.lib.deck_wave_info_size()!=C.sizeof(WaveInfo):raise RuntimeError('Waveform info ABI mismatch')
@@ -60,10 +65,14 @@ class Audio:
         elif self.owner and key==39:self.owner.set_hf_limiter(value)
         elif self.owner and key in (19,23,24):self.owner.set_mix_key(key,value)
         else:self.lib.deck_set(self.handle,key,value)
-    def status(self,history=False):
+    def panel_status(self):
+        # LEDs only need the deck's own transport/cue fields, without shared
+        # PCM telemetry or route decoration on every input-feed poll.
+        state=Status();self.lib.deck_status(self.handle,C.byref(state),None);return state
+    def status(self,history=False,*,_shared=None,_routes=None):
         state=Status();self.lib.deck_status(self.handle,C.byref(state),self.history if history else None)
         if history:self.lib.deck_playback_history(self.handle,self.playback_history)
-        if self.owner:self.owner.decorate_status(state,self.deck_index)
+        if self.owner:self.owner.decorate_status(state,self.deck_index,shared=_shared,routes=_routes)
         return state
     def close(self):
         self.close_tempo()
@@ -110,6 +119,15 @@ class Audio:
         vinyl=(C.c_int16*(columns*4))();info=WaveInfo()
         if not self.lib.deck_waveforms(self.handle,int(frames),columns,live,vinyl,C.byref(info)):raise ValueError('Invalid waveform window')
         return live,vinyl,info
+
+    def mono_scopes(self,frames,columns):
+        if not self.lib.deck_waveform_mono(self.handle,int(frames),int(columns),self._mono_peaks,C.byref(self._mono_info)):
+            raise ValueError('Invalid mono waveform window')
+        return self._mono_peaks,self._mono_info
+    def mono_scope_rects(self,peaks,left,top,width,height,gain,vertical=False):
+        columns=int(height if vertical else width)
+        n=self.lib.deck_scope_mono(peaks,columns,int(left),int(top),int(width),int(height),gain,int(vertical),self._mono_rects)
+        return self._mono_rects,n
 
     def tempo_analyzer(self):
         from tempo_analysis import Analyzer

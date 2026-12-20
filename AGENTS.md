@@ -1,5 +1,23 @@
 # Cutglass development
 
+## Performance work must preserve observable rendering — 2026-12-20
+
+The owner authorizes implementing the reviewed profiling, indexed-mesh and
+mono-waveform optimizations and physical performance comparison. Retain the
+complete lit record, current labels and touch geometry. Compare reconstructed
+indexed attributes and actual SDL pixels against expanded rendering; SDL may
+expand indices internally, so fewer input vertices alone are not a measured
+GPU/FPS gain. Keep the existing expanded APIs for independent comparisons and
+previews. Mono extraction must retain both channels' transients, asymmetric
+int16 clipping, fractional zoom and exact four-pixel monitor rectangles.
+Profile the active renderer, polling and status construction, including frame
+tails; existing cache counters or a near-60 average do not identify a bottleneck.
+Keep idle panel work bounded: LEDs need native transport/cue fields, not complete
+PCM decoration, and an empty record-contact set needs no scene projection.
+Retain all held nudge/rim/pitch refreshes and independent contact ownership.
+Share frame-local status/routes only within that frame; input LEDs still need
+fresh transport reads rather than a potentially stale display snapshot.
+
 ## Uniform small record labels — 2026-12-20
 
 The owner requests the same small label size across all themes, using NOIR as

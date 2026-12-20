@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Persistent two-deck performance session and display/event lifecycle."""
-from collections import deque
 from copy import deepcopy
 from popup_time import duration as popup_duration
 import hashlib
@@ -450,7 +449,9 @@ def main(display=None):
     except (OSError,ValueError):preferences={}
     boot_progress(.12,'CONNECTING THE DECKS')
     session=PerformanceSession(preferences,root);d=display;beats=None;worker=None;diagnostic_worker=None
-    capture=[False];diagnostic=[False];diagnostic_path=[''];frames=deque(maxlen=240);previous_present=None
+    capture=[False];diagnostic=[False];diagnostic_path=[''];previous_present=None
+    from frame_profile import FrameProfile
+    frames=FrameProfile()
     try:
         placement=ProcessingLayout()
         session.start_persistence()
@@ -479,7 +480,7 @@ def main(display=None):
         # Prepare the first complete scene, including renderer resources,
         # before audio starts. Subsequent label choices reuse cached textures.
         boot_progress(.95,'READYING THE SOUND')
-        states=tuple(deck.status() for deck in session.audio.decks)
+        states=session.audio.frame_states()
         for controller in session.controllers:
             controller.monitor_decks=session.controllers;controller.deck_states=states
         index=session.router.selected;d.audio=session.audio.decks[index]
@@ -511,16 +512,20 @@ def main(display=None):
                 write_metadata(directory/'metadata.json',meta,session.router.input_trace);diagnostic_path[0]=str(directory)
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
         report=0;capture_health=CaptureHealth()
-        while session.running and d.events():
+        while session.running:
+            frame_start=time.perf_counter()
+            if not d.events():break
+            d.profile.update(report_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
-            frame_start=time.perf_counter();now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
+            now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
-            states=tuple(deck.status() for deck in session.audio.decks);s=states[index]
+            states=session.audio.frame_states();s=states[index]
             with session.event_lock:session.router.update_tempos(beats.values)
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
             with session.event_lock:
                 sleeping=session.router.saver.update(c.screen_saver,now)
+            d.profile['poll_ms']=(time.perf_counter()-frame_start)*1000
             if sleeping:visuals.draw(d,c,now,session.router.saver.last_activity)
             else:
                 visuals.reset();draw(d,c,s,(s.rotation*math.tau)%math.tau)
@@ -531,13 +536,11 @@ def main(display=None):
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
                 diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,args=(index,),daemon=True);diagnostic_worker.start()
             if now-report>1:
+                report_start=time.perf_counter()
                 session.poll_persistence()
                 if any(c.preferences_dirty for c in session.controllers):session.save_preferences(background=True)
                 rendering=dict(d.renderer_info,stages=dict(d.profile))
-                if frames:
-                    intervals=sorted(item[0] for item in frames)
-                    rendering.update(fps=len(frames)/sum(intervals),p95_frame_ms=intervals[int((len(intervals)-1)*.95)]*1000,max_frame_ms=max(intervals)*1000,
-                        mean_draw_ms=sum(item[1] for item in frames)/len(frames)*1000,mean_present_ms=sum(item[2] for item in frames)/len(frames)*1000)
+                rendering.update(frames.summary())
                 shared=session.audio.status();state=deck_state(c,s)
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
                 health=capture_health.update(streams,now)
@@ -551,8 +554,9 @@ def main(display=None):
                     output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),tempo_model=getattr(beats,'model_status',[]),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
                 state.update(snapshot_monotonic=now,state_writer=session.state_writer.snapshot())
                 session.state_writer.submit('status',state);report=now
+                d.profile['report_ms']=(time.perf_counter()-report_start)*1000
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
-            if previous_present is not None:frames.append((present_done-previous_present,draw_finished-frame_start,present_done-present_start))
+            if previous_present is not None:frames.add(present_done-previous_present,draw_finished-frame_start,present_done-present_start,d.profile)
             previous_present=present_done
             if not d.renderer_info['flags']&4:time.sleep(max(0,1/60-(time.perf_counter()-frame_start)))
     finally:

@@ -267,6 +267,7 @@ class SessionControls:
             self.pitch_contacts.pop(ident,None);c.contacts.pop(ident,None)
     def refresh_scene_contacts(self,force=False):
         self.refresh_nudges();self.refresh_rims();self.refresh_pitch_contacts()
+        if not self.scene_contacts:return
         if not force and (self.current.view!=0 or self.current.help or self.current.calibrating):return
         scene=geometries(self.controllers,self.selected);changed=set()
         for ident,prior in tuple(self.scene_contacts.items()):
@@ -282,7 +283,7 @@ class SessionControls:
         for c in self.controllers:c.flush_grip(force=False)
     def grip_wait(self):return min(.02,*(c.grip_wait() for c in self.controllers))
     def led_state(self):
-        c=self.current;s=c.audio.status()
+        c=self.current;s=getattr(c.audio,'panel_status',c.audio.status)()
         return dict(WIN=self.scene_view==0 or (self.scene_view==2 and self.selected==0),FIL=self.scene_view==1 or (self.scene_view==2 and self.selected==1),MIX=self.scene_view==2 or (c.view==0 and c.help),
             SETTINGS=c.view==2,MAC=c.view==3,PRESET=c.view==3,
             PLAY=bool(s.playing),REC=bool(s.cue_valid),SHIFT=c.shift,

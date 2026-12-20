@@ -118,8 +118,41 @@ No per-frame texture generation or additional surface draw pass is introduced.
 The retained curvature variant keeps its existing bounded normal cache and
 profiles; only material preparation and duplicate shading work change.
 
-The fused curvature renderer evaluates each shared corner once, then expands
-the existing triangle order. Its production compiler uses `-fno-math-errno`
+The fused curvature renderer evaluates each shared corner once. The performance
+view submits shared corners with an immutable index stream while preserving the
+existing triangle order and attributes. With the fixed lamp contribution this
+uses 1,832 / 2,807 unique vertices instead of 4,638 / 10,398 expanded vertices
+for PERFORMANCE / FULL. Index storage is bounded at 88,000 bytes, shared by both
+decks. Existing expanded APIs remain available for previews, comparison and
+compatible libraries. SDL may internally expand indices, so these counts do not
+establish a GPU bandwidth reduction or a frame-rate gain.
+
+The native `pressing_light` and `curvature_exact` gates reconstruct every indexed
+triangle and compare its complete attributes with the expanded references. The
+`waveforms` gate compares native mono peaks and final monitor rectangles with the
+stereo reference across LIVE/FILE history, missing data and fractional zoom. The
+new mono path retains the four-pixel grouping, both-channel transients, asymmetric
+int16 clipping, interpolation, gain and rectangle rounding; it reuses bounded
+per-deck buffers. It still takes a coherent source snapshot under the existing
+short lock and reduces peaks after releasing that lock.
+
+`status.json` rendering telemetry retains rolling 240-frame FPS, draw/present
+means and p95/max intervals, and adds p99, frame counts above 20 / 33⅓ ms and
+per-stage mean/p95/p99/max milliseconds. `poll_ms` covers event/state polling;
+`report_ms` includes status construction and detached writer submission. Surface
+preparation/submission now measure the active pressing renderer. Surface timings
+are contained in artwork time, so overlapping stages must not be added together.
+Each display frame shares one PCM-status/routes read between the two deck
+snapshots. Panel LEDs read fresh native transport/cue state without repeating
+shared PCM decoration on every feed poll. Contact refresh still checks held
+nudge/rim/pitch controls, and omits record projection when no record contacts
+exist. The source binding and gesture gates cover these independent paths.
+
+These are CPU-side wall-clock measurements; present includes driver/vsync waiting
+and does not independently measure GPU execution. Screenshots, startup work and
+changed workloads must be identified separately in physical comparisons.
+
+The production curvature compiler uses `-fno-math-errno`
 without fast-math. The required `curvature_exact` native gate compares every
 output byte with the retained scalar reference under the production math flag.
 The circular coverage gate checks complete interiors, empty exteriors and

@@ -29,7 +29,9 @@ def draw_monitors(d,c,t):
     decks=getattr(c,'monitor_decks',(c,c))
     vertical=c.monitor_layout.startswith('VERTICAL')
     columns=rects[0][3]-96 if vertical else rects[0][2]-16
-    started=time.perf_counter();windows=[deck.audio.scopes(int(deck.values['scope_time']),columns,include_live=False)[1:] for deck in decks]
+    mono=hasattr(d,'fast_mono_scope') and all(getattr(deck.audio,'mono_waveforms_ready',False) for deck in decks)
+    started=time.perf_counter()
+    windows=[deck.audio.mono_scopes(int(deck.values['scope_time']),columns) if mono else deck.audio.scopes(int(deck.values['scope_time']),columns,include_live=False)[1:] for deck in decks]
     d.profile['waveform_ms']=(time.perf_counter()-started)*1000;started=time.perf_counter()
     dim,accent=t['dim'],t['accent']
     states=getattr(c,'deck_states',());now=time.monotonic()
@@ -49,7 +51,8 @@ def draw_monitors(d,c,t):
             d.rect(x,y,w,3,color)
         if vertical:
             left,right=x+4,x+w-4;center=(left+right)//2;top=y+64;bottom=y+h-32;head=(top+bottom)//2
-            if hasattr(d,'fast_simple_scope'):d.fast_simple_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color,True)
+            if mono:d.fast_mono_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color,True)
+            elif hasattr(d,'fast_simple_scope'):d.fast_simple_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color,True)
             else:simple_waveform(d,peaks,left,top,right-left,bottom-top,gain,color,True)
             d.text(left,y+37,'DECK'+str(i+1),color,1);d.text(left,y+49,source,color,1)
             if cue:
@@ -65,7 +68,8 @@ def draw_monitors(d,c,t):
         else:
             left,right=x+8,x+w-8;head=(left+right)/2
             top=y+(14 if compact else 24);bottom=y+h-(10 if compact else 18);baseline=(top+bottom)//2
-            if hasattr(d,'fast_simple_scope'):d.fast_simple_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color)
+            if mono:d.fast_mono_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color)
+            elif hasattr(d,'fast_simple_scope'):d.fast_simple_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color)
             else:simple_waveform(d,peaks,left,top,right-left,bottom-top,gain,color)
             d.text(left,y+5,'DECK'+str(i+1)+' / '+source,color,1)
             d.text(left+132 if compact else left,y+5 if compact else y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)

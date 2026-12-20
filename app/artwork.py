@@ -202,8 +202,7 @@ class PhysicalArtwork:
             vertices,count=review.surface(g,label,angle,vinyl_color=='BLACK',visual_quality=='FULL',overview)
             if not display.textured_vertices(display.theme_materials[label],vertices,count):raise RuntimeError('Cannot draw visual review surface')
         elif hasattr(display,'pressings'):
-            vertices,count=display.pressings.surface(g,label,angle,vinyl_color=='BLACK',visual_quality=='FULL',overview)
-            if not display.textured_vertices(display.pressings.texture,vertices,count):raise RuntimeError('Cannot draw approved pressing')
+            display.pressings.draw(g,label,angle,vinyl_color=='BLACK',visual_quality=='FULL',overview)
         elif reference:
             from theme_art import REFERENCE_MATERIAL_SIZE as tile
             black=vinyl_color=='BLACK' and PRESSINGS[theme][3][0 if label.endswith('/1') else 1]!='BLACK'

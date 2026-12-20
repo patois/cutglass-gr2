@@ -32,6 +32,11 @@ def main(library,decoder):
         audio.decks[0].set(19,.5);lib.session_fixture_tick(audio.handle,2)
         assert audio.decks[0].status().mix==audio.decks[1].status().mix==.5
         assert audio.status().deck1_gain==audio.status().deck2_gain==1
+        states=audio.frame_states()
+        for deck,state in zip(audio.decks,states):
+            reference=deck.status();panel=deck.panel_status()
+            assert state.position==reference.position and state.mix==reference.mix and state.xruns==reference.xruns
+            assert (panel.playing,panel.cue_valid)==(reference.playing,reference.cue_valid)
         audio.decks[0].switch('other');assert list(audio.routes().capture)==[2,1]
         try:audio.decks[1].switch('other')
         except ValueError:pass

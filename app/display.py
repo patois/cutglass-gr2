@@ -243,6 +243,11 @@ class Display:
         self.flush()
         if not self.geometry_text:return False
         return self.geometry_text(self.renderer,texture,C.cast(buffer,C.POINTER(Vertex)),count,None,0)==0
+    def indexed_vertices(self,texture,buffer,count,indices,index_count):
+        if not self.geometry_text or count<=0 or index_count<=0:return False
+        self.flush()
+        if not self.geometry_text:return False
+        return self.geometry_text(self.renderer,texture,C.cast(buffer,C.POINTER(Vertex)),count,indices,index_count)==0
     def textured_chassis(self,texture,buffer,count):
         # Software rasterizers handle axis-aligned copies much more cheaply
         # than a curved mesh. Both paths omit a region hidden by the platter.
@@ -404,6 +409,9 @@ class Display:
         if count<1:return
         self.flush();self.color(color)
         self.s.SDL_RenderFillRects(self.renderer,rects,count)
+    def fast_mono_scope(self,audio,peaks,left,top,width,height,gain,color,vertical=False):
+        rects,count=audio.mono_scope_rects(peaks,left,top,width,height,gain,vertical)
+        self.native_rects(C.cast(rects,C.POINTER(Rect)),count,color)
     def fast_simple_scope(self,audio,peaks,left,top,width,height,gain,color,vertical=False):
         if not hasattr(audio,'scope_solid'):
             from monitors import simple_waveform

@@ -21,6 +21,30 @@ static void check_ranges(void){
   }
  }
 }
+static void check_mono(Engine *e){
+ const int windows[]={2,3,7,128,255,256,512,8192,HIST};
+ const int widths[]={1,3,4,5,60,137,480,992,1024};
+ const double positions[]={2048.,2048.9,3072.25,4095.9,5000.};
+ int16_t stereo[4096];int32_t mono[256],a[1024],b[1024];WaveInfo info,other;
+ for(unsigned w=0;w<sizeof(windows)/sizeof(*windows);w++)for(unsigned c=0;c<sizeof(widths)/sizeof(*widths);c++)for(unsigned p=0;p<sizeof(positions)/sizeof(*positions);p++){
+  int columns=widths[c];e->position=positions[p];
+  assert(deck_waveforms(e,windows[w],columns,NULL,stereo,&info));
+  assert(deck_waveform_mono(e,windows[w],columns,mono,&other));
+  assert(info.vinyl_head==other.vinyl_head && info.written==other.written && info.oldest==other.oldest && info.file_mode==other.file_mode && info.file_epoch==other.file_epoch && info.cue_valid==other.cue_valid && info.cue_position==other.cue_position);
+  for(int first=0;first<columns;first+=4){
+   int end=first+4<columns?first+4:columns,peak=0;
+   for(int j=first*4;j<end*4;j++){int value=stereo[j];if(value<0)value=-value;if(value>peak)peak=value;}
+   assert(mono[first/4]==peak);
+  }
+  for(int vertical=0;vertical<2;vertical++)for(int gain=0;gain<5;gain++){
+   int width=vertical?57:columns,height=vertical?columns:133;
+   int n=deck_scope_solid(stereo,columns,11,39,width,height,gain*.73,vertical,a);
+   assert(n==deck_scope_mono(mono,columns,11,39,width,height,gain*.73,vertical,b));
+   assert(!memcmp(a,b,n*4*sizeof(*a)));
+  }
+ }
+ assert(!deck_waveform_mono(e,1,60,mono,&info));assert(!deck_waveform_mono(e,128,1025,mono,&info));
+}
 int main(void){
  check_ranges();
  Engine *e=calloc(1,sizeof(*e));assert(e);pthread_mutex_init(&e->lock,NULL);
@@ -63,6 +87,16 @@ int main(void){
  e->cue=oldest(e);assert(deck_waveforms(e,256,256,live,vinyl,&info));assert(info.cue_valid);
  e->written++;assert(deck_waveforms(e,256,256,live,vinyl,&info));assert(!info.cue_valid);
  e->cue=e->position;deck_set(e,37,1);assert(deck_waveforms(e,256,256,live,vinyl,&info));assert(!info.cue_valid);
+ uint32_t random=0xf07a;
+ for(int i=0;i<e->capacity*2;i++){
+  random^=random<<13;random^=random>>17;random^=random<<5;
+  e->ring[i]=((int32_t)(random%200001)-100000)/65536.f;
+ }
+ check_mono(e);
+ uint64_t epoch=deck_file_prepare(e,8192,8192);assert(epoch);
+ assert(deck_file_window(e,2048)>epoch);epoch=e->files.epoch;
+ assert(deck_file_publish(e,epoch,2048,2048,e->ring,e->ring));assert(deck_file_mode(e,1));
+ check_mono(e);file_cache_free(&e->files);
  free(e->ring);pthread_mutex_destroy(&e->lock);free(e);
- puts("PASS: centered source waveforms, stationary hold, signed scrolling, capture independence, wrap, missing history and fractional zoom");
+ puts("PASS: centered source waveforms, stationary hold, signed scrolling, capture independence, wrap, missing history, fractional zoom and exact LIVE/FILE mono rectangles");
 }

@@ -11405,3 +11405,135 @@ The 44-page searchable manual is regenerated for application revision
 checks passing. PDF SHA-256:
 `9a5c46a4cc2abf3af5e6c3d6a19562a7234edf22d18d4cf16db056d43e63e10a`.
 The separate physical manual-walkthrough gate remains open.
+
+## Indexed surfaces, mono peaks and polling — 2026-12-20
+
+The implementation retains the source material, complete circular record,
+labels, camera calibration, touch geometry, control meanings, capture and audio
+DSP. The normal expanded vertex APIs remain supported for previews, comparison
+and compatible native libraries. The performance renderer submits immutable
+index streams shared between decks. Including the existing lamp, PERFORMANCE
+uses 1,832 unique vertices / 4,638 indices; FULL uses 2,807 / 10,398. Index
+storage is bounded at 88,000 bytes. SDL can expand indices internally; no GPU
+bandwidth or FPS gain follows from vertex counts alone.
+
+The mono path merges the existing four-column source ranges, retains every
+sample/channel transient, preserves negative/positive int16 clipping and
+fractional zoom, and reuses bounded per-deck output buffers. Source snapshots
+retain the existing short native lock; reduction happens after unlock. The
+old stereo API remains available. Native tests compare peaks and final
+rectangles over nine windows, nine widths, five positions, both orientations
+and five gains in LIVE and FILE, including missing history and partial cells.
+
+The active pressing draw path now measures surface preparation/submission.
+The 240-frame ring adds p99, frame counts above 20 / 33⅓ ms and stage
+mean/p95/p99/max. Polling includes SDL events and native state work; reporting
+includes snapshot construction and detached writer submission. Surface timings
+are nested in artwork time, so overlapping stages must not be summed. Present
+includes driver/vsync waiting; it is not an isolated GPU timer. Startup,
+screenshots and diagnostics must be distinguished from settled rendering.
+
+A separate nonblocking source sampling profile suggested redundant shared PCM
+status/routes queries and scene projection for an empty record-contact set.
+Display frames now share those two native reads between independent deck
+snapshots. LEDs read fresh native transport/cue state without shared PCM
+metadata decoration. Empty record-contact refresh returns after the existing
+nudge/rim/pitch checks; held captures keep the original refresh/reanchor path.
+New binding tests check query counts, independent heads, capture-route/xrun
+metadata and the standalone status path. Existing gesture tests remain active.
+
+### Source/native validation
+
+- Workstation and native Debian 12 ARM64 Python suites: **844 passed** each.
+- Complete required native/decoder/reconstruction/file/session workflow gates
+  from `tools/build.py`: pass. The final borrowed-session workflow separately
+  exercises frame-shared status and raw LED transport against native bindings.
+- Indexed reconstruction matches every expanded vertex byte in **432** plain
+  material cases and **4,752** fused/scalar curvature cases, including all
+  themes/decks, sizes, black overrides, qualities, signed angles and wraps.
+- Startup cached/generated checks retain **86** complete texture uploads and
+  **1,448** native draw cases exactly.
+- Application engine and retained curvature libraries are compiled from source
+  with native GCC 12.2.0-14+deb12u1. Decoder, model/ONNX Runtime and prepared
+  assets are reused only after checking their complete baseline manifest and
+  unchanged corresponding source inputs. This is an incremental application
+  source build, not a clean dependency rebuild or binary-only port workflow.
+- Host AddressSanitizer/UndefinedBehaviorSanitizer waveform and curvature
+  checks: pass with no sanitizer findings.
+
+### Physical indexed pixels and initial matrix
+
+Physical GR-2 firmware 1.8.4 / kernel 6.6.78-v8-fastgoodix+, SDL `opengles2`.
+Fourteen native 1024×600 render-target readbacks match byte-for-byte between
+expanded/indexed submissions: SILVER, DUB, ORBITAL, INDUSTRIAL, SUGAR, 8BIT and
+RISOGRAPH, both qualities, one fixed fractional camera/angle and Deck 1. Both
+paths include the fixed lamp. These establish renderer interoperability on the
+instrument; they are not a new panel/touch or appearance-acceptance pass.
+The readback work finishes before normal frame sampling.
+
+Temporary diagnostic setup initially fails because a helper shadows Python's
+`inspect` module. It is renamed and the launcher is restored. A subsequent
+script selects the menu before boot READY and is corrected to await the ready
+menu. These setup attempts do not count as playback/performance validation.
+No stock filesystem is remounted and no application data backup is created.
+
+Initial matrix: both FILE motors running, saved camera/monitor settings,
+read-only scheme/quality overrides. Each phase settles seven seconds and
+summarizes eight fresh status reports approximately 1.05 seconds apart.
+Reported 240-frame windows overlap; rows are medians of reported FPS/p95 and
+largest reported maxima. Source passages, rotation phases and background file
+work differ. Phase scene identifiers were not retained, so this matrix must
+not be used as controlled proof of two visible rotating records.
+
+| Phase | Indexed | Mono | FPS | Reported p95 ms | Largest ms | Mean draw ms |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| saved-0 | False | False | 59.70 | 17.40 | 27.23 | 10.50 |
+| saved-1 | True | False | 59.05 | 20.06 | 38.80 | 10.99 |
+| saved-2 | False | True | 59.83 | 17.42 | 24.59 | 10.36 |
+| saved-3 | True | True | 59.70 | 17.48 | 30.69 | 10.35 |
+| saved-4 | False | False | 59.70 | 17.55 | 27.48 | 10.49 |
+| saved-5 | True | True | 59.57 | 17.24 | 38.78 | 10.46 |
+| ORBITAL-full | False | False | 59.45 | 17.59 | 30.43 | 11.42 |
+| ORBITAL-full | True | True | 59.17 | 19.89 | 26.40 | 11.74 |
+| SUGAR-full | True | True | 59.09 | 19.23 | 48.12 | 11.63 |
+| SUGAR-full | False | False | 59.43 | 19.19 | 35.17 | 11.93 |
+| 8BIT-full | False | False | 59.02 | 19.43 | 38.48 | 11.80 |
+| 8BIT-full | True | True | 59.44 | 18.92 | 40.89 | 11.58 |
+| TECHNO-full | True | True | 59.36 | 19.87 | 54.23 | 10.61 |
+| TECHNO-full | False | False | 59.54 | 18.82 | 29.53 | 10.72 |
+
+Indexing/mono extraction alone do not show a consistent FPS increase. Saved
+PERFORMANCE surface preparation falls roughly 0.26 → 0.21–0.23 ms in the
+paired observations, but submission cost/noise and other work limit the effect.
+All 14 phases report zero added output/analog/USB xruns or recoveries, no active
+model request, and **5,822,928** advancing main frames. Minimum sampled FILE
+lookahead is **16.10 / 15.65 seconds**. USB capture supplies zero frames, so LIVE
+USB reception is not established. The largest initial optimized frame is
+54.23 ms. No audible-fidelity or full manual gesture acceptance is claimed.
+
+### Combined FULL polling follow-up
+
+The follow-up explicitly selects combined view, both FILE motors playing,
+ORBITAL/FULL and the current camera/monitor settings. Only the frame-shared
+status, raw LED transport and empty-contact projection changes alternate;
+indexed/mono paths stay enabled. Same seven-second settle/eight-report summary
+method as above; no model request is active in sampled reports.
+
+| Phase | Optimized polling | FPS | Reported p95 ms | Reported p99 ms | Largest ms | Mean draw ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | False | 42.04 | 36.89 | 43.24 | 51.18 | 21.64 |
+| 2 | True | 58.88 | 19.21 | 26.41 | 43.60 | 15.39 |
+| 3 | False | 57.36 | 21.23 | 28.58 | 33.65 | 15.99 |
+| 4 | True | 58.73 | 19.78 | 25.87 | 28.89 | 15.51 |
+
+The first pair has substantial startup/workload variation and does not establish
+its full difference as causal. The later pair improves reported FPS 2.4%, p95
+6.8%, p99 9.5% and mean draw about 3%. Its poll stage falls 1.51 → 1.29 ms and
+sampled run-queue wait 6.43 → 5.37%; these are finite sequential observations,
+not a universal gain. All four phases advance **1,690,680** main frames with
+zero added reported xruns/recoveries. Minimum sampled lookahead is **123.15 /
+121.67 seconds**. The optimized phases still include a 43.60 ms frame. Saved
+scheme/quality and pre-test transport/view/focus are restored by the script.
+Normal installed startup/reopening and final retained-build counters remain
+pending below. No new listening or manually operated control/touch acceptance
+is inferred from these protocol-driven tests.

@@ -75,6 +75,9 @@ class DualAudio:
                 self.lib.session_close(self.handle);self.handle=None
     def status(self):
         value=SessionStatus();self.lib.session_status(self.handle,C.byref(value));return value
+    def frame_states(self):
+        shared=self.status();routes=self.routes()
+        return tuple(deck.status(_shared=shared,_routes=routes) for deck in self.decks)
     def timing(self):
         value=SessionTiming();self.lib.session_timing(self.handle,C.byref(value))
         return {key:getattr(value,key) for key,_ in value._fields_}
@@ -104,8 +107,10 @@ class DualAudio:
             elif key==24:self.lag=max(0.,min(5.,value))
             else:raise ValueError('Invalid shared mixer parameter')
             self.lib.session_mix(self.handle,self.mix,self.sharp,self.lag)
-    def decorate_status(self,state,index):
-        shared=self.status();routes=self.routes();source=routes.capture[index]
+    def decorate_status(self,state,index,*,shared=None,routes=None):
+        if shared is None:shared=self.status()
+        if routes is None:routes=self.routes()
+        source=routes.capture[index]
         capture=shared.stream[1+source] if source<2 else None;output=shared.stream[0]
         state.mix=shared.mix;state.fader_live=shared.deck1_gain;state.fader_vinyl=shared.deck2_gain
         state.fader_curve=self.sharp;state.fader_lag=self.lag

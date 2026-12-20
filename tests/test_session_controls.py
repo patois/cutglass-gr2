@@ -18,6 +18,14 @@ class Tests(unittest.TestCase):
         name='FIL' if self.router.selected==0 else 'WIN'
         self.button(name,True);self.button(name,False)
         if self.router.view_slide:self.router.advance_view_slide(self.router.view_slide.started+1)
+    def test_empty_record_capture_refresh_keeps_other_contact_checks_without_projection(self):
+        from unittest.mock import patch
+        router=self.router
+        with patch.object(router,'refresh_nudges') as nudge,patch.object(router,'refresh_rims') as rim,patch.object(router,'refresh_pitch_contacts') as pitch:
+            with patch('session_controls.geometries',side_effect=AssertionError('Unused projection')):
+                router.refresh_scene_contacts();router.refresh_scene_contacts(force=True)
+            self.assertEqual(nudge.call_count,2);self.assertEqual(rim.call_count,2);self.assertEqual(pitch.call_count,2)
+
     def test_shift_browser_button_cycles_once_and_preserves_target_and_selection(self):
         import tempfile
         from file_browser import FileBrowser,Entry
