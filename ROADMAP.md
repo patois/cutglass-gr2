@@ -13,26 +13,39 @@ deployment entries are historical and superseded by later records.
 
 ## Single/two-deck zoom transitions — 2026-12-20
 
-**Implemented and focused software checks pass; installation and physical visual/
-performance acceptance pending.** MIX eases from a single deck to both tables;
-WIN/FIL ease back into the chosen saved single camera over 240 ms. Independent
-two-deck zoom/pan and the settled centre split are retained. Both projected
-centres, zoom and clipping boundaries animate together, and touch uses the same
-transient geometry. Rapid retargeting starts from the visible pose. Repeated
-view selection and focus-only changes retain an in-flight transition. Settings/
-Help cancel it; saved cameras and audio DSP remain unchanged.
+**Installed and protocol-validated on the physical GR-2; owner visual/gesture
+acceptance remains open.** MIX eases from a single deck to both tables; WIN/FIL
+ease back into the chosen saved single camera over 240 ms. Independent two-deck
+cameras, the settled centre split and saved single-camera zoom/pan are retained.
+Projected centres, zoom and clipping boundaries animate together, and touch uses
+the same transient geometry. Rapid retargeting starts from the visible pose;
+repeated navigation and focus-only changes retain the transition. Settings/Help
+cancel it. Audio DSP and artwork are unchanged.
 
-The 109 focused view, routing, guide and menu tests pass, including bidirectional
-endpoints, independent saved cameras, intermediate inverse touch, clipping,
-rapid retargets, focus/repeat handling, modal cancellation and two held contacts
-with independent release. The existing all-layout fit tests now explicitly wait
-for the animation to settle. Full discovery runs 857 tests with the available
-prepared artwork cache: 855 pass; one artwork checksum failure and one missing
-TECHNO label cache prevent a clean full-suite result. These checks do not use
-the modified transition code; no artwork source or cache is changed here.
-Physical frame pacing, appearance and gestures
-remain unverified for this change. The installed release described below remains
-current; this source change has not been packaged or deployed.
+Runtime source **bfffb86** is installed as verified **509-member** release
+`fdaf7abfe685e0953f453cebcf0943a32e1cce7df5c3cf55b0428edbaf851c84`.
+All **857 Python tests**, required native/file/session/application gates, startup,
+monitor and CPU/GPU pixel checks pass. The three native libraries rebuild
+byte-identically; unchanged source-built dependencies/artwork are verified reuse.
+Installer preservation, deterministic repacking and source-only export audits
+pass. The earlier incomplete artwork-cache failures are superseded by this
+complete native run.
+
+Physical protocol checks cover both zoom directions and 32 repeated switches;
+native captures show intermediate and settled poses. The timing pass reports
+median **56.83 FPS**, median p95 **24.87 ms**, median p99 **29.17 ms**, largest
+reported frame **53.60 ms**, and zero added output/analog xruns or recoveries.
+These are overlapping windows during mixed view switching, not a universal
+60 Hz result or a matched before/after comparison. All **16 protected data files**
+are unchanged at installation; cameras, original combined view/Deck 2 focus,
+launcher customization and normal reopening are verified. Play states are not
+persisted by the existing app: startup uses Deck 1 playing/Deck 2 stopped.
+The original Deck 1 stopped/Deck 2 playing states were explicitly restored using
+normal controls after each restart, rather than claimed as automatic restoration.
+Current/preceding releases remain intact and task files are removed.
+
+Manual held-touch/gesture feel, appearance acceptance and broader pacing remain
+open. See [validation](VALIDATION.md#singletwo-deck-zoom-transitions--2026-12-20).
 
 ## Smooth support platter and circular TECHNO grooves — 2026-12-20
 

@@ -12018,3 +12018,78 @@ manifests, the normal installed entry, fresh status and zero cumulative output
 xruns/recoveries. Dedicated task staging/captures/diagnostics are removed.
 Preferences, saved recordings, existing
 releases, normal launcher operation and stock read-only files are preserved.
+
+
+## Single/two-deck zoom transitions — 2026-12-20
+
+Runtime source **bfffb86** extends the existing 240 ms view slide to single/
+combined transitions. Each independent combined camera uses eased screen-centre
+movement, geometric zoom and an interpolated integer clipping rectangle.
+Rendering and input use the same ephemeral pose; saved cameras remain unchanged.
+Rapid retargets preserve the visible pose and clipping, repeat selection/focus
+changes retain the transition, and Settings/Help cancel it.
+
+**Source checks:** all **857 Python tests** pass on native Debian 12 ARM64,
+including 109 focused view/router/menu/guide checks. Coverage includes both
+single-deck destinations, independent combined zoom/pan, exact endpoints,
+intermediate inverse touch, clipping, rapid retargets, repeated navigation,
+focus changes, modal cancellation and two held contacts with independent release.
+Existing all-layout fit tests now wait for the transition to settle. Early
+workstation discovery used incomplete/stale prepared artwork and failed unrelated
+asset checks; the complete verified runtime artwork resolves those failures.
+
+All required native audio/decoder/file/session/application gates pass, alongside
+86 exact startup uploads / 1,448 draw cases, 60 monitor pixel cases and 218
+CPU/GPU texture-target/window comparisons. Maximum mean RGB channel error is
+0.0003153 on 0..255, with maximum individual channel difference 1. Engine,
+curvature and GPU libraries rebuild byte-identically from committed source.
+Unchanged source-built model/decoder dependencies, prepared artwork and startup
+caches are retained after manifest and corresponding-source checks. This is an
+incremental native source build, not a clean dependency rebuild.
+
+**Packaging and installation:** verified release
+`fdaf7abfe685e0953f453cebcf0943a32e1cce7df5c3cf55b0428edbaf851c84`
+contains **509 manifest-covered files**. The runtime audit checks present app
+sources, deterministic byte-identical repacking and reinstall preservation over
+synthetic saved-data and customized launcher sentinels. Source-only export
+matches committed source with corresponding licenses/build files. Physical
+installation preserves all **16 protected data files** byte-for-byte at the
+closed-app boundary and preserves launcher customization. Application entry
+uses the normal installed launcher command.
+
+The initial readiness assertion incorrectly expected pre-close play states to
+return automatically and timed out. Source inspection confirms the existing
+session constructor starts Deck 1 playing and Deck 2 stopped; play state is not
+serialized by the existing preference writer. No preference file was replaced
+to work around this. Normal panel actions explicitly restore the original
+Deck 1 stopped/Deck 2 playing states. The later close/reopen check independently
+confirms the same default startup behavior, verifies restored files/cameras/view,
+and again restores the original play states through panel controls. Automatic
+transport persistence is not claimed or added by this change.
+
+**Physical protocol checks:** normal WIN, MIX and FIL actions reach Deck 1,
+both decks and Deck 2 with matching focus. Six native 1024x600 captures show
+intermediate and settled poses for these transitions. Saved single cameras
+intentionally retain the owner's existing close framing; the settled combined
+view retains complete paired tables and its centre split. This capture pass is
+separate from timing because readback and screenshot writes can stall frames.
+
+A separate **32-switch** pass produces **14 distinct one-second reports** using
+overlapping 240-frame windows: median **56.8323 FPS**, median p95 **24.8714 ms**,
+median p99 **29.1710 ms**, largest reported frame **53.5990 ms**. Output advances
+629,448 frames and analog capture 629,404 frames with **zero added reported
+xruns/recoveries**; USB capture does not advance. Before installation, ten static
+combined-view reports gave median **55.0941 FPS**, median p95 **25.5783 ms**,
+median p99 **38.8300 ms** and largest reported frame **81.9519 ms**, also without
+added reported xruns/recoveries. These workloads differ, so the numbers do not
+establish a performance improvement, a universal frame-time bound or locked
+60 Hz. No delivered-output listening or manual finger/held-gesture acceptance
+is inferred from counters, captures or injected panel actions.
+
+Original RISOGRAPH/FULL, combined view, Deck 2 focus, both cameras and original
+play states are left in use. Normal reopening is verified. Current/preceding
+release verification covers **1,018 files**; both immutable releases remain.
+Dedicated physical task staging/captures/diagnostics are removed. Saved settings,
+recordings and launcher customization are preserved; stock OS mounts are not
+changed. Owner visual acceptance, physical held-touch/gesture feel and broader
+pacing remain open.
