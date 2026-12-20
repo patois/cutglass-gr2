@@ -50,5 +50,52 @@ class Tests(unittest.TestCase):
                             self.assertAlmostEqual(sum(p[axis] for p in points)/4,g.overview_project(0,0)[axis])
                     self.assertEqual(g.__dict__,before)
 
+    def test_every_theme_uses_noir_paper_size_and_matching_marker_bounds(self):
+        import math
+        from unittest.mock import patch
+        from palette import THEMES
+        from labels import paper_radius
+        for size in (7,10,12):
+            g=Geometry(size=size,overview_zoom=.3,pan_x=17,pan_y=-23)
+            before=copy.deepcopy(g.__dict__)
+            cx,cy=g.overview_project(0,0)
+            sx=g.overview_project(1,0)[0]-cx;sy=g.overview_project(0,1)[1]-cy
+            for theme in THEMES:
+                for side in (1,2):
+                    label=f'{theme}/{side}';d=Drawing();texture=object();d.record_labels[label]=texture
+                    art=PhysicalArtwork.__new__(PhysicalArtwork);art.texture=object();art.vinyl_texture=object()
+                    with patch('techno_art.record'),patch('artwork.draw_scratch_markers') as markers:
+                        art.draw(d,g,.713,.2,overview=True,base=True,label=label)
+                    self.assertAlmostEqual(markers.call_args.kwargs['label_radius'],paper_radius(g.radius))
+                    quads=[v for v in d.calls if v[0]=='quad' and v[1] is texture]
+                    if theme=='TECHNO' and size==12:
+                        self.assertFalse(quads) # Original photo already has this paper size.
+                    else:
+                        self.assertEqual(len(quads),1,(theme,side,size))
+                        for x,y in quads[0][2]:
+                            world=math.hypot((x-cx)/sx,(y-cy)/sy)/math.sqrt(2)
+                            self.assertAlmostEqual(world,min(50,g.radius*.5)*108/104)
+                    self.assertEqual(g.__dict__,before)
+
+    def test_settings_and_marker_previews_use_the_common_small_paper(self):
+        from types import SimpleNamespace
+        from labels import vinyl_color
+        from palette import THEMES,deck_palette
+        from settings_ui import draw_palette_preview
+        from scratch_markers import draw_marker_preview
+        for theme in THEMES:
+            if theme=='TECHNO':continue # Its embedded photo preview has its own projection check.
+            decks=[SimpleNamespace(theme=theme,deck_index=i,vinyl_color=vinyl_color(theme,i),black_vinyl=False,marker_position='LABEL') for i in (0,1)]
+            c=decks[0];c.theme_decks=decks;d=Drawing()
+            d.record_labels.update({f'{theme}/{i+1}':object() for i in (0,1)})
+            draw_palette_preview(d,c,deck_palette(theme),5,7,54)
+            paper=[v for v in d.calls if v[0]=='blit']
+            self.assertEqual(len(paper),2)
+            for call in paper:self.assertAlmostEqual(call[4],54*50/180*108/104)
+            d.calls.clear();draw_marker_preview(d,c,'LINE',5,7,128)
+            paper=[v for v in d.calls if v[0]=='blit']
+            self.assertEqual(len(paper),1)
+            self.assertAlmostEqual(paper[0][4],128*50/180*108/104)
+
 
 if __name__=='__main__':unittest.main()

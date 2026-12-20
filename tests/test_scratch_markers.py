@@ -50,7 +50,8 @@ class Tests(unittest.TestCase):
             for side in (0,1):
                 spec=layout(theme,side)
                 for radius in (87.3,125.4,150.8):
-                    label=min(spec['label_world'] if spec else 50,radius*.5)
+                    from labels import paper_radius
+                    label=paper_radius(radius)
                     bounds={p:marker_radii(radius,label,p) for p in MARKER_POSITIONS}
                     self.assertLess(bounds['LABEL'][1],label)
                     self.assertGreater(bounds['INNER'][0],label)

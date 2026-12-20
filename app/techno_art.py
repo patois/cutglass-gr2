@@ -9,7 +9,9 @@ from saver_art import SIZE,light_angle
 
 RECORDS=(0,2)
 
-def label_radius(g):return 50*g.radius/150.8
+def label_radius(g):
+    from labels import paper_radius
+    return paper_radius(g.radius)
 
 def quad(display,texture,project,extent,angle,source=(0.,0.,1.,1.)):
     co,si=math.cos(angle),math.sin(angle);u0,v0,u1,v1=source
@@ -54,4 +56,5 @@ def record(display,g,label,angle,overview=True,performance=False):
 
 def preview(display,index,x,y,size):
     from saver_art import draw
-    draw(display,RECORDS[index],x,y,size,0.,time.monotonic())
+    extent=150.8*SIZE/(SIZE-4);span=size*extent/180
+    draw(display,RECORDS[index],x+(size-span)/2,y+(size-span)/2,span,0.,time.monotonic())

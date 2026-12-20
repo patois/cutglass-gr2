@@ -31,6 +31,11 @@ PRESSINGS['8BIT']=((245,228,193),(28,31,53),(175,62,81),('8BIT RED','8BIT BLUE')
 PRESSINGS['TECHNO']=((234,225,199),(32,34,32),(91,105,106),('BLACK','BLACK'),('LONG PLAYING','SIDE A'))
 LABELS=tuple(f'{theme}/{deck}' for theme in PRESSINGS for deck in (1,2))
 
+def paper_radius(record_radius=150.8):
+    """One NOIR-sized paper label for every theme; keep small discs clear."""
+    return min(50.,record_radius*.5)
+
+
 def label_key(theme,index=0):return f'{theme}/{index+1}'
 def vinyl_color(theme,index=0):return PRESSINGS[theme][3][index]
 

@@ -5,7 +5,7 @@ import math
 import time
 from display import glyph_rectangles
 from deck_scene import BASE
-from labels import PRESSINGS,label_key,label_pixels,pressing_colors
+from labels import PRESSINGS,label_key,label_pixels,pressing_colors,paper_radius
 from vinyl_colors import VINYL_COLORS
 from scratch_markers import draw_scratch_markers
 from palette import PALETTES,NOIR_CHASSIS
@@ -261,11 +261,11 @@ class PhysicalArtwork:
             vertices,count=strobes(display,g,platter_angle,bottom,label,pixel,overview)
         else:vertices,count=(display.audio.pixel_strobe_vertices if pixel else display.audio.strobe_vertices)(g,platter_angle,bottom,overview)
         display.colored_vertices(vertices,count)
-        r=min(record['label_world'] if record else 50,g.radius*.5)*108/104
-        if theme=='TECHNO':
-            from techno_art import label_radius
-            r=label_radius(g)*108/104
-        if theme!='TECHNO':
+        r=paper_radius(g.radius)*108/104
+        # TECHNO's full-record photograph already has a 50 mm label at 12in.
+        # On smaller discs, overlay its existing cached paper artwork to retain
+        # the same NOIR sizing rule without stretching the surrounding vinyl.
+        if theme!='TECHNO' or paper_radius(g.radius)>50*g.radius/150.8+1e-6:
             texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
             corners=record_quad(project,r,angle)
             if not display.textured_quad(texture,corners):

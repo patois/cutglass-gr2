@@ -8,6 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Uniform small record labels — 2026-12-20
+
+**Source/native checks passed; physical installation pending.** The owner asks
+for every scheme to use the same small label as NOIR, replacing the larger
+illustrated-theme labels. Performance, Settings previews and marker previews
+now share one paper radius: 50 mm, capped at half the disc radius on smaller
+records. Label-relative markers follow the paper edge; source artwork,
+extraction measurements, camera, controls and audio DSP remain intact.
+
+TECHNO's full photograph already matches at 12 inches. At 7/10 inches the
+existing cached paper artwork overlays its smaller embedded label, retaining
+the common NOIR rule without scaling the surrounding vinyl. No additional
+texture/upload or normal 12-inch render pass is introduced. Its previews now
+use the same 360 mm frame as other schemes.
+
+All 838 Python tests pass on native Debian 12 ARM64. Projection checks cover
+19 themes × two decks × three record sizes, with matching marker bounds,
+unchanged camera state and Settings/marker preview dimensions. Every native
+C/header input matches the preceding source-built runtime; native libraries
+are retained unchanged. Exact startup graphics comparisons check cached and
+generated assets. The physical baseline uses the owner's DUB/FULL combined
+view with both FILE decks playing: 53.30 FPS median, reported p95 25.00 ms,
+maximum 67.02 ms, zero added reported xruns/recoveries. This is the current
+workload's baseline, not a new universal FPS claim.
+
 ## Circular vinyl and frame pacing follow-up — 2026-12-20
 
 **Installed and verified; roughly 59 FPS in the tested playback scenes, with

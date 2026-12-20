@@ -289,6 +289,9 @@ with sharp separate labels and calibrated touch geometry. FULL retains curved
 shading at a higher rendering cost. TECHNO keeps its complete photographic record
 and its separate slow reflection in both modes. Audio processing is unchanged.
 
+Every scheme uses the same small NOIR-sized paper label, with its own artwork.
+Label-positioned markers and Settings previews follow that size.
+
 GLOBAL / DISPLAY selects scheme, black-vinyl override, feedback and SCREEN
 SAVER. Saver time/type/DIM LEDS are independent saved choices. The first waking
 gesture is consumed. DISPLAY CALIBRATION and brightness are in GLOBAL / TOOLS.

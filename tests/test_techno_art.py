@@ -57,11 +57,20 @@ class Tests(unittest.TestCase):
             record(d,Geometry(),'TECHNO/1',0.)
             record(d,Geometry(),'TECHNO/2',0.)
         self.assertEqual(calls,['flush',1]);self.assertFalse(d.pressings.pixel)
-    def test_label_marker_radius_scales_with_the_complete_photographic_record(self):
+    def test_label_marker_radius_matches_noir_at_every_record_size(self):
         for size in (7,10,12):
             g=Geometry(size=size)
-            self.assertAlmostEqual(label_radius(g)/g.radius,50/150.8)
-            self.assertLess(label_radius(g),g.radius*.34)
+            self.assertEqual(label_radius(g),min(50,g.radius*.5))
+    def test_preview_uses_the_same_360mm_frame_as_other_themes(self):
+        from techno_art import preview
+        from saver_art import SIZE
+        with patch('saver_art.draw') as paint:
+            preview(object(),0,17,29,54)
+        args=paint.call_args.args
+        span=54*(150.8*SIZE/(SIZE-4))/180
+        self.assertAlmostEqual(args[2]+args[4]/2,17+27)
+        self.assertAlmostEqual(args[3]+args[4]/2,29+27)
+        self.assertAlmostEqual(args[4],span)
     def test_paired_hardware_is_identical_and_reuses_the_exact_silver_assemblies(self):
         self.assertEqual(layout('TECHNO',0),layout('TECHNO',1))
         self.assertEqual(bytes(_load('TECHNO',0)),bytes(_load('SILVER',0)))

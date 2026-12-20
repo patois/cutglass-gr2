@@ -2,7 +2,9 @@
 """Measured artwork coordinates from the original approved reference images.
 
 Per-deck rectangles are deliberate: the references have different case, label
-and control proportions. World calibration and record/touch rotation are kept.
+and control proportions. Label measurements describe source extraction; displayed
+paper uses the shared NOIR sizing rule. World calibration and record/touch
+rotation are kept.
 """
 REFERENCE_LAYOUTS = {'DUB': [{'crop': (38, 142, 752, 528),
           'center': (354.45, 400.59),

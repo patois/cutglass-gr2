@@ -372,8 +372,8 @@ def draw_palette_preview(d,c,t,x,y,size=54):
             if color is not None:d.blit(d.vinyl_preview_tint,px,y+13,size,size,color=color)
         texture=getattr(d,'record_labels',{}).get(label_key(theme,index))
         if texture is not None and theme!='TECHNO':
-            from theme_layouts import layout
-            record=layout(theme,index);label_size=size*record['label_world']/180*108/104 if record else 20
+            from labels import paper_radius
+            label_size=size*paper_radius()/180*108/104
             d.blit(texture,px+(size-label_size)/2,y+13+(size-label_size)/2,label_size,label_size)
 
 

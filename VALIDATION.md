@@ -11319,3 +11319,39 @@ checks passing. PDF SHA-256:
 `e4666fbe36a8551ba16b90f7bd8efacf178c7dcb09e4937d4329fd3560589655`.
 Its UI illustrations remain explicitly source-rendered synthetic examples;
 this update does not close the separate physical manual-walkthrough gate.
+
+
+## Uniform NOIR-sized record labels — 2026-12-20
+
+The owner requests the same small paper-label size for every scheme, comparing
+NOIR with larger DUB labels. One shared radius now follows the existing NOIR
+rule: `min(50 mm, record radius / 2)`. The label texture's transparent gutter is
+accounted for, so its visible paper radius matches the intended physical size.
+The original per-deck label pixels and source-extraction measurements remain
+unchanged. Main rendering, palette previews, marker previews and label-relative
+marker placement share the rule. Record radii, calibration, touch geometry,
+chassis, controls and audio DSP are unchanged.
+
+TECHNO keeps the complete original record photograph. Its 12-inch embedded
+label already matches; smaller discs reuse the existing cached paper texture
+above the smaller baked label. This introduces no extra texture or upload,
+and no extra pass at 12 inches. Its thumbnail is projected within the same
+360 mm frame as the other schemes; marker previews use the actual photo.
+
+Native Debian 12 ARM64 validation passes 838 Python tests. The projection
+regression exercises all 19 themes, both decks and the 7/10/12-inch geometries,
+checking visible paper dimensions, matching marker radius and unchanged camera
+state. Separate checks cover Settings/marker preview sizes and the photographic
+preview frame. All native C/header source inputs match the preceding verified
+source-built release; the native libraries are unchanged. Generated/cached
+startup graphics are compared separately; no asset regeneration is needed for
+this presentation-only change.
+
+The physical before check uses the owner's actual DUB/FULL combined view,
+selected Deck 1, both FILE decks playing. Camera/scheme/quality stay unchanged
+through 12 reports about 1.05 seconds apart: median reported FPS 53.30,
+reported p95 25.00 ms, maximum 67.02 ms. Output and analog counters advance by
+631,168 / 631,096 frames, with zero added reported xruns/recoveries. This records
+the current workload; it does not replace the preceding task's differently
+configured measurements or establish locked 60 FPS. Normal updated-runtime
+validation follows after installation.

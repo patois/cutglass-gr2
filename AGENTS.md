@@ -1,5 +1,17 @@
 # Cutglass development
 
+## Uniform small record labels — 2026-12-20
+
+The owner requests the same small label size across all themes, using NOIR as
+reference instead of DUB's larger paper. Use one shared physical label radius:
+50 mm, capped at half the record radius for smaller discs. Keep source label
+extraction measurements and artwork unchanged. Match Settings/marker previews
+and label-relative marker placement. TECHNO's complete photograph already has
+this size at 12 inches; reuse its cached paper label on smaller discs when
+needed, preserving the surrounding vinyl. This supersedes older instructions
+to preserve theme-specific displayed label sizes.
+
+
 ## Circular vinyl and quality feedback — 2026-12-20
 
 The owner reports broken/incomplete records in ORBITAL, INDUSTRIAL, SUGAR,

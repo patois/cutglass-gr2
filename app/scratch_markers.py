@@ -48,10 +48,13 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
     from labels import label_key
     from vinyl_colors import VINYL_COLORS
     key=label_key(controller.theme,getattr(controller,'deck_index',0))
-    from theme_layouts import layout
-    record=layout(controller.theme,getattr(controller,'deck_index',0))
-    label_radius=min(record['label_world'] if record else 50,150.8*.5)
-    if key in getattr(display,'theme_materials',{}):
+    from labels import paper_radius
+    label_radius=paper_radius()
+    photographic=controller.theme=='TECHNO' and hasattr(display,'saver_records')
+    if photographic:
+        from techno_art import preview
+        preview(display,getattr(controller,'deck_index',0),x,y,size)
+    elif key in getattr(display,'theme_materials',{}):
         from pixel_material import reference_preview
         from labels import vinyl_color
         reference_preview(display,key,x,y,size,black=controller.vinyl_color=='BLACK' and vinyl_color(controller.theme,getattr(controller,'deck_index',0))!='BLACK')
@@ -66,9 +69,8 @@ def draw_marker_preview(display,controller,style,x,y,size=128):
         color=VINYL_COLORS[controller.vinyl_color]
         if color is not None:display.blit(display.vinyl_preview_tint,x,y,size,size,color=color)
     texture=getattr(display,'record_labels',{}).get(label_key(controller.theme,getattr(controller,'deck_index',0)))
-    if texture is not None:
-        from theme_layouts import layout
-        record=layout(controller.theme,getattr(controller,'deck_index',0));label_size=size*record['label_world']/180*108/104 if record else size*.28
+    if texture is not None and not photographic:
+        label_size=size*paper_radius()/180*108/104
         display.blit(texture,x+(size-label_size)/2,y+(size-label_size)/2,label_size,label_size)
     from marker_assets import draw as draw_art
     inner,outer=marker_radii(150.8,label_radius,getattr(controller,'marker_position','OUTER'))
