@@ -834,6 +834,27 @@ int deck_file_publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const f
  if(frames>2048)return 0;
  pthread_mutex_lock(&e->lock);int ok=file_cache_store(&e->files,epoch,start,frames,raw,groove);pthread_mutex_unlock(&e->lock);return ok;
 }
+/* One bounded UI-language call, keeping the established 512-frame native
+ * lock/validation boundary and reverse prepend order. Epochs are rechecked
+ * under every lock, so a replacement cannot receive stale samples. */
+int deck_file_publish_batch(Engine *e,uint64_t epoch,uint64_t start,int frames,const float *raw,const float *groove,int prepend){
+ if(!e || !raw || !groove || frames<1 || frames>8192 || (prepend!=0 && prepend!=1))return 0;
+ int offset=prepend?(frames-1)/512*512:0;
+ for(;prepend?offset>=0:offset<frames;offset+=prepend?-512:512){
+  int count=frames-offset;if(count>512)count=512;
+  if(!deck_file_publish(e,epoch,start+offset,count,raw+offset*2,groove+offset*2))return 0;
+ }
+ return 1;
+}
+int deck_file_stage_publish_batch(FileCache *cache,uint64_t start,int frames,const float *raw,const float *groove){
+ if(!cache || !raw || !groove || frames<1 || frames>8192)return 0;
+ for(int offset=0;offset<frames;offset+=512){
+  int count=frames-offset;if(count>512)count=512;
+  if(!deck_file_stage_publish(cache,start+offset,count,raw+offset*2,groove+offset*2))return 0;
+ }
+ return 1;
+}
+
 int deck_file_mode(Engine *e,int enabled){
  pthread_mutex_lock(&e->lock);
  if(!strncmp(e->error,"FEEDBACK LOOP",13))e->error[0]=0;

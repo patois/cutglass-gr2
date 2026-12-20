@@ -29,3 +29,20 @@ class Tests(unittest.TestCase):
         p.add(.018,.006,.010,{})
         self.assertEqual(p.summary()['stage_ms']['surface_prepare_ms']['maximum'],1)
         self.assertEqual(p.summary()['stage_ms']['surface_prepare_ms']['mean'],.5)
+
+class SlowTraceTests(unittest.TestCase):
+    def test_only_slow_frames_copy_context_and_keep_a_bounded_history(self):
+        from frame_profile import SlowFrameTrace
+        trace=SlowFrameTrace(capacity=2);calls=[];context={'files':[{'phase':'publish'}]};stages={'poll_ms':3,'cache_hits':99}
+        def snapshot():calls.append(1);return context
+        self.assertFalse(trace.record(.025,.01,.01,stages,snapshot,1))
+        self.assertFalse(calls);self.assertIsNone(trace.take())
+        self.assertTrue(trace.record(.026,.01,.01,stages,snapshot,2))
+        context['files'][0]['phase']='idle';stages['poll_ms']=99
+        packet=trace.take();self.assertEqual(packet['events'][0]['context']['files'][0]['phase'],'publish')
+        self.assertEqual(packet['events'][0]['stages'],{'poll_ms':3})
+        self.assertIsNone(trace.take())
+        trace.record(.04,.02,.02,{},snapshot,3);trace.record(.05,.03,.02,{},snapshot,4)
+        latest=trace.take();self.assertEqual(latest['total'],3)
+        self.assertEqual([r['sequence'] for r in latest['events']],[2,3])
+        self.assertEqual(packet['events'][0]['sequence'],1)

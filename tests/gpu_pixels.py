@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: MIT
+"""CPU/GPU render-target comparisons. Software checks imply no hardware FPS."""
+import ctypes as C
+import json
+import os
+from pathlib import Path
+import sys
+
+
+def compare(d,cases=None,*,target_texture=True):
+    p=d.pressings;gpu=getattr(p,'gpu',None)
+    if gpu is None:raise RuntimeError('GPU path unavailable: '+str(d.renderer_info.get('gpu_vinyl')))
+    function=gpu.lib.cg_gpu_compare
+    function.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_void_p];function.restype=None
+    from geometry import Geometry
+    rows=[];old_target=d.s.SDL_GetRenderTarget(d.renderer)
+    target=d.s.SDL_CreateTexture(d.renderer,0x16362004,2,1024,600) if target_texture else None
+    assert (target or not target_texture) and d.s.SDL_SetRenderTarget(d.renderer,target)==0
+    left=(C.c_uint32*(1024*600))();right=(C.c_uint32*(1024*600))();stats=(C.c_ulonglong*4)()
+    from palette import RETAINED_THEMES
+    cases=cases or [(theme,side,full,size,angle,black) for theme in RETAINED_THEMES for side in (1,2) for full in (False,True) for size,angle,black in ((12,.713,False),(7,-1.426,True),(10,0.,False))]
+    try:
+        for theme,side,full,size,angle,black in cases:
+            g=Geometry(size=size,overview_zoom=.65,pan_x=7.25,pan_y=-13.5)
+            for enabled,raw in ((False,left),(True,right)):
+                gpu.enabled=enabled;d.profile.update(surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
+                d.palette['background']=(32,49,61);d.clear()
+                with d.clip((17,43,971,519)):
+                    p.draw(g,theme+'/'+str(side),angle,black,full)
+                    # SDL commands after raw GLES must retain target, clip,
+                    # texture, attributes and blend state exactly.
+                    d.rect(34,70,23,19,(170,30,90));d.text(49,87,'GPU / SDL',scale=2)
+                d.flush();assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,raw,4096)==0
+            function(left,right,1024*600,stats)
+            row=dict(target='texture' if target_texture else 'window',theme=theme,side=side,full=full,size=size,angle=angle,black=black,
+                     changed_pixels=stats[0],large_pixels=stats[1],mean_channel_error=stats[2]/(1024*600*3),max_channel_error=stats[3])
+            rows.append(row);print(json.dumps(row),flush=True)
+    finally:
+        gpu.enabled=True;d.flush();d.s.SDL_SetRenderTarget(d.renderer,old_target)
+        if target:d.s.SDL_DestroyTexture(target)
+    return rows
+
+
+def main(runtime):
+    sys.path.insert(0,str(runtime))
+    os.environ.setdefault('SDL_VIDEODRIVER','offscreen');os.environ.setdefault('SDL_RENDER_DRIVER','opengles2')
+    os.environ['CUTGLASS_THEME_ART_PATH']=str(runtime/'theme-art')
+    from display import Display
+    from audio import Audio
+    from artwork import PhysicalArtwork
+    from geometry import Geometry
+    d=Display()
+    try:
+        a=Audio.__new__(Audio);a.lib=C.CDLL(str(runtime/'libcutglass.so'));d.audio=a
+        for name,args in (('deck_metal',[C.c_void_p,C.c_int,C.c_int]),('deck_artwork',[C.c_void_p]+[C.c_int]*3+[C.c_double]*5),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double])):
+            f=getattr(a.lib,name);f.argtypes=args;f.restype=None
+        for name in ('prepare_scratch_markers','prepare_reference_surface','prepare_pixel_surface','prepare_pixel_strobes','prepare_print_surface','prepare_theme_chassis'):getattr(a,name)()
+        if d.record_atlas_supported:a.prepare_record_surface()
+        PhysicalArtwork(d,Geometry())
+        print(json.dumps(d.renderer_info),flush=True)
+        rows=compare(d)
+        rows+=compare(d,[('ORBITAL',1,True,12,.713,False),('PAPER',2,False,7,-1.426,True)],target_texture=False)
+        assert max(r['mean_channel_error'] for r in rows)<.02 and max(r['large_pixels'] for r in rows)<=64,rows
+        print(json.dumps(dict(cases=len(rows),max_mean=max(r['mean_channel_error'] for r in rows),max_large=max(r['large_pixels'] for r in rows))),flush=True)
+    finally:d.close()
+
+if __name__=='__main__':main(Path(sys.argv[1]).resolve())

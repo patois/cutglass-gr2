@@ -49,6 +49,13 @@ class NativeFileSource:
             ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
+        self.batch_frames=8192
+        self.publish_batches=0
+        self.batch_ready=hasattr(self.lib,'deck_file_publish_batch') and hasattr(self.lib,'deck_file_stage_publish_batch')
+        if self.batch_ready:
+            self.lib.deck_file_publish_batch.argtypes=[p,u,u,i,p,p,i];self.lib.deck_file_publish_batch.restype=i
+            self.lib.deck_file_stage_publish_batch.argtypes=[p,u,i,p,p];self.lib.deck_file_stage_publish_batch.restype=i
+        if not self.batch_ready:self.batch_frames=512
         if self.lib.deck_file_status_size()!=C.sizeof(FileStatus):raise RuntimeError('File source ABI mismatch')
     def status(self):
         s=FileStatus();self.lib.deck_file_status(self.handle,C.byref(s));return s
@@ -85,17 +92,24 @@ class NativeFileSource:
         out=(C.c_float*((n-CAPTURE_LAG)*2))()
         if self.lib.deck_file_encode(raw,n,out)!=n-CAPTURE_LAG:raise DecodeError('Cannot encode this file window')
         return out
-    def publish(self,start,raw,groove,*,stage=None,epoch=None,current=lambda:True):
+    def publish(self,start,raw,groove,*,stage=None,epoch=None,current=lambda:True,batch_frames=512):
         samples=(C.c_float*len(raw)).from_buffer(raw);count=len(raw)//2
         # A prepend must join the retained first frame before extending left.
         # Publishing its lowest chunk first leaves a gap and is rejected.
         prepend=stage is None and start<self.status().first
-        offsets=range((count-1)//512*512,-1,-512) if prepend else range(0,count,512)
+        batch_frames=batch_frames if self.batch_ready else 512
+        if batch_frames not in (512,1024,2048,4096,8192):raise ValueError('Invalid publication batch')
+        offsets=range((count-1)//batch_frames*batch_frames,-1,-batch_frames) if prepend else range(0,count,batch_frames)
         for offset in offsets:
             if not current():raise DecodeCancelled('File loading cancelled')
-            n=min(512,count-offset);a=C.byref(samples,offset*8);b=C.byref(groove,offset*8)
-            ok=self.lib.deck_file_stage_publish(stage,start+offset,n,a,b) if stage else self.lib.deck_file_publish(self.handle,epoch,start+offset,n,a,b)
+            n=min(batch_frames,count-offset);a=C.byref(samples,offset*8);b=C.byref(groove,offset*8)
+            if batch_frames>512:
+                ok=self.lib.deck_file_stage_publish_batch(stage,start+offset,n,a,b) if stage else self.lib.deck_file_publish_batch(self.handle,epoch,start+offset,n,a,b,int(prepend))
+            else:ok=self.lib.deck_file_stage_publish(stage,start+offset,n,a,b) if stage else self.lib.deck_file_publish(self.handle,epoch,start+offset,n,a,b)
+            self.publish_batches+=1
             if not ok:raise DecodeCancelled('File source changed')
+    def publish_window(self,*args,**kwargs):
+        return self.publish(*args,**kwargs,batch_frames=self.batch_frames)
 
 def _background_priority():
     try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
@@ -114,6 +128,7 @@ class FileDeck:
         self.queue_job=None;self.queue_serial=time.monotonic_ns();self.retired=[];self.restore_track=0
         self.sequence=0;self.request=None;self.playlist=None;self.selected=0;self.seek_request=None;self.desired=False
         self.policy=('OFF','FORWARD',0,0);self.mode_revision=0
+        self.work={name:dict(phase='idle',jobs=0,decode_ms=0.,encode_ms=0.,publish_ms=0.,started=0.) for name in ('load','cache')}
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None
         self.loader=threading.Thread(target=self._load_loop,daemon=True);self.worker=threading.Thread(target=self._cache_loop,daemon=True)
         self.loader.start();self.worker.start()
@@ -124,9 +139,9 @@ class FileDeck:
             # holding this lock; keep the boundary snapshot in that epoch.
             s=self.source.status();self._queue_consumed_locked(s)
             playlist=self.playlist;selected=self.selected;queued=self.queue_job
-            policy=self.policy
+            policy=self.policy;work={key:dict(value) for key,value in getattr(self,'work',{}).items()}
         current,track_start,track_end,has_next=playlist.instance(s.position) if playlist else (0,0,0,False)
-        return dict(queued_track=queued['index'] if queued else None,queued_ready=bool(queued and getattr(s,'queue_ready',False)),queued_name=queued['timeline'].names[queued['index']] if queued else '',phase=phase,error=error,desired=desired,progress=progress,epoch=s.epoch,boundary_layout=playlist.boundary_layout if playlist else None,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
+        return dict(work=work,publication_batch_frames=getattr(self.source,'batch_frames',512),publish_batches=getattr(self.source,'publish_batches',0),queued_track=queued['index'] if queued else None,queued_ready=bool(queued and getattr(s,'queue_ready',False)),queued_name=queued['timeline'].names[queued['index']] if queued else '',phase=phase,error=error,desired=desired,progress=progress,epoch=s.epoch,boundary_layout=playlist.boundary_layout if playlist else None,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
                     names=playlist.names if playlist else (),selected=selected,
                     current=current,track_start=track_start,track_end=track_end,has_next=has_next,frames=playlist.logical_frames if playlist else 0,
                     repeat=playlist.repeat if playlist else policy[0],order=playlist.order if playlist else policy[1],seed=playlist.seed if playlist else policy[2],
@@ -305,22 +320,40 @@ class FileDeck:
         # its original mode unless a newer explicit mode choice intervened.
         if self.phase=='LOADING' and self.request is not None and self.request.mode_revision==self.mode_revision:return self.request.prior_desired
         return self.desired
+    def _work(self,phase,**values):
+        if not hasattr(self,'work'):return
+        name='load' if threading.current_thread() is self.loader else 'cache'
+        with self.lock:self.work[name].update(phase=phase,**values)
+    def _publish(self,*args,**kwargs):
+        self._work('publish');started=time.perf_counter()
+        try:return getattr(self.source,'publish_window',self.source.publish)(*args,**kwargs)
+        finally:self._work('idle',publish_ms=(time.perf_counter()-started)*1000)
     def _window(self,playlist,decoder,start,count):
-        first=max(0,start-RATE);end=min(playlist.frames,start+count+CAPTURE_LAG)
-        program=playlist.read(decoder,first,end-first)
-        program.extend(array('f',[0])*max(0,start+count+CAPTURE_LAG-end)*2)
-        groove=self.source.encode(program);offset=start-first
-        raw=program[offset*2:(offset+count)*2]
-        # Return a bounded, aligned copy; the encoder's preroll stays off record.
-        encoded=(C.c_float*(count*2)).from_buffer_copy(C.string_at(C.addressof(groove)+offset*8,count*8))
-        return raw,encoded
+        try:
+            first=max(0,start-RATE);end=min(playlist.frames,start+count+CAPTURE_LAG)
+            self._work('decode',started=time.monotonic());started=time.perf_counter()
+            program=playlist.read(decoder,first,end-first)
+            self._work('encode',decode_ms=(time.perf_counter()-started)*1000);started=time.perf_counter()
+            program.extend(array('f',[0])*max(0,start+count+CAPTURE_LAG-end)*2)
+            groove=self.source.encode(program);offset=start-first
+            raw=memoryview(program)[offset*2:(offset+count)*2]
+            if hasattr(self,'work'):
+                name='load' if threading.current_thread() is self.loader else 'cache'
+                with self.lock:self.work[name]['jobs']+=1
+            self._work('prepared',encode_ms=(time.perf_counter()-started)*1000)
+            # Owned views retain their backing buffers through publication. No
+            # preroll is published, and neither backing allocation is resized.
+            encoded=(C.c_float*(count*2)).from_buffer(groove,offset*8)
+            return raw,encoded
+        except BaseException:
+            self._work('error');raise
     def _stage(self,playlist,decoder,position,current):
         lead=min(RATE*2,self.source.capacity//4);first=max(0,int(position)-lead)
         count=min(CHUNK,self.source.capacity//2,playlist.frames-first)
         stage=self.source.stage(playlist.frames,first,playlist.boundary_layout)
         try:
             raw,groove=self._window(playlist,decoder,first,count)
-            self.source.publish(first,raw,groove,stage=stage,current=current)
+            self._publish(first,raw,groove,stage=stage,current=current)
             return Prepared(stage,first,first+count)
         except BaseException:self.source.discard(stage);raise
     def _load_loop(self):
@@ -447,7 +480,7 @@ class FileDeck:
                     if count<=0:self.stop.wait(.02);continue
                     raw,groove=self._window(playlist,decoder,start,count)
                     with self.operation:
-                        if current():self.source.publish(start,raw,groove,epoch=s.epoch,current=current)
+                        if current():self._publish(start,raw,groove,epoch=s.epoch,current=current)
                 except DecodeCancelled:continue
                 except (OSError,ValueError,RuntimeError) as err:
                     with self.lock:

@@ -28,7 +28,7 @@ def build(source):
     if out.exists():shutil.rmtree(out)
     out.mkdir(parents=True)
     for path in (source/'app').iterdir():
-        if path.suffix=='.py':shutil.copy2(path,out/path.name)
+        if path.suffix in ('.py','.vert','.frag'):shutil.copy2(path,out/path.name)
     subprocess.run(['python3',str(source/'tools/build-tempo-model.py'),'--output',str(out),
                     '--work',str(ROOT/'build/tempo-model')],check=True)
     subprocess.run(['python3',str(source/'tools/prepare-theme-art.py'),'--output',str(out/'theme-art')],check=True)
@@ -72,8 +72,13 @@ def build(source):
              '-ffile-prefix-map='+str(source)+'=.','-o',str(out/'libcutglass.so'),
              str(source/'app/engine.c'),'-lm','-ldl','-pthread']
     subprocess.run(command,check=True)
+    subprocess.run(['cc','-std=c11','-O2','-fPIC','-shared','-Wall','-Wextra','-Werror',
+                    '-ffile-prefix-map='+str(source)+'=.',str(source/'app/gpu_vinyl.c'),
+                    '-o',str(out/'libcutglass-gpu.so'),'-ldl','-lm'],check=True)
     subprocess.run(['python3',str(source/'tools/prepare-startup-cache.py'),str(out)],check=True)
     subprocess.run(['python3',str(source/'tests/startup_graphics.py'),str(out)],check=True)
+    subprocess.run(['python3',str(source/'tests/gpu_pixels.py'),str(out)],
+                   env=dict(os.environ,SDL_VIDEODRIVER='offscreen',SDL_RENDER_DRIVER='opengles2'),check=True)
     subprocess.run(['python3',str(source/'tools/build-decoder.py'),'--work',str(ROOT/'build'),
                     '--output',str(out/'decoder')],check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],

@@ -26,3 +26,22 @@ class FrameProfile:
                     mean_present_ms=sum(row[2] for row in frames)*1000/count,
                     frame_samples=count,frames_over_20ms=sum(v>20 for v in intervals),
                     frames_over_33ms=sum(v>1000/30 for v in intervals),stage_ms=distributions)
+
+
+class SlowFrameTrace:
+    """Immutable-after-record events; bounded, detached and free of file names."""
+    def __init__(self,threshold_ms=25,capacity=32):
+        self.threshold_ms=threshold_ms;self.events=deque(maxlen=capacity)
+        self.total=0;self.published=0
+    def record(self,interval,draw,present,stages,context,now):
+        if interval*1000<=self.threshold_ms:return False
+        from copy import deepcopy
+        self.total+=1
+        self.events.append(dict(sequence=self.total,monotonic=now,interval_ms=interval*1000,
+            draw_ms=draw*1000,present_ms=present*1000,
+            stages={k:v for k,v in stages.items() if k.endswith('_ms')},context=deepcopy(context())))
+        return True
+    def take(self):
+        if self.published==self.total:return None
+        self.published=self.total
+        return dict(format=1,threshold_ms=self.threshold_ms,total=self.total,events=list(self.events))

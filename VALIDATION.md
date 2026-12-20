@@ -11593,3 +11593,124 @@ validate longer all-scheme/two-playing-deck/analysis cases before a broader
 60-Hz claim. A GPU-resident surface path remains a larger architectural option,
 not an implemented feature. Manual controls/touch, owner appearance/listening
 and endurance acceptance remain separately open.
+
+## Cache batching, slow-frame tracing and resident GPU vinyl — 2026-12-20
+
+The owner requested review points 1, 2 and 5. Raw/encoded file windows now keep
+owned backing-buffer views; runtime publication groups up to 8,192 frames per
+Python/native crossing while retaining 512-frame native locks and epoch checks.
+Prepends retain reverse adjacency; cancellation remains bounded between batches.
+Worker telemetry distinguishes load/cache decode, encoding and publication.
+Status construction shares its two deck snapshots instead of constructing a
+third selected-deck snapshot. A 32-event, >25-ms trace records numeric stage,
+worker, cache-headroom and writer context without source names or file paths.
+Changed traces publish at most every five seconds through the existing writer.
+The streaming JSON writer explicitly yields after short CPU budgets rather
+than relying on iterencode alone to release Python execution.
+
+The GLES2 helper uses the application's SDL-owned context and existing atlas.
+It holds resident VBOs, two EBOs and at most six normal fields; camera/rotation
+use uniforms. The shader retains the existing corner topology, material/light
+response and texture coordinates. Saved pressings prewarm before audio starts;
+cache misses on discrete material/size/theme changes may upload. CPU expanded
+and indexed renderers remain for independent comparisons and automatic fallback.
+TECHNO keeps its photographic path. Audio DSP, mappings, camera and touch
+geometry are unchanged. Existing CPU normal caches remain, so this is not a
+claim of lower total RAM use.
+
+### Functional checks
+
+The complete native Debian 12 ARM64 native/decoded/file/session gates pass,
+including exact 432 material, 4,752 curvature and 912 lamp cases and the new
+batched file publication checks. An ASan/UBSan native harness exercises staged,
+forward and reverse batches of 1, 511, 512, 513, 8,191 and 8,192 frames, partial
+cells, exact retained samples and stale epochs without findings. Owned-view
+checks verify offset, aliasing and lifetime after backing references are dropped.
+
+The offscreen GLES functional comparison passes **218 cases**: all eighteen
+retained themes, both decks, both qualities, 7/10/12 inches, stopped/signed
+angles, coloured/black materials, clip rectangles and following SDL geometry/text,
+plus two window cases. Maximum mean RGB channel error is **0.000315** on a
+0..255 scale, with no pixels differing by more than two levels. This is a
+software functional check, not an instrument FPS benchmark.
+
+On the physical GR-2, **34 same-input CPU/GPU cases** pass across ORBITAL,
+PAPER, SUGAR and 8BIT, both decks/qualities, 7/12-inch coloured/black records,
+clipping and following SDL draws, including two actual-window cases. Maximum
+channel error is **one level** and no pixel differs by more than two levels.
+These are native comparisons, not visual acceptance of the retained curvature.
+
+An intermediate development candidate failed import due to an indentation
+mistake. It was corrected before final validation and was never installed as
+a release. Testing resumed after restoring the launcher; stock files remained
+read-only. Earlier shader target-colour swizzling was also corrected before
+these passing pixel comparisons.
+
+### Initial physical CPU/GPU comparison
+
+Both FILE motors run in explicit combined view. Each phase warms for seven
+seconds and samples eight one-second reports; each report summarizes an
+overlapping 240-frame window. FPS/p95/p99/draw and CPU are phase medians; maximum
+is the largest reported window maximum. CPU is main-thread scheduled CPU time
+as a percentage of one core. Order alternates by theme. This initial comparison
+uses the first trace writer, before cooperative JSON yielding/five-second trace
+publication. It exposed recurring approximately one-second stalls while cache
+workers were idle; it does not isolate a universal GPU FPS gain.
+
+| Theme / quality | CPU/GPU | FPS | p95 ms | p99 ms | max ms | main CPU % |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| PAPER / FULL | CPU | 55.75 | 23.44 | 52.13 | 60.46 | 83.52 |
+| PAPER / FULL | GPU | 54.28 | 25.92 | 50.09 | 77.51 | 79.29 |
+| ORBITAL / FULL | GPU | 57.32 | 19.63 | 50.14 | 69.08 | 76.12 |
+| ORBITAL / FULL | CPU | 55.82 | 22.68 | 51.08 | 62.14 | 83.74 |
+| 8BIT / FULL | CPU | 57.32 | 21.35 | 49.88 | 56.36 | 80.76 |
+| 8BIT / FULL | GPU | 57.20 | 20.75 | 48.98 | 60.96 | 72.44 |
+| SUGAR / FULL | GPU | 57.43 | 20.58 | 49.67 | 52.21 | 76.21 |
+| SUGAR / FULL | CPU | 55.71 | 22.37 | 51.92 | 56.60 | 83.20 |
+| PAPER / PERFORMANCE | CPU | 53.58 | 25.64 | 53.44 | 66.87 | 78.67 |
+| PAPER / PERFORMANCE | GPU | 55.20 | 23.87 | 54.89 | 78.41 | 80.01 |
+
+All ten phases add **zero reported xruns/recoveries**. GPU phases perform
+hundreds of resident draws with **zero mesh/normal uploads** during measurement.
+FULL ORBITAL/8BIT/SUGAR reduce mean surface preparation from roughly 2.14–2.15 ms
+to 0.12 ms; submission costs rise from roughly 0.58–0.63 ms to 1.37–1.47 ms.
+Main CPU falls by about 7–8 percentage points in those pairs, but frame rates
+and tails vary, particularly PAPER and PERFORMANCE. Long frames remain and
+cannot be attributed solely to cache work or vinyl shading. No listening,
+manual physical controls/touch acceptance or continuously locked 60 Hz is implied.
+
+### Startup/cache comparison
+
+Two fresh launches retain PAPER/FULL, the saved single Deck 2 camera, FILE on
+both decks, Deck 1 playing and Deck 2 stopped. Each collects 45 reports after
+readiness while workers fill the retained cache; file positions advance and
+OS/file caches are warm, so this sequential pair is not a controlled cold-cache
+or seek-identical benchmark. Both use the resident shader and final cooperative
+writer. The 512/8,192-frame comparison changes only publication granularity;
+both already use the new owned views. It does not isolate a speedup from removing
+copies. Native locks remain 512 frames in both modes.
+
+| Batch frames | Display ready s | First ready report s | Median FPS | Median p95 ms | Largest reported frame ms |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 512 | 9.22 | 11.10 | 47.37 | 32.24 | 102.75 |
+| 8,192 | 9.30 | 11.31 | 47.86 | 32.19 | 80.18 |
+
+Initial load publication takes **24.65 / 40.16 ms** for the two decks with
+512-frame crossings and **15.04 / 14.61 ms** with 8,192-frame batches. At the
+last report, the most recent cache publication takes **102.61 / 134.09 ms**
+and **16.06 / 11.26 ms**, respectively. These last-job measurements overlap
+different decode/encode work and are not matched-operation distributions.
+A complete four-second window needs 375 versus 24 language crossings; native
+lock granularity is unchanged. The batched launch reaches an idle filled cache
+by the last sample, while the 512-frame launch is still preparing/publishing.
+Both add zero reported xruns/recoveries. Decode/encode CPU and long frames
+remain; **no total startup-time improvement or 60-Hz startup claim follows**.
+
+Final complete Python validation: **849 passed** on the workstation and native
+Debian 12 ARM64. This includes runtime GPU-failure fallback, complete shader
+bundle dependencies, asynchronous bounded trace ownership and buffer-view life.
+The three native application libraries will be rebuilt from the committed
+source and required to match the fully gated source-built libraries byte for
+byte. Model/decoder source inputs and prepared assets are reused only after
+provenance/hash checks; this is an incremental application build, not a clean
+dependency rebuild.

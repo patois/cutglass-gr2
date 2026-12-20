@@ -93,11 +93,8 @@ static void pressing_tile(int slot,int *x,int *y){
   if(index++==slot){*x=col*360+4;*y=row*360+4;return;}
  }
 }
-static int pressing_surface_colored(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,StyleShade shade,void *context,int indexed){
- if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1)return 0;
- int slot=(theme*2+deck)*2+black,x=0,y=0;pressing_tile(slot,&x,&y);
- int count=style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,x,y,shade,context,indexed);
- if(!count)return 0;
+static int pressing_map_base(DeckVertex *vertices,double cx,double cy,double sx,double sy,double radius,int theme){
+ int x=0,y=0;
  if(theme<10){
   DeckVertex platter[54];
   if(!deck_record_surface_vertices(platter,54,cx,cy,sx,sy,radius,2048,255,255,255,1))return 0;
@@ -109,6 +106,14 @@ static int pressing_surface_colored(DeckVertex *vertices,int maximum,double cx,d
    vertices[i].v=(float)((y+vertices[i].v*352)/4096.);
   }
  }
+ return 1;
+}
+static int pressing_surface_colored(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black,StyleShade shade,void *context,int indexed){
+ if(theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1)return 0;
+ int slot=(theme*2+deck)*2+black,x=0,y=0;pressing_tile(slot,&x,&y);
+ int count=style_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,x,y,shade,context,indexed);
+ if(!count)return 0;
+ if(!pressing_map_base(vertices,cx,cy,sx,sy,radius,theme))return 0;
  return count;
 }
 
@@ -135,4 +140,22 @@ int deck_pressing_surface_indices(int *indices,int maximum,int full){
   row++;ring+=step;
  }
  return count;
+}
+
+/* Immutable GPU attributes: world XY, byte-valued RGB and five scene terms.
+ * Scene terms remain zero for the flat, non-curvature fallback material. */
+int deck_pressing_gpu_mesh(float *vertices,int maximum,double radius,int theme,int deck,int black){
+ if(!vertices || maximum<STYLE_CORNERS || theme<0 || theme>=18 || deck<0 || deck>1 || black<0 || black>1)return 0;
+ int ri=0;while(ri<3 && fabs(radius-reference_radii[ri])>=1e-6)ri++;
+ int slot=(theme*2+deck)*2+black;if(ri==3 || !style_ready[slot])return 0;
+ for(int i=0;i<STYLE_CORNERS;i++){
+  float *v=vertices+i*10;v[0]=style_xy[ri][i][0];v[1]=style_xy[ri][i][1];
+  for(int c=0;c<3;c++)v[2+c]=style_light[slot][ri][i][c];
+  for(int c=5;c<10;c++)v[c]=0;
+ }
+ return STYLE_CORNERS;
+}
+int deck_pressing_base_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,int theme,int black){
+ if(theme<0 || theme>=18 || !deck_reference_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,black))return 0;
+ return pressing_map_base(vertices,cx,cy,sx,sy,radius,theme)?30:0;
 }

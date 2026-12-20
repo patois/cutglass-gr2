@@ -7,11 +7,13 @@ from pathlib import Path
 import stat
 import tempfile
 import threading
+import time
 
 
 def atomic_json(path,value):
     """Stream serialization off the caller; leave the last file intact on error."""
     temporary=None
+    path.parent.mkdir(parents=True,exist_ok=True)
     try:
         with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',dir=path.parent,
                                          prefix='.'+path.name+'-',delete=False) as out:
@@ -19,9 +21,17 @@ def atomic_json(path,value):
             try:mode=stat.S_IMODE(path.stat().st_mode)
             except FileNotFoundError:mode=0o644
             os.chmod(temporary,mode)
-            # iterencode yields between small pieces instead of one large C
-            # encoding pass holding Python execution for an entire playlist.
-            for block in json.JSONEncoder().iterencode(value):out.write(block)
+            # iterencode alone still competes for Python's execution lock.
+            # Flush small groups and explicitly yield after a short CPU budget,
+            # so diagnostics/status cannot monopolize playback's UI thread.
+            blocks=[];yielded=time.perf_counter()
+            for block in json.JSONEncoder().iterencode(value):
+                blocks.append(block)
+                if len(blocks)>=128:
+                    out.write(''.join(blocks));blocks.clear()
+                    if time.perf_counter()-yielded>=.001:
+                        time.sleep(.001);yielded=time.perf_counter()
+            if blocks:out.write(''.join(blocks))
             out.flush()
         os.replace(temporary,path)
     finally:
@@ -30,7 +40,7 @@ def atomic_json(path,value):
 
 class JsonStateWriter:
     """One active job and at most one latest pending snapshot per named file."""
-    FILES={'preferences':'geometry.json','status':'status.json'}
+    FILES={'preferences':'geometry.json','status':'status.json','frame_trace':'work/runtime/diagnostics/slow-frames.json'}
     def __init__(self,root,*,write=atomic_json):
         self.root=Path(root);self.write=write;self.condition=threading.Condition()
         self.pending={};self.latest={};self.finished={};self.errors={};self.notifications={}
@@ -39,7 +49,12 @@ class JsonStateWriter:
         self.thread.start()
     def submit(self,name,value,*,before=None):
         if name not in self.FILES:raise ValueError('Unknown state channel')
-        snapshot=deepcopy(value)
+        return self._submit(name,deepcopy(value),before)
+    def submit_trace(self,value):
+        # SlowFrameTrace exclusively creates detached, never-mutated rows.
+        # Retaining these rows avoids copying the complete ring on the UI.
+        return self._submit('frame_trace',value,None)
+    def _submit(self,name,snapshot,before):
         with self.condition:
             if self.closing:raise RuntimeError('State writer is closed')
             self.sequence+=1;generation=self.sequence;self.latest[name]=generation

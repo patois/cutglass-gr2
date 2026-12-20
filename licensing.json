@@ -36,6 +36,8 @@
     "app/file_deck.py",
     "app/file_timeline.py",
     "app/geometry.py",
+    "app/gpu_vinyl.c",
+    "app/gpu_vinyl.py",
     "app/gr2-app.json",
     "app/graphics.h",
     "app/hand_observer.h",
@@ -329,9 +331,11 @@
     "tests/pressing_reference.h"
   ],
   "external_mit_files": {
-    "app/display.py": "d6cb8b70edc93226e52e796531777ef89827aedd2991e19226694f284425bdb9",
+    "app/display.py": "e852a39a29c27ad9c49ad4f19ea3b06a22bdb799d341fc3537b01ac1bd522001",
     "app/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5",
-    "app/ui_batch.py": "b1020c5ead9b346249bbbe8415e426d7fd956d32fe39834acddf6356a8ed0c9c"
+    "app/ui_batch.py": "b1020c5ead9b346249bbbe8415e426d7fd956d32fe39834acddf6356a8ed0c9c",
+    "app/gpu_vinyl.vert": "83e238604cad801c293459fa0d5dd9c73a0690b34e83527dfbbdf06ea3ca0e4e",
+    "app/gpu_vinyl.frag": "0f2390832a994a380153fbe20588a07f326c7b1c87bb535e678c77697a4b4ebb"
   },
   "format": 1,
   "independent_gpl_tools": [

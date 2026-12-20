@@ -96,6 +96,9 @@ class Pressings:
    display.renderer_info['indexed_pressings']=True
    display.renderer_info['pressing_unique_vertices']={'PERFORMANCE':1832,'FULL':2807}
    display.renderer_info['pressing_index_bytes']=2*11000*C.sizeof(C.c_int)
+  if display.renderer_info.get('name')=='opengles2':
+   from gpu_vinyl import prepare as prepare_gpu
+   prepare_gpu(self)
  def vertices(self,cx,cy,sx,sy,radius,angle,key,black,full,*,indexed=False):
   theme,side=key.split('/');pixel=False
   if pixel!=self.pixel:
@@ -120,6 +123,14 @@ class Pressings:
   project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)
   return self.vertices(cx,cy,g.px*zoom,g.py*zoom,g.radius,float(angle),key,black,full)
  def draw(self,g,key,angle,black,full,overview=True):
+  gpu=getattr(self,'gpu',None)
+  if gpu is not None and gpu.enabled:
+      try:return gpu.draw(g,key,angle,black,full,overview)
+      except RuntimeError as error:
+          # The native helper restores SDL state before reporting failure.
+          # Keep the instrument usable if allocation/drawing fails later.
+          gpu.enabled=False
+          self.display.renderer_info['gpu_vinyl']='CPU fallback: '+str(error)
   d=self.display;started=time.perf_counter()
   indexed=bool(getattr(self,'indexed_fn',None) and getattr(d,'indexed_vertices',None))
   project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)

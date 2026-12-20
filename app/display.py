@@ -468,6 +468,8 @@ class Display:
         temporary.replace(path)
     def present(self):self.flush();self.s.SDL_RenderPresent(self.renderer)
     def close(self):
+        gpu=getattr(getattr(self,'pressings',None),'gpu',None)
+        if gpu is not None:gpu.close()
         self.discard_pending()
         self.s.SDL_DestroyTexture(self.font_texture)
         for texture in self.textures:self.s.SDL_DestroyTexture(texture)

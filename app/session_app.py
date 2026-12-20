@@ -416,7 +416,7 @@ class PerformanceSession:
 
 
 def file_state(info):
-    value={key:info.get(key) for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next','repeat','order','seed','repeat_identity','requested_repeat','requested_order','logical_position','queued_track','queued_ready','queued_name')}
+    value={key:info.get(key) for key in ('mode','phase','loading','error','selected','current','position','last_position','frames','first','end','capacity','track_start','track_end','has_next','repeat','order','seed','repeat_identity','requested_repeat','requested_order','logical_position','queued_track','queued_ready','queued_name','work','publication_batch_frames','publish_batches')}
     value['tracks']=len(info['names']);return value
 
 def browser_navigation(c):
@@ -450,8 +450,8 @@ def main(display=None):
     boot_progress(.12,'CONNECTING THE DECKS')
     session=PerformanceSession(preferences,root);d=display;beats=None;worker=None;diagnostic_worker=None
     capture=[False];diagnostic=[False];diagnostic_path=[''];previous_present=None
-    from frame_profile import FrameProfile
-    frames=FrameProfile()
+    from frame_profile import FrameProfile,SlowFrameTrace
+    frames=FrameProfile();slow_frames=SlowFrameTrace();trace_report=0
     try:
         placement=ProcessingLayout()
         session.start_persistence()
@@ -469,6 +469,7 @@ def main(display=None):
             audio.prepare_scratch_markers();audio.prepare_reference_surface();audio.prepare_pixel_surface();audio.prepare_pixel_strobes();audio.prepare_print_surface();audio.prepare_theme_chassis()
             if d.record_atlas_supported:audio.prepare_record_surface()
         # Cache each record size before starting I/O; deck changes reuse textures.
+        d.gpu_initial=tuple((ctrl.label,ctrl.geometry.radius,ctrl.vinyl_color=='BLACK') for ctrl in session.controllers)
         d.artwork_cache={}
         for size in (7,10,12):
             g=Geometry(**session.controllers[0].geometry.__dict__);g.size=size
@@ -515,7 +516,7 @@ def main(display=None):
         while session.running:
             frame_start=time.perf_counter()
             if not d.events():break
-            d.profile.update(report_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0)
+            d.profile.update(report_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
             now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
@@ -541,11 +542,12 @@ def main(display=None):
                 if any(c.preferences_dirty for c in session.controllers):session.save_preferences(background=True)
                 rendering=dict(d.renderer_info,stages=dict(d.profile))
                 rendering.update(frames.summary())
-                shared=session.audio.status();state=deck_state(c,s)
+                shared=session.audio.status();deck_snapshots=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)]
+                state=dict(deck_snapshots[index])
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
                 health=capture_health.update(streams,now)
                 for controller in session.controllers:controller.capture_health=health
-                state.update(usb_cue=session.cue_control.snapshot if session.cue_control else {},screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)],contacts=len(session.router.contacts),
+                state.update(usb_cue=session.cue_control.snapshot if session.cue_control else {},screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=deck_snapshots,contacts=len(session.router.contacts),
                     session_schema=4 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
                     crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
@@ -554,9 +556,21 @@ def main(display=None):
                     output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),tempo_model=getattr(beats,'model_status',[]),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
                 state.update(snapshot_monotonic=now,state_writer=session.state_writer.snapshot())
                 session.state_writer.submit('status',state);report=now
+                if now-trace_report>=5:
+                    trace=slow_frames.take();trace_report=now
+                    if trace is not None:session.state_writer.submit_trace(trace)
                 d.profile['report_ms']=(time.perf_counter()-report_start)*1000
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
-            if previous_present is not None:frames.add(present_done-previous_present,draw_finished-frame_start,present_done-present_start,d.profile)
+            if previous_present is not None:
+                interval=present_done-previous_present
+                frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
+                slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
+                    lambda:dict(theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
+                        contacts=len(session.router.contacts),xruns=[int(st.xruns) for st in states],
+                        writer={key:value for key,value in session.state_writer.snapshot().items() if key!='errors'},
+                        files=[dict(work=ctrl.file_info.get('work',{}),batch_frames=ctrl.file_info.get('publication_batch_frames'),
+                                    publish_batches=ctrl.file_info.get('publish_batches'),loading=ctrl.file_info['loading'],
+                                    lookahead_seconds=(ctrl.file_info['end']-ctrl.file_info['position'])/48000) for ctrl in session.controllers]),time.monotonic())
             previous_present=present_done
             if not d.renderer_info['flags']&4:time.sleep(max(0,1/60-(time.perf_counter()-frame_start)))
     finally:

@@ -32,7 +32,7 @@ MIT, GPL or an OSI-approved license.
 | Component | Terms and boundary |
 | --- | --- |
 | Listed original application code, documentation and art | Careware source-available, to the extent of sdkboi's rights; previous grants preserved |
-| `app/display.py`, `app/ui_batch.py` | MIT-derived renderer and local batching support; remain MIT |
+| `app/display.py`, `app/ui_batch.py`, `app/gpu_vinyl.vert`, `app/gpu_vinyl.frag` | MIT-derived renderer and local batching support; remain MIT |
 | `app/encoder_response.py` | Canonical launcher MIT module, embedded license retained unchanged |
 | Adapted build/install tools and `Dockerfile` | GPL-3.0-or-later; separate executables used to build/install the application |
 | Other tests/tools and integration patches | Their existing file-specific MIT/GPL terms; unmarked earlier GPL-covered files retain that grant |

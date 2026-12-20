@@ -108,3 +108,24 @@ int option4_surface(DeckVertex *vertices,int maximum,double cx,double cy,double 
 int option4_surface_indexed(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,double angle,int theme,int deck,int full,int black){
  return option4_surface_mapped(vertices,maximum,cx,cy,sx,sy,radius,angle,theme,deck,full,black,1);
 }
+
+int option4_gpu_mesh(float *vertices,int maximum,double radius,int theme,int deck,int black){
+ int count=deck_pressing_gpu_mesh(vertices,maximum,radius,theme,deck,black);
+ if(!count)return 0;
+ int ri=0;while(ri<3 && fabs(radius-reference_radii[ri])>=1e-6)ri++;
+ if(ri==3 || !uneven_scene_ready)return 0;
+ for(int i=0;i<count;i++){
+  const UnevenScene *scene=&uneven_scene[deck][ri][i];float *v=vertices+i*10;
+  v[5]=(float)scene->lx;v[6]=(float)scene->ly;v[7]=(float)scene->z;
+  v[8]=(float)scene->denominator_squared;v[9]=(float)scene->gl;
+ }
+ return count;
+}
+const float *option4_gpu_normals(double radius,int theme,int deck){
+ if(!normal_ready || theme<0 || theme>=18 || deck<0 || deck>1)return NULL;
+ int ri=0;while(ri<3 && fabs(radius-reference_radii[ri])>=1e-6)ri++;
+ return ri<3?&uneven_shape[theme*2+deck][ri][0][0][0]:NULL;
+}
+int option4_gpu_relief(int theme,int deck){
+ return !flat_reference && theme>=0 && theme<18 && deck>=0 && deck<2 && profile_params[theme*2+deck][0]!=0;
+}

@@ -22,6 +22,21 @@ class Tests(unittest.TestCase):
    self.assertLess(x+352,4096);self.assertLess(y+352,4096)
    for xx,yy in CELLS[:i]:self.assertTrue(abs(x-xx)>=360 or abs(y-yy)>=360)
 class GeometryCacheTests(unittest.TestCase):
+ def test_gpu_failure_falls_back_and_subsequent_frames_stay_on_cpu(self):
+  from types import SimpleNamespace
+  from geometry import Geometry
+  p,calls=self.fixture();failures=[];draws=[]
+  def fail(*args):failures.append(args);raise RuntimeError('allocation failed')
+  p.gpu=SimpleNamespace(enabled=True,draw=fail)
+  p.display.profile=dict(surface_prepare_ms=0,surface_submit_ms=0)
+  p.display.renderer_info={}
+  def draw(texture,vertices,count):draws.append(count);return True
+  p.display.textured_vertices=draw
+  for _ in range(2):p.draw(Geometry(),'ORBITAL/1',.7,False,True)
+  self.assertFalse(p.gpu.enabled);self.assertEqual(len(failures),1)
+  self.assertEqual(draws,[10398,10398])
+  self.assertIn('allocation failed',p.display.renderer_info['gpu_vinyl'])
+
  def fixture(self):
   import ctypes as C
   from types import SimpleNamespace

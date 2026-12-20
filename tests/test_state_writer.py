@@ -12,6 +12,25 @@ import test_settings_scope
 
 
 class Tests(unittest.TestCase):
+    def test_trace_ring_remains_detached_while_worker_writes_nested_path(self):
+        from frame_profile import SlowFrameTrace
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);entered=threading.Event();release=threading.Event()
+            def write(path,value):
+                entered.set();self.assertTrue(release.wait(5));atomic_json(path,value)
+            writer=JsonStateWriter(root,write=write);trace=SlowFrameTrace(capacity=2)
+            source=dict(files=[dict(phase='publish')])
+            try:
+                trace.record(.04,.03,.01,{},lambda:source,1)
+                writer.submit_trace(trace.take());self.assertTrue(entered.wait(2))
+                source['files'][0]['phase']='idle'
+                for now in range(2,5):trace.record(.04,.03,.01,{},lambda:source,now)
+            finally:release.set();writer.close()
+            saved=json.loads((root/'work/runtime/diagnostics/slow-frames.json').read_text())
+            self.assertEqual(saved['total'],1)
+            self.assertEqual(saved['events'][0]['context']['files'][0]['phase'],'publish')
+            self.assertEqual(len(trace.events),2)
+
     def test_slow_storage_does_not_block_submit_and_pending_snapshots_coalesce(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);entered=threading.Event();release=threading.Event();calls=[]

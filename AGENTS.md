@@ -1,5 +1,23 @@
 # Cutglass development
 
+## Cache, frame tails and resident GPU vinyl — 2026-12-20
+
+The owner requests implementing startup/cache improvements, long-frame tracing
+and GPU-resident vinyl rendering (review points 1, 2 and 5). Preserve the current
+material, labels, camera/touch geometry and audio DSP. Keep the CPU renderer as
+an automatic compatibility fallback and an independent pixel reference. Use the
+existing SDL-owned GLES context; never add a competing window/input/audio owner.
+Bound GPU mesh/normal storage, prewarm saved pressings before audio starts, and
+avoid per-frame mesh uploads. Validate actual window and texture-target pixels
+and frame/audio counters on the physical instrument; fewer CPU operations alone
+do not establish an FPS improvement. Keep slow-frame diagnostics bounded and
+free of file names/paths, publish them asynchronously with cooperative Python
+serialization, and distinguish startup/analysis from settled playback. Native
+cache batches must retain short audio locks, per-cell epoch validation, correct
+reverse prepends and bounded request cancellation. Do not equate faster cache
+publication with faster total display startup or universally locked 60 Hz.
+
+
 ## Performance work must preserve observable rendering — 2026-12-20
 
 The owner authorizes implementing the reviewed profiling, indexed-mesh and

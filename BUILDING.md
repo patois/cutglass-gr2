@@ -127,6 +127,30 @@ decks. Existing expanded APIs remain available for previews, comparison and
 compatible libraries. SDL may internally expand indices, so these counts do not
 establish a GPU bandwidth reduction or a frame-rate gain.
 
+The default GLES2 path now keeps vinyl mesh corners, two index streams and a
+bounded six-entry mesh/normal-field cache on the GPU. Its vertex shader evaluates
+the retained rotating-material lighting at the original corners; its fragment
+shader samples the same atlas. Camera, rotation and material choices use uniforms.
+The original CPU renderer remains available automatically for missing GLES2
+capabilities, shader/allocation errors and other SDL backends, and explicitly
+with `CUTGLASS_GPU_VINYL=0`. TECHNO retains its independent photographic path.
+Saved pressings are prewarmed before audio starts; theme/size/material changes
+can upload on a cache miss. Normal rotation uploads no mesh/normal texture.
+The cache retains at most six 1,625-corner, 40-byte VBOs, 25,344 shared index bytes,
+and six RGB32F normal fields (256² for curvature; 1² for flat). Driver allocation
+may exceed the nominal RGB storage. Existing CPU caches remain for fallback.
+
+`libcutglass-gpu.so` is built from original C source using builder-only SDL2/GLES2
+headers. It resolves SDL from the application's loaded library and GLES functions
+through that SDL context; it does not install drivers or libraries on the
+instrument. `prepare-build.sh` installs development headers and Mesa offscreen
+runtime dependencies inside the builder. The required `tests/gpu_pixels.py` gate
+compares CPU/GPU RGB output for all retained pressings, both qualities, three
+record sizes, clipping, following SDL commands and both window/texture targets.
+Software Mesa checks verify functional pixels, never instrument performance.
+Telemetry reports GPU uploads/draws and `gpu_upload_ms`; surface timings remain
+CPU submission times, not GPU timer queries.
+
 The native `pressing_light` and `curvature_exact` gates reconstruct every indexed
 triangle and compare its complete attributes with the expanded references. The
 `waveforms` gate compares native mono peaks and final monitor rectangles with the
@@ -160,6 +184,23 @@ output byte with the retained scalar reference under the production math flag.
 The circular coverage gate checks complete interiors, empty exteriors and
 reflection/quarter-turn symmetry. These are functional software checks;
 physical frame pacing, appearance and audio continuity need instrument tests.
+
+File-cache windows retain their raw/encoded backing buffers through owned views
+instead of copying both payloads. Runtime publication crosses Python/native in
+bounded 8,192-frame batches, with the established 512-frame native lock and epoch
+validation inside each batch. Reverse prepends start with the adjoining partial
+cell; cancelled requests stop between batches. Older libraries retain 512-frame
+publication. `file.work` reports per-worker phase/job counts and last decode,
+encode and publication milliseconds; `publish_batches` counts language crossings.
+
+Slow frames over 25 ms retain a 32-event ring with work stages, writer state,
+file-worker phases and numeric cache headroom. There are no names or paths in
+this trace. The existing background state writer publishes changed rings at
+most every five seconds to `data/work/runtime/diagnostics/slow-frames.json`.
+JSON serialization yields after short CPU budgets to reduce contention for
+Python execution; status construction also reuses the two deck snapshots.
+Events are sampling context, not proof that the simultaneously active worker
+caused a stall. This trace is temporary diagnostics and may be removed safely.
 
 An empty file-cache window always fills through the requested playhead before
 backfilling history. This also applies when forward demand is smaller than one

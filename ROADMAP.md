@@ -11,6 +11,36 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Cache, frame tails and resident GPU vinyl — 2026-12-20
+
+**Implemented and physically exercised; final installed-release verification pending.**
+The official installed release remains the indexed-surface release documented
+below until final deployment verification. File windows now avoid two payload
+copies and use bounded 8,192-frame Python/native publication with unchanged
+512-frame native locks, per-cell epoch checks and reverse prepend ordering.
+Slow-frame context is bounded to 32 events and published asynchronously every
+five seconds; cooperative JSON serialization and shared report snapshots reduce
+reporting contention. The resident GLES2 shader keeps the retained mesh/normal
+fields on the GPU with uniform camera/rotation updates and a six-entry cache.
+Saved pressings prewarm before audio starts; CPU compatibility fallback remains.
+No mappings, touch geometry, audio DSP or source artwork are redesigned.
+
+All required native/decoded/file/session gates pass, as do sanitizer cache
+checks and 218 offscreen GLES comparisons. On the physical GR-2, 34 CPU/GPU
+window/texture comparisons differ by at most one colour level. Ten initial
+combined-playback phases add zero reported audio xruns/recoveries and perform
+no warm-frame mesh uploads. Several FULL scenes reduce main-thread CPU by
+7–8 percentage points, but FPS results are mixed and periodic long frames
+remain. The 849-test Python suites pass on the workstation and native Debian 12 ARM64.
+A sequential startup comparison reduces publication crossings from 375 to 24
+per four-second window, with faster measured publication but similar total
+readiness (9.22 / 9.30 seconds) and startup FPS (47.37 / 47.86). Decode/encode
+work and long frames remain. Final settled writer/frame measurements and normal
+deployment verification are pending; do not infer locked 60 Hz or owner
+appearance/listening acceptance.
+
+See [detailed evidence](VALIDATION.md#cache-batching-slow-frame-tracing-and-resident-gpu-vinyl--2026-12-20).
+
 ## Indexed surfaces, mono peaks and bounded polling — 2026-12-20
 
 **Installed and physically validated; startup/frame-tail acceptance remains open.**

@@ -10,6 +10,15 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import bundle
 class Tests(unittest.TestCase):
+    def test_gpu_renderer_requires_library_and_both_shader_sources(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'
+            (src/'gpu_vinyl.py').write_text('fixture')
+            for path in ('libcutglass-gpu.so','gpu_vinyl.vert','gpu_vinyl.frag'):
+                with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
+                (src/path).write_text('fixture')
+            bundle.pack(src,archive);bundle.verify(archive)
+
     def source(self,root):
         root.mkdir()
         for name in ('entry/launch.sh','launch.sh','cutglass.py','audio.py','geometry.py','artwork.py','scratch_markers.py','memory.py','motion.py','tempo.py','palette.py','controls.py','display.py','encoder_response.py','libcutglass.so','LICENSE','NOTICES.md','build-provenance.json'):

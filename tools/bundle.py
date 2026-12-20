@@ -117,6 +117,7 @@ def inspect(archive):
         required.update('theme-art/pressing-'+theme+'-'+str(deck)+'-'+str(black)+'-'+part+'.argb.z' for theme in themes for deck in (1,2) for black in (0,1) for part in ('albedo','light'))
         required.update(('theme-art/pressing-print-platter.argb.z','theme-art/pressing-pixel-platter.argb.z'))
     if 'lamp_light.py' in seen:required.add('theme-art/lamp-layout.json')
+    if 'gpu_vinyl.py' in seen:required.update(('libcutglass-gpu.so','gpu_vinyl.vert','gpu_vinyl.frag'))
     if 'curvature-review/ENABLED' in seen:
         required.update(('curvature_review.py','libcutglass-curvature.so','curvature-review/profiles.json'))
     if 'startup_cache.py' in seen:
