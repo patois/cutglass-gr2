@@ -185,6 +185,33 @@ The circular coverage gate checks complete interiors, empty exteriors and
 reflection/quarter-turn symmetry. These are functional software checks;
 physical frame pacing, appearance and audio continuity need instrument tests.
 
+The production monitor now uses `monitor_grid.h`: peak groups have fixed rational
+source-sample boundaries, with nominal four-pixel spacing at the chosen zoom.
+At close zoom a group is one actual sample. Viewport/head motion changes only
+the groups' screen offsets. Each UI-owned workspace caches up to 512 source bins;
+only new/changed retained source intervals are copied under the existing deck
+lock, with reduction after unlock. FILE epochs/mode/source identity, capture
+rewind, zoom/width and partial retained-bin changes invalidate the relevant data.
+Gain and orientation affect drawing without changing cached source amplitudes.
+
+Native colored triangles provide exact time-axis pixel coverage at fractional
+boundaries. Their common height is opaque; the taller extension uses its covered
+fraction, avoiding dark overlap seams or temporal peak smoothing. Both channels'
+transients and negative/positive int16 clipping remain represented. Per-deck
+workspace/output storage totals about 1.2 MB (about 2.4 MB for two decks), prepared
+before audio starts. No new texture upload or audio-callback work is added.
+`waveform_ms` measures extraction/cache work and `scope_draw_ms` includes geometry
+preparation/submission and the existing feedback. Legacy mono/stereo APIs remain
+available for older native libraries and independent reference checks.
+
+Required `monitor_grid` native checks cover exact peaks, cache reuse, source
+translation, full pixel coverage, gain/zoom/orientation, live growth/rewind and
+long FILE timelines/epochs. `monitor_pixels.py` uses a generated synthetic source
+and the existing SDL context to compare stationary and signed one-pixel
+translations in horizontal/vertical views at five zooms. The same check can run
+on hardware; software pixels alone never establish instrument frame pacing,
+audio fidelity, latency or manual gesture acceptance.
+
 File-cache windows retain their raw/encoded backing buffers through owned views
 instead of copying both payloads. Runtime publication crosses Python/native in
 bounded 8,192-frame batches, with the established 512-frame native lock and epoch

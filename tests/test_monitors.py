@@ -13,6 +13,27 @@ from test_controls import Audio
 
 
 class Tests(unittest.TestCase):
+    def test_source_aligned_windows_keep_deck_and_orientation_ownership(self):
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)];reads=[];draws=[]
+        for index,deck in enumerate(decks):
+            deck.audio.stable_waveforms_ready=True;deck.values['scope_time']=(512,8192)[index];deck.beats=False
+            def window(frames,columns,index=index):
+                reads.append((index,frames,columns))
+                return ('grid',index),SimpleNamespace(written=5000,vinyl_head=4000)
+            deck.audio.stable_scopes=window
+            deck.audio.scopes=lambda *a,**k:self.fail('Unexpected legacy waveform read')
+        d=SimpleNamespace(profile={},rect=lambda *a:None,line=lambda *a:None,text=lambda *a:None,
+                          fast_stable_scope=lambda *a:draws.append(a))
+        c=decks[0];c.monitor_decks=decks;c.beats=False
+        for layout in ('HORIZONTAL L/R','HORIZONTAL STACKED','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R'):
+            c.monitor_layout=layout;reads.clear();draws.clear()
+            with patch('monitors.waiting_source',return_value=False),patch('monitors.track_warning',return_value=None):
+                draw_monitors(d,c,deck_palette(c.theme))
+            self.assertEqual([r[:2] for r in reads],[(0,512),(1,8192)])
+            self.assertEqual([r[1] for r in draws],[('grid',0),('grid',1)])
+            self.assertEqual([r[0] for r in draws],[deck.audio for deck in decks])
+            self.assertEqual([r[-1] for r in draws],[True,True] if layout.startswith('VERTICAL') else [deck_palette(c.theme)['live'],deck_palette(c.theme)['vinyl']])
+
     def test_compact_stacked_content_fits_each_lane_with_all_feedback(self):
         class Drawing:
             def __init__(self):self.profile={};self.lane=None;self.headers=[];self.words=[];self.scopes=0

@@ -1,5 +1,22 @@
 # Cutglass development
 
+## Stable scrolling monitor waveforms — 2026-12-20
+
+The owner reports peaks changing shape during scrolling and approves fixed
+source-timeline peak groups with fractional display movement and caching.
+Anchor groups to sample coordinates rather than the viewport/playhead; retain
+both channels' transients and asymmetric int16 clipping. At close zoom use
+individual source samples. Apply gain/zoom immediately and preserve signed
+source movement; do not mask reshaping with temporal smoothing or peak holds.
+Use time-axis pixel coverage at moving group boundaries, preserving a solid
+common envelope without overlapping-alpha seams. Keep live partial bins and
+file-source/retention invalidation correct. Bound UI-owned storage and native
+copy locks; never add waveform work to audio callbacks. The old screen-aligned
+APIs remain comparison/fallback interfaces; their exact-pixel contract does not
+apply to the approved new monitor renderer. Verify translated pixels, forward/
+reverse/stopped behavior and frame/audio counters on the physical instrument.
+
+
 ## Cache, frame tails and resident GPU vinyl — 2026-12-20
 
 The owner requests implementing startup/cache improvements, long-frame tracing

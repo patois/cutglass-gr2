@@ -55,6 +55,7 @@
     "app/mechanics.h",
     "app/memory.py",
     "app/menu_cache.py",
+    "app/monitor_grid.h",
     "app/monitor_marks.py",
     "app/monitors.py",
     "app/motion.py",
@@ -331,7 +332,7 @@
     "tests/pressing_reference.h"
   ],
   "external_mit_files": {
-    "app/display.py": "e852a39a29c27ad9c49ad4f19ea3b06a22bdb799d341fc3537b01ac1bd522001",
+    "app/display.py": "7c09dd76014f393cbd8bfed40a3c9e5b8146a2f36b784a09735ec3cd38fb0c78",
     "app/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5",
     "app/ui_batch.py": "b1020c5ead9b346249bbbe8415e426d7fd956d32fe39834acddf6356a8ed0c9c",
     "app/gpu_vinyl.vert": "83e238604cad801c293459fa0d5dd9c73a0690b34e83527dfbbdf06ea3ca0e4e",

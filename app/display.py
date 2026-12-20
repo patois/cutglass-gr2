@@ -409,6 +409,9 @@ class Display:
         if count<1:return
         self.flush();self.color(color)
         self.s.SDL_RenderFillRects(self.renderer,rects,count)
+    def fast_stable_scope(self,audio,grid,left,top,width,height,gain,color,vertical=False):
+        vertices,count=audio.stable_scope_vertices(grid,left,top,width,height,gain,color,vertical)
+        self.colored_vertices(vertices,count)
     def fast_mono_scope(self,audio,peaks,left,top,width,height,gain,color,vertical=False):
         rects,count=audio.mono_scope_rects(peaks,left,top,width,height,gain,vertical)
         self.native_rects(C.cast(rects,C.POINTER(Rect)),count,color)

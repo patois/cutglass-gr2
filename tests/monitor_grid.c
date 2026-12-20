@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: MIT */
+#include "../app/engine.c"
+#include <assert.h>
+static float signal_at(int64_t at,int ch){
+ if(at%257==(ch?71:13))return ch?-1.2f:1.2f;
+ return (float)(.31*sin(at*.031+ch*.7)+.09*cos(at*.17));
+}
+static void fill(Engine *e,uint64_t end){
+ e->written=end;
+ for(uint64_t f=end-(uint64_t)e->capacity;f<end;f++)for(int ch=0;ch<2;ch++)e->ring[(f%e->capacity)*2+ch]=signal_at((int64_t)f,ch);
+}
+static int reference_peak(int64_t first,int64_t end){
+ int peak=0;
+ for(int64_t f=first;f<end;f++)for(int ch=0;ch<2;ch++){
+  int value=(int)lrint(clamp(signal_at(f,ch)*32768,-32768,32767));
+  if(value<0)value=-value;
+  if(value>peak)peak=value;
+ }
+ return peak;
+}
+static void check(Engine *e,MonitorGrid *g,int frames,int columns,double head){
+ e->position=head;WaveInfo info;assert(deck_waveform_grid(e,frames,columns,g,&info)>0);
+ assert(info.vinyl_head==head && info.file_mode==e->file_mode);
+ int64_t unit=frames*4>columns?frames*4:columns;
+ double start=head-frames*.5;
+ for(int i=0;i<g->count;i++){
+  MonitorBar bar=g->bars[i];
+  int64_t id=(int64_t)llround((start+bar.offset*frames/columns)*columns/unit);
+  int64_t first=monitor_floor_div(id*unit,columns),end=-monitor_floor_div(-(id+1)*unit,columns);
+  if(first<(int64_t)record_cached_first(e))first=(int64_t)record_cached_first(e);
+  if(end>(int64_t)record_cached_end(e))end=(int64_t)record_cached_end(e);
+  assert(bar.peak==reference_peak(first,end));
+  assert(fabs((id*(double)unit/columns-start)*columns/frames-bar.offset)<.00001);
+  assert(fabs(bar.width-unit/(double)frames)<1e-12);
+ }
+}
+static void geometry(MonitorGrid *g){
+ DeckVertex out[6400];
+ for(int vertical=0;vertical<2;vertical++)for(int gain=0;gain<5;gain++){
+  int w=vertical?52:g->columns,h=vertical?g->columns:39;
+  int n=deck_scope_grid(g,11,23,w,h,gain*.73,vertical,120,240,30,out,6400);
+  assert(n>0 && n<=6400 && n%6==0);
+  for(int j=0;j<n;j++){
+   assert(out[j].x>=11 && out[j].x<=11+w && out[j].y>=23 && out[j].y<=23+h);
+   assert(out[j].r==120 && out[j].g==240 && out[j].b==30);
+  }
+  /* Every time-axis pixel has exactly one opaque core, even where bins
+   * cross pixel boundaries. Edge extensions never darken that core. */
+  for(int p=0;p<g->columns;p++){
+   int coverage=0;
+   for(int j=0;j<n;j+=6){
+    float x=vertical?out[j].y:out[j].x,right=vertical?out[j+2].y:out[j+2].x;
+    float lo=vertical?out[j].x:out[j].y,hi=vertical?out[j+2].x:out[j+2].y;
+    double t=(vertical?23:11)+p+.5,center=(vertical?11+w*.5:23+h*.5);
+    if(t>=x && t<right && center>=lo && center<hi)coverage+=out[j].a;
+   }
+   assert(coverage==255);
+  }
+ }
+ assert(deck_scope_grid(g,0,0,g->columns,20,1,0,1,2,3,out,5)==-1);
+}
+static void fractional_coverage(MonitorGrid *g){
+ g->count=3;g->columns=8;
+ g->bars[0]=(MonitorBar){-.25,4,32768};g->bars[1]=(MonitorBar){3.75,4,16384};g->bars[2]=(MonitorBar){7.75,4,32768};
+ for(int vertical=0;vertical<2;vertical++){
+  DeckVertex out[128];int n=deck_scope_grid(g,0,0,vertical?20:8,vertical?8:20,1,vertical,1,2,3,out,128);assert(n>0);
+  for(int pixel=3;pixel<=7;pixel+=4)for(int side=0;side<3;side++){
+   double time=pixel+.5,amplitude=side==0?2.5:side==1?10:17.5;int alpha=0;
+   for(int j=0;j<n;j+=6){
+    double x=vertical?amplitude:time,y=vertical?time:amplitude;
+    if(x>=out[j].x && x<out[j+2].x && y>=out[j].y && y<out[j+2].y)alpha+=out[j].a;
+   }
+   assert(alpha==(side==1?255:pixel==3?191:64));
+  }
+ }
+}
+int main(void){
+ Engine *e=calloc(1,sizeof(*e));MonitorGrid *g=calloc(1,sizeof(*g));assert(e && g);
+ assert(deck_waveform_grid_size()==sizeof(*g));pthread_mutex_init(&e->lock,NULL);
+ e->capacity=131072;e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);fill(e,262144);
+ const int windows[]={2,3,7,128,255,512,8192,HIST},columns[]={8,31,60,137,408,480,992,1024};
+ unsigned cases=0;
+ for(unsigned w=0;w<sizeof(windows)/sizeof(*windows);w++)for(unsigned c=0;c<sizeof(columns)/sizeof(*columns);c++){
+  for(int p=0;p<11;p++){
+   check(e,g,windows[w],columns[c],180000+p*.1875);cases++;
+   uint64_t before=g->reductions,copied=g->copied_frames;
+   check(e,g,windows[w],columns[c],180000+p*.1875);
+   assert(g->reductions==before && g->copied_frames==copied);
+  }
+  geometry(g);
+ }
+ /* Scrolling in both directions keeps existing bin values and translations;
+  * fractional movement inside a bin requires no new PCM scan. */
+ for(int direction=-1;direction<=1;direction+=2){
+  check(e,g,8192,480,180000.25);uint64_t before=g->reductions;
+  MonitorBar bars[MONITOR_BINS];memcpy(bars,g->bars,sizeof(bars));int n=g->count;
+  check(e,g,8192,480,180000.25+direction*.125);
+  assert(n==g->count && g->reductions==before);
+  for(int i=0;i<n;i++){
+   assert(bars[i].peak==g->bars[i].peak);
+   assert(fabs(g->bars[i].offset-bars[i].offset+direction*.125*480/8192)<1e-9);
+  }
+ }
+ /* Partial live bins change as new samples arrive; completed bins remain cached.
+  * A rewound capture counter invalidates the workspace. */
+ check(e,g,512,480,262130.5);uint64_t before=g->reductions;
+ fill(e,262145);check(e,g,512,480,262130.5);assert(g->reductions>before);
+ fill(e,262144);check(e,g,512,480,262130.5);
+ check(e,g,512,480,131072.5);geometry(g);
+ /* FILE uses absolute timeline coordinates, ring seams and per-source epochs. */
+ uint64_t epoch=deck_file_prepare(e,131072,UINT64_C(10000000000)+300000);assert(epoch);
+ uint64_t anchor=UINT64_C(10000000000);epoch=deck_file_window(e,anchor);assert(epoch);
+ float raw[1024];
+ for(int i=0;i<128;i++){
+  for(int j=0;j<512;j++)for(int ch=0;ch<2;ch++)raw[j*2+ch]=signal_at((int64_t)anchor+i*512+j,ch);
+  assert(deck_file_publish(e,epoch,anchor+i*512,512,raw,raw));
+ }
+ assert(deck_file_mode(e,1));
+ for(int p=0;p<17;p++){check(e,g,8192,480,(double)anchor+16000+p*.17);geometry(g);}
+ before=g->reductions;e->files.epoch++;check(e,g,8192,480,(double)anchor+16000);assert(g->reductions>=before+(unsigned)g->count);
+ check(e,g,HIST,480,(double)anchor+.5);geometry(g);
+ assert(!deck_waveform_grid(e,1,480,g,&(WaveInfo){0}));assert(!deck_waveform_grid(e,512,7,g,&(WaveInfo){0}));
+ fractional_coverage(g);
+ file_cache_free(&e->files);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);free(g);
+ printf("PASS: %u exact source-grid cases, stationary cache reuse, signed fractional translation, pixel coverage, gain/orientation, live growth/rewind and long FILE epochs\n",cases);
+}

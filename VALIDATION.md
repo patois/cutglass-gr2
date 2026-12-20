@@ -11786,3 +11786,85 @@ Dedicated task staging/captures/diagnostics are removed after confirming the
 application runs only from the installed release. Saved context, recordings,
 preferences, installed releases and normal launcher operation are preserved.
 The new bounded runtime trace remains an application diagnostic feature.
+
+## Stable source-aligned monitor waveforms — 2026-12-20
+
+The owner reports that the monitor waveform changes shape while scrolling.
+The retained native reducer groups samples into four screen columns relative
+to the moving viewport, so a fixed source peak can repeatedly change height
+and width as those groups move through it. The new production path anchors
+rational peak groups to absolute source-sample coordinates. Their nominal
+spacing is four pixels at the chosen zoom; close zoom uses individual samples.
+Source motion changes screen offsets rather than the data assigned to each bin.
+
+Each deck owns a bounded native workspace and output buffer, allocated before
+audio starts (about 1.2 MB per deck). Peak bins retain both channels and the
+original asymmetric int16 clipping. Complete immutable source intervals reuse
+their peaks; live partial bins, cache retention, mode/source/FILE epoch, capture
+rewind and zoom/width changes invalidate affected data. Only dirty source
+intervals copy under the deck lock; reduction/geometry happen after unlock.
+Gain and orientation change geometry immediately. No temporal peak smoothing,
+new texture upload, audio DSP or callback work is introduced. Existing mono/
+stereo APIs remain available for independent comparisons and older libraries.
+
+Fractional movement uses native colored triangles with time-axis pixel coverage.
+The common height of adjoining bars is opaque; only a taller extension receives
+fractional coverage. Adjacent edges do not overlap alpha and darken the common
+area. Existing source/cue/playhead markers, clipping, opacity, layout and
+read-only touch behavior remain. The source group contract intentionally replaces
+the old production screen-aligned rectangle contract; legacy APIs/tests retain it.
+
+### Functional validation
+
+- **850 Python tests pass** on the workstation and native Debian 12 ARM64,
+  including source-grid selection, independent deck ownership and routing in
+  all five visible monitor layouts. The pre-existing layout/interaction checks
+  remain active. One new test fixture needed its second deck's beat setting
+  initialized; the passing final suites include that correction.
+- The complete required native/decoder/file/session/application gates pass.
+  An initial builder test invocation omitted source artwork from its staging
+  archive; it was rerun successfully with the complete corresponding sources.
+- **704 native exact-peak cases** cover eight zooms, eight time-axis widths and
+  eleven positions. Further checks cover stationary cache reuse, forward/reverse
+  fractional translation, gain/orientation, complete opaque-core pixel coverage,
+  analytical 25%/75% boundary alpha, live growth/rewind, retention/ring seams,
+  and ten-billion-frame FILE coordinates and epoch changes. The final gate
+  passes natively and under workstation ASan/UBSan with no findings.
+- **60 synthetic SDL image comparisons pass on both software GLES and the
+  physical GR-2**: two orientations, five zooms, old/new renderers and stopped/
+  signed one-pixel source movement. The new renderer has **zero RGB pixel
+  differences** after the expected translation. The old renderer changes
+  **12,400 pixels by more than one level** over the same comparisons. These
+  figures aggregate comparisons, not unique source pixels or a listening test.
+  No audio, panel or touch device is opened by the synthetic fixture; the
+  physical check uses the application's existing SDL-owned context.
+- Exact startup graphics generation passes **86 uploads / 1,448 draw cases**.
+  No vinyl/chassis/label source artwork, camera calibration or control mapping
+  changes in this task.
+
+### Physical playback comparison
+
+ARCADE/FULL, VERTICAL LEFT, single Deck 1 view, Deck 1 playing and Deck 2
+stopped in FILE. Alternate old/new twice in the same running application after
+initial cache filling. Each phase warms for seven seconds, then records eight
+one-second reports with overlapping 240-frame windows. Configuration remains
+unchanged throughout all four measured phases; earlier owner interaction is
+not used as evidence of steady-state timing. Each table entry is a median of
+reported distributions, except maximum is the largest reported window maximum.
+Extraction and scope drawing are separate CPU wall-clock stages.
+
+| Path | FPS | p95 ms | p99 ms | max ms | extraction ms | scope draw ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Screen grid | 59.696 | 17.555 | 21.818 | 30.679 | 1.847 | 1.325 |
+| Source grid | 59.941 | 17.169 | 18.230 | 24.216 | 0.379 | 1.291 |
+| Screen grid | 59.943 | 17.225 | 19.422 | 26.026 | 1.795 | 1.331 |
+| Source grid | 59.943 | 17.327 | 18.686 | 24.151 | 0.362 | 1.298 |
+
+All four phases add **zero reported xruns/recoveries**. The principal result is
+stable source shape and lower extraction cost, not a universal FPS increase:
+both paths are already close to the 60-Hz refresh limit. These finite samples
+do not establish listening/gesture acceptance or elimination of every frame
+tail. At very short windows the source can naturally advance by a large part
+of the viewport per display frame; this renderer does not phase-lock or freeze
+an oscilloscope waveform. Newly arriving live samples can change a partial bin.
+Owner visual acceptance of the revised scrolling remains separate.

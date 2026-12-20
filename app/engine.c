@@ -1469,6 +1469,8 @@ int deck_waveform_mono(Engine *e,int frames,int columns,int32_t *peaks,WaveInfo 
  return 1;
 }
 
+#include "monitor_grid.h"
+
 double deck_pcm_tempo(const float *samples,int frames,double *confidence){
  if(!confidence)return 0;
  *confidence=0;if(!samples || frames<1 || frames>RATE*16)return 0;

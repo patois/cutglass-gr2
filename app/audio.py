@@ -40,6 +40,14 @@ class Audio:
             self.lib.deck_waveform_mono.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.POINTER(WaveInfo)];self.lib.deck_waveform_mono.restype=C.c_int
             self.lib.deck_scope_mono.argtypes=[C.c_void_p]+[C.c_int]*5+[C.c_double,C.c_int,C.c_void_p];self.lib.deck_scope_mono.restype=C.c_int
             self._mono_peaks=(C.c_int32*256)();self._mono_info=WaveInfo();self._mono_rects=(C.c_int32*1024)()
+        self.stable_waveforms_ready=hasattr(self.lib,'deck_waveform_grid') and hasattr(self.lib,'deck_scope_grid')
+        if self.stable_waveforms_ready:
+            self.lib.deck_waveform_grid_size.argtypes=[];self.lib.deck_waveform_grid_size.restype=C.c_uint
+            self.lib.deck_waveform_grid.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.POINTER(WaveInfo)];self.lib.deck_waveform_grid.restype=C.c_int
+            self.lib.deck_scope_grid.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_double]+[C.c_int]*4+[C.c_void_p,C.c_int];self.lib.deck_scope_grid.restype=C.c_int
+            self.monitor_cache_bytes=self.lib.deck_waveform_grid_size()
+            self._monitor_grid=C.create_string_buffer(self.monitor_cache_bytes);self._monitor_info=WaveInfo()
+            self._monitor_vertices=C.create_string_buffer(6400*20)
         if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
         self.lib.deck_wave_info_size.restype=C.c_uint;self.lib.deck_wave_info_size.argtypes=[]
         if self.lib.deck_wave_info_size()!=C.sizeof(WaveInfo):raise RuntimeError('Waveform info ABI mismatch')
@@ -124,6 +132,14 @@ class Audio:
         if not self.lib.deck_waveform_mono(self.handle,int(frames),int(columns),self._mono_peaks,C.byref(self._mono_info)):
             raise ValueError('Invalid mono waveform window')
         return self._mono_peaks,self._mono_info
+    def stable_scopes(self,frames,columns):
+        if not self.lib.deck_waveform_grid(self.handle,int(frames),int(columns),self._monitor_grid,C.byref(self._monitor_info)):
+            raise ValueError('Invalid source-aligned waveform window')
+        return self._monitor_grid,self._monitor_info
+    def stable_scope_vertices(self,grid,left,top,width,height,gain,color,vertical=False):
+        count=self.lib.deck_scope_grid(grid,int(left),int(top),int(width),int(height),gain,int(vertical),*color,self._monitor_vertices,6400)
+        if count<0:raise ValueError('Invalid source-aligned waveform geometry')
+        return self._monitor_vertices,count
     def mono_scope_rects(self,peaks,left,top,width,height,gain,vertical=False):
         columns=int(height if vertical else width)
         n=self.lib.deck_scope_mono(peaks,columns,int(left),int(top),int(width),int(height),gain,int(vertical),self._mono_rects)
