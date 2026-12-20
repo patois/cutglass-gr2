@@ -36,7 +36,12 @@ def main(library):
     handle=lib.pipeline_open();assert handle
     class CountedSource(NativeFileSource):
         encodes=0
-        def encode(self,program):self.encodes+=1;return super().encode(program)
+        advance_cache=False
+        def encode(self,program):
+            self.encodes+=1;result=super().encode(program)
+            if self.advance_cache and threading.current_thread() is deck.worker:
+                state=self.status();assert self.seek(state.position+RATE/100)
+            return result
     source=CountedSource(SimpleNamespace(lib=lib,handle=handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*12)
     deck=FileDeck(source,ConstantDecoder)
     def stable(first,end,encodes):
@@ -58,6 +63,17 @@ def main(library):
             stable(first-margin,end-margin,4)
             assert source.seek(end-margin-margin//2)
             stable(first,end,5)
+            # Move the source head slightly during every cache encode. Eager
+            # tiny forward jobs must not starve completion of the past half.
+            epoch=source.status().epoch;before=source.encodes;source.advance_cache=True
+            deck.load((path,))
+            wait(lambda:source.status().epoch!=epoch and deck.snapshot()['phase']=='READY')
+            wait(lambda:source.status().end-source.status().first==source.capacity)
+            count=source.encodes;time.sleep(.35)
+            assert source.encodes==count and count-before<=5,(before,count,source.encodes)
+            status=source.status();assert status.first<status.position<status.end
+            assert status.end-status.position>RATE*2
+        print(f'PASS: advancing-head prefetch fills both sides in {count-before} jobs and idles')
         print('PASS: stationary repeated-file prefetch fills both sides in three jobs, then idles; left/right movement each needs one job and settles')
     finally:deck.close();lib.pipeline_close(handle)
 

@@ -27,6 +27,14 @@ Exact per-deck last-geometry caches reuse unchanged surfaces and strobes;
 outline caching retains every projected point. A separate bounded header cache
 avoids repainting unchanged top parameter text. Audio/DSP sources are unchanged.
 
+A moving-playhead prefetch starvation bug is also fixed. While the cache is
+partially filled, tiny forward target changes no longer repeatedly outrank
+missing history. Cache capacity and published samples stay unchanged; the
+existing full-cache margin takes over once filling completes. A native regression
+uses at most five preparation jobs with the fix; the preceding implementation uses 402
+in its negative-control run and fails the bound. Final physical quality/deployment
+checks below are still pending; earlier renderer-only numbers precede this fix.
+
 The first repeated physical ORBITAL comparison with the saved semi-transparent
 vertical monitors measures 48.07 / 48.26 FPS in FULL and 54.58 / 54.50 FPS in
 PERFORMANCE, with no added reported xruns/recoveries. The header cache was added

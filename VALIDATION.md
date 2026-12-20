@@ -11086,3 +11086,22 @@ mono peak retention, exact caches and the TECHNO quality tradeoff. The final
 native decoded workflow passes. Recompiling the unchanged engine in the native
 Debian 12 ARM64 builder produces a byte-identical shared library to the preceding
 source-built release. Final deployment remains pending.
+
+### Moving-playhead prefetch correction
+
+Source inspection isolates an avoidable background load: while the native cache
+is partially filled, `wanted_end` follows every small playhead advance. Tiny
+forward gaps always took priority over the still-missing past half. Each new job
+still decoded/encoded its preroll. The worker could prepare hundreds of redundant
+small windows before reaching full capacity and the normal margin/idle policy.
+
+The correction defers a tiny forward job while missing history can fill the
+cache. Full-sized forward work, last-space/clip-boundary work, native capacity,
+published samples and the existing full-cache margin are retained. The native
+regression moves the source head 10 ms during every cache encode: the corrected
+worker fills both sides in four jobs in the counted run (bound: five) and idles;
+the preceding implementation
+requires 402 jobs in the negative-control run and fails the bounded-job assertion.
+The original stationary three-job fill and one-job movement checks still pass.
+Sixteen file-control/timeline unit checks and the native decoded two-deck workflow
+also pass after the correction. Final quality and installed checks follow below.
