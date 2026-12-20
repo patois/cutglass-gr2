@@ -13,23 +13,40 @@ deployment entries are historical and superseded by later records.
 
 ## Settings and file-browser motion — 2026-12-20
 
-**Implemented; final validation and deployment pending.** Settings enters from
-the right with a restrained 320 ms bounce and exits right over 200 ms. The file
-browser enters downward from the top and exits upward with the same timing.
-Independent panel positions preserve rapid reversals and direct menu-to-menu
-navigation. Focus/page changes inside a menu do not replay the animation.
+**Installed and protocol-validated on the physical GR-2; owner motion/gesture
+acceptance remains open.** Settings bounces in from the right over 320 ms and
+slides out right over 200 ms. The file browser bounces down from the top and
+slides out upward with the same timings. Independent positions retain rapid
+reversal and menu-to-menu navigation. Focus/page changes do not replay entry.
 
-Two startup-allocated full-screen targets use 4,915,200 bytes. Moving panels
-composite over live decks; settled performance and menus retain their existing
-direct drawing paths, including uncached Settings pages. Detached menu snapshots
-retain outgoing contents, with browser folder/selection frozen for closing.
-New touches during motion remain blocked until individual release/cancel;
-existing releases finish safely and physical navigation remains active. Input
-loss clears guards; missing/failing target support uses immediate menus.
+Two startup-allocated targets use **4,915,200 bytes**, excluding driver overhead.
+Moving panels overlay live decks. Settled performance and menu drawing retain
+their previous paths, including uncached Settings pages; software RGB comparisons
+cover 16 actual Settings/browser cases. Outgoing menu/browser snapshots are
+detached under the existing state lock; SDL drawing stays outside that lock.
+New touches during motion remain blocked until their own release/cancel;
+existing captured releases finish and physical navigation remains active.
+Input loss clears guards, and missing/failing targets use immediate menus.
 
-Focused trajectory, SDL translation/settled-pixel, cache, router, menu and guide
-checks pass. Full source/native gates, installation and physical motion/frame/
-input acceptance remain pending. The zoom release below is still installed.
+Runtime source **78b820d** is installed as verified **510-member** release
+`34afe9abe0a7822bf7363ab568f03750ee15ff8217a5489fe962e539f7934c70`.
+All **870 Python tests**, required native/file/session/application gates, startup,
+monitor and CPU/GPU pixel checks pass. Native libraries rebuild byte-identically;
+unchanged source-built dependencies/artwork are verified reuse. Runtime install/
+reinstall/repack and source-only export audits pass; source licensing includes
+the new animation module.
+
+Eight native captures show entry, bounce, settled and exit poses for both menus.
+Physical protocol checks pass rapid reversal, Settings/browser round trips,
+five injected contact guards and **32 open/close state changes**, with zero added
+reported output/analog xruns or recoveries. Twelve overlapping timing reports
+measure median **52.74 FPS**, median p95 **29.53 ms**, median p99 **36.48 ms** and
+largest reported frame **55.57 ms** in the current FULL workload. This does not
+establish locked 60 Hz, manual touch feel or listening quality. Installation
+preserves all **16 protected data files**, camera/view context and launcher
+customization. Normal reopening passes, with original play states explicitly
+restored through panel controls. Current/preceding releases verify **1,019 files**;
+task artifacts are removed. See [validation](VALIDATION.md#settings-and-file-browser-motion--2026-12-20).
 
 ## Single/two-deck zoom transitions — 2026-12-20
 

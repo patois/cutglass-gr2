@@ -12093,3 +12093,81 @@ Dedicated physical task staging/captures/diagnostics are removed. Saved settings
 recordings and launcher customization are preserved; stock OS mounts are not
 changed. Owner visual acceptance, physical held-touch/gesture feel and broader
 pacing remain open.
+
+
+## Settings and file-browser motion — 2026-12-20
+
+Runtime source **78b820d** adds Settings entry from the right/exit to the right
+and file-browser entry from the top/exit upward. Entry uses a restrained back
+ease over 320 ms (small overshoot followed by settling); exit uses a smooth
+200 ms slide. Independent panel positions preserve rapid reversal and direct
+Settings/browser transitions. Ordinary page/folder/focus changes retain their
+current panel pose. Menus keep their complete 1024x600 geometry at rest.
+
+Two startup-allocated ARGB targets add **4,915,200 bytes**, excluding driver
+allocation overhead. Live decks draw behind moving panels. Settled menus and
+performance keep their existing drawing paths: no extra composition pass is
+added at rest. This preserves uncached Settings window rasterization, which
+can differ slightly from texture-target rasterization. Outgoing snapshots copy
+controller values and browser navigation/selection under the existing state
+lock, with SDL painting outside the lock. Failed/unsupported targets disable
+both motion and its new-touch guard, retaining the direct compatibility path.
+New contacts during motion remain blocked independently until release/cancel;
+existing captured releases still route normally. Input loss clears guards.
+
+**Source/native checks:** all **870 Python tests** pass on the workstation with
+complete prepared artwork and on native Debian 12 ARM64. The 104 focused checks
+cover trajectories/endpoints, both axes, overshoot, monotone exit, reversal,
+menu-to-menu order, same-menu focus, five independent guarded contacts, existing
+releases, reset/fallback, actual tab routing, translated SDL pixels, render-target
+restoration/failure and bounded storage/live-background work. Sixteen actual
+Settings/browser software RGB comparisons retain exact settled pixels across
+three themes and cached/uncached pages. New module/license inventory and bundle
+missing-module checks are included.
+
+Required native audio/decoder/file/session/application gates pass, alongside
+86 exact startup uploads / 1,448 draw cases, 60 monitor pixel cases and 218
+retained CPU/GPU comparisons. Engine, curvature and GPU libraries rebuild
+byte-identically from committed source. Unchanged model/decoder source-built
+inputs, prepared artwork and startup caches are retained after manifest and
+corresponding-source checks. This is an incremental native source build rather
+than a clean dependency rebuild.
+
+**Release:** verified **510-member** bundle
+`34afe9abe0a7822bf7363ab568f03750ee15ff8217a5489fe962e539f7934c70`
+passes present-source verification, byte-identical repacking and installer/
+reinstaller preservation over synthetic saved-data and customized launcher
+sentinels. Source-only export matches committed source and retains required
+licenses/build files. Physical installation preserves all **16 protected data
+files** byte-for-byte at the closed-app boundary and preserves the normal
+launcher entry. The existing app still starts Deck 1 playing/Deck 2 stopped;
+original Deck 1 stopped/Deck 2 playing states are explicitly restored through
+normal panel actions after installation and the separate reopening check.
+Automatic transport persistence is not claimed or added.
+
+**Physical protocol checks:** eight native 1024x600 captures show Settings
+entry from the right, leftward overshoot, settled fit and rightward exit, plus
+browser entry from above, downward overshoot, settled fit and upward exit.
+They are inspection frames, not a continuous-motion owner acceptance result.
+Rapid open/close/reopen, both menus, Settings-to-browser-to-Settings return,
+and normal reopening pass on the normal installed application command.
+Five injected contacts starting during Settings motion cannot select a different
+editing deck when lifted after settling; all five release and leave zero held
+contacts. This checks the instrument application's input-feed behavior, not
+manual five-finger touch, kernel overflow or physical disconnection handling.
+
+A separate **32-state-change** open/close pass, without screenshot readback,
+produces **12 distinct one-second reports** with overlapping 240-frame windows:
+median **52.7441 FPS**, median p95 **29.5345 ms**, median p99 **36.4809 ms**,
+largest reported frame **55.5743 ms**. Output advances 577,792 frames and analog
+capture 577,772 frames with **zero added reported xruns/recoveries**; USB capture
+does not advance. This mixed FULL-quality workload does not establish a matched
+performance improvement, universal frame-time bound, locked 60 Hz, audible
+fidelity or manual gesture feel. Screenshot writes occur in a separate pass.
+
+Original RISOGRAPH/FULL, both cameras, combined view, Deck 2 focus and original
+play states are left in use. Current/preceding immutable release manifests verify
+**1,019 files** and both releases remain. Dedicated physical task staging,
+captures and diagnostics are removed; settings, recordings and launcher
+customization are preserved and stock OS mounts are unchanged. Owner bounce/
+visual acceptance, physical touch/gesture feel and broader pacing remain open.
