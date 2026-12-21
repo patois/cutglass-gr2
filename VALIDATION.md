@@ -12735,3 +12735,33 @@ Cutglass through the launcher and tested the running app with scripted input.
 
 Manual button and encoder feel, physical touch alignment and audible beat
 matching remain unverified.
+
+
+## BPM v5 physical installation — 2026-12-21
+
+Incremental Debian 12 ARM64 build from runtime source 9cd0b69 with refreshed
+source checksums, verified unchanged source-built model/runtime, decoder and
+prepared artwork. All 904 unit tests and required native graphics, audio and
+workflow gates passed. Only tempo_analysis.py, tempo_model.py and build
+provenance differed from ca872693. The installer verified 510 members of
+3228c91d00f50f7f364c38c7ad02d98edf3a18baadff5671fac396c0d2d4d4ef,
+preserved 16 protected files and launcher metadata, and reopened both FILE
+decks playing. Task staging was removed. The persisted analyzer ID advanced
+to v5.
+
+On the GR-2, frame counter deltas gave 59.0 FPS over 45.1 seconds of v4
+playback, 58.4 FPS over 60.2 seconds during v5 startup cache filling and
+59.5 FPS over 60.1 seconds of v5 model work (3578 frames). Peak sampled
+rolling p99 frame intervals were 48.5 ms during startup and 30.0 ms in the
+model window. Output advanced with zero reported xruns. Windows differed in
+cache state and playlist position. This is a finite observation, insufficient
+to rule out rare stalls or audible defects.
+
+The first observed provisional Deck 2 value appeared about 90 seconds after
+output began, following roughly one minute of playback-cache priority.
+The same track showed 142.03 BPM before restart and 142.02–142.04 across
+three completed model requests after restart, with no request failures.
+Separate bass-envelope autocorrelation on three 24-second excerpts peaked
+at 71.01 BPM with secondary peaks near 142. No annotated reference was
+available. Deck 1 alternated two roughly 4.5-second clips and stayed unknown.
+No manual touch, LIVE or listening acceptance is implied.

@@ -8,7 +8,7 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## BPM timing version 5 — implemented, partially validated, 2026-12-21
+## BPM timing version 5 — installed, partially validated, 2026-12-21
 
 The source now fits steady beat predictions across missed and inserted peaks,
 retaining the flexible estimator as fallback. FILE cache identity advances to
@@ -17,14 +17,19 @@ in memory, including eight generated model inputs and a paced playback check
 with zero reported xruns. A separate concurrent model reduced FPS during the
 audio fixture run. Production still uses one shared model. See
 [TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md#version-5-timing-update--2026-12-21)
-for accuracy, timing and limits. The installed release remains unchanged on
-v4. Validate v5 in-app on annotated music, cold FILE scans and LIVE playback
-with gestures, frame tails and listening before release acceptance.
+for accuracy, timing and limits. Installed from runtime source
+`9cd0b69` as `3228c91d00f50f7f364c38c7ad02d98edf3a18baadff5671fac396c0d2d4d4ef`.
+All 904 ARM64 unit tests and required native/workflow checks passed. Both FILE
+decks resumed. During model work the physical instrument averaged 59.5 FPS
+with zero reported xruns and a provisional 142 BPM reading on Deck 2.
+Short clips on Deck 1 remained unknown. See [VALIDATION.md](VALIDATION.md).
+Annotated music, short clips, LIVE acquisition, touch under load and listening
+remain open. Initial FILE analysis can be delayed by playback cache filling.
 
 ## Deck selection and temporary bend — 2026-12-21
 
 **Installed and validated with scripted inputs on the physical GR-2.**
-The current release from commit `34c47db` is
+The preceding release from commit `34c47db` was
 `ca872693b4d6fdb44034b26b106934a7467572a22a20ba3d10abc35bd858b764`.
 
 Hold MIX, SETTINGS or MAC and press WIN or FIL to
