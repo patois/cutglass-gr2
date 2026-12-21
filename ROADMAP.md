@@ -13,35 +13,62 @@ deployment entries are historical and superseded by later records.
 
 ## Shared TECHNO vinyl and faster startup — 2026-12-21
 
-**Implemented and software-validated; physical installation/timing and owner
-visual acceptance pending.** Every scheme now uses TECHNO's circular groove
-annulus and independent slow reflection. Original per-deck labels, chassis,
-controls, registered lamps, sizes and touch geometry remain. TECHNO's complete
-records and the original screensaver assets are byte-identical to the previous
-verified build. A separate label-free shared texture prevents ghost paper.
+**Installed and protocol-validated on the physical GR-2; owner visual acceptance
+remains open.** Every scheme now uses TECHNO's circular groove annulus and
+independent slow reflection. Original per-deck labels, chassis, controls,
+registered lamps, sizes and touch geometry remain. TECHNO's complete records
+and the original screensaver assets are byte-identical to the previous verified
+build. A separate label-free shared texture prevents ghost paper.
 
+Runtime source **e2a6eb5** is installed as verified **509-member** release
+`e790e8e92a7a8a81724fa9e43f452cf7d808348032a19eafc87c0b2718b21e48`.
 Normal startup replaces the 64 MiB material atlas with a cached 16 MiB neutral
-support mat/rim and a 3 MiB shared groove texture, and skips 72 legacy lighting
-variants, curvature loading and unused surface preparation. All schemes' panels
-and labels still preload before audio, avoiding first-use scheme loading.
-PERFORMANCE/FULL and the black-vinyl override retain saved values and now show
-the same shared surface; current help/README/control reference explain this.
+support mat/rim and a 3 MiB shared groove texture, and skips 72 lighting variants
+in each legacy rendering library, curvature loading and unused surface setup.
+All schemes' panels and labels preload before audio, avoiding first-use scheme
+loading. PERFORMANCE/FULL and the black-vinyl override retain saved values and
+now show the same surface; current help/README/control reference explain this.
+
+Three ordinary warm launches per build, using the saved setup:
+
+| Physical startup measurement | Previous | Shared vinyl |
+| --- | ---: | ---: |
+| Median app-reported ready time | 9.761 s | 4.528 s |
+| Ready-time range | 9.689–9.776 s | 4.495–4.573 s |
+| Median launcher selection to fresh ready status | 11.295 s | 5.590 s |
+
+Ready time is **5.232 s / 53.6% lower**. These are warm reopenings, not cold
+power-on results; file decoding/analysis can continue after the first ready
+scene. A separate settled saved FULL/TECHNO single-view sample reports median
+**59.45 FPS**, p95 **17.743 ms**, p99 **24.514 ms**, maximum **31.402 ms**, with
+zero added output/analog xruns or recoveries. It does not show a causal FPS gain
+or universal 60 Hz. USB streaming is inactive.
+
+All **19 schemes** render in paired view on the instrument. Inspected captures for
+TECHNO, SILVER, NOIR, SUGAR and 8BIT plus SILVER's Settings previews; existing
+labels, cases, controls and lamp/strobe styles remain. Settings, Files and Guide
+return correctly. Five precisely injected contacts retain four held contacts
+after one release, and cancel independently. These are protocol/capture checks,
+not new manually operated touch/control or listening acceptance. The mixed
+switch/capture pass has no added output/analog xruns or recoveries; its frame
+windows include screenshot/transition overhead and are not a settled benchmark.
 
 Native Debian 12 ARM64 checks pass **886 Python tests**, all required native,
 decoder/file/session/application gates, **88 exact startup uploads / 1,448 draw
 cases**, **60 monitor pixel cases**, **218 legacy CPU/GPU comparisons**, and
 **456 current shared-surface/assembly cases on each software and GLES renderer**.
 Software quads subdivide at high zoom; shared Settings previews retain a stable
-light phase for exact menu caching. Generated files stay outside source commits.
-The decoder/model dependencies are verified reuse from the same pinned source
-inputs; application libraries and graphics assets are rebuilt from source.
+light phase for exact menu caching. Application libraries rebuild byte-identically
+from committed source. Pinned decoder/model dependencies are verified reuse.
+Runtime install/reinstall/repack, license and source-only audits pass.
 
-The physical baseline is three warm launches: ready **9.689–9.776 s**, median
-**9.761 s**; launcher selection to fresh status median **11.295 s**. A separate
-saved FULL/TECHNO single-view sample reports median **59.70 FPS**, median p95
-**17.594 ms**, maximum **28.625 ms**, no added output/analog xruns or recoveries;
-USB streaming is inactive. These are scoped observations, not cold-boot or
-universal frame-rate claims. See the latest [validation entry](VALIDATION.md).
+Installation preserves **16 protected data files** and launcher metadata.
+Tests restore the original preference bytes through a controlled closed-app
+boundary, then reopen with original scheme, camera/view/focus and motor intent.
+Current/preceding manifests verify **1,019 files**; task artifacts are removed.
+No user recordings or stock OS files are changed. See the latest detailed
+[validation entry](VALIDATION.md). Further load-time work should profile the
+remaining panel/cache initialization rather than restore retired vinyl setup.
 
 ## Quick dialog slides — 2026-12-20
 

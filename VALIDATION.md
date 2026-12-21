@@ -12469,5 +12469,64 @@ A separate settled saved FULL/TECHNO single-view sample reports median
 **28.625 ms** and zero added output/analog xruns/recoveries. USB streaming is
 inactive. These overlapping report windows are finite scoped measurements.
 
-Physical candidate deployment and matched startup/rendering checks remain
-pending at this source checkpoint; owner visual acceptance remains separate.
+### Physical deployment and comparison
+
+Committed runtime source **e2a6eb5**, installed verified **509-member** release
+`e790e8e92a7a8a81724fa9e43f452cf7d808348032a19eafc87c0b2718b21e48`.
+Native application/GPU libraries rebuilt from the committed source are
+byte-identical to the exercised libraries. The clean native source workflow
+regenerates graphics; unchanged decoder/model inputs and their previously
+source-built outputs are verified before reuse. Local runtime verification,
+synthetic-data install/reinstall, launcher customization preservation, byte-exact
+repacking, license checks and committed source-only export audit pass.
+
+Installation preserves all **16 protected data files** byte-for-byte at the
+closed-app installation boundary and retains launcher metadata. First normal
+entry reports ready at **4.595148 s**. Three further ordinary warm launches give
+ready times **4.495235 / 4.528311 / 4.573003 s**, median **4.528311 s**; launcher
+selection to fresh ready status gives **5.496118 / 5.589749 / 5.592219 s**,
+median **5.589749 s**. Against the three preceding baseline trials, ready time
+is **5.232395 s / 53.6% lower**; selection-to-status time is **5.705292 s / 50.5%
+lower**. Both use the saved files/cameras/view/focus. These warm reopenings do
+not measure cold power-on. Ready means the first usable scene/status and started
+audio session; background file-window preparation and analysis may continue.
+
+A separate settled saved FULL/TECHNO single-view pass observes cache idle before
+sampling. Its median reported FPS is **59.446**, median p95 **17.743 ms**, median
+p99 **24.514 ms**, largest reported frame **31.402 ms** and mean draw median
+**11.462 ms**. There are zero added reported output or analog-capture xruns and
+recoveries; USB streaming is inactive. The baseline sample above is **59.695
+FPS / 17.594 ms p95 / 22.684 ms p99 / 28.625 ms maximum**. These finite,
+non-interleaved report windows do not establish an FPS improvement, universal
+60 Hz, physical audio fidelity or new owner listening acceptance.
+
+The physical paired-view pass switches through **all 19 schemes**, captures each,
+and samples four status windows per scheme. Inspected native captures for TECHNO,
+SILVER, NOIR, SUGAR and 8BIT, plus SILVER's Settings preview. Both records retain
+their original labels and complete shared groove surface, cases, buttons, lamps,
+metal mat/rim and scheme-specific strobes. The captures use the existing saved
+camera framing; intentional viewport clipping remains. Source/native tests
+separately cover every record size and both quality/black choices.
+
+Settings opens/returns on SILVER and 8BIT; Files and Guide open/return using
+normal handlers. Five precise protocol-injected contacts on the selected record
+produce five held contacts; releasing one leaves four held; cancelling those
+contacts clears only those captures. These are actions on the physical app,
+not a new manual finger/alignment, physical encoder/fader or disconnection test.
+No mappings or touch transforms changed.
+
+The mixed switching/capture pass adds **5,202,384 output frames** and **5,202,356
+analog frames**, with zero added reported xruns/recoveries. USB frames remain
+zero. Across its per-theme median reports, FPS ranges **53.21–58.51**, median
+**57.54**; median p95 is **21.448 ms**, median p99 **30.559 ms**, largest reported
+frame **76.643 ms**. These windows include scene switches, screenshot readback
+and dialog transitions and are not an uncaptured settled frame-pacing benchmark.
+
+The original preference bytes are retained solely in diagnostic-process memory,
+restored after controlled close, then loaded through a normal launcher reopening;
+no user-data backup is created. Original TECHNO, single Deck 2 view/focus, saved
+cameras/layout, FILE modes and motor intent `[true,false]` restore. Fresh status
+has zero contacts. Current and preceding manifests verify **1,019 files** total.
+Completed task staging/captures/diagnostics are removed from the instrument,
+keeping installed releases, saved recordings/preferences and the launcher.
+Owner visual acceptance and previously open sound/feel gates remain separate.
