@@ -12765,3 +12765,39 @@ Separate bass-envelope autocorrelation on three 24-second excerpts peaked
 at 71.01 BPM with secondary peaks near 142. No annotated reference was
 available. Deck 1 alternated two roughly 4.5-second clips and stayed unknown.
 No manual touch, LIVE or listening acceptance is implied.
+
+## FILE opening and half-time report — 2026-12-21
+
+On the physical GR-2 the owner saw 86 BPM and then a blank Deck 1.
+With pitch zero and nominal RPM, status showed unknown and later 171.95.
+A separate read of the same source with the native detector showed a near
+tie in the first 16 seconds (86.01 scored 0.96, 172.00 scored 0.88).
+The next nine non-overlapping regions all favored approximately 172.
+This supports the intended pulse without supplying an independent annotation.
+Two earlier 4.5-second clips had only about one second of substantial energy
+each and no supported tempo. The short-clip policy was retained.
+
+All 122 focused tempo tests, 907 Debian 12 ARM64 tests and required native,
+graphics and playback gates passed. The incremental source build reused
+verified unchanged source-built dependencies and prepared assets. Only the
+three tempo Python modules and build provenance differed. The installer
+verified 510 members and preserved 16 protected files and launcher metadata.
+The task directory was removed.
+
+On the GR-2 in isolation, the spectral opening path produced 171.95 and
+142.04 BPM on two source files, without model permission. Cancellation left
+no completed cache entries. With the new release installed, both decks
+resumed FILE playback. Deck 2 showed 150.06 after 16 seconds of monitoring
+during prefetch. The preceding Deck 1 track still needed approximately
+two minutes from startup for a reading. The 90-second startup sample averaged
+59.70 FPS (worst sampled rolling p99 43.4 ms).
+
+During a further 265 seconds on the physical instrument, the playlist
+naturally returned to the reported track. The first sampled numeric reading
+was 171.95 BPM at approximately 4.8 seconds into that track, remaining
+171.95 to two decimal places over the next 114 seconds. No 86 or dropout
+was observed after acquisition through six shared model completions.
+Deck 2 also acquired 144.04 about three seconds after its next transition.
+This interval averaged 59.81 FPS (worst sampled rolling p99 32.7 ms).
+No output xruns, recoveries or model failures were reported. Status sampling
+cannot exclude transient UI events, audible defects or errors on other music.

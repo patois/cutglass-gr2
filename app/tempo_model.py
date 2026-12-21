@@ -91,6 +91,7 @@ class AnalysisBudget:
     def __init__(self,display_cpu):
         self.display_cpu=display_cpu
         self.resume_at=0.
+        self.preview_at=0.
         self.last_frame=None
         self.xruns=0
         self.reason='startup'
@@ -100,15 +101,22 @@ class AnalysisBudget:
         # and expire the permission if presentation itself stops progressing.
         if xruns!=self.xruns:delay,reason=10.,'audio'
         elif contacts:delay,reason=.5,'gesture'
-        elif loading:delay,reason=.35,'file'
         elif interval>.025:delay,reason=.5,'late frame'
         elif interval>.020 or work>.015:delay,reason=.12,'frame budget'
         else:delay,reason=0.,''
+        # A first spectral reading may use a quiet gap between prefetch jobs.
+        # Full scans and inference still require the entire file cooldown.
+        self.preview_at=max(self.preview_at,now+delay,now+.025 if loading else now)
+        if loading and not contacts and xruns==self.xruns:delay,reason=.35,'file'
         self.xruns=xruns
         if now+delay>=self.resume_at:
             self.resume_at=now+delay
             self.reason=reason
         self.last_frame=now
+
+    def preview_available(self):
+        now=time.monotonic()
+        return self.last_frame is not None and self.preview_at<=now<self.last_frame+.1
 
     def available(self):
         now=time.monotonic()

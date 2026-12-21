@@ -8,9 +8,33 @@ from pathlib import Path
 import threading
 import time
 from tempo_lock import TempoLock
+from tempo_model import native_pulse_supported
 from tempo_analysis import ANALYZER_VERSION,TrackEvidence
 from playlist import Decoder,RATE,MAX_READ
 from state_writer import atomic_json
+
+def octave_contest(native):
+    """Two strong, nearly tied pulse levels in the opening region."""
+    rows = sorted(native['candidates'], key=lambda row:row[2], reverse=True)
+    if len(rows)<2 or native.get('direct_pulse'):
+        return False
+    bpm,q,score = rows[0]
+    return q>=.45 and score>0 and any(
+        c>=.45 and s>=.75*score and abs(max(b,bpm)-2*min(b,bpm))<.025*max(b,bpm)
+        for b,c,s in rows[1:])
+
+
+def resolve_opening(first,second):
+    """A decisive second region can break a near tie in either direction."""
+    rows = sorted(second['candidates'], key=lambda row:row[2], reverse=True)
+    if not rows:return None
+    b,q,s = rows[0]
+    if q<.55 or s<=0 or any(score>.4*s for _,_,score in rows[1:]):return None
+    best = max(score for _,_,score in first['candidates'])
+    if any(c>=.45 and score>=.75*best and abs(b-x)<.015*b
+           for x,c,score in first['candidates']):
+        return b,min(.59,q)
+
 
 class SourceBeatCounters:
     def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic,analysis_cpu=None,budget=None):
@@ -78,8 +102,20 @@ class SourceBeatCounters:
                 if self.active.get(index)!=key:self.jobs[index]=(key,track,looped);self.wake.set()
                 return self.partial.get(key,(None,0))
         return self.analyze_file(index,key,track,looped)
-    def wait_for_budget(self,index,key):
+    def preview_ready(self):
+        if not getattr(self.budget,'preview_available',lambda:False)():return False
+        for controller in self.session.controllers:
+            info=getattr(controller,"file_info",None)
+            if not info:return False
+            if info['loading'] or info['phase']=='LOADING':return False
+            if info['mode'] and (info['end']-info['position']<RATE*12 or
+                    info['first']>0 and info['position']-info['first']<RATE*8):
+                return False
+        return True
+
+    def wait_for_budget(self,index,key,preview=False):
         while self.budget is not None and not self.budget.available():
+            if preview and self.preview_ready():break
             if self.stop.wait(.05) or self.cancelled(index,key):return False
         return not self.cancelled(index,key)
     def analyze_file(self,index,key,track,looped):
@@ -90,11 +126,14 @@ class SourceBeatCounters:
             self.decoders[index]=decoder;self.active[index]=key
         try:
             evidence=TrackEvidence();processed=0;last=0
+            opening=deferred=early=None
             with self.session.audio.decks[index].tempo_analyzer() as analyzer:
                 if getattr(analyzer,'model',None) is not None:
                     analyzer.model.cancelled=lambda:self.cancelled(index,key)
                 while processed<track.frames:
-                    if not self.wait_for_budget(index,key):return None,0
+                    preview=(getattr(analyzer,'model',None) is not None and
+                             track.frames>=RATE*16 and (last==0 or deferred is not None))
+                    if not self.wait_for_budget(index,key,preview):return None,0
                     count=min(MAX_READ,track.frames-processed)
                     samples=decoder.read(track,processed,count)
                     if len(samples)!=count*2:raise ValueError('Short tempo decoder read')
@@ -103,7 +142,7 @@ class SourceBeatCounters:
                     if looped and track.frames<RATE*16:
                         if processed==0:loop_samples=samples
                         else:loop_samples.extend(samples)
-                    if not self.wait_for_budget(index,key):return None,0
+                    if not self.wait_for_budget(index,key,preview):return None,0
                     analyzer.push(samples);processed+=count
                     if processed-last>=RATE*16 or processed==track.frames:
                         if looped and track.frames and track.frames<RATE*16:
@@ -112,11 +151,36 @@ class SourceBeatCounters:
                                 if not self.wait_for_budget(index,key):return None,0
                                 n=min(remaining,track.frames,MAX_READ)
                                 analyzer.push(loop_samples[:n*2]);remaining-=n
-                        if not self.wait_for_budget(index,key):return None,0
-                        result=analyzer.result()
+                        if not self.wait_for_budget(index,key,preview):return None,0
+                        native=None
+                        if preview:
+                            native=analyzer.native_result()
+                            if self.cancelled(index,key):return None,0
+                            if deferred is not None:
+                                early=resolve_opening(opening,native)
+                            elif track.frames>=RATE*32 and octave_contest(native):
+                                opening=native
+                                deferred=analyzer.defer_file(native)
+                                last=processed
+                                continue
+                            elif native.get('bpm') and native_pulse_supported(native):
+                                early=native['bpm'],native['confidence']
+                            if early:
+                                with self.lock:self.partial[key]=early
+                            # No inference, cache publication or further scan
+                            # under the shorter preview allowance.
+                            if not self.wait_for_budget(index,key):return None,0
+                            if deferred is not None:
+                                evidence.add(deferred())
+                                deferred=None
+                                if not self.wait_for_budget(index,key):return None,0
+                        result=analyzer.result(native) if preview else analyzer.result()
                         if self.cancelled(index,key):return None,0
                         evidence.add(result);last=processed
-                        with self.lock:self.partial[key]=evidence.result()
+                        value=evidence.result()
+                        if opening and processed==RATE*32 and early and value[0] is None:
+                            value=early
+                        with self.lock:self.partial[key]=value
                     # Yield between decoder chunks without delaying LIVE work.
                     if self.file_workers and self.stop.wait(.005):return None,0
             if self.cancelled(index,key):return None,0
@@ -154,7 +218,7 @@ class SourceBeatCounters:
                 key,track,looped=job
                 while not self.cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
-                if self.wait_for_budget(index,key):self.analyze_file(index,key,track,looped)
+                if self.wait_for_budget(index,key,track.frames>=RATE*16):self.analyze_file(index,key,track,looped)
     def base(self,index,visited=()):
         if index in visited:return None,0
         file=self.session.files[index];mode,track,looped=file.tempo_track()

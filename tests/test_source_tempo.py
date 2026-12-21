@@ -9,7 +9,7 @@ import sys
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from source_tempo import SourceBeatCounters
+from source_tempo import SourceBeatCounters,octave_contest,resolve_opening
 from playlist import RATE,MAX_READ
 
 class Tests(unittest.TestCase):
@@ -51,6 +51,68 @@ class Tests(unittest.TestCase):
         self.counter.stop.set()
         self.assertEqual(self.counter.sample()[0],(None,0))
         self.assertFalse(self.reads)
+
+    def test_opening_requires_independent_support_in_either_direction(self):
+        first=dict(candidates=[(86,.66,.96),(172,.76,.88)])
+        self.assertTrue(octave_contest(first))
+        self.assertFalse(octave_contest(dict(first,direct_pulse=True)))
+        self.assertFalse(octave_contest(dict(candidates=[(86,.7,1),(129,.8,.9)])))
+        for b in (86,172):
+            self.assertEqual(resolve_opening(first,dict(candidates=[(b,.7,2)]))[0],b)
+        self.assertIsNone(resolve_opening(first,first))
+        self.assertIsNone(resolve_opening(first,dict(candidates=[(120,.8,2)])))
+
+    def test_preview_gap_is_not_permission_for_inference(self):
+        from tempo_model import AnalysisBudget
+        budget=self.counter.budget=AnalysisBudget(2)
+        for controller in self.controllers:
+            controller.file_info=dict(mode=True,phase='READY',loading=False,
+                                      position=RATE*12,first=0,end=RATE*32)
+        with patch('tempo_model.time.monotonic',return_value=1.05):
+            budget.frame(1.,.017,.01,False,True,0)
+            budget.frame(1.04,.017,.01,False,False,0)
+            self.assertTrue(self.counter.preview_ready())
+            self.assertFalse(budget.available())
+            self.controllers[1].file_info['end']=RATE*18
+            self.assertFalse(self.counter.preview_ready())
+            self.controllers[1].file_info['end']=RATE*32
+            budget.frame(1.045,.017,.01,True,False,0)
+            self.assertFalse(self.counter.preview_ready())
+        for interval,work,xruns in ((.026,.01,0),(.017,.016,0),(.017,.01,1)):
+            budget=AnalysisBudget(2)
+            with patch('tempo_model.time.monotonic',return_value=1.05):
+                budget.frame(1.,interval,work,False,True,xruns)
+                self.assertFalse(budget.preview_available())
+
+    def test_ambiguous_intro_waits_for_second_region_without_rereading(self):
+        from tempo_analysis import Analyzer
+        track=self.files[0].track=self.track()
+        track.frames=RATE*48
+        self.files[0].mode=True
+        key=self.counter.file_key(track,False)
+        observations=[]
+        counter=self.counter
+        class Model:
+            def result(self,native,mark,epoch,snapshot,**kwargs):
+                observations.append((mark,snapshot(),counter.partial.get(key)))
+                b=86 if mark==RATE*16 else 172
+                return dict(candidates=[(b,.8,2)],model_quality=.85)
+        class Worker(Analyzer):
+            def __init__(self):self.frames=0;self.model=Model();self.live=False
+            @property
+            def epoch(self):return (0,0)
+            def snapshot(self):return self.frames
+            def push(self,samples):self.frames+=len(samples)//2
+            def native_result(self):
+                if self.frames==16*RATE:return dict(candidates=[(86,.66,.96),(172,.76,.88)])
+                return dict(candidates=[(172,.63,1.75),(43,.55,.51),(86,.79,.34)])
+            def close(self):pass
+        self.audio[0].tempo_analyzer=Worker
+        self.assertEqual(self.counter.sample()[0][0],172)
+        self.assertEqual(len(self.reads),6)
+        self.assertEqual(observations,[(t*RATE,t*RATE,(172,.59)) for t in (16,32,48)])
+        self.assertFalse(self.counter.partial)
+        self.assertGreater(self.counter.cache[key][1],.59)
 
     def test_completed_file_cache_survives_restart_without_decoding(self):
         with tempfile.TemporaryDirectory() as folder:

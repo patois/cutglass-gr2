@@ -8,7 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## BPM timing version 5 — installed, partially validated, 2026-12-21
+## FILE opening estimates — installed, partially validated, 2026-12-21
+
+Current release `2a311179c99510a379598c29eb7abbdfc391c876bef15573d33eea4cca0e8151`
+uses a second section when the opening pulse and its octave are nearly tied.
+A clear native reading can appear between playback prefetch jobs. Full
+inference and final cache entries retain their existing policy. All 907 ARM64
+unit tests and required build checks passed. See [TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md)
+and [VALIDATION.md](VALIDATION.md). Early results remain provisional.
+Unresolved tracks can still wait for inference. Annotated music, touch under
+load, LIVE acquisition and listening remain open.
+
+## BPM timing version 5 — preceding installation, 2026-12-21
 
 The source now fits steady beat predictions across missed and inserted peaks,
 retaining the flexible estimator as fallback. FILE cache identity advances to

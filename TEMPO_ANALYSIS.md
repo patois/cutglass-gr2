@@ -478,3 +478,27 @@ gave 59.18 FPS combined for v4 and 59.32 for v5. Output advanced throughout
 with zero reported xruns. A v5 window included a reported 48.8 ms maximum
 frame. This short separate-process check cannot establish causation, exclude
 rare stalls or measure contention inside the application interpreter.
+
+## FILE opening estimates — 2026-12-21
+
+On a long source the first 16 seconds can emphasize every other beat. When
+two native candidates at half/double rate are within 25% of the leading score
+and both have at least .45 periodicity, the worker waits for the next disjoint
+16 seconds before publishing the intro. This requires at least 32 seconds of
+source. A clear second winner (periodicity at least .55, rival at most 40%
+of its score) must agree within 1.5% with a strong opening candidate. Either
+rate may win. During a two-region tie the provisional reading can remain until
+the next region. Without a close octave contest a direct or clear bass-supported
+pulse can appear after the first native region.
+
+One frozen stereo float snapshot (5.86 MiB per ambiguous deck) lets inference
+process the same windows in order without rereading the file. The native
+analysis uses the original chunks. It can start in a gap 25 ms after file
+activity with 12 seconds ahead and eight behind on active FILE decks (history
+excepted at the start of the buffer when it starts at source zero). Initial
+loads, contact, late frames, audio recovery and stalled rendering still defer
+the preview. The full model keeps its 350 ms file cooldown. These are admission
+checks, so a bounded read already started can overlap new file activity.
+Only provisional publication and scheduling change. Completed v5 results
+remain valid and are never replaced with an early estimate. Short clips
+without a reliable train of attacks can still show no tempo.

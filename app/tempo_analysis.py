@@ -60,12 +60,22 @@ class Analyzer:
         data=mmap.mmap(-1,frames*8)
         pointer=(C.c_float*(frames*2)).from_buffer(data)
         return memoryview(data).toreadonly() if self.snapshot_fn(self.handle,pointer,frames)==frames else None
-    def result(self):
+    def native_result(self):
         rows=(C.c_double*36)();summary=(C.c_double*3)()
         count=self.lib.deck_tempo_result(self.handle,rows,summary)
         result=dict(bpm=summary[0] or None,confidence=summary[1],ambiguity=summary[2],context_seconds=self.context(self.handle) if self.context else None,
                     direct_pulse=bool(self.direct(self.handle)) if self.direct else False,bass_support=self.bass(self.handle) if self.bass else 0.,
                     candidates=[tuple(rows[3*i:3*i+3]) for i in range(count)])
+        return result
+
+    def defer_file(self,native):
+        """Freeze one ambiguous opening window before advancing the ring."""
+        if self.live or not self.model:raise RuntimeError('Expected FILE model')
+        mark,epoch,pcm = self.frames,self.epoch,self.snapshot()
+        return lambda: self.model.result(native,mark,epoch,lambda:pcm)
+
+    def result(self,native=None):
+        result=self.native_result() if native is None else native
         if self.model:return self.model.result(result,self.cursor[0] if self.live else self.frames,self.epoch,self.snapshot,live=self.live)
         return result
     def close(self):
