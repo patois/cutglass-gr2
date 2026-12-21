@@ -8,14 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Global About screen — implemented and software-validated, 2026-12-21
+## Global About screen — installed and display-verified, 2026-12-21
 
 Settings → Global → About displays the packaged VERSION, the first 12
 characters of the bundle identity, sdkboi, the careware license type and the
 project URL. Source runs show UNPACKAGED. The page has no editable settings.
 All 208 selected software tests passed, including navigation, rendering and
 an installed bundle fixture. The 1024×600 software render was visually checked.
-A native release build and physical display and input checks remain pending.
+
+The incremental Debian 12 ARM64 build of d6aa5b2 passed 910 unit tests and the
+native checks. It reused verified source-built decoder, tempo and artwork
+caches. All 511 installed files verified on the physical GR-2 for build
+4605cdde2371. Preferences, both capture WAVs and launcher metadata matched
+across installation. After reopening through the launcher, protocol-driven
+Settings and tab selection reached About. The 1024×600 device capture showed
+0.3.0, the matching build, author, license and project URL without clipping.
+Manual panel and finger operation remain unverified.
 
 ## Repository cleanup — implemented and host-validated, 2026-12-21
 
