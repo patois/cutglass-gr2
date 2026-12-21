@@ -29,14 +29,15 @@ An original stereo scratch sampler with two independent virtual turntables. Each
 
 The target is the Technics SL-1200MK2. Published constraints inform an averaged motor/slipmat model; this is not measured identification of the original electronics or a claim of reference-deck equivalence. See [MODEL.md](MODEL.md), [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md) and [VALIDATION.md](VALIDATION.md) for the model, research, evidence and remaining limits. Scratch fidelity and physical acceptance remain work in progress.
 
-Every scheme now shares TECHNO's black circular grooves and independent slow
-reflection while keeping its own Deck 1/Deck 2 paper labels, housing, controls
-and lamps. TECHNO retains its complete original records. The other schemes use
+Every scheme now shares TECHNO's circular groove structure and independent slow
+reflection while keeping its original Deck 1/Deck 2 vinyl colors, paper labels,
+housing, controls and lamps. TECHNO retains its complete original records. The other schemes use
 a label-free version of the same groove surface, so another design's paper never
 shows through. The original screensaver records remain unchanged.
 
 PERFORMANCE and FULL currently display this same shared material. ALWAYS BLACK
-VINYL also leaves it unchanged; both saved settings are retained. Labels,
+VINYL makes colored pressings black while keeping their groove structure and
+labels. Turn it off to restore each scheme's original vinyl colors. Labels,
 markers, cues, record sizes, touch geometry, monitors and audio remain unchanged.
 All graphics are prepared before audio starts, including every scheme's controls,
 so changing schemes does not trigger first-use asset loading. Actual frame rate
@@ -397,7 +398,7 @@ Continuous encoder edits share [zero/default holds](CONTROLS.md#shared-encoder-z
 
 ## Build and installation
 
-Startup graphics are generated during the source build and packaged as lossless caches, including the original 2048-pixel neutral support mat. Normal startup skips retired per-theme vinyl lighting and curvature preparation. One 16 MiB support texture replaces the old 64 MiB atlas, with a 3 MiB shared groove texture; labels and control artwork retain their original resolution.
+Startup graphics are generated during the source build and packaged as lossless caches, including the original 2048-pixel neutral support mat. Normal startup skips retired per-theme vinyl lighting and curvature preparation. One 16 MiB support texture replaces the old 64 MiB atlas, with two 3 MiB shared groove textures for black and colored pressings; labels and control artwork retain their original resolution.
 
 Use the source-first native Debian 12 ARM64 workflow in [BUILDING.md](BUILDING.md). It documents pinned inputs/checksums, builder-only dependency installation, optional Docker, selecting another revision/archive, validation, packaging, verified installation preserving user data, and source-only export. Users build runtime artifacts themselves; generated binaries, caches, downloaded upstream sources and personal recordings are excluded from source commits/exports. Existing application ID and data paths remain unchanged.
 

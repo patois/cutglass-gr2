@@ -86,6 +86,30 @@ def shared_vinyl(pixels,size=SIZE):
                 result[offset:offset+3]=bytes((5,4,3)) if radius<.014 else colour
     return result
 
+def neutral_vinyl(pixels,size=SIZE):
+    """Normalize the same label-free grooves for palette tinting.
+
+    One achromatic atlas serves every colored pressing. Relative diffuse
+    luminance and circular alpha are source-derived; reflection stays separate.
+    Black vinyl continues to use its original exact dark texture.
+    """
+    if size<32 or len(pixels)!=size*size*3*4:raise ValueError('Expected three shared record sprites')
+    result=bytearray(len(pixels));scale=size/2-2
+    for design in range(3):
+        def luminance(offset):
+            b,g,red=pixels[offset:offset+3]
+            return (54*red+183*g+19*b)/256
+        offsets=[(y*size*3+design*size+x)*4 for y in range(size) for x in range(size)]
+        peak=max((luminance(i) for i in offsets if pixels[i+3]),default=0)
+        if peak<=0:raise ValueError('Record has no diffuse groove field')
+        for y in range(size):
+            for x in range(size):
+                i=(y*size*3+design*size+x)*4;alpha=pixels[i+3]
+                radius=math.hypot(x+.5-size/2,y+.5-size/2)/scale
+                value=3 if radius<.014 else round(luminance(i)*255/peak) if alpha else 0
+                result[i:i+4]=bytes((value,value,value,alpha))
+    return result
+
 def prepare(output):
     source=ROOT/'app/saver_art';info=json.loads((source/'provenance.json').read_text())
     spec=importlib.util.spec_from_file_location('theme_png',ROOT/'tools/prepare-theme-art.py')
@@ -122,7 +146,8 @@ def prepare(output):
     output.mkdir(parents=True,exist_ok=True)
     files={}
     circular=circular_records(pixels)
-    for name,data in (('records',pixels),('reflection',light),('techno-records',circular),('shared-vinyl',shared_vinyl(circular))):
+    shared=shared_vinyl(circular)
+    for name,data in (('records',pixels),('reflection',light),('techno-records',circular),('shared-vinyl',shared),('shared-vinyl-color',neutral_vinyl(shared))):
         (output/(name+'.argb.z')).write_bytes(zlib.compress(data,6))
         files[name]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
     info.update(source_sha256=hashlib.sha256((source/info['source']).read_bytes()).hexdigest(),size=SIZE,files=files,

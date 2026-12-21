@@ -46,7 +46,7 @@ HINTS={
     "pitch_range":"Set this deck's pitch range. The fader stays put: changing 8% to 10% turns +4% into +5%, and -4% into -5%.",
     'popup_time':'SHORT / MEDIUM / LONG. Value feedback: 0.8 / 1.4 / 2.5 s. Detailed values: 1.2 / 2 / 3.5 s. Errors: 2 / 3 / 5 s. Track previews: 3 / 5 / 8 s. Source application timing stays fixed.',
     'visual_quality':'PERFORMANCE and FULL show the same shared TECHNO vinyl and reflection. Both keep sharp labels and monitors. Audio and touch are unchanged. Frame rate depends on the view and workload.',
-    'black_vinyl':"All schemes now use black TECHNO grooves with their own labels. Both positions keep the same black vinyl and labels.",
+    'black_vinyl':"Make both records black while keeping their labels and TECHNO groove structure. Turn off to restore each scheme's vinyl colors.",
     'theme':'Choose the finish and coordinated vinyl colors for both decks. Each keeps distinct label artwork. Shared regardless of CAMERA LINK.',
     'record_lines':'Tap to cycle through 0-8 scratch markers, or drag/turn Operator to adjust. One follows a revolution easily; zero hides markers.',
     'radius_lock':'Use the first finger radius for scratch sensitivity and circular guides until all fingers lift. Per deck; changes apply on the next grab. Center holds stay protected.',

@@ -52,7 +52,7 @@ def reference_preview(display,key,x,y,size,black=False,performance=False):
     texture=display.theme_materials[key]
     if getattr(getattr(display,'pressings',None),'shared',False):
         # A stable light phase keeps the cached Settings card pixel-exact.
-        display.pressings.preview(key,x,y,size,0.);return
+        display.pressings.preview(key,x,y,size,0.,black=black);return
     if hasattr(display,'pressings'):
         vertices,count=display.pressings.preview(x,y,size,key,black,not performance)
         if not display.textured_vertices(texture,vertices,count):raise RuntimeError('Cannot draw approved pressing preview')

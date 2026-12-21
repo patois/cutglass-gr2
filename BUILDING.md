@@ -56,10 +56,14 @@ For an update, review the new source, integration changes and licenses; update V
 
 Normal builds use `app/shared_vinyl.py` through the existing SDL renderer on both
 accelerated and software paths. They share the TECHNO circular groove annulus
-and independent reflection across all schemes, with existing per-deck labels.
+and independent reflection across all schemes, with original per-deck colors and labels.
 `tools/prepare-saver-art.py` writes a separate `shared-vinyl` asset with the photo
 paper removed; `records`, `reflection` and `techno-records` remain unchanged.
-The screensaver still uses its original assets. Runtime decoders verify bounded
+The screensaver still uses its original assets. A second `shared-vinyl-color`
+atlas normalizes the source groove luminance for the original palette RGB tint;
+black pressings retain the exact dark atlas. Both preserve circular alpha and
+share one independent untinted reflection, with no per-theme assets or extra
+per-frame passes. The bundle verifier requires both shared atlases. Runtime decoders verify bounded
 sizes and SHA256 hashes, and the bundle verifier requires the new asset.
 
 `tools/prepare-startup-cache.py` extracts the exact original neutral 2048-pixel
@@ -71,14 +75,15 @@ load the optional curvature normals/library, compile the legacy vinyl shader,
 or prepare reference/print surface buffers. All schemes' chassis, controls and
 labels still preload before audio; no disk work moves into scheme switching.
 
-Both saved visual-quality choices now use this shared surface, and the black
-vinyl override has the same black appearance in either position. No DSP, input
+Both saved visual-quality choices use this shared structure. The black-vinyl
+override retains its original function: ON uses the dark atlas; OFF uses each
+scheme/side's original palette color, including naturally black pressings. No DSP, input
 or camera geometry is changed. Old material/curvature instructions below describe
 comparison and optional legacy inputs, not the current default renderer; the
 `--curvature-review` flag is unnecessary for the shared surface.
 
 The required build runs `tests/shared_vinyl_pixels.py` with software and GLES2 SDL
-renderers, checking the exact TECHNO annulus, both quality/black choices, both
+renderers, checking the exact TECHNO annulus, both quality choices, original scheme colors and black override, both
 render targets, record sizes, sides and all schemes, plus complete assemblies.
 `tests/startup_graphics.py` compares full cached/generated texture pixels and
 native draw data. The older `tests/gpu_pixels.py` explicitly instantiates the

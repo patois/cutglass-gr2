@@ -12530,3 +12530,44 @@ has zero contacts. Current and preceding manifests verify **1,019 files** total.
 Completed task staging/captures/diagnostics are removed from the instrument,
 keeping installed releases, saved recordings/preferences and the launcher.
 Owner visual acceptance and previously open sound/feel gates remain separate.
+
+
+## Restore original vinyl colors with shared grooves — 2026-12-21
+
+The owner clarifies that TECHNO reuse means groove structure/texture, not black
+color. The preceding all-black interpretation was incorrect. Restore each
+scheme/side's original `PRESSINGS`/`VINYL_COLORS` RGB assignment and ALWAYS BLACK
+VINYL behavior while retaining the shared source-derived grooves and independent
+untinted reflection. Labels, controls, lamps, geometry and DSP stay unchanged.
+
+One additional 1536x512 neutral diffuse atlas (3,145,728 bytes) is generated in
+the native builder from the exact label-free TECHNO groove field. Each side's
+luminance is normalized by its nontransparent maximum, preserving its relative
+radial groove profile and circular alpha. Runtime applies the existing palette
+RGB as vertex color to this atlas; black uses the exact original dark atlas.
+No per-scheme texture, lighting/curvature preparation or extra draw pass returns.
+Settings/marker previews use the same tint/black policy with stable preview light.
+This restores original color assignments; it does not claim pixel identity with
+the older, different PVC lighting/material shader.
+
+The native Debian 12 ARM64 presentation checks pass **888 Python tests**,
+**89 complete texture uploads / 1,448 native draw cases** byte-identical across
+cached/generated initialization, the native two-deck session/application and
+Settings cache gates, and **456 color/black/assembly cases on each software and
+GLES2 renderer**. Black override matches TECHNO's annulus exactly; naturally
+black sides stay exact; colored sides have the expected dominant palette hue;
+quality choices match at the same color. Unit checks verify every original
+scheme/side RGB, white untinted reflection vertices, circular alpha and relative
+normalized groove intensity. TECHNO's full records, original screensaver and
+dark shared groove payloads remain byte-identical to the preceding build.
+
+All application/retained-renderer C/C++/header source hashes match the preceding
+fully validated source build. Both application libraries recompile byte-identically.
+The correction changes Python rendering and build-generated diffuse artwork;
+unchanged native DSP/controller/decoder gate results and pinned source-built
+dependencies are retained, not represented as a new full audio-gate rerun.
+Net tracked texture savings versus the old material atlas are now **42 MiB**
+rather than 45 MiB, excluding driver/framebuffer overhead.
+
+Physical installation, color/override/preview checks and fresh startup timing
+remain pending at this source checkpoint. Owner appearance acceptance is separate.

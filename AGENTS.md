@@ -1,17 +1,19 @@
 # Cutglass development
 
-## Shared TECHNO vinyl and startup work — 2026-12-21
+## Shared groove structure preserves scheme colors — 2026-12-21
 
-The owner requests TECHNO's vinyl texture on every other deck and startup
-optimization. This supersedes older requirements for theme-specific vinyl
-colors, curvature and pixel groove sampling. Keep the existing per-deck labels,
-chassis, controls, lamps, record sizes and touch geometry. Share TECHNO's
-circular groove annulus and separate reflection, without its photographed paper
-showing beneath another scheme's label. Keep TECHNO's own full-record art and
-the original screensaver sprites intact. Both quality modes use this material;
-retire unused runtime lighting/curvature preparation, not audio behavior.
-Prepare all assets in the builder and preload before audio, with no first-use
-scheme-switch stalls. Record measured startup separately from inferred savings.
+The owner clarifies that sharing TECHNO vinyl means its groove structure and
+texture, not its black color. Preserve every scheme's original per-deck vinyl
+colors and the functional global ALWAYS BLACK VINYL override. The preceding
+all-black interpretation was incorrect and must not be used as a design rule.
+Keep each scheme's labels, chassis, controls, lamps, sizes and touch geometry.
+Use a source-derived neutral groove atlas for colored pressings and the exact
+retained dark atlas for black; tint only the diffuse surface, never labels or
+the separate reflection. Settings and marker previews must match actual colors
+and honor the override. TECHNO's complete records and original screensaver stay
+unchanged. Both quality modes share this material. Preserve faster startup by
+sharing textures and avoiding retired lighting/curvature preparation; do not
+restore per-theme atlas generation or introduce first-use asset loading.
 
 ## Quick slides instead of bounce — 2026-12-20
 

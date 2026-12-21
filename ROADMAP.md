@@ -11,10 +11,33 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Restore scheme vinyl colors — 2026-12-21
+
+**Implemented and software-validated; physical deployment pending.** The owner
+clarifies that the requested TECHNO reuse concerns groove structure/texture,
+not black color. The all-black interpretation below was incorrect. Restore
+all original scheme/side palette assignments and the ALWAYS BLACK VINYL
+override while retaining the shared grooves, independent untinted reflection,
+labels, controls, geometry and startup improvements. A single additional 3 MiB
+neutral groove atlas serves every colored pressing. It is generated in the
+builder from the same label-free TECHNO diffuse field; no per-theme preparation
+or additional rendering passes return. Settings/marker previews honor color and
+black override with a stable preview light phase. TECHNO and screensaver assets
+remain exact. Owner visual acceptance remains separate from implementation.
+
+Native Debian 12 ARM64 checks pass **888 Python tests**, **89 exact startup
+texture uploads / 1,448 draw cases**, native session/application and menu-cache
+checks, and **456 color/black/full-assembly cases on each software and GLES
+renderer**. Original black grooves, TECHNO and screensaver assets are byte-exact.
+Application libraries rebuild byte-identically; their C sources and dependencies
+are unchanged from the fully validated preceding build. No DSP or input mapping
+changes. The extra neutral texture is 3 MiB; net texture savings against the
+old 64 MiB material atlas remain **42 MiB**. See [validation](VALIDATION.md).
+
 ## Shared TECHNO vinyl and faster startup — 2026-12-21
 
-**Installed and protocol-validated on the physical GR-2; owner visual acceptance
-remains open.** Every scheme now uses TECHNO's circular groove annulus and
+**Historical deployment: its unintended removal of colored vinyl is corrected
+by the newer entry above.** Every scheme used TECHNO's circular groove annulus and
 independent slow reflection. Original per-deck labels, chassis, controls,
 registered lamps, sizes and touch geometry remain. TECHNO's complete records
 and the original screensaver assets are byte-identical to the previous verified

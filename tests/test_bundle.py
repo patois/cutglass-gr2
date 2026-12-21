@@ -16,7 +16,7 @@ class Tests(unittest.TestCase):
             (src/'pixel_material.py').write_text('from shared_vinyl import prepare')
             with self.assertRaisesRegex(ValueError,'shared vinyl'):bundle.pack(src,archive)
             (src/'shared_vinyl.py').write_text('fixture')
-            for path in ('saver_art.py','saver-art/shared-vinyl.argb.z','startup-cache/support-platter.bin.z','saver-art/manifest.json','saver-art/records.argb.z','saver-art/reflection.argb.z','saver-art/techno-records.argb.z'):
+            for path in ('saver_art.py','saver-art/shared-vinyl.argb.z','saver-art/shared-vinyl-color.argb.z','startup-cache/support-platter.bin.z','saver-art/manifest.json','saver-art/records.argb.z','saver-art/reflection.argb.z','saver-art/techno-records.argb.z'):
                 with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
                 p=src/path;p.parent.mkdir(exist_ok=True);p.write_text('fixture')
             bundle.pack(src,archive);bundle.verify(archive)

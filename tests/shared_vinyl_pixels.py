@@ -16,6 +16,8 @@ def main(runtime):
     from artwork import PhysicalArtwork
     from geometry import Geometry
     from palette import THEMES
+    from labels import vinyl_color
+    from vinyl_colors import VINYL_COLORS
     d=Display()
     try:
         a=Audio.__new__(Audio);a.lib=C.CDLL(str(runtime/'libcutglass.so'));d.audio=a
@@ -51,21 +53,29 @@ def main(runtime):
                         assert len(mask)>1000
                         for theme in THEMES:
                             first=image(g,f'{theme}/{side}',angle)
-                            # The PHOTO labels can differ; the shared groove field
-                            # outside the paper must match TECHNO's actual pixels.
-                            assert all(first[i]==reference[i] for i in mask),(theme,side,size)
+                            quality=image(g,f'{theme}/{side}',angle,False,True)
+                            assert bytes(first)==bytes(quality),(theme,side,size,'quality changed the shared material')
                             second=image(g,f'{theme}/{side}',angle,True,True)
-                            assert bytes(first)==bytes(second),(theme,side,size,'mode or black changed the shared material')
+                            # BLACK retains the exact TECHNO groove pixels. Color
+                            # uses the same structure with the original palette.
+                            assert all(second[i]==reference[i] for i in mask),(theme,side,size,'black override')
+                            tint=VINYL_COLORS[vinyl_color(theme,side-1)]
+                            if tint is None:
+                                assert bytes(first)==bytes(second),(theme,side,size,'original black')
+                            else:
+                                assert sum(first[i]!=second[i] for i in mask)>len(mask)*.9,(theme,side,size,'missing color')
+                                means=[sum((first[i]>>shift)&255 for i in mask)/len(mask) for shift in (16,8,0)]
+                                assert means.index(max(means))==tint.index(max(tint)),(theme,side,size,means,tint)
                             cases+=1
                 # Exercise full chassis, separate labels, strobes and marker draws.
                 for theme in THEMES:
                     for side in (1,2):
                         for size in (7,10,12):
                             d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)
-                            d.clear();art.draw(d,Geometry(size=size,overview_zoom=.65),-.713,.4,overview=True,base=True,label=f'{theme}/{side}',visual_quality='FULL')
+                            d.clear();art.draw(d,Geometry(size=size,overview_zoom=.65),-.713,.4,overview=True,base=True,label=f'{theme}/{side}',vinyl_color=vinyl_color(theme,side-1),visual_quality='FULL')
                             d.flush();cases+=1
             d.s.SDL_SetRenderTarget(d.renderer,None);d.s.SDL_DestroyTexture(target)
-        print(f'PASS: {cases} shared-vinyl pixel/full-assembly cases on {d.renderer_info["name"]}; exact TECHNO annulus, shared modes, both targets, sizes, sides and all schemes.',flush=True)
+        print(f'PASS: {cases} shared-vinyl pixel/full-assembly cases on {d.renderer_info["name"]}; exact BLACK annulus, original palette colors, shared modes, both targets, sizes, sides and all schemes.',flush=True)
     finally:d.close()
 
 if __name__=='__main__':main(Path(sys.argv[1]).resolve())

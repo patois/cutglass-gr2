@@ -13,7 +13,7 @@ def label_radius(g):
     from labels import paper_radius
     return paper_radius(g.radius)
 
-def quad(display,texture,project,extent,angle,source=(0.,0.,1.,1.)):
+def quad(display,texture,project,extent,angle,source=(0.,0.,1.,1.),color=(255,255,255)):
     co,si=math.cos(angle),math.sin(angle);u0,v0,u1,v1=source
     if getattr(display,'renderer_info',{}).get('name')=='software':
         # Bound triangle spans at high zoom in the fixed-point software
@@ -33,7 +33,7 @@ def quad(display,texture,project,extent,angle,source=(0.,0.,1.,1.)):
                     for j in (0,k,k+1):
                         x,y,u,v=polygon[j]
                         u=left+u/cells;v=top+v/cells
-                        vertices.append(Vertex(x,y,255,255,255,255,u0+u*(u1-u0),v0+v*(v1-v0)))
+                        vertices.append(Vertex(x,y,*color,255,u0+u*(u1-u0),v0+v*(v1-v0)))
         if not vertices:return
         buffer=(Vertex*len(vertices))(*vertices);count=len(vertices)
     else:
@@ -41,11 +41,11 @@ def quad(display,texture,project,extent,angle,source=(0.,0.,1.,1.)):
         corners=((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))
         for i,j in enumerate((0,1,2,0,2,3)):
             x,y=corners[j];x,y=project(x*co-y*si,x*si+y*co)
-            VERTEX_BYTES.pack_into(buffer,i*VERTEX_BYTES.size,x,y,255,255,255,255,*uv[j])
+            VERTEX_BYTES.pack_into(buffer,i*VERTEX_BYTES.size,x,y,*color,255,*uv[j])
         count=6
     if not display.textured_vertices(texture,buffer,count):raise RuntimeError('Cannot draw complete TECHNO record')
 
-def record(display,g,label,angle,overview=True,performance=False):
+def record(display,g,label,angle,overview=True,performance=False,tint=None):
     project=g.overview_project if overview else g.project
     if getattr(display.pressings,'pixel',False):
         display.flush()
@@ -79,8 +79,9 @@ def record(display,g,label,angle,overview=True,performance=False):
     else:_,buffer,count=cached
     if not display.textured_vertices(display.pressings.texture,buffer,count):raise RuntimeError('Cannot draw TECHNO platter')
     index=RECORDS[int(label[-1])-1];extent=g.radius*SIZE/(SIZE-4)
-    texture=display.saver_techno_records if label.startswith('TECHNO/') else display.saver_shared_vinyl
-    quad(display,texture,project,extent,angle,(index/3,0.,(index+1)/3,1.))
+    photographic=label.startswith('TECHNO/')
+    texture=display.saver_techno_records if photographic else display.saver_shared_vinyl_color if tint is not None else display.saver_shared_vinyl
+    quad(display,texture,project,extent,angle,(index/3,0.,(index+1)/3,1.),color=tint if tint is not None and not photographic else (255,255,255))
     quad(display,display.saver_reflection,project,extent,math.radians(light_angle(time.monotonic())))
 
 def preview(display,index,x,y,size):

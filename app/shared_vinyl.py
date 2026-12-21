@@ -20,6 +20,13 @@ def support_pixels(lib):
         for x in range(n-4,n):pixels[y*n+x]=0xffffffff
     return pixels
 
+def vinyl_tint(key,black=False):
+    """Retain the original scheme/side color and the shared black override."""
+    from labels import vinyl_color
+    from vinyl_colors import VINYL_COLORS
+    theme,side=key.split('/')
+    return None if black or theme=='TECHNO' else VINYL_COLORS[vinyl_color(theme,int(side)-1)]
+
 class SharedVinyl:
     shared=True
     pixel=False
@@ -39,14 +46,16 @@ class SharedVinyl:
     def draw(self,g,key,angle,black=False,full=False,overview=True):
         from techno_art import record
         d=self.display;started=time.perf_counter()
-        record(d,g,key,angle,overview,performance=not full)
+        record(d,g,key,angle,overview,performance=not full,tint=vinyl_tint(key,black))
         if hasattr(d,'profile'):d.profile['surface_submit_ms']=d.profile.get('surface_submit_ms',0)+(time.perf_counter()-started)*1000
-    def preview(self,key,x,y,size,elapsed):
+    def preview(self,key,x,y,size,elapsed,black=False):
         from saver_art import SIZE,light_angle
         d=self.display;index=(0,2)[int(key[-1])-1]
         span=size*(150.8*SIZE/(SIZE-4))/180
         left=x+(size-span)/2;top=y+(size-span)/2
-        d.blit(d.saver_shared_vinyl,left,top,span,span,source=(index*SIZE,0,SIZE,SIZE))
+        tint=vinyl_tint(key,black)
+        texture=d.saver_shared_vinyl_color if tint is not None else d.saver_shared_vinyl
+        d.blit(texture,left,top,span,span,source=(index*SIZE,0,SIZE,SIZE),color=tint)
         d.blit(d.saver_reflection,left,top,span,span,angle=light_angle(elapsed))
 
 def prepare(display):
