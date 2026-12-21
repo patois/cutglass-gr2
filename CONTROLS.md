@@ -349,7 +349,7 @@ physical performance controls. They do not create an alternate scratch engine.
 | Category | Cards and actions |
 | --- | --- |
 | INPUT | INPUT SOURCE previews analog/USB/other deck/FILE, applying after the transient popup as before. INPUT GAIN adjusts 0–4× for new capture. SOURCE TO LIVE toggles the fresh-source LIVE return policy, default OFF. LIVE EDGE PROTECTION is per deck, default ON; tap to toggle, or turn Operator in value edit (clockwise ON, counterclockwise OFF, including Shift). Push finishes editing; Shift+push follows normal Settings back navigation. It applies immediately, remains available in LIVE/FILE, and only limits free-running LIVE near the recording front. |
-| VINYL | PICKUP selects DIGITAL / PHONO / PHONO II; SCRATCH RESPONSE selects STANDARD / SPINDLE GUARD; ZOOM-INDEPENDENT TRAVEL toggles compensation. PITCH RANGE selects ±8% / ±10%; RECORD SIZE selects 7/10/12 inches; COPY VINYL SETUP reviews a copy. ADVANCED VINYL opens TOUCH TRACK, HAND FOLLOW, RADIUS LOCK, RECORD MASS and SLIPMAT for this deck. Defaults work without opening Advanced. |
+| VINYL | PICKUP selects DIGITAL / PHONO / PHONO II / PHONO III; SCRATCH RESPONSE selects STANDARD / SPINDLE GUARD; ZOOM-INDEPENDENT TRAVEL toggles compensation. PITCH RANGE selects ±8% / ±10%; RECORD SIZE selects 7/10/12 inches; COPY VINYL SETUP reviews a copy. ADVANCED VINYL opens TOUCH TRACK, HAND FOLLOW, RADIUS LOCK, RECORD MASS and SLIPMAT for this deck. Defaults work without opening Advanced. |
 | MIXER | VINYL TRIM adjusts playback before EQ, also TOP5. DJ TRIM adjusts post-EQ gain, also the bottom row of the DJ EQ bank. VINYL CUT is removed: saved attenuation is folded into VINYL TRIM on restore, retaining the old audible product and leaving the internal compatibility gain at unity. Existing full mutes remain visible as 0% VINYL TRIM. |
 | MONITORS | SCOPE WINDOW adjusts 128–65,536 frames (tap cycles presets; drag/Operator supports intermediate values). SCOPE GAIN adjusts 0.25–8× waveform height. Both remain independently editable unless their respective global link switch is ON. These controls affect display only. |
 
@@ -428,8 +428,11 @@ angular coordinate intervals to estimate slow movement and curvature; it retains
 the bounded playback trajectory and sparse-stop safeguards. Its fast-stroke
 results are mixed. Compare with the same pickup/material and PREDICTION OFF.
 This does not increase the touchscreen report rate. Release behavior retains
-the existing release estimator. PICKUP Help briefly describes DIGITAL, PHONO
-and PHONO II; saved ACCURATE selections restore as PHONO II without DSP changes.
+the existing release estimator. PICKUP is per deck. Tap to cycle or turn Operator to step between the choices
+with end stops. With PICKUP remembered, hold SETTINGS and turn Operator to
+cycle in either direction on the remembered deck. PHONO III adds experimental
+arm and stylus damping and soft overload to II. COPY VINYL SETUP includes it.
+Saved ACCURATE selections restore as PHONO II.
 
 ## Display calibration ruler
 
@@ -865,7 +868,7 @@ DIRECT and STABILIZED both retain this cell-bound safety; STABILIZED keeps its
 additional tracker on the regular trajectory, with less model noise at low
 speeds. DIGITAL's near-zero fade now
 finishes at 0.2% speed, instead of suppressing slow strokes up to 2% speed.
-PHONO and PHONO II retain their signed, speed-dependent pickup response.
+PHONO, PHONO II and PHONO III retain their signed, speed-dependent pickup response.
 
 ### Global Audio: scratch prediction
 
@@ -893,7 +896,7 @@ selection, advance tracks or wrap the playlist by itself. Actual measured
 scratching retains normal traversal behavior. Missing track metadata disables
 FILE prediction safely. LIVE prediction stays within retained/captured audio.
 The setting applies to both independent decks and multi-finger grips, with
-DIGITAL, PHONO or PHONO II pickup; shared Master/Phones and launcher recovery are unchanged.
+DIGITAL, PHONO, PHONO II or PHONO III pickup; shared Master/Phones and launcher recovery are unchanged.
 Other-deck capture records the resulting rendered deck signal as before.
 
 The 6 ms preset is an engineering choice, not a measured touchscreen delay or

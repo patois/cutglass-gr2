@@ -384,7 +384,7 @@ Optional source-BPM estimates appear on both deck lanes; the toggle is in MONITO
 
 ## Sound and mixing
 
-Settings → VINYL → PICKUP selects DIGITAL, original PHONO or PHONO II with a 50 ms transition. DIGITAL uses band-limited variable-rate reconstruction. PHONO adds a linear signed velocity pickup and record/replay equalization: slow strokes change level/tone, reversal changes pickup polarity, and a stopped record supplies no new pickup signal. PHONO II adds an eight-times oversampled loaded moving-magnet circuit based on published classic Concorde Scratch electrical values and 20 Hz IEC replay coupling. Choices autosave per deck; use the same material/settings and alternate PHONO/PHONO II to compare. These are linear approximations, not measured turntable equivalence; touch quantization and control delay remain. See [research and model limits](PHONO_RESEARCH.md). Optional surface noise, needle effects and wear remain future work; they must never mask unintended playback crackles.
+Settings → VINYL → PICKUP selects DIGITAL, original PHONO, PHONO II or experimental PHONO III with a 50 ms transition. DIGITAL uses band-limited variable-rate reconstruction. PHONO adds a linear signed velocity pickup and record/replay equalization: slow strokes change level/tone, reversal changes pickup polarity, and a stopped record supplies no new pickup signal. PHONO II adds an eight-times oversampled loaded moving-magnet circuit based on published classic Concorde Scratch electrical values and 20 Hz IEC replay coupling. PHONO III adds arm and stylus damping through reversals and soft overload for loud strokes. Choices autosave per deck. Compare II and III at the same trim on the same passage. These models have no matched turntable validation. Touch quantization and control delay remain. See [research and model limits](PHONO_RESEARCH.md). Optional surface noise, needle effects and wear remain future work; they must never mask unintended playback crackles.
 
 Settings → GLOBAL → AUDIO → X-FADER CURVE or utility RIGHT2 selects BLEND, SHARP, EQUAL POWER or LINEAR. The popup, setting and fader strip show both gain curves plus the active position. BLEND preserves the existing center-unity overlap. SHARP is the fast-cut overlap with 0–5 mm nominal cut lag. EQUAL POWER uses sine/cosine gains (−3 dB per deck at center); LINEAR uses straight fades (−6 dB per deck). Equal-power mixing assumes unrelated signals; identical in-phase material can still sum above unity. SHARP opens each branch close to its end, with short gain ramps to bound transitions. The global linked sample-peak guard can reduce the sum when necessary to prevent digital overload. Its fixed transport budget remains four alignment frames plus 60 guard frames, not a measurement of total latency. Configured cut-lag millimetres describe nominal 100 mm fader travel, not measured cut-in calibration.
 
@@ -669,7 +669,7 @@ OVERLAY OPACITY is in GLOBAL / DISPLAY and keeps its shared scope and utility
 RIGHT7 shortcut. Settings cards omit repeated DECK/GLOBAL scope badges.
 ZOOM-INDEPENDENT TRAVEL is the clearer name for the former zoom compensation
 switch; saved values, MOD and its behavior are unchanged. PHONO remains an
-additional tone choice beside DIGITAL and PHONO II.
+additional tone choice beside DIGITAL, PHONO II and PHONO III.
 
 
 Global Settings / DISPLAY / SCREEN SAVER offers OFF (default), 30 seconds, or 1, 3, 5,

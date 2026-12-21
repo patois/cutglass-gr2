@@ -11,6 +11,18 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## PHONO III — 2026-12-21
+
+**Implemented and software-tested, awaiting instrument evaluation.** The new
+per-deck choice extends PHONO II with damped arm and tip response and soft
+overload. Defaults and hand tracking are unchanged. See [model and synthetic
+results](PHONO_RESEARCH.md#experimental-phono-iii). Six native suites passed
+(accurate, phono, phono_phase, pickup_transition, source_transition and
+scratch_quality) along with 126 Python control, shortcut, guide, settings
+and hand-follow tests. No deployment. Next run the Debian ARM64 build and
+compare both decks on the instrument for audio underruns, reversal tone,
+fast-stroke peak protection and listening preference with matched material.
+
 ## Restore scheme vinyl colors — 2026-12-21
 
 **Installed and protocol-validated on the physical GR-2; owner visual acceptance

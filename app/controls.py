@@ -634,7 +634,7 @@ class Controls:
                 self.audio.set(10,0);self.contacts={k:('blocked',) for k in self.contacts};self.grip=None
             self.tracking=not self.tracking;self.audio.set(21,self.tracking)
         elif key=='cartridge':
-            self.cartridge=PICKUPS[(PICKUPS.index(self.cartridge)+1)%3];self.audio.set(20,PICKUPS.index(self.cartridge))
+            self.cartridge=PICKUPS[(PICKUPS.index(self.cartridge)+1)%len(PICKUPS)];self.audio.set(20,PICKUPS.index(self.cartridge))
         elif key=='latency':self.output_latency_us=next((x for x in (6000,12000,20000) if x>self.output_latency_us),6000)
         elif key=='scratch_response':
             modes=SCRATCH_RESPONSES;self.geometry_change('scratch_response',modes[(modes.index(self.geometry.scratch_response)+1)%len(modes)])
@@ -995,8 +995,9 @@ class Controls:
             if self.tracking!=(delta>0):self.setting(key)
             return
         if key=='cartridge':
-            choices=PICKUPS;index=choices.index(self.cartridge)
-            self.cartridge=choices[max(0,min(2,index+int(delta)))];self.audio.set(20,choices.index(self.cartridge));self.action('geometry')
+            index=PICKUPS.index(self.cartridge)+int(delta)
+            index=index%len(PICKUPS) if self.quick_setting_edit else max(0,min(len(PICKUPS)-1,index))
+            self.cartridge=PICKUPS[index];self.audio.set(20,index);self.action('geometry')
             return
         if key=='latency':
             choices=(6000,12000,20000);current=self.output_latency_us

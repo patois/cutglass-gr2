@@ -507,9 +507,16 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   }
   /* Keep the reference PHONO path exact. Warm the extra circuit during its
    * 50 ms fade and let its coupling state decay naturally through stops. */
-  if(e->cartridge==2 || e->accurate_wet>0){
+  if(e->cartridge>=2 || e->accurate_wet>0){
+   AccuratePickup *pickup=&e->accurate;
+   double previous=pickup->scratch_wet;
+   pickup->scratch_wet+=clamp((e->cartridge==3?1:0)-previous,-1.0/2400,1.0/2400);
+   if(previous>0 && pickup->scratch_wet==0){
+    memset(pickup->arm,0,sizeof(pickup->arm));
+    memset(pickup->tip,0,sizeof(pickup->tip));
+   }
    e->accurate_ready=1;double modeled[2];accurate_process(&e->accurate,physical,modeled);
-   e->accurate_wet+=clamp((e->cartridge==2?1:0)-e->accurate_wet,-1.0/2400,1.0/2400);
+   e->accurate_wet+=clamp((e->cartridge>=2?1:0)-e->accurate_wet,-1.0/2400,1.0/2400);
    for(int ch=0;ch<2;ch++)physical[ch]+=(modeled[ch]-physical[ch])*e->accurate_wet;
   }else if(e->accurate_ready){memset(&e->accurate,0,sizeof(e->accurate));e->accurate_ready=0;}
   for(int ch=0;ch<2;ch++)physical[ch]*=aligned.phono_gain;
@@ -609,6 +616,7 @@ static void prepare_source_transition(Engine *e){
  old->ring=e->ring;old->groove=e->groove;old->written=e->written;old->groove_written=e->groove_written;
  old->file_mode=e->file_mode;old->vinyl_pending=e->vinyl_pending;
  old->mechanics=e->mechanics;old->platter=e->platter;
+ old->accurate=e->accurate;old->accurate_wet=e->accurate_wet;old->accurate_ready=e->accurate_ready;
  old->decoder=e->decoder;old->phase_decoder=e->phase_decoder;old->cartridge=e->cartridge;
  old->phono_wet=e->phono_wet;old->phono_gain=e->phono_gain;
  memcpy(old->last_filtered,e->last_filtered,sizeof(old->last_filtered));
@@ -970,7 +978,7 @@ void deck_set(Engine *e,int key,double value){
  case 16:e->mechanics.record_mass=clamp(value,.035,.25);break;
  case 17:e->mechanics.friction=clamp(value,.01,.35);break;
  case 19:e->mix=clamp(value,0,1);break;
- case 20:e->cartridge=value==2?2:value==1?1:0;break;
+ case 20:e->cartridge=value==3?3:value==2?2:value==1?1:0;break;
  case 21:e->tracking=value!=0;e->tracker.count=0;break;
  case 22:e->hand=(HandObserver){0};if(e->sparse.active){e->target=e->position;sparse_scratch_report(&e->sparse,e->position,0,480,e->sparse.half);}
   e->sparse_run_frames=e->sparse_last_delta=0;if(e->prediction.offset!=0)prepare_source_transition(e);e->tracker.count=0;reset_scratch_prediction(e);break;

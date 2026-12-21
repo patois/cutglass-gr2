@@ -72,7 +72,7 @@ HINTS={
     'eq_mid':'Adjust this deck middle frequencies. Classic uses a 1 kHz bell. Isolator covers 250 Hz to 2.5 kHz. Zero is flat; full left kills the Isolator band.',
     'eq_low':'Adjust this deck low frequencies. Classic uses a 250 Hz shelf. Isolator uses the band below 250 Hz. Zero is flat; full left kills the Isolator band.',
     'eq_trim':'Adjust this deck stereo level after DJ EQ, before crossfade and other-deck recording. Unity is 100%; zero mutes. This trim is independent of vinyl trim.',
-    'cartridge':'DIGITAL: clean variable-speed audio. PHONO: speed-sensitive pickup with RIAA tone shaping. PHONO II: PHONO plus cartridge loading and a 20 Hz low cut; very slow drags sound leaner.',
+    'cartridge':'DIGITAL plays cleanly. PHONO adds signed speed and RIAA. PHONO II adds cartridge loading and a 20 Hz low cut. PHONO III adds arm and stylus damping and soft overload.',
     'fader_curve':'SHARP gives fast cuts; EQUAL POWER smooth power fades; LINEAR straight fades. BLEND keeps the legacy center-unity response. Utility RIGHT2 selects; the line marks the active mix.',
     'cut_lag':'Choose the silent zone at each end of SHARP. This moves the opening point, not the slope; it still reaches full gain over 1% of total travel.',
     'width_mm':'Enter the lit display width in millimetres using the ruler. Calibration keeps actual-size artwork and touch coordinates aligned.',
@@ -101,7 +101,7 @@ HINTS={
     'calibration':'Open the ruler to set the lit display size in millimetres. This aligns actual-size artwork and touch geometry.',
 }
 CHOICES=dict(live_guard='ON / OFF',cue_profile='FAST / ROBUST',cue_device='OFF / DETECTED USB AUDIO OUTPUTS',cue_source='MAIN / DECK 1 / DECK 2',screen_saver_leds='DISABLED / LEDS OFF / LOW INTENSITY / MEDIUM INTENSITY',screen_saver_type='BLANK / BOUNCING VINYL / GAME OF LIFE',screen_saver_settings='OPEN SCREEN SAVER SUBPAGE',screen_saver='OFF / 30 SEC / 1 / 3 / 5 / 10 / 15 / 20 / 30 MIN',hand_follow='CURRENT / OBSERVER (EXPERIMENTAL)',popup_time='SHORT / MEDIUM / LONG (DEFAULT MEDIUM)',radius_lock='OFF / ON',marker_position='OUTER / INNER / LABEL',visual_quality='PERFORMANCE / FULL',scratch_prediction='OFF / ON (EXPERIMENTAL)',hf_limiter='OFF / ON',track_action='LOAD NOW / QUEUE NEXT',scratch_response='STANDARD / SPINDLE GUARD',zoom_compensation='OFF / ON',copy_vinyl='REVIEW / APPLY OR CANCEL',scratch_guide='OFF / ON',link_scope_gain='OFF / ON',link_scope_window='OFF / ON',reset_all='CONFIRM RESET FOR BOTH DECKS',rpm='33.33 / 45 RPM',pitch_range='+/-8% / +/-10%',marker_style='LINE / STRIPE / ARROW / DOT / TAPE',
-    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT, TECHNO',cartridge='DIGITAL / PHONO / PHONO II',tracking='STABILIZED / DIRECT',
+    theme='10 originals + DUB, BAUHAUS, RISOGRAPH, ORBITAL, INDUSTRIAL, ARCADE, SUGAR, 8BIT, TECHNO',cartridge='DIGITAL / PHONO / PHONO II / PHONO III',tracking='STABILIZED / DIRECT',
     eq_type='CLASSIC / ISOLATOR',
     latency='6 / 12 / 20 MS (REOPEN TO APPLY)',
     source='ANALOG / USB / OTHER DECK / FILE',

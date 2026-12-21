@@ -16,8 +16,66 @@ static double complex accurate_transfer(double f){
  }
  return h;
 }
+static void scratch_pickup_test(void){
+ // Independent bilinear frequency response at small signal levels.
+ double frequencies[]={10,50,1000,12000,18000};
+ for(int i=0;i<5;i++){
+  double f=frequencies[i],w=2*M_PI*f/RATE;
+  double complex arm=I*tan(w/16)/tan(M_PI*10/384000);
+  double complex tip=I*tan(w/16)/tan(M_PI*18000/384000);
+  double complex h=accurate_transfer(f)*arm*arm/(arm*arm+1.4*arm+1)/(tip*tip+1.2*tip+1);
+  AccuratePickup p={.scratch_wet=1};
+  for(int n=0;n<60000;n++){
+   double in[2]={.1*cos(w*n),0},out[2];accurate_process(&p,in,out);
+   if(n>=48000)assert(fabs(out[0]-.1*creal(h*cexp(I*w*n)))<1e-7);
+   assert(out[1]==0);
+  }
+  for(int n=0;n<RATE;n++){
+   double in[2]={0},out[2];accurate_process(&p,in,out);
+   if(n==RATE-1)assert(fabs(out[0])<1e-12);
+  }
+ }
+ assert(pickup_overload(.65)==.65 && pickup_overload(2)<1.05);
+ assert(pickup_overload(-2)==-pickup_overload(2));
+ Engine *pair[]={fixture(),fixture()};int16_t input[2*BLOCK],pcm[2*BLOCK];
+ for(int n=0;n<2*RATE;n+=BLOCK){
+  for(int i=0;i<BLOCK;i++){
+   double t=2*M_PI*(n+i)/RATE;
+   input[2*i]=(int16_t)(14500*sin(165*t)+6500*cos(1120*t)+2800*sin(3150*t));
+   input[2*i+1]=-input[2*i];
+  }
+  for(int j=0;j<2;j++)deck_append(pair[j],input,BLOCK);
+ }
+ for(int j=0;j<2;j++){
+  Engine *e=pair[j];e->head_ready=e->held=1;e->position=RATE;
+  deck_set(e,20,2+j);
+  for(int n=0;n<2600;n++)deck_render(e,pcm,1);
+ }
+ for(int fast=0;fast<2;fast++){
+  double peak[2]={0},difference=0;
+  for(int n=0;n<RATE;n++){
+   double speed=(fast?6.:.7)*sin(2*M_PI*n*(fast?10:2)/RATE);
+   for(int j=0;j<2;j++){
+    Engine *e=pair[j];e->target=e->position+speed;e->remaining=1;deck_render(e,pcm,1);
+    double y=e->rendered_vinyl[0];assert(isfinite(y) && fabs(y+e->rendered_vinyl[1])<1e-6);
+    peak[j]=fmax(peak[j],fabs(y));
+   }
+   assert(pair[0]->position==pair[1]->position);
+   difference+=fabs(pair[0]->rendered_vinyl[0]-pair[1]->rendered_vinyl[0]);
+  }
+  printf("PHONO II / III %s peaks %.4f / %.4f\n",fast?"fast":"baby",peak[0],peak[1]);
+  assert(difference/RATE>.001 && peak[1]>.05);
+  if(fast)assert(peak[1]<peak[0]);
+ }
+ Engine *e=pair[1];deck_set(e,20,2);deck_render(e,pcm,BLOCK);
+ assert(fabs(e->accurate.scratch_wet-(1-BLOCK/2400.))<1e-12);
+ deck_set(e,20,3);deck_render(e,pcm,BLOCK);assert(e->accurate.scratch_wet>.99999);
+ deck_set(e,20,2);for(int i=0;i<2600;i++)deck_render(e,pcm,1);
+ assert(e->accurate.scratch_wet==0 && e->accurate.arm[0].low==0);
+ destroy(pair[0]);destroy(pair[1]);
+}
 int main(void){
- assert(filters_prepare());double worst=0,worst_gain=0;
+ assert(filters_prepare());scratch_pickup_test();double worst=0,worst_gain=0;
  double frequencies[]={5,20,50,100,1000,4000,8000,12000,15000,18000,20000};
  for(unsigned k=0;k<sizeof(frequencies)/sizeof(*frequencies);k++){
   double f=frequencies[k];AccuratePickup state={0};double sum=0,energy=0;
@@ -65,7 +123,7 @@ int main(void){
   deck_set(e,20,1);for(int n=0;n<20;n++)deck_render(e,pcm,BLOCK);assert(e->accurate_wet==0 && e->cartridge==1);
   deck_set(e,20,2);deck_render(e,pcm,BLOCK);assert(fabs(e->accurate_wet-BLOCK/2400.)<1e-12);
   deck_set(e,20,NAN);assert(e->cartridge==2); // Nonfinite requests are rejected globally.
-  deck_set(e,20,3);assert(e->cartridge==0);
+  deck_set(e,20,4);assert(e->cartridge==0);
   destroy(e);
  }
  // The new chain follows actual variable-speed PHONO, including reversals,

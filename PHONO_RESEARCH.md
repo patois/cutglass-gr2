@@ -1,4 +1,4 @@
-# PHONO and PHONO II: research, design and limits
+# PHONO, PHONO II and PHONO III: research, design and limits
 
 Research checked 2026-12-16. PHONO II (formerly ACCURATE; saved selections migrate automatically) is a comparison mode, not a
 certification of real-vinyl equivalence. There is no defensible percentage of
@@ -102,3 +102,29 @@ lists the GT911's nominal report rate as 100 Hz. That is neither first-contact
 latency nor complete finger-to-audio latency. Software fixtures and injected
 application gestures cannot establish those physical properties. A reference
 turntable/audio comparison and owner listening/feel acceptance remain separate.
+
+## Experimental PHONO III
+
+PHONO III keeps II's signed groove drive and loaded circuit. It adds two
+second-order sections after coupling at 384 kHz, before downsampling. The
+10 Hz high-pass approximates relative arm motion at a reversal. The 18 kHz
+low-pass approximates a damped stylus response as source harmonics sweep
+upward. Both use a normalized denominator of `s² + d*s + 1` with damping
+coefficients 1.4 and 1.2 respectively. Their states carry through zero speed
+and decay on a hold. There is no gesture classifier or extra motion delay.
+
+A symmetric overload curve passes magnitudes up to 0.65 unchanged. Above
+that knee it adds `excess / sqrt(1 + (excess / 0.4)²)` to 0.65, preserving
+sign. This acts independently on each channel before vinyl trim. The 1.05
+asymptote applies only inside the oversampled stage. Resampling and mixing
+can still produce larger peaks. Keep the final linked guard enabled.
+These parameters are experimental tuning choices. They do not derive from
+measured arm compliance, groove geometry or a calibrated preamp overload.
+
+In a local software run of `tests/accurate.c`, both modes read the same
+synthetic three-tone groove with identical head positions. The 2 Hz baby
+stroke (±0.7×) peaked at 0.6377 in II and 0.6352 in III. The 10 Hz fast
+stroke (±6×) peaked at 1.3884 and 1.0543 respectively before the mixer.
+The test also checks small-signal transfer, stereo isolation, stop decay
+and switching mid-fade. These idealized trajectories bypass finger tracking.
+They establish neither real-world peak bounds nor perceived authenticity.

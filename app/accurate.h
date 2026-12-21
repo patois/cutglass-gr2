@@ -6,7 +6,27 @@
  * Minimum-phase converters avoid a new scheduling delay. Their phase response
  * is part of this approximation, not an extra delay on DIGITAL or PHONO.
  * Both channels retain independent states. No allocation or signal detector. */
+/* PHONO III. Trapezoidal state-variable sections in output time.
+ * g = tan(pi*f/384000), damping = 1/Q. These are voicing choices.
+ * Use relative motion for the arm and transmitted motion for the tip. */
+typedef struct {double band,low;} PickupSection;
+static inline double pickup_section(PickupSection *s,double x,double g,double damping,int high){
+ double hp=(x-(damping+g)*s->band-s->low)/(1+g*(damping+g));
+ double bp=s->band+g*hp,lp=s->low+g*bp;
+ s->band=bp+g*hp;s->low=lp+g*bp;
+ if(fabs(s->band)+fabs(s->low)<1e-30)s->band=s->low=0;
+ return high?hp:lp;
+}
+/* Unity slope through the knee. Keep moderate signals exactly linear. */
+static inline double pickup_overload(double x){
+ double excess=fabs(x)-.65;
+ if(excess<=0)return x;
+ double u=excess/.4;
+ return copysign(.65+excess/sqrt(1+u*u),x);
+}
 typedef struct {
+ PickupSection arm[2],tip[2];
+ double scratch_wet;
  double input[33][2],output[ACCURATE_TAPS][2],coil[2][2],coupling[2];
  int input_cursor,output_cursor;
 } AccuratePickup;
@@ -28,6 +48,11 @@ static void accurate_process(AccuratePickup *s,const double input[2],double resu
    /* Avoid denormals after a stop; well below any stored PCM precision. */
    if(fabs(s->coil[ch][0])+fabs(s->coil[ch][1])<1e-30)s->coil[ch][0]=s->coil[ch][1]=0;
    if(fabs(s->coupling[ch])<1e-30)s->coupling[ch]=0;
+   if(s->scratch_wet>0){
+    double relative=pickup_section(&s->arm[ch],hp,8.181230886976438e-5,1.4,1);
+    double tip=pickup_section(&s->tip[ch],relative,.14833598753834742,1.2,0);
+    hp+=s->scratch_wet*(pickup_overload(tip)-hp);
+   }
    s->output[s->output_cursor][ch]=hp;
   }
   if(phase==0){

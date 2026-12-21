@@ -192,7 +192,7 @@ An update does not apply the profile or replace your saved preferences.
 
 | Setting | Starting point and reason |
 | --- | --- |
-| PICKUP | DIGITAL: assess source/playback without pickup coloration. Compare PHONO/PHONO II later with matched source and levels. |
+| PICKUP | DIGITAL: assess source/playback without pickup coloration. Compare PHONO, PHONO II and experimental PHONO III with matched source and levels. III adds damping and soft overload. |
 | TOUCH TRACK / HAND FOLLOW | STABILIZED / CURRENT: retain the existing default path. DIRECT and OBSERVER remain comparison choices; change one at a time. |
 | SCRATCH RESPONSE | STANDARD: calibrated angular travel; SPINDLE GUARD adds center-crossing protection. The old pixel-angle mode has been removed. |
 | ZOOM-INDEPENDENT TRAVEL / RADIUS LOCK | ON / OFF: retain the default calibrated travel; do not combine radius/zoom experiments during the first comparison. |

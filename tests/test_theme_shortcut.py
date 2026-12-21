@@ -21,6 +21,11 @@ class Tests(unittest.TestCase):
         self.r.sync_shared(deck)
     def chord(self,delta):
         self.button('SETTINGS',True);self.turn(delta);self.button('SETTINGS',False)
+    def test_pickup_shortcut_wraps_both_directions_on_saved_deck(self):
+        self.remember('cartridge',1)
+        self.chord(1);self.assertEqual(self.cs[1].cartridge,'PHONO III')
+        self.chord(-2);self.assertEqual(self.cs[1].cartridge,'PHONO')
+        self.assertEqual(self.cs[0].cartridge,'DIGITAL')
     def test_press_shows_current_then_turns_cycle_default_theme(self):
         self.button('SETTINGS',True)
         self.assertEqual(self.cs[0].theme,'SILVER');self.assertEqual(self.cs[0].quick_setting_popup['key'],'theme')

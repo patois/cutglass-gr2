@@ -107,6 +107,10 @@ trim/cut so a cut still mutes its decaying state. Original PHONO, source motion,
 queue timing, fixed transport delay and motor mechanics remain unchanged.
 
 
+PHONO III extends II inside its oversampled path with two damped sections
+and soft overload before downsampling. See [design assumptions](PHONO_RESEARCH.md#experimental-phono-iii).
+The signed read trajectory stays independent of pickup selection.
+
 The raw and encoded rings retain identical absolute epoch indexing and cyclic capacity. The encoded valid frontier trails raw capture by 123 frames; reads are bounded by that frontier. Encoding runs once per captured sample in capture order; encoded float samples may exceed unity and are not clipped. Live monitoring, source scopes and WAV export read the raw ring. Both rings are budgeted from total installed memory. A failed allocation aborts startup; there is no silent history reduction. The phono mode transition is a 2400-frame linear crossfade. Fully settled modes use one vinyl reconstruction path; the transition briefly runs both. Stereo replay-filter states are independent and decay to exact zero below a negligible threshold to avoid denormal tails. The existing final linked sample-peak guard handles unusually large scratch/mix peaks.
 
 Queued scratch node velocities now use local nonuniform cubic differentiation with one already queued future point. A consistent-curvature policy lets a smooth reversal peak between reports; same-direction streamed spans use the rational monotonicity guard when their polynomial would reverse. This changes neither the scheduling reserve nor the physical-distance mapping. Fresh-stroke/reset/backlog transitions clear the local history. See SCRATCH_ENGINEERING.md for complete-controller measurements and explicit cases where quantized behavior remains poor.
@@ -568,7 +572,7 @@ STABILIZED scales its kinematic model noise with observed speed while retaining
 encoded-cell bounds, independent deck state and existing fast-stroke limits.
 DIRECT keeps its estimator bypass. Prediction requires three coherent reports
 above 0.5x and leaves slow strokes unchanged. The shared near-zero amplitude
-fade now finishes at 0.002x instead of 0.02x; PHONO and PHONO II retain their
+fade now finishes at 0.002x instead of 0.02x; PHONO, PHONO II and PHONO III retain their
 signed pickup response. Finite declared-motion, PCM and physical-instrument
 checks are recorded in VALIDATION.md; listening/feel acceptance remains open.
 

@@ -16,8 +16,8 @@ TOGGLES=frozenset(('live_guard','scratch_prediction','hf_limiter','transport_bar
     'encoder_overlay','button_popups','scratch_guide','fader_cut_cue','radius_lock',
     'tracking','zoom_compensation','black_vinyl','source_to_live','visuals_linked',
     'end_warning','ask_load','invert_pan','beats','link_scope_gain','link_scope_window'))
-BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality','cartridge'))
-CYCLES=frozenset(('cue_device','cue_source','cue_profile','screen_saver_leds','screen_saver_type','popup_time','theme','monitors','marker_style','marker_position','size',
+BINARY_CHOICES=frozenset(('track_action','camera_family','eq_type','pitch_range','visual_quality'))
+CYCLES=frozenset(('cartridge','cue_device','cue_source','cue_profile','screen_saver_leds','screen_saver_type','popup_time','theme','monitors','marker_style','marker_position','size',
                  'playback_policy','latency','scratch_response','fader_curve'))
 
 
@@ -121,7 +121,8 @@ def adjust(c,delta,stamp):
             from file_timeline import TRACK_MODES
             from scratch_markers import MARKER_STYLES
             from crossfader import FADER_CURVES
-            periods=dict(screen_saver_leds=4,screen_saver_type=3,popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
+            from pickup_names import PICKUPS
+            periods=dict(cartridge=len(PICKUPS),screen_saver_leds=4,screen_saver_type=3,popup_time=3,theme=len(THEMES),monitors=len(MONITOR_LAYOUTS),marker_style=len(MARKER_STYLES),
                          marker_position=3,size=3,playback_policy=len(TRACK_MODES),latency=3,
                          scratch_response=len(SCRATCH_RESPONSES),fader_curve=len(FADER_CURVES))
             for _ in range(abs(steps)%periods.get(key,2)):cycle(edited,key,1 if steps>0 else -1,stamp)
