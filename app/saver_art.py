@@ -4,6 +4,7 @@ import ctypes as C
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import zlib
 
@@ -12,8 +13,11 @@ SIZE=512
 
 def prepare(display):
     if hasattr(display,'saver_records'):return
-    root=Path(__file__).with_name('saver-art');info=json.loads((root/'manifest.json').read_text())
-    for name,width in (('records',SIZE*3),('reflection',SIZE),('techno-records',SIZE*3)):
+    selected=os.environ.get('CUTGLASS_SAVER_ART_PATH')
+    theme_path=os.environ.get('CUTGLASS_THEME_ART_PATH')
+    root=Path(selected) if selected else Path(theme_path).parent/'saver-art' if theme_path else Path(__file__).with_name('saver-art')
+    info=json.loads((root/'manifest.json').read_text())
+    for name,width in (('records',SIZE*3),('reflection',SIZE),('techno-records',SIZE*3),('shared-vinyl',SIZE*3)):
         size=width*SIZE*4;row=info['files'][name]
         if row['bytes']!=size:raise ValueError('Invalid screensaver dimensions')
         decoder=zlib.decompressobj();raw=decoder.decompress((root/(name+'.argb.z')).read_bytes(),size+1)

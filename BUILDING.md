@@ -52,6 +52,46 @@ build output.
 
 For an update, review the new source, integration changes and licenses; update VERSION and `python3 tools/lock-source.py`, run the complete build and relevant checks, then commit the source. Use `--ref` to select the resulting commit/tag. To change dependency revisions explicitly, rebuild the builder with `DEBIAN_SNAPSHOT=YYYYMMDDTHHMMSSZ`; review the resulting package provenance and revalidate. Do not change dependencies on the instrument.
 
+## Shared TECHNO surface and startup
+
+Normal builds use `app/shared_vinyl.py` through the existing SDL renderer on both
+accelerated and software paths. They share the TECHNO circular groove annulus
+and independent reflection across all schemes, with existing per-deck labels.
+`tools/prepare-saver-art.py` writes a separate `shared-vinyl` asset with the photo
+paper removed; `records`, `reflection` and `techno-records` remain unchanged.
+The screensaver still uses its original assets. Runtime decoders verify bounded
+sizes and SHA256 hashes, and the bundle verifier requires the new asset.
+
+`tools/prepare-startup-cache.py` extracts the exact original neutral 2048-pixel
+mat/rim into `support-platter`, including isolated white lamp texels. Runtime
+loads that 16 MiB texture once, rather than packing identical grooves in the
+old 64 MiB atlas. Mesh UVs address the same support pixels and registered lamp
+reflections. Normal startup does not prepare the 72 legacy lighting variants,
+load the optional curvature normals/library, compile the legacy vinyl shader,
+or prepare reference/print surface buffers. All schemes' chassis, controls and
+labels still preload before audio; no disk work moves into scheme switching.
+
+Both saved visual-quality choices now use this shared surface, and the black
+vinyl override has the same black appearance in either position. No DSP, input
+or camera geometry is changed. Old material/curvature instructions below describe
+comparison and optional legacy inputs, not the current default renderer; the
+`--curvature-review` flag is unnecessary for the shared surface.
+
+The required build runs `tests/shared_vinyl_pixels.py` with software and GLES2 SDL
+renderers, checking the exact TECHNO annulus, both quality/black choices, both
+render targets, record sizes, sides and all schemes, plus complete assemblies.
+`tests/startup_graphics.py` compares full cached/generated texture pixels and
+native draw data. The older `tests/gpu_pixels.py` explicitly instantiates the
+legacy renderer to keep its independent compatibility comparison meaningful.
+Software rendering subdivides large clipped quads into bounded triangles; the
+GLES path retains six vertices per quad. Shared Settings previews use a stable
+light phase to preserve exact menu caching; performance reflections still drift.
+For source-only test runs, `CUTGLASS_SAVER_ART_PATH` can select prepared saver
+assets; otherwise an explicit `CUTGLASS_THEME_ART_PATH` selects its sibling
+`saver-art` directory, matching the native builder layout.
+All generated assets stay in build outputs and source exports retain their
+corresponding artwork, preparation scripts, license and build files.
+
 ## Install a locally built artifact
 
 Copy the locally built archive plus install.py and tools/bundle.py to a staging directory on the GR-2. From that directory, with Cutglass closed:

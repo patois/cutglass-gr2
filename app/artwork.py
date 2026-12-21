@@ -160,7 +160,7 @@ class PhysicalArtwork:
         if self.atlas is None:
             self.texture=display.texture(2048,2048,display.audio.world_artwork(geometry.radius),linear=True)
             self.vinyl_texture=display.texture(2048,2048,display.audio.vinyl_artwork(geometry.radius),linear=True)
-        if not hasattr(display,'vinyl_preview_base'):
+        if not hasattr(display,'vinyl_preview_base') and not getattr(getattr(display,'pressings',None),'shared',False):
             display.vinyl_preview_base=display.texture(128,128,display.audio.world_artwork(150.8,128),linear=True)
             display.vinyl_preview_tint=display.texture(128,128,display.audio.vinyl_artwork(150.8,128),linear=True)
         if not hasattr(display,'record_labels'):

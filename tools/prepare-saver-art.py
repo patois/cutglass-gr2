@@ -65,6 +65,27 @@ def circular_records(pixels,size=SIZE):
                     result[offset+channel]=round(pixels[offset+channel]*(1-blend)+value*blend)
     return result
 
+def shared_vinyl(pixels,size=SIZE):
+    """Keep the exact TECHNO groove annulus; replace only its paper core.
+
+    The centre continues the innermost complete circular groove colour so
+    transparent or differently sized scheme labels never reveal another label.
+    Original full records and the screensaver remain separate exact assets.
+    """
+    if size<32 or len(pixels)!=size*size*3*4:raise ValueError('Expected three circular record sprites')
+    result=bytearray(pixels);scale=size/2-2
+    for design in range(3):
+        sx=min(size-1,round(size/2+scale*.405-.5));sy=size//2
+        start=(sy*size*3+design*size+sx)*4
+        colour=pixels[start:start+3]
+        for y in range(size):
+            for x in range(size):
+                radius=math.hypot(x+.5-size/2,y+.5-size/2)/scale
+                if radius>=.39:continue
+                offset=(y*size*3+design*size+x)*4
+                result[offset:offset+3]=bytes((5,4,3)) if radius<.014 else colour
+    return result
+
 def prepare(output):
     source=ROOT/'app/saver_art';info=json.loads((source/'provenance.json').read_text())
     spec=importlib.util.spec_from_file_location('theme_png',ROOT/'tools/prepare-theme-art.py')
@@ -100,7 +121,8 @@ def prepare(output):
             struct.pack_into('<I',light,(y*SIZE+x)*4,(alpha<<24)|0xd1dbe0)
     output.mkdir(parents=True,exist_ok=True)
     files={}
-    for name,data in (('records',pixels),('reflection',light),('techno-records',circular_records(pixels))):
+    circular=circular_records(pixels)
+    for name,data in (('records',pixels),('reflection',light),('techno-records',circular),('shared-vinyl',shared_vinyl(circular))):
         (output/(name+'.argb.z')).write_bytes(zlib.compress(data,6))
         files[name]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
     info.update(source_sha256=hashlib.sha256((source/info['source']).read_bytes()).hexdigest(),size=SIZE,files=files,

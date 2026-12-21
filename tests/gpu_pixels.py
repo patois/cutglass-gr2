@@ -56,6 +56,8 @@ def main(runtime):
             f=getattr(a.lib,name);f.argtypes=args;f.restype=None
         for name in ('prepare_scratch_markers','prepare_reference_surface','prepare_pixel_surface','prepare_pixel_strobes','prepare_print_surface','prepare_theme_chassis'):getattr(a,name)()
         if d.record_atlas_supported:a.prepare_record_surface()
+        from pressing_light import prepare as prepare_legacy
+        prepare_legacy(d)
         PhysicalArtwork(d,Geometry())
         print(json.dumps(d.renderer_info),flush=True)
         rows=compare(d)

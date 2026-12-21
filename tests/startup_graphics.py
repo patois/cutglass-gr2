@@ -34,14 +34,17 @@ def capture(runtime,uncached):
                             flush=lambda:None,s=SimpleNamespace(SDL_SetTextureScaleMode=lambda *a:0))
     for size in (7,10,12):PhysicalArtwork(display,Geometry(size=size))
     vertices=hashlib.sha256();cases=0
+    display.textured_vertices=lambda texture,buffer,count:(vertices.update(C.string_at(buffer,count*20)) or True)
+    import techno_art
+    techno_art.time.monotonic=lambda:12.5
     for theme in THEMES:
         for side in (1,2):
             for radius in (87.3,125.4,150.8):
                 for black in (False,True):
                     for full in (False,True):
                         for angle in (0.,.713,-1.426):
-                            data,count=display.pressings.vertices(512,300,1.3,1.1,radius,angle,f'{theme}/{side}',black,full)
-                            vertices.update(C.string_at(data,count*20));cases+=1
+                            geometry=Geometry(size={87.3:7,125.4:10,150.8:12}[radius],overview_zoom=.65)
+                            display.pressings.draw(geometry,f'{theme}/{side}',angle,black,full);cases+=1
             for held in (0,1,2,3):
                 data,count=audio.custom_chassis_vertices(Geometry(),theme,side-1,True,held)
                 vertices.update(C.string_at(data,count*20));cases+=1

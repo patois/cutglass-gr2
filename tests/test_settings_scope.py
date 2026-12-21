@@ -56,7 +56,7 @@ class Tests(unittest.TestCase):
         from settings_ui import value,help_default,help_limits,HINTS
         s=self.make();a,b=s.controllers
         self.assertEqual(a.visual_quality,'PERFORMANCE');self.assertEqual(help_default(a,'visual_quality'),'PERFORMANCE')
-        self.assertEqual(help_limits(a,'visual_quality'),'PERFORMANCE / FULL');self.assertIn('60 FPS',HINTS['visual_quality'])
+        self.assertEqual(help_limits(a,'visual_quality'),'PERFORMANCE / FULL');self.assertIn('same shared TECHNO vinyl',HINTS['visual_quality'])
         a.change_view(2);a.settings_category(3)
         x,y,w,h=dict(settings_rows(3))['visual_quality'];self.assertLess(y+h,548)
         native=[list(c.audio.calls) for c in (a,b)]

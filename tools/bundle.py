@@ -37,6 +37,7 @@ def pack(source,output):
     if b'from multi_grip import' in files.get('controls.py',b'') and 'multi_grip.py' not in files:
         raise ValueError('Missing multi-grip integration module')
     if b'from loading import' in files.get('cutglass.py',b'') and 'loading.py' not in files:raise ValueError('Missing early loading screen')
+    if b'from shared_vinyl import' in files.get('pixel_material.py',b'') and 'shared_vinyl.py' not in files:raise ValueError('Missing shared vinyl integration module')
     if b'from startup_cache import' in files.get('artwork.py',b'') and 'startup_cache.py' not in files:
         raise ValueError('Missing startup graphics integration module')
     for module in ('settings_scope','settings_migration','vinyl_config','state_writer','menu_cache','menu_transition'):
@@ -103,6 +104,7 @@ def inspect(archive):
         required.update(('theme-art/arcade-fwd-b.argb.z','theme-art/risograph-lighting.argb.z'))
     if 'techno_art.py' in seen:required.update(('saver_art.py','saver-art/records.argb.z','saver-art/reflection.argb.z','theme-art/techno-skin.argb.z','theme-art/techno-thumb.argb.z','theme-art/techno-a.argb.z','theme-art/techno-b.argb.z','startup-cache/chassis-techno-1.bin.z','startup-cache/label-techno-1.bin.z','startup-cache/label-techno-2.bin.z'))
     if 'saver_art.py' in seen:required.update(('saver-art/manifest.json','saver-art/records.argb.z','saver-art/reflection.argb.z','saver-art/techno-records.argb.z'))
+    if 'shared_vinyl.py' in seen:required.update(('saver_art.py','saver-art/shared-vinyl.argb.z','startup-cache/support-platter.bin.z'))
     if 'marker_assets.py' in seen:required.add('theme-art/scratch-markers.argb.z')
     if 'legacy_caps.py' in seen:required.add('theme-art/orbital-press-gain.argb.z')
     if 'theme-art/sugar-skin.argb.z' in seen:

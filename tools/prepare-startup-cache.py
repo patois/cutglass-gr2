@@ -33,6 +33,8 @@ def main(runtime):
         for side in ((1,2) if theme in ART_THEMES else (1,)):
             store(f'chassis-{theme.lower()}-{side}',chassis_pixels(display,theme,side-1,master))
         for side in (1,2):store(f'label-{theme.lower()}-{side}',finished_label(theme,side-1))
+    from shared_vinyl import support_pixels
+    store('support-platter',support_pixels(audio.lib))
     curvature=runtime/'libcutglass-curvature.so'
     if (runtime/'curvature-review/ENABLED').is_file():
         lib=C.CDLL(str(curvature))

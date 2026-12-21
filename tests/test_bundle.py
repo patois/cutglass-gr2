@@ -10,6 +10,17 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import bundle
 class Tests(unittest.TestCase):
+    def test_shared_vinyl_requires_module_and_both_build_generated_assets(self):
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'
+            (src/'pixel_material.py').write_text('from shared_vinyl import prepare')
+            with self.assertRaisesRegex(ValueError,'shared vinyl'):bundle.pack(src,archive)
+            (src/'shared_vinyl.py').write_text('fixture')
+            for path in ('saver_art.py','saver-art/shared-vinyl.argb.z','startup-cache/support-platter.bin.z','saver-art/manifest.json','saver-art/records.argb.z','saver-art/reflection.argb.z','saver-art/techno-records.argb.z'):
+                with self.assertRaisesRegex(ValueError,'Incomplete'):bundle.pack(src,archive)
+                p=src/path;p.parent.mkdir(exist_ok=True);p.write_text('fixture')
+            bundle.pack(src,archive);bundle.verify(archive)
+
     def test_saver_payload_requires_separate_circular_techno_material(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'

@@ -11,6 +11,38 @@ describe the signal and motion models. Historical detail also remains in Git.
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 
+## Shared TECHNO vinyl and faster startup — 2026-12-21
+
+**Implemented and software-validated; physical installation/timing and owner
+visual acceptance pending.** Every scheme now uses TECHNO's circular groove
+annulus and independent slow reflection. Original per-deck labels, chassis,
+controls, registered lamps, sizes and touch geometry remain. TECHNO's complete
+records and the original screensaver assets are byte-identical to the previous
+verified build. A separate label-free shared texture prevents ghost paper.
+
+Normal startup replaces the 64 MiB material atlas with a cached 16 MiB neutral
+support mat/rim and a 3 MiB shared groove texture, and skips 72 legacy lighting
+variants, curvature loading and unused surface preparation. All schemes' panels
+and labels still preload before audio, avoiding first-use scheme loading.
+PERFORMANCE/FULL and the black-vinyl override retain saved values and now show
+the same shared surface; current help/README/control reference explain this.
+
+Native Debian 12 ARM64 checks pass **886 Python tests**, all required native,
+decoder/file/session/application gates, **88 exact startup uploads / 1,448 draw
+cases**, **60 monitor pixel cases**, **218 legacy CPU/GPU comparisons**, and
+**456 current shared-surface/assembly cases on each software and GLES renderer**.
+Software quads subdivide at high zoom; shared Settings previews retain a stable
+light phase for exact menu caching. Generated files stay outside source commits.
+The decoder/model dependencies are verified reuse from the same pinned source
+inputs; application libraries and graphics assets are rebuilt from source.
+
+The physical baseline is three warm launches: ready **9.689–9.776 s**, median
+**9.761 s**; launcher selection to fresh status median **11.295 s**. A separate
+saved FULL/TECHNO single-view sample reports median **59.70 FPS**, median p95
+**17.594 ms**, maximum **28.625 ms**, no added output/analog xruns or recoveries;
+USB streaming is inactive. These are scoped observations, not cold-boot or
+universal frame-rate claims. See the latest [validation entry](VALIDATION.md).
+
 ## Quick dialog slides — 2026-12-20
 
 **Installed and protocol-validated on the physical GR-2; owner visual acceptance

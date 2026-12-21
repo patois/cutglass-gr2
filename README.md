@@ -29,18 +29,18 @@ An original stereo scratch sampler with two independent virtual turntables. Each
 
 The target is the Technics SL-1200MK2. Published constraints inform an averaged motor/slipmat model; this is not measured identification of the original electronics or a claim of reference-deck equivalence. See [MODEL.md](MODEL.md), [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md) and [VALIDATION.md](VALIDATION.md) for the model, research, evidence and remaining limits. Scratch fidelity and physical acceptance remain work in progress.
 
-Global Settings → DISPLAY → VISUAL QUALITY selects PERFORMANCE (default) or
-FULL for both decks. PERFORMANCE targets 60 fps with a reduced curved shading mesh. FULL uses
-finer shading at higher cost. Both keep complete circular records and fixed scene lighting.
-Both use native peak-preserving mono monitors and keep sharp labels, cues,
-markers and calibrated touch geometry. Audio processing is unchanged. Actual
-frame rate depends on the view and workload.
+Every scheme now shares TECHNO's black circular grooves and independent slow
+reflection while keeping its own Deck 1/Deck 2 paper labels, housing, controls
+and lamps. TECHNO retains its complete original records. The other schemes use
+a label-free version of the same groove surface, so another design's paper never
+shows through. The original screensaver records remain unchanged.
 
-The retained themes share clean concentric PVC detail and an analytical circular
-edge, tinted with each theme's existing vinyl colors. Their chassis, labels and
-platters remain their own. Fixed scene lighting stays separate from the rotating
-material. FULL samples curved shading more densely; PERFORMANCE keeps the same
-complete lit record with fewer shading samples. Preparation finishes before audio starts.
+PERFORMANCE and FULL currently display this same shared material. ALWAYS BLACK
+VINYL also leaves it unchanged; both saved settings are retained. Labels,
+markers, cues, record sizes, touch geometry, monitors and audio remain unchanged.
+All graphics are prepared before audio starts, including every scheme's controls,
+so changing schemes does not trigger first-use asset loading. Actual frame rate
+depends on the view and workload.
 
 Global DISPLAY → MARKER POSITION places rotating scratch markers on OUTER
 grooves (default), INNER grooves or the LABEL. It is saved for both decks and
@@ -355,8 +355,10 @@ ribbons, ceramic buttons and SOFT POWER / HARD FEELINGS labels), and **8BIT**
 pixel labels). Each has separate Deck 1/Deck 2
 artwork. Existing saved themes retain their names and appearance. Those eighteen
 choices apply to both decks together. Their original source artwork is included;
-the builder prepares bounded caches before playback. Added texture storage is
-69,244,928 bytes (about 66.0 MiB), including sixteen independent chassis surfaces, sixteen labels, sixteen fader caps, sixteen per-deck surface atlases, eight lighting maps and the shared cue-sticker atlas. Each surface atlas contains the original colored pressing, a neutral black override and the native platter, reusing one draw batch. Chassis and label artwork come from the approved reference images. Vinyl uses an analytical circular mask and restrained concentric PVC detail; the old reconstructed pressing images remain source comparison inputs. Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds and control positions. All themes share NOIR's small paper-label size: a 50 mm radius, capped at half the record radius on smaller discs. Label artwork stays theme-specific; previews and label-positioned markers use the same sizing. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL, SUGAR and 8BIT rotate the concentric surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every retained theme keeps one base record-surface pass. PERFORMANCE and FULL use the same complete circular material and curved lighting, with fewer radial shading samples in PERFORMANCE. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
+the builder prepares bounded caches before playback. Chassis and label artwork come from the approved reference images. Vinyl uses
+TECHNO's circular grooves and separate reflection across all schemes. The old
+per-scheme material sources remain available as historical comparison inputs.
+Theme-specific native FWD/REV caps correct the lettering and use restrained finishes; the depressed face reuses the same artwork, type and border through the same chassis-texture batch. Each deck uses its own measured case bounds and control positions. All themes share NOIR's small paper-label size: a 50 mm radius, capped at half the record radius on smaller discs. Label artwork stays theme-specific; previews and label-positioned markers use the same sizing. Regions hidden by the reference EQ overlay are reconstructed from that deck's independent background, including the background beneath independently rendered FWD/REV controls. Moving fader caps are extracted from the reference at their natural proportions. Static source platters are removed beneath the native rotating surfaces; RISOGRAPH, ORBITAL, SUGAR and 8BIT rotate the concentric surface detail with the record while keeping illumination fixed through cached colors in the existing surface batch. Every retained theme keeps one base record-surface pass. PERFORMANCE and FULL use the same complete circular material and curved lighting, with fewer radial shading samples in PERFORMANCE. Lighting and material separation are prepared during the build; playback performs no asset preparation. Software renderers without geometry drawing retain a startup-composited static reference surface. BAUHAUS keeps its source grid outside the platter, including the reconstructed lines behind the right deck’s concealed panel. The verified display calibration is preserved.
 
 
 **TECHNO** is a nineteenth choice: matched graphite housings, silver controls,
@@ -364,7 +366,7 @@ amber lamps and the cream / ivory-navy photographed record labels. Their
 grooves and small labels rotate beneath a separate, slowly drifting reflection.
 Both quality settings use complete 512-pixel records with spindle-centred concentric
 grooves and unchanged photographed paper labels. Both retain the separate moving reflection.
-TECHNO does not use the older schemes’ additional FULL curvature shader.
+No scheme loads the older FULL curvature shader during normal startup.
 It adds 2,863,616 bytes of chassis/control textures and a 3,145,728-byte circular
 record atlas, reusing the existing reflection. Original screensaver sprites stay
 unchanged. Settings previews use the corrected circular art. Every scheme's
@@ -395,7 +397,7 @@ Continuous encoder edits share [zero/default holds](CONTROLS.md#shared-encoder-z
 
 ## Build and installation
 
-Startup graphics are generated during the source build and packaged as lossless caches. This preserves the existing record/control artwork while avoiding repeated label, chassis and curvature generation at launch.
+Startup graphics are generated during the source build and packaged as lossless caches, including the original 2048-pixel neutral support mat. Normal startup skips retired per-theme vinyl lighting and curvature preparation. One 16 MiB support texture replaces the old 64 MiB atlas, with a 3 MiB shared groove texture; labels and control artwork retain their original resolution.
 
 Use the source-first native Debian 12 ARM64 workflow in [BUILDING.md](BUILDING.md). It documents pinned inputs/checksums, builder-only dependency installation, optional Docker, selecting another revision/archive, validation, packaging, verified installation preserving user data, and source-only export. Users build runtime artifacts themselves; generated binaries, caches, downloaded upstream sources and personal recordings are excluded from source commits/exports. Existing application ID and data paths remain unchanged.
 

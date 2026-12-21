@@ -15,12 +15,35 @@ def label_radius(g):
 
 def quad(display,texture,project,extent,angle,source=(0.,0.,1.,1.)):
     co,si=math.cos(angle),math.sin(angle);u0,v0,u1,v1=source
-    uv=((u0,v0),(u1,v0),(u1,v1),(u0,v1));buffer=(Vertex*6)()
-    corners=((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))
-    for i,j in enumerate((0,1,2,0,2,3)):
-        x,y=corners[j];x,y=project(x*co-y*si,x*si+y*co)
-        VERTEX_BYTES.pack_into(buffer,i*VERTEX_BYTES.size,x,y,255,255,255,255,*uv[j])
-    if not display.textured_vertices(texture,buffer,6):raise RuntimeError('Cannot draw complete TECHNO record')
+    if getattr(display,'renderer_info',{}).get('name')=='software':
+        # Bound triangle spans at high zoom in the fixed-point software
+        # rasterizer; huge clipped quads fail deterministic pixel comparisons.
+        from display import clipped_texture_polygon
+        bounds=getattr(display,'clip_region',None) or (0,0,1024,600)
+        vertices=[];cells=8
+        for row in range(cells):
+            for col in range(cells):
+                left=col/cells;top=row/cells;right=(col+1)/cells;bottom=(row+1)/cells
+                points=[]
+                for u,v in ((left,top),(right,top),(right,bottom),(left,bottom)):
+                    x,y=(u*2-1)*extent,(v*2-1)*extent
+                    points.append(project(x*co-y*si,x*si+y*co))
+                polygon=clipped_texture_polygon(points,bounds)
+                for k in range(1,len(polygon)-1):
+                    for j in (0,k,k+1):
+                        x,y,u,v=polygon[j]
+                        u=left+u/cells;v=top+v/cells
+                        vertices.append(Vertex(x,y,255,255,255,255,u0+u*(u1-u0),v0+v*(v1-v0)))
+        if not vertices:return
+        buffer=(Vertex*len(vertices))(*vertices);count=len(vertices)
+    else:
+        uv=((u0,v0),(u1,v0),(u1,v1),(u0,v1));buffer=(Vertex*6)()
+        corners=((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))
+        for i,j in enumerate((0,1,2,0,2,3)):
+            x,y=corners[j];x,y=project(x*co-y*si,x*si+y*co)
+            VERTEX_BYTES.pack_into(buffer,i*VERTEX_BYTES.size,x,y,255,255,255,255,*uv[j])
+        count=6
+    if not display.textured_vertices(texture,buffer,count):raise RuntimeError('Cannot draw complete TECHNO record')
 
 def record(display,g,label,angle,overview=True,performance=False):
     project=g.overview_project if overview else g.project
@@ -41,17 +64,23 @@ def record(display,g,label,angle,overview=True,performance=False):
         source,_=display.audio.record_surface_vertices(g,(255,255,255),overview)
         buffer=C.create_string_buffer(1182*20);C.memmove(buffer,source,30*20)
         vertices=C.cast(buffer,C.POINTER(Vertex))
-        for i in range(30):vertices[i].v*=.5
+        shared=getattr(display.pressings,'shared',False)
+        for i in range(30):
+            if shared:vertices[i].u*=2
+            else:vertices[i].v*=.5
         count=30
         if hasattr(display,'append_lamp_native'):
             from palette import THEMES
-            count=display.append_lamp_native(buffer,1182,30,cx,cy,g.px*zoom,g.py*zoom,THEMES.index('TECHNO')*2+index)
+            count=display.append_lamp_native(buffer,1182,30,cx,cy,g.px*zoom,g.py*zoom,THEMES.index(label.split('/')[0])*2+index)
             if count<30 or count>1182:raise RuntimeError('Invalid TECHNO platter')
+            if shared:
+                for i in range(30,count):vertices[i].u=vertices[i].v=2046.5/2048
         display.techno_bases[index]=(key,buffer,count)
     else:_,buffer,count=cached
     if not display.textured_vertices(display.pressings.texture,buffer,count):raise RuntimeError('Cannot draw TECHNO platter')
     index=RECORDS[int(label[-1])-1];extent=g.radius*SIZE/(SIZE-4)
-    quad(display,display.saver_techno_records,project,extent,angle,(index/3,0.,(index+1)/3,1.))
+    texture=display.saver_techno_records if label.startswith('TECHNO/') else display.saver_shared_vinyl
+    quad(display,texture,project,extent,angle,(index/3,0.,(index+1)/3,1.))
     quad(display,display.saver_reflection,project,extent,math.radians(light_angle(time.monotonic())))
 
 def preview(display,index,x,y,size):

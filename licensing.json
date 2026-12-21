@@ -91,6 +91,7 @@
     "app/settings_migration.py",
     "app/settings_scope.py",
     "app/settings_ui.py",
+    "app/shared_vinyl.py",
     "app/source_tempo.py",
     "app/sparse_scratch.h",
     "app/spectral_tempo.h",

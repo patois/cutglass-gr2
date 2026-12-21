@@ -468,7 +468,9 @@ def main(display=None):
         from saver_art import prepare as prepare_saver_art
         prepare_saver_art(d)
         for audio in session.audio.decks:
-            audio.prepare_scratch_markers();audio.prepare_reference_surface();audio.prepare_pixel_surface();audio.prepare_pixel_strobes();audio.prepare_print_surface();audio.prepare_theme_chassis()
+            audio.prepare_scratch_markers();audio.prepare_pixel_strobes();audio.prepare_theme_chassis()
+            from visual_review import REQUESTED
+            if REQUESTED:audio.prepare_reference_surface();audio.prepare_print_surface()
             if d.record_atlas_supported:audio.prepare_record_surface()
         # Cache each record size before starting I/O; deck changes reuse textures.
         d.gpu_initial=tuple((ctrl.label,ctrl.geometry.radius,ctrl.vinyl_color=='BLACK') for ctrl in session.controllers)

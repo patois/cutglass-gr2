@@ -84,6 +84,9 @@ def build(source):
                    env=dict(os.environ,SDL_VIDEODRIVER='offscreen',SDL_RENDER_DRIVER='opengles2'),check=True)
     subprocess.run(['python3',str(source/'tests/gpu_pixels.py'),str(out)],
                    env=dict(os.environ,SDL_VIDEODRIVER='offscreen',SDL_RENDER_DRIVER='opengles2'),check=True)
+    for renderer in ('software','opengles2'):
+        subprocess.run(['python3',str(source/'tests/shared_vinyl_pixels.py'),str(out)],
+                       env=dict(os.environ,SDL_VIDEODRIVER='offscreen',SDL_RENDER_DRIVER=renderer),check=True)
     subprocess.run(['python3',str(source/'tools/build-decoder.py'),'--work',str(ROOT/'build'),
                     '--output',str(out/'decoder')],check=True)
     subprocess.run(['python3','-m','unittest','discover','-s',str(source/'tests'),'-v'],

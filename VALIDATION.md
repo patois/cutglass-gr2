@@ -12419,3 +12419,55 @@ comparison to the earlier slower schedule, universal 60 Hz, audible-fidelity or
 owner visual acceptance evidence. Transition storage remains **7,372,800 bytes**,
 excluding driver overhead. Current/previous manifests verify **1,020 files** and
 task staging/captures/diagnostics are removed from the instrument.
+
+
+## Shared TECHNO vinyl and startup work — 2026-12-21
+
+Implementation replaces normal per-theme PVC/curvature setup with TECHNO's
+circular grooves and its separate reflection. Other schemes retain their
+original paper labels above a separate label-free version of that annulus.
+The source builder preserves exact original `records`, `reflection` and
+`techno-records` payloads, and all prior chassis/label startup caches. The new
+`shared-vinyl` payload and 2048-pixel neutral support cache are generated from
+corresponding source. No artwork preparation is moved into playback.
+
+The former support/material atlas was 67,108,864 bytes; the new support texture
+is 16,777,216 bytes, plus 3,145,728 bytes for shared grooves. Net tracked texture
+payload reduction is **47,185,920 bytes (45 MiB)**, excluding driver/framebuffer
+storage. Normal startup also skips the optional 85,324,948-byte curvature cache,
+72 native lighting preparations in each old rendering library, and unused
+reference/print preparation. This is allocation/work accounting, not measured
+physical peak memory or startup-time evidence. Legacy comparison code remains.
+
+The native Debian 12 ARM64 validation passes **886 Python tests**, the complete
+required native and decoded file/session/application gates, **88 complete exact
+texture uploads / 1,448 draw cases** across cached/generated initialization,
+**60 monitor pixel cases**, and **218 independent legacy CPU/GPU comparisons**
+(maximum per-channel difference one, no large-error pixels). The new default
+surface passes **456 pixel/full-assembly cases per renderer**, on software and
+GLES2, across all 19 schemes, both sides, three sizes, both targets and saved
+quality/black choices. The sampled groove annulus matches TECHNO exactly;
+full assemblies render with the separate retained labels and registered lamps.
+
+Initial tests exposed missing source-test saver-asset lookup and moving shared
+Settings previews conflicting with exact menu caching. Source tests now locate
+prepared saver assets alongside explicitly selected theme assets, or via
+`CUTGLASS_SAVER_ART_PATH`; shared Settings previews use a stable light phase.
+Large software-renderer quads failed deterministic high-zoom comparisons;
+bounded subdivided triangles pass those cases while GLES retains six vertices.
+The complete suite passes after these fixes. This does not establish hardware
+latency, manually operated control/touch acceptance or owner appearance approval.
+
+The physical baseline uses installed release `91b7877b159d2ad6e25eb076edb45ba6d3f6dece9c2dd74aa3552e06cdd056f5`
+and three ordinary warm launcher reopenings with the saved setup. App-reported
+ready times are **9.760706 / 9.776349 / 9.689290 s**, median **9.760706 s**;
+launcher selection to first fresh ready status is **11.401941 / 11.295041 /
+11.186121 s**, median **11.295041 s**. This excludes cold power-on testing.
+Transport, scheme and scene/focus are restored through supported panel actions.
+A separate settled saved FULL/TECHNO single-view sample reports median
+**59.695 FPS**, median p95 **17.594 ms**, median p99 **22.684 ms**, maximum
+**28.625 ms** and zero added output/analog xruns/recoveries. USB streaming is
+inactive. These overlapping report windows are finite scoped measurements.
+
+Physical candidate deployment and matched startup/rendering checks remain
+pending at this source checkpoint; owner visual acceptance remains separate.

@@ -7,7 +7,7 @@ def prepare(display):
     if hasattr(display,'pixel_material') or hasattr(display,'theme_materials'):return
     from visual_review import REQUESTED
     if not REQUESTED and hasattr(getattr(display.audio,'lib',None),'deck_pressing_surface_vertices'):
-        from pressing_light import prepare as prepare_pressings
+        from shared_vinyl import prepare as prepare_pressings
         prepare_pressings(display);display.audio.prepare_pixel_strobes();return
     if hasattr(display.audio,'prepare_reference_surface'):
         from theme_art import ART_THEMES,EXTRA_TEXTURE_BYTES,REFERENCE_MATERIAL_BYTES,REFERENCE_MATERIAL_SIZE,LIGHTING_SLOTS,LIGHTING_BYTES,load
@@ -50,6 +50,9 @@ def preview(display,x,y,size,printed=False,tint=None,orbital=False):
 def reference_preview(display,key,x,y,size,black=False,performance=False):
     from theme_art import REFERENCE_MATERIAL_SIZE as tile,LIGHTING_SLOTS
     texture=display.theme_materials[key]
+    if getattr(getattr(display,'pressings',None),'shared',False):
+        # A stable light phase keeps the cached Settings card pixel-exact.
+        display.pressings.preview(key,x,y,size,0.);return
     if hasattr(display,'pressings'):
         vertices,count=display.pressings.preview(x,y,size,key,black,not performance)
         if not display.textured_vertices(texture,vertices,count):raise RuntimeError('Cannot draw approved pressing preview')

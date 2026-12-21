@@ -1,5 +1,18 @@
 # Cutglass development
 
+## Shared TECHNO vinyl and startup work — 2026-12-21
+
+The owner requests TECHNO's vinyl texture on every other deck and startup
+optimization. This supersedes older requirements for theme-specific vinyl
+colors, curvature and pixel groove sampling. Keep the existing per-deck labels,
+chassis, controls, lamps, record sizes and touch geometry. Share TECHNO's
+circular groove annulus and separate reflection, without its photographed paper
+showing beneath another scheme's label. Keep TECHNO's own full-record art and
+the original screensaver sprites intact. Both quality modes use this material;
+retire unused runtime lighting/curvature preparation, not audio behavior.
+Prepare all assets in the builder and preload before audio, with no first-use
+scheme-switch stalls. Record measured startup separately from inferred savings.
+
 ## Quick slides instead of bounce — 2026-12-20
 
 The owner rejects the slower 400 ms bounce and now explicitly requests smooth
