@@ -27,6 +27,24 @@ class Tests(unittest.TestCase):
         self.assertEqual(waiting_source(c),'USB')
         c.file_info['mode']=True;self.assertEqual(waiting_source(c),'')
         c.file_info['mode']=False;c.source='other';self.assertEqual(waiting_source(c),'')
+    def test_gap_counted_once_and_resume_keeps_evidence(self):
+        h=CaptureHealth()
+        def usb(t,n,active=1):return h.update(self.streams(n,active),t)['usb']
+        usb(0,0)
+        self.assertFalse(usb(3,0)['stalled'])
+        usb(4,128)
+        self.assertTrue(usb(6,128)['stalled'])
+        self.assertEqual(usb(7,128)['stalls'],1)
+        resumed=usb(8,256)
+        self.assertEqual(resumed['last_gap_seconds'],4)
+        self.assertEqual(resumed['resumptions'],1)
+        self.assertFalse(resumed['stalled'])
+        self.assertEqual(usb(10,256)['stalls'],2)
+        self.assertFalse(usb(11,0)['stalled'])
+        self.assertEqual(usb(12,128)['resumptions'],1)
+        self.assertFalse(usb(14,128,0)['stalled'])
+        self.assertEqual(usb(16,128)['stalls'],2)
+
     def test_missing_optional_status_has_no_spurious_warning(self):
         self.assertEqual(waiting_source(SimpleNamespace(source='usb',file_info={'mode':False})), '')
 

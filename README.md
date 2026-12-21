@@ -88,9 +88,9 @@ selects a detected class-compliant USB playback device on either USB-A port.
 The device name and USB connection path identify it. Default OFF keeps the
 existing onboard-only route; a missing selected device stays disconnected
 instead of falling back to main. Moving it to the other port requires selecting
-its new connection. USB-C audio input remains separate. The existing USB-C receive
-problem remains unresolved: a later LIVE USB test froze at the capture pointers
-even with verified continuous host traffic. USB-A cue output continued working.
+its new connection. USB-C audio input remains separate. The optional launcher USB
+recovery worker addresses a known USB-C receive stall on affected instruments.
+USB-A cue output can keep working during a USB-C input stall.
 See [validation](VALIDATION.md#usb-headphone-cue-implementation--2026-12-17);
 LIVE USB input is not accepted as reliable by this change.
 
@@ -407,7 +407,14 @@ The chassis corner SLOW pads are removed. Use the metal rim and FWD/REV controls
 
 Drag the **metal strobe rim** to push the platter forward or backward. The vinyl follows through the slipmat; touching the vinyl itself still controls the record separately. **FWD / REV** pads beside the platter provide a hold-to-push alternative, with gradually increasing force and motor recovery on release. Both directions together cancel the push request. Pan/zoom to bring the rim or pads into view; Operator's mapping is unchanged.
 
-USB capture stays open after first use when changing deck sources, with unused samples drained rather than recorded into another source. **USB WAITING FOR AUDIO** and the monitor's **USB WAIT** label indicate missing received frames, independently of RAM capacity. Normal silent USB samples still count as received input. History remains cyclic; an absent USB stream cannot supply new recorded samples.
+USB capture stays open after first use when changing deck sources, with unused samples drained rather than recorded into another source. **USB WAITING FOR AUDIO** and the monitor's **USB WAIT** label indicate missing received frames, independently of RAM capacity. Normal silent USB samples still count as received input. History remains cyclic. An absent USB stream cannot supply new recorded samples.
+
+In `data/status.json`, `input_health.usb` reports `stalled` when an active stream
+previously advanced and has shown no progress for at least 1.5 seconds.
+The once-per-second snapshots count `stalls` and `resumptions` and retain
+`last_gap_seconds` between observed frame advances. These are session counters.
+Stopping playback on the host can also cause a gap. The counters alone cannot
+identify a driver fault. Monitoring never reopens capture or clears history.
 
 BPM detection yields to playback and gestures. During scratching, file refills or slow frames, new estimates can take longer or stay blank. Completed file estimates remain available. See [playback priority](TEMPO_ANALYSIS.md#playback-priority).
 
