@@ -8,6 +8,19 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## BPM timing version 5 — implemented, partially validated, 2026-12-21
+
+The source now fits steady beat predictions across missed and inserted peaks,
+retaining the flexible estimator as fallback. FILE cache identity advances to
+v5. All 119 tempo tests passed. Physical GR-2 checks compared both functions
+in memory, including eight generated model inputs and a paced playback check
+with zero reported xruns. A separate concurrent model reduced FPS during the
+audio fixture run. Production still uses one shared model. See
+[TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md#version-5-timing-update--2026-12-21)
+for accuracy, timing and limits. The installed release remains unchanged on
+v4. Validate v5 in-app on annotated music, cold FILE scans and LIVE playback
+with gestures, frame tails and listening before release acceptance.
+
 ## Deck selection and temporary bend — 2026-12-21
 
 **Installed and validated with scripted inputs on the physical GR-2.**

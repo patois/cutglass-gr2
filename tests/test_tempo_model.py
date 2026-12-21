@@ -2,6 +2,7 @@
 """Model timing, bounded work and cancellation; no learned weights needed."""
 from array import array
 import math
+import random
 from pathlib import Path
 import struct
 import sys
@@ -111,6 +112,48 @@ class Tests(unittest.TestCase):
             with self.subTest(bpm=bpm):
                 value,quality=beat_timing(curve(bpm))
                 self.assertIsNotNone(value);self.assertLess(abs(value-bpm),max(.6,bpm*.005));self.assertGreater(quality,.8)
+    def test_timing_with_missing_and_inserted_predictions(self):
+        # Synthetic 50 Hz logits, independent of the model and native DSP.
+        for mode, minimum, max_wrong in (
+            ('clean',201,0), ('miss',175,5), ('extra',190,7),
+            ('mixed',110,8), ('random',0,0), ('drift',201,0)
+        ):
+            correct = wrong = 0
+            for bpm in range(40,241):
+                rng = random.Random(bpm)
+                data = [-8.]*800
+                period = 3000/bpm
+                if mode == 'random':
+                    for i in rng.sample(range(800),32):
+                        data[i] = 8.
+                else:
+                    t = 11
+                    while t < 793:
+                        if mode not in ('miss','mixed') or rng.random() > .18:
+                            data[round(t)] = 8.
+                        if (mode in ('extra','mixed') and rng.random() < .18
+                                and t+period*.5 < 799):
+                            data[round(t+period*.5)] = 6.
+                        t += period*(1+rng.uniform(-.05,.05) if mode == 'drift' else 1)
+                value, _ = beat_timing(data)
+                if value is not None:
+                    if mode != 'random' and abs(value/bpm-1) < .04:
+                        correct += 1
+                    else:
+                        wrong += 1
+            self.assertGreaterEqual(correct,minimum,mode)
+            self.assertLessEqual(wrong,max_wrong,mode)
+
+    def test_grid_recovers_native_candidate_despite_prediction_gaps(self):
+        data = curve(120)
+        for i in range(86,794,100):
+            data[i] = -8.
+        timing = beat_timing(data)
+        self.assertAlmostEqual(timing[0],120)
+        native = dict(bpm=60,confidence=.5,candidates=[(60,.5,1.),(120,.6,.8)])
+        self.assertEqual(refine(native,timing,0)['bpm'],120)
+        self.assertIsNone(refine(native,timing,41)['bpm'])
+
     def test_local_maximum_plateaus_are_one_beat(self):
         for width in (2,3,4):
             value,quality=beat_timing(curve(90,width));self.assertLess(abs(value-90),.5);self.assertGreater(quality,.8)

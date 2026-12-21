@@ -18,12 +18,55 @@ FRAMES = 48000*16
 TICKS = 800
 
 
-def beat_timing(logits):
-    """Published local-maxima rule, then robust spans of 2–8 predicted beats.
+def _regular_grid(peaks, strength):
+    """Fit one constant pulse when most consecutive detections agree.
 
-    Multi-beat spans reduce the model's 20ms time quantization. Consistency is
-    a timing heuristic, not a calibrated probability of correct musical metre.
+    Keep the last accepted anchor across an extra detection. A missed beat
+    advances the index by two, without inventing evidence for the empty slot.
     """
+    if not 8 <= len(peaks) <= 84:
+        return None
+    gaps = [b-a for a,b in zip(peaks, peaks[1:])]
+    seed = median(gaps)
+    if not 12 <= seed <= 76:
+        return None
+    tolerance = max(1.5, .1*seed)
+    direct = [i for i,gap in enumerate(gaps) if abs(gap-seed) <= tolerance]
+    if len(direct) <= len(gaps)/2:
+        return None
+
+    start = direct[0]
+    anchor = peaks[start]
+    index = 0
+    points = [(index, anchor)]
+    for peak in peaks[start+1:]:
+        gap = peak-anchor
+        steps = round(gap/seed)
+        if 1 <= steps <= 3 and abs(gap-steps*seed) <= tolerance + (steps-1)*.5:
+            index += steps
+            points.append((index, peak))
+            anchor = peak
+
+    # Require both high precision and high occupancy. A subdivision grid
+    # explaining only alternate slots must not turn a slow song into a fast one.
+    coverage = len(points)/max(len(peaks), index+1)
+    if coverage < .72 or len(points) < 7:
+        return None
+    x = sum(i for i,_ in points)/len(points)
+    y = sum(t for _,t in points)/len(points)
+    period = sum((i-x)*(t-y) for i,t in points)/sum((i-x)**2 for i,_ in points)
+    if any(abs(t-y-(i-x)*period) > tolerance for i,t in points):
+        return None
+    # Allow one tick of endpoint quantization across the entire fitted span.
+    if not 12.5-1/index <= period <= 75+1/index:
+        return None
+    quality = strength*coverage
+    if quality >= .45:
+        return min(240., max(40., 3000/period)), quality
+
+
+def beat_timing(logits):
+    """Local maxima, regular pulse fit, then flexible 2–8 beat fallback."""
     if len(logits)!=TICKS or not all(math.isfinite(x) for x in logits):return None,0.
     groups=[]
     for i in range(6,TICKS-6):
@@ -32,10 +75,13 @@ def beat_timing(logits):
             else:groups.append([i,i])
     peaks=[(first+last)/2 for first,last in groups]
     if len(peaks)<5:return None,0.
+    strength=sum(1/(1+math.exp(-min(80.,logits[first]))) for first,_ in groups)/len(peaks)
+    grid = _regular_grid(peaks, strength)
+    if grid is not None:
+        return grid
     spans=[(peaks[i+k]-peaks[i])/k for k in range(2,min(8,len(peaks)-1)+1) for i in range(len(peaks)-k)]
     period=median(spans);bpm=3000/period if period else 0
     if not 40<=bpm<=240:return None,0.
-    strength=sum(1/(1+math.exp(-min(80.,logits[first]))) for first,_ in groups)/len(peaks)
     quality=strength*sum(abs(x-period)<period*.1 for x in spans)/len(spans)
     return (bpm,quality) if quality>=.45 else (None,0.)
 

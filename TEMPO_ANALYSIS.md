@@ -4,7 +4,7 @@ Cutglass estimates the source's pulse over a series of attacks. It does not
 synchronize playback, delay the audio, or infer tempo from scratched output.
 The original native analysis is supplemented by a separately source-built
 CPU beat-model worker. Both LIVE capture routes and decoded files use the same
-hybrid policy. See the version 4 implementation below; the preceding versions
+hybrid policy. See the version 5 timing update and version 4 architecture below; the preceding versions
 described here explain its classical analysis and historical experiments.
 
 ## Worker features and bounded context
@@ -411,3 +411,70 @@ failure leaves ordinary in-memory analysis available. This avoids repeating
 expensive scans on reopen; a previously unseen source still incurs its first
 scan and can temporarily lower FPS. It does not improve the classifier's known
 remaining metrical ambiguities.
+
+## Version 5 timing update — 2026-12-21
+
+One missed or inserted prediction changes the implied beat count of every
+overlapping span crossing it. For steady music, estimate the pulse from the
+median adjacent interval when a majority agrees. Walk the peaks in order,
+ignoring off-grid extras and allowing up to two skipped beats. Fit time against
+the resulting integer beat indices by least squares. Reject fits with fewer
+than seven matches, less than 72% coverage of either peaks or beat positions,
+or any residual over 10% of a beat (minimum tolerance 30 ms). The previous
+span estimator handles rejected fits. The grid score combines mean peak
+strength with coverage. These thresholds are engineering choices.
+
+This original implementation draws on interval agreement in
+[Dixon's BeatRoot](https://webspace.eecs.qmul.ac.uk/s.e.dixon/pub/2007/ica2007.pdf)
+and the spacing constraint in [Ellis's beat tracker](https://labrosa.ee.columbia.edu/~dpwe/pubs/Ellis06-beattrack.pdf).
+It uses the existing [Beat This!](https://arxiv.org/abs/2407.21658) outputs.
+There is no new dependency, inference pass, source read or audio/UI callback.
+The fit examines at most 84 peaks per completed model request. The analyzer
+version invalidates previous FILE results on upgrade, so initial scans recur.
+A consistently wrong beat level can still pass. No claim is made for music
+with tempo changes or for the earlier 92-track development set.
+
+The seeded test in tests/test_tempo_model.py uses one 16-second prediction
+sequence per integer BPM from 40 through 240. A success is within 4% at the
+specified level. Missing and halfway extra predictions each have independent
+18% probability. Jitter varies successive intervals uniformly by ±5%.
+
+| Input | v4 correct / wrong / unknown | v5 correct / wrong / unknown |
+| --- | --- | --- |
+| Clean | 201 / 0 / 0 | 201 / 0 / 0 |
+| Missing | 56 / 26 / 119 | 181 / 3 / 17 |
+| Extra | 25 / 57 / 119 | 194 / 5 / 2 |
+| Both | 27 / 19 / 155 | 114 / 5 / 82 |
+| Jitter | 201 / 0 / 0 | 201 / 0 / 0 |
+
+All 201 random peak sets returned unknown in both versions. These are
+synthetic model-output tests. They do not measure track-level accuracy.
+
+### Physical GR-2 comparison, 2026-12-21
+
+During playback, a separate idle-priority process compared the installed
+version 4 function with the version 5 source in memory. Both runs reproduced
+the table. Across both runs and all six input groups, group medians were
+0.49–0.64 ms of thread CPU for v5. The largest group p95 was 1.10 ms for
+jitter versus 0.86 ms for v4. Some inputs incur the cost of both fits.
+
+In a second check the installed model processed eight generated 16-second
+48 kHz stereo kick patterns. Both timing functions received identical model
+outputs. Both recovered all clean patterns at 90, 120, 128 and 165 BPM.
+Omitting every fifth kick left both accurate at 120 and unknown at 90 and
+165. At 128 only v5 recovered the pulse (128.03 BPM). This tests the model
+branch in isolation. Direct native pulse handling can bypass this branch.
+
+The extra concurrent inference process ran without the application's display
+budget for this check. Reported FPS fell from 53.1 before inference to 45.5
+at the end. Output advanced with zero reported xruns. Avoid concurrent model
+instances. Production retains the existing shared worker and pressure gates.
+
+Finally, four consecutive 16-second windows ran the timing function twice
+each, eight seconds apart, in v4/v5/v5/v4 order without another model.
+For 33 synthetic 128 BPM peaks with every fifth omitted, v4 returned 102.56
+and v5 returned 127.96 BPM. Frame counter deltas divided by status time
+gave 59.18 FPS combined for v4 and 59.32 for v5. Output advanced throughout
+with zero reported xruns. A v5 window included a reported 48.8 ms maximum
+frame. This short separate-process check cannot establish causation, exclude
+rare stalls or measure contention inside the application interpreter.

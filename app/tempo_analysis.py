@@ -5,7 +5,7 @@ import math
 import mmap
 from tempo_model import MODEL_REVISION,ModelSlot,pool_for
 
-ANALYZER_VERSION = ('spectral-hypotheses', 4, 'percussion-meter', MODEL_REVISION, False, 48000, 480, 2048)
+ANALYZER_VERSION = ('spectral-hypotheses', 5, 'percussion-meter', MODEL_REVISION, False, 48000, 480, 2048)
 
 
 class Analyzer:
