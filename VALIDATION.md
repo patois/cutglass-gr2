@@ -12569,5 +12569,47 @@ dependencies are retained, not represented as a new full audio-gate rerun.
 Net tracked texture savings versus the old material atlas are now **42 MiB**
 rather than 45 MiB, excluding driver/framebuffer overhead.
 
-Physical installation, color/override/preview checks and fresh startup timing
-remain pending at this source checkpoint. Owner appearance acceptance is separate.
+### Physical color correction deployment
+
+Committed runtime source **d109a3e**, installed verified **510-member** release
+`d0e7eaf6b5422ca4c694ca7257b6181d3b44a4471036860164b2c0c7b6cb4629`.
+Committed-source library rebuilds are byte-identical to the tested native inputs.
+Local install/reinstall preserves synthetic saved data and customized launcher
+metadata; exact repacking, runtime/source matching, license and source-only
+export audits pass. Application/art preparation remains a source workflow;
+unchanged pinned source-built decoder/model inputs and native gate evidence are
+verified reuse, not claimed as new DSP tests.
+
+Physical installation preserves **16 protected data files** and actual launcher
+metadata byte-for-byte at the closed-app installation boundary. Normal entry
+reports ready at **4.538733 s**. Three further warm reopenings in the saved
+SILVER paired view give app-ready times **4.642186 / 4.702896 / 4.616276 s**,
+median **4.642186 s**. Selection-to-fresh-status times are **5.703556 / 5.703124 /
+5.697668 s**, median **5.703124 s**. These finite samples retain the startup
+improvement; their saved view/mixer/workload differs from the preceding TECHNO
+single-view samples, so they are not a matched measurement of color overhead.
+They do not measure cold power-on or completion of all background file analysis.
+
+Physical protocol/capture checks exercise both decks in EMBER (AMBER/RUBY),
+ARCTIC (IVORY/COBALT), RISOGRAPH (PRINT BLUE/RED), ORBITAL (MIDNIGHT/NEBULA),
+SUGAR (ROSE/SUGAR INK), SILVER, TECHNO and 8BIT (8BIT RED/BLUE). Inspected native
+EMBER and 8BIT images: the colored groove surfaces retain separate unchanged
+paper labels and untinted broad reflections. Inspected the 8BIT override-on
+performance frame and Settings preview: the records turn black while labels
+stay colored. Turning the override off restores red/blue in performance and
+both Settings/marker previews. Source/GLES/software cases separately cover
+all 19 schemes, all sizes and both quality choices.
+
+Files and Guide open/return through their normal panel handlers. The mixed
+color/override/preview/modal pass adds **1,547,136 output frames** and **1,547,200
+analog frames**, with zero added reported xruns or recoveries; USB frames remain
+zero. These are protocol/capture checks on the physical app, not new manual
+control/touch or listening acceptance, and no FPS improvement is claimed.
+
+Preference bytes are held solely in process memory, restored after controlled
+close, then loaded through the launcher. Original SILVER paired view, selected
+Deck 2, cameras/layout, black override OFF, last-setting target and motor intent
+`[true,false]` restore. Fresh status has zero contacts. Current and preceding
+manifests verify **1,019 files**. Completed task staging, captures and diagnostics
+are removed from the instrument; installed releases, saved recordings/preferences
+and stock OS stay intact. Owner visual acceptance remains separate.

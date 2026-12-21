@@ -13,7 +13,8 @@ deployment entries are historical and superseded by later records.
 
 ## Restore scheme vinyl colors — 2026-12-21
 
-**Implemented and software-validated; physical deployment pending.** The owner
+**Installed and protocol-validated on the physical GR-2; owner visual acceptance
+remains separate.** The owner
 clarifies that the requested TECHNO reuse concerns groove structure/texture,
 not black color. The all-black interpretation below was incorrect. Restore
 all original scheme/side palette assignments and the ALWAYS BLACK VINYL
@@ -33,6 +34,27 @@ Application libraries rebuild byte-identically; their C sources and dependencies
 are unchanged from the fully validated preceding build. No DSP or input mapping
 changes. The extra neutral texture is 3 MiB; net texture savings against the
 old 64 MiB material atlas remain **42 MiB**. See [validation](VALIDATION.md).
+
+Runtime source **d109a3e** is installed as verified **510-member** release
+`d0e7eaf6b5422ca4c694ca7257b6181d3b44a4471036860164b2c0c7b6cb4629`.
+Physical protocol/capture checks cover EMBER, ARCTIC, RISOGRAPH, ORBITAL, SUGAR,
+SILVER, TECHNO and 8BIT. The 8BIT color → black → color sequence works in both
+performance and Settings/marker previews; Files and Guide open/return. Inspected
+EMBER amber/ruby and 8BIT red/blue/black captures. No added reported output or
+analog-capture xruns/recoveries during the pass; USB streaming is inactive.
+No new manual physical-control, touch-alignment or listening acceptance is implied.
+
+First normal startup is **4.539 s**; three warm reopenings in the saved SILVER
+paired view take **4.642 / 4.703 / 4.616 s**, median **4.642 s**. Median launcher
+selection to fresh status is **5.703 s**. Faster startup is retained; this saved
+view/workload differs from the earlier TECHNO single-view timing, so do not
+attribute the small difference to color texture overhead.
+
+Installation preserves **16 protected data files** and launcher metadata.
+Tests restore the original preference bytes after a controlled close and reopen
+with the original SILVER paired view/focus, black override OFF and motor intent.
+Current/preceding manifests verify **1,019 files**; task artifacts are removed.
+Runtime install/reinstall/repack, license and source-only audits pass.
 
 ## Shared TECHNO vinyl and faster startup — 2026-12-21
 
