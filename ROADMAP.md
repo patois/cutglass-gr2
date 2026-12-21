@@ -10,7 +10,11 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Deck selection and temporary bend — 2026-12-21
 
-Implemented in source. Hold MIX, SETTINGS or MAC and press WIN or FIL to
+**Installed and validated with scripted inputs on the physical GR-2.**
+The current release from commit `34c47db` is
+`ca872693b4d6fdb44034b26b106934a7467572a22a20ba3d10abc35bd858b764`.
+
+Hold MIX, SETTINGS or MAC and press WIN or FIL to
 select Deck 1 or 2 in the corresponding view. MIX alone preserves focus.
 Shift+WIN/FIL is inactive in combined performance and Shift+MIX retains the
 guide. TOP2 and its touch strip now request a temporary 160 ms pitch bend.
@@ -21,16 +25,16 @@ Validation passed with 902 host tests using prepared artwork and the native
 ARM64 engine fixture. On the physical GR-2, 166 isolated scripted tests and
 the synthetic engine fixture passed, including both bend directions and
 return to nominal speed. The 22 guide tests passed again after text edits.
-No installed release change. Hands-on panel, touch and listening checks
+The installed app passed deck selection, guide, RPM and normal, fine and
+touch bend checks with zero xruns. See [VALIDATION.md](VALIDATION.md).
+Hands-on panel, touch and listening checks
 remain pending, including fine bend feel and beat alignment.
 
-The first deployment entry below describes the current release. Earlier
-deployment entries are historical and superseded by later records.
+Earlier deployment entries below are historical.
 
 ## Frame pacing, BPM and file loading — 2026-12-21
 
-**Implemented, installed and partially validated.** The current physical
-GR-2 release is
+**Implemented and partially validated.** The previous GR-2 release was
 `4afbab6be5388f4ded59ff780a344f9e9829de7e47973f91fc973774f4391eeb`.
 Both decks retain PHONO III. The renderer batches moving record geometry,
 reuses stable fader artwork and computes frame summaries in the state writer.

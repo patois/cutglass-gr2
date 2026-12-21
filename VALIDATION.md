@@ -12706,3 +12706,32 @@ The prefetch regression holds the slot while a 28-second cache builds both
 short reserves, then checks that the full capacity is recovered. Build and
 hardware checks do not establish jitter-free presentation, zero resource
 contention or guaranteed time to an estimate.
+
+## Deck selection and BEND installation — 2026-12-21
+
+Built revision `34c47db` on Debian 12 ARM64. Recompiled both application
+libraries and verified unchanged source-built decoder, tempo model, runtime
+and art cache inputs against the preceding bundle. Both renderers passed 456
+shared-vinyl cases each. All 902 Python tests and the native audio, motion
+and session checks passed. Initial packaging detected missing cached model
+notices. Restored all three license files and reverified the complete bundle.
+
+Installed `ca872693b4d6fdb44034b26b106934a7467572a22a20ba3d10abc35bd858b764`
+on the physical GR-2. Verified 510 installed files and unchanged hashes of
+16 data files across installation. Launcher metadata was unchanged. Reopened
+Cutglass through the launcher and tested the running app with scripted input.
+
+- MIX+WIN/FIL selected the requested deck in combined view. MIX alone and
+  Shift+WIN/FIL preserved focus. Shift+MIX opened and closed the guide.
+- SETTINGS and MAC with WIN/FIL preserved menu context and browser navigation
+  respectively. Closing each returned to performance.
+- During FILE playback at neutral pitch, Deck 1 motor rates sampled during
+  repeated TOP2 turns were 1.02088 and 0.97908, or 1.01012 and 0.98987 with
+  Shift. After each sequence the motor returned within 0.0003 of unity.
+  Deck 2 stayed at unity. Scripted BEND swipes produced 1.01926 and 0.98091.
+- Shift+ENV changed the muted deck from 33⅓ to 45 RPM and back. The other
+  deck stayed at 33⅓. No xruns were reported. Restored the test-start view
+  and focus and removed temporary device files.
+
+Manual button and encoder feel, physical touch alignment and audible beat
+matching remain unverified.
