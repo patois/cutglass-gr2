@@ -2,7 +2,6 @@
   "project": "cutglass-gr2",
   "original_application": true,
   "version": "0.1.0",
-  "launcher_patch_base": "4d2885855bf474086e5a765b5d9b68ae23a51277",
   "adapted_from": [
     {
       "project": "audio-station-gr2",
@@ -23,9 +22,9 @@
       }
     }
   ],
-  "launcher_precision_patch_base": "34690d32bb6f504a56e5e9dba6b1fe3d601ec98e",
-  "launcher_grid_patch_base": "67dc9cf665b8a1d3cd9f6e2ca3b16816720a371d",
-  "launcher_led_patch_base": "0629697f65126403a61921aee2f53727b8094984",
-  "launcher_brightness_patch_base": "5fdecd8915b0fda10ec7db9818e33cd2ff487eab",
-  "launcher_brightness_revision": "40b655348de4ded806b77cdb77d68a3e46cda233"
+  "launcher_runtime": {
+    "repository": "https://github.com/patois/gr2-launcher",
+    "reference_revision": "27d38225c87b04f1158852e3f1bfaf91985ead5a",
+    "interface": "APP_FORMAT.txt"
+  }
 }

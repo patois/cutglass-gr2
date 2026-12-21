@@ -9,6 +9,11 @@ covers every context; [release engineering](RELEASE.md) separates reproducible
 build/package checks from pending physical acceptance. Regenerate the searchable
 PDF with [the authoring instructions](docs/manual/AUTHORING.md).
 
+For installation, see the [build guide](BUILDING.md) and
+[launcher requirements](BUILDING.md#launcher-compatibility). The current
+[GR-2 Launcher](https://github.com/patois/gr2-launcher) already supplies
+the touch, panel LED and brightness interfaces Cutglass uses.
+
 VINYL now keeps primary setup together and opens tracking, hand-follow, radius
 lock, mass and slip under ADVANCED VINYL. Shared prediction and HF limiter live
 under AUDIO / ADVANCED AUDIO. MIXER has VINYL TRIM and post-EQ DJ TRIM; saved
@@ -301,7 +306,7 @@ screen and lamps visible. Hardware settings are shared across decks, independent
 of CAMERA LINK. They do not change Master/Phones or which buttons are lit.
 Unsupported launcher/hardware combinations show NOT AVAILABLE; failed writes
 show NOT APPLIED. The instrument keeps explicit changes on returning to the
-launcher. See [BUILDING.md](BUILDING.md) for the launcher brightness update.
+launcher. See [launcher compatibility](BUILDING.md#launcher-compatibility).
 
 Settings → GLOBAL → MONITORS selects HORIZONTAL L/R, HORIZONTAL STACKED, VERTICAL LEFT, VERTICAL RIGHT, VERTICAL L/R or OFF. HORIZONTAL L/R places the lanes next to each other; HORIZONTAL STACKED puts Deck 1 above Deck 2 in centered 496-pixel-wide lanes (the same width as each HORIZONTAL L/R lane), retaining half-heights of 39/38 pixels and 77 pixels total height. The motor/status strip stays at the very bottom when shown, with the optional fader strip above it and horizontal monitors above the strips. Vertical lanes sit side by side, flush to the chosen screen border, each 60 pixels wide, bounded by the top menu and enabled lower status bars, with time flowing vertically. RIGHT5 adjusts amplitude (0.25–8×), RIGHT6 the focused deck window (128–65,536 frames) and RIGHT7 common opacity; Shift gives fine adjustment on all three. Peak-preserving min/max aggregation retains short transients when zooming out. Monitors always use solid panels and bold mono envelopes, retaining peaks from either channel and source/playhead/time/BPM/warning feedback. The detailed stereo/grid renderer and its style selector have been retired to reduce rendering cost. Both visual-quality settings use the native envelope renderer. Whole-panel opacity still applies. These are display controls and do not alter sound.
 
@@ -443,7 +448,7 @@ The launcher LED extension accepts named partial `leds` messages over the
 existing input socket. A single-deck view lights WIN or FIL alone. In the combined view MIX stays lit and WIN/FIL indicates the focused deck. Changes to this group preserve other indicators. SETTINGS lights in Settings; MAC lights in the browser; MIX also lights in the guide; PRESET lights in the file browser. PLAY follows the
 focused deck motor, REC its valid cue, ENV nonzero pitch, MOD active zoom compensation, EFX camera linking, PEQ the DJ EQ bank, and SHIFT the modifier. No recording light is
 claimed for the continuous background capture. App exit clears its lamps.
-See patches/0004-launcher-panel-leds.patch and BUILDING.md for integration.
+See [launcher compatibility](BUILDING.md#launcher-compatibility).
 
 Settings and browser text use the same Deck 1/Deck 2 colors as the monitors,
 including headers, input-source values, help and status readouts. Combined

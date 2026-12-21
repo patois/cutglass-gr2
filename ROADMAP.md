@@ -8,6 +8,19 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Repository cleanup — implemented and host-validated, 2026-12-21
+
+[Launcher compatibility](BUILDING.md#launcher-compatibility) documents the
+published interface at `27d3822`. Removed five superseded launcher patches
+and their application steps. The earlier license proposal, standalone
+galleries and retired rendering experiments remain in Git at `c9fe222`.
+[Retained artwork sources](demos/README.md) support builds and tests.
+
+All 908 host Python tests passed with freshly prepared artwork. Both native
+and Python curvature checks passed 2,160 cases each. License checks passed.
+No application or installed files changed. Existing physical acceptance
+items remain open.
+
 ## FILE opening estimates — installed, partially validated, 2026-12-21
 
 Current release `2a311179c99510a379598c29eb7abbdfc391c876bef15573d33eea4cca0e8151`
@@ -2383,7 +2396,7 @@ browser curvature study has been installed. The retained physical runtime is
 with the approved buttons and latest BAUHAUS/lamp fixes. A read-only release
 check confirms that identity. This is a pause, not final vinyl acceptance.
 
-The genuine Mitsuba source is archived in demos/vinyl-raytrace with a rejected /
+The genuine Mitsuba source is archived in [Git](https://github.com/patois/cutglass-gr2/tree/c9fe22228982377980d0c64ebd002fc7689580d3/demos/vinyl-raytrace) with a rejected /
 incomplete status. The stronger pair's 108 native-resolution hybrid frames
 finished; gentle and flat sequences were interrupted. Geometry, camera, fixed
 light and pixel-preservation checks passed; a complete browser/animation
@@ -2420,7 +2433,7 @@ with zero contacts.
 
 **Revised option 3 remains an isolated, unaccepted native-rendered study.** The
 owner still finds the installed vinyl response too subtle. The browser study in
-[demos/vinyl-lighting-v4/groove-study.html](demos/vinyl-lighting-v4/groove-study.html)
+[demos/vinyl-lighting-v4/groove-study.html](https://github.com/patois/cutglass-gr2/blob/c9fe22228982377980d0c64ebd002fc7689580d3/demos/vinyl-lighting-v4/groove-study.html)
 compares the previous option 3 against localized gentle edge lift and actual
 normal/half-vector redirection of the same empirical reflection field. The
 0–1 mm assignments, flat centre, original materials, labels and calibrated
@@ -2463,7 +2476,7 @@ on one shared 108-angle timeline and native-width inspection; never reduce label
 or material fidelity as a shortcut. Browser/source checks are recorded separately.
 
 An image-creation study in
-[demos/vinyl-lighting-v4/art/ARTWORK.md](demos/vinyl-lighting-v4/art/ARTWORK.md)
+[demos/vinyl-lighting-v4/art/ARTWORK.md](https://github.com/patois/cutglass-gr2/blob/c9fe22228982377980d0c64ebd002fc7689580d3/demos/vinyl-lighting-v4/art/ARTWORK.md)
 uses actual pressing-plant/renderer references and a high-effort photographic
 brief. It illustrates more readable curvature-directed material reflection;
 it is not the deployed record texture, an instrument screenshot, or proof of
@@ -2500,10 +2513,10 @@ unverified. [Research](demos/vinyl-lighting-v4/RESEARCH.md) and
 owner names the running original-response build **option 1** (`6ec4a523...`) and
 the newer shared-light candidate **option 2** (`ba1d9a2b...`). These names and
 full identities are preserved in AGENTS.md and
-[demos/vinyl-lighting-v3/options.json](demos/vinyl-lighting-v3/options.json).
+[demos/vinyl-lighting-v3/options.json](https://github.com/patois/cutglass-gr2/blob/c9fe22228982377980d0c64ebd002fc7689580d3/demos/vinyl-lighting-v3/options.json).
 The GR-2 remains on option 1; this request does not authorize installing option 3.
 
-[Option 3 RISOGRAPH preview](demos/vinyl-lighting-v3/README.md) adds restrained,
+[Option 3 RISOGRAPH preview](https://github.com/patois/cutglass-gr2/blob/c9fe22228982377980d0c64ebd002fc7689580d3/demos/vinyl-lighting-v3/README.md) adds restrained,
 record-fixed compound curvature to option 2, using its same single scene light
 and distinct blue/red bows, curls and twist. This follows the owner's clarification
 that the vinyl should be slightly bent rather than locally pitted; later schemes

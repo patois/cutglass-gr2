@@ -8,18 +8,17 @@ ROOT=Path(__file__).resolve().parents[2];sys.path.insert(0,str(ROOT/'app'))
 os.environ['CUTGLASS_THEME_ART_PATH']=str(ROOT/'build/approved-theme-art')
 from pressing_light import load
 from palette import RETAINED_THEMES as THEMES
-study='--groove-study' in sys.argv
-lib=C.CDLL(str(ROOT/'build/appearance-prototype'/('groove-lighting.dylib' if study else 'option4-lighting.dylib')))
-surface='option3_groove_surface' if study else 'option4_surface'
+lib=C.CDLL(str(ROOT/'build/appearance-prototype'/'option4-lighting.dylib'))
+surface='option4_surface'
 args=[C.c_void_p,C.c_int]+[C.c_double]*6+[C.c_int]*4
 for name in (surface,'deck_pressing_surface_vertices'):
  fn=getattr(lib,name);fn.argtypes=args;fn.restype=C.c_int
-prep=getattr(lib,'option3_study_prepare' if study else 'option4_prepare');prep.argtypes=[C.c_int,C.c_int,C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
+prep=getattr(lib,'option4_prepare');prep.argtypes=[C.c_int,C.c_int,C.c_int,C.c_void_p,C.c_int];prep.restype=C.c_int
 for ti,theme in enumerate(THEMES):
  for deck in (0,1):
   for black in (0,1):assert prep(ti,deck,black,load(f'{theme.lower()}-{deck+1}-{black}-light',248),248)
 lib.option4_flat.argtypes=[C.c_int]
-fn=getattr(lib,'option3_study_height' if study else 'option4_height');fn.argtypes=[C.c_int,C.c_int]+[C.c_double]*3;fn.restype=C.c_double
+fn=getattr(lib,'option4_height');fn.argtypes=[C.c_int,C.c_int]+[C.c_double]*3;fn.restype=C.c_double
 arrays=[np.zeros((9246,20),dtype=np.uint8) for _ in range(3)];a,b,base=arrays
 cases=0;maximum=0;measurements=[]
 for ti,theme in enumerate(THEMES):
@@ -54,4 +53,4 @@ for ti,theme in enumerate(THEMES):
  print('Checked',theme,flush=True)
 lib.option4_cache_bytes.restype=C.c_size_t
 result=dict(cases=cases,schemes=18,identities=36,max_illumination_channel_difference=maximum,additional_native_cache_bytes=lib.option4_cache_bytes(),profiles=measurements,flat_reference_exact=True,geometry_uv_alpha_unchanged=True,stopped_determinism=True,signed_angle_reversibility=True,physical_validation=False)
-out=ROOT/'build/vinyl-lighting-v4';out.mkdir(exist_ok=True,parents=True);(out/('groove-study-native-checks.json' if study else 'native-checks.json')).write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='profiles'}))
+out=ROOT/'build/vinyl-lighting-v4';out.mkdir(exist_ok=True,parents=True);(out/'native-checks.json').write_text(json.dumps(result,indent=2)+'\n');print(json.dumps({k:v for k,v in result.items() if k!='profiles'}))

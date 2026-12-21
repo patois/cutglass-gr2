@@ -35,7 +35,7 @@ MIT, GPL or an OSI-approved license.
 | `app/display.py`, `app/ui_batch.py`, `app/gpu_vinyl.vert`, `app/gpu_vinyl.frag` | MIT-derived renderer and local batching support; remain MIT |
 | `app/encoder_response.py` | Canonical launcher MIT module, embedded license retained unchanged |
 | Adapted build/install tools and `Dockerfile` | GPL-3.0-or-later; separate executables used to build/install the application |
-| Other tests/tools and integration patches | Their existing file-specific MIT/GPL terms; unmarked earlier GPL-covered files retain that grant |
+| Other tests and tools | Their existing file-specific MIT/GPL terms; unmarked earlier GPL-covered files retain that grant |
 | FFmpeg command-line decoder | Separate LGPL-2.1-or-later configuration/source provenance, no new restrictions |
 | Beat This! small0 pretrained parameters and upstream model code | MIT; downloaded by the builder, parameters converted locally; training is not reproduced |
 | ONNX Runtime and its dependencies | Source-built separate CPU worker dependency; upstream MIT and third-party notices retained |
@@ -63,6 +63,6 @@ No third-party copyright is assigned to sdkboi by this license.
 
 The source export retains all full licenses, per-file notices, original source
 artwork and reproducible build instructions. Build/packaging checks require the
-license boundary documents in new runtime bundles. The historical approved draft
-is preserved for reference; it is not a competing operative license. This is local
-policy integration; no public publication or independent legal review is claimed.
+license boundary documents in new runtime bundles.
+The [earlier proposal](https://github.com/patois/cutglass-gr2/blob/c9fe22228982377980d0c64ebd002fc7689580d3/CAREWARE-LICENSING-DRAFT.md)
+remains in Git history. See [LICENSE](LICENSE) for the applicable terms.

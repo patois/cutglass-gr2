@@ -7277,7 +7277,7 @@ are pending; the owner can compare the preceding response in motion.
 The owner assigns stable comparison names: option 1 is the running original
 vinyl-response build `6ec4a523...`; option 2 is the newer separated-pressing /
 shared-light candidate `ba1d9a2b...`. Full identities are recorded in
-`demos/vinyl-lighting-v3/options.json` and AGENTS.md. Option 3 is an isolated
+[demos/vinyl-lighting-v3/options.json](https://github.com/patois/cutglass-gr2/blob/c9fe22228982377980d0c64ebd002fc7689580d3/demos/vinyl-lighting-v3/options.json) and AGENTS.md. Option 3 is an isolated
 RISOGRAPH proposal; no installation or physical test was performed for this
 preview request. The instrument was left on option 1.
 
@@ -7550,7 +7550,7 @@ The empirical material-field approximation is not a measured PVC BRDF or an
 elastic record/cartridge simulation. The installed renderer is unchanged by it.
 
 The new high-effort image-created material board and exact prompt/provenance are
-in demos/vinyl-lighting-v4/art/ARTWORK.md. It uses actual pressing-plant and
+in [demos/vinyl-lighting-v4/art/ARTWORK.md](https://github.com/patois/cutglass-gr2/blob/c9fe22228982377980d0c64ebd002fc7689580d3/demos/vinyl-lighting-v4/art/ARTWORK.md). It uses actual pressing-plant and
 RISOGRAPH references as visual guidance. External reference photographs are not
 redistributed; the generated board is clearly illustrative and is not a deployed
 texture, height map or proof that the renderer matches its appearance.

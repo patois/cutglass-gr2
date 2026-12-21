@@ -110,21 +110,23 @@ The installer verifies every member, rejects unsafe archives and unmarked existi
 
 Input names default to `hw:audioinjectorpi` for analog and `plughw:UAC2Gadget` for USB. Supported custom ALSA routes can be supplied with `GR2_ANALOG_CAPTURE_DEVICE` and `GR2_USB_CAPTURE_DEVICE`; output always uses `default` to retain the launcher volume path. Cutglass uses the compatible encoder API selected by `GR2_ENCODER_RESPONSE_PATH` and includes its complete MIT fallback.
 
-## Launcher timing integration
+## Launcher compatibility
 
-The checked patches in patches add source-frame monotonic timestamps, unrounded source coordinate fractions and encoded grid widths without changing legacy contact event tuples. Their base revisions are recorded in tools/provenance.json. Apply to a clean matching launcher source checkout:
+Build Cutglass independently. To run it on the instrument, install
+[GR-2 Launcher](https://github.com/patois/gr2-launcher) using its own instructions. Use
+[revision `27d3822`](https://github.com/patois/gr2-launcher/tree/27d38225c87b04f1158852e3f1bfaf91985ead5a) or a compatible version.
+The [launcher interface](https://github.com/patois/gr2-launcher/blob/27d38225c87b04f1158852e3f1bfaf91985ead5a/APP_FORMAT.txt) describes the
+messages exchanged over the input socket. Cutglass neither builds nor
+updates the launcher.
 
-```sh
-git apply --check /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
-git apply /path/to/cutglass-gr2/patches/0001-touch-source-timestamps.patch
-git apply --check /path/to/cutglass-gr2/patches/0002-touch-source-fractions.patch
-git apply /path/to/cutglass-gr2/patches/0002-touch-source-fractions.patch
-git apply --check /path/to/cutglass-gr2/patches/0003-launcher-touch-grid.patch
-git apply /path/to/cutglass-gr2/patches/0003-launcher-touch-grid.patch
-python3 -m unittest discover -s tests -v
-```
-
-Build/install the launcher using its own documented source workflow. Applying or testing this source patch does not establish physical timing or touch correctness. The app uses a separate input thread and preserves source timestamps through gesture estimation.
+- Touch timestamps, fractional coordinates and grid widths preserve the
+  timing and precision of scratch gestures. Older feeds can supply integer
+  coordinates without grid metadata.
+- The launcher handles partial panel LED updates. Older versions can ignore
+  them while controls remain usable.
+- The launcher owns the backlight and panel brightness controls. Unsupported
+  brightness settings stay unavailable. Screen saver dimming requires the
+  launcher's separate LED dimming support.
 
 ## Illustrated theme source assets
 
@@ -301,9 +303,7 @@ After committing validated changes:
 python3 tools/export-source.py
 ```
 
-The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums, integration patches and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The source archive is a license-documented aggregate: marked original application material uses the careware source-available terms; independent GPL build/install programs and MIT/LGPL components retain their own licenses. Earlier grants remain valid. See LICENSING.md.
-
-For the performance touch feed, apply the checked launcher patches in order: `0001-touch-source-timestamps.patch`, then `0002-touch-source-fractions.patch`, then `0003-launcher-touch-grid.patch`. The latter retains source coordinate fractions alongside legacy integer UI positions. Build and install the launcher separately. The application build never modifies another project or installed launcher automatically.
+The canonical `dist/cutglass-gr2-source.tar.gz` includes tracked source, complete licenses, source checksums and corresponding build/install scripts. It excludes generated binaries, downloads, caches and saved audio. Recipients build their own artifacts. The source archive is a license-documented aggregate: marked original application material uses the careware source-available terms; independent GPL build/install programs and MIT/LGPL components retain their own licenses. Earlier grants remain valid. See LICENSING.md.
 
 A compute-only rendering benchmark is available for the target CPU:
 
@@ -414,7 +414,7 @@ The build runs `tests/controller_audio.py` against the compiled `tests/controlle
 The controller/audio suite additionally runs eight change-only quantized cases, omitting duplicate coordinates. The native sampled-trajectory suite checks a starved 30 ms continuation, late tangent replanning without an immediate position/velocity jump, unchanged endpoint deadlines, and 2000 fractional-cadence reports without cumulative schedule drift. Use these alongside fixed-report fixtures; repeated coordinates are not guaranteed movement events in the launcher feed.
 
 
-Touch stabilization uses only the native C engine and Python standard library. The source build additionally runs `tests/touch_tracker.c`: polynomial scale, encoded-cell bounds, numerical stability, monotone signed motion, quiescent hold, zero movement and DIRECT-path PCM identity. The controller/audio suite compares sixteen stabilized quantized scenarios with their unchanged direct counterparts; it also retains all twenty-four previous scenarios. Grid metadata is optional. Apply all three launcher integration patches to enable it; an older feed retains direct behavior.
+Touch stabilization uses only the native C engine and Python standard library. The source build additionally runs `tests/touch_tracker.c`: polynomial scale, encoded-cell bounds, numerical stability, monotone signed motion, quiescent hold, zero movement and DIRECT-path PCM identity. The controller/audio suite compares sixteen stabilized quantized scenarios with their unchanged direct counterparts; it also retains all twenty-four previous scenarios. Grid metadata is optional. Older feeds without grid metadata retain direct behavior.
 
 
 `tests/continuation.c` reproduces a constant signed stroke whose next report arrives after the interpolation span has begun. Normal builds require its measured velocity/PCM accuracy, exact final endpoint, zero-speed finish, and bounded continuation estimates. It also checks backward nonuniform cubic derivatives. For historical measurements, compile the same harness with `-DCONTINUATION_REPORT_ONLY` and `-DCUTGLASS_ENGINE_SOURCE='"/absolute/path/to/older/engine.c"'`, retaining `-Iapp`; this reports the old behavior without applying new-feature assertions. The ordinary source build always uses strict validation.
@@ -482,39 +482,6 @@ source export contains these scripts, the dependency pin and LGPL text; each
 recipient downloads and builds the pinned upstream source.
 
 The source build also checks the actual decoder/worker/native-cache pipeline without opening audio or input devices. FILE mode, the background cache worker, ordered browser and Operator track selection are connected. Physical integration and listening/gesture acceptance must be recorded separately in VALIDATION.md.
-
-## Panel LED integration
-
-The checked `patches/0004-launcher-panel-leds.patch` adds named partial LED
-updates to the supervisor. Its base revision is recorded in
-`tools/provenance.json` as `launcher_led_patch_base`. Apply it to that matching
-launcher source checkout with `git apply --check` followed by `git apply`, run
-its tests and build, then install the launcher using its documented workflow.
-Earlier timestamp/fraction/grid changes are already present at this patch base.
-The app retains working controls with older launchers, which ignore LED updates.
-The wire map is documented in the shared GR-2 hardware reference; physical lamp
-observations remain distinct from application protocol checks.
-
-## Launcher brightness support
-
-Tools brightness cards require the launcher brightness IPC. The checked
-`patches/0005-launcher-brightness.patch` applies to launcher revision
-`5fdecd8915b0fda10ec7db9818e33cd2ff487eab` (separate from the older touch patch
-bases). It adds original supervisor-owned backlight/PWM support, protocol
-documentation and filesystem fixtures. Apply it only to that clean matching
-checkout, run its tests/build and use the launcher's verified update workflow:
-
-```sh
-git apply --check /path/to/cutglass-gr2/patches/0005-launcher-brightness.patch
-git apply /path/to/cutglass-gr2/patches/0005-launcher-brightness.patch
-python3 build.py
-```
-
-An already updated launcher does not need the patch again. Cutglass never
-patches or installs the launcher automatically. It leaves unsupported brightness
-cards unavailable and continues normal performance operation. The stock engine
-was inspected with IDA to establish these hardware semantics; no proprietary
-engine code or binaries are included in this source distribution.
 
 ## Optional startup artwork benchmark
 
