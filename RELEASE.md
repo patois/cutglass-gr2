@@ -84,3 +84,27 @@ product acceptance. USB independent cueing exists but has unsynchronized-output
 latency and unresolved LIVE capture reliability limits; onboarding states them.
 Use ROADMAP.md to track actual acceptance; do not turn a green local report into
 a release-approval claim.
+
+## GitHub releases
+
+Before tagging, update VERSION and RELEASE_NOTES.md together. Regenerate
+sources.sha256, run the checks above and commit. From a clean main branch
+push the reviewed commit and its annotated tag together.
+
+```sh
+tag="v$(cat VERSION)"
+git tag -a "$tag" -m "Cutglass $tag"
+git push --atomic origin main "refs/tags/$tag"
+```
+
+The tag workflow accepts vMAJOR.MINOR.PATCH and optional -alpha.N, -beta.N
+or -rc.N suffixes starting at 1. It checks the source lock, runs host tests,
+audits the export and attaches the source archive and checksum.
+Pushing v0.3.0-beta.1 publishes that beta immediately after checks pass and
+keeps it out of Latest. All other versions create review drafts.
+Suffixed versions set the pre-release flag. The workflow needs Actions enabled
+and contents write access for the repository token. Review the draft, attached
+files and outstanding acceptance checks before publishing. The workflow does
+not perform a native build or certify physical behavior. For a failed run,
+check Actions and any existing draft before retrying. Use a fresh version for
+changed source and leave existing published tags in place.

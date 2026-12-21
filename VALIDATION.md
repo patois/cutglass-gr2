@@ -12801,3 +12801,11 @@ Deck 2 also acquired 144.04 about three seconds after its next transition.
 This interval averaged 59.81 FPS (worst sampled rolling p99 32.7 ms).
 No output xruns, recoveries or model failures were reported. Status sampling
 cannot exclude transient UI events, audible defects or errors on other music.
+
+## 2026-12-21 — 0.3.0-beta.1 source preparation
+
+The 910 host tests passed with regenerated theme artwork and the beta VERSION,
+including About text bounds. Two additional tag tests passed for stable and
+pre-release classification, malformed tags and version mismatch. The source
+license check passed. These checks cover no new native build, installation,
+physical measurements or hosted workflow run.

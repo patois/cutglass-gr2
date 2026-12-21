@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Source beta 0.3.0-beta.1
+
+VERSION supplies the beta identifier for About on the next build. The release
+workflow publishes this tag after source checks. Native build and physical
+acceptance remain separate. The installed version is unchanged.
+
 ## Global About screen — installed and display-verified, 2026-12-21
 
 Settings → Global → About displays the packaged VERSION, the first 12
