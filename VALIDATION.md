@@ -12643,3 +12643,66 @@ raw source and zero output in the same interval. The table excludes those
 quiet passages. PHONO II and III live passes used different source positions,
 so only the synthetic test supports matched peak comparisons. No manual
 finger, analog output, perceived fidelity or long-duration acceptance claim.
+
+## Frame pacing and playback priority on the GR-2
+
+2026-12-21. Physical instrument, both decks in FILE with PHONO III. Protocol
+events used the application input feed. These tests cover event routing and
+timing under load. Manual touch feel and listening acceptance remain open.
+
+Before the change a 30-second single-deck SILVER observation during analysis
+showed rolling rates of about 49–56 FPS and occasional intervals up to 86 ms.
+In 30 of 32 slow frames the draw exceeded 16.67 ms. No present call in that
+sample exceeded 16.67 ms. A separate scripted run measured mean rolling
+rates of 59.76 FPS for SILVER single and 57.08 for SILVER MIX without model
+activity or cache refills. TECHNO MIX averaged 44.58 with inference active
+in 83% of reports. The workload and source positions vary across runs.
+
+A first scheduling pass allowed an active model request to finish during
+gestures. Simultaneous scratches averaged 39.14 rolling FPS with 130 of 781
+intervals over 33⅓ ms. With mid-request suspension the kernel reported a
+stopped model child during the same type of gesture, with scheduling policy
+SCHED_IDLE on CPU 2. That run averaged 46.66 rolling FPS with 59 of 918
+intervals over 33⅓ ms. Both runs had zero audio xruns. The model resumed
+after gestures. With BPM work still gated, simultaneous initial cache fills
+produced rolling rates of roughly 47–58 FPS. These observations motivated
+the shared prefetch slot and the input-path changes.
+
+Final release
+`4afbab6be5388f4ded59ff780a344f9e9829de7e47973f91fc973774f4391eeb`.
+The installer verified 510 members, 16 protected files and unchanged launcher
+metadata. Startup reported the first frame at 0.41 s and ready at 4.61 s.
+Both decks were playing after transport restoration with 29.1 and 35.5
+seconds ahead in the first measurement. This does not time the first audible
+sample. Both 16,777,216-frame caches filled 57.3 seconds after that sample.
+No one-second sample in this window showed both cache workers active together.
+
+| Physical test | Mean rolling FPS | Intervals | Above 20 ms | Above 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: |
+| Cache fill, SILVER deck 2 | 58.15 | 3340 | 240 | 19 |
+| SILVER deck 1 playback | 59.68 | 1134 | 16 | 2 |
+| SILVER MIX playback | 59.01 | 1124 | 49 | 2 |
+| TECHNO MIX playback | 58.91 | 823 | 36 | 3 |
+| Both records scratched in SILVER MIX | 49.96 | 1014 | 477 | 31 |
+| One record scratched in SILVER deck 1 | 59.60 | 1317 | 33 | 0 |
+
+FPS averages sample overlapping 240-frame windows, including preceding frames
+near transitions. The interval counts are differences of cumulative counters
+over the specific test window. For example, the two-contact sequence including
+release gaps delivered 1,014 frames over 21.24 s, or 47.7 FPS by elapsed time.
+Gesture sequences used 100 Hz protocol input at 2.1, 7.7 and 8.2 cycles/s.
+The single and dual views use different projection, radii and excursion.
+Both grips reversed and released. Neither scratch test added clips, xruns
+or stream recoveries. Output and analog capture advanced. USB was inactive.
+The entire run reported zero xruns. The model was observed stopped during
+two-contact input and resumed afterward, completing seven requests without
+a reported failure by the end of the single-deck test. Completion counts are
+independent of whether evidence is sufficient to display a BPM.
+
+The build passed 899 Python tests on Debian 12 ARM64. Native checks included
+the session, file replacement, queue and prefetch paths, real decoder seeks,
+software and GLES readouts, and 456 shared-vinyl pixel cases per renderer.
+The prefetch regression holds the slot while a 28-second cache builds both
+short reserves, then checks that the full capacity is recovered. Build and
+hardware checks do not establish jitter-free presentation, zero resource
+contention or guaranteed time to an estimate.

@@ -2,14 +2,14 @@
 """Worker-owned native spectral analysis and bounded whole-track evidence."""
 import ctypes as C
 import math
-from array import array
+import mmap
 from tempo_model import MODEL_REVISION,ModelSlot,pool_for
 
 ANALYZER_VERSION = ('spectral-hypotheses', 4, 'percussion-meter', MODEL_REVISION, False, 48000, 480, 2048)
 
 
 class Analyzer:
-    def __init__(self,lib,*,whiten=False):
+    def __init__(self,lib,*,whiten=False,budget=None):
         self.lib=lib;self.handle=None;self.cursor=(C.c_uint64*2)();self.model=None;self.frames=0;self.live=False
         for name,args,result in (
             ('deck_tempo_open',[C.c_int],C.c_void_p),
@@ -34,7 +34,7 @@ class Analyzer:
         if enable and self.snapshot_fn:
             enable.argtypes=[C.c_void_p];enable.restype=C.c_int
             self.snapshot_fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int];self.snapshot_fn.restype=C.c_int
-            pool=pool_for(lib)
+            pool=pool_for(lib,budget)
             if pool:
                 if not enable(self.handle):self.close();raise MemoryError('Cannot allocate model source snapshot')
                 self.model=ModelSlot(pool)
@@ -54,9 +54,12 @@ class Analyzer:
         self.live=True
         if self.model:self.model.reset(self.epoch)
     def snapshot(self):
-        frames=48000*16;data=array('f',[0.])*(frames*2)
-        pointer=(C.c_float*len(data)).from_buffer(data)
-        return data.tobytes() if self.snapshot_fn(self.handle,pointer,frames)==frames else None
+        frames=48000*16
+        # Anonymous pages are populated by the native snapshot with the GIL
+        # released. The view owns its mapping until the pipe write completes.
+        data=mmap.mmap(-1,frames*8)
+        pointer=(C.c_float*(frames*2)).from_buffer(data)
+        return memoryview(data).toreadonly() if self.snapshot_fn(self.handle,pointer,frames)==frames else None
     def result(self):
         rows=(C.c_double*36)();summary=(C.c_double*3)()
         count=self.lib.deck_tempo_result(self.handle,rows,summary)

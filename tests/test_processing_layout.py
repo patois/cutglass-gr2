@@ -25,6 +25,14 @@ class Tests(unittest.TestCase):
                     task(tid,name if named else 'python3');masks[tid]=set(masks[100])
             with patch('processing_layout.threading.get_native_id',return_value=100),patch('processing_layout.os.sched_getaffinity',side_effect=get,create=True),patch('processing_layout.os.sched_setaffinity',side_effect=put,create=True),patch.dict('processing_layout.os.environ',{'GR2_CPU_SEPARATION':'1'}):
                 yield root,masks,calls,spawn
+    def test_display_nice_is_best_effort_and_main_only(self):
+        with self.system() as (root,masks,calls,spawn):
+            p=ProcessingLayout(root);p.start_workers();spawn();p.finish()
+            with patch('processing_layout.os.getpriority',return_value=0),patch('processing_layout.os.setpriority',side_effect=PermissionError) as adjust:
+                p.prioritize_display()
+                adjust.assert_called_once_with(0,100,-8)
+                self.assertIsNone(p.info['display_nice'])
+                self.assertTrue(p.info['enabled'])
     def test_role_placement_and_inherited_background_mask(self):
         with self.system() as (root,masks,calls,spawn):
             p=ProcessingLayout(root);self.assertEqual(masks[100],{2});p.start_workers();self.assertEqual(masks[100],{0,1,2,3});spawn()

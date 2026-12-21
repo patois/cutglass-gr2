@@ -23,6 +23,81 @@ def curve(bpm,plateau=1):
 
 
 class Tests(unittest.TestCase):
+    def test_budget_prioritizes_audio_input_cache_and_display_and_expires(self):
+        from tempo_model import AnalysisBudget
+        budget=AnalysisBudget(2)
+        with patch('tempo_model.time.monotonic') as clock:
+            clock.return_value=1.
+            self.assertFalse(budget.available())
+            budget.frame(1.,.017,.010,False,False,0)
+            self.assertTrue(budget.available())
+            for i,args in enumerate(((.021,.01,False,False),(.017,.016,False,False),
+                                     (.017,.012,True,False),(.017,.012,False,True)),2):
+                clock.return_value=i
+                budget.frame(i,*args,0)
+                self.assertFalse(budget.available())
+                budget.frame(i+.01,.017,.01,False,False,0)
+                clock.return_value=i+.01
+                self.assertFalse(budget.available())
+                budget.frame(i+.7,.017,.01,False,False,0)
+                clock.return_value=i+.7
+                self.assertTrue(budget.available())
+            budget.frame(6.,.017,.01,False,False,1)
+            budget.frame(14.,.017,.01,False,False,1)
+            clock.return_value=14.
+            self.assertFalse(budget.available())
+            budget.frame(16.,.017,.01,False,False,1)
+            clock.return_value=16.
+            self.assertTrue(budget.available())
+            clock.return_value=17.
+            self.assertFalse(budget.available())
+
+    def test_file_wait_excludes_deferrals_and_checks_source_ownership(self):
+        budget=MagicMock()
+        budget.available.return_value=False
+        future=Pending()
+        with patch.object(future.ready,'wait',side_effect=[False,False]),patch('tempo_model.time.monotonic',side_effect=[0.,80.]):
+            with self.assertRaisesRegex(RuntimeError,'source changed'):
+                future.result(1,budget=budget,cancelled=MagicMock(side_effect=[False,False,True]))
+        budget.available.return_value=True
+        with patch.object(future.ready,'wait',return_value=False),patch('tempo_model.time.monotonic',side_effect=[0.,2.]):
+            with self.assertRaisesRegex(RuntimeError,'timed out'):future.result(1,budget=budget)
+
+    def test_running_model_yields_and_resumes_even_on_shutdown(self):
+        import signal
+        for shutdown in (True,False):
+            gate=threading.Event()
+            budget=MagicMock()
+            budget.available=gate.is_set
+            pool=ModelPool([],budget=budget,autostart=False)
+            child=MagicMock()
+            stopped=threading.Event()
+            child.send_signal.side_effect=lambda sig:stopped.set()
+            worker=threading.Thread(target=pool.yield_to_playback,args=(child,),daemon=True)
+            worker.start()
+            try:
+                self.assertTrue(stopped.wait(1))
+                child.send_signal.assert_called_once_with(signal.SIGSTOP)
+            finally:
+                if shutdown:pool.close()
+                else:gate.set()
+                worker.join(1)
+            self.assertFalse(worker.is_alive())
+            self.assertEqual(child.send_signal.call_args.args,(signal.SIGCONT,))
+            self.assertFalse(pool.status()['paused'])
+            self.assertEqual(pool.status()['pauses'],1)
+
+    def test_closed_budget_starts_no_process_and_close_cancels(self):
+        from tempo_model import AnalysisBudget
+        pool=ModelPool([],budget=AnalysisBudget(2))
+        with patch('tempo_model.subprocess.Popen') as launch:
+            try:
+                future=pool.submit(object(),bytes(FRAMES*8))
+                self.assertFalse(future.ready.wait(.12))
+            finally:pool.close()
+            launch.assert_not_called()
+            self.assertTrue(future.ready.is_set())
+
     def test_model_affinity_respects_allowed_cpus_inheritance_and_opt_out(self):
         for allowed,disabled,target in (({3,5,7,9},False,{3}),({5},False,None),({0,1,2,3},True,None)):
             with self.subTest(allowed=allowed,disabled=disabled):

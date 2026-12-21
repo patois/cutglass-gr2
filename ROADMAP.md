@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-20
+# Cutglass roadmap and handoff — 2026-12-21
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -10,6 +10,26 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
+
+## Frame pacing, BPM and file loading — 2026-12-21
+
+**Implemented, installed and partially validated.** The current physical
+GR-2 release is
+`4afbab6be5388f4ded59ff780a344f9e9829de7e47973f91fc973774f4391eeb`.
+Both decks retain PHONO III. The renderer batches moving record geometry,
+reuses stable fader artwork and computes frame summaries in the state writer.
+The session gives playback priority over BPM, yields speculative file work
+during touch and shares one prefetch slot across decks. The fader path
+updates shared pickup and gain without rebuilding camera state.
+
+899 automated tests passed. Physical protocol runs averaged 58.15 rolling
+FPS during cache fill, 58.91–59.68 during playback and 59.60 scratching one
+record. No audio xruns were reported. Simultaneous high-rate scratching
+remains below target at 49.96 rolling FPS with 31 of 1,014 intervals over
+33⅓ ms. Next, profile input dispatch and dual-record drawing during concurrent
+gestures with the model paused. Manual feel, sustained 60 FPS and absence of
+all BPM-related interference remain unverified. See the
+[frame and audio measurements](VALIDATION.md#frame-pacing-and-playback-priority-on-the-gr-2).
 
 ## PHONO III — 2026-12-21
 

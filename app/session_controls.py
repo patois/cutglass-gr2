@@ -405,8 +405,17 @@ class SessionControls:
             if msg['event'][0]=='button' and not msg['event'][2]:
                 self.button_owners.pop(msg['event'][1],None);self.view_buttons.discard(msg['event'][1]);self.recovery.discard(msg['event'][1])
             return
-        if kind=='analog' and self.current.guide_analog(msg.get('values',{})):return
-        self.update_tempos()
+        if kind=='analog':
+            # ADC packets can arrive several times per video frame. Only
+            # fader state changes here. Avoid rebuilding camera and settings.
+            if self.current.guide_analog(msg.get('values',{})):return
+            if '2' in msg.get('values',{}):
+                source=self.current;other=self.controllers[1-index]
+                source.message(msg)
+                other.values['mix']=source.values['mix']
+                other.previous,other.applied,other.pickup=source.previous,source.applied,source.pickup
+            return
+        if kind!='touch_contact' or msg['event'][0]!='move':self.update_tempos()
         if self.tempo_panel(msg):return
         if kind=='panel' and msg['event'][0]=='button' and msg['event'][2] and msg['event'][1] in ('WIN','FIL','MIX','MAC','SETTINGS'):self.close_tempo()
         if kind=='touch_contact' and self.tempo_touch(msg):return

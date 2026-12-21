@@ -77,7 +77,7 @@ dynamic-programming tracker. Changing-tempo music remains a limitation.
 
 ## Whole-track FILE analysis
 
-Two dedicated low-priority workers, one per deck, scan the complete decoded
+Two dedicated background workers, one per deck, scan the complete decoded
 source in chunks of at most eight seconds. They publish provisional consensus
 after each 16 seconds of context and at the tail. Neither a long FILE scan nor
 the other deck's scan blocks the LIVE polling worker. Short explicitly looped
@@ -340,15 +340,32 @@ unknown. Two strongly confident model regions that disagree cannot be resolved
 by piling up weak classical-only sections; further semantic regions must supply
 consensus. No genre label, file name or preferred DJ BPM range selects the level.
 
-One low-priority process shares a single-threaded CPU session across analyzers.
-When four-CPU separation is available, both FILE analysis threads and the LIVE
-counter thread use the first originally allowed CPU. Decoder children and the
-model-pool thread inherit that placement; display, capture and output retain
-their separate CPUs. Model startup respects inherited/restricted CPU masks and
-the CPU-separation opt-out instead of assuming CPU zero is available. Placement
-failure remains nonfatal. This reduces scheduling competition; it does not
-promise a fixed frame rate during inference or remove shared-memory contention.
-Its bounded queue prioritizes LIVE and replaces obsolete requests by owner;
+## Playback priority
+
+The display publishes timing and pressure flags without waiting for analysis.
+New work waits through startup and active FILE loading, decoding, encoding and
+publication. A cache refill delays admission by 350 ms, a touch or frame over
+25 ms by 500 ms, and an xrun by 10 seconds. An interval over 20 ms or
+pre-presentation work over 15 ms also closes admission for 120 ms. Permission
+expires after 100 ms without a frame. The longest outstanding delay wins.
+
+FILE checks between chunks and before analysis. LIVE skips observations under
+pressure and ages its prior estimate. Cached FILE results remain available.
+The model reads native snapshots through a read-only view. A single pipe
+reader checks the gate while waiting for inference, normally every 20 ms,
+and stops and resumes only its own child process. Both the model reader and FILE caller exclude deferrals from their
+timeouts. The caller still checks source ownership during each wait and
+discards cancelled results. `status.json` reports `tempo_deferred` and per-pool `paused`, `pauses`,
+`idle_cpu`, completed and failed request counts in `tempo_model`.
+
+On four CPUs the FILE and LIVE coordinators and decoder children use the first
+allowed CPU. Single-threaded inference requests Linux SCHED_IDLE on the display
+CPU so runnable display work takes precedence. Capture and playback retain
+their dedicated CPUs. Placement failure leaves background execution available.
+Shared memory bandwidth, an ongoing decoder read, native analysis and pipe
+writes can still overlap rendering. Sustained load can delay BPM indefinitely.
+
+The model’s bounded queue prioritizes LIVE and replaces obsolete requests by owner;
 FILE workers wait outside the audio engine. Production FILE jobs also wait
 for half a second of accepted output progress before starting decoder/model
 work, giving audio initialization priority. LIVE inference normally runs every

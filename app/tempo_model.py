@@ -6,6 +6,7 @@ import math
 import os
 from pathlib import Path
 import selectors
+import signal
 from statistics import median
 import struct
 import subprocess
@@ -39,13 +40,51 @@ def beat_timing(logits):
     return (bpm,quality) if quality>=.45 else (None,0.)
 
 
+class AnalysisBudget:
+    """One display writer, nonblocking observations by optional workers."""
+    def __init__(self,display_cpu):
+        self.display_cpu=display_cpu
+        self.resume_at=0.
+        self.last_frame=None
+        self.xruns=0
+        self.reason='startup'
+
+    def frame(self,now,interval,work,contacts,loading,xruns):
+        # Never queue catch-up scans. Require a quiet interval after pressure,
+        # and expire the permission if presentation itself stops progressing.
+        if xruns!=self.xruns:delay,reason=10.,'audio'
+        elif contacts:delay,reason=.5,'gesture'
+        elif loading:delay,reason=.35,'file'
+        elif interval>.025:delay,reason=.5,'late frame'
+        elif interval>.020 or work>.015:delay,reason=.12,'frame budget'
+        else:delay,reason=0.,''
+        self.xruns=xruns
+        if now+delay>=self.resume_at:
+            self.resume_at=now+delay
+            self.reason=reason
+        self.last_frame=now
+
+    def available(self):
+        now=time.monotonic()
+        return self.last_frame is not None and self.resume_at<=now<self.last_frame+.1
+
 class Pending:
     def __init__(self):self.ready=threading.Event();self.value=None;self.lock=threading.Lock()
     def finish(self,value=None):
         with self.lock:
             if not self.ready.is_set():self.value=value;self.ready.set()
-    def result(self,timeout=60):
-        if not self.ready.wait(timeout):raise RuntimeError('Tempo model timed out')
+    def result(self,timeout=60,*,budget=None,cancelled=None):
+        if budget is None:
+            if not self.ready.wait(timeout):raise RuntimeError('Tempo model timed out')
+        else:
+            # A paused FILE job must not lose progress to its own watchdog.
+            # Keep checking ownership even when the display has no spare time.
+            while not self.ready.is_set():
+                if cancelled and cancelled():raise RuntimeError('Tempo source changed')
+                if timeout<=0:raise RuntimeError('Tempo model timed out')
+                started=time.monotonic()
+                if self.ready.wait(min(.1,timeout)):break
+                if budget.available():timeout-=time.monotonic()-started
         if self.value is None:raise RuntimeError('Tempo model request cancelled or failed')
         return self.value
 
@@ -56,7 +95,8 @@ class ModelPool:
     Pending work is replaceable per analyzer. Epoch/track ownership lives in
     Analyzer, so a completed request can never publish into a different source.
     """
-    def __init__(self,command,*,autostart=True):
+    def __init__(self,command,*,autostart=True,budget=None):
+        self.budget=budget;self.idle_cpu=None;self.paused=False;self.pauses=0
         self.command=command;self.condition=threading.Condition();self.pending={}
         self.stopped=False;self.process=None;self.inflight=None;self.serial=0
         self.ready=False;self.completed=0;self.failures=0;self.last_error=''
@@ -79,6 +119,21 @@ class ModelPool:
     def pop(self):
         owner=min(self.pending,key=lambda k:self.pending[k][:2]);job=self.pending.pop(owner)
         return owner,job[2],job[3]
+    def yield_to_playback(self,process):
+        # Only the pipe reader stops the owned, isolated child. Never signal
+        # from SDL or audio, and never suspend a thread sharing our locks.
+        if self.budget is None or self.budget.available():return 0.
+        started=time.monotonic()
+        process.send_signal(signal.SIGSTOP)
+        self.paused=True;self.pauses+=1
+        try:
+            with self.condition:
+                while not self.stopped and not self.budget.available():
+                    self.condition.wait(.025)
+        finally:
+            self.paused=False
+            process.send_signal(signal.SIGCONT)
+        return time.monotonic()-started
     def read(self,count,timeout):
         data=bytearray();deadline=time.monotonic()+timeout;process=self.process
         if process is None:raise RuntimeError('Tempo worker unavailable')
@@ -86,7 +141,9 @@ class ModelPool:
             selector.register(process.stdout,selectors.EVENT_READ)
             while len(data)<count:
                 if self.stopped or time.monotonic()>=deadline:raise RuntimeError('Tempo worker unavailable')
-                if not selector.select(min(.25,max(0,deadline-time.monotonic()))):continue
+                deadline+=self.yield_to_playback(process)
+                if self.stopped:raise RuntimeError('Tempo worker stopped')
+                if not selector.select(min(.02 if self.budget else .25,max(0,deadline-time.monotonic()))):continue
                 block=os.read(process.stdout.fileno(),count-len(data))
                 if not block:raise RuntimeError('Tempo worker exited')
                 data.extend(block)
@@ -94,13 +151,21 @@ class ModelPool:
     def open(self):
         if self.process is not None and self.process.poll() is None:return self.process
         self.process=subprocess.Popen(self.command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,bufsize=0)
-        # Give analysis the first CPU, preserving the existing audio/display
-        # separation. Restricted hosts may reject this; low priority still holds.
+        # Run inference only in CPU time left by SDL. Keep it away from
+        # capture, output and the decoder queue. Set the idle policy before
+        # moving it, or retain the inherited background affinity on failure.
+        self.idle_cpu=None
+        if self.budget is not None and self.budget.display_cpu is not None:
+            try:
+                os.sched_setscheduler(self.process.pid,os.SCHED_IDLE,os.sched_param(0))
+                os.sched_setaffinity(self.process.pid,{self.budget.display_cpu})
+                self.idle_cpu=self.budget.display_cpu
+            except (AttributeError,OSError,ValueError):pass
         try:
             if hasattr(os,'setpriority'):os.setpriority(os.PRIO_PROCESS,self.process.pid,19)
         except (OSError,ValueError):pass
         try:
-            if os.environ.get('GR2_CPU_SEPARATION')!='0' and hasattr(os,'sched_getaffinity'):
+            if self.idle_cpu is None and os.environ.get('GR2_CPU_SEPARATION')!='0' and hasattr(os,'sched_getaffinity'):
                 allowed=os.sched_getaffinity(self.process.pid)
                 if len(allowed)>=4:os.sched_setaffinity(self.process.pid,{min(allowed)})
         except (OSError,ValueError):pass
@@ -122,16 +187,20 @@ class ModelPool:
             with self.condition:
                 while not self.pending and not self.stopped:self.condition.wait()
                 if self.stopped:break
+                if self.budget is not None and not self.budget.available():
+                    self.condition.wait(.05)
+                    continue
                 owner,pcm,future=self.pop();self.inflight=(owner,future)
             start=time.monotonic()
             try:
                 process=self.open()
                 if process is None or self.stopped:raise RuntimeError('Tempo worker unavailable')
-                packet=memoryview(struct.pack('=I',FRAMES)+pcm)
-                while packet:
-                    count=process.stdin.write(packet)
-                    if not count:raise RuntimeError('Tempo worker input closed')
-                    packet=packet[count:]
+                # Avoid joining a 6 MiB snapshot under the interpreter lock.
+                for packet in (memoryview(struct.pack('=I',FRAMES)),memoryview(pcm)):
+                    while packet:
+                        count=process.stdin.write(packet)
+                        if not count:raise RuntimeError('Tempo worker input closed')
+                        packet=packet[count:]
                 logits=array('f');logits.frombytes(self.read(TICKS*4,30))
                 value=beat_timing(logits)
                 with self.condition:self.completed+=1;self.last_error=''
@@ -162,21 +231,21 @@ class ModelPool:
     def status(self):
         with self.condition:
             process=self.process;running=process is not None and process.poll() is None
-            return dict(ready=bool(running and self.ready),worker_pid=process.pid if running else None,
+            return dict(idle_cpu=self.idle_cpu,paused=self.paused,pauses=self.pauses,ready=bool(running and self.ready),worker_pid=process.pid if running else None,
                         queued_requests=len(self.pending),active_request=bool(self.inflight),
                         completed_requests=self.completed,failed_requests=self.failures,last_error=self.last_error)
 
 
 _pools={}
 _pool_lock=threading.Lock()
-def pool_for(library):
+def pool_for(library,budget=None):
     name=getattr(library,'_name',None)
     if not name:return None
     directory=Path(name).resolve().parent
     executable=directory/'tempo-model';model=directory/'tempo-model.onnx'
     if not executable.is_file() or not model.is_file():return None
     with _pool_lock:
-        if directory not in _pools:_pools[directory]=ModelPool([str(executable),str(model)])
+        if directory not in _pools:_pools[directory]=ModelPool([str(executable),str(model)],budget=budget)
         return _pools[directory]
 
 def close_pools():
@@ -248,7 +317,7 @@ def refine(native,model,age):
 
 class ModelSlot:
     def __init__(self,pool):
-        self.pool=pool;self.owner=object();self.epoch=None;self.future=None
+        self.pool=pool;self.cancelled=None;self.owner=object();self.epoch=None;self.future=None
         self.requested=None;self.latest=None;self.failed_until=0.
     def reset(self,epoch):
         self.pool.cancel(self.owner);self.epoch=epoch;self.future=None
@@ -275,7 +344,7 @@ class ModelSlot:
                 self.future=self.pool.submit(self.owner,pcm,live=live)
                 if self.future:self.requested=mark
         if not live and self.future:
-            try:self.latest=(*self.future.result(),self.requested)
+            try:self.latest=(*self.future.result(budget=self.pool.budget,cancelled=self.cancelled),self.requested)
             finally:self.future=None
         if self.latest:
             return refine(native,self.latest[:2],max(0.,(mark-self.latest[2])/48000))

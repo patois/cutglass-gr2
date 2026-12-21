@@ -38,6 +38,13 @@ def atomic_json(path,value):
         if temporary is not None:temporary.unlink(missing_ok=True)
 
 
+def detach_status(value):
+    """Status is a JSON tree. Copy containers, sharing immutable scalars."""
+    if isinstance(value,dict):return {k:detach_status(v) for k,v in value.items()}
+    if isinstance(value,(tuple,list)):return [detach_status(v) for v in value]
+    return value
+
+
 class JsonStateWriter:
     """One active job and at most one latest pending snapshot per named file."""
     FILES={'preferences':'geometry.json','status':'status.json','frame_trace':'work/runtime/diagnostics/slow-frames.json'}
@@ -50,6 +57,12 @@ class JsonStateWriter:
     def submit(self,name,value,*,before=None):
         if name not in self.FILES:raise ValueError('Unknown state channel')
         return self._submit(name,deepcopy(value),before)
+    def submit_status(self,value,frames):
+        snapshot=detach_status(value)
+        window=frames.snapshot()
+        def summarize():
+            snapshot['rendering'].update(window.summary())
+        return self._submit('status',snapshot,summarize)
     def submit_trace(self,value):
         # SlowFrameTrace exclusively creates detached, never-mutated rows.
         # Retaining these rows avoids copying the complete ring on the UI.

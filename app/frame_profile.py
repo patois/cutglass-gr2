@@ -7,11 +7,22 @@ import math
 class FrameProfile:
     def __init__(self,capacity=240):
         self.frames=deque(maxlen=capacity)
+        self.total=self.over20=self.over33=0
     def add(self,interval,draw,present,stages):
+        self.total+=1
+        self.over20+=interval>.020
+        self.over33+=interval>1/30
         self.frames.append((interval,draw,present,{k:v for k,v in stages.items() if k.endswith('_ms')}))
     @staticmethod
     def percentile(values,fraction):
         return values[max(0,math.ceil(len(values)*fraction)-1)]
+    def snapshot(self):
+        # Rows are detached on add and never mutated. Copy just references
+        # so the state writer can sort them without racing the next frame.
+        result=FrameProfile(self.frames.maxlen)
+        result.frames.extend(self.frames)
+        result.total,result.over20,result.over33=self.total,self.over20,self.over33
+        return result
     def summary(self):
         if not self.frames:return {}
         frames=self.frames;intervals=sorted(row[0]*1000 for row in frames);count=len(frames)
@@ -20,7 +31,8 @@ class FrameProfile:
         for key in sorted(stages):
             values=sorted(row[3].get(key,0) for row in frames)
             distributions[key]=dict(mean=sum(values)/count,p95=self.percentile(values,.95),p99=self.percentile(values,.99),maximum=values[-1])
-        return dict(fps=count*1000/sum(intervals),p95_frame_ms=self.percentile(intervals,.95),
+        return dict(total_frames=self.total,total_over_20ms=self.over20,total_over_33ms=self.over33,
+                    fps=count*1000/sum(intervals),p95_frame_ms=self.percentile(intervals,.95),
                     p99_frame_ms=self.percentile(intervals,.99),max_frame_ms=intervals[-1],
                     mean_draw_ms=sum(row[1] for row in frames)*1000/count,
                     mean_present_ms=sum(row[2] for row in frames)*1000/count,

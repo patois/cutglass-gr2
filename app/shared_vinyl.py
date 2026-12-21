@@ -36,6 +36,12 @@ class SharedVinyl:
         from startup_cache import pixels as cached_pixels
         from lamp_light import prepare as prepare_lamps
         prepare_saver(display)
+        if hasattr(display.audio.lib,'deck_record_quads'):
+            from display import Vertex
+            display.record_buffer=(Vertex*12)()
+            display.record_quads=display.audio.lib.deck_record_quads
+            display.record_quads.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*7+[C.c_int]*4
+            display.record_quads.restype=C.c_int
         boot_progress(.45,'LOADING THE SHARED VINYL')
         self.texture=display.texture(SUPPORT_SIZE,SUPPORT_SIZE,
             cached_pixels('support-platter',SUPPORT_SIZE,SUPPORT_SIZE,lambda:support_pixels(display.audio.lib)),linear=True)

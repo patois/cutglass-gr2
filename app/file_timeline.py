@@ -97,6 +97,7 @@ class FileTimeline:
             if cycles:output.extend(unit*cycles)
             if tail:output.extend(unit[:tail*2])
             return output
+        if phase+count<=self.unit.frames:return self.unit.read(decoder,phase,count)
         output=array('f')
         while count:
             take=min(count,self.unit.frames-phase);output.extend(self.unit.read(decoder,phase,take))

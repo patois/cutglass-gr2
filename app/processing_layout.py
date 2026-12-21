@@ -32,6 +32,16 @@ class ProcessingLayout:
                 except ProcessLookupError:continue
             os.sched_setaffinity(self.main,{self.display})
         except (OSError,ValueError) as error:self.fallback(str(error))
+    def prioritize_display(self):
+        # Only the SDL owner, after audio and input have started. Keep normal
+        # scheduling policy so FIFO audio always preempts display work.
+        if self.display is None or not self.info['enabled']:return
+        try:
+            current=os.getpriority(os.PRIO_PROCESS,self.main)
+            if current>-8:os.setpriority(os.PRIO_PROCESS,self.main,-8)
+            self.info['display_nice']=os.getpriority(os.PRIO_PROCESS,self.main)
+        except (AttributeError,OSError):
+            self.info['display_nice']=None
     def tasks(self):
         names={}
         for path in self.task_root.iterdir():

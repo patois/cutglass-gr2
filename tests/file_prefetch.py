@@ -9,7 +9,7 @@ import threading
 import time
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from file_deck import FileDeck,NativeFileSource
+from file_deck import FileDeck,NativeFileSource,PrefetchBudget
 from playlist import Track,RATE,identity
 
 
@@ -73,6 +73,26 @@ def main(library):
             assert source.encodes==count and count-before<=5,(before,count,source.encodes)
             status=source.status();assert status.first<status.position<status.end
             assert status.end-status.position>RATE*2
+            # A contact holds speculative prefetch, while initial playback
+            # and both short reserves fill even with the shared slot occupied.
+            large_handle=lib.pipeline_open();assert large_handle
+            large=NativeFileSource(SimpleNamespace(lib=lib,handle=large_handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*28)
+            extra=FileDeck(large,ConstantDecoder)
+            budget=extra.prefetch=PrefetchBudget()
+            budget.slot.acquire()
+            try:
+                extra.configure(repeat='ALL');extra.load((path,))
+                def buffered():
+                    s=large.status()
+                    return s.position-s.first>=RATE*8 and s.end-s.position>=RATE*8
+                wait(buffered)
+                budget.frame(time.monotonic(),True,False)
+                budget.slot.release()
+                time.sleep(.1)
+                s=large.status();assert s.end-s.first<large.capacity
+                wait(lambda:large.status().end-large.status().first==large.capacity)
+                assert not extra.snapshot()['error']
+            finally:extra.close();lib.pipeline_close(large_handle)
             # With less than one CHUNK of forward demand, an out-of-cache
             # seek must fill through the head before backfilling history. The
             # old choice kept resetting its empty window and never became ready.

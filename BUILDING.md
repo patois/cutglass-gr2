@@ -207,7 +207,10 @@ short lock and reduces peaks after releasing that lock.
 
 `status.json` rendering telemetry retains rolling 240-frame FPS, draw/present
 means and p95/max intervals, and adds p99, frame counts above 20 / 33⅓ ms and
-per-stage mean/p95/p99/max milliseconds. `poll_ms` covers event/state polling;
+per-stage mean/p95/p99/max milliseconds. The state writer computes these
+distributions from a detached window. Subtract the cumulative
+`total_frames`, `total_over_20ms` and `total_over_33ms` between snapshots
+of one process to count intervals without double-counting rolling windows. `poll_ms` covers event/state polling;
 `report_ms` includes status construction and detached writer submission. The current report
 is absent from its own snapshot; its reporting cost appears in subsequent
 frame-window summaries. Surface preparation/submission now measure the active
@@ -264,6 +267,16 @@ validation inside each batch. Reverse prepends start with the adjoining partial
 cell; cancelled requests stop between batches. Older libraries retain 512-frame
 publication. `file.work` reports per-worker phase/job counts and last decode,
 encode and publication milliseconds; `publish_batches` counts language crossings.
+
+The two decks share one speculative prefetch slot. A deck retries after 40 ms
+with fresh playhead information if the slot is busy, a contact occurred in the
+last 250 ms, or a frame exceeded 25 ms in the last 50 ms. After publication it
+gives the other deck 120 ms to take a turn. Requests to load, queue or seek and
+refills with less than eight seconds remaining in the refill direction bypass
+the slot. A window already in progress may finish. Early backfill protects
+reverse scratches once playback has eight seconds ahead, where the source and
+cache size allow. The full cache target stays unchanged. Decoder output goes
+straight into the PCM array and the encoder populates anonymous pages natively.
 
 Slow frames over 25 ms retain a 32-event ring with work stages, writer state,
 file-worker phases and numeric cache headroom. There are no names or paths in
@@ -373,12 +386,14 @@ path coverage on ARM64. These are numerical gates, not listening acceptance.
 
 ## Audio scheduling and timing diagnostics
 
-With four-CPU separation enabled, optional source-BPM threads and their decoder
-children use the first originally allowed CPU, leaving the display, capture and
-output CPUs for their assigned work. The model inherits this placement; its
-fallback placement respects allowed CPU indices and `GR2_CPU_SEPARATION=0`.
-`processing_layout.analysis_cpu` reports the selected analysis CPU. Missing or
-denied affinity support leaves analysis usable under normal OS placement.
+With four-CPU separation enabled, source analysis coordinators and their
+decoder children use the first allowed CPU (`processing_layout.analysis_cpu`).
+Decoder children request nice 10 for playback and 15 for BPM. The model
+requests Linux idle scheduling before moving to the display CPU. If idle
+placement fails it stays on background affinity and requests nice 19.
+`GR2_CPU_SEPARATION=0` disables explicit placement. See
+[TEMPO_ANALYSIS.md](TEMPO_ANALYSIS.md#playback-priority) for deferral and
+pause counters.
 
 Completed FILE tempo estimates persist in `data/tempo-cache.json` (32 entries),
 validated against file fingerprints and the complete analyzer/model revision.
@@ -387,7 +402,7 @@ write failure is nonfatal. Reopening an unchanged analyzed file reuses its
 result without decoding/inference; first-time scans still consume resources.
 The cache is derived application data, never a source/build input or export.
 
-On Linux, the shared session requests FIFO priority 10 for playback and 9 for its two capture workers. The UI, decoder and other workers retain their existing scheduling. Audio/session mutexes request priority inheritance to reduce inversion when a lower-priority thread owns a lock needed by an audio worker. Scheduling permission failure leaves playback available under the existing policy; `audio_io` in the status JSON reports each worker's actual policy, priority and scheduling error. The application does not change system scheduling limits or install capabilities. Set `GR2_AUDIO_REALTIME=0` when launching for a normal-policy comparison. Linux scheduling semantics and permissions are described in [sched(7)](https://man7.org/linux/man-pages/man7/sched.7.html).
+On Linux, the shared session requests FIFO priority 10 for playback and 9 for its two capture workers. Once audio and input have started, the SDL thread requests nice −8 under normal scheduling when CPU separation is active. Check `processing_layout.display_nice` for the applied value. The application limits the Python thread switch interval to 1 ms during the display loop. Audio/session mutexes request priority inheritance to reduce inversion when a lower-priority thread owns a lock needed by an audio worker. Scheduling permission failure leaves playback available under the existing policy; `audio_io` in the status JSON reports each worker's actual policy, priority and scheduling error. The application does not change system scheduling limits or install capabilities. Set `GR2_AUDIO_REALTIME=0` when launching for a normal-policy comparison. Linux scheduling semantics and permissions are described in [sched(7)](https://man7.org/linux/man-pages/man7/sched.7.html).
 
 The status JSON's `audio_timing` contains cumulative block counts, render wall/CPU/lock-wait nanoseconds, their maxima, maximum successful-write gap, and the most recent output-underrun context. Lock time covers acquisition of the session and both deck locks during rendering; wall time also includes descheduling and rendering. The underrun context retains the preceding render's measurements and the elapsed time since the last successful output write. It does not prove which thread or kernel activity caused a delay. Reopening/recovering output resets the write-gap baseline, and no diagnostic audio dump is required to read these counters. Timings describe the application's output path, not physical sensor or analog-output latency.
 

@@ -23,6 +23,16 @@ class Tests(unittest.TestCase):
         self.assertNotIn('cache_hits',s['stage_ms'])
         self.assertAlmostEqual(s['fps'],100/1.624)
 
+    def test_writer_window_and_cumulative_counts_survive_wrap(self):
+        p=FrameProfile(2)
+        for t in (.018,.04,.022):p.add(t,.01,.002,{})
+        old=p.snapshot()
+        for _ in range(5):p.add(.016,.01,.002,{})
+        self.assertEqual(old.summary()['total_frames'],3)
+        self.assertEqual(old.summary()['frames_over_20ms'],2)
+        self.assertEqual(p.summary()['frames_over_20ms'],0)
+        self.assertEqual(p.summary()['total_over_20ms'],2)
+        self.assertEqual(p.summary()['total_over_33ms'],1)
     def test_samples_are_detached_and_missing_stages_are_zero(self):
         p=FrameProfile();stage=dict(surface_prepare_ms=1)
         p.add(.016,.004,.010,stage);stage['surface_prepare_ms']=99

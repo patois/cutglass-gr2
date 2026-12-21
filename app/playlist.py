@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 import json
 import math
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -52,6 +53,10 @@ class Decoder:
             if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
             try:p=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**kwargs)
             except OSError as err:raise DecodeError('Audio decoder is unavailable') from err
+            # Deprioritize the child, never a Python thread while it owns
+            # the interpreter lock. Playback refills outrank optional analysis.
+            try:os.setpriority(os.PRIO_PROCESS,p.pid,getattr(self,'decoder_nice',10))
+            except (AttributeError,OSError):pass
             self.processes.add(p);return p
     def _finish(self,p):
         if p.poll() is None:p.terminate()
@@ -128,9 +133,11 @@ class Decoder:
                '-ac','2','-ar',str(RATE),'-c:a','pcm_f32le','-f','f32le','pipe:1']
         p=self._start(args)
         try:
-            expected=count*8;raw=p.stdout.read(expected+1)
-            if p.wait() or len(raw)!=expected:raise DecodeError('Decoded audio length differs from the playlist')
-            result=array('f');result.frombytes(raw)
+            # Read directly into the final PCM array. Avoid copying a full
+            # decoder window under the interpreter lock during playback.
+            result=array('f',[0.])*(count*2)
+            if p.stdout.readinto(result)!=count*8 or p.stdout.read(1) or p.wait():
+                raise DecodeError('Decoded audio length differs from the playlist')
             if sys.byteorder!='little':result.byteswap()
             valid=self.sample_validator(result) if self.sample_validator is not None else all(math.isfinite(value) for value in result)
             if not valid:raise DecodeError('Audio contains non-finite samples')
@@ -156,5 +163,7 @@ class Playlist:
         while start<end:
             index=self.track_at(start);track=self.tracks[index];offset=start-self.starts[index]
             n=min(end-start,track.frames-offset)
-            output.extend(decoder.read(track,offset,n));start+=n
+            chunk=decoder.read(track,offset,n)
+            if n==count:return chunk
+            output.extend(chunk);start+=n
         return output

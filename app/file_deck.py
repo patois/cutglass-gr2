@@ -2,7 +2,7 @@
 """Asynchronous virtual-record loading and bounded native-cache publication."""
 from array import array
 import ctypes as C
-import os
+import mmap
 import threading
 import time
 from dataclasses import dataclass
@@ -12,6 +12,23 @@ from file_timeline import FileTimeline,REPEATS,ORDERS
 
 CAPTURE_LAG=123
 CHUNK=RATE*4
+
+
+class PrefetchBudget:
+    """One speculative decode across the session. Playback never waits here."""
+    def __init__(self):
+        self.slot=threading.Lock()
+        self.resume_at=0.
+    def frame(self,now,contacts,late):
+        if contacts:self.resume_at=now+.25
+        elif late:self.resume_at=max(self.resume_at,now+.05)
+    def acquire(self,now):
+        return now>=self.resume_at and self.slot.acquire(blocking=False)
+    @staticmethod
+    def urgent(head,first,end,start):
+        # Direction matters when scratching backwards through cached history.
+        return (head-first if start<first else end-head)<RATE*8
+
 
 @dataclass(frozen=True)
 class RecordRequest:
@@ -89,7 +106,9 @@ class NativeFileSource:
         return bool(self.lib.deck_file_samples_finite(samples,len(program)))
     def encode(self,program):
         n=len(program)//2;raw=(C.c_float*len(program)).from_buffer(program)
-        out=(C.c_float*((n-CAPTURE_LAG)*2))()
+        # Zero-fill on first native write, outside the interpreter lock.
+        size=(n-CAPTURE_LAG)*2
+        out=(C.c_float*size).from_buffer(mmap.mmap(-1,size*4)) if size>0 else (C.c_float*size)()
         if self.lib.deck_file_encode(raw,n,out)!=n-CAPTURE_LAG:raise DecodeError('Cannot encode this file window')
         return out
     def publish(self,start,raw,groove,*,stage=None,epoch=None,current=lambda:True,batch_frames=512):
@@ -112,14 +131,12 @@ class NativeFileSource:
         return self.publish(*args,**kwargs,batch_frames=self.batch_frames)
 
 def _background_priority():
-    try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
-    except (AttributeError,OSError):pass
     from processing_layout import background_file_cpu
     background_file_cpu()
 
 class FileDeck:
     def __init__(self,source,decoder_factory=None):
-        self.source=source
+        self.source=source;self.prefetch=None
         # CDLL releases Python execution during the full-buffer scan. Keeping
         # that scan native avoids competing with UI/input on every sample.
         self.decoder_factory=decoder_factory if decoder_factory is not None else lambda:Decoder(sample_validator=source.samples_finite)
@@ -469,7 +486,9 @@ class FileDeck:
                         # ahead forever. Finish missing history before decoding a
                         # tiny forward job; once full, the normal margin gives
                         # prefetch its existing chunk-sized hysteresis.
-                        if s.end<wanted_end and (not retained or wanted_end-s.end>=min(CHUNK,space) or s.first<=wanted_first):start=s.end;count=min(CHUNK,space,wanted_end-s.end)
+                        if self.prefetch and s.first>wanted_first and head-s.first<RATE*8 and s.end-head>=RATE*8:
+                            count=min(CHUNK,space,s.first-wanted_first);start=s.first-count
+                        elif s.end<wanted_end and (not retained or wanted_end-s.end>=min(CHUNK,space) or s.first<=wanted_first):start=s.end;count=min(CHUNK,space,wanted_end-s.end)
                         elif s.first>wanted_first:count=min(CHUNK,space,s.first-wanted_first);start=s.first-count
                         else:self.cache_event.wait(.05);self.cache_event.clear();continue
                     else:
@@ -478,9 +497,21 @@ class FileDeck:
                         elif head>s.end-margin and s.end<playlist.frames:start=s.end;count=min(step,playlist.frames-s.end)
                         else:self.cache_event.wait(.05);self.cache_event.clear();continue
                     if count<=0:self.stop.wait(.02);continue
-                    raw,groove=self._window(playlist,decoder,start,count)
-                    with self.operation:
-                        if current():self._publish(start,raw,groove,epoch=s.epoch,current=current)
+                    # Explicit loads, queued tracks, seeks and short reserves
+                    # bypass this slot. Retry with a fresh head after deferral.
+                    budget=self.prefetch
+                    optional=budget is not None and not budget.urgent(head,s.first,s.end,start)
+                    if optional and not budget.acquire(time.monotonic()):
+                        self.cache_event.wait(.04);self.cache_event.clear();continue
+                    try:
+                        raw,groove=self._window(playlist,decoder,start,count)
+                        with self.operation:
+                            if current():self._publish(start,raw,groove,epoch=s.epoch,current=current)
+                    finally:
+                        if optional:budget.slot.release()
+                    if optional:
+                        # Give the other deck a turn. A seek wakes this wait.
+                        self.cache_event.wait(.12);self.cache_event.clear()
                 except DecodeCancelled:continue
                 except (OSError,ValueError,RuntimeError) as err:
                     with self.lock:

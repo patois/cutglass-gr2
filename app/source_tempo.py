@@ -13,7 +13,10 @@ from playlist import Decoder,RATE,MAX_READ
 from state_writer import atomic_json
 
 class SourceBeatCounters:
-    def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic,analysis_cpu=None):
+    def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic,analysis_cpu=None,budget=None):
+        self.budget=budget
+        if budget is not None:
+            for deck in session.audio.decks:deck.analysis_budget=budget
         self.analysis_cpu=analysis_cpu
         self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
         self.values=((None,0),(None,0));self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
@@ -75,16 +78,23 @@ class SourceBeatCounters:
                 if self.active.get(index)!=key:self.jobs[index]=(key,track,looped);self.wake.set()
                 return self.partial.get(key,(None,0))
         return self.analyze_file(index,key,track,looped)
+    def wait_for_budget(self,index,key):
+        while self.budget is not None and not self.budget.available():
+            if self.stop.wait(.05) or self.cancelled(index,key):return False
+        return not self.cancelled(index,key)
     def analyze_file(self,index,key,track,looped):
         decoder=self.decoder_factory(sample_validator=self.session.files[index].source.samples_finite)
+        if isinstance(decoder,Decoder):decoder.decoder_nice=15
         with self.lock:
             if self.cancelled(index,key):decoder.cancel();return None,0
             self.decoders[index]=decoder;self.active[index]=key
         try:
             evidence=TrackEvidence();processed=0;last=0
             with self.session.audio.decks[index].tempo_analyzer() as analyzer:
+                if getattr(analyzer,'model',None) is not None:
+                    analyzer.model.cancelled=lambda:self.cancelled(index,key)
                 while processed<track.frames:
-                    if self.cancelled(index,key):return None,0
+                    if not self.wait_for_budget(index,key):return None,0
                     count=min(MAX_READ,track.frames-processed)
                     samples=decoder.read(track,processed,count)
                     if len(samples)!=count*2:raise ValueError('Short tempo decoder read')
@@ -93,15 +103,16 @@ class SourceBeatCounters:
                     if looped and track.frames<RATE*16:
                         if processed==0:loop_samples=samples
                         else:loop_samples.extend(samples)
+                    if not self.wait_for_budget(index,key):return None,0
                     analyzer.push(samples);processed+=count
                     if processed-last>=RATE*16 or processed==track.frames:
                         if looped and track.frames and track.frames<RATE*16:
                             remaining=RATE*16-track.frames
                             while remaining:
-                                if self.cancelled(index,key):return None,0
+                                if not self.wait_for_budget(index,key):return None,0
                                 n=min(remaining,track.frames,MAX_READ)
                                 analyzer.push(loop_samples[:n*2]);remaining-=n
-                        if self.cancelled(index,key):return None,0
+                        if not self.wait_for_budget(index,key):return None,0
                         result=analyzer.result()
                         if self.cancelled(index,key):return None,0
                         evidence.add(result);last=processed
@@ -124,16 +135,16 @@ class SourceBeatCounters:
         # Optional FILE decoding/inference starts after the output has moved
         # beyond initial buffering. Audio initialization owns startup resources.
         return status is None or status().stream[0].frames>=RATE//2
-    def prepare_worker(self,priority):
-        try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),priority)
-        except (AttributeError,OSError):pass
+    def prepare_worker(self):
+        # A low-priority Python owner can stall SDL and input on every GIL
+        # handoff. Only the decoder and inference processes run at low priority.
         # Decoder children and the model-pool thread inherit this mask. Keep
-        # optional analysis off the display, capture and output CPUs.
+        # decoding off display and audio CPUs. ModelPool places inference separately.
         if self.analysis_cpu is not None:
             try:os.sched_setaffinity(0,{self.analysis_cpu})
             except (AttributeError,OSError,ValueError):pass
     def run_files(self,index):
-        self.prepare_worker(15)
+        self.prepare_worker()
         while not self.stop.is_set():
             self.wake.wait(.5);self.wake.clear()
             with self.lock:
@@ -143,7 +154,7 @@ class SourceBeatCounters:
                 key,track,looped=job
                 while not self.cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
-                if not self.cancelled(index,key):self.analyze_file(index,key,track,looped)
+                if self.wait_for_budget(index,key):self.analyze_file(index,key,track,looped)
     def base(self,index,visited=()):
         if index in visited:return None,0
         file=self.session.files[index];mode,track,looped=file.tempo_track()
@@ -166,6 +177,7 @@ class SourceBeatCounters:
             return (value*self.speed(self.session.controllers[1-index]) if value else None),confidence
         audio=self.session.audio.decks[index];now=self.clock()
         if self.capture_routes[index]!=audio.source:
+            self.trackers[index].reset()
             self.capture_progress[index]=None;self.capture_stalled[index]=False;self.capture_routes[index]=audio.source
         status=getattr(audio,'status',None)
         if status is not None:
@@ -181,6 +193,12 @@ class SourceBeatCounters:
                 # analysis history starts after its pre-gap capture head.
                 key=self.trackers[index].key or ('live',index,audio.source,getattr(audio,'tempo_epoch',None))
                 return self.trackers[index].update(None,0.,now,key)
+        if self.budget is not None and not self.budget.available():
+            # No capture, FFT, snapshot or inference admission under pressure.
+            # Age the last estimate normally without accumulating stale votes.
+            key=self.trackers[index].key
+            if key is None:return None,0
+            return self.trackers[index].update(None,0.,now,key)
         value,confidence=audio.tempo(False)
         evidence=getattr(audio,'tempo_evidence',None)
         key=('live',index,audio.source,getattr(audio,'tempo_epoch',None))
@@ -204,7 +222,7 @@ class SourceBeatCounters:
         self.model_status=pool_status()
         self.values=tuple(values);self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
     def run(self):
-        self.prepare_worker(10)
+        self.prepare_worker()
         while not self.stop.is_set():
             self.sample();self.stop.wait(.5)
     def close(self):

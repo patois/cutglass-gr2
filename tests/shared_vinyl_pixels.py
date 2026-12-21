@@ -53,7 +53,10 @@ def main(runtime):
                         assert len(mask)>1000
                         for theme in THEMES:
                             first=image(g,f'{theme}/{side}',angle)
-                            quality=image(g,f'{theme}/{side}',angle,False,True)
+                            # Compare the native two-layer quad against the
+                            # scalar reference on the same renderer and target.
+                            with patch.object(d,'record_quads',None):
+                                quality=image(g,f'{theme}/{side}',angle,False,True)
                             assert bytes(first)==bytes(quality),(theme,side,size,'quality changed the shared material')
                             second=image(g,f'{theme}/{side}',angle,True,True)
                             # BLACK retains the exact TECHNO groove pixels. Color

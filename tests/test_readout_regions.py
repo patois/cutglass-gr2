@@ -54,6 +54,10 @@ class Tests(unittest.TestCase):
             deck.deck_index=i;deck.file_info.update(mode=True,names=('SYNTHETIC TRACK',),current=0,logical_position=123456,end=9999)
             deck.beats=True;deck.values['scope_time']=65536
         def image(bounded,opacity):
+            c.values["scope_opacity"]=opacity
+            from menu_cache import OverlayCache
+            if not hasattr(d,'test_cache'):d.test_cache=OverlayCache(d,name='fader',opaque=True)
+            d.fader_cache=d.test_cache if bounded else None
             d.palette['background']=(71,113,151);d.clear()
             with (d.readout_opacity(opacity,c) if bounded else d.opacity(opacity)):
                 draw_readouts(d,c,s,deck_palette(c.theme))
@@ -72,4 +76,7 @@ class Tests(unittest.TestCase):
                             c.fader_bar=fader;c.transport_bar=transport
                             for opacity in (.01,.4449072297567816,1):
                                 with self.subTest(theme=theme,layout=layout,quality=quality,bars=(fader,transport),opacity=opacity):
-                                    self.assertEqual(image(False,opacity),image(True,opacity))
+                                    reference=image(False,opacity)
+                                    self.assertEqual(reference,image(True,opacity))
+                                    self.assertEqual(reference,image(True,opacity))
+        if d.test_cache.texture:self.assertGreater(d.test_cache.hits,0)

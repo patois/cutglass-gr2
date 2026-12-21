@@ -43,6 +43,15 @@ class Tests(unittest.TestCase):
         self.s=SimpleNamespace(files=self.files,audio=SimpleNamespace(decks=self.audio),controllers=self.controllers,router=SimpleNamespace(current=self.controllers[0]))
         self.counter=SourceBeatCounters(self.s,decoder_factory=Decoder,autostart=False)
     def track(self,path='song',bpm=120):return SimpleNamespace(path=Path(path),fingerprint=(1,2,3,4),frames=480,bpm=bpm)
+    def test_no_live_work_or_file_decode_during_pressure(self):
+        self.counter.budget=SimpleNamespace(available=lambda:False)
+        self.audio[0].tempo=lambda _:self.fail('live analysis started')
+        self.assertEqual(self.counter.sample()[0],(None,0))
+        self.files[0].mode=True;self.files[0].track=self.track()
+        self.counter.stop.set()
+        self.assertEqual(self.counter.sample()[0],(None,0))
+        self.assertFalse(self.reads)
+
     def test_completed_file_cache_survives_restart_without_decoding(self):
         with tempfile.TemporaryDirectory() as folder:
             self.s.root=Path(folder);self.counter.cache_path=self.s.root/'tempo-cache.json'
@@ -81,16 +90,16 @@ class Tests(unittest.TestCase):
             self.counter.partial['uncompleted']=(234,.8)
             self.audio[0].estimate_tempo=lambda _:(_ for _ in ()).throw(RuntimeError('Transient'))
             self.assertEqual(self.counter.sample()[0],(None,0));self.assertFalse(self.counter.cache_path.exists())
-    def test_analysis_affinity_applies_even_when_nice_is_denied(self):
+    def test_analysis_affinity_without_lowering_python_priority(self):
         self.counter.analysis_cpu=5
-        with patch('source_tempo.os.setpriority',side_effect=PermissionError,create=True),patch('source_tempo.os.sched_setaffinity',create=True) as pin:
-            self.counter.prepare_worker(15)
-        pin.assert_called_once_with(0,{5})
+        with patch('source_tempo.os.setpriority',create=True) as nice,patch('source_tempo.os.sched_setaffinity',create=True) as pin:
+            self.counter.prepare_worker()
+        nice.assert_not_called();pin.assert_called_once_with(0,{5})
     def test_analysis_affinity_opt_out_and_restricted_host_are_safe(self):
         with patch('source_tempo.os.setpriority',create=True),patch('source_tempo.os.sched_setaffinity',create=True) as pin:
-            self.counter.prepare_worker(10);pin.assert_not_called()
+            self.counter.prepare_worker();pin.assert_not_called()
             self.counter.analysis_cpu=0;pin.side_effect=PermissionError
-            self.counter.prepare_worker(10)
+            self.counter.prepare_worker()
     def test_live_uses_capture_and_target_speed_without_scratch_output(self):
         for held,speed in ((False,1),(True,-12),(False,.1)):
             self.controllers[0].held=held;self.controllers[0].velocity=speed

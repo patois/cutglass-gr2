@@ -147,7 +147,7 @@ class Audio:
 
     def tempo_analyzer(self):
         from tempo_analysis import Analyzer
-        return Analyzer(self.lib)
+        return Analyzer(self.lib,budget=getattr(self,"analysis_budget",None))
     def close_tempo(self):
         analyzer=getattr(self,'_source_analyzer',None)
         if analyzer:analyzer.close();self._source_analyzer=None

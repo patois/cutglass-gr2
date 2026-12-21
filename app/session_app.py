@@ -13,7 +13,7 @@ import threading
 import time
 from controls import Controls,Feed
 from file_browser import FileBrowser,Bookmarks
-from file_deck import FileDeck,NativeFileSource
+from file_deck import FileDeck,NativeFileSource,PrefetchBudget
 from geometry import Geometry
 from session import DualAudio,SOURCES,INPUT_CHOICES
 from session_controls import SessionControls
@@ -91,6 +91,7 @@ class PerformanceSession:
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
         self.controllers=[];self.files=[];self.browsers=[];self.router=None;self.source_lock=threading.RLock()
         self.bookmarks=Bookmarks(self.preferences.get('browser_bookmarks',()))
+        self.prefetch=PrefetchBudget()
         self.event_lock=threading.RLock();self.pending_reset=False
         self.running=True;self.file_markers=[None,None];self.selection_restored=[False,False];self.deferred_routes=None
         self.selected_restore=[d.get('selected_track',0) for d in saved]
@@ -103,7 +104,7 @@ class PerformanceSession:
                 c=Controls(a,lambda name,index=i:self.action(index,name),g);c.deck_index=i
                 self.controllers.append(c);c.apply_record_model();c.restore(prefs)
                 c.view=2 if prefs.get('view')==2 else 0
-                file=FileDeck(NativeFileSource(a));self.files.append(file);c.file_deck=file
+                file=FileDeck(NativeFileSource(a));file.prefetch=self.prefetch;self.files.append(file);c.file_deck=file
                 repeat_identity=prefs.get('repeat_identity',0)
                 file.configure(c.repeat,c.order,c.shuffle_seed,repeat_identity if type(repeat_identity) is int and repeat_identity>=0 else 0)
                 paths=paths_from(prefs);folder=prefs.get('browser_path')
@@ -462,6 +463,7 @@ def main(display=None):
         from menu_transition import MenuPresentation
         d.menu_presentation=MenuPresentation(d,session.router.menu_motion)
         d.encoder_cache=OverlayCache(d,opaque=True)
+        d.fader_cache=OverlayCache(d,name="fader",opaque=True)
         d.header_cache=OverlayCache(d,name="header",opaque=True)
         boot_progress(.16,'WAKING THE SOUND CHIPS')
         d.audio=session.audio.decks[0]
@@ -492,7 +494,9 @@ def main(display=None):
         draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
         d.present()
         placement.start_workers()
-        beats=DeckBeatCounters(session,analysis_cpu=placement.analysis);session.audio.start()
+        from tempo_model import AnalysisBudget
+        budget=AnalysisBudget(placement.display)
+        beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
         def input_loop():
             import select
@@ -507,6 +511,7 @@ def main(display=None):
         signal.signal(signal.SIGTERM,lambda *_:setattr(session,'running',False))
         signal.signal(signal.SIGUSR1,lambda *_:capture.__setitem__(0,True))
         processing_layout=placement.finish()
+        budget.display_cpu=placement.display
         boot_complete()
         signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,True))
         def save_diagnostics(index):
@@ -517,6 +522,12 @@ def main(display=None):
                 write_metadata(directory/'metadata.json',meta,session.router.input_trace);diagnostic_path[0]=str(directory)
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
         report=0;capture_health=CaptureHealth()
+        placement.prioritize_display()
+        # Limit the wait behind Python analysis/report work and yield quickly
+        # to a new input event even during an expensive frame.
+        import sys
+        switch_interval=sys.getswitchinterval()
+        sys.setswitchinterval(min(switch_interval,.001))
         while session.running:
             frame_start=time.perf_counter()
             if not d.events():break
@@ -526,12 +537,16 @@ def main(display=None):
             now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             states=session.audio.frame_states();s=states[index]
-            with session.event_lock:
-                session.router.menu_motion.sync(session.router.presentation_view,now)
-                session.router.update_tempos(beats.values)
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
-            with session.event_lock:
-                sleeping=session.router.saver.update(c.screen_saver,now)
+            # A burst of contact events must not block drawing. Only refresh
+            # housekeeping when the router is between input batches.
+            sleeping=session.router.saver.active
+            if session.event_lock.acquire(blocking=False):
+                try:
+                    session.router.menu_motion.sync(session.router.presentation_view,now)
+                    session.router.update_tempos(beats.values)
+                    sleeping=session.router.saver.update(c.screen_saver,now)
+                finally:session.event_lock.release()
             d.profile['poll_ms']=(time.perf_counter()-frame_start)*1000
             if sleeping:visuals.draw(d,c,now,session.router.saver.last_activity)
             else:
@@ -547,7 +562,6 @@ def main(display=None):
                 session.poll_persistence()
                 if any(c.preferences_dirty for c in session.controllers):session.save_preferences(background=True)
                 rendering=dict(d.renderer_info,stages=dict(d.profile))
-                rendering.update(frames.summary())
                 shared=session.audio.status();deck_snapshots=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)]
                 state=dict(deck_snapshots[index])
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
@@ -560,8 +574,8 @@ def main(display=None):
                     reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
                     transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
                     output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),tempo_model=getattr(beats,'model_status',[]),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
-                state.update(snapshot_monotonic=now,state_writer=session.state_writer.snapshot())
-                session.state_writer.submit('status',state);report=now
+                state.update(tempo_deferred=budget.reason,snapshot_monotonic=now,state_writer=session.state_writer.snapshot())
+                session.state_writer.submit_status(state,frames);report=now
                 if now-trace_report>=5:
                     trace=slow_frames.take();trace_report=now
                     if trace is not None:session.state_writer.submit_trace(trace)
@@ -569,6 +583,11 @@ def main(display=None):
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
             if previous_present is not None:
                 interval=present_done-previous_present
+                busy=any(ctrl.file_info['loading'] or any(job['phase'] in ('decode','encode','publish') for job in ctrl.file_info.get('work',{}).values()) for ctrl in session.controllers)
+                contact=any(ctrl.contacts for ctrl in session.controllers)
+                stamp=time.monotonic()
+                session.prefetch.frame(stamp,contact,interval>.025)
+                budget.frame(stamp,interval,present_start-frame_start,contact,busy,sum(st.xruns for st in states))
                 frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
                 slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
                     lambda:dict(theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
@@ -580,6 +599,7 @@ def main(display=None):
             previous_present=present_done
             if not d.renderer_info['flags']&4:time.sleep(max(0,1/60-(time.perf_counter()-frame_start)))
     finally:
+        if 'switch_interval' in locals():sys.setswitchinterval(switch_interval)
         session.running=False
         if worker:worker.join()
         if diagnostic_worker:diagnostic_worker.join()

@@ -16,6 +16,23 @@ class Decoder:
         return array('f',(float(int(track.path.stem)*100+i) for i in range(start*2,(start+count)*2)))
 
 class Tests(unittest.TestCase):
+    def test_prefetch_yields_to_gestures_late_frames_and_other_deck(self):
+        from file_deck import PrefetchBudget
+        budget=PrefetchBudget()
+        budget.frame(1.,True,False)
+        budget.frame(1.1,False,True)
+        self.assertFalse(budget.acquire(1.2))
+        self.assertTrue(budget.acquire(1.26))
+        self.assertFalse(budget.acquire(1.27))
+        budget.slot.release()
+        budget.frame(2.,False,True)
+        self.assertFalse(budget.acquire(2.03))
+        self.assertTrue(budget.acquire(2.1))
+        budget.slot.release()
+        for head in (RATE,19*RATE):
+            self.assertEqual(budget.urgent(head,0,20*RATE,-RATE),head==RATE)
+            self.assertEqual(budget.urgent(head,0,20*RATE,20*RATE),head==19*RATE)
+
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.root=Path(self.temp.name);self.tracks=[]
         for i,frames in enumerate((3,2,4)):

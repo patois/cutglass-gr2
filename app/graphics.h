@@ -49,6 +49,23 @@ static uint32_t artwork_red_reflection(uint32_t color,double amount){
 /* SDL-compatible colored vertices. UI-thread owned, with no render-time allocation. */
 typedef struct {float x,y;uint8_t r,g,b,a;float u,v;} DeckVertex;
 _Static_assert(sizeof(DeckVertex)==20,"Graphics vertex ABI");
+/* The two moving record layers share one transform and vertex order.
+ * Emit the same six SDL vertices as the scalar reference for each layer. */
+int deck_record_quads(DeckVertex *out,int capacity,double cx,double cy,double sx,double sy,
+                      double extent,double angle,double reflection,int slot,int r,int g,int b){
+ if(!out || capacity<12 || slot<0 || slot>2)return 0;
+ static const int dx[]={-1,1,1,-1,1,-1},dy[]={-1,-1,1,-1,1,1};
+ for(int layer=0;layer<2;layer++){
+  double theta=layer?reflection:angle,co=cos(theta),si=sin(theta);
+  for(int i=0;i<6;i++){
+   double x=dx[i]*extent,y=dy[i]*extent;
+   double u=layer?(dx[i]>0):(slot+(dx[i]>0))/3.;
+   out[layer*6+i]=(DeckVertex){cx+(x*co-y*si)*sx,cy+(x*si+y*co)*sy,
+       layer?255:r,layer?255:g,layer?255:b,255,u,dy[i]>0};
+  }
+ }
+ return 12;
+}
 unsigned deck_strobe_vertex_size(void){return sizeof(DeckVertex);}
 /* A cached chassis ring avoids sampling metal underneath the opaque platter.
  * Its inscribed hole is slightly smaller than the platter: no camera cracks. */

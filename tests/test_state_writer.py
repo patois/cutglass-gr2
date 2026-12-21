@@ -12,6 +12,13 @@ import test_settings_scope
 
 
 class Tests(unittest.TestCase):
+    def test_detached_status_keeps_nested_values_from_submission(self):
+        from state_writer import detach_status
+        source=dict(decks=([dict(position=42)],),active=True)
+        copy=detach_status(source)
+        source['decks'][0][0]['position']=99
+        self.assertEqual(copy,dict(decks=[[dict(position=42)]],active=True))
+
     def test_trace_ring_remains_detached_while_worker_writes_nested_path(self):
         from frame_profile import SlowFrameTrace
         with tempfile.TemporaryDirectory() as name:

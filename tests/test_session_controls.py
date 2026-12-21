@@ -150,6 +150,15 @@ class Tests(unittest.TestCase):
         self.assertIn((0,True),self.audio[1].calls)
         self.button('PRESET',False)
         self.assertFalse(self.router.button_owners)
+    def test_adc_does_not_rebuild_shared_settings_or_refresh_geometry(self):
+        from unittest.mock import patch
+        with patch.object(self.router,'sync_shared') as sync:
+            for v in (32768,32800,33000,65535):
+                self.router.message(dict(type='analog',values={'2':v}))
+                self.assertEqual(self.c[1].previous,self.c[0].previous)
+                self.assertEqual(self.c[1].values['mix'],self.c[0].values['mix'])
+            sync.assert_not_called()
+
     def test_hidden_ui_touch_cannot_commit_and_fader_pickup_is_global(self):
         self.c[0].contacts[7]=('ui',('setting','beats'),(0,0,1024,600),True)
         self.router.contact_owners[7]=0;self.switch()

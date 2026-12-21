@@ -142,7 +142,7 @@ def draw_scene(d,c,s,angle):
     if v['scope_opacity']>0:
         # Latch the layout flags for both painting and copying. Input can
         # change the live controller while SDL switches render targets.
-        readouts=copy(c)
+        readouts=copy(c);readouts.values=dict(c.values)
         opacity=getattr(d,'readout_opacity',None)
         with (opacity(v['scope_opacity'],readouts) if opacity else d.opacity(v['scope_opacity'])):draw_readouts(d,readouts,s,t)
     header=getattr(d,'header_cache',None)
@@ -209,40 +209,57 @@ def draw_readouts(d,c,s,t):
         if not info['error'] and info.get('queued_track') is not None:message=f'FILE {info["current"]+1}/{len(info["names"])} / NEXT {info["queued_track"]+1}: '+info.get('queued_name','')
     if c.fader_bar:
         fader_y=lower_bars_top(c.fader_bar,c.transport_bar)
-        d.rect(content_left,fader_y,content_right-content_left,39,INK)
-        live_color=t['live']
-        cue=c.fader_cut_cue
-        left_color,left_label=gain_cue(live_gain,live_color,cue)
-        right_color,right_label=gain_cue(vinyl_gain,VINYL,cue)
-        draw_gain_readout(d,x0,fader_y+4,f'A / DECK 1 {left_label}',left_color,live_gain,cue)
-        label=f'DECK 2 {right_label} / B';draw_gain_readout(d,x1-len(label)*6,fader_y+4,label,right_color,vinyl_gain,cue)
-        physical_fraction=None if c.previous is None else c.previous/65535
-        label=('FADER --' if physical_fraction is None else f'FADER {physical_fraction*100:.0f}%')+' / '+c.fader_curve;d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
-        d.rect(x0,fader_y+21,x1-x0,3,(49,57,58))
-        if not cue:
-            draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
-            draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK,mirror=True)
-        for i in range(11):
-            x=x0+(x1-x0)*i/10;major=i in (0,5,10)
-            d.rect(x,fader_y+(15 if major else 18),1,13 if major else 7,DIM)
-        for fraction,label in ((0,'0%'),(.5,'50%'),(1,'100%')):
-            x=x0+(x1-x0)*fraction;d.text(x-len(label)*3,fader_y+31,label,DIM,1)
-        if cue:
-            draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
-            draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK,mirror=True)
-        draw_position(d,c,x0,x1,fader_y,INK,t['accent'])
         side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else f'PICKUP {mix*100:.0f}%' if c.pickup else 'A D1 / B D2'
-        curve_left=content_right-102;side_left=max(x1+16,legend_left);side_chars=max(1,int((curve_left-side_left-8)//6))
-        draw_curve(d,c,t,curve_left,fader_y+6,94,27)
-        d.text(side_left,fader_y+4,side[:side_chars],(245,70,53) if s.clipping else DIM,1)
         message='IN '+active_source(c)+' / '+message
-        for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,fader_y+16+i*11,line,VINYL if s.error else DIM,1)
-    focus_value=parameter_value(c,c.focus) if c.focus in NAMES else ''
+        cache=getattr(d,'fader_cache',None)
+        def paint():
+            draw_fader(d,c,t,fader_y,x0,x1,live_gain,vinyl_gain,side,message,bool(s.error))
+        if cache is None or v['scope_opacity']>=1:paint()
+        else:
+            # Reuse only a stable, opaque bar. Changing controls paint directly
+            # until stable again, avoiding a texture target switch per detent.
+            key=(c.theme,tuple(t.items()),getattr(d,'deck_colors',None),x0,x1,fader_y,c.fader_cut_cue,
+                 c.fader_curve,v['cut_lag'],mix,c.previous,c.pickup,side,message,bool(s.error))
+            if getattr(cache,'previous',None)==key:
+                cache.draw(key,(0,fader_y,1024,39),1,paint)
+            else:
+                cache.previous=key
+                paint()
     if c.view in (0,1) and c.transport_bar:
         info=c.file_info
         track_action='QUEUE' if c.track_action=='QUEUE NEXT' else 'LOAD'
         legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO '+track_action if c.op_track_pending is not None else 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY')
         d.text(legend_left,579,legend[:42],DIM,1)
+
+def draw_fader(d,c,t,fader_y,x0,x1,live_gain,vinyl_gain,side,message,error):
+    VINYL,INK,WHITE,DIM=t['vinyl'],t['ink'],t['text'],t['dim']
+    content_left,content_right,legend_left=0,1024,750
+    d.rect(content_left,fader_y,content_right-content_left,39,INK)
+    live_color=t['live']
+    cue=c.fader_cut_cue
+    left_color,left_label=gain_cue(live_gain,live_color,cue)
+    right_color,right_label=gain_cue(vinyl_gain,VINYL,cue)
+    draw_gain_readout(d,x0,fader_y+4,f'A / DECK 1 {left_label}',left_color,live_gain,cue)
+    label=f'DECK 2 {right_label} / B';draw_gain_readout(d,x1-len(label)*6,fader_y+4,label,right_color,vinyl_gain,cue)
+    physical_fraction=None if c.previous is None else c.previous/65535
+    label=('FADER --' if physical_fraction is None else f'FADER {physical_fraction*100:.0f}%')+' / '+c.fader_curve;d.text((x0+x1)/2-len(label)*3,fader_y+4,label,WHITE,1)
+    d.rect(x0,fader_y+21,x1-x0,3,(49,57,58))
+    if not cue:
+        draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
+        draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK,mirror=True)
+    for i in range(11):
+        x=x0+(x1-x0)*i/10;major=i in (0,5,10)
+        d.rect(x,fader_y+(15 if major else 18),1,13 if major else 7,DIM)
+    for fraction,label in ((0,'0%'),(.5,'50%'),(1,'100%')):
+        x=x0+(x1-x0)*fraction;d.text(x-len(label)*3,fader_y+31,label,DIM,1)
+    if cue:
+        draw_gain_lane(d,x0,fader_y+21,(x1-x0)/2,live_color,live_gain,cue,INK)
+        draw_gain_lane(d,(x0+x1)/2,fader_y+21,(x1-x0)/2,VINYL,vinyl_gain,cue,INK,mirror=True)
+    draw_position(d,c,x0,x1,fader_y,INK,t['accent'])
+    curve_left=content_right-102;side_left=max(x1+16,legend_left);side_chars=max(1,int((curve_left-side_left-8)//6))
+    draw_curve(d,c,t,curve_left,fader_y+6,94,27)
+    d.text(side_left,fader_y+4,side[:side_chars],(245,70,53) if side=='CLIP' else DIM,1)
+    for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,fader_y+16+i*11,line,VINYL if error else DIM,1)
 
 def active_source(c):
     return 'FILE' if c.file_info['mode'] else 'DECK '+str(2-getattr(c,'deck_index',0)) if c.source=='other' else c.source.upper()
