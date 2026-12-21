@@ -519,7 +519,11 @@ class Controls:
         self.settings_level=level;self.settings_index=0
         if page in GLOBAL_PAGES:self.settings_global_page=page
         else:self.settings_deck_page=page
-        self.settings_page=page;self.focus=settings_keys(self)[0];self.acceleration=Acceleration()
+        self.settings_page=page
+        keys=settings_keys(self)
+        if not keys:self.settings_level='CATEGORIES'
+        self.focus=keys[0] if keys else 'about'
+        self.acceleration=Acceleration()
         self.contacts={key:('blocked',) for key in self.contacts};self.grip=None
         self.action('geometry')
     def set_theme(self,theme):
@@ -545,6 +549,7 @@ class Controls:
             elif self.settings_level=='ITEMS':self.settings_level='CATEGORIES'
             else:self.change_view(self.performance_view)
         elif self.settings_level=='CATEGORIES':
+            if not settings_keys(self):return
             self.settings_level='ITEMS';self.settings_index=0;self.focus=settings_keys(self)[0]
         elif self.settings_level=='ITEMS':
             self.focus=settings_keys(self)[self.settings_index]

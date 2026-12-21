@@ -27,6 +27,7 @@ def build(source):
     out=ROOT/'build/runtime'
     if out.exists():shutil.rmtree(out)
     out.mkdir(parents=True)
+    shutil.copy2(source/'VERSION',out/'VERSION')
     for path in (source/'app').iterdir():
         if path.suffix in ('.py','.vert','.frag'):shutil.copy2(path,out/path.name)
     subprocess.run(['python3',str(source/'tools/build-tempo-model.py'),'--output',str(out),

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Readable grouped settings and transient, input-transparent encoder feedback."""
+import json
+from pathlib import Path
 import time
 import math
 import textwrap
@@ -278,6 +280,34 @@ def numeric_value(key,v):
     if key=='cut_lag':return f'{v:.2f}MM'
     return f'{v:.3f}'
 
+def release_info(root):
+    version=root/'VERSION'
+    if root.name=='app' and not version.exists():version=root.parent/'VERSION'
+    try:release=version.read_text().strip() or 'UNKNOWN'
+    except OSError:release='UNKNOWN'
+    try:
+        identity=json.loads((root/'bundle.json').read_text())['identity']
+        build=identity[:12] if isinstance(identity,str) and len(identity)==64 else 'UNKNOWN'
+    except FileNotFoundError:build='UNPACKAGED'
+    except (OSError,ValueError,TypeError,KeyError):build='UNKNOWN'
+    return release,build
+
+RELEASE,BUILD=release_info(Path(__file__).resolve().parent)
+
+def draw_about(d,t):
+    d.rect(224,100,772,410,t['panel'])
+    d.rect(224,100,4,410,t['accent'])
+    d.text(256,134,'CUTGLASS FOR GR-2',t['accent'],4)
+    d.rect(256,194,708,2,t['raised'])
+    rows=(('RELEASE',RELEASE),('BUILD',BUILD),('AUTHOR','sdkboi'),
+          ('LICENSE','Careware Source-Available 1.0'),
+          ('PROJECT HOME','https://github.com/patois/cutglass-gr2'))
+    for i,(label,detail) in enumerate(rows):
+        y=228+i*56
+        d.text(256,y,label,t['dim'],2)
+        d.text(460,y,detail,t['text'],2 if len(detail)<=42 else 1)
+    d.text(224,548,'OP: CATEGORY / SHIFT+PUSH: CLOSE',t['accent'],1)
+
 def draw_settings(d,c,t):
     if c.marker_picker is not None:
         draw_marker_picker(d,c,t);draw_settings_help(d,c,t);return
@@ -291,6 +321,8 @@ def draw_settings(d,c,t):
         d.rect(x,y,w,h,t['active'] if page==settings_parent(c.settings_page) else t['panel'])
         d.text(x+14,y+20,SETTINGS_PAGES[page],t['accent'] if page==settings_parent(c.settings_page) else t['dim'],2)
         if page==settings_parent(c.settings_page) and c.settings_level=='CATEGORIES':d.rect(x,y,3,h,t['accent'])
+    if title=='ABOUT':
+        draw_about(d,t);return
     if c.settings_page in SETTINGS_PARENTS:
         x,y,w,h=SETTINGS_SUBPAGE_BAR
         d.rect(x,y,w,h,t['panel']);d.text(x+18,y+7,'< '+SETTINGS_PAGES[settings_parent(c.settings_page)]+' / BACK',t['dim'],2)

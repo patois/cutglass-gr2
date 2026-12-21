@@ -10,6 +10,18 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
 import bundle
 class Tests(unittest.TestCase):
+    def test_about_reads_installed_release_and_bundle_identity(self):
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
+        from settings_ui import release_info
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);src=root/'src';self.source(src)
+            (src/'VERSION').write_text('1.2.3\n')
+            self.assertEqual(release_info(src),('1.2.3','UNPACKAGED'))
+            archive=root/'app.tar.gz'
+            identity=bundle.pack(src,archive)
+            bundle.install(archive,root/'install')
+            self.assertEqual(release_info(root/'install/current'),('1.2.3',identity[:12]))
+
     def test_shared_vinyl_requires_module_and_both_build_generated_assets(self):
         with tempfile.TemporaryDirectory() as name:
             root=Path(name);src=root/'src';self.source(src);archive=root/'app.tar.gz'

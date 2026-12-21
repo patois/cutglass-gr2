@@ -22,6 +22,8 @@ editor for all nine order/repeat combinations. Utility Shift+RIGHT1 and the
 pixel-angle scratch mode are removed; Shift+Operator selects recording input.
 Physical acceptance of this update remains pending.
 
+Open **Settings → Global → About** for the release, build, author, license and project home. The build number is the first 12 characters of the bundle identity. Source runs show UNPACKAGED.
+
 Cutglass is source-available careware by **sdkboi**. If it brings you joy,
 consider supporting a charity you trust or doing something kind; this is entirely
 voluntary. Paid DJ sets, performances, commercial recordings and monetized

@@ -13,6 +13,39 @@ from deck_labels import deck_spans
 from display import Display
 
 class SettingsTests(unittest.TestCase):
+    def test_about_is_read_only_for_touch_and_operator(self):
+        from geometry import SETTINGS_PAGES
+        from settings_ui import draw_settings,RELEASE
+        from palette import deck_palette
+        from unittest.mock import Mock
+        c=self.c
+        c.settings_category(3)
+        page=SETTINGS_PAGES.index('ABOUT')
+        x,y,w,h=dict(settings_tabs(3))[page]
+        before=dict(c.values),dict(c.last_setting)
+        for px,py in ((x+w/2,y+h/2),(490,342)):
+            for phase in ('down','up'):c.touch((phase,1,px,py),10)
+        self.push()
+        self.assertEqual((c.settings_page,c.settings_level),(page,'CATEGORIES'))
+        self.assertEqual(RELEASE,(Path(__file__).resolve().parents[1]/'VERSION').read_text().strip())
+        d=Mock()
+        draw_settings(d,c,deck_palette(c.theme,0))
+        labels=[]
+        for call in d.text.call_args_list:
+            x,y,label,color,scale=call.args
+            labels.append(label)
+            self.assertLessEqual(x+len(label)*6*scale,1024)
+            self.assertLessEqual(y+7*scale,600)
+        for label in (RELEASE,'BUILD','sdkboi','Careware Source-Available 1.0','https://github.com/patois/cutglass-gr2'):
+            self.assertIn(label,labels)
+        c.turn('OP',-1,11)
+        self.assertEqual(c.settings_page,3)
+        c.turn('OP',1,12)
+        self.assertEqual(c.settings_page,page)
+        self.push(True)
+        self.assertEqual(c.view,0)
+        self.assertEqual((c.values,c.last_setting),before)
+
     def test_tools_owns_calibration_and_replaces_the_old_category_shortcut(self):
         from geometry import SETTINGS_PAGES,SETTINGS_TABS,settings_rows
         self.assertNotIn('calibration',SETTINGS_KEYS[SETTINGS_PAGES.index('DISPLAY')])

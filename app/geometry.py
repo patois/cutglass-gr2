@@ -199,10 +199,10 @@ class Geometry:
 TRAVEL_MODES=('REAL MM','FIXED 100%','RECORD ANGLE')
 SCRATCH_RESPONSES=('STANDARD','SPINDLE GUARD')
 
-SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS','SCREEN SAVER','ADVANCED VINYL','ADVANCED AUDIO')
-SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(7))
+SETTINGS_PAGES=('INPUT','VINYL','MIXER','DISPLAY','MONITORS','CAMERA','FILES','TOOLS','AUDIO','WORKFLOW','MONITORS','SCREEN SAVER','ADVANCED VINYL','ADVANCED AUDIO','ABOUT')
+SETTINGS_TABS=tuple((20,100+i*62,180,52) for i in range(8))
 SETTINGS_AREAS=((410,14,174,42),(602,14,174,42),(794,14,174,42))
-GLOBAL_PAGES=(3,4,5,6,8,9,7,11,13)
+GLOBAL_PAGES=(3,4,5,6,8,9,7,14,11,13)
 DECK_PAGES=(0,1,2,10,12)
 SETTINGS_KEYS=(('source','input_gain','source_to_live','live_guard'),
                ('vinyl_advanced','cartridge','scratch_response','zoom_compensation','pitch_range','size','copy_vinyl'),
@@ -217,7 +217,8 @@ SETTINGS_KEYS=(('source','input_gain','source_to_live','live_guard'),
                ('scope_time','scope_gain'),
                ('screen_saver','screen_saver_type','screen_saver_leds'),
                ('tracking','hand_follow','radius_lock','mass','slip'),
-               ('scratch_prediction','hf_limiter'))
+               ('scratch_prediction','hf_limiter'),
+               ())  # ABOUT has no editable cards.
 SETTINGS_PARENTS={11:3,12:1,13:8}
 SETTINGS_SUBPAGES=dict(screen_saver_settings=11,vinyl_advanced=12,audio_advanced=13)
 SETTINGS_SUBPAGE_BAR=(224,58,772,28)

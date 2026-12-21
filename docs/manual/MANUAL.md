@@ -297,6 +297,7 @@ Label-positioned markers and Settings previews follow that size.
 GLOBAL / DISPLAY selects scheme, black-vinyl override, feedback and SCREEN
 SAVER. Saver time/type/DIM LEDS are independent saved choices. The first waking
 gesture is consumed. DISPLAY CALIBRATION and brightness are in GLOBAL / TOOLS.
+GLOBAL / ABOUT shows the release, build number, author, license and project home.
 Use calibration only with a physical measurement; copying a visual screenshot
 cannot establish panel dimensions or touch alignment.
 

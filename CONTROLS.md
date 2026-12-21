@@ -321,6 +321,7 @@ steal menu focus. Performance bars are absent from Settings.
 | AUDIO | ADVANCED AUDIO opens shared SCRATCH PREDICTION and HF ENERGY LIMITER (both default OFF). AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR. X-FADER CURVE and CUT LAG edit shared crossfading. USB PHONES OUTPUT, PHONES SOURCE and USB PHONES BUFFER select cue destination, signal and FAST / ROBUST buffering. |
 | WORKFLOW | TRACK END WARNING toggles remaining-track feedback on both lanes. WARNING LEAD adjusts 1–120 source seconds (Operator: 1 second, Shift: 0.5 seconds). ASK BEFORE LOAD toggles file-load confirmation, default ON. |
 | TOOLS | DISPLAY CALIBRATION opens the ruler; SCREEN BRIGHTNESS and LED BRIGHTNESS use actual launcher readback and show errors/unavailable state. RESET ALL SETTINGS opens confirmation, default No, restoring both decks/mixer/views/calibration and 100% brightness while retaining recordings/playlists. |
+| ABOUT | Read-only release, build, author, license and project home. Tap ABOUT or turn Operator to it. Turning with or without Shift continues through categories. Push has no action. Shift+push closes Settings. Other Settings controls and the fader work as usual. |
 
 For boolean cards Operator clockwise selects ON, counterclockwise OFF; tap
 toggles. Enum choices remain discrete with or without Shift. Brightness is
