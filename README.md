@@ -2,6 +2,16 @@
 <!-- Copyright (c) 2026 sdkboi -->
 # Cutglass for GR-2
 
+Scratch live input or audio files on two independent turntables. Press **MIX** to see both decks and use the fader to blend them.
+
+The DUB theme is shown below. Press **WIN** to focus on Deck 1, or **Shift + MAC** to explore the control guide. These examples show idle decks.
+
+[![Two wood-panelled DUB decks with input monitors and the crossfader centred](docs/screenshots/decks.png)](docs/screenshots/decks.png)
+
+| Deck 1 in RISOGRAPH | Control guide with Pitch selected |
+| --- | --- |
+| [![Deck 1 close-up with blue vinyl and the RISOGRAPH label](docs/screenshots/deck-one.png)](docs/screenshots/deck-one.png) | [![Control guide showing the top encoders and the Pitch assignment](docs/screenshots/guide.png)](docs/screenshots/guide.png) |
+
 Start with the [user manual and first-five-minutes guide](docs/manual/MANUAL.md).
 The [starting-point profile](PROFILE.md) explains the provisional recommended
 setup without replacing saved preferences. The [complete control reference](CONTROLS.md)
