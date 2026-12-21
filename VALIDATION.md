@@ -12613,3 +12613,33 @@ Deck 2, cameras/layout, black override OFF, last-setting target and motor intent
 manifests verify **1,019 files**. Completed task staging, captures and diagnostics
 are removed from the instrument; installed releases, saved recordings/preferences
 and stock OS stay intact. Owner visual acceptance remains separate.
+
+## PHONO III on the GR-2
+
+2026-12-21, runtime source fd61081. The Debian 12 ARM64 build reused the
+checksummed tempo worker, model and runtime from the preceding build after
+verifying unchanged source and input locks. Application libraries rebuilt.
+All 889 Python tests and native, graphics and pipeline gates passed. The
+instrument verified 510 installed files, unchanged launcher metadata and
+16 protected files across installation. Both decks saved PHONO III and
+reopened with it selected. Deck 1 was playing and Deck 2 stopped in MIX.
+
+The native synthetic test on the instrument reproduced the [pre-mixer
+peaks](PHONO_RESEARCH.md#experimental-phono-iii). Separately, launcher input
+events exercised two concurrent FILE contacts. The crossfader selected Deck 2.
+Two-second excerpts from the digital output history on an audible passage gave
+the following results. Speeds are Deck 2 source rates.
+
+| Gesture cycles/s | Reverse / forward | Reversals | Absolute PCM peak |
+| --- | --- | --- | --- |
+| 2.1 | −0.119 / +0.122 | 8 | 1716 |
+| 7.7 | −1.75 / +1.52 | 33 | 13103 |
+| 8.2 wide | −7.89 / +7.11 | 32 | 24019 |
+
+Over 1,166,024 output frames, output and analog capture reported no additional
+xruns or recoveries. Clip and limiting counts did not increase. USB was idle.
+An earlier near-boundary run included silent output. A repeat captured zero
+raw source and zero output in the same interval. The table excludes those
+quiet passages. PHONO II and III live passes used different source positions,
+so only the synthetic test supports matched peak comparisons. No manual
+finger, analog output, perceived fidelity or long-duration acceptance claim.

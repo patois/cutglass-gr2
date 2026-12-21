@@ -13,15 +13,18 @@ deployment entries are historical and superseded by later records.
 
 ## PHONO III — 2026-12-21
 
-**Implemented and software-tested, awaiting instrument evaluation.** The new
+**Installed and protocol-tested on the physical GR-2. Listening acceptance pending.** The new
 per-deck choice extends PHONO II with damped arm and tip response and soft
 overload. Defaults and hand tracking are unchanged. See [model and synthetic
 results](PHONO_RESEARCH.md#experimental-phono-iii). Six native suites passed
 (accurate, phono, phono_phase, pickup_transition, source_transition and
 scratch_quality) along with 126 Python control, shortcut, guide, settings
-and hand-follow tests. No deployment. Next run the Debian ARM64 build and
-compare both decks on the instrument for audio underruns, reversal tone,
-fast-stroke peak protection and listening preference with matched material.
+and hand-follow tests. Runtime source **fd61081** is installed as release
+`7b49bb2813f98ef357a0e3e19c9928fe51adfba2239da1581364a051bab1c45b`.
+Both decks retain PHONO III on reopen. Simultaneous baby and fast scratches
+produced nonzero output on an audible passage with no reported xruns or clips.
+See [physical measurements](VALIDATION.md#phono-iii-on-the-gr-2). Manual
+touch feel and matched listening against vinyl remain open.
 
 ## Restore scheme vinyl colors — 2026-12-21
 
