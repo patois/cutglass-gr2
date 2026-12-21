@@ -19,6 +19,17 @@ int main(void){
  int16_t block[256];deck_set(e,0,1);
  for(int i=0;i<262;i++){deck_render(e,block,128);}
  assert(e->velocity>.98 && e->velocity<1.01);
+ double neutral=e->velocity;
+ deck_set(e,43,.02);
+ for(int i=0;i<60;i++)deck_render(e,block,128);
+ assert(e->velocity>neutral+.01 && !e->bend_frames && e->pitch==0);
+ for(int i=0;i<120;i++)deck_render(e,block,128);
+ assert(fabs(e->velocity-1)<.002);
+ deck_set(e,43,-.02);
+ for(int i=0;i<60;i++)deck_render(e,block,128);
+ assert(e->velocity<.99 && !e->bend_frames && e->pitch==0);
+ for(int i=0;i<120;i++)deck_render(e,block,128);
+ assert(fabs(e->velocity-1)<.002);
  deck_set(e,2,.1);assert(e->pitch==.1);deck_set(e,2,-.1);assert(e->pitch==-.1);
  deck_set(e,2,.5);assert(e->pitch==.1);deck_set(e,2,-.5);assert(e->pitch==-.1);
  deck_set(e,2,.08);for(int i=0;i<50;i++){deck_render(e,block,128);}assert(fabs(e->velocity-1.08)<.01);

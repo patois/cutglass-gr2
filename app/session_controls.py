@@ -30,6 +30,7 @@ class SessionControls:
         for index,c in enumerate(self.controllers):
             c.global_scope=global_ready;c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate;c.camera_refresh=self.refresh_scene_contacts
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
+        self.browser_close_pending=self.mac_unshifted=self.mix_unshifted=False
         self.input_trace=InputTrace()
         self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set();self.view_slide=None
         for c in self.controllers:c.view_slide=None
@@ -61,15 +62,37 @@ class SessionControls:
             self.view_slide=ViewSlide(before,time.monotonic())
             for c in self.controllers:c.view_slide=self.view_slide
         self.refresh_scene_contacts()
+    def deck_chord(self,name):
+        target=('WIN','FIL').index(name)
+        c=self.current
+        if c.load_question is not None or c.calibrating or c.marker_picker is not None:return False
+        if c.view==0 and self.scene_view==2 and 'MIX' in self.view_buttons and self.mix_unshifted:
+            self.select(target)
+            self.button_feedback(name,self.selected,True)
+            return True
+        if not c.shift and 'SETTINGS' in self.button_owners:
+            owner=self.controllers[self.button_owners['SETTINGS']]
+            if owner.pressed.get('SETTINGS') is False:
+                from last_setting import clear
+                clear(owner)
+                owner.settings_hold_used=True
+                if c.view!=2:c.toggle_settings()
+                if c.settings_page in GLOBAL_PAGES:self.settings_area(target)
+                else:self.select_settings_deck(target)
+                return True
+        if c.view==3 and 'MAC' in self.button_owners and self.mac_unshifted:
+            self.browser_close_pending=False
+            self.select_browser_deck(target)
+            return True
+        return False
     def view_button(self,name,shifted=False):
         if name=='MIX' and shifted:
             if self.current.load_question is not None:return
             if self.current.view!=0:self.current.change_view(0)
             self.current.activate('HELP');self.refresh_scene_contacts();return
-        if name=='MIX' and self.scene_view==2 and self.current.view==0:self.select(1-self.selected)
-        elif name in ('WIN','FIL') and shifted and self.current.view==3:self.select_browser_deck(('WIN','FIL').index(name))
+        if name in ('WIN','FIL') and shifted and self.current.view==3:self.select_browser_deck(('WIN','FIL').index(name))
         elif name in ('WIN','FIL') and shifted and self.current.view==2:self.select_settings_deck(('WIN','FIL').index(name))
-        elif name in ('WIN','FIL') and shifted and self.scene_view==2:self.select(('WIN','FIL').index(name))
+        elif name in ('WIN','FIL') and shifted and self.scene_view==2:return False
         elif name in ('WIN','FIL') and shifted:
             target=('WIN','FIL').index(name)
             if self.scene_view!=target or self.selected!=target:self.choose_view(target,animate=True)
@@ -382,6 +405,7 @@ class SessionControls:
         if self.migration is not None:self.migration.reset()
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
+        self.browser_close_pending=self.mac_unshifted=self.mix_unshifted=False
     def message(self,msg):
         self.menu_motion.sync(self.presentation_view)
         if msg.get('type')=='touch_contact' and self.menu_motion.gate(msg['event'],self.contacts):return
@@ -517,11 +541,28 @@ class SessionControls:
             if name in ('WIN','FIL','MIX'):
                 if down and name not in self.view_buttons:
                     self.view_buttons.add(name)
+                    if name in ('WIN','FIL') and self.deck_chord(name):
+                        self.sync_shared(self.selected);return
                     shifted=self.current.shift
-                    self.view_button(name,shifted)
-                    self.button_feedback(name,self.selected,shifted)
+                    if name=='MIX':self.mix_unshifted=not shifted
+                    if self.view_button(name,shifted) is not False:
+                        self.button_feedback(name,self.selected,shifted)
                 elif not down:self.view_buttons.discard(name)
                 self.sync_shared(self.selected);return
+            if name=='MAC':
+                if down:
+                    if name in self.button_owners:return
+                    self.mac_unshifted=not self.current.shift and self.current.load_question is None
+                    self.browser_close_pending=self.mac_unshifted and self.current.view==3
+                    if self.browser_close_pending:
+                        self.button_owners[name]=index
+                        return
+                elif self.browser_close_pending:
+                    self.browser_close_pending=False
+                    if self.button_owners.pop(name,None)==index and self.current.view==3 and self.current.load_question is None:
+                        self.current.open_browser()
+                        self.sync_shared(index)
+                    return
             if name=='OP_PUSH' and 'SETTINGS' in self.button_owners:index=self.button_owners['SETTINGS']
             if down:
                 if name in self.recovery:

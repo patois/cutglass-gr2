@@ -31,8 +31,8 @@ is available too; it needs a working, continuously advancing source.
    that cue. Cue recall cancels that deck's current record/rim gestures;
    lift cancelled fingers before starting another scratch.
 6. Press FIL and repeat the load for Deck 2. Press MIX to see both decks.
-   Move the crossfader between them. Press MIX again to change encoder focus
-   while keeping both visible, or use Shift+WIN / Shift+FIL.
+   Move the crossfader between them. Hold MIX and press WIN or FIL to focus
+   Deck 1 or 2 while keeping both visible. MIX alone keeps focus.
 7. Press Menu for Settings. Operator turns select; push enters; Shift+push
    returns one level. Press Shift+MIX for the illustrated guide in performance.
    It starts with LIVE CONTROLS OFF, so inspecting controls does not edit sound.
@@ -58,12 +58,14 @@ focus: a scratch stays with the deck on which it began. Cameras for single
 and combined views are saved separately. A smaller view does not change the
 record's physical size setting.
 
-The top five encoders follow the screen: PITCH, SPEED, STARTUP, BRAKE, VINYL
-TRIM. Hold Shift for fine continuous edits. SPEED is a discrete 33⅓/45 choice.
+The top five encoders follow the screen: PITCH, BEND, STARTUP, BRAKE, VINYL
+TRIM. Hold Shift for fine continuous edits. Turn BEND clockwise to catch up or counterclockwise to slow down.
+Each turn nudges the motor for 160 ms before it returns to your set pitch.
+A slow click requests 2% or 1% with Shift.
 ENV resets pitch; Shift+ENV toggles RPM. MOD toggles zoom-independent travel,
 deferring a held-grip change until release. FX links camera zoom/pan, not sound.
 EQ switches the right bank between DJ EQ and utility. MAC opens FILES;
-Shift+MAC cycles PLAYBACK POLICY. Menu opens Settings; Shift+Menu exports audio.
+Shift+MAC cycles PLAYBACK POLICY. Hold Menu and press WIN or FIL for Deck 1 or 2 settings. Menu opens Settings; Shift+Menu exports audio.
 Preferences autosave; exporting is not a settings-save command.
 
 ![Source-rendered illustrated panel guide. Top buttons and five encoders are separate groups; the right bank has four paired rows.](assets/panel.png)
@@ -89,7 +91,7 @@ defaults ON and shows the frozen replacement/append selection. Check the target
 deck and answer YES or NO. MAC closes the browser; CLOSE discards the draft.
 Changing deck or losing input cancels a held confirmation safely.
 
-Shift+WIN / Shift+FIL changes the browser target while keeping its folder,
+Hold MAC and press WIN or FIL to change the browser target while keeping its folder,
 cursor and pending selection. Plain WIN/FIL/MIX returns to performance.
 The next LOAD/APPEND affects the displayed target only. FILES and BOOKMARKS
 are separate browser views. ADD BOOKMARK saves the current folder; deleting

@@ -118,15 +118,15 @@ class Tests(unittest.TestCase):
                     self.assertTrue(item.detail);self.assertTrue(item.shift_detail)
                     x,y,w,h=item.rect;self.assertTrue(0<=x<x+w<=1024 and 0<=y<y+h<=600)
                 self.assertIn('FILE' if file else 'LIVE',context(self.r.current))
-                self.assertEqual(self.item('WIN').shifted,'FOCUS D1' if view==2 else 'RESET D1')
-                self.assertEqual(self.item('FIL').shifted,'FOCUS D2' if view==2 else 'RESET D2')
+                self.assertEqual(self.item('WIN').shifted,'UNUSED' if view==2 else 'RESET D1')
+                self.assertEqual(self.item('FIL').shifted,'UNUSED' if view==2 else 'RESET D2')
         # Preserve the horizontal row and two-column/four-row physical grouping.
         self.assertEqual([self.item('TOP'+str(i)).kind for i in range(1,6)],['encoder']*len(TOP))
         self.assertEqual([self.item('RIGHT'+str(i)).kind for i in range(1,9)],['encoder']*len(RIGHT))
         for row in range(4):self.assertEqual(self.item('RIGHT'+str(row*2+1)).rect[1],self.item('RIGHT'+str(row*2+2)).rect[1])
     def test_encoder_labels_follow_the_actual_parameter_mapping(self):
         self.r.current.encoder_bank='UTILITY'
-        top_labels=dict(pitch='PITCH',rpm='SPEED',torque='STARTUP',brake='BRAKE',level='VINYL TRIM')
+        top_labels=dict(pitch='PITCH',bend='BEND',torque='STARTUP',brake='BRAKE',level='VINYL TRIM')
         right_labels={'cue_source':'PHONES SOURCE',None:'FREE','fader_curve':'XFADE CURVE','level':'VINYL TRIM','pan_x':'PAN','zoom':'ZOOM','scope_opacity':'OPACITY','slip':'SLIP','scope_gain':'SCOPE GAIN','scope_time':'SCOPE TIME'}
         self.assertEqual([self.item('TOP'+str(i+1)).label for i in range(len(TOP))],[top_labels[key] for key in TOP])
         self.assertEqual([self.item('RIGHT'+str(i+1)).label for i in range(len(RIGHT))],[right_labels[key] for key in RIGHT])
@@ -180,7 +180,9 @@ class Tests(unittest.TestCase):
         self.tap(self.item('FIL').rect)
         self.assertEqual(self.r.selected,0) # Inspecting is harmless.
         self.tap(SHIFT_LAYER);self.tap(NAVIGATE)
-        self.assertEqual((self.r.selected,self.r.scene_view),(1,2))
+        self.assertEqual((self.r.selected,self.r.scene_view),(0,2))
+        self.tap(SHIFT_LAYER);self.tap(NAVIGATE)
+        self.assertEqual((self.r.selected,self.r.scene_view),(1,1))
         self.assertFalse(any(c.shift for c in self.c));self.assertFalse(self.r.contacts)
         self.open() if not self.r.current.help else None
         self.r.current.guide_shift=False

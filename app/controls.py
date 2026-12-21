@@ -33,7 +33,7 @@ if path:
         if module.API_VERSION==2:Acceleration=module.Acceleration
     except (OSError,ImportError,AttributeError):pass
 
-TOP=['pitch','rpm','torque','brake','level']
+TOP=['pitch','bend','torque','brake','level']
 RIGHT=['cue_source','fader_curve','pan_x','zoom','scope_gain','scope_time','scope_opacity','slip']
 RANGES=dict(record_lines=(0,8),warning_lead=(1,120),zoom=(.05,1),pan_x=(-360,360),pan_y=(-360,360),scope_opacity=(0,1),cut_lag=(0,5),pitch=(-.10,.10),torque=(.1,2),brake=(.05,2),level=(0,1),input_gain=(0,4),monitor=(0,1),mix=(0,1),cut=(0,1),scope_gain=(.25,8),scope_time=(128,65536),width_mm=(100,220),height_mm=(50,150),mass=(.035,.25),slip=(.01,.35))
 RANGES.update(LIGHT_RANGES)
@@ -104,7 +104,7 @@ class Controls:
         pass
 
     def __init__(self,audio,action,geometry=None):
-        self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.lights=None
+        self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.bend=0.;self.bend_until=0.;self.lights=None
         self.tap_tempo=TapTempo();self.tempo_popup=False;self.automatic_beat_values=((None,0),(None,0))
         self.values.update({key:0. for key in LIGHT_RANGES})
         self.input_trace=deque(maxlen=4096);self.last_release=None
@@ -718,7 +718,18 @@ class Controls:
             self.source_preview_error=''
             if self.encoder_popup and self.encoder_popup[1]=='source':self.encoder_popup=None
         self.op_source_press=None
+    def pitch_bend(self,delta,timestamp):
+        gain=self.acceleration.gain('TOP2',delta,self.shift,timestamp)
+        limit=.04 if self.shift else .08
+        self.bend=max(-limit,min(limit,delta*gain*(.01 if self.shift else .02)))
+        self.bend_until=time.monotonic()+.160
+        self.audio.set(43,self.bend)
+    @property
+    def bend_text(self):
+        return f'{self.bend*100:+.1f}%' if time.monotonic()<self.bend_until else '0%'
     def reset_input(self):
+        self.bend_until=0.
+        self.audio.set(43,0)
         self.detents.clear()
         self.tempo_popup=False;self.tap_tempo.restart()
         if self.browser:self.browser.clear_pressed()
@@ -915,6 +926,7 @@ class Controls:
         elif name=='RIGHT1' and self.shift:return
         elif name=='RIGHT3' and self.shift:key='pan_y'
         if key is None:return
+        if key=='bend':return self.pitch_bend(delta,timestamp)
         self.remember_setting(key)
         return self.edit_setting(name,key,delta,timestamp)
     def edit_setting(self,name,key,delta,timestamp):
@@ -1243,7 +1255,7 @@ class Controls:
                 return
             if self.help:self.help=False;return
             if self.view!=2 and 0<=y<TOP_HEIGHT and 0<=x<1024:
-                key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values[key]);self.focus=key;return
+                key=TOP[min(4,int(x//(1024/5)))];self.contacts[ident]=('param',key,y,self.values.get(key,0));self.focus=key;return
             regions=[]
             if self.calibrating:
                 regions=[((96,210,210,48),('target','width_mm')),((96,280,210,48),('target','height_mm')),
@@ -1298,7 +1310,11 @@ class Controls:
                 else:self.set(key,c[3]+(x-c[2])/420*(hi-lo))
             elif c[0]=='param':
                 key=c[1]
-                if key=='rpm':self.set(key,45 if y<c[2] else 100/3)
+                if key=='bend':
+                    steps=math.trunc((c[2]-y)/8)
+                    if steps:
+                        self.pitch_bend(steps,timestamp)
+                        self.contacts[ident]=('param',key,c[2]-steps*8,0)
                 else:
                     lo,hi=self.parameter_range(key);self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
     def message(self,msg,*,geometry=None,record_only=False):

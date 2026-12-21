@@ -81,7 +81,7 @@ Unless a page override below says otherwise:
 - Shift halves continuous encoder travel and disables acceleration, except Shift+PAN selects the vertical axis with the same moderate response as horizontal pan. Crossed
   zero/default values use the same sticky rule in normal and fine mode (below). Discrete
   choices do not acquire a finer intermediate value.
-- WIN/FIL/MIX/MAC and Record act on press. Other button actions act on release
+- WIN/FIL/MIX and Record act on press. MAC opens on press and closes on release unless used for deck selection. Other button actions act on release
   using the Shift state and owning deck captured at press time. Shift+Record
   clears the owning deck’s current LIVE/FILE cue without changing playback.
 - The physical fader normally controls the global Deck 1/Deck 2 crossfade, including
@@ -112,7 +112,7 @@ Sound, sources, record size and scratch mapping remain independent.
 | Encoder | Function |
 | --- | --- |
 | TOP1 | PITCH: relative speed within this deck's ±8% or ±10% range. |
-| TOP2 | SPEED: clockwise selects 45 RPM; counterclockwise selects 33⅓ RPM. |
+| TOP2 | BEND temporarily nudges the focused deck forward clockwise or back counterclockwise. Each turn renews a 160 ms motor request. A slow click requests 2%, accelerating up to 8%. Shift gives 1% per click without acceleration, capped at 4%. The motor returns to the saved pitch. Shift+ENV still toggles RPM. |
 | TOP3 | STARTUP: motor startup time, 0.1–2 seconds. |
 | TOP4 | BRAKE: stopping time, 0.05–2 seconds. |
 | TOP5 | VINYL TRIM: playback level, 0–100%, before the global mix; Shift gives fine adjustment. |
@@ -132,9 +132,9 @@ Sound, sources, record size and scratch mapping remain independent.
 
 | Button | Normal | With Shift |
 | --- | --- | --- |
-| WIN | Select Deck 1 view/focus. | Combined: focus Deck 1, retain both tables. Single view: select Deck 1 and reset its camera. |
-| FIL | Select Deck 2 view/focus. | Combined: focus Deck 2, retain both tables. Single view: select Deck 2 and reset its camera. |
-| MIX | Show both tables; pressing again while already combined toggles encoder focus. | Open/close the contextual guide; starts with LIVE CONTROLS off. |
+| WIN | Select Deck 1 view/focus. | Unused in combined view. Single view: select Deck 1 and reset its camera. |
+| FIL | Select Deck 2 view/focus. | Unused in combined view. Single view: select Deck 2 and reset its camera. |
+| MIX | Show both tables. Hold MIX and press WIN or FIL to focus Deck 1 or 2. MIX alone keeps focus. | Open/close the contextual guide; starts with LIVE CONTROLS off. |
 | ENV | Reset focused-deck pitch to zero; lit when pitch is nonzero. | Toggle 33⅓ / 45 RPM on release, using the press-time modifier/deck. |
 | MOD | Toggle focused-deck zoom compensation; lit when active. During a held grip, defer the change until release/next grab. A small fading message shows the active state and NEXT GRAB for a queued change. | Same. |
 | FX | Toggle CAMERA LINK linking; lit means linked absolute layout edits within this view family. | Same. |
@@ -157,7 +157,7 @@ separately. Hold FWD/REV pads for signed platter pressure; these are custom
 hand controls. Drag the chassis pitch fader to set pitch directly. The global
 fader readout and waveform lanes are read-only: contacts pass through to the
 underlying deck. Use Settings → CAMERA → RESET VIEW to restore framing. Drag a top parameter
-vertically to edit it; SPEED selects between its two RPM values. Tap a deck
+vertically to edit it. Swipe up or down on BEND to nudge ahead or back. Each 8 pixels gives one step. Stopping the motor, grabbing the record or rim, or losing input cancels the bend. Tap a deck
 badge to select it without grabbing the vinyl.
 
 Performance Shift+Operator input previews persist until push in LIVE and FILE. Deck changes, leaving performance, input loss cancel them. A delayed LIVE/FILE report clears stale track drafts while preserving a newer input preview. A turn during a held push requires a fresh push; the release cannot confirm a newer choice. A FILE deck may feed the other deck despite reciprocal background capture. Both LIVE decks cannot feed each other; the last required FILE head cannot return to LIVE until an input changes. Invalid input choices leave the active route unchanged and keep the chooser open for another plain Operator selection. Settings INPUT SOURCE retains timed preview unless Operator takes over the chooser; Operator then keeps it open and plain push confirms. Utility Shift+RIGHT1 is unassigned. FX controls visual linking; select an input with Shift+Operator to leave FILE.
@@ -165,8 +165,8 @@ Performance Shift+Operator input previews persist until push in LIVE and FILE. D
 LIVE EDGE PROTECTION is a saved per-deck INPUT switch, default ON. It keeps
 free-running LIVE playback continuous near the recording front by limiting
 actual record speed to the incoming clock, with a filtered reserve and exit
-hysteresis. Pitch/RPM requests remain saved and visible; recorded history
-retains normal requested speeds. The top SPEED readout becomes LIVE LIMIT with
+hysteresis. Pitch/RPM requests remain saved; recorded history
+retains normal requested speeds. The top BEND readout becomes LIVE LIMIT with
 REQ/ACT speed offsets from 33⅓ RPM; lower-bar visibility/opacity does not hide
 it. A visible limited-deck badge reads D1/D2 LIMIT; select that deck for exact
 rates. The INPUT page and illustrated TOP1 guide report the same limit. This
@@ -285,7 +285,9 @@ SETTINGS opens the full-screen settings menu. The three header tabs select
 GLOBAL preferences or the explicit DECK 1 / DECK 2 editing target. Global
 preferences have their own category list and cards; they never appear among
 a deck's VINYL setup. Every card also identifies its scope. Changing the deck
-target never copies settings. Shift+WIN / Shift+FIL retains its existing focus
+target never copies settings. Hold SETTINGS and press WIN or FIL to open or
+retarget Deck 1 or Deck 2 settings. Deck pages keep their cursor and edit level.
+From GLOBAL this opens the deck area. Releasing SETTINGS leaves the menu open. Shift+WIN / Shift+FIL retains its existing focus
 switch, keeping category/cursor/edit context; when viewing a global category
 this changes encoder focus without changing global values. Header deck tabs
 explicitly return to the deck category area. GLOBAL retains deck focus.
@@ -478,7 +480,7 @@ OS sandbox.
 | Record | Toggle the highlighted file; no cue is set here. |
 | Shift+Record | Clear the owning deck's current LIVE/FILE cue. |
 | Preset | In FILES, LOAD replaces the playlist; Shift+Preset appends. May open confirmation. Ignored in BOOKMARKS. |
-| MAC | Close and return to the opening view; no popup. |
+| MAC | Release to close and return to the opening view. Hold MAC and press WIN or FIL to retarget the browser without closing. The folder, cursor and pending selection follow the deck as with Shift+WIN/FIL. |
 | Shift+MAC | Cycle shared PLAYBACK POLICY through all nine order/repeat combinations, retaining view, folder, pending selection and target deck. The header shows the selected mode and WAIT/ERROR while applicable. Duplicate held presses do not advance twice; releasing Shift first cannot open/close the browser. Confirmations block it. This replaces the former target-deck toggle. |
 | Menu | Open Settings; Shift+Menu exports capture. |
 | WIN / FIL / MIX | Return to the respective performance view. |
@@ -577,7 +579,7 @@ state at adoption, including Play/Stop changes made during preparation. Input lo
 ## Top-row result messages
 
 DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
-WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; shifted WIN/FIL report focus or
+WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; MIX+WIN/FIL report focus. In single views Shift+WIN/FIL report
 camera reset. ENV reports reset pitch or the shifted RPM and affected deck; MOD shows a compact fading compensation message; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
 Opening/closing Settings with Menu clears any previous button message
 and never creates a popup. Plain MAC opens/closes the browser without a popup. Shift+MAC shows PLAYBACK POLICY in the browser header, or a brief encoder-style result outside the browser; Shift+MIX reports guide state. View/Help feedback
@@ -604,7 +606,7 @@ DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
 | SHOW SHIFT or the drawn SHIFT button | Preview alternate labels/fine adjustment. This is a label preview, not a held physical Shift event. Tap again to return. |
 | Hold physical Shift | Show actual Shift-layer functions while keeping the selected explanation visible. |
 | LIVE CONTROLS OFF/ON, beside SHOW SHIFT | Default OFF each time the guide opens. OFF makes app buttons, encoders and fader inspect only; ON restores their normal actions. The crossfader remains global; Master/Phones volume always remains available. |
-| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL focus the respective deck in combined view; Shift+WIN/FIL select and reset Deck 1/Deck 2 in single views. Plain MAC closes help and opens the focused deck file browser; shifted MAC cycles PLAYBACK POLICY and requires LIVE CONTROLS on. |
+| Tap WIN/FIL/MIX/MAC illustration, then USE THIS BUTTON | Explicitly run that navigation action through the same view/menu handlers as the real buttons, using the modifier context captured when USE was pressed. With Shift shown, WIN/FIL are inactive in combined view. Shift+WIN/FIL select and reset Deck 1/Deck 2 in single views. Plain MAC closes help and opens the focused deck file browser; shifted MAC cycles PLAYBACK POLICY and requires LIVE CONTROLS on. |
 | CLOSE or physical Shift+MIX | Close the guide without altering playback. Closing cancels a pending guide navigation tap. |
 | Touch elsewhere | Leave the guide open. New guide contacts do not operate the deck beneath it. |
 | Physical encoders, buttons and fader | With LIVE OFF, select their explanation without editing values, cues, transport, sources or camera. With LIVE ON, normal actions apply to the active deck (crossfader global). Shift+MIX always closes the guide; unshifted MIX retains its view action only when LIVE CONTROLS is ON. |

@@ -149,7 +149,7 @@ def draw_scene(d,c,s,angle):
     if header is None:draw_header(d,c,s,t)
     else:
         v=c.values
-        key=(tuple(t.items()),getattr(c,'deck_index',None),getattr(c,'scene_view',None),c.focus,
+        key=(tuple(t.items()),getattr(c,'deck_index',None),getattr(c,'scene_view',None),c.focus,c.bend_text,
              tuple(v[k] for k in ('pitch','rpm','torque','brake','level')),live_edge_feedback(s))
         header.draw(key,(0,0,1024,32),1,lambda:draw_header(d,c,s,t))
     waiting=waiting_source(c)
@@ -168,8 +168,8 @@ def draw_header(d,c,s,t):
             d.rect(3 if c.deck_index==0 else 27,26,14,2,TEAL)
             d.text(5,9,'1',t['live'],2);d.text(17,9,'+',DIM,2);d.text(29,9,'2',t['vinyl'],2)
         else:d.text(8,9,str(c.deck_index+1),t['live'] if c.deck_index==0 else t['vinyl'],2)
-    labels=['PITCH','SPEED','STARTUP','BRAKE','VINYL TRIM']
-    values=[f'{v["pitch"]*100:+.2f}%', '33.33' if v['rpm']<40 else '45.00',f'{v["torque"]:.2f}S',f'{v["brake"]:.2f}S',f'{v["level"]*100:.0f}%']
+    labels=['PITCH','BEND','STARTUP','BRAKE','VINYL TRIM']
+    values=[f'{v["pitch"]*100:+.2f}%', c.bend_text,f'{v["torque"]:.2f}S',f'{v["brake"]:.2f}S',f'{v["level"]*100:.0f}%']
     for i,(label,value) in enumerate(zip(labels,values)):
         if i==1 and live_edge_feedback(s):
             x=TOP_CENTERS[i];title,text=live_edge_feedback(s)

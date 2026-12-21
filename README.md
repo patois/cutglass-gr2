@@ -67,7 +67,7 @@ ON. Free-running playback can use the requested pitch/RPM while there is
 recorded headroom. Near the recording front, protection smoothly limits actual
 record speed to the input clock, keeping audio continuous. It preserves the
 saved pitch/RPM request and never seeks backwards or repeats audio to make
-room. The top SPEED readout shows **LIVE LIMIT / REQ / ACT**, even when lower
+room. The top BEND readout shows **LIVE LIMIT / REQ / ACT**, even when lower
 bars are hidden; percentages are speed offsets from normal 33⅓ RPM. A limited
 deck also shows LIMIT in its visible deck badge. The INPUT page reports the
 same requested/actual speed. Pull back into history to use faster playback;
@@ -140,7 +140,7 @@ mappings, Shift actions, Settings editing and modal exceptions.
 
 | Control | Action |
 | --- | --- |
-| Top five encoders | PITCH / SPEED 33⅓ or 45 RPM / STARTUP / BRAKE / LEVEL deck trim |
+| Top five encoders | PITCH / temporary BEND / STARTUP / BRAKE / LEVEL deck trim |
 | Right row 1 | EQ bank: Deck 1 High / Deck 2 High; utility: selected-deck vinyl trim / crossfader curve |
 | Right row 2 | EQ: Deck 1 Mid / Deck 2 Mid; utility: PAN (Shift: vertical) / zoom (Shift: fine) |
 | Right row 3 | EQ: Deck 1 Low / Deck 2 Low; utility: monitor amplitude / time |
@@ -152,8 +152,9 @@ mappings, Shift actions, Settings editing and modal exceptions.
 | MOD / FX / EQ / MAC | Zoom compensation / Camera link / EQ–utility bank / File browser |
 | Play / Record | Start/stop selected motor / Set cue |
 | Preset / Menu | Recall cue / Settings |
-| Shift + WIN / FIL in combined view or Settings | Focus Deck 1 / Deck 2 while keeping the current view/menu |
-| Shift + WIN / FIL outside combined view/Settings | Select and reset Deck 1 / Deck 2 camera |
+| Hold MIX, SETTINGS or MAC + WIN / FIL | Select Deck 1 / Deck 2 in combined view, Settings or Files respectively |
+| Shift + WIN / FIL in Settings or Files | Keep menu context and change focus. In combined performance view this shortcut is inactive. |
+| Shift + WIN / FIL in single performance views | Select and reset Deck 1 / Deck 2 camera |
 | Shift + MIX | Contextual control guide |
 | Shift + Record | Clear the current mode cue without moving playback |
 | Shift + Play / Preset | LIVE: jump live; FILE: reset to start / Open files |
@@ -177,7 +178,7 @@ crossfade and other-deck recording; source history stays unchanged. The isolator
 has a flat-magnitude neutral sum with crossover phase response. The bank starts
 on EQ when reopening, while type and sound parameters retain saved choices.
 
-Record, WIN, FIL, MIX and MAC act once on press; held duplicate view/menu presses do not retrigger. Other panel actions fire on release with press-time Shift and deck ownership retained. The transport recovery chord suppresses conflicting Play/Preset actions even across deck selection changes. The launcher retains exclusive panel/touch/ADC ownership and shared Master/Phones operation. No other encoder push actions are assumed. Logical control positions follow the measured instrument reference; changed mappings still need their own physical step/fine/gesture acceptance.
+MAC opens on press and closes on release unless used to choose a deck. Record, WIN, FIL and MIX act once on press; held duplicate view/menu presses do not retrigger. Other panel actions fire on release with press-time Shift and deck ownership retained. The transport recovery chord suppresses conflicting Play/Preset actions even across deck selection changes. The launcher retains exclusive panel/touch/ADC ownership and shared Master/Phones operation. No other encoder push actions are assumed. Logical control positions follow the measured instrument reference; changed mappings still need their own physical step/fine/gesture acceptance.
 
 Continuous encoders use the canonical API 2 response with a complete licensed fallback, source timestamps, smooth acceleration and fractional travel. Shift disables acceleration and lands exactly on crossed zero/unity/center/standard-window detents. Discrete source/track choices are not accelerated. The absolute fader retains endpoint tolerance, applied-value noise filtering and pickup independent of deck selection.
 
@@ -417,7 +418,7 @@ The tested instrument’s recurring USB receive freeze persisted with applicatio
 ### Overview views and panel indicators
 
 WIN selects Deck 1, FIL selects Deck 2, and MIX opens a centered view of both
-turntables. Deck 1 stays on the left. Touch either deck badge, or use Shift+WIN / Shift+FIL in the combined
+turntables. Deck 1 stays on the left. Touch either deck badge, or hold MIX and press WIN / FIL in the combined
 view, to focus Deck 1 / Deck 2 encoders and transport while keeping both visible.
 Deck-colored badges, monitor headers and the top-left 1 / 2 / 1+2 indicator
 share their colors; a filled badge and platter outline mark encoder focus.
@@ -427,8 +428,9 @@ metal-rim dragging and the FWD/REV pads remain available.
 Settings > Display > MARKER COUNT selects 0–8 evenly spaced rotating scratch markers; SCRATCH MARKER chooses their style with previews.
 Marker style/count are global preferences, independent of Camera Link.
 Vertical monitors stop below the top menu and above enabled lower bars.
-The top row reads PITCH, SPEED, STARTUP, BRAKE, LEVEL; STARTUP is the former
-STP label and controls motor start-up time.
+The top row reads PITCH, BEND, STARTUP, BRAKE, VINYL TRIM. Turn BEND clockwise to catch up or back to slow down. Each turn renews a 160 ms nudge. Shift halves the step and disables acceleration. Shift+ENV toggles RPM.
+
+STARTUP controls motor start-up time.
 
 The launcher LED extension accepts named partial `leds` messages over the
 existing input socket. A single-deck view lights WIN or FIL alone. In the combined view MIX stays lit and WIN/FIL indicates the focused deck. Changes to this group preserve other indicators. SETTINGS lights in Settings; MAC lights in the browser; MIX also lights in the guide; PRESET lights in the file browser. PLAY follows the
@@ -465,8 +467,7 @@ ACTIVE identifies the current source; PREVIEW identifies the pending choice.
 Only Operator push applies it. The crossfader popup uses the same card layout
 with proportional curve graphs. Shift+REC clears the current LIVE/FILE cue.
 Source monitors show cue lines and offscreen cue flags, plus FILE track and loop
-separators; vinyl cue artwork is unchanged. Repeated MIX in combined view toggles
-the active deck.
+separators; vinyl cue artwork is unchanged. Hold MIX and press WIN or FIL to change focus.
 
 Loading from the file chooser asks **Deck N: Load?**, with **Yes** selected.
 Turn Operator to choose Yes/No, push to confirm, or Shift+push to cancel. Touch

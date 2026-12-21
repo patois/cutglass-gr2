@@ -40,7 +40,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.r.selected,1);self.assertEqual(self.c[1].values['rpm'],100/3)
         self.assertEqual(self.popup(),('ENV / SPEED / DECK 1','45.00 RPM'))
     def test_shift_view_feedback_and_guide_inspection_do_not_apply_actions(self):
-        self.press('MIX');self.edge('SHIFT',True);self.press('FIL');self.edge('SHIFT',False)
+        self.edge('MIX',True);self.press('FIL');self.edge('MIX',False)
         self.assertEqual(self.popup(),('FIL / FOCUS','DECK 2'));self.assertEqual(self.r.scene_view,2)
         self.edge('SHIFT',True);self.press('MIX');self.edge('SHIFT',False)
         self.assertTrue(self.r.current.help);self.r.current.button_popup=None

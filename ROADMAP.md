@@ -8,6 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Deck selection and temporary bend — 2026-12-21
+
+Implemented in source. Hold MIX, SETTINGS or MAC and press WIN or FIL to
+select Deck 1 or 2 in the corresponding view. MIX alone preserves focus.
+Shift+WIN/FIL is inactive in combined performance and Shift+MIX retains the
+guide. TOP2 and its touch strip now request a temporary 160 ms pitch bend.
+Shift halves the step and disables acceleration. Shift+ENV still changes RPM.
+See [CONTROLS.md](CONTROLS.md) for scope and menu behavior.
+
+Validation passed with 902 host tests using prepared artwork and the native
+ARM64 engine fixture. On the physical GR-2, 166 isolated scripted tests and
+the synthetic engine fixture passed, including both bend directions and
+return to nominal speed. The 22 guide tests passed again after text edits.
+No installed release change. Hands-on panel, touch and listening checks
+remain pending, including fine bend feel and beat alignment.
+
 The first deployment entry below describes the current release. Earlier
 deployment entries are historical and superseded by later records.
 

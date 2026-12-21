@@ -119,6 +119,7 @@ typedef struct {
  double node_older_delta,node_older_frames,node_velocity;int node_older_valid,drag_waiting_tangent;TrajectoryShape drag_shape;
  TouchTracker tracker;int tracking,tracking_replan_needed;double active_anchor_position,active_anchor_raw,active_raw_target,active_half;uint64_t touch_sequence,active_sequence,tracked_nodes,tracking_replans,tracking_failures,tracking_first_sequence;double touch_sigma,tracking_last_target;
  DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
+ double bend;int bend_frames;
  double pitch,rpm,torque,brake,level,input_gain,monitor,cut;
  ScratchPrediction prediction;int scratch_prediction,pending_scratch_prediction;LiveEdge live_edge;uint64_t capture_render_clock;int capture_clock_ready;
  double gain,motor_velocity,rotation,platter_rotation,release_velocity;
@@ -344,7 +345,11 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
  for(int i=0;i<frames;i++){
   file_queue_tick(e);
   AlignedFrame aligned=e->alignment[e->align_cursor];
-  double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch):0;
+  /* Expire on the audio clock even if input or drawing stalls. */
+  if(!e->playing || e->held || e->platter.held)e->bend_frames=0;
+  double bend=e->bend_frames>0?e->bend:0;
+  if(e->bend_frames>0)e->bend_frames--;
+  double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch)*(1+bend):0;
   if(e->held){
    if(e->sparse.active){
     e->velocity=sparse_scratch_tick(&e->sparse,e->position,e->velocity,(double)record_first(e),record_last(e));
@@ -941,7 +946,11 @@ void deck_set(Engine *e,int key,double value){
  if(!isfinite(value))return;
  pthread_mutex_lock(&e->lock);
  switch(key){
- case 0:e->playing=value!=0;break;
+ case 0:e->playing=value!=0;if(!e->playing)e->bend_frames=0;break;
+ case 43:
+  e->bend=clamp(value,-.08,.08);
+  e->bend_frames=e->playing && value!=0?RATE*160/1000:0;
+  break;
  case 1:e->cue=e->position;e->cue_set=e->head_ready;break;
  case 37:e->cue=0;e->cue_set=0;e->source_cue[e->file_mode]=0;e->source_cue_set[e->file_mode]=0;break;
  case 2:e->pitch=clamp(value,-.10,.10);break;

@@ -21,6 +21,19 @@ class Tests(unittest.TestCase):
     def edge(self,name,down):self.r.message(dict(type='panel',event=['button',name,down],timestamp=10))
     def switch(self,name):
         self.edge('SHIFT',True);self.edge(name,True);self.edge('SHIFT',False);self.edge(name,False)
+    def test_hold_mac_retargets_without_closing_then_tap_closes(self):
+        before=self.r.current.browser.snapshot()
+        self.edge('MAC',True)
+        for name,index in (('WIN',0),('FIL',1),('WIN',0),('FIL',1)):
+            self.edge(name,True);self.edge(name,False)
+            self.assertEqual((self.r.selected,self.r.current.view),(index,3))
+            for key in ('cursor','selected','offset','path'):
+                self.assertEqual(self.r.current.browser.snapshot()[key],before[key])
+        self.edge('MAC',False)
+        self.assertEqual(self.r.current.view,3)
+        self.edge('MAC',True);self.edge('MAC',False)
+        self.assertEqual(self.r.current.view,0)
+
     def test_explicit_deck_switch_preserves_browser_and_camera_in_single_and_combined_views(self):
         for scene in (0,2):
             self.r.scene_view=scene;self.r.publish_view()

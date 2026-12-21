@@ -70,7 +70,7 @@ class Tests(unittest.TestCase):
                     if step in (25,70):send('panel',['turn','RIGHT3',1])
                     if step in (40,90):send('panel',['turn','RIGHT4',1])
                     if step in (45,95):
-                        send('panel',['button','SHIFT',True]);button('FIL' if step==45 else 'WIN');send('panel',['button','SHIFT',False])
+                        send('panel',['button','MIX',True]);button('FIL' if step==45 else 'WIN');send('panel',['button','MIX',False])
                     if step==60:
                         send('touch_contact',['down',99,100,20])
                         send('touch_contact',['move',99,100,10])

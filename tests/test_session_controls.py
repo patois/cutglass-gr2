@@ -85,19 +85,47 @@ class Tests(unittest.TestCase):
         self.assertEqual([call for call in self.audio[0].calls if call[0] in (1,37)],[(1,1),(37,1)])
         self.assertNotIn((10,0),self.audio[0].calls)
         self.assertFalse(any(key in (1,37) for key,value in self.audio[1].calls))
-    def test_mix_opens_combined_then_alternates_focus_without_releasing_records(self):
+    def test_only_mix_chord_changes_combined_focus_without_releasing_records(self):
         self.button('MIX',True);self.button('MIX',False)
         self.assertEqual((self.router.scene_view,self.router.selected),(2,0))
         from motion import Motion
         self.c[0].contacts[10]=('disk',Motion(0,10),0,0)
         self.audio[0].calls.clear()
+        self.button('SHIFT',True);self.switch();self.button('SHIFT',False)
+        self.assertEqual((self.router.scene_view,self.router.selected),(2,0))
         for selected in (1,0,1):
+            self.button('MIX',True);self.button('MIX',False)
+            self.assertEqual(self.router.selected,1-selected)
+            self.button('MIX',True);self.switch()
             self.button('MIX',True);self.button('MIX',True);self.button('MIX',False)
             self.assertEqual((self.router.scene_view,self.router.selected),(2,selected))
             self.assertIn(10,self.c[0].contacts)
         self.assertNotIn((10,0),self.audio[0].calls)
         self.c[1].change_view(2);self.button('MIX',True);self.button('MIX',False)
         self.assertEqual((self.router.scene_view,self.router.selected,self.router.current.view),(2,1,0))
+    def test_settings_chord_preserves_page_and_consumes_release(self):
+        self.button('SETTINGS',True);self.switch()
+        self.assertEqual((self.router.selected,self.router.current.view),(1,2))
+        self.router.current.settings_category(1,level='EDIT')
+        self.switch();self.button('SETTINGS',False)
+        c=self.router.current
+        self.assertEqual((self.router.selected,c.view,c.settings_page,c.settings_level),(0,2,1,'EDIT'))
+        self.assertFalse(c.settings_popup_after)
+        self.button('SETTINGS',True);self.switch();self.button('SETTINGS',False)
+        self.assertEqual((self.router.selected,self.router.current.view),(1,2))
+
+    def test_bend_is_transient_and_separate_from_pitch_and_rpm(self):
+        c=self.router.current
+        c.set('pitch',.03)
+        c.turn('TOP2',1,10)
+        self.assertEqual(self.audio[0].calls[-1],(43,.02))
+        self.button('SHIFT',True);c.turn('TOP2',-1,10.01)
+        self.assertEqual(self.audio[0].calls[-1],(43,-.01))
+        self.assertEqual((c.values['pitch'],c.values['rpm']),(.03,100/3))
+        self.router.reset_input()
+        self.assertEqual(c.bend_text,'0%')
+        self.assertIn((43,0),self.audio[0].calls)
+
     def test_mod_light_means_pitch_offset_of_selected_deck(self):
         self.assertFalse(self.router.led_state()['ENV'])
         for pitch in (-.03,.03):

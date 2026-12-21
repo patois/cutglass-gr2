@@ -3,6 +3,7 @@ from pathlib import Path
 import math
 import sys
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from controls import Controls
 from session_controls import SessionControls
@@ -30,6 +31,7 @@ class Tests(unittest.TestCase):
         self.r.choose_view(1,animate=True);slide=self.r.view_slide
         self.r.advance_view_slide(slide.started+.08);before=self.pose(geometries(self.c,1))
         self.r.choose_view(0,animate=True);self.assertEqual(self.pose(geometries(self.c,0)),before)
+    @patch("session_controls.time.monotonic",lambda:10.)
     def test_combined_zoom_both_directions_preserves_cameras_and_exact_endpoints(self):
         saved=[dict(c.geometry.__dict__) for c in self.c]
         self.c[1].combined_zoom=.2;self.c[1].combined_pan_x=35;self.c[1].combined_pan_y=-10
