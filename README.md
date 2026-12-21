@@ -4,13 +4,16 @@
 
 Scratch live input or audio files on two independent turntables. Press **MIX** to see both decks and use the fader to blend them.
 
-The DUB theme is shown below. Press **WIN** to focus on Deck 1, or **Shift + MAC** to explore the control guide. These examples show idle decks.
+[![RISOGRAPH with blue and red vinyl, both decks playing and the crossfader centred](docs/screenshots/risograph.png)](docs/screenshots/risograph.png)
 
-[![Two wood-panelled DUB decks with input monitors and the crossfader centred](docs/screenshots/decks.png)](docs/screenshots/decks.png)
+Press **WIN** or **FIL** to focus on one deck. Move the waveforms to the sides to keep both inputs in view while scratching. These screenshots use synthetic drum and bass loops.
 
-| Deck 1 in RISOGRAPH | Control guide with Pitch selected |
+| Both decks · **MIX** | Deck 1 · **WIN** |
 | --- | --- |
-| [![Deck 1 close-up with blue vinyl and the RISOGRAPH label](docs/screenshots/deck-one.png)](docs/screenshots/deck-one.png) | [![Control guide showing the top encoders and the Pitch assignment](docs/screenshots/guide.png)](docs/screenshots/guide.png) |
+| [![ORBITAL with blue and violet records and horizontal waveforms](docs/screenshots/orbital.png)](docs/screenshots/orbital.png) **ORBITAL** | [![DUB with a wood surround, black record and vertical waveforms](docs/screenshots/dub.png)](docs/screenshots/dub.png) **DUB** |
+| [![8BIT with matching red and blue decks and pixel art labels](docs/screenshots/8bit.png)](docs/screenshots/8bit.png) **8BIT** | [![SUGAR with pink vinyl, a rose label and the pitch slider on the right](docs/screenshots/sugar.png)](docs/screenshots/sugar.png) **SUGAR** |
+
+Press **Shift + MAC** to open the [interactive control guide](docs/screenshots/guide.png).
 
 Start with the [user manual and first-five-minutes guide](docs/manual/MANUAL.md).
 The [starting-point profile](PROFILE.md) explains the provisional recommended
