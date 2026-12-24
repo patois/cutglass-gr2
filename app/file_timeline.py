@@ -76,11 +76,13 @@ class FileTimeline:
         target=self.indices.index(identity_index)
         offset=max(0,min(self.tracks[target].frames-1,position-start))
         return target,self.initial_position(target,offset)
-    def _memo(self,decoder):
+    def _check_repeat(self,decoder):
         cancelled=getattr(decoder,'cancelled',None)
         if cancelled is not None and cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         for track in self.unit.tracks:
             if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+    def _memo(self,decoder):
+        self._check_repeat(decoder)
         memo=getattr(decoder,'_cutglass_repeat_unit',None)
         if memo is None or memo[0] is not self:
             memo=(self,self.unit.read(decoder,0,self.unit.frames));decoder._cutglass_repeat_unit=memo
@@ -89,10 +91,9 @@ class FileTimeline:
         if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>self.frames:raise DecodeError('Invalid repeated file window')
         if not count:return array('f')
         if self.repeat=='OFF':return self.unit.read(decoder,start,count)
-        phase=start%self.unit.frames
-        if self.unit.frames<=MEMO_FRAMES:
+        length=self.unit.frames;phase=start%length
+        if length<=MEMO_FRAMES:
             unit=self._memo(decoder)
-            length=self.unit.frames
             if phase+count<=length:return unit[phase*2:(phase+count)*2]
             if count<=length:return unit[phase*2:]+unit[:(phase+count-length)*2]
             # Rotate one short period so repetition writes directly into the
@@ -102,9 +103,18 @@ class FileTimeline:
             output=period*cycles
             if tail:output.extend(period[:tail*2])
             return output
-        if phase+count<=self.unit.frames:return self.unit.read(decoder,phase,count)
-        output=array('f')
-        while count:
-            take=min(count,self.unit.frames-phase);output.extend(self.unit.read(decoder,phase,take))
-            count-=take;phase=0
-        return output
+        if phase+count<=length:return self.unit.read(decoder,phase,count)
+        if count>=length:
+            # A complete loop fits in this request. Decode it once without
+            # enlarging the persistent short-loop memo or rotating the source.
+            unit=self.unit.read(decoder,0,length)
+            self._check_repeat(decoder)
+            output=unit[phase*2:]
+            remaining=count-(length-phase)
+            cycles,tail=divmod(remaining,length)
+            for _ in range(cycles):output.extend(unit)
+            if tail:output.frombytes(memoryview(unit)[:tail*2].cast('B'))
+            return output
+        # A partial wrap needs only two slices, even for an hours-long track.
+        first=length-phase
+        return self.unit.read(decoder,phase,first)+self.unit.read(decoder,0,count-first)

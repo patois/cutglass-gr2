@@ -30,6 +30,67 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Loop reads, BPM handoffs and physical Corners checks
+
+2026-12-24, ARM64 macOS host. 992 tests passed including full periods
+above the two-second memo threshold, partial wraps, multi-track reverse
+order, the eight-second limit, changed sources, cancellation and ownership
+of returned PCM. Two worker tests cover a scan handed to the other deck
+during output startup and replacing a waiting job before its cleanup.
+
+Debian 12 ARM64, decoder from 17aa678. Compared the timeline with c9b28c3
+using generated 3.6 s stereo noise as WAV, FLAC and MP3. All 180 PCM
+comparisons matched byte for byte across six phases and five lengths per
+fixture. Synthetic stage reads started three seconds before the origin
+and included five seconds plus 123 frames. Median wall ms over ten
+alternating pairs with finite-sample validation stubbed in both versions.
+
+| Source | WAV | FLAC | MP3 |
+| --- | ---: | ---: | ---: |
+| 44.1 kHz | 19.32 → 10.92 | 11.69 → 7.03 | 13.32 → 8.09 |
+| 48 kHz | 12.35 → 6.45 | 7.71 → 4.42 | 10.61 → 6.53 |
+
+These measurements isolate file reads. End-to-end load time and analysis
+speed on the instrument remain unmeasured for these changes.
+
+Separate physical session on c9b28c3, identity cd42f44a5557, including
+the stereo filter update. Debian 12 ARM64 passed 987 tests and native
+validation. Repack matched SHA-256
+8046b8136f1519e23d719d6ab08ef64748cb7a7b147b9a3b4cb56830ae08189d.
+All 513 installed files verified. Hashes of 16 protected files and the
+launcher entry stayed unchanged across installation. Launcher reopened in
+6.08 seconds. SUGAR FULL, MIX, VERTICAL LEFT, two FILE PHONO III decks,
+output period 72 and buffer 288.
+
+| Playback | Seconds | FPS | >20 ms | >33⅓ ms | Peak ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early left motor | 60.12 | 59.39 | 97 | 1 | 39.92 |
+| Later left motor | 90.10 | 59.89 | 21 | 1 | 40.85 |
+| Both motors | 45.04 | 59.90 | 13 | 0 | 28.23 |
+| Dual scratch 1 | 24.06 | 59.32 | 39 | 0 | 27.49 |
+| Dual scratch 2 | 24.06 | 59.15 | 40 | 1 | 36.15 |
+
+A 40.95 ms frame preceded the first counter baseline at frame 294.
+Both early spikes coincided with a cache decode. Both cache workers
+were idle at the 40.85 ms frame. The later left and dual motor windows
+averaged 638 and 997 µs audio CPU per block. The slowest scratch frame
+used 12.29 ms display and 3.39 ms input CPU. No improvement in overall
+audio CPU established. Output underruns, recoveries and clipping stayed
+at zero. No listening or manual scratch assessment.
+
+Launcher protocol sent independent 100 Hz arcs at 2, 4 and 7 Hz with
+separate releases, opened and closed Guide, Settings and Files, and
+reused a left touch ID during Guide entry. Only the right contact stayed
+held and both then cleared. Guide live controls stayed off. Four Shift+ENV
+changes on the stopped deck alternated 125.5 and 93.0 BPM as expected.
+Capture requests at 95.27–95.43 ms completed another 70–80 ms later.
+This checks RPM scaling. Actual display latency and beat accuracy remain open.
+
+Separate physical screen reads after switching focus 2 → 1 → 2 found
+all 1530 or 1170 top accent pixels, zero on the opposite rail, 117/117
+on every corner leg and matching DECK 2 and DECK 1 glyphs at x=714 and
+322 respectively (badge origins). Restored motors, RPM and focus.
+
 ## Corners for MIX focus
 
 2026-12-24, ARM64 macOS host. 987 tests passed. Checked both sides in

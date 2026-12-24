@@ -688,6 +688,52 @@ class Tests(unittest.TestCase):
 
 
 
+    def test_waiting_scan_keeps_slot_when_track_moves_to_peer(self):
+        import threading
+        c=self.counter
+        waiting=threading.Event()
+        c.output_ready=lambda:waiting.set() or False
+        original=self.track('shared')
+        for d in self.files:d.mode=True;d.track=original
+        worker=threading.Thread(target=c.run_files,args=(0,))
+        c.file_workers=[worker]
+        worker.start()
+        try:
+            c.file_tempo(0,original,False)
+            self.assertTrue(waiting.wait(2))
+            self.files[0].track=self.track('next')
+            c.file_changed(0);c.refresh_files()
+            c.file_tempo(1,original,False)
+            with c.lock:
+                self.assertEqual({i:j[1].path for i,j in c.jobs.items()},{0:Path('shared'),1:Path('next')})
+            self.assertFalse(self.reads)
+        finally:c.close()
+
+    def test_waiting_scan_does_not_remove_replacement_on_cancel(self):
+        import threading
+        c=self.counter
+        waiting=threading.Event();resume=threading.Event();done=threading.Event()
+        def ready():
+            waiting.set()
+            return resume.wait(2)
+        c.output_ready=ready
+        c.save_cache=done.set
+        d=self.files[0];d.mode=True;d.track=self.track('old')
+        worker=threading.Thread(target=c.run_files,args=(0,))
+        c.file_workers=[worker]
+        worker.start()
+        try:
+            c.file_tempo(0,d.track,False)
+            self.assertTrue(waiting.wait(2))
+            d.track=self.track('next')
+            c.file_changed(0);c.refresh_files()
+            resume.set()
+            self.assertTrue(done.wait(2))
+            self.assertEqual(self.reads,[Path('next')])
+            self.assertEqual(c.file_tempo(0,d.track,False),(120,.9))
+        finally:
+            resume.set();c.close()
+
     def test_file_scan_waits_for_output_progress_before_creating_decoder(self):
         import threading
         entered=threading.Event();output=SimpleNamespace(frames=0)

@@ -281,13 +281,21 @@ class SourceBeatCounters:
         while not self.stop.is_set():
             self.wake[index].wait();self.wake[index].clear()
             with self.lock:
-                job=self.jobs.pop(index,None)
-                cached=job and job[0] in self.cache
-            if job and not cached:
-                key,track,looped=job
+                # Reserve this slot during startup and frame-budget waits.
+                # A deck handoff must see the job even before a decoder exists.
+                job=self.jobs.get(index)
+                if job is None:continue
+                if job[0] in self.cache:
+                    self.jobs.pop(index)
+                    continue
+            key,track,looped=job
+            try:
                 while not self.scan_cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
                 if self.wait_for_budget(index,key,track.frames>=FILE_WINDOW):self.analyze_file(index,key,track,looped)
+            finally:
+                with self.lock:
+                    if self.jobs.get(index) is job:self.jobs.pop(index)
     def base(self,index,visited=(),results=None):
         # A deck feeding its peer must contribute just one observation
         # to its LIVE lock during this sampling pass.

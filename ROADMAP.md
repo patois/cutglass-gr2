@@ -8,6 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Loop reads, BPM handoffs and physical Corners checks — 2026-12-24
+
+**Implemented and software validated.** When a file window contains
+a complete loop longer than two seconds, decode each constituent track
+once and reuse those samples within the request. The persistent memo
+stays at two seconds. A BPM scan waiting for output or a quiet frame
+keeps its worker when the track moves to the other deck. [Tests and
+measurements](VALIDATION.md#loop-reads-bpm-handoffs-and-physical-corners-checks)
+cover 180 PCM comparisons and 992 unit tests. Include these changes in
+the next grouped instrument run.
+
+**Installed and measured.** GR-2 build c9b28c3 (cd42f44a5557) passed
+both Corners screen checks. Later one-motor playback averaged 59.89 FPS,
+both motors 59.90 and scripted dual scratching 59.32 and 59.15. Zero
+output underruns, recoveries or clips. Occasional frames above 33⅓ ms
+remain. Investigate display and input waits during prefetch and scratching.
+Physical feel, listening and owner review of the highlight remain open.
+
 ## Corners for MIX focus — 2026-12-24
 
 **Design selected, implemented and software validated.** A filled badge
@@ -18,8 +36,8 @@ Kept the original badge targets, camera, selected platter outline and
 full brightness on both decks. Updated the [manual](docs/manual/MANUAL.md),
 [control reference](CONTROLS.md), contextual Guide and [tour](TOUR.md).
 [Software checks](VALIDATION.md#corners-for-mix-focus) compare the actual
-renderer with the selected preview. Check pixels and timing on the GR-2
-together with f0cf78c. Installed build remains 17aa678.
+renderer with the selected preview. Physical display checks passed on both
+sides in SUGAR. Visual acceptance on the instrument remains open.
 
 ## Parallel groove encoding and SUGAR playback — 2026-12-24
 
@@ -28,9 +46,9 @@ together with f0cf78c. Installed build remains 17aa678.
 in parallel. The scalar reference matched every checked sample. The
 [benchmark](VALIDATION.md#parallel-groove-encoding-and-sugar-playback)
 shows lower CPU cost per block and a small penalty on single-frame input.
-Bundle this change with the approved Corners highlight for physical testing.
+Installed with Corners in c9b28c3. Playback counters below are historical.
 
-**Installed and measured.** GR-2 build 17aa678, identity a9ad04ef5bcd,
+**Previous measurement.** GR-2 build 17aa678, identity a9ad04ef5bcd,
 includes the earlier browser, BPM, cue and touch changes. SUGAR FULL
 settled at 59.94 FPS, both motors at 59.86. Scripted dual scratching
 averaged 59.32 and 59.40 FPS with one 34.08 ms frame. No output xruns,

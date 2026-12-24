@@ -82,6 +82,50 @@ class Tests(unittest.TestCase):
                     result[0]=-1
                     result.append(-1)
             self.assertEqual(d.calls,1)
+    def test_full_period_decode_is_local_to_one_window(self):
+        from file_timeline import MEMO_FRAMES
+        from playlist import MAX_READ
+        t=self.tracks[0];length=MEMO_FRAMES+1
+        track=Track(t.path,RATE,length,2,length,t.fingerprint)
+        unit=Decoder().read(track,0,length)
+        for policy,tracks,order in (('SINGLE',(track,),'FORWARD'),('ALL',(track,self.tracks[1]),'REVERSE')):
+            p=FileTimeline(tracks,repeat=policy,order=order)
+            period=unit if policy=='SINGLE' else array('f',[200,201,202,203])+unit
+            n=p.unit.frames
+            expected=period*5
+            d=Decoder()
+            for phase,count in ((0,n+1),(1,n),(-1,MAX_READ),(n//2,2*n+3)):
+                offset=(phase%n)*2
+                before=d.calls
+                result=p.read(d,p.origin+phase,count)
+                self.assertEqual(d.calls-before,len(tracks))
+                self.assertEqual(result.tobytes(),expected[offset:offset+count*2].tobytes())
+                result.append(-1)
+                self.assertFalse(hasattr(d,'_cutglass_repeat_unit'))
+    def test_full_period_rechecks_changes_before_reuse(self):
+        from file_timeline import MEMO_FRAMES
+        t=self.tracks[0];n=MEMO_FRAMES+1
+        track=Track(t.path,RATE,n,2,n,t.fingerprint)
+        p=FileTimeline((track,),repeat='SINGLE')
+        class Changing(Decoder):
+            def read(self,track,start,count):
+                samples=super().read(track,start,count)
+                if self.calls==1:self.cancelled.set()
+                else:track.path.write_bytes(b'changed source')
+                return samples
+        d=Changing()
+        with self.assertRaises(DecodeCancelled):p.read(d,p.origin-1,n+1)
+        d.cancelled.clear()
+        with self.assertRaisesRegex(DecodeError,'changed'):p.read(d,p.origin-1,n+1)
+    def test_partial_wrap_reads_only_requested_ends(self):
+        from file_timeline import MEMO_FRAMES
+        t=self.tracks[0];n=MEMO_FRAMES+20
+        track=Track(t.path,RATE,n,2,n,t.fingerprint)
+        p=FileTimeline((track,),repeat='SINGLE')
+        d=Decoder()
+        samples=p.read(d,p.origin-2,5)
+        self.assertEqual(d.calls,2)
+        self.assertEqual(samples,d.read(track,n-2,2)+d.read(track,0,3))
     def test_single_track_changes_require_explicit_replacement(self):
         p=FileTimeline(self.tracks,repeat='SINGLE',single=1);d=Decoder()
         self.assertEqual(list(p.read(d,p.origin-1,5)),[202,203,200,201,202,203,200,201,202,203])

@@ -9,12 +9,14 @@ described here explain its classical analysis and historical experiments.
 
 ## When the BPM display updates
 
-Each deck has a FILE worker. Two decks playing the same track with the
-same fingerprint and loop policy share one analysis. Each display still
-applies its own pitch and RPM. If the analyzing deck changes tracks, the
-other deck can start a fresh scan on the next poll. Only completed results
-enter the persistent cache. The sampler can publish provisional and final
-estimates while a cache write is pending.
+Two FILE workers share the scans. When both decks use the same recording,
+a single scan supplies both BPM displays. A loop setting only affects the
+scan for clips under 16 seconds. Each deck applies its own pitch and RPM.
+
+If one deck changes tracks, the original scan stays with the other deck
+even if it is still waiting for playback to settle. The free worker can
+take the new track. Only completed results enter the persistent cache.
+Provisional and final estimates can appear while a cache write is pending.
 
 LIVE sampling keeps its half-second interval. A deck using the other deck
 as its source reuses that poll's estimate, including the source deck's
@@ -90,7 +92,7 @@ dynamic-programming tracker. Changing-tempo music remains a limitation.
 
 ## Whole-track FILE analysis
 
-Two dedicated background workers, one per deck, scan the complete decoded
+The two background workers scan each complete decoded
 source in chunks of at most eight seconds. They publish provisional consensus
 after each 16 seconds of context and at the tail. Neither a long FILE scan nor
 the other deck's scan blocks the LIVE polling worker. Short explicitly looped
