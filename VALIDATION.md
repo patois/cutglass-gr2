@@ -30,6 +30,30 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Peak guard deadlines
+
+2026-12-24, ARM64 macOS host against ce36e24. At cc -O2, five paired
+runs of 1,048,576 stereo frames each gave these median CPU costs in
+nanoseconds per frame for the 64-frame lookahead guard alone.
+
+| Input | Full scan when active | Pending deadlines |
+| --- | --- | --- |
+| Below threshold | 9.25 | 9.24 |
+| Isolated peak every 137 frames | 41.43 | 9.91 |
+| Uniform 0 to 1.05 | 74.82 | 12.82 |
+| Uniform 0 to 1.8 | 76.97 | 39.02 |
+| Constant 1.4 | 77.11 | 70.07 |
+| Uniform 1 to 2 | 77.00 | 70.06 |
+
+Output sums matched across all runs. The independent full-window test
+compared each gain and both outputs exactly across delays 1 through 64,
+including dense overload, wrap, silence and adjacent floating-point
+values around the threshold. It also passed address and undefined behavior
+sanitizers. Native peak guard, HF limiter, session HF, stem, session core,
+USB cue and mixer tests passed with strict warnings. All 922 Python tests
+passed with the prepared release artwork. These measurements do not
+establish physical headroom, sound quality or underrun rates.
+
 ## Cue queue isolation
 
 2026-12-24, ARM64 macOS host against 232ddba. The USB cue fixture passed

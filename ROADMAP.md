@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Lower peak protection cost — 2026-12-24
+
+Implemented and host-validated. The peak guard tracks only active attack
+deadlines in its lookahead window. Gain, delay and linked stereo output
+matched the full scan for every supported delay. [Checks](VALIDATION.md#peak-guard-deadlines)
+include 922 Python tests, seven native fixtures, sanitizers and timed
+overload cases. Physical CPU cost and output stability during a loud
+two-deck mix remain unverified. No installation change.
+
 ## USB cue isolation — 2026-12-24
 
 Implemented and validated with synthetic streams. Disabled cue publication

@@ -13,6 +13,13 @@ static void compare_scan(void){
    double *in=history[write],out[2];
    in[0]=n%239==0?2.1:.5;
    in[1]=n%521<100?-1.3-.7*cos(.071*n):.15;
+   /* Fill every bit, drain across wrap, then straddle the threshold. */
+   if(n>=3000 && n<3200)in[0]=-1.3-.25*sin(.37*n);
+   if(n>=3200 && n<3400)in[0]=in[1]=0;
+   if(n>=3400){
+    in[0]=n%3==0?PEAK_CEILING:nextafter(PEAK_CEILING,n%3==1?1.:0.);
+    in[1]=n%67==0?-1.7:0;
+   }
    double step=(1-gain)/2400;
    for(int k=0;k<=delay;k++){
     double *v=history[(first+k)%(delay+1)];
