@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Bounded frame intervals and work-stage distributions; no frame-path I/O."""
 from collections import deque
+from itertools import repeat
+from operator import itemgetter
 import math
 import gc
 import time
@@ -71,10 +73,13 @@ class FrameProfile:
     def summary(self):
         if not self.frames:return {}
         frames=self.frames;intervals=sorted(row[0]*1000 for row in frames);count=len(frames)
-        stages={key for row in frames for key in row[3]}
+        # Each frame owns a plain dict. Include zeros for absent stages
+        # without running a Python generator for every stage and frame.
+        samples=list(map(itemgetter(3),frames))
+        stages=set().union(*samples)
         distributions={}
         for key in sorted(stages):
-            values=sorted(row[3].get(key,0) for row in frames)
+            values=sorted(map(dict.get,samples,repeat(key),repeat(0)))
             distributions[key]=dict(mean=sum(values)/count,p95=self.percentile(values,.95),p99=self.percentile(values,.99),maximum=values[-1])
         return dict(total_frames=self.total,total_over_20ms=self.over20,total_over_33ms=self.over33,
                     fps=count*1000/sum(intervals),p95_frame_ms=self.percentile(intervals,.95),

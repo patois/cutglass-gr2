@@ -30,6 +30,22 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Lower CPU cost for playback diagnostics
+
+2026-12-25, ARM64 macOS host. 994 tests passed including exact JSON
+formatting, Unicode, sparse frame histories, cooperative sleeps, failure
+cleanup and preserving the previous trace. The manual rebuilt with 40
+pages, 24 figures and passing text bounds.
+
+Debian 12 ARM64 builder, synthetic data compared with 3524807. Median
+writer thread CPU over 52 alternating pairs dropped from 836 to 358 µs
+for a 16,511-byte status file and from 2,821 to 832 µs for a 56,205-byte
+32-event trace. Every output matched standard JSON byte for byte.
+Preferences and tempo cache retain the existing streaming path. Over
+500 alternating pairs with 240 frames and 22 stages, full summaries
+took 759 → 537 µs and sparse summaries 1,062 → 831 µs with identical
+results. These timings do not establish frame or audio gains on the GR-2.
+
 ## Loop reads, BPM handoffs and physical Corners checks
 
 2026-12-24, ARM64 macOS host. 992 tests passed including full periods

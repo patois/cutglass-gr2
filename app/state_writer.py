@@ -10,6 +10,21 @@ import threading
 import time
 
 
+def _diagnostic_blocks(value):
+    """Use the native encoder on one bounded diagnostic section at a time."""
+    encode=json.JSONEncoder().encode
+    yield '{'
+    for i,(name,section) in enumerate(value.items()):
+        prefix=(', ' if i else '')+encode(name)+': '
+        if name in ('events','decks') and isinstance(section,(list,tuple)):
+            yield prefix+'['
+            for j,row in enumerate(section):
+                yield (', ' if j else '')+encode(row)
+            yield ']'
+        else:yield prefix+encode(section)
+    yield '}'
+
+
 def atomic_json(path,value):
     """Stream serialization off the caller; leave the last file intact on error."""
     temporary=None
@@ -25,9 +40,11 @@ def atomic_json(path,value):
             # Flush small groups and explicitly yield after a short CPU budget,
             # so diagnostics/status cannot monopolize playback's UI thread.
             blocks=[];yielded=time.perf_counter()
-            for block in json.JSONEncoder().iterencode(value):
+            diagnostic=path.name in ('status.json','slow-frames.json') and isinstance(value,dict) and all(isinstance(k,str) for k in value)
+            stream=_diagnostic_blocks(value) if diagnostic else json.JSONEncoder().iterencode(value)
+            for block in stream:
                 blocks.append(block)
-                if len(blocks)>=128:
+                if len(blocks)>=128 or (diagnostic and time.perf_counter()-yielded>=.001):
                     out.write(''.join(blocks));blocks.clear()
                     if time.perf_counter()-yielded>=.001:
                         time.sleep(.001);yielded=time.perf_counter()

@@ -12,6 +12,32 @@ import test_settings_scope
 
 
 class Tests(unittest.TestCase):
+    def test_diagnostics_preserve_exact_json_and_yield_between_events(self):
+        from unittest.mock import patch
+        from itertools import count
+        from state_writer import _diagnostic_blocks
+        events=[dict(sequence=i,stages={'draw_ms':i/7},context=dict(theme='a"b',flags=[None,True,False])) for i in range(32)]
+        status=dict(decks=({'name':'白\n'},dict(values=[.15,-3])),rendering={'mean':.2})
+        for payload in ({},{'events':[]},{'decks':None},status,dict(total=62,events=events)):
+            self.assertEqual(''.join(_diagnostic_blocks(payload)),json.dumps(payload))
+        with tempfile.TemporaryDirectory() as name:
+            path=Path(name)/'slow-frames.json'
+            ticks=count()
+            with patch('state_writer.time.perf_counter',side_effect=lambda:next(ticks)*.0004),patch('state_writer.time.sleep') as sleep:
+                atomic_json(path,dict(events=events))
+            self.assertGreater(sleep.call_count,1)
+            self.assertTrue(all(call.args==(.001,) for call in sleep.call_args_list))
+            self.assertEqual(path.read_text(),json.dumps(dict(events=events)))
+
+    def test_bad_trace_keeps_last_complete_report(self):
+        with tempfile.TemporaryDirectory() as name:
+            path=Path(name)/'slow-frames.json'
+            atomic_json(path,dict(events=[dict(sequence=1)]))
+            with self.assertRaises(TypeError):
+                atomic_json(path,dict(events=[dict(sequence=2),dict(error=object())]))
+            self.assertEqual(json.loads(path.read_text()),dict(events=[dict(sequence=1)]))
+            self.assertEqual(list(path.parent.iterdir()),[path])
+
     def test_detached_status_keeps_nested_values_from_submission(self):
         from state_writer import detach_status
         source=dict(decks=([dict(position=42)],),active=True)

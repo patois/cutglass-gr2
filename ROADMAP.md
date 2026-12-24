@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-24
+# Cutglass roadmap and handoff — 2026-12-25
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -7,6 +7,16 @@ failures and superseded builds; [README.md](README.md) describes current usage
 and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
+
+## Lower CPU cost for playback diagnostics — 2026-12-25
+
+**Implemented and software validated.** The background writer now
+encodes one bounded status section, deck or slow-frame event at a time
+and checks its yield budget between sections. Frame summaries still
+include missing stages as zero. [Paired measurements](VALIDATION.md#lower-cpu-cost-for-playback-diagnostics)
+show lower CPU cost and identical output. All 994 tests passed. Installed
+GR-2 build remains c9b28c3. Measure frame intervals and output stability
+with the loop and BPM updates in the next batch.
 
 ## Loop reads, BPM handoffs and physical Corners checks — 2026-12-24
 
