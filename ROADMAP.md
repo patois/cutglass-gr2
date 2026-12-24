@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shorter input lock and deferred trace formatting — 2026-12-24
+
+**Implemented and software validated, pending installation.** Read and
+decode launcher input outside the frame lock. Keep dispatch, contact loss,
+grip deadlines and fresh LED state under that lock. Store immutable binary
+diagnostic records in memory and format the complete JSON trace during
+diagnostic export. Reuse the calibrated inverse camera for contact checks
+and skip idle transition sampling. [Timing and tests](VALIDATION.md#shorter-input-lock-and-deferred-trace-formatting)
+show lower input cost and slower diagnostic export. Include with 04d92c5
+in the next grouped scratch comparison. Installed source remains d1658a7.
+
 ## Physical frame comparison and faster BPM feedback — 2026-12-24
 
 **Installed and measured.** The GR-2 now runs d1658a7, identity

@@ -2,6 +2,8 @@
 """Bounded, immutable input evidence with cheap diagnostic snapshots."""
 from collections import deque
 import json
+import marshal
+import time
 
 _ENCODER=json.JSONEncoder(separators=(',',':'))
 
@@ -14,16 +16,29 @@ class InputTrace:
         self._events=deque(maxlen=capacity)
 
     def append(self,event):
-        # Encode one small event while it is received. Retain immutable bytes,
-        # rather than thousands of mutable dictionaries/lists for GC to scan.
-        self._events.append(_ENCODER.encode(event).encode('ascii'))
+        # Binary floats avoid decimal formatting on the input thread. Only
+        # marshal our own detached events and never load external binary data.
+        try:record=marshal.dumps(event,2)
+        except (ValueError,TypeError):
+            # Preserve JSON semantics for container subclasses.
+            record=marshal.dumps(json.loads(_ENCODER.encode(event)),2)
+        self._events.append(record)
 
     def __len__(self):return len(self._events)
 
     def __iter__(self):
-        return (json.loads(event) for event in tuple(self._events))
+        return (marshal.loads(record) for record in tuple(self._events))
 
-    def encoded(self):return b'['+b','.join(self._events)+b']'
+    def encoded(self):
+        # The diagnostics worker formats one detached history. Yield during
+        # long traces so scratch input and SDL can keep running.
+        rows=[];start=time.perf_counter()
+        for i,event in enumerate(self,1):
+            rows.append(_ENCODER.encode(event).encode('ascii'))
+            if i%16==0 and time.perf_counter()-start>=.0005:
+                time.sleep(.001)
+                start=time.perf_counter()
+        return b'['+b','.join(rows)+b']'
 
 
 def write_metadata(path,metadata,trace):

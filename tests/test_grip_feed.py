@@ -84,3 +84,39 @@ class Tests(unittest.TestCase):
             server.sendall(wire[-5:])
             self.assertFalse(feed.poll(limit=32))
             self.assertEqual(received,messages)
+
+    def test_reads_and_decode_outside_frame_lock_dispatch_and_loss_inside(self):
+        import threading
+        from unittest.mock import Mock
+        _,router,feed,server=self.setup_feed()
+        lock=threading.Lock()
+        received=[]
+        def locked(value):
+            self.assertTrue(lock.locked())
+            received.append(value)
+        def outside(fn,*args):
+            self.assertFalse(lock.locked())
+            return fn(*args)
+        stream=feed.socket
+        proxy=Mock(wraps=stream)
+        proxy.recv.side_effect=lambda n:outside(stream.recv,n)
+        decode=json.loads
+        with patch.object(feed,'socket',proxy),patch('controls.json.loads',lambda line:outside(decode,line)), \
+                patch.object(router,'message',locked),patch.object(router,'reset_input',lambda:locked('loss')), \
+                patch.object(router,'flush_grips',lambda:locked('flush')),patch.object(feed,'update_leds',lambda:locked('LED')):
+            feed.poll(event_lock=lock,readable=False)
+            proxy.recv.assert_not_called()
+            self.assertEqual(received,['flush','LED'])
+            received.clear()
+            server.sendall(b'{"seq":1}\nnull\n{bad}\n{"seq":2}\n{"seq":')
+            self.assertTrue(feed.poll(2,event_lock=lock))
+            self.assertEqual(received,[{'seq':1},'loss'])
+            self.assertFalse(feed.poll(2,event_lock=lock))
+            self.assertEqual(received[-4:],['loss',{'seq':2},'flush','LED'])
+            server.sendall(b'3}\n')
+            feed.poll(event_lock=lock)
+            self.assertEqual(received[-3:],[{'seq':3},'flush','LED'])
+            server.close()
+            with self.assertRaises(RuntimeError):feed.poll(event_lock=lock)
+            self.assertEqual(received[-1],'loss')
+        self.assertFalse(lock.locked())

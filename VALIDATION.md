@@ -30,6 +30,27 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Shorter input lock and deferred trace formatting
+
+2026-12-24, ARM64 macOS host. All 966 unit tests passed. Host and Debian 12
+ARM64 builder passed 35 focused geometry, trace and socket tests, covering
+270 exact inverse contact positions, input loss, split and malformed messages,
+timeouts, independent grips, lock ownership, unchanged metadata and a detached
+history during concurrent input. JSON remains the sole external trace format.
+Only internally constructed records enter the in-memory binary decoder.
+
+On the builder, median time per simulated move including JSON decode and
+routing fell from 21.10 to 16.64 microseconds (seven rounds of 11,900 events).
+Appending a trace event fell from 4.157 to 0.630 microseconds. A separate
+socket pair probe sent two contacts per batch through the launcher reader
+and a test audio sink. Over 4,100 batches the median poll fell from 51.42
+to 44.54 microseconds and cumulative lock hold per batch from 50.88 to
+32.50 microseconds. The lock timing stage now sums dispatch and final refresh
+acquisition waits. Diagnostic export of 4,096 records rose from 0.67 to
+83.14 ms wall time including cooperative sleeps (22.36 ms thread CPU).
+This work is confined to the requested export worker. No hardware timing
+or scratch feel conclusion follows from this software fixture.
+
 ## Physical frame comparison and faster BPM feedback
 
 2026-12-24, ARM64 macOS host. Debian 12 ARM64 build of d1658a7 passed all

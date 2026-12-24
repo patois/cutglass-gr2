@@ -40,8 +40,9 @@ class MenuMotion:
             self.shade=start+(end-start)*ease(t)
             if t>=1:self.shade=end;self.shade_tween=None
     def sync(self,view,now=None):
-        now=time.monotonic() if now is None else now
         with self.lock:
+            if view==self.target and not self.tweens and self.shade_tween is None:return
+            now=time.monotonic() if now is None else now
             self._sample(now)
             if view==self.target:return
             self.target=view
@@ -60,6 +61,7 @@ class MenuMotion:
             return self.target,tuple((v,self.positions[v]) for v in self.order),bool(self.tweens or self.shade_tween),self.shade
     def gate(self,event,existing=(),now=None):
         with self.lock:
+            if not self.blocked and not self.tweens and self.shade_tween is None:return False
             self._sample(time.monotonic() if now is None else now)
             phase,ident,*_=event
             if ident in self.blocked:

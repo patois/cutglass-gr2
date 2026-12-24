@@ -217,9 +217,10 @@ class Geometry:
 
     def contact(self,x,y,view):
         if view==0:
-            bx,by=self.unproject_pixel(x,y,0);metric=math.sqrt(self.px*self.py)
-            dx=(bx-OVERVIEW_CENTER[0])*metric/self.px;dy=(by-OVERVIEW_CENTER[1])*metric/self.py
-            return math.atan2(dy,dx),math.hypot(dx,dy),4*OVERVIEW_RADIUS/self.radius,OVERVIEW_RADIUS
+            horizontal,vertical,_,_,deadzone=_overview_cell(
+                self.width_mm,self.height_mm,self.size,self.overview_zoom,self.pan_x,self.pan_y)
+            dx,dy=horizontal(x),vertical(y)
+            return math.atan2(dy,dx),math.hypot(dx,dy),deadzone,OVERVIEW_RADIUS
         angle,radius=self.polar(x,y)
         return angle,radius,4,self.radius
 

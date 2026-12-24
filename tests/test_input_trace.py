@@ -68,3 +68,17 @@ class Tests(unittest.TestCase):
             path=Path(folder)/'invalid.json'
             with self.assertRaises(ValueError):write_metadata(path,dict(input_events=[]),trace)
             self.assertFalse(path.exists())
+
+    def test_decimal_formatting_is_deferred_and_export_yields_from_one_snapshot(self):
+        from unittest.mock import patch
+        from input_trace import _ENCODER
+        trace=InputTrace(64)
+        events=[dict(timestamp=1.3+i/100,precise=[i/7,i/13],event=['move',55,i,23]) for i in range(64)]
+        with patch.object(_ENCODER,'encode',side_effect=AssertionError('formatted during input')):
+            for event in events:trace.append(event)
+        with patch('input_trace.time.perf_counter',side_effect=range(100)), \
+                patch('input_trace.time.sleep',side_effect=lambda _:trace.append(dict(later=True))) as pause:
+            encoded=trace.encoded()
+        self.assertEqual(pause.call_count,4)
+        self.assertEqual(json.loads(encoded),events)
+        self.assertEqual(list(trace)[-1],dict(later=True))

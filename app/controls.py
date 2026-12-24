@@ -3,6 +3,7 @@ from tap_tempo import TapTempo
 from pickup_names import PICKUPS,normalize as normalize_pickup,code as pickup_code
 
 from popup_time import duration as popup_duration
+from contextlib import nullcontext
 import importlib.util
 import json
 import math
@@ -1367,7 +1368,11 @@ class Feed:
             try:
                 count=self.socket.send(self.output);self.output=self.output[count:]
             except BlockingIOError:pass
-    def poll(self,limit=None):
+    def poll(self,limit=None,*,event_lock=None,readable=True):
+        # The input thread alone owns the stream. Never keep a frame waiting
+        # on recv or JSON decoding. Dispatch each read before polling again.
+        lock=event_lock if event_lock is not None else nullcontext()
+        self.lock_seconds=self.lights_seconds=0.
         # The session releases its frame lock between bounded batches.
         # Drain buffered lines before reading again, even if the socket
         # is no longer readable. Preserve partial reports across batches.
@@ -1376,23 +1381,37 @@ class Feed:
             if b'\n' in self.buffer:
                 lines=self.buffer.split(b'\n',-1 if limit is None else limit)
                 self.buffer=lines.pop()
-                for line in lines:
-                    try:self.controls.message(json.loads(line))
-                    except (ValueError,TypeError,KeyError,IndexError):self.controls.reset_input()
+                for i,line in enumerate(lines):
+                    try:lines[i]=json.loads(line)
+                    except (ValueError,TypeError):lines[i]=None
+                start=time.perf_counter()
+                with lock:
+                    self.lock_seconds+=time.perf_counter()-start
+                    for message in lines:
+                        if not isinstance(message,dict):
+                            self.controls.reset_input()
+                            continue
+                        try:self.controls.message(message)
+                        except (ValueError,TypeError,KeyError,IndexError):self.controls.reset_input()
                 if limit is not None:
                     limit-=len(lines)
-                    if not limit and b'\n' in self.buffer:
-                        self.lights_seconds=0.
-                        return True
+                    if not limit and b'\n' in self.buffer:return True
                     if not limit:break
-            if reads>=16:break
+            if not readable or reads>=16:break
             try:data=self.socket.recv(65536)
             except BlockingIOError:break
             except OSError as error:
-                self.controls.reset_input();raise RuntimeError('Launcher input disconnected') from error
-            if not data:self.controls.reset_input();raise RuntimeError('Launcher input disconnected')
+                with lock:self.controls.reset_input()
+                raise RuntimeError('Launcher input disconnected') from error
+            if not data or len(self.buffer)+len(data)>1048576:
+                with lock:self.controls.reset_input()
+                raise RuntimeError('Input feed overflow' if data else 'Launcher input disconnected')
             reads+=1;self.buffer+=data
-            if len(self.buffer)>1048576:self.controls.reset_input();raise RuntimeError('Input feed overflow')
+        start=time.perf_counter()
+        with lock:
+            self.lock_seconds+=time.perf_counter()-start
+            self.finish_poll()
+    def finish_poll(self):
         flush=getattr(self.controls,'flush_grips',None)
         if flush is not None:flush()
         elif hasattr(self.controls,'flush_grip'):self.controls.flush_grip(force=False)

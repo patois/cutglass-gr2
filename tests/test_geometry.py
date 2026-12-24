@@ -293,4 +293,19 @@ class Tests(unittest.TestCase):
             g.pan_x=-g.pan_x;g.pan_y=-g.pan_y;g.zoom=.01;g.overview_zoom=16
             for view in (0,1):self.assertEqual(g.touch_noise(512,390,view,(1.28,1.25)),reference(g,512,390,view,(1.28,1.25)))
 
+    def test_cached_contact_matches_pixel_inverse_exactly(self):
+        for size in (7,10,12):
+            g=Geometry(size=size,width_mm=162.4,height_mm=87.1)
+            for zoom in (.01,.2,.99,1.,2.317,16.):
+                g.overview_zoom=zoom
+                for pan in (-252.7,0.,113.93):
+                    g.pan_x,g.pan_y=pan,pan*.81
+                    for x,y in ((0,0),(512,390),(1023,599),(.375,211.123),g.overview_project(0,0)):
+                        bx,by=g.unproject_pixel(x,y,0)
+                        metric=math.sqrt(g.px*g.py)
+                        dx=(bx-OVERVIEW_CENTER[0])*metric/g.px
+                        dy=(by-OVERVIEW_CENTER[1])*metric/g.py
+                        expected=math.atan2(dy,dx),math.hypot(dx,dy),4*OVERVIEW_RADIUS/g.radius,OVERVIEW_RADIUS
+                        self.assertEqual(g.contact(x,y,0),expected)
+
 if __name__=='__main__':unittest.main()

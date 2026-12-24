@@ -546,15 +546,14 @@ def main(display=None):
             buffered=False
             try:
                 while session.running:
-                    if not buffered:select.select([feed.socket],[],[],session.router.grip_wait())
+                    ready=buffered or bool(select.select([feed.socket],[],[],session.router.grip_wait())[0])
                     started=time.perf_counter();cpu=time.thread_time()
-                    with session.event_lock:
-                        acquired=time.perf_counter()
-                        buffered=feed.poll(limit=32)
+                    buffered=feed.poll(limit=32,event_lock=session.event_lock,readable=ready)
                     input_profile.add(time.perf_counter()-started,time.thread_time()-cpu,
-                                      acquired-started,feed.lights_seconds)
+                                      feed.lock_seconds,feed.lights_seconds)
             except (OSError,RuntimeError) as error:
-                session.router.current.notice=str(error);session.router.reset_input();session.running=False
+                with session.event_lock:
+                    session.router.current.notice=str(error);session.router.reset_input();session.running=False
         worker=threading.Thread(target=input_loop,daemon=True) if feed else None
         if worker:worker.start()
         signal.signal(signal.SIGTERM,lambda *_:setattr(session,'running',False))
