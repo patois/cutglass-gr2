@@ -1077,8 +1077,8 @@ class Controls:
     def flush_grip(self,*,force=True):
         grip=self.grip
         if grip is None or grip.pending is None or (not force and time.monotonic()<grip.due):return
-        delta,noise,stamp=grip.pending;grip.pending=None;grip.flushed_stamp=stamp
-        Motion.estimate(grip.motion);self.drag(grip.motion,delta,noise)
+        delta,noise=grip.flush()
+        self.drag(grip.motion,delta,noise)
     def grip_wait(self):
         return max(0,self.grip.due-time.monotonic()) if self.grip is not None and self.grip.pending is not None else .02
     def grip_drag(self,contact,delta,stamp,members=None):

@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Consistent timing after a multi-finger hold — 2026-12-25
+
+**Implemented and software validated.** The grip now determines
+stroke timing once from the combined movement when it sends a report
+to audio. This removes a finger-order dependency on return after a long
+hold. Kept the 2 ms coalescing limit, source timestamps, native queue
+and fader path. [Checks](VALIDATION.md#consistent-timing-after-a-multi-finger-hold)
+reproduce the previous return error and explain the residual tracking
+offset. Repeat the two-order test in the next grouped run. Physical
+build remains 0b4fc81.
+
 ## Spindle guard input cost and grouped GR-2 checks — 2026-12-25
 
 **Implemented and software validated.** SPINDLE GUARD and RADIUS LOCK

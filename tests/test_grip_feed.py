@@ -38,6 +38,26 @@ class Tests(unittest.TestCase):
             s.close()
             with self.assertRaises(RuntimeError):feed.poll()
             self.assertIsNone(c.grip);self.assertFalse(c.contacts);self.assertEqual(c.audio.calls[-1],(10,0))
+    def test_pending_report_keeps_its_time_when_a_new_finger_joins(self):
+        with patch('time.monotonic',return_value=100) as now:
+            c,r,feed,s=self.setup_feed()
+            def send(phase,ident,angle,stamp):
+                x,y=c.geometry.overview_project(45*math.cos(angle),45*math.sin(angle))
+                s.sendall((json.dumps(dict(type='touch_contact',event=[phase,ident,x,y],timestamp=stamp))+'\n').encode())
+                feed.poll()
+            send('down',1,0,10);send('down',2,2,10)
+            send('move',1,.04,10.008)
+            now.return_value=100.001
+            send('down',3,3,10.009)
+            self.assertFalse(any(k==11 for k,v in c.audio.calls))
+            now.return_value=100.003
+            feed.poll()
+            self.assertEqual(c.audio.source_time,10.008)
+            self.assertAlmostEqual(c.audio.interval,.008)
+            self.assertAlmostEqual(sum(v for k,v in c.audio.calls if k==11),.02*86400/math.tau)
+            self.assertIsNone(c.grip.pending)
+            self.assertEqual(len(c.record_members()),3)
+
     def test_bad_packet_releases_held_record_and_next_press_still_works(self):
         c,r,feed,s=self.setup_feed()
         x,y=c.geometry.overview_project(45,0)

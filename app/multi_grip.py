@@ -12,10 +12,6 @@ from motion import Motion
 FRAME_SCALE=48000*1.8/math.tau
 
 class GripMotion(Motion):
-    def estimate(self):
-        # Intermediate fingers refine one source report. Fit its final endpoint
-        # once at publication, keeping work independent of contact count.
-        self._full_estimate=None
     def move(self,angle,stamp=None,delta_override=None,half_width=0):
         t=self.stamp(stamp)
         if not self.suspended and t==self.samples[-1][0]:
@@ -67,20 +63,24 @@ class MultiGrip:
             # When the entire grip leaves the spindle together there is
             # no weighted interval yet. Resume now for the next stroke.
             if all(c[1].suspended for c in members):return None
-            self.motion.move(self.motion.angle,stamp,0)
             return 0,(0,0)
         noise=(math.sqrt(variance)/total,half/total)
         # Refine the same endpoint rather than adding a second rotation.
         turn=weighted/total
         change=turn-self.report_turn;self.report_turn=turn
-        motion=self.motion
-        change=motion.move(motion.angle+change,stamp,change,noise[1]/FRAME_SCALE)
         return change,noise
     def queue(self,delta,noise):
-        stamp=self.motion.samples[-1][0]
+        stamp=self.frame_stamp
         if stamp==self.flushed_stamp and abs(delta)<1e-10:return
         if self.pending is None:self.pending=(delta,noise,stamp);self.due=time.monotonic()+.002
         else:self.pending=(self.pending[0]+delta,noise,stamp)
+    def flush(self):
+        # Decide whether a pause starts a new stroke from the complete
+        # report. A stationary finger may arrive before the moving one.
+        delta,noise,stamp=self.pending
+        self.pending=None;self.flushed_stamp=stamp
+        delta=self.motion.move(self.motion.angle+delta,stamp,delta,noise[1]/FRAME_SCALE)
+        return delta,noise
     @property
     def complete(self):return all(ident in self.seen for ident,weight in self.weights.items() if weight>0)
     def suspend(self,stamp):

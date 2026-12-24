@@ -17,9 +17,9 @@ class Tests(unittest.TestCase):
         for c in cs:c.geometry.travel_mode=mode;c.tracking=False
         r=SessionControls(cs,selected);r.choose_view(2 if combined else selected)
         g=geometries(cs,selected)[selected];c=cs[selected]
-        def touch(phase,ident,angle,t,radius=45):
+        def touch(phase,ident,angle,t,radius=45,quantum=None):
             x,y=g.overview_project(radius*math.cos(angle),radius*math.sin(angle))
-            c.touch([phase,ident,x,y],t,geometry=g,record_only=True)
+            c.touch([phase,ident,x,y],t,geometry=g,record_only=True,precise=(x,y) if quantum else None,quantum=quantum)
         c.audio.grip_controls=c
         return c,c.audio,touch,g,r
     def travel(self,a):
@@ -103,6 +103,28 @@ class Tests(unittest.TestCase):
                 turns=[v*math.tau/86400 for k,v in a.calls if k==11]
                 self.assertEqual(len(turns),2)
                 for value,want in zip(turns,expected):self.assertAlmostEqual(value,want)
+    def test_resume_after_pause_uses_complete_report_for_timing(self):
+        for pause in (.1,.8,1.2):
+            for order in ((1,2),(2,1)):
+                c,a,t,g,_=self.setup_grip()
+                c.radius_lock=True
+                t('down',1,0,10,75,(1,1));t('down',2,2,10,70,(1,1))
+                for j in range(2):
+                    stamp=10.02+j*pause
+                    for i in order:t('move',i,(.18 if not j else 0,2)[i-1],stamp,(75,1)[i-1],(1,1))
+                self.assertAlmostEqual(self.travel(a),0,places=7)
+                self.assertEqual(len([v for k,v in a.calls if k==11]),2)
+                self.assertAlmostEqual(a.interval,.0128)
+                self.assertEqual(a.source_time,stamp)
+                self.assertAlmostEqual(c.grip.motion.path_velocity,-.18/.0128*1.8/math.tau)
+    def test_opposing_contacts_after_long_hold_preserve_quiet_interval(self):
+        for order in ((1,2),(2,1)):
+            c,a,t,g,_=self.setup_grip()
+            t('down',1,0,10);t('down',2,2,10)
+            for i in order:t('move',i,(.1,1.9)[i-1],10.7,quantum=(1,1))
+            self.assertAlmostEqual(self.travel(a),0,places=7)
+            self.assertAlmostEqual(a.interval,.7)
+            self.assertAlmostEqual(c.grip.motion.path_velocity,0)
     def test_radius_squared_leverage_and_radial_motion(self):
         c,a,t,g,_=self.setup_grip();t('down',1,0,10,30);t('down',2,2,10,60)
         t('move',1,.1,10.008,30);self.assertAlmostEqual(self.travel(a),.1/5*86400/math.tau)

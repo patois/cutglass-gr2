@@ -857,9 +857,10 @@ contact leaves. A remaining stationary grip stops release momentum; a moving
 grip retains its combined release estimate. Cancel/input loss safely clears
 only the corresponding contact or, on full input loss, the whole grip.
 
-Reports sharing a source timestamp form one audio interval. Unchanged partners
-or fragmented delivery may use a bounded 2 ms input coalescing window; speed
-and release fitting still use source timestamps, independently of display frames.
+After a pause, the combined movement of your fingers determines when a new
+stroke starts. Contacts sharing a source timestamp form one audio interval.
+Cutglass waits up to 2 ms for the other fingers. Speed and release estimates
+use the original touch timestamps and are independent of display frames.
 The single-finger path retains the CURRENT policy. SCRATCH
 GUIDE draws each finger's spoke/point while enabled, independently of the grip.
 

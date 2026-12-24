@@ -30,6 +30,33 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Consistent timing after a multi-finger hold
+
+2026-12-25, ARM64 macOS host. 1,003 tests passed. The previous grip
+updated interval history when the first contact arrived, even when that
+finger contributed zero travel. A reconstructed 75 mm, 0.18 radian
+stroke with a second finger entering the spindle, one-second pause and
+equal return produced intervals of 12.8 ms and 1 s depending on order.
+Now both send −407.224155 frames over 12.8 ms with matching velocity,
+noise and source time. Tests cover 0.1, 0.8 and 1.2 s pauses, opposing
+motions, a fragmented report with a new finger joining before timeout
+and the existing deadline. All 912 permutation replays still agree to
+within 1e-12 in travel and release.
+
+A separate native engine replay using the touch tracker fixture, silence
+and these rounded parameters gave +404.07 frames outward. The 1 s return
+entered sparse tracking and landed −13.22 frames from the start. At
+12.8 ms the return landed +4.79 frames away, inside the 13.22-frame
+cell half-width. With tracking off the shorter return was exact. This
+reproduces the order effect in software. The actual physical reports
+were not captured. The numerical tracking result is not a listening test.
+
+Two pairs of nine 500-step local trials with a fake sink went from
+24.30–24.56 to 23.17–23.19 µs per two-finger report and 56.32–57.28 to
+52.33–52.44 µs for five fingers. The independent fader test still gives
+a 29.354 ms delivered turn and a 10 ms source cut reopening 23.083 ms
+before the turn. Relative control timing is still open.
+
 ## Spindle guard input cost and grouped GR-2 checks
 
 2026-12-25, ARM64 macOS host. 1,000 tests passed including 103 focused
