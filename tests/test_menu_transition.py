@@ -63,6 +63,21 @@ class MotionTests(unittest.TestCase):
             self.assertTrue(m.gate(('move',ident,100,100),now=10.6))
             self.assertTrue(m.gate(('cancel',ident,100,100),now=10.6))
         self.assertFalse(m.gate(('down',6,100,100),now=10.6))
+    def test_gate_checks_only_the_requested_contact_during_a_slide(self):
+        motion=MenuMotion()
+        queries=[]
+        def held(ident):
+            queries.append(ident)
+            return ident==4
+        self.assertFalse(motion.gate(('move',4,0,0),held,10))
+        self.assertFalse(queries)
+        motion.sync(2,10)
+        self.assertFalse(motion.gate(('move',4,0,0),held,10.05))
+        self.assertTrue(motion.gate(('move',5,0,0),held,10.05))
+        self.assertTrue(motion.gate(('down',6,0,0),held,10.05))
+        self.assertTrue(motion.gate(('up',6,0,0),held,11))
+        self.assertEqual(queries,[4,5])
+
     def test_existing_release_and_reset_and_disabled_fallback(self):
         m=MenuMotion();m.sync(2,10)
         self.assertFalse(m.gate(('up',42,100,100),existing={42},now=10.05))

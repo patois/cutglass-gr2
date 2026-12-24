@@ -1200,10 +1200,12 @@ class Controls:
         valid=valid and 0<=precise[0]<=1023 and 0<=precise[1]<=599
         sx,sy=precise if valid else (x,y)
         if valid:self.precise_touch=True
-        noise=geometry.touch_noise(sx,sy,view,quantum) if valid else (0,0)
+        if valid and quantum is not None:
+            contact,noise=geometry.touch_sample(sx,sy,view,quantum)
+        else:contact,noise=geometry.contact(sx,sy,view),(0,0)
         half_width=noise[1]*math.tau/(48000*1.8)
         if noise[0]>0:self.touch_quantum=tuple(quantum)
-        angle,radius,deadzone,limit=geometry.contact(sx,sy,view)
+        angle,radius,deadzone,limit=contact
         if self._locked_radius_mm is not None and self.record_members():
             scale=radius/limit*geometry.radius/self._locked_radius_mm
             noise=tuple(v*scale for v in noise);half_width*=scale

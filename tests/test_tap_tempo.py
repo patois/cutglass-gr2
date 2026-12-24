@@ -57,6 +57,26 @@ class RouterTests(unittest.TestCase):
     def taps(self,bpm=120):
         for k in range(4):self.click(TAP,20+k*60/bpm,ident=k+100)
     def button(self,name,down,stamp=30):self.r.message(dict(type='panel',event=['button',name,down],timestamp=stamp))
+    def test_auto_frames_skip_file_reads_and_open_binds_latest_identity(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock
+        track=SimpleNamespace(path='current.wav',fingerprint=(1,2,3,4))
+        for c in self.c:c.file_deck=SimpleNamespace(tempo_track=Mock(return_value=(True,track,False)))
+        for i in range(60):
+            self.assertEqual(self.r.update_tempos(((100+i,.8),(144,.9)))[0],(100+i,.8))
+        for c in self.c:c.file_deck.tempo_track.assert_not_called()
+        self.c[0].values['pitch']=.05
+        self.open()
+        self.assertEqual(self.c[0].tap_tempo.key,('file','current.wav',track.fingerprint))
+        self.assertEqual(self.c[0].tap_tempo.speed,1.05)
+        self.taps();self.click(APPLY)
+        self.assertAlmostEqual(self.c[0].beat_values[0][0],120)
+        self.c[1].file_deck.tempo_track.assert_not_called()
+        track.fingerprint=(1,2,3,5)
+        self.r.update_tempos()
+        self.assertIsNone(self.c[0].tap_tempo.base)
+        self.assertEqual(self.c[0].beat_values[0],(159,.8))
+
     def test_only_selected_deck_changes_and_auto_is_explicit(self):
         self.open();self.taps();self.assertEqual(self.r.current.beat_values,((98,.8),(144,.9)))
         self.click(APPLY);self.assertFalse(self.c[0].tempo_popup)

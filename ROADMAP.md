@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce per-frame tempo and touch work — 2026-12-24
+
+**Implemented and host validated.** Automatic tempo display no longer
+re-reads two file heads just to maintain empty tap histories. Opening a
+tap panel and maintaining a draft or manual override still check the
+current source identity and speed. A precise contact reuses its inverse
+transform for noise bounds and travel. Dialog guards now query only the
+relevant contact while moving. [Checks](VALIDATION.md#reduce-per-frame-tempo-and-touch-work)
+include unchanged synthetic motion. Pending grouped native and physical
+checks. Physical runtime remains c7cc309089a6.
+
 ## Physical vinyl sweep and faster file feedback — 2026-12-24
 
 **Installed and validated on the physical GR-2.** Source 3748cd5,

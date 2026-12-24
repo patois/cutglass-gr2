@@ -332,16 +332,20 @@ class SessionControls:
         # Already captured fingers stay consumed until their own release.
         for ident,(index,action,rect) in tuple(self.tempo_contacts.items()):
             self.tempo_contacts[ident]=(index,'BLOCK',rect)
-    def update_tempos(self,automatic=None):
+    def update_tempos(self,automatic=None,*,opening=None):
         if automatic is None:automatic=getattr(self.current,'automatic_beat_values',((None,0),(None,0)))
+        # Automatic readings already follow the audible source. Only a
+        # manual draft or override needs a fresh identity under the input
+        # lock. Always bind the selected source before accepting the first tap.
         for i,c in enumerate(self.controllers):
+            if self.tempo_owner!=i and opening!=i and c.tap_tempo.base is None and not c.tap_tempo.count:continue
             changed=c.tap_tempo.sync(source_key(c),speed(c))
             if self.tempo_owner==i and (changed or i!=self.selected or not tempo_available(c) or not c.tempo_popup):self.close_tempo()
         values=tuple(c.tap_tempo.value(automatic[i]) for i,c in enumerate(self.controllers))
         for c in self.controllers:c.automatic_beat_values=automatic;c.beat_values=values
         return values
     def open_tempo(self):
-        self.update_tempos()
+        self.update_tempos(opening=self.selected)
         if not tempo_available(self.current):return
         self.close_tempo();self.tempo_owner=self.selected
         c=self.current;c.tempo_popup=True;c.tap_tempo.restart();c.cancel_manual_source()
@@ -407,9 +411,11 @@ class SessionControls:
         for c in self.controllers:c.reset_input()
         self.contact_owners.clear();self.scene_contacts.clear();self.badge_contacts.clear();self.nudge_contacts.clear();self.rim_contacts.clear();self.pitch_contacts.clear();self.view_buttons.clear();self.button_owners.clear();self.recovery.clear();self.win_down=False
         self.browser_close_pending=self.mac_unshifted=self.mix_unshifted=False
+    def has_contact(self,ident):
+        return ident in self.controllers[0].contacts or ident in self.controllers[1].contacts
     def message(self,msg):
         self.menu_motion.sync(self.presentation_view)
-        if msg.get('type')=='touch_contact' and self.menu_motion.gate(msg['event'],self.contacts):return
+        if msg.get('type')=='touch_contact' and self.menu_motion.gate(msg['event'],self.has_contact):return
         try:return self.route_message(msg)
         finally:self.menu_motion.sync(self.presentation_view)
     def route_message(self,msg):

@@ -30,6 +30,19 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce per-frame tempo and touch work
+
+2026-12-24, ARM64 macOS host. 946 tests passed. Compared contact centers with
+the separate contact API and noise bounds with independent inverse mapping
+on randomized geometries. Manual tempo checks cover opening at a changed
+pitch, replacing a file at the same path and per-deck invalidation. The
+synthetic two-deck matrix retained the prior command digest over 29,088
+drag calls. In 17 batches of 1,000 encoded moves, median thread time per
+move fell from 24.51 to 21.57 µs. Over 70,000 automatic display updates,
+dummy file reads fell from 140,000 to zero. Regenerated the manual
+provenance and verified 39 pages with unchanged illustration pixels.
+No hardware result inferred.
+
 ## Physical vinyl sweep and faster file feedback
 
 2026-12-24, ARM64 macOS host. The installed build used the verified source archive

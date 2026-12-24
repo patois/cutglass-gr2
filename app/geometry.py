@@ -150,43 +150,47 @@ class Geometry:
         factor=self.actual_zoom(view) if self.compensates_zoom else 1
         return delta*factor
     def touch_noise(self,x,y,view,quantum):
-        """Source-frame variance scale and bound from an encoded touch cell.
+        return self.touch_sample(x,y,view,quantum)[1]
+    def touch_sample(self,x,y,view,quantum):
+        """Return contact geometry and the encoded cell's source-frame uncertainty.
 
-        Uniform independent axis rounding is a model, not sensor accuracy.
-        Corner angles bound the mapped convex cell when it excludes spindle.
+        Independent uniform rounding is a model of quantization. Reuse the
+        exact center for motion and the variance calculation. Each of the
+        two x and two y cell edges needs just one inverse transform.
         """
-        if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):return 0,0
-        # Reuse the same camera constants for the center and all four cell
-        # corners. Preserve the inverse transform's operation order: these
-        # bounds describe the original encoded cell, without approximation.
+        if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):
+            return self.contact(x,y,view),(0,0)
         px,py=self.px,self.py
+        qx,qy=quantum
         if view==0:
             metric=math.sqrt(px*py);fit=self.overview_fit;lens=self.overview_zoom/fit
             pan_x=self.pan_x*px*fit;pan_y=self.pan_y*py*fit
-            def point(x,y):
-                bx=512+(x-512)/lens-pan_x;by=300+(y-300)/lens-pan_y
-                return (bx-OVERVIEW_CENTER[0])*metric/px,(by-OVERVIEW_CENTER[1])*metric/py
+            def horizontal(x):return (512+(x-512)/lens-pan_x-OVERVIEW_CENTER[0])*metric/px
+            def vertical(y):return (300+(y-300)/lens-pan_y-OVERVIEW_CENTER[1])*metric/py
+            qx*=metric/(px*lens);qy*=metric/(py*lens)
+            deadzone,limit=4*OVERVIEW_RADIUS/self.radius,OVERVIEW_RADIUS
         else:
             cx,cy=self.center;zoom=self.zoom
             pan_x=self.pan_x*px;pan_y=self.pan_y*py
-            def point(x,y):
-                return (512+(x-512)/zoom-pan_x)/px-cx,(300+(y-300)/zoom-pan_y)/py-cy
-        dx,dy=point(x,y);angle=math.atan2(dy,dx);radius=math.hypot(dx,dy)
-        qx,qy=quantum
-        if view==0:
-            qx*=metric/(px*lens);qy*=metric/(py*lens)
-            factor=1
-        else:qx/=px*zoom;qy/=py*zoom;factor=1
-        if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return 0,0
-        if self.compensates_zoom:factor*=self.actual_zoom(view)
+            def horizontal(x):return (512+(x-512)/zoom-pan_x)/px-cx
+            def vertical(y):return (300+(y-300)/zoom-pan_y)/py-cy
+            qx/=px*zoom;qy/=py*zoom
+            deadzone,limit=4,self.radius
+        dx,dy=horizontal(x),vertical(y)
+        angle=math.atan2(dy,dx);radius=math.hypot(dx,dy)
+        contact=(angle,radius,deadzone,limit)
+        if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return contact,(0,0)
+        factor=self.actual_zoom(view) if self.compensates_zoom else 1
         sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
         bound=0
-        for ox in (-quantum[0]/2,quantum[0]/2):
-            for oy in (-quantum[1]/2,quantum[1]/2):
-                corner_x,corner_y=point(x+ox,y+oy);corner=math.atan2(corner_y,corner_x)
-                bound=max(bound,abs(self.scratch_delta(angle,corner,view)))
+        xs=horizontal(x-quantum[0]/2),horizontal(x+quantum[0]/2)
+        ys=vertical(y-quantum[1]/2),vertical(y+quantum[1]/2)
+        for corner_x in xs:
+            for corner_y in ys:
+                delta=math.atan2(corner_y,corner_x)-angle
+                bound=max(bound,abs(math.atan2(math.sin(delta),math.cos(delta))*factor))
         scale=48000*1.8/math.tau
-        return sigma*scale,bound*scale
+        return contact,(sigma*scale,bound*scale)
 
     def contact(self,x,y,view):
         if view==0:

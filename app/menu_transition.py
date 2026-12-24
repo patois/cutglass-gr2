@@ -28,6 +28,7 @@ class MenuMotion:
         self.shade=float(view in MENUS);self.shade_tween=None
         self.lock=threading.RLock()
     def _sample(self,now):
+        if not self.tweens and self.shade_tween is None:return
         for view,(start,end,stamp,duration) in tuple(self.tweens.items()):
             t=max(0.,min(1.,(now-stamp)/duration))
             eased=ease(t)
@@ -64,7 +65,10 @@ class MenuMotion:
             if ident in self.blocked:
                 if phase in ('up','cancel'):self.blocked.discard(ident)
                 return True
-            if (self.tweens or self.shade_tween) and (phase=='down' or ident not in existing):
+            # Ask about a single held finger only during motion. Ordinary
+            # scratch reports never need to merge the two contact maps.
+            if not self.tweens and self.shade_tween is None:return False
+            if phase=='down' or not (existing(ident) if callable(existing) else ident in existing):
                 if phase=='down':self.blocked.add(ident)
                 return True
             return False

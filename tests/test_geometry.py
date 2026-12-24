@@ -271,7 +271,9 @@ class Tests(unittest.TestCase):
                 for x,y in ((rng.uniform(-100,1124),rng.uniform(-100,700)),
                             g.overview_project(0,0) if view==0 else g.project(0,0)):
                     quantum=(rng.uniform(.01,64),rng.uniform(.01,64))
-                    self.assertEqual(g.touch_noise(x,y,view,quantum),reference(g,x,y,view,quantum))
+                    actual,noise=g.touch_sample(x,y,view,quantum)
+                    self.assertEqual(actual,g.contact(x,y,view))
+                    self.assertEqual(noise,reference(g,x,y,view,quantum))
             # Reuse the instance after every transform/travel field changes.
             g.pan_x=-g.pan_x;g.pan_y=-g.pan_y;g.zoom=.01;g.overview_zoom=16
             for view in (0,1):self.assertEqual(g.touch_noise(512,390,view,(1.28,1.25)),reference(g,512,390,view,(1.28,1.25)))
