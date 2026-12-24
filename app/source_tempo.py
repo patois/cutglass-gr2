@@ -160,11 +160,12 @@ class SourceBeatCounters:
                     count=min(MAX_READ,track.frames-processed)
                     samples=decoder.read(track,processed,count)
                     if len(samples)!=count*2:raise ValueError('Short tempo decoder read')
-                    # Repeat a short, explicitly looped source, keeping each
-                    # native push inside the bounded read/analysis contract.
+                    # The 16 s window needs at most one 8 s prefix from
+                    # a two-read clip. Keep only the samples needed to wrap.
                     if looped and track.frames<FILE_WINDOW:
+                        needed=min(track.frames,FILE_WINDOW-track.frames)
                         if processed==0:loop_samples=samples
-                        else:loop_samples.extend(samples)
+                        elif processed<needed:loop_samples.extend(samples[:(needed-processed)*2])
                     if not self.wait_for_budget(index,key,preview):return None,0
                     analyzer.push(samples);processed+=count
                     if processed-last>=FILE_WINDOW or processed==track.frames:
@@ -178,7 +179,7 @@ class SourceBeatCounters:
                             while remaining:
                                 if not self.wait_for_budget(index,key):return None,0
                                 n=min(remaining,track.frames*repeats,MAX_READ)
-                                analyzer.push(chunk if n*2==len(chunk) else chunk[:n*2])
+                                analyzer.push(chunk if n*2==len(chunk) else memoryview(chunk)[:n*2])
                                 remaining-=n
                         if not self.wait_for_budget(index,key,preview):return None,0
                         native=None
@@ -305,7 +306,9 @@ class SourceBeatCounters:
         return self.trackers[index].update(value,confidence,now,key)
     def sample(self):
         if not self.session.router.current.beats:
-            for tracker in self.trackers:tracker.reset()
+            for index,tracker in enumerate(self.trackers):
+                tracker.reset()
+                self.retire_scan(index,None)
             from tempo_model import close_pools
             close_pools()
             for audio in self.session.audio.decks:
@@ -325,6 +328,14 @@ class SourceBeatCounters:
         # The sampler rechecks the audible source and owns all publication.
         self.arrivals[index].set()
         self.file_update.set()
+    def retire_scan(self,index,current):
+        # The sampler can interrupt an obsolete pipe read. Never signal a
+        # process from the drawing thread or while holding the cache lock.
+        with self.lock:
+            pending=self.jobs.get(index)
+            if pending and pending[0]!=current:self.jobs.pop(index)
+            decoder=self.decoders.get(index) if self.active.get(index)!=current else None
+        if decoder is not None:decoder.cancel()
     def refresh_files(self):
         # Only the sampler publishes values. A FILE update must never add
         # observations to an unrelated LIVE tracker. Only a new track may
@@ -335,8 +346,9 @@ class SourceBeatCounters:
             arrived=self.arrivals[index].is_set()
             if arrived:self.arrivals[index].clear()
             mode,track,looped=file.tempo_track()
-            if not mode or track is None:continue
-            key=self.file_key(track,looped)
+            key=self.file_key(track,looped) if mode and track is not None else None
+            if arrived:self.retire_scan(index,key)
+            if key is None:continue
             if arrived and self.file_workers:
                 # A miss clears the previous reading and queues bounded work.
                 result=self.file_tempo(index,track,looped)

@@ -53,6 +53,18 @@ class Tests(unittest.TestCase):
             clock.return_value=17.
             self.assertFalse(budget.available())
 
+    def test_loading_keeps_longer_late_frame_hold(self):
+        from tempo_model import AnalysisBudget
+        budget=AnalysisBudget(2)
+        budget.frame(1.,.026,.018,False,True,0)
+        self.assertEqual(budget.reason,'late frame')
+        with patch('tempo_model.time.monotonic') as clock:
+            for now,ready in ((1.36,False),(1.499,False),(1.5,True)):
+                budget.frame(now,.017,.01,False,False,0)
+                clock.return_value=now
+                self.assertEqual(budget.available(),ready)
+                self.assertEqual(budget.preview_available(),ready)
+
     def test_file_wait_excludes_deferrals_and_checks_source_ownership(self):
         budget=MagicMock()
         budget.available.return_value=False

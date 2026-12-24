@@ -249,7 +249,7 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.counter.values,((None,0),)*2)
         self.assertFalse(self.reads)
 
-    def test_frame_notifies_on_adoption_epoch_and_actual_track_only(self):
+    def test_frame_notifies_on_mode_epoch_and_actual_track_only(self):
         from session_app import PerformanceSession
         from unittest.mock import Mock,call
         info=dict(mode=False,epoch=0,current=0,paths=(),names=(),selected=0,
@@ -272,7 +272,48 @@ class Tests(unittest.TestCase):
         step(current=2)
         step(epoch=1)
         step(mode=False)
-        self.assertEqual(beats.file_changed.call_args_list,[call(0)]*3)
+        step(current=0)
+        self.assertEqual(beats.file_changed.call_args_list,[call(0)]*4)
+
+    def test_switch_interrupts_blocked_tempo_read_and_starts_latest_track(self):
+        import threading
+        entered=threading.Event();released=threading.Event();started=threading.Event()
+        owner=self
+        class Decoder:
+            def __init__(self,**kwargs):self.first=False
+            def read(self,track,start,count):
+                owner.reads.append(track.path)
+                if track.path==Path('old'):
+                    self.first=True;entered.set();released.wait(5)
+                    raise ValueError('cancelled')
+                started.set()
+                return array('f',[128])*count*2
+            def cancel(self):
+                if self.first:released.set()
+        deck=self.files[0];deck.mode=True;deck.track=self.track('old')
+        counter=SourceBeatCounters(self.s,decoder_factory=Decoder)
+        try:
+            self.assertTrue(entered.wait(2))
+            deck.track=self.track('new')
+            counter.file_changed(0)
+            self.assertTrue(started.wait(2))
+            self.assertTrue(released.is_set())
+            self.assertEqual(self.reads,[Path('old'),Path('new')])
+        finally:
+            released.set();counter.close()
+
+    def test_matching_track_survives_epoch_but_leaving_file_retires_pending_work(self):
+        from unittest.mock import Mock
+        c=self.counter;d=self.files[0];d.mode=True;d.track=self.track()
+        key=c.file_key(d.track,False)
+        decoder=Mock();c.decoders[0]=decoder;c.active[0]=key
+        c.jobs[0]=(key,d.track,False)
+        c.file_changed(0);c.refresh_files()
+        decoder.cancel.assert_not_called()
+        self.assertIn(0,c.jobs)
+        d.mode=False;c.file_changed(0);c.refresh_files()
+        decoder.cancel.assert_called_once()
+        self.assertNotIn(0,c.jobs)
 
     def test_boundary_wakes_only_file_work_and_clears_previous_bpm_on_miss(self):
         deck=self.files[0];deck.mode=True;deck.track=self.track('new')
@@ -393,6 +434,23 @@ class Tests(unittest.TestCase):
         self.assertFalse(self.reads)
         self.assertIn(key,self.counter.cache)
         self.assertNotIn(legacy,self.counter.cache)
+
+    def test_two_read_loop_wraps_from_first_buffer_without_resizing_it(self):
+        deck=self.files[0];deck.mode=deck.looped=True;deck.track=self.track()
+        deck.track.frames=RATE*12+1
+        first=array('f',range(MAX_READ*2))
+        tail=array('f',[-1])*(deck.track.frames-MAX_READ)*2
+        decoder=SimpleNamespace(cancel=lambda:None,read=lambda _,start,n:tail if start else first)
+        self.counter.decoder_factory=lambda **kwargs:decoder
+        pushes=[]
+        analyzer=self.audio[0].tempo_analyzer()
+        analyzer.push=pushes.append
+        analyzer.result=lambda:dict(candidates=[])
+        self.audio[0].tempo_analyzer=lambda:analyzer
+        self.counter.sample()
+        self.assertEqual(list(map(len,pushes)),[MAX_READ*2,len(tail),2*(RATE*16-deck.track.frames)])
+        self.assertIs(pushes[2].obj,first)
+        self.assertEqual(pushes[2],first[:len(pushes[2])])
 
     def test_short_loop_is_repeated_to_analysis_window(self):
         lengths=[]

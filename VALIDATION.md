@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Retire stale tempo decodes and limit loop copies
+
+2026-12-24, ARM64 macOS host. All 954 tests passed. Manual regenerated
+with 39 pages and 20 illustrations. All 62 tempo model and source tests
+also passed on Debian 12 ARM64. A simulated blocked read yielded to the
+replacement job before its timeout. A seek with a matching key retained
+the analysis decoder. Returning to LIVE retired a queued and active scan.
+The 500 ms pause after a 26 ms frame held even while filling the cache.
+
+With the native spectral analyzer on the ARM64 builder, old and new loop
+handling returned equal BPM and confidence on each of seven synthetic
+lengths (7, 53280, 383999, 384000, 384001, 576001, 767993 frames) for both
+a repeating sample pattern and a pulse fixture. The 384000-frame pulse
+case gave 120.00014 BPM. For 576001 frames, peak Python allocations
+during the pulse scan measured with tracemalloc fell from 7,978,297 to
+4,613,516 bytes. This excludes native allocations. No inference weights,
+model scoring or playback signal changes. No physical verdict.
+
 ## Dispatch touches before lighting and group frame reads
 
 2026-12-24, ARM64 macOS host. All 950 host tests passed, including fragmented

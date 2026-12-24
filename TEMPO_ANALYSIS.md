@@ -362,7 +362,14 @@ publication. A cache refill delays admission by 350 ms, a touch or frame over
 pre-presentation work over 15 ms also closes admission for 120 ms. Permission
 expires after 100 ms without a frame. The longest outstanding delay wins.
 
-FILE checks between chunks and before analysis. LIVE skips observations under
+FILE checks between chunks and before analysis. When the display observes a
+track change or a return to LIVE, it wakes the tempo sampler. The sampler
+drops obsolete pending scans and cancels an outstanding analysis decoder
+read for a different source. A seek within the same analysis key retains
+the scan. Playback and prefetch have separate decoders. For loops shorter
+than 16 seconds, the final partial repeat uses a view of the opening samples.
+
+LIVE skips observations under
 pressure and ages its prior estimate. Cached FILE results remain available.
 The model reads native snapshots through a read-only view. A single pipe
 reader checks the gate while waiting for inference, normally every 20 ms,

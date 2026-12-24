@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Retire stale tempo decodes and limit loop copies — 2026-12-24
+
+**Implemented and software validated.** The tempo sampler interrupts an
+obsolete analysis read on a track switch or exit from FILE. Matching keys
+keep their scan. Short loop analysis wraps from the original buffer.
+Loading no longer shortens the pause after a slow frame.
+[Tests](VALIDATION.md#retire-stale-tempo-decodes-and-limit-loop-copies)
+cover the scheduler and native spectral results. Include with e55bda3
+and fc49db0 in the next grouped physical run. Installed source remains
+8f3894a. Time to a correct BPM on real material is still unverified.
+
 ## Dispatch touches before lighting and group frame reads — 2026-12-24
 
 **Implemented and software validated.** Drain input and flush due grip

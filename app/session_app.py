@@ -339,8 +339,8 @@ class PerformanceSession:
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             previous=c.file_info
             c.file_info=file.snapshot();info=c.file_info
-            if beats is not None and info['mode'] and (not previous.get('mode') or
-                    previous.get('epoch')!=info['epoch'] or previous.get('current')!=info['current']):
+            if beats is not None and (bool(previous.get('mode'))!=bool(info['mode']) or
+                    info['mode'] and (previous.get('epoch')!=info['epoch'] or previous.get('current')!=info['current'])):
                 beats.file_changed(i)
             marker=(info['paths'],info['mode'],info['selected'],info['phase'],info['repeat'],info['order'],info['seed'],info['repeat_identity'],info['error'],info.get('queued_track'),info.get('current'))
             prior=self.file_markers[i]

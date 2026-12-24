@@ -107,7 +107,8 @@ class AnalysisBudget:
         # A first spectral reading may use a quiet gap between prefetch jobs.
         # Full scans and inference still require the entire file cooldown.
         self.preview_at=max(self.preview_at,now+delay,now+.025 if loading else now)
-        if loading and not contacts and xruns==self.xruns:delay,reason=.35,'file'
+        # Loading can extend a pause, never shorten a late-frame or audio hold.
+        if loading and delay<.35:delay,reason=.35,'file'
         self.xruns=xruns
         if now+delay>=self.resume_at:
             self.resume_at=now+delay
