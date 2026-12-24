@@ -30,6 +30,40 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Dual-deck pacing and slow scratching
+
+2026-12-24, ARM64 macOS host, baseline ed331b5. No instrument or audio
+device was used. The full Python suite passed 915 tests with prepared
+release theme artwork. Fifteen native checks passed, covering peak guard,
+sparse scratch, hand observer, mixer, session core, stem rendering, scratch
+stream, monotonicity, release trajectory, delivery, session recovery,
+HF limiter session, cue recall, scratch prediction and file scratch boundaries.
+The suspend API was unavailable on this host.
+
+* The new guard matched an independent full scan exactly for both channels
+  and gain over 4,096 frames at each lookahead from 1 through 64. Three
+  runs per revision of session_benchmark (cc -O3, DIGITAL, 1,000 blocks
+  per case) matched PCM checksums across all seven speed pairs. Median
+  mean CPU time per 128-frame block at +1×/+1× went from 26.2 to 21.7 µs.
+  At +63.83×/−63.83× it went from 315.5 to 309.7 µs.
+* The five-point Motion.fit microbenchmark went from 3.53 to 0.88 µs
+  per call (best of five 50,000-call runs, 8 ms spacing, linear travel,
+  minimum three samples, curvature prior 0.001). This isolates the solver.
+* Controller, slow, observer, short-stroke and multitouch audio fixtures
+  passed. The 32 multitouch comparisons had zero PCM LSB difference.
+  In slow_audio at 0.25 zoom with tracking, relative speed RMS error
+  dropped from 47.20% to 25.24% forward and 44.06% to 25.03% reverse
+  at 0.005×, with zero idle fraction. Six of 80 varying-speed cases
+  increased in speed RMS error by more than 0.000001×, all at 0.025×,
+  by under 1% relative. Longer correction can lag acceleration. The
+  separate record/fader coordination gap remains open.
+* Frame diagnostics now include deck1_ms and deck2_ms within artwork
+  work. input_dispatch_ms sums elapsed times of input batches completed
+  between samples, including lock wait. It overlaps rendering and must
+  not be added to drawing time. Tests cover synthetic oversleep, cache
+  invalidation and a 99-message fragmented stream. No measured display
+  rate, physical latency, scratch fidelity or xrun claims follow.
+
 ## Full-width performance update
 
 The native source-interval queue is exercised with 12 ms source samples and alternating ±4 ms delivery jitter. It retains the final measured anchor, lands stationary without a hard terminal tangent cut, and preserves signed release. The tested maximum single-sample speed step is 0.007253 nominal-speed units. Separate checks cover live-limit reserve waiting without a play-head jump, output-scope chronology under partial writes, one-sample peak retention at maximum zoom, and independent onset-feature clocks.

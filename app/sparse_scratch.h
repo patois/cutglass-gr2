@@ -7,13 +7,16 @@
  * The head can lag that cell while accelerating. A damped velocity servo
  * brakes before that bound: missing input cannot move the head indefinitely.
  * Units are source frames and output samples (48 kHz). */
-typedef struct {int active,run;double target,half,rate;} SparseScratch;
+typedef struct {int active,run;double target,half,rate,period;} SparseScratch;
 static void sparse_scratch_report(SparseScratch *s,double target,double delta,double frames,double half){
  double rate=delta/frames;
  if(s->run && s->rate*rate>0){
-  double weight=frames/(frames+4800);
+  /* Allow a full coordinate crossing to contribute to the speed
+   * estimate. Uneven X/Y cell crossings otherwise sound like pulses. */
+  double weight=frames/(frames+s->period);
   s->rate+=(rate-s->rate)*weight;
  }else{s->rate=rate;s->run=0;}
+ s->period=rate?fmax(4800,fmin(14400,2*half/fabs(s->rate))):4800;
  s->run++;s->target=target;s->half=half;
 }
 static double sparse_scratch_tick(SparseScratch *s,double position,double velocity,double lo,double hi){
@@ -23,7 +26,7 @@ static double sparse_scratch_tick(SparseScratch *s,double position,double veloci
  double rate=fabs(s->rate);
  /* Correct slowly toward the centre of the last cell, without an unobserved
   * reversal. At a stop, coast within one cell and settle with zero speed. */
- double requested=rate?fmax(0,rate+direction*(s->target-position)/4800):0;
+ double requested=rate?fmax(0,rate+direction*(s->target-position)/s->period):0;
  double acceleration=fmax(.000002,fmax(rate,fabs(velocity))/960);
  double braking=fmax(0,distance)/960;
  requested=fmin(requested,braking);

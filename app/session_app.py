@@ -451,8 +451,8 @@ def main(display=None):
     boot_progress(.12,'CONNECTING THE DECKS')
     session=PerformanceSession(preferences,root);d=display;beats=None;worker=None;diagnostic_worker=None
     capture=[False];diagnostic=[False];diagnostic_path=[''];previous_present=None
-    from frame_profile import FrameProfile,SlowFrameTrace
-    frames=FrameProfile();slow_frames=SlowFrameTrace();trace_report=0
+    from frame_profile import FrameProfile,SlowFrameTrace,FramePacer
+    pacer=FramePacer();frames=FrameProfile();slow_frames=SlowFrameTrace();trace_report=0
     try:
         placement=ProcessingLayout()
         session.start_persistence()
@@ -498,12 +498,17 @@ def main(display=None):
         budget=AnalysisBudget(placement.display)
         beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
+        if feed:feed.dispatch_seconds=0.
+        last_dispatch=0.
         def input_loop():
             import select
+            buffered=False
             try:
                 while session.running:
-                    select.select([feed.socket],[],[],session.router.grip_wait())
-                    with session.event_lock:feed.poll()
+                    if not buffered:select.select([feed.socket],[],[],session.router.grip_wait())
+                    started=time.perf_counter()
+                    with session.event_lock:buffered=feed.poll(limit=32)
+                    feed.dispatch_seconds+=time.perf_counter()-started
             except (OSError,RuntimeError) as error:
                 session.router.current.notice=str(error);session.router.reset_input();session.running=False
         worker=threading.Thread(target=input_loop,daemon=True) if feed else None
@@ -531,7 +536,7 @@ def main(display=None):
         while session.running:
             frame_start=time.perf_counter()
             if not d.events():break
-            d.profile.update(report_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
+            d.profile.update(report_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
             now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
@@ -588,6 +593,10 @@ def main(display=None):
                 stamp=time.monotonic()
                 session.prefetch.frame(stamp,contact,interval>.025)
                 budget.frame(stamp,interval,present_start-frame_start,contact,busy,sum(st.xruns for st in states))
+                if feed:
+                    dispatch=feed.dispatch_seconds
+                    d.profile['input_dispatch_ms']=(dispatch-last_dispatch)*1000
+                    last_dispatch=dispatch
                 frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
                 slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
                     lambda:dict(theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
@@ -597,7 +606,9 @@ def main(display=None):
                                     publish_batches=ctrl.file_info.get('publish_batches'),loading=ctrl.file_info['loading'],
                                     lookahead_seconds=(ctrl.file_info['end']-ctrl.file_info['position'])/48000) for ctrl in session.controllers]),time.monotonic())
             previous_present=present_done
-            if not d.renderer_info['flags']&4:time.sleep(max(0,1/60-(time.perf_counter()-frame_start)))
+            if not d.renderer_info['flags']&4:
+                delay=pacer.delay(frame_start,time.perf_counter())
+                if delay>0:time.sleep(delay)
     finally:
         if 'switch_interval' in locals():sys.setswitchinterval(switch_interval)
         session.running=False

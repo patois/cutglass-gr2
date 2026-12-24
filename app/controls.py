@@ -1367,20 +1367,31 @@ class Feed:
             try:
                 count=self.socket.send(self.output);self.output=self.output[count:]
             except BlockingIOError:pass
-    def poll(self):
-        self.update_leds()
-        for _ in range(16):
+    def poll(self,limit=None):
+        # The session releases its frame lock between bounded batches.
+        # Drain buffered lines before reading again, even if the socket
+        # is no longer readable. Preserve partial reports across batches.
+        if b'\n' not in self.buffer:self.update_leds()
+        reads=0
+        while True:
+            if b'\n' in self.buffer:
+                lines=self.buffer.split(b'\n',-1 if limit is None else limit)
+                self.buffer=lines.pop()
+                for line in lines:
+                    try:self.controls.message(json.loads(line))
+                    except (ValueError,TypeError,KeyError,IndexError):self.controls.reset_input()
+                if limit is not None:
+                    limit-=len(lines)
+                    if not limit and b'\n' in self.buffer:return True
+                    if not limit:break
+            if reads>=16:break
             try:data=self.socket.recv(65536)
             except BlockingIOError:break
             except OSError as error:
                 self.controls.reset_input();raise RuntimeError('Launcher input disconnected') from error
             if not data:self.controls.reset_input();raise RuntimeError('Launcher input disconnected')
-            self.buffer+=data
+            reads+=1;self.buffer+=data
             if len(self.buffer)>1048576:self.controls.reset_input();raise RuntimeError('Input feed overflow')
-            while b'\n' in self.buffer:
-                line,self.buffer=self.buffer.split(b'\n',1)
-                try:self.controls.message(json.loads(line))
-                except (ValueError,TypeError,KeyError,IndexError):self.controls.reset_input()
         flush=getattr(self.controls,'flush_grips',None)
         if flush is not None:flush()
         elif hasattr(self.controls,'flush_grip'):self.controls.flush_grip(force=False)

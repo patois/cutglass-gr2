@@ -57,3 +57,20 @@ class SlowFrameTrace:
         if self.published==self.total:return None
         self.published=self.total
         return dict(format=1,threshold_ms=self.threshold_ms,total=self.total,events=list(self.events))
+
+
+class FramePacer:
+    """Maintain a 60 Hz clock when presentation lacks vertical sync."""
+    period=1/60
+    def __init__(self):
+        self.deadline=None
+    def delay(self,start,now):
+        # Absorb small wakeup errors without accumulating drift. Rebase
+        # after a stall so there is no burst of catch-up frames.
+        if self.deadline is None or start-self.deadline>self.period/2:
+            self.deadline=start
+        self.deadline+=self.period
+        if now>=self.deadline:
+            self.deadline=now
+            return 0
+        return self.deadline-now

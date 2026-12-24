@@ -58,6 +58,7 @@ if __name__=='__main__':
             off=stroke(sys.argv[1],rate,tracking,False)
             on=stroke(sys.argv[1],rate,tracking,True)
             assert abs(off['rate_rms']-on['rate_rms'])<1e-10,(off,on)
+            if abs(rate)==.005:assert on['rate_rms']<abs(rate)*.30,on
             print(json.dumps(on),flush=True)
 
     for tracking in (False,True):

@@ -200,7 +200,10 @@ class Audio:
     def prepare_theme_chassis(self):
         if hasattr(self,'theme_chassis_buffer'):return
         from theme_layouts import REFERENCE_LAYOUTS
-        self.theme_chassis_buffer=C.create_string_buffer(228*20)
+        # Each visible side keeps its own projected mesh. Alternating decks
+        # must never overwrite one another's cached vertices.
+        self.theme_chassis_buffer=[C.create_string_buffer(228*20) for _ in range(2)]
+        self.theme_chassis_keys=[None,None]
         prep=self.lib.deck_prepare_theme_chassis;prep.argtypes=[C.c_int]+[C.c_double]*4;prep.restype=C.c_int
         for theme_index,pair in enumerate(REFERENCE_LAYOUTS.values()):
             for index,record in enumerate(pair):
@@ -216,13 +219,18 @@ class Audio:
         fn=self.lib.deck_prepare_theme_controls;fn.argtypes=[C.c_int,C.c_void_p,C.c_int];fn.restype=C.c_int
         data=(C.c_double*24)(*spec)
         if not fn(THEME_LAYOUT_IDS[theme,index],data,24):raise ValueError('Invalid theme control mesh')
+        self.theme_chassis_keys=[None,None]
     def custom_chassis_vertices(self,geometry,theme,index,overview=True,held=0):
         from theme_layouts import THEME_LAYOUT_IDS
         self.prepare_theme_chassis()
         project=geometry.overview_project if overview else geometry.project
         cx,cy=project(0,0);zoom=geometry.actual_zoom(0 if overview else 1)
-        count=self.theme_chassis_native(self.theme_chassis_buffer,228,THEME_LAYOUT_IDS[theme,index],cx,cy,geometry.px*zoom,geometry.py*zoom,int(held))
-        return self.theme_chassis_buffer,count
+        key=(THEME_LAYOUT_IDS[theme,index],cx,cy,geometry.px*zoom,geometry.py*zoom,int(held))
+        buffer=self.theme_chassis_buffer[index]
+        if self.theme_chassis_keys[index]==key:return buffer,228
+        count=self.theme_chassis_native(buffer,228,*key)
+        self.theme_chassis_keys[index]=key if count==228 else None
+        return buffer,count
     def prepare_scratch_markers(self):
         if hasattr(self,'marker_buffer'):return
         self.marker_buffer=C.create_string_buffer(1024*20)

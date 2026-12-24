@@ -8,6 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Dual-deck pacing and slow scratching — 2026-12-24
+
+Implemented and host-validated on the local branch. Physical acceptance
+remains open. Input dispatch releases the shared lock every 32 messages
+during bursts. Each deck reuses unchanged chassis geometry. The fallback
+frame clock corrects sleep drift. The peak guard skips unnecessary scans,
+and sparse motion correction adapts to the estimated cell crossing time.
+
+All 915 unit tests and 15 selected native checks passed. Synthetic steady
+0.005× strokes had lower speed error in both directions. Some changing-speed
+cases regressed slightly. See [measurements and limits](VALIDATION.md#dual-deck-pacing-and-slow-scratching).
+No installation change. Next, compare matched dual scratching, playback
+and concurrent analysis on the physical instrument, checking frame tails,
+input dispatch, output and capture xruns, release feel and audible turns.
+Stable 60 FPS and uninterrupted hardware audio remain unverified.
+
 ## README and remote pushes — 2026-12-24
 
 Implemented and validated in software. [README.md](README.md) now gives a

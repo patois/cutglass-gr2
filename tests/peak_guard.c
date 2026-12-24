@@ -3,7 +3,32 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+/* Independent full-window deadline scan, including unity ceilings. */
+static void compare_scan(void){
+ for(int delay=1;delay<=PEAK_LOOKAHEAD;delay++){
+  PeakGuard guard={.lookahead=delay};
+  double history[PEAK_SLOTS][2]={{0}},gain=1;
+  for(int n=0;n<4096;n++){
+   int write=n%(delay+1),first=(n+1)%(delay+1);
+   double *in=history[write],out[2];
+   in[0]=n%239==0?2.1:.5;
+   in[1]=n%521<100?-1.3-.7*cos(.071*n):.15;
+   double step=(1-gain)/2400;
+   for(int k=0;k<=delay;k++){
+    double *v=history[(first+k)%(delay+1)];
+    double peak=fmax(fabs(v[0]),fabs(v[1]));
+    double ceiling=peak>PEAK_CEILING?PEAK_CEILING/peak:1;
+    step=fmin(step,(ceiling-gain)/(k+1));
+   }
+   gain=fmax(0,fmin(1,gain+step));
+   assert(peak_guard(&guard,in,out)==first);
+   assert(guard.gain==gain);
+   for(int ch=0;ch<2;ch++)assert(out[ch]==history[first][ch]*gain);
+  }
+ }
+}
 int main(void){
+ compare_scan();
  PeakGuard p={0};double in[2],out[2],history[PEAK_SLOTS][2]={{0}};
  uint32_t random=37;double min_gain=1,max_change=0,previous=1;
  // A deterministic stereo stress stream includes isolated peaks, sustained

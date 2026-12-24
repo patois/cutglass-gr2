@@ -46,3 +46,19 @@ class Tests(unittest.TestCase):
         leds=tap('SETTINGS');self.assertTrue(leds['SETTINGS']);self.assertFalse(leds['MAC'])
         r.message(dict(type='panel',event=['button','SHIFT',True]));leds=tap('MIX');self.assertTrue(leds['MIX']);self.assertFalse(leds['MAC']);self.assertFalse(leds['SETTINGS'])
         leds=tap('MIX');self.assertFalse(leds['MIX']);self.assertFalse(leds['MAC']);self.assertFalse(leds['SETTINGS'])
+
+    def test_burst_drains_without_new_socket_activity_and_retains_partial_line(self):
+        _,router,feed,server=self.setup_feed()
+        messages=[dict(timestamp=10+i*.001,event=['move',i%5,i,123]) for i in range(99)]
+        wire=b''.join(json.dumps(msg).encode()+b'\n' for msg in messages)
+        received=[]
+        with patch.object(router,'message',received.append):
+            server.sendall(wire[:-5])
+            for n in (32,64,96):
+                self.assertTrue(feed.poll(limit=32))
+                self.assertEqual(received,messages[:n])
+            self.assertFalse(feed.poll(limit=32))
+            self.assertEqual(received,messages[:-1])
+            server.sendall(wire[-5:])
+            self.assertFalse(feed.poll(limit=32))
+            self.assertEqual(received,messages)

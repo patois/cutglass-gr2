@@ -53,3 +53,24 @@ class Tests(unittest.TestCase):
     def test_standalone_status_still_refreshes_shared_state(self):
         session,calls=self.fixture();session.decks[1].status()
         self.assertEqual(calls,[('deck',2),('shared',17),('routes',17)])
+
+    def test_projected_chassis_reuse_is_per_side_and_tracks_caps_and_camera(self):
+        from geometry import Geometry
+        audio=Audio.__new__(Audio)
+        audio.theme_chassis_buffer=[object(),object()]
+        audio.theme_chassis_keys=[None,None]
+        calls=[]
+        def draw(buffer,capacity,*args):
+            calls.append(args)
+            return 228
+        audio.theme_chassis_native=draw
+        g=Geometry()
+        for _ in range(3):
+            for side in (0,1):
+                self.assertEqual(audio.custom_chassis_vertices(g,'TECHNO',side),(audio.theme_chassis_buffer[side],228))
+        self.assertEqual(len(calls),2)
+        audio.custom_chassis_vertices(g,'TECHNO',0,held=1)
+        g.pan_x+=1
+        audio.custom_chassis_vertices(g,'TECHNO',0,held=1)
+        audio.custom_chassis_vertices(g,'SILVER',0,held=1)
+        self.assertEqual(len(calls),5)

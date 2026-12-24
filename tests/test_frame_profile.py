@@ -56,3 +56,15 @@ class SlowTraceTests(unittest.TestCase):
         latest=trace.take();self.assertEqual(latest['total'],3)
         self.assertEqual([r['sequence'] for r in latest['events']],[2,3])
         self.assertEqual(packet['events'][0]['sequence'],1)
+
+    def test_pacing_corrects_oversleep_and_rebases_after_stalls(self):
+        from frame_profile import FramePacer
+        pacer=FramePacer()
+        start=10.
+        for _ in range(600):
+            now=start+.005
+            start=now+pacer.delay(start,now)+.001
+        self.assertAlmostEqual(start,20.001)
+        self.assertEqual(pacer.delay(start,start+.040),0)
+        self.assertAlmostEqual(pacer.delay(start+.040,start+.043),1/60-.003)
+        self.assertAlmostEqual(pacer.delay(40.,40.005),1/60-.005)

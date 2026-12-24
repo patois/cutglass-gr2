@@ -69,18 +69,20 @@ class Motion:
             x=(t-end)/span;y-=last;xx=x*x
             sx+=x;sxx+=xx;sy+=y;sxy+=x*y
             if degree==3:sxxx+=xx*x;sxxxx+=xx*xx;sxxy+=xx*y
-        matrix=([[float(len(samples)),sx,sxx,sy],[sx,sxx,sxxx,sxy],
-                 [sxx,sxxx,sxxxx+curvature_prior,sxxy]] if degree==3 else
-                [[float(len(samples)),sx,sy],[sx,sxx,sxy]])
-        for i in range(degree):
-            pivot=max(range(i,degree),key=lambda j:abs(matrix[j][i]));matrix[i],matrix[pivot]=matrix[pivot],matrix[i]
-            scale=matrix[i][i]
-            if abs(scale)<1e-10:return 0,0
-            matrix[i]=[x/scale for x in matrix[i]]
-            for j in range(degree):
-                if j!=i:
-                    scale=matrix[j][i];matrix[j]=[a-scale*b for a,b in zip(matrix[j],matrix[i])]
-        return matrix[1][-1]/span/NOMINAL_OMEGA,2*matrix[2][-1]/span**2/NOMINAL_OMEGA if degree==3 else 0
+        # Eliminate the intercept, then solve the remaining symmetric
+        # system directly. This runs for every active record report.
+        n=len(samples)
+        xx=sxx-sx*sx/n
+        xy=sxy-sx*sy/n
+        if xx<1e-10:return 0,0
+        curve=0.
+        if degree==3:
+            cross=sxxx-sx*sxx/n
+            residual=sxxxx+curvature_prior-sxx*sxx/n-cross*cross/xx
+            if residual<1e-10:return 0,0
+            curve=(sxxy-sxx*sy/n-cross*xy/xx)/residual
+            xy-=cross*curve
+        return xy/xx/span/NOMINAL_OMEGA,2*curve/span**2/NOMINAL_OMEGA
     def estimate(self):
         if not self.fit_path:
             # Multi-contact anchors still keep position/time/uncertainty; only
@@ -91,7 +93,8 @@ class Motion:
         # every input report.
         self._full_estimate=None
         horizon=max(.035,min(.08,self.interval*2.5))
-        recent=[s for s in self.samples if s[0]>=self.samples[-1][0]-horizon]
+        cutoff=self.samples[-1][0]-horizon
+        recent=[s for s in self.samples if s[0]>=cutoff]
         if len(recent)<2:recent=list(self.samples)[-2:]
         velocity,_=self.fit(recent,3,.001);self.path_velocity=max(-64,min(64,velocity))
     def _full_derivatives(self):

@@ -88,6 +88,7 @@ def draw_scene(d,c,s,angle):
         states=getattr(c,'deck_states',None) or tuple(deck.audio.status() for deck in controllers)
         for index in (1-selected,selected):
             if not visible(scene[index]):continue
+            deck_start=time.perf_counter()
             alpha=neighbor_opacity(scene[index]) if index!=selected and getattr(c,'scene_view',selected)!=2 else 1
             with d.opacity(alpha),d.clip(getattr(scene[index],'scene_clip',None)):
                 size=controllers[index].geometry.size
@@ -97,20 +98,20 @@ def draw_scene(d,c,s,angle):
                 with d.opacity(1):
                     d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,marker_position=controllers[index].marker_position,pitch_range=controllers[index].pitch_range,held_controls=held_controls,visual_quality=getattr(c,'visual_quality','PERFORMANCE'),marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
                     draw_cue_marker(d,scene[index],cue_marker,t['live'] if index==0 else t['vinyl'])
-                with d.opacity(1):
-                    contacts=tuple(controllers[index].contacts.values())
-                    pressure=getattr(status,'nudge_pressure',0)
-                    for pad,(x,y,w,h) in pad_rects(scene[index],c):
-                        held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
-                        deck_color=t['live'] if index==0 else t['vinyl']
-                        themed=getattr(d,'theme_controls_ready',False)
-                        if held and not themed:
-                            d.alpha_rect(x,y,w,h,deck_color if held else INK,155 if held else 140)
-                            d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],deck_color if held else DIM)
-                            word=('FWD' if pad==4 else 'REV') if w>=32 else ('>' if pad==4 else '<');scale=2 if w>=64 and h>=42 else 1
-                            d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,INK if held else DIM,scale)
-                        amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
-                        if amount>0 and not themed:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
+                # Themed caps already carry held state in the chassis mesh.
+                if not getattr(d,'theme_controls_ready',False):
+                    with d.opacity(1):
+                        pressure=getattr(status,'nudge_pressure',0)
+                        for pad,(x,y,w,h) in pad_rects(scene[index],c):
+                            held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
+                            deck_color=t['live'] if index==0 else t['vinyl']
+                            if held:
+                                d.alpha_rect(x,y,w,h,deck_color if held else INK,155 if held else 140)
+                                d.line([(x,y),(x+w,y),(x+w,y+h),(x,y+h),(x,y)],deck_color if held else DIM)
+                                word=('FWD' if pad==4 else 'REV') if w>=32 else ('>' if pad==4 else '<');scale=2 if w>=64 and h>=42 else 1
+                                d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,INK if held else DIM,scale)
+                            amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
+                            if amount>0:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
                 if any(contact[0]=='rim' for contact in contacts):
                     with d.opacity(1):
                         d.line(scene[index].overview_outline(165,96),t['live'] if index==0 else t['vinyl'])
@@ -122,6 +123,7 @@ def draw_scene(d,c,s,angle):
                     d.text(x+7,y+9,('D'+str(index+1)+' LIMIT') if getattr(status,'live_guard_active',False) else 'DECK '+str(index+1),color,1)
                 if index==selected:
                     d.line(scene[index].overview_outline(167,128),t['live'] if index==0 else t['vinyl'])
+            d.profile[f'deck{index+1}_ms']=(time.perf_counter()-deck_start)*1000
         if getattr(c,'scene_view',selected)==2:
             d.alpha_rect(COMBINED_SPLIT,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
         # Captured fingers keep their deck even beyond the rim or scene split.
