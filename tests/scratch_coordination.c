@@ -5,40 +5,52 @@
 #include "../app/engine.c"
 #include <assert.h>
 
-static double position_at(int frame){
+static double position_at(int frame,int sign){
  const double period=RATE*.576;
- return RATE*4+period/(2*M_PI)*sin(2*M_PI*frame/period);
+ return RATE*4+sign*period/(2*M_PI)*sin(2*M_PI*frame/period);
 }
 static double velocity_at(int frame){return cos(2*M_PI*frame/(RATE*.576));}
 
-static void measure(int prediction,int offset){
+typedef struct {
+ int prediction,offset,side,interval,phase,width,pickup,sign;
+} Stroke;
+
+static void measure(Stroke test,int sweep){
+ const int prediction=test.prediction,offset=test.offset,side=test.side;
+ const int period=test.interval,phase=test.phase,width=test.width;
+ const int pickup=test.pickup,sign=test.sign;
  DeckSession *s=session_core_open(RATE*8);assert(s);
- Engine *e=s->deck[0];
+ Engine *e=s->deck[side];
  for(int deck=0;deck<2;deck++){
   Engine *d=s->deck[deck];
   d->written=d->capacity;d->head_ready=d->held=1;
-  d->position=d->target=position_at(0);d->level=d->gain=d->cut=deck?0:1;
+  d->position=d->target=position_at(-phase,sign);d->level=d->gain=d->cut=deck==side?1:0;
   d->rpm=100./3;d->torque=1/.7;d->brake=1/.3;
-  for(int n=0;n<d->capacity;n++)
-   d->ring[2*n]=d->ring[2*n+1]=deck?0:(float)(.05*sin(2*M_PI*1000*n/RATE));
  }
+ /* Encode a second around the stroke so PHONO reads actual groove data. */
+ float *source=malloc(2*RATE*sizeof(*source));assert(source);
+ for(int n=0;n<RATE;n++)source[2*n]=source[2*n+1]=(float)(.05*sin(2*M_PI*1000*n/RATE));
+ e->written=RATE*7/2;e->input_gain=1;e->cartridge=pickup;
+ deck_append_float(e,source,RATE);free(source);
  e->scratch_prediction=e->pending_scratch_prediction=prediction;
- s->mix=s->mix_current=.96;s->sharp=1;s->lag=1;s->gains=(CrossfaderGains){1,1};
- const int turn=36*576,close=turn-240+offset,open=turn+240+offset;
+ const double unmuted=side?.04:.96;
+ s->mix=s->mix_current=unmuted;s->sharp=1;s->lag=1;s->gains=(CrossfaderGains){1,1};
+ const int turn=36*576+phase,close=turn-width/2+offset,open=turn+width/2+offset;
  double gain_history[PEAK_SLOTS]={0},previous=0,gain_at_turn=-1;
- int zero_start=-1,zero_end=-1,turn_output=-1,turn_count=0;
+ int zero_start=-1,zero_end=-1,turn_output=-1,turn_count=0,signal_frames=0;
  for(int t=0;t<RATE*.6;t++){
-  if(t>0 && t%576==0){
-   double displacement=position_at(t)-position_at(t-576);
-   deck_stream_drag(e,displacement,576./RATE,velocity_at(t));
+  if(t>0 && t%period==0){
+   double displacement=position_at(t-phase,sign)-position_at(t-phase-period,sign);
+   deck_stream_drag(e,displacement,period/(double)RATE,sign*velocity_at(t-phase));
   }
-  if(t==close)session_core_mix(s,1,1,1);
-  if(t==open)session_core_mix(s,.96,1,1);
+  if(t==close)session_core_mix(s,side?0:1,1,1);
+  if(t==open)session_core_mix(s,unmuted,1,1);
   int write=s->guard.cursor;int16_t out[2];
   assert(session_core_render(s,out,1)==1);
-  gain_history[write]=s->gains.live;
-  double gain=gain_history[s->guard.cursor],velocity=e->rendered[0].velocity;
-  if(t>turn-1000 && gain<1e-10 && zero_start<0)zero_start=t;
+  if(t>RATE/5 && t<close && abs(out[0])>5)signal_frames++;
+  gain_history[write]=side?s->gains.vinyl:s->gains.live;
+  double gain=gain_history[s->guard.cursor],velocity=sign*e->rendered[0].velocity;
+  if(t>=close && gain<1e-10 && zero_start<0)zero_start=t;
   if(zero_start>=0 && zero_end<0 && t>zero_start && gain>=1e-10)zero_end=t;
   if(t>turn-576 && t<turn+RATE/10 && previous<=0 && velocity>0){
    if(turn_output<0){turn_output=t;gain_at_turn=gain;}
@@ -47,8 +59,14 @@ static void measure(int prediction,int offset){
   previous=velocity;
   assert(s->clipped==0 && isfinite(e->position) && isfinite(velocity));
  }
+ assert(signal_frames>100);
+ assert(!pickup || e->phono_wet==1);
+ assert(pickup<2 || e->accurate_wet==1);
  assert(zero_start>=close && zero_end>zero_start && turn_output>=turn && turn_count==1);
- printf("{\"prediction\":%s,\"fader_test_offset_ms\":%.6f,"
+ printf("{");
+ if(sweep)printf("\"deck\":%d,\"direction\":%d,\"interval_ms\":%d,\"phase_frames\":%d,\"width_ms\":%d,\"pickup\":%d,",
+                 side+1,sign,period/(RATE/1000),phase,width/(RATE/1000),pickup);
+ printf("\"prediction\":%s,\"fader_test_offset_ms\":%.6f,"
         "\"source_turn_frame\":%d,\"output_turn_frame\":%d,"
         "\"record_turn_delay_ms\":%.6f,\"fader_zero_start_frame\":%d,"
         "\"fader_zero_end_frame\":%d,\"fader_gain_at_record_turn\":%.9f,"
@@ -59,13 +77,34 @@ static void measure(int prediction,int offset){
  session_core_close(s);
 }
 
-int main(void){
+int main(int argc,char **argv){
  assert(filters_prepare());
+ if(argc==2 && !strcmp(argv[1],"--sweep")){
+  const int cuts[]={6,10,40,60};
+  for(int side=0;side<2;side++)for(int prediction=0;prediction<2;prediction++)
+   for(int pickup=0;pickup<=3;pickup++)for(int interval=8;interval<=12;interval+=2)
+    for(int half=0;half<2;half++)for(int sign=-1;sign<=1;sign+=2){
+     /* Center the turn on or halfway between reports. For 10 ms reports
+      * the original 432 ms turn needs another 8 ms to reach the grid. */
+     int period=interval*(RATE/1000);
+     Stroke test={.prediction=prediction,.side=side,.interval=period,
+                  .phase=(period-36*576%period)%period+half*period/2,
+                  .pickup=pickup,.sign=sign};
+     for(size_t w=0;w<sizeof(cuts)/sizeof(*cuts);w++){
+      test.width=cuts[w]*(RATE/1000);
+      measure(test,1);
+     }
+    }
+  return 0;
+ }
+ if(argc!=1)return 2;
  for(int prediction=0;prediction<2;prediction++){
-  measure(prediction,0);
+  Stroke test={.prediction=prediction,.interval=576,.width=480,.sign=1};
+  measure(test,0);
   /* Diagnostic comparator only: delaying fader commands changes the user's
    * gesture and is not a proposed production latency policy. */
-  measure(prediction,DRAG_MIN_TIMELINE_DELAY);
+  test.offset=DRAG_MIN_TIMELINE_DELAY;
+  measure(test,0);
  }
  return 0;
 }

@@ -101,6 +101,32 @@ cc -std=c11 -O2 -Wall -Wextra -Werror tests/scratch_coordination.c \
 This standalone diagnostic deliberately reports the current mismatch; it is
 not a build acceptance gate that requires preserving that mismatch.
 
+### Both fader ends and both turn directions
+
+Run the same executable with `--sweep` to print 768 JSON rows. This holds
+the record through the turn and centers each fader command pair on the
+intended reversal. It mirrors both fader ends and both stroke directions,
+runs all four pickups with prediction off and on, and places the turn on
+a report or halfway between reports at 8, 10 and 12 ms intervals. The
+source goes through groove encoding. The probe checks for signal before
+the cut and measures the mixer gain at the delivered turn tag.
+
+| Commanded cut | Time at zero gain | Turns at zero gain |
+| --- | --- | --- |
+| 6 ms | 5 ms | 0 / 192 |
+| 10 ms | 9 ms | 0 / 192 |
+| 40 ms | 39 ms | 0 / 192 |
+| 60 ms | 59 ms | 192 / 192 |
+
+In this [host sweep](VALIDATION.md#coordinated-cuts-on-both-decks) the
+turn arrived 29.333–29.354 ms after the scripted reversal. For the shorter
+cuts the gain had already returned to unity. The sides matched exactly.
+The widths illustrate timing sensitivity. They do not specify a minimum
+cut for a performer. These are exact displacement reports without touch
+quantization, late delivery or hand release. Gain at the tag describes
+the mixing envelope only. It cannot establish audible pickup transients
+or physical finger-to-output latency.
+
 ## Slow-motion and current physical baseline
 
 The existing controller/audio suite passes **40 cases**. The slow-motion suite
@@ -135,8 +161,7 @@ provides a blanket subtraction from total physical latency.
 ## Next sound work
 
 1. Investigate coordinated record/fader timing as a P0 issue. Broaden the probe
-   to both fader ends, report phases, real event cadence, pickups, short cuts,
-   releases and late recovery. Preserve an immediate fader path as the latency
+   to measured event cadence, releases and late recovery. Preserve an immediate fader path as the latency
    baseline. Do not silently delay it by 28 ms to make the comparator pass.
 2. Prototype reduced-delay record scheduling behind explicit experimental
    comparisons. Retain all signed endpoints, real reversals and existing

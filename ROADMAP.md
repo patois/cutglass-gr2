@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Coordinated cuts on both decks — 2026-12-25
+
+**Diagnostic implemented and software validated.** The [cut timing
+probe](SCRATCH_REFERENCE_BENCHMARK.md#both-fader-ends-and-both-turn-directions)
+now covers 768 held reversals with both fader ends, four pickups, two
+directions and several report phases. The gain had returned to unity at
+the delivered turn for all 6, 10 and 40 ms cuts. The timing gap remains
+open. Check measured cadence, late events and releases next. No runtime
+change in this diagnostic.
+
 ## Tracking fast scratch reversals — 2026-12-25
 
 **Implemented and software validated.** Stabilized tracking now follows

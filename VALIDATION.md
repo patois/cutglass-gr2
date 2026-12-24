@@ -30,6 +30,19 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Coordinated cuts on both decks
+
+2026-12-25, ARM64 macOS host. Compiled tests/scratch_coordination.c with C11,
+strict warnings and optimization. All four default reports matched the
+prior diagnostic byte for byte. The optional --sweep mode exercised
+768 synthetic cuts with the same 1 kHz fixture encoded through the
+groove path. Matched all fields except deck number for the 384 mirrored
+pairs. The delivered velocity tag changed sign once per case after
+29.333 to 29.354 ms, with gain 1 for 576 shorter cases and 0 for 192
+cuts lasting 60 ms. No clipping. ASan/UBSan on the staged source yielded
+identical reports. This standalone diagnostic measures shared mixer timing
+without physical input or output.
+
 ## Tracking fast scratch reversals
 
 2026-12-25, ARM64 macOS host. Compared with e2bd1f1 using controller_audio.gesture,
