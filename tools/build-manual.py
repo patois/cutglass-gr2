@@ -56,6 +56,16 @@ def main():
     if bounds:raise ValueError('PDF text crosses margins: '+json.dumps(bounds[:12]))
     if len(extracted)<10000 or len(document.get_toc())<10:raise ValueError('Missing searchable reference/outline')
     if 'Contents' not in extracted or 'First five minutes' not in extracted:raise ValueError('Missing manual contents')
+    # ReportLab emits a link on the title and another on the page number.
+    # PyMuPDF exposes Fit destinations as one-based strings, GoTo as zero-based ints.
+    outline=document.get_toc()
+    for depth,title,page in outline:
+        if not 1<=page<=len(document) or ' '.join(title.split()) not in ' '.join(text[page-1].split()):
+            raise ValueError('Bookmark misses its heading: '+title)
+    links=[link for i in range(1,outline[0][2]-1) for link in document[i].get_links()]
+    destinations=[int(link['page']) if isinstance(link['page'],str) else link['page']+1 for link in links]
+    if destinations!=[page for depth,_,page in outline if depth<=2 for _ in range(2)]:
+        raise ValueError('Contents links do not match the bookmarked chapters')
     files=[ROOT/'docs/manual/MANUAL.md',ROOT/'CONTROLS.md',ROOT/'PROFILE.md',ROOT/'profiles/starting-point.json',
            ROOT/'tools/build-manual.py',ROOT/'skills/user-manual/scripts/manual_pdf.py',ROOT/'docs/manual/requirements.txt',
            *sorted(assets.glob('*'))]
@@ -63,7 +73,7 @@ def main():
                 source_revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
                 inputs={str(p.relative_to(ROOT)):sha(p) for p in files},
                 dependencies={name:version(name) for name in ('reportlab','markdown-it-py','PyMuPDF','Pillow')},
-                pdf_sha256=sha(pdf),pages=len(document),outline_entries=len(document.get_toc()),
+                pdf_sha256=sha(pdf),pages=len(document),outline_entries=len(outline),contents_links=len(links),
                 searchable_characters=len(extracted),text_bounds_pass=True,
                 visual_review='Requires review of these generated pages; record reviewed PDF hash separately',
                 physical_walkthrough='Pending; no hardware used by this build')

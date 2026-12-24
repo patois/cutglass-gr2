@@ -37,7 +37,7 @@ Utility bank:
 
 | Physical row | Left encoder | Right encoder |
 | --- | --- | --- |
-| 1 | RIGHT1: global headphone cue source; Shift: recording input source | RIGHT2: crossfader curve |
+| 1 | RIGHT1 selects the global headphone cue source. Shift+RIGHT1 is unused. | RIGHT2: crossfader curve |
 | 2 | RIGHT3: PAN X; Shift: PAN Y | RIGHT4: zoom; Shift: fine |
 | 3 | RIGHT5: scope gain; Shift: fine | RIGHT6: scope window; Shift: fine |
 | 4 | RIGHT7: overlay opacity; Shift: fine | RIGHT8: SLIP; Shift: fine |
@@ -320,8 +320,11 @@ steal menu focus. Performance bars are absent from Settings.
 
 | Category | Cards and actions |
 | --- | --- |
-| DISPLAY | VISUAL QUALITY (default PERFORMANCE, global and saved) switches both decks between PERFORMANCE and FULL. Tap to switch, or select with Operator and push into value edit; clockwise selects FULL, counterclockwise PERFORMANCE. Shift retains these discrete choices. Both choices currently show the same shared TECHNO grooves and independent reflection; the saved choice is retained. Both use native peak-preserving mono monitors and retain sharp labels, markers, cues and calibrated touch geometry. Audio processing is unchanged. TECHNO keeps its complete photographic record and separate slow reflection in both modes. MARKER POSITION is global and saved: OUTER (default), INNER or LABEL, adapted to each record and its label. Tap to cycle; Operator push enters edit, clockwise moves toward LABEL and counterclockwise toward OUTER without wrapping; Shift keeps these discrete choices. Shift+push backs out. It applies immediately to every scratch-marker style/count, including label placement above the artwork, without moving the audio cue or the separate finger-placed cue ring. The ? help explains the tradeoff and workload-dependent FPS. SCHEME selects a shared scheme for both decks, including TECHNO (matched graphite cases and complete cream / ivory-navy saver records with independent reflections; same complete record art and reflection in both modes), SUGAR (pink enamel and cream ribbon labels) and 8BIT (gray console housings, red/blue caps and distinct pixel-art labels); All schemes share the small NOIR paper-label size; Settings previews and label-positioned markers match it. Every scheme shares TECHNO groove structure while retaining its original per-deck vinyl colors, labels and controls. ALWAYS BLACK VINYL makes both surfaces black without changing labels or grooves; turning it off restores the scheme colors. TRANSPORT BAR, FADER BAR, ENCODER OVERLAY and BUTTON POPUPS toggle shared visibility/feedback. MARKER COUNT adjusts 0–8 (tap cycles/wraps, drag/Operator adjusts); SCRATCH MARKER opens the five-style chooser. SCRATCH GUIDE toggles live contact feedback in all views/modes. |
-| MONITORS | MONITOR LAYOUT selects HORIZONTAL L/R / HORIZONTAL STACKED / VERTICAL LEFT / VERTICAL RIGHT / VERTICAL L/R / OFF. Monitors always use solid peak-preserving mono envelopes, retaining peaks from either channel. The former SCOPE STYLE choice is retired; a saved shortcut to it now selects MONITOR LAYOUT. BEAT COUNTERS toggles tempo readouts. LINK GAIN / LINK WINDOW independently link the decks' waveform gain/window, default OFF; enabling copies the focused deck's value. Layout is inherently global, so the former LINK LAYOUT switch is redundant and removed. |
+| DISPLAY / Appearance | SCHEME changes both decks and keeps their separate labels. ALWAYS BLACK VINYL darkens both pressings without changing the labels or grooves. Turn it off to restore each deck's color. |
+| DISPLAY / VISUAL QUALITY | PERFORMANCE is the default. Tap to switch or turn clockwise in value editing for FULL and counterclockwise for PERFORMANCE. Shift keeps the same choices. Both show complete records, reflections and labels. Quality leaves touch geometry, waveform peaks and sound unchanged. |
+| DISPLAY / Markers | MARKER COUNT sets 0–8. Tap to cycle or drag or turn Operator to adjust. SCRATCH MARKER opens the five-style chooser. MARKER POSITION moves the marks between OUTER (default), INNER and LABEL. Tap to cycle or turn clockwise toward LABEL and counterclockwise toward OUTER without wrapping. Shift keeps the same steps. Shift+push backs out. Changes apply immediately to both decks without moving the audio cue or the finger-placed cue ring. |
+| DISPLAY / Feedback | TRANSPORT BAR, FADER BAR, ENCODER OVERLAY and BUTTON POPUPS control visibility. SCRATCH GUIDE shows finger positions. FADER CUT CUE highlights gain near a cut. OVERLAY OPACITY fades the shared overlays. POPUP TIME controls how long feedback lasts. SCREEN SAVER opens its own page. |
+| MONITORS | MONITOR LAYOUT offers HORIZONTAL L/R, HORIZONTAL STACKED, VERTICAL LEFT, VERTICAL RIGHT, VERTICAL L/R and OFF. Both waveforms preserve peaks from either channel. BEAT COUNTERS shows tempo. LINK GAIN and LINK WINDOW start off. Enabling either copies the focused deck's corresponding waveform setting to the other deck. |
 | CAMERA | CAMERA LINK selects UNLINKED / LINKED (also FX). Enabling copies the focused deck’s zoom/pan in both camera families. EDIT VIEW chooses SINGLE / TWO DECKS without leaving Settings. Linked shows one shared column; unlinked shows matching DECK 1 / DECK 2 columns. Each offers ZOOM 5–100%, PAN X/Y ±360 mm, RESET VIEW (fit and center), and ACTUAL SIZE (100%, retaining pan). INVERT PAN changes encoder direction. Sound, scratch response and record size stay independent. |
 | FILES | PLAYBACK POLICY is the single order/repeat editor: FORWARD, REVERSE, RANDOM, SINGLE REPEAT, REPEAT ALL, SINGLE REPEAT / REVERSE, REPEAT ALL / REVERSE, SINGLE REPEAT / RANDOM, REPEAT ALL / RANDOM. TRACK SELECT ACTION selects LOAD NOW / QUEUE NEXT. Policy is global; files, queues, current tracks and shuffle permutations stay per deck. |
 | AUDIO | ADVANCED AUDIO opens shared SCRATCH PREDICTION and HF ENERGY LIMITER (both default OFF). AUDIO BUFFER selects 6 / 12 / 20 ms, applied on reopening. EQ TYPE selects CLASSIC / ISOLATOR. X-FADER CURVE and CUT LAG edit shared crossfading. USB PHONES OUTPUT, PHONES SOURCE and USB PHONES BUFFER select cue destination, signal and FAST / ROBUST buffering. |
@@ -640,17 +643,6 @@ previewed input as described above; the performance guide shows pending source
 selection rather than drawing a popup over its map. File-loading/warning/error
 messages add no alternative button, fader or encoder page; retain the enclosing
 page's mappings unless a listed modal dialog is open.
-
-## Evidence and maintenance
-
-This reference was checked against `app/session_controls.py`, `app/controls.py`,
-`app/file_browser.py`, `app/geometry.py`, `app/session_app.py`,
-`app/control_guide.py` and the Settings
-labels. Source behavior can be more permissive than a modal-looking screen;
-retain the documented global controls unless implementing an explicit change.
-Manual physical confirmation remains scoped to the observations in
-[VALIDATION.md](VALIDATION.md). Page and mapping changes must update this
-reference and the consolidated [roadmap/handoff](ROADMAP.md) in the same commit.
 
 ## View switching and source BPM
 
@@ -981,7 +973,7 @@ cards fit in seven compact rows while retaining the existing label/value font
 sizes; hold hints remain suppressed inside Settings.
 
 
-## Screen Saver and brightness recovery — 2026-12-17
+## Screen saver and brightness
 
 Global Settings / DISPLAY opens a SCREEN SAVER subpage with ACTIVATE AFTER: OFF (default),
 30 seconds, 1, 3, 5, 10, 15, 20 or 30 minutes. The choice is shared by both decks
@@ -1060,7 +1052,7 @@ controls, visible LED illumination/flicker and audible continuity remain
 unverified; see VALIDATION.md for the precise scope.
 
 
-### Global Audio: USB headphone cue
+## USB headphone cue
 
 USB PHONES OUTPUT defaults OFF. Tap to cycle OFF and detected USB playback
 endpoints; the device name and USB connection path identify each choice.
@@ -1104,3 +1096,14 @@ starvation, queue fill, drift ratio and actual PCM buffer/period/delay where
 available. Source changes are blended, cue peaks protected and volume ramped;
 reconnect reprimes/fades fresh audio. These mechanisms do not certify physical
 latency, analog isolation or listening quality. See [USB cue setup and evidence](USB_HEADPHONE_CUE.md).
+
+## Evidence and maintenance
+
+This reference was checked against `app/session_controls.py`, `app/controls.py`,
+`app/file_browser.py`, `app/geometry.py`, `app/session_app.py`,
+`app/control_guide.py` and the Settings
+labels. Source behavior can be more permissive than a modal-looking screen;
+retain the documented global controls unless implementing an explicit change.
+Manual physical confirmation remains scoped to the observations in
+[VALIDATION.md](VALIDATION.md). Page and mapping changes must update this
+reference and the consolidated [roadmap/handoff](ROADMAP.md) in the same commit.

@@ -26,7 +26,9 @@ it distinguishes automated checks from visual review and physical acceptance.
 Review every contact-sheet page, then inspect screenshot/table/dense pages at
 readable scale. Check contents numbers, text, bookmarks, headers/footers,
 proportions and annotations for clipping/overlap. The renderer automatically
-checks text bounds and minimum searchable content; that does not replace visual
+checks text bounds, searchable content, bookmark headings and contents links.
+The contents lists tasks and main reference topics. Additional reference
+subsections remain available through the PDF outline. Automated review does not replace visual
 review. Record the actual reviewed PDF hash and page count in VALIDATION.md.
 Keep generated PDFs/renders out of source commits; recipients regenerate them.
 

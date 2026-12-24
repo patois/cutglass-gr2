@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Task-oriented manual — 2026-12-24
+
+Implemented and reviewed in software for application 5608cf9. The
+[manual](docs/manual/MANUAL.md) starts with one track and a first mix.
+Separate chapters cover live recording, cue points, headphone monitoring,
+tempo, touch response and symptom-based troubleshooting. The PDF includes
+the complete [control reference](CONTROLS.md). Corrected its conflicting
+utility Shift+RIGHT1 table entry against the input handler. All 39 pages
+were visually reviewed and navigation checks passed. See the
+[PDF verification record](VALIDATION.md#task-oriented-manual).
+A physical walkthrough remains pending. No runtime or installation changes.
+
 ## Pickup, monitors and scratch follow-up — 2026-12-24
 
 Implemented and host-validated. PHONO II and III now calculate all eight

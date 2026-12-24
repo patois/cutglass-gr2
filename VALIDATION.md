@@ -30,6 +30,17 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Task-oriented manual
+
+2026-12-24. Reviewed the PDF for application 5608cf9, SHA-256
+`3037f0d58d2ed82f691dfbb497f4a84e49b63536629865312d62ffe0c16cfbec`.
+Reviewed all 39 rendered pages on contact sheets, with separate checks
+of the source-rendered settings screens and dense global categories table.
+The builder verified source and screen hashes, text bounds, searchable text,
+45 bookmark headings and 66 contents destinations. Rebuilding reproduced
+the PDF hash. Software-rendered examples use synthetic data. No physical
+walkthrough, sound or latency validation.
+
 ## Pickup, monitor and scratch follow-up
 
 2026-12-24, ARM64 macOS host. Baseline 99d3704. All 917 Python tests

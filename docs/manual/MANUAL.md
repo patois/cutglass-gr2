@@ -1,354 +1,393 @@
 # Cutglass user manual
 
-Source-verified edition, 20 December 2026. This manual describes the current
-application source, including the hybrid automatic-BPM candidate. That candidate
-still awaits final installation verification. The PDF build record identifies
-the exact matching application revision and source hashes. Screens below are
-drawn by the real UI with synthetic idle state; they are not instrument captures.
-The physical walkthrough, recommended-profile feel and broader listening/latency
-acceptance remain pending. Detailed historical checks are in VALIDATION.md.
+Play a track, find a sound you want to repeat, then mix in a second deck.
+Start with **First five minutes**. If you already know the decks, use the
+contents to find a task or the control reference to look up a button.
+
+![Open this guide with Shift+MIX. Tap a control to learn what it does. Leave LIVE CONTROLS off while exploring.](assets/panel.png)
 
 ## First five minutes
 
-Start with a supported audio file for a repeatable first session. LIVE input
-is available too; it needs a working, continuously advancing source.
+**Start with one audio file on a mounted drive.** If you want to play an
+incoming signal instead, go to **Scratch a live input**. Start with Master
+low. The **Operator** is the large knob beside the crossfader. Turn it to
+choose something and push it to confirm.
 
-1. Open Cutglass from the launcher. Begin with a comfortable Master level.
-   Press WIN to focus Deck 1. Deck focus determines transport and top encoders;
-   the crossfader and two-column DJ EQ remain shared.
-2. Press MAC to open FILES. Turn Operator to a folder and push to enter.
-   Turn to an audio file and push to select it. Press Preset to LOAD; answer
-   YES to the replacement confirmation. A successful new load starts at the
-   beginning with Play off. Failed loading keeps the previous record.
-3. Press Play to start Deck 1's motor. Move the physical crossfader toward
-   Deck 1. Its readout shows which deck gains are open; cross the saved pickup
-   position if the fader has not taken control. Raise Master gradually.
-4. Touch the visible vinyl away from the spindle. Keep contact and move around
-   its center to scratch. Release to let it move with the modeled platter.
-   The metal rim controls the platter separately. Start with one finger;
-   additional contacts remain independently owned until each releases.
-5. Press Record to mark a cue. Move elsewhere, then press Preset to recall
-   that cue. Cue recall cancels that deck's current record/rim gestures;
-   lift cancelled fingers before starting another scratch.
-6. Press FIL and repeat the load for Deck 2. Press MIX to see both decks.
-   Move the crossfader between them. Hold MIX and press WIN or FIL to focus
-   Deck 1 or 2 while keeping both visible. MIX alone keeps focus.
-7. Press Menu for Settings. Operator turns select; push enters; Shift+push
-   returns one level. Press Shift+MIX for the illustrated guide in performance.
-   It starts with LIVE CONTROLS OFF, so inspecting controls does not edit sound.
+1. **Choose Deck 1.** Open Cutglass and press **WIN**. Move the fader toward
+   the left. If you see PICKUP, first move through the position shown on
+   screen, then move left.
+2. **Load a file.** Press **MAC**. Turn Operator to a folder and push to open
+   it. Turn to a file and push to select it. Press **Preset** to load. If
+   asked, check the deck and choose **YES**.
+3. **Play.** A new playlist starts with the motor off. Press **Play** and
+   bring up Master gradually. You should hear Deck 1 and see the record turn.
+   If the record moves silently, see **Troubleshooting**.
+4. **Try a scratch.** Touch the vinyl halfway between the label and the rim.
+   Keep your finger down and trace a short arc back and forth around the
+   center. Pause with your finger down, then lift. The motor takes over.
+5. **Save a point.** Hold the record at a sound you like and press **Record**.
+   Lift, let it play a little, then press **Preset** to hear that sound again.
+   Record marks a cue. To save audio as a file, see **Save a live passage**.
+6. **Bring in Deck 2.** Press **FIL**, load another file and press **Play**.
+   Press **MIX** to see both decks. Slide from left to right to hear the mix
+   change. Focus picks the controls. The fader picks what you hear.
 
-To start with LIVE instead: hold Shift and push Operator, release Shift, turn
-to analog or USB and push to confirm. A preview is not the active source until
-confirmed. Start the source, press Play and use Shift+Play to jump to fresh
-LIVE history without changing motor state. Capture continues while scratching
-or with the motor stopped; playback otherwise resumes from the scratched point.
+**Ready for a break?** Press Play to stop the focused motor. To return to the
+launcher, hold Play and Preset together. Export any live audio you want to keep
+before leaving.
 
-Independent headphone cueing requires a USB-host audio output selected under
-GLOBAL / AUDIO / USB PHONES OUTPUT. Onboard headphones follow main. USB phones
-and main are not sample-synchronized and may sound delayed together. LIVE USB
-input reliability still has an unresolved freeze history; use FILE for a
-repeatable starting exercise. These limits matter before relying on cueing
-for a performance.
+**Reading shortcuts.** Shift+Play means hold Shift, press and release Play,
+then release Shift. Menu is the panel's Menu/Save button. A path such as
+GLOBAL / AUDIO means press Menu, choose GLOBAL, then choose AUDIO.
 
-## Find your way around
+## Choose a deck and find the controls
 
-WIN shows Deck 1, FIL shows Deck 2, MIX shows both. The selected deck's badge
-and outline identify encoder focus. Touching the other record does not change
-focus: a scratch stays with the deck on which it began. Cameras for single
-and combined views are saved separately. A smaller view does not change the
-record's physical size setting.
+The eight buttons above the display choose actions. The five knobs just below
+them match the top strip on screen. The right bank has four pairs. Press EQ
+to switch these pairs between mixing and utility controls.
 
-The top five encoders follow the screen: PITCH, BEND, STARTUP, BRAKE, VINYL
-TRIM. Hold Shift for fine continuous edits. Turn BEND clockwise to catch up or counterclockwise to slow down.
-Each turn nudges the motor for 160 ms before it returns to your set pitch.
-A slow click requests 2% or 1% with Shift.
-ENV resets pitch; Shift+ENV toggles RPM. MOD toggles zoom-independent travel,
-deferring a held-grip change until release. FX links camera zoom/pan, not sound.
-EQ switches the right bank between DJ EQ and utility. MAC opens FILES;
-Shift+MAC cycles PLAYBACK POLICY. Hold Menu and press WIN or FIL for Deck 1 or 2 settings. Menu opens Settings; Shift+Menu exports audio.
-Preferences autosave; exporting is not a settings-save command.
+**Focus** means the deck that responds to Play, Record, Preset and the top
+knobs. Look for its outline and deck badge. Touching the other record, rim
+or pitch slider leaves focus where it was.
 
-![Source-rendered illustrated panel guide. Top buttons and five encoders are separate groups; the right bank has four paired rows.](assets/panel.png)
-
-Read the drawing from top to bottom. The upper right LIVE CONTROLS switch
-is an inspection gate; leave it off while learning. Tap a drawn control to
-read its normal/Shift explanation. The separate USE THIS BUTTON action handles
-explicit navigation. CLOSE or Shift+MIX exits. Phones and Master remain shared
-listening controls. The complete reference at the end covers every modifier,
-dialog and context; use it for details beyond this walkthrough.
-
-## Load, order and cue files
-
-Open FILES with MAC or Shift+Preset. Browsing stays within /media and mounted
-drives below it. A folder opens with Operator push; a file push toggles its
-pending selection. Record also toggles a highlighted file in the browser.
-Select files in the order you want them appended; SELECT ALL uses displayed
-order. CLEAR SELECTION clears only the pending draft, not the current playlist.
-
-LOAD or Preset replaces the target playlist. Shift+LOAD, Shift+Preset, or
-Shift+Operator push while LOAD is focused appends instead. ASK BEFORE LOAD
-defaults ON and shows the frozen replacement/append selection. Check the target
-deck and answer YES or NO. MAC closes the browser; CLOSE discards the draft.
-Changing deck or losing input cancels a held confirmation safely.
-
-Hold MAC and press WIN or FIL to change the browser target while keeping its folder,
-cursor and pending selection. Plain WIN/FIL/MIX returns to performance.
-The next LOAD/APPEND affects the displayed target only. FILES and BOOKMARKS
-are separate browser views. ADD BOOKMARK saves the current folder; deleting
-a bookmark always asks first and removes only its shortcut, never music files.
-Unavailable folders can remain bookmarked for reconnection.
-
-In performance FILE mode, plain Operator turn previews tracks without seeking.
-Push applies LOAD NOW or QUEUE NEXT as selected under GLOBAL / FILES / TRACK
-SELECT ACTION. Preset or the browsing timeout cancels a draft. If an input
-chooser is visible, Operator edits that chooser instead. Shift+Operator opens
-input selection; release Shift and turn, then push to confirm. Waiting never
-confirms an Operator-owned input preview.
-
-![Source-rendered Global Files settings. One PLAYBACK POLICY card covers order and repeat; the second card controls track confirmation behavior.](assets/files.png)
-
-GLOBAL / FILES owns PLAYBACK POLICY and TRACK SELECT ACTION. Choose
-forward/reverse/random order with play once, repeat current track or repeat
-playlist: nine combinations in one card. Shift+MAC cycles the same list.
-Changing repeat within RANDOM preserves its permutation. Each deck keeps its
-own files, positions and queue. Policy changes preserve transport and wait
-for held-record release. Shift+Play returns FILE to the virtual-record start
-without replacing its cue.
-
-Read the thin bar above each FILE waveform to see how far through the
-track you are. The square moves with the record. A tick marks a cue in
-this track. The larger clock shows elapsed playlist or loop time.
-
-## Use LIVE history and sources
-
-Each deck records its selected analog, USB or other-deck input into bounded
-RAM history. Capture and playback heads are independent. Scratching does not
-stop capture. Older material is eventually overwritten; reaching unavailable
-history fades at the boundary. Export a wanted passage deliberately rather
-than assuming RAM history survives closing the application.
-
-Use Shift+Operator to choose inputs with explicit confirmation. The INPUT SOURCE
-Settings card uses timed application unless Operator takes ownership. Utility
-Shift+RIGHT1 is unassigned and changes neither recording input nor headphone cue. ACTIVE and PREVIEW identify the sounding and
-proposed sources. An invalid feedback route leaves the previous route intact.
-Both LIVE decks cannot audibly record each other. An actual FILE head can break
-that dependency; returning it to LIVE is rejected until the routes are valid.
-
-DECK 1/2 / INPUT / INPUT GAIN affects newly captured material, not existing
-history or FILE. VINYL TRIM changes playback level. SOURCE TO LIVE defaults OFF:
-input changes append capture while keeping playback position. ON requests a
-jump to new-source history once enough fresh data exists and any held record
-is released. FILE keeps its position while its LIVE bookmark updates.
-
-LIVE EDGE PROTECTION defaults ON. Near the recording front it limits actual
-free-running speed to the advancing input clock while retaining your requested
-pitch/RPM. LIVE LIMIT shows REQ/ACT. Pull back into history to use faster
-playback. Protection does not invent missing input packets or repair a frozen
-receiver. Held scratches, stopped motors and FILE retain their own behavior.
-
-## Mix and listen independently
-
-![Source-rendered GLOBAL AUDIO settings. The selected AUDIO BUFFER card is upper left; USB destination, source and buffer are the lower three cards.](assets/audio.png)
-
-MIXER contains VINYL TRIM before EQ and DJ TRIM after EQ. The DJ EQ bank's
-bottom row edits the same DJ TRIM. VINYL CUT has been removed: an old saved
-cut value is multiplied into VINYL TRIM during restoration, preserving the
-previous playback gain. A saved mute becomes a visible 0% VINYL TRIM; raising
-that control can open it again. Capture gain stays in INPUT and affects only
-newly captured material.
-
-![Source-rendered Mixer settings. Vinyl trim is the playback control; DJ trim follows EQ and is also on the right-bank bottom row.](assets/mixer.png)
-
-The physical fader crossfades Deck 1 on the left to Deck 2 on the right. Pickup
-prevents the physical position overwriting a saved value until it catches it.
-Touch/external edits re-arm pickup. Four global curves are available: BLEND,
-SHARP, EQUAL POWER, LINEAR. CUT LAG affects SHARP's endpoint silent zones and
-is a nominal setting, not a measured physical cut-in calibration.
-
-With EQ lit, the right bank forms four rows, Deck 1 left and Deck 2 right:
-HIGH, MID, LOW, TRIM. Shift gives fine adjustment. Zero is flat for the bands;
-unity is neutral trim. CLASSIC uses shelves and a bell; ISOLATOR gives full
-band kill. Changing EQ TYPE is global; knob values remain per deck.
-
-With EQ off, utility RIGHT1 selects PHONES SOURCE; RIGHT2 changes crossfader
-curve. RIGHT3 pans horizontally, or vertically with Shift. RIGHT4 zooms, Shift
-fine. RIGHT5/RIGHT6 set display-only scope gain/window. RIGHT7 sets overlay
-opacity; RIGHT8 sets modeled slipmat grip. Shift gives fine adjustment on
-RIGHT5–RIGHT8. Shift+RIGHT1 is unassigned; Shift+Operator selects recording input.
-
-Select a detected USB-host output under GLOBAL / AUDIO / USB PHONES OUTPUT.
-PHONES SOURCE selects MAIN, DECK 1 or DECK 2. Deck cue is post-EQ/trim and
-pre-crossfader/Master, so you can hear it with its main fader side closed.
-Phones sets cue level through the launcher; Master controls main. A disconnected
-saved device stays visible rather than silently switching elsewhere.
-
-USB PHONES BUFFER FAST requests lower buffering; ROBUST adds buffering for
-difficult devices. The outputs use independent clocks, so cue may lag main;
-do not treat a software buffering estimate as measured analog latency. Cue
-output and LIVE USB capture are separate paths: working cue does not prove
-capture is advancing. See USB_HEADPHONE_CUE.md for detailed limitations.
-
-## Recommended starting point
-
-Use the Starting point profile as a reproducible diagnostic and learning
-baseline. It retains the existing clean/default response rather than introducing
-new compensation. This is a provisional recommendation; owner sound/feel,
-complete physical latency and reference comparison have not been accepted.
-An update does not apply the profile or replace your saved preferences.
-
-| Setting | Starting point and reason |
+| What you want | What to press |
 | --- | --- |
-| PICKUP | DIGITAL: assess source/playback without pickup coloration. Compare PHONO, PHONO II and experimental PHONO III with matched source and levels. III adds damping and soft overload. |
-| TOUCH TRACK / HAND FOLLOW | STABILIZED / CURRENT: retain the existing default path. DIRECT and OBSERVER remain comparison choices; change one at a time. |
-| SCRATCH RESPONSE | STANDARD: calibrated angular travel; SPINDLE GUARD adds center-crossing protection. The old pixel-angle mode has been removed. |
-| ZOOM-INDEPENDENT TRAVEL / RADIUS LOCK | ON / OFF: retain the default calibrated travel; do not combine radius/zoom experiments during the first comparison. |
-| RECORD SIZE / MASS / SLIPMAT | 12 inches / 140 g / 0.160: explicit model baseline, not a measured reference-turntable identification. |
-| SPEED / PITCH / STARTUP / BRAKE | 33⅓ RPM / 0% / 0.70 s / 0.30 s: repeatable nominal transport. |
-| VINYL TRIM / DJ TRIM / INPUT GAIN | 80% / 100% / 1X: known playback, post-EQ and capture settings; check actual source peaks. |
-| DJ EQ / DJ TRIM | Flat / unity, CLASSIC type: no intentional EQ boost. |
-| AUDIO BUFFER / SCRATCH PREDICTION / HF ENERGY LIMITER | 6 ms requested / OFF / OFF: preserve the existing request and clean comparison. Requested buffering is not physical latency. Try 12/20 ms only as a recorded comparison if underruns occur, then reopen. |
-| LIVE EDGE PROTECTION / SOURCE TO LIVE | ON / OFF: prevent free-running boundary catch-up while retaining deliberate playback position. |
-| X-FADER CURVE / CUT LAG | BLEND / 1 nominal mm: begin with mixing; select SHARP deliberately for cut practice. |
-| Files / display | LOAD NOW, FORWARD (play once), ASK BEFORE LOAD ON; PERFORMANCE quality and SCRATCH GUIDE ON. Keep useful feedback visible. |
+| See one deck | WIN for Deck 1, FIL for Deck 2. |
+| See both | MIX keeps the current focus. Hold MIX and press WIN or FIL to change focus while both remain visible. |
+| Browse for the other deck | Hold MAC and press WIN or FIL. Check the target before loading. |
+| Edit the other deck | Hold Menu and press WIN or FIL. You can also tap DECK 1 or DECK 2 in Settings. |
+| See alternate actions | In the guide, tap SHOW SHIFT. Tap again to restore normal labels. |
 
-Set these in GLOBAL / AUDIO, GLOBAL / FILES and each deck's INPUT, VINYL and
-MIXER cards. Advanced settings are grouped below. STARTUP/BRAKE and PITCH/SPEED also have direct top encoders.
-Changing record size changes the modeled geometry; do this between gestures.
-Do not use RESET ALL SETTINGS merely to change a sound profile: it also resets
-calibration, views, routing and brightness. It asks for confirmation, default NO.
+In the guide, **USE THIS BUTTON** performs the displayed navigation action.
+Turning **LIVE CONTROLS** on lets physical controls change the performance.
+The guide opens with that switch off each time. Master and Phones always work.
 
-For maintainers, tools/performance-profile.py can compare offline schema 4
-preferences and write a separate candidate file. It never writes to the input
-or talks to a running app. See PROFILE.md for exact commands, preserved fields
-and the full diagnostic comparison procedure. It intentionally retains source
-routes, playlists, bookmarks, cue-output choice, camera and calibration.
+## Load a playlist and choose the next track
 
-## Adjust response without losing your reference
+**MAC** or **Shift+Preset** opens FILES. Start in the folder list under
+`/media`. Push Operator on a folder to open it. Choose the **..** row to go
+up one level. On a file, push Operator or press Record to select it. Repeat
+to deselect. You can keep listening while you browse.
 
-![Source-rendered Deck 1 VINYL settings. The header names the editing scope; each card's question mark opens specific help.](assets/vinyl.png)
+1. Select files in the order you want. SELECT ALL uses the order on screen.
+   CLEAR SELECTION empties the list you are building. Your playing list stays intact.
+2. Check the target deck. Press **Preset** or tap **LOAD** to replace its
+   list. To add files to the end, use **Shift+Preset** or hold Shift while
+   tapping LOAD.
+3. If asked, choose **YES** to proceed or **NO** to cancel. GLOBAL / WORKFLOW /
+   ASK BEFORE LOAD controls this question. CLOSE discards the pending selection.
+   If a load fails, the previous record and motor state stay in place.
 
-VINYL keeps PICKUP, SCRATCH RESPONSE, ZOOM-INDEPENDENT TRAVEL, PITCH RANGE,
-RECORD SIZE and COPY VINYL SETUP. Its narrow ADVANCED VINYL bar opens TOUCH
-TRACK, HAND FOLLOW, RADIUS LOCK, RECORD MASS and SLIPMAT for the selected deck.
-GLOBAL / AUDIO / ADVANCED AUDIO contains shared SCRATCH PREDICTION and HF ENERGY
-LIMITER. Defaults work without opening either Advanced page. Select the bar and
-push Operator, or tap OPEN; use the BACK bar or Shift+push to return. From value
-editing, Shift+push first returns to the card list, then to the parent.
+A new or restored playlist starts at the beginning with Play off. If you're
+holding the record, lift to let a prepared replacement take effect.
 
-![Source-rendered Advanced Vinyl settings. Tracking and hand-follow are the upper pair; radius lock and the mechanical model stay scoped to the named deck.](assets/vinyl-advanced.png)
+![GLOBAL / FILES. Use PLAYBACK POLICY to decide what follows a track. TRACK SELECT ACTION decides what happens when you choose one yourself.](assets/files.png)
 
-The header chooses GLOBAL, DECK 1 or DECK 2. In Categories, turn Operator and
-push to enter. In Items, turn to a card and push to edit. Turn in Value editing
-to change it; Shift halves continuous travel and disables acceleration. Push
-returns to Items; Shift+push backs out. Touch directly selects/drags a card.
-Preferences autosave. Audio-buffer requests take effect after reopening.
-The ? explains the selected parameter, its range and default.
+**Change tracks during a set.** In FILE, turn Operator to highlight a track.
+Nothing jumps while you browse. Push to **LOAD NOW** or **QUEUE NEXT**,
+according to TRACK SELECT ACTION. Preset cancels the highlight. It also
+expires if you wait. With no pending choice, an Operator push switches between
+LIVE and FILE.
 
-STANDARD uses calibrated angle with the normal center dead zone. SPINDLE GUARD
-adds touch-cell-aware center protection/reanchoring. LEGACY ANGLE is removed;
-old pixel-angle preferences migrate to calibrated STANDARD while retaining their
-zoom-compensation choice. With unequal X/Y calibration, travel can change from
-that retired mode. With ZOOM-INDEPENDENT TRAVEL ON, the same calibrated
-screen arc at the same relative radius retains audio travel across zoom. OFF
-follows the displayed record: one full circle away from center is one revolution.
-ADVANCED VINYL / RADIUS LOCK keeps the first contact's sensitivity for that grip. Purely radial
-movement adds no rotation. These are geometric laws, not sensor-accuracy claims.
+**Repeat or shuffle.** Shift+MAC cycles the same nine choices as PLAYBACK
+POLICY. Choose forward, reverse or random order, then play once, repeat a
+track or repeat the list. This policy applies to both decks. Reverse changes
+track order. To hear a sound backwards, drag the record backwards.
 
-Shorter tangential strokes near the center rotate farther. Avoid the spindle
-when learning. Captured motion can continue beyond the rim or across the center
-divider while staying owned by the original deck. Releasing one finger does not
-release others. Response changes cancel affected captures; compensation/hand
-follow changes that show NEXT GRAB wait for the next grip.
+**Find a folder again.** In FILES, choose ADD BOOKMARK. In BOOKMARKS, choose
+the folder and OPEN. DELETE BOOKMARK asks first and removes only the shortcut.
 
-COPY VINYL SETUP reviews the source and destination values before applying to
-the other deck. It copies setup, not its audio, playlist, transport or cue.
-Read the comparison before confirming and wait until the recipient is unheld.
-The complete reference lists every copied field and cancellation route.
+## Scratch, set a cue and return to it
 
-Compare using the same build, source passage, gains, camera/radius and gesture
-sequence: slow strokes, reversals, stop-before-lift, moving releases, then two
-decks. Change one parameter and log the audible result. Keep protocol counters
-and listening notes separate. No helper can replace the missing physical
-latency/reference comparison or declare a preferred hand feel on your behalf.
+**Move around the spindle.** Drag along the grooves. Moving straight toward the center adds no rotation. For the same sideways movement,
+a finger closer to the center turns the record farther. Start near the outer
+grooves for finer control.
 
-## Tempo, display and saved work
+**Try two releases.** Pull the sound back, stop your finger, then lift.
+Repeat and lift while still moving. Listen to the difference as the platter
+draws the record back up to speed. Touch the metal rim to push or slow the
+platter itself. Touch the vinyl to hold the sound in place.
 
-Source BPM describes the music before playback pitch/RPM scaling. Automatic
-detectors can choose half/double time or remain unknown; a confident-looking
-number does not guarantee the intended musical beat. FILE scans the track off
-the audio path. LIVE needs sustained fresh evidence and can take tens of seconds
-to lock or change. No beat-grid synchronization is added by the BPM display.
+Several fingers can share a record. Lift one and the others keep their grip.
+A finger that crosses the divider keeps controlling the deck where it started.
 
-Tap the large BPM field to open Tap Tempo. Tap a steady pulse, then choose
-USE TAPPED BPM for this deck. USE AUTO restores automatic detection. A new
-track/input clears the manual override. Tapping does not change playback pitch.
-Do not use a guessed tempo as evidence that capture is healthy: check advancing
-audio and meters as well.
+| Goal | Action |
+| --- | --- |
+| Mark a sound | Press Record. If you are touching the vinyl, the visual cue appears under the first finger still on it. |
+| Start from the cue | Press Preset. A running deck continues from the cue. A stopped deck waits there for Play. Lift any fingers that were on the record before grabbing it again. |
+| Clear the cue | Shift+Record clears the focused deck's cue for the current mode. Playback continues. LIVE and FILE have separate cues. |
+| Return to the beginning | In FILE, Shift+Play returns to the start of the virtual record. It keeps the cue and motor state. |
 
-GLOBAL / CAMERA offers separate SINGLE and TWO DECKS framing, zoom, pan,
-RESET VIEW and ACTUAL SIZE. Actual size uses display calibration. FX links
-cameras only. GLOBAL / MONITORS chooses horizontal, stacked, vertical or OFF;
-scope gain/window links are independent. Monitors use solid mono envelopes that retain peaks from either channel; the former SCOPE STYLE selector is retired. Monitor/fader overlays do not capture
-touch: a finger can reach the record underneath. Hiding bars leaves controls
-working. PERFORMANCE uses fewer curved shading samples on complete circular vinyl
-with sharp separate labels and calibrated touch geometry. FULL retains curved
-shading at a higher rendering cost. TECHNO keeps its complete photographic record
-and its separate slow reflection in both modes. Audio processing is unchanged.
+**Read the waveform.** The line in the middle is the sound under the stylus.
+CUE marks the saved point. An arrow points toward a cue outside the visible
+window. Dashed lines mark track boundaries. LOOP marks a repeat and END marks
+the end of the record.
 
-Every scheme uses the same small NOIR-sized paper label, with its own artwork.
-Label-positioned markers and Settings previews follow that size.
+The thin bar above a FILE waveform covers the whole current track. The
+square follows the record, even in reverse. A tick marks a cue within that
+track. The transport clock shows elapsed playlist or loop time. A countdown
+labelled NEXT, LOOP or END tells you which boundary is coming. Adjust the
+warning in GLOBAL / WORKFLOW.
 
-GLOBAL / DISPLAY selects scheme, black-vinyl override, feedback and SCREEN
-SAVER. Saver time/type/DIM LEDS are independent saved choices. The first waking
-gesture is consumed. DISPLAY CALIBRATION and brightness are in GLOBAL / TOOLS.
-GLOBAL / ABOUT shows the release, build number, author, license and project home.
-Use calibration only with a physical measurement; copying a visual screenshot
-cannot establish panel dimensions or touch alignment.
+## Scratch a live input
 
-Shift+Menu exports up to the latest 30 seconds of the focused deck's captured
-history to capture-deck1.wav or capture-deck2.wav in app data. These are fixed
-names: move wanted exports elsewhere before exporting again to that deck.
-Preferences, per-deck playlists and shared bookmarks autosave; RAM history is
-not a saved recording. Close/reopen through the launcher for buffer changes.
-Installation preserves app data and custom launcher settings; build/installation
-instructions are maintained separately in BUILDING.md.
+A LIVE deck keeps recording into a rolling memory buffer while you scratch,
+stop the motor or play a file. The newest sound enters at one end. As the
+buffer fills, the oldest sound disappears, including any cue in that section.
+
+1. Choose a deck with WIN or FIL. Start the incoming sound.
+2. Hold Shift and push Operator. Release Shift. Turn Operator to choose
+   analog, USB, the other deck or FILE. **ACTIVE** is what you have now.
+   **PREVIEW** is the proposed choice.
+3. Push Operator to confirm. Waiting leaves a performance preview open.
+   In Settings, the INPUT SOURCE card can apply a choice after a delay.
+4. Press Play if the motor is off. Press **Shift+Play** to catch up with the
+   incoming sound. Pull the record back to replay a phrase. Shift+Play
+   leaves the motor on or off as you had it.
+
+**Switch inputs without losing your place.** DECK 1 or DECK 2 / INPUT /
+SOURCE TO LIVE starts off. A new input then records while you stay at the
+old playback position. Turn it on to catch up automatically once enough
+new sound has arrived and you release the record.
+
+**If you see LIVE LIMIT**, the deck has caught up with the input. REQ shows
+the speed you asked for and ACT shows what the deck can play. Pull back into
+history to play faster. LIVE EDGE PROTECTION starts on.
+
+**Record one deck into the other.** Choose the other deck as the input.
+If the route would feed the LIVE output back into itself, Cutglass keeps
+the previous route. Give one deck an analog or USB input before trying again.
+
+### Save a live passage
+
+Press **Shift+Menu** to export up to the latest 30 seconds of the focused
+deck's captured input. This saves the incoming sound, even while FILE plays.
+It does not record your scratches or the final mix.
+
+The files are `data/capture-deck1.wav` and `data/capture-deck2.wav`. A new
+export to the same deck replaces the previous file. Move any take you want
+to keep before exporting again. Export before closing Cutglass. The rolling
+buffer is temporary.
+
+## Mix two decks
+
+Leave the fader on the playing deck while preparing the other. Start the
+second track, match its speed, then move the fader across. Left favors
+Deck 1 and right favors Deck 2. **PICKUP** beside the fader means the physical
+slider must cross the saved mix position before it takes control.
+
+**With EQ lit**, the left column always edits Deck 1 and the right column
+edits Deck 2. From top to bottom the rows are High, Mid, Low and Trim.
+Hold Shift for smaller changes. Start with the bands at 0 dB. CLASSIC cuts
+or boosts a band. ISOLATOR can remove a band completely.
+
+![The selected deck's MIXER. VINYL TRIM sets the level going into the EQ. DJ TRIM adjusts the result.](assets/mixer.png)
+
+| If you want to change | Adjust |
+| --- | --- |
+| Incoming recording level | INPUT GAIN in that deck's INPUT settings. This affects future capture only. |
+| Playback level before EQ | VINYL TRIM, the fifth knob above the display. |
+| Level after EQ | DJ TRIM, bottom row with EQ lit. Start at 100%. |
+| Both decks together | Master for main output, Phones for headphone level. |
+
+**Choose a fade** in GLOBAL / AUDIO / X-FADER CURVE. BLEND leaves both decks
+fully open at center. EQUAL POWER reduces each by 3 dB there and LINEAR by
+6 dB. For quick cuts use SHARP. CUT LAG changes how far you move in from
+either end before that side starts to open.
+
+## Listen to one deck in headphones
+
+The built-in headphone jack follows the main mix. For a separate headphone
+mix, connect a USB audio output to a host port and plug headphones into it.
+Start with Phones low.
+
+![GLOBAL / AUDIO. The three USB headphone controls choose the output, the sound to hear and the buffer.](assets/audio.png)
+
+1. Select the connected device in **USB PHONES OUTPUT**.
+2. Choose **PHONES SOURCE**. MAIN follows the crossfade. DECK 1 or DECK 2
+   lets you listen after that deck's EQ and trim, even with its fader side closed.
+3. Raise Phones gradually. Master changes the main output independently.
+   Once configured, press EQ until its light is off and turn the top-left
+   knob of the right bank to switch sources quickly.
+4. Set **USB PHONES BUFFER** to FAST for a shorter delay. Try ROBUST if you
+   hear interruptions. USB and main run on separate clocks, so monitoring
+   both together can sound like an echo.
+
+**Two meanings of cue.** A cue point is a place you mark with Record.
+Headphone cueing lets you hear a deck before bringing it into the mix.
+Switching PHONES SOURCE leaves the marked point and recording input alone.
+
+If the saved output is unplugged, reconnect it or select another device.
+USB headphones and USB recording are separate. One can work while the other
+is unavailable.
+
+## Match tempo and correct the BPM reading
+
+**BPM** means beats per minute. For a first mix, listen for a regular drum
+beat on each track. Match the pace first, then line up the beats.
+
+| Top knob, from the left | When to use it |
+| --- | --- |
+| 1 PITCH | One record gradually falls behind or runs ahead. Turn to change its steady speed. ENV returns to zero pitch. |
+| 2 BEND | The pace matches but a beat lands early or late. Turn clockwise to catch up, counterclockwise to slow briefly. The deck returns to its set speed. |
+| 3 STARTUP | Adjust how long the motor takes to reach speed. |
+| 4 BRAKE | Adjust how long the record takes to stop. |
+| 5 VINYL TRIM | Balance the track's playback level against the other deck. |
+
+Shift+ENV switches between 33⅓ and 45 RPM. Changing pitch or RPM changes
+both the sound and the displayed tempo. The BPM display helps you compare
+decks. It does not synchronize them.
+
+**Set the tempo by ear**
+
+1. Enable GLOBAL / MONITORS / BEAT COUNTERS. Return to the deck and tap
+   its large BPM number. Opening the panel doesn't count as a beat.
+2. Tap the large **TAP** area or push Operator once per beat. Give it at
+   least four steady beats. RESTART clears just your practice taps.
+3. Choose **USE TAPPED BPM** when ready. This changes the reading for this
+   deck without changing playback speed. CLOSE discards the draft.
+4. Choose **USE AUTO** to return to automatic detection. A different track
+   or source also clears the manual reading.
+
+Automatic analysis can take time, particularly on LIVE. If the number is
+half or twice what you hear, tap the beat you plan to mix to. The large
+number remains available with the waveform monitors hidden.
+
+## Navigate Settings and arrange the screen
+
+Press **Menu**. Choose GLOBAL for shared settings or DECK 1 or DECK 2 for
+one deck. Check the header before you edit. Changes save automatically.
+
+| To do this | Use Operator |
+| --- | --- |
+| Enter a category | Turn to the category and push. |
+| Edit a setting | Turn to its card and push. Turn to change it, then push to finish. You can also tap or drag the card directly. |
+| Go back | Shift+push goes back one level. From categories it closes Settings. A short Menu press also closes Settings. |
+| Revisit the last setting | Hold Menu to see its value. Keep holding and turn Operator to change it without leaving your current screen. |
+
+Tap **?** on a card for its range and default. Hold Shift for finer continuous
+edits. Many controls pause at a useful starting value such as zero pitch.
+Keep turning through two extra clicks to move past it, or pause briefly and
+turn again.
+
+**Change the view.** GLOBAL / CAMERA keeps separate framing for a single
+deck and for both decks. ACTUAL SIZE uses the display calibration. RESET VIEW
+fits the deck. FX links the cameras and copies the focused framing to the
+other deck. Turn FX off to frame the decks separately.
+
+**With EQ unlit**, the eight right knobs have these jobs.
+
+| Row | Left | Right |
+| --- | --- | --- |
+| Top | USB headphone source | Crossfader curve |
+| Second | Pan left/right, Shift for up/down | Zoom |
+| Third | Waveform height | Time shown in the waveform |
+| Bottom | Overlay opacity | Slipmat grip |
+
+GLOBAL / MONITORS changes the layout. Waveform height and time can be linked
+separately. These two settings affect only the display. Touch passes
+through waveforms and the fader display to the record underneath.
+
+**Change the look.** GLOBAL / DISPLAY contains SCHEME, ALWAYS BLACK VINYL,
+markers, feedback, bar visibility and SCREEN SAVER. Hiding a bar leaves its
+physical controls working. The first gesture wakes the screen saver. Repeat
+the gesture to perform the action.
+
+Use GLOBAL / TOOLS for brightness or physical display calibration. RESET ALL
+SETTINGS also resets routing, calibration and views. Leave it on NO if you
+only want to adjust a single control.
+
+## Change how the record feels
+
+Choose a deck in Settings, then open VINYL. Try the same short phrase after each change.
+For a useful comparison keep the record size, zoom and finger position steady.
+
+![VINYL. The deck name tells you which record you are changing. Open ADVANCED VINYL for grip, mass and tracking.](assets/vinyl.png)
+
+| What you notice | What to try |
+| --- | --- |
+| The sound changes when you zoom | Turn ZOOM-INDEPENDENT TRAVEL on with MOD. Turn it off if you want one circle on screen to equal one record revolution. NEXT GRAB means lift and touch again. |
+| Crossing the center sends the record spinning | Choose SPINDLE GUARD under SCRATCH RESPONSE. It pauses ambiguous movement near the center. STANDARD uses a smaller center exclusion. |
+| You need more pitch travel | Choose ±10% instead of ±8%. The slider stays in place, so a nonzero pitch changes proportionally. |
+| You want a different tone | Start with DIGITAL. Compare PHONO, PHONO II and PHONO III at similar levels. III adds damping and softens overload. |
+| Both decks should feel alike | Use COPY VINYL SETUP. Check the destination and the list of changes before confirming. Audio, playlists, transport and cues stay separate. |
+
+**PICKUP** on this page is the sound of the stylus and playback circuit.
+The PICKUP message beside the crossfader has a different meaning. It tells
+you to move through the saved fader position.
+
+## Fine-tune scratching
+
+![ADVANCED VINYL. The upper cards change how touches are interpreted. The remaining controls change sensitivity and the mechanical model.](assets/vinyl-advanced.png)
+
+**Choose one comparison at a time**
+
+- **TOUCH TRACK** starts at STABILIZED. Compare DIRECT if you want to hear
+  the effect of less correction for small position steps.
+- **HAND FOLLOW** starts at CURRENT. OBSERVER estimates motion from a short
+  history of touch positions. Lift and start a fresh stroke to compare it.
+- **RADIUS LOCK** keeps the sensitivity of the first contact as you move
+  toward or away from the center.
+- **RECORD MASS** changes the record's resistance to speed changes. **SLIPMAT**
+  changes how strongly the platter pulls on the record. Increase grip if
+  you want a quicker return to platter speed after release.
+
+### Recommended starting point
+
+Try a 12-inch record, 140 g mass, 0.160
+slipmat grip, STANDARD response, zoom-independent travel on and radius lock
+off. Set 33⅓ RPM, pitch 0%, startup 0.70 s and brake 0.30 s. These are
+suggestions. For levels, try VINYL TRIM at 80%, DJ TRIM at 100%, INPUT GAIN at 1x
+and flat CLASSIC EQ. Change only the settings you want to compare.
+
+**Listen for the difference.** Move slowly through a syllable, reverse,
+then stop before lifting. Repeat with a moving release. If a change helps
+one gesture but hurts another, choose the setting that suits your playing.
+
+## Balance responsiveness and stability
+
+![GLOBAL / AUDIO / ADVANCED AUDIO. These two switches apply to both decks. Use BACK to return to the buffer and mixer controls.](assets/audio-advanced.png)
+
+**If playback breaks up**, first try PERFORMANCE under GLOBAL / DISPLAY /
+VISUAL QUALITY. It uses fewer shading samples than FULL. Both show complete
+records. Changing visual quality leaves the audio settings alone.
+
+**If you still hear gaps**, try a larger AUDIO BUFFER in GLOBAL / AUDIO.
+Start at 6 ms and compare 12 or 20 ms. Close and reopen Cutglass after a
+buffer change. More buffering gives the processor extra time and can make a
+scratch feel less immediate. The displayed value is a request. It doesn't
+measure total touch-to-sound delay.
+
+**If a scratch feels late**, try SCRATCH PREDICTION in ADVANCED AUDIO.
+It estimates where a continuing fast stroke is heading. Compare quick
+reversals as well as steady strokes. Leave it off for a clean starting point.
+
+**If fast strokes sound too bright**, try HF ENERGY LIMITER. This reduces
+strong high frequencies. Leave it off for a direct comparison. If you see
+LIMIT or CLIP, lower the deck trims or reduce EQ boosts before raising Master.
 
 ## Troubleshooting
 
-| Symptom | Check and next action |
+| What you notice | What to check first |
 | --- | --- |
-| No main sound | Confirm a loaded/advancing source, Play on, open crossfader side, nonzero vinyl trim/DJ trim and Master. Flat EQ avoids accidental kills. Check the source actually contains audio. |
-| No USB cue | Choose the connected USB PHONES OUTPUT, PHONES SOURCE and Phones level. Re-select the correct connection after changing ports. A missing saved endpoint does not redirect automatically. Onboard phones follow main. |
-| Echo between main and USB phones | They have separate clocks/buffers. Try FAST and listen to one copy at a time. No sample-alignment guarantee is provided. |
-| LIVE fades periodically | Check LIVE EDGE PROTECTION and REQ/ACT. Pull back into captured history or use Shift+Play for the fresh edge. Protection cannot repair missing input. |
-| LIVE USB stops advancing | Check the external source and connection. Preserve wanted audio/settings, then close/reopen the app or reselect a valid source. Receiver reliability remains unresolved; do not assume working cue proves healthy capture. |
-| Scratch response changed | Check selected deck, profile values, record size, camera zoom, MOD compensation, radius lock and held NEXT GRAB state. Compare from the same passage before changing more options. |
-| Cue recall leaves a finger inactive | Valid recall deliberately cancels that deck's held gestures. Lift the cancelled finger before a fresh grab. |
-| Fader does not immediately move the mix | Pickup waits for the physical position to cross the current saved target. Move gently through it. |
-| Operator selects inputs instead of files | An input chooser owns Operator until confirmed/cancelled. Confirm the intended source or cancel/leave the chooser before selecting tracks. |
-| Wrong half/double BPM | Use Tap Tempo for a manual override; retain AUTO for comparison. Broad metrical correctness remains incomplete. |
-| Clicks/dropouts or slow loading | Reproduce in DIGITAL with the baseline, note source/load/gesture and counters. Compare a larger buffer after reopening. Do not mask defects with coloration, limiting or optional noise. |
-| Unexpected menu action | Check the current modal view and Shift ownership. Shift+push backs out hierarchically. Use the complete context reference rather than performance shortcuts inside a confirmation. |
+| Record turns but the main output is silent | Check the selected file or input, then the crossfader, VINYL TRIM, DJ TRIM and Master. Try flat EQ. A saved mute may appear as 0% VINYL TRIM. |
+| Fader seems stuck | Move slowly through the indicated PICKUP position. Close the guide or enable LIVE CONTROLS. |
+| Wrong deck changes | Check the focus badge. In MIX, hold MIX and press WIN or FIL. With EQ lit, columns always belong to their own decks. |
+| Operator opens the wrong list | An open input chooser takes priority. Confirm the intended input. Back in FILE, turn Operator without Shift for tracks. |
+| Preset did not recall my cue | It cancels a pending track preview first. Press again to recall. Check for an expired LIVE cue or a change between LIVE and FILE. |
+| A finger stops responding after recall | Lift and touch again. Recall ends the old grip so the record can stay at the cue. |
+| LIVE keeps fading | Look for LIVE LIMIT. Pull back into history or press Shift+Play to catch up. Check that the input continues to arrive. |
+| USB input stops advancing | Check the source and cable, then reselect a valid source. Export wanted history before reopening. USB capture can stall even when USB headphones work. |
+| No independent headphone sound | Use a connected USB output. Check USB PHONES OUTPUT, PHONES SOURCE and Phones level. The built-in jack follows main. |
+| The waveforms vanished | Check MONITORS and OVERLAY OPACITY. In the utility bank, the lower-left knob changes opacity. |
+| Tempo looks wrong or blank | Enable BEAT COUNTERS. Let the track play long enough for an estimate or use Tap Tempo. |
+| Sound breaks up | Try DIGITAL, PERFORMANCE and a larger buffer. Reopen for buffer changes. Compare one change at a time. |
 
-For a reproducible issue report, record application/build identity, changed
-settings, source type, a short gesture sequence and whether it is audible,
-visible or counter-only. Share no personal music or recordings by default.
-Keep diagnostic files in the app's dedicated work folder; preserve deliberate
-recordings and settings. The engineering release audit cannot close sound,
-latency, receiver or physical-control acceptance gates.
+**If you need help**, find the version and build in GLOBAL / ABOUT. Note
+the deck, source, settings and steps that reproduce the problem. Keep private
+recordings out of the report.
 
-## Complete reference and verification
-
-The PDF includes CONTROLS.md verbatim in meaning as its complete control
-reference, generated directly from that editable source rather than maintained
-as a separate copy. It covers performance, both banks, fader pickup, Settings,
-browser/bookmarks, load/copy/reset confirmations, marker chooser, calibration,
-Tap Tempo, help/inspection, screen saver and all context-dependent modifiers.
-
-The manual is verified against the source router, handlers, settings names,
-persistence schema and current control reference. Screens use real drawing code
-with synthetic state and carry source-file hashes. They establish labels/layout
-only. Software profile round-trip and packaging/data-preservation tests do not
-establish physical sound, touch latency, control feel or a completed walkthrough.
-The exact generation inputs, PDF hash and page/text checks are in the generated
-manual-build.json. See AUTHORING.md for rebuilding and maintenance.
+**More detail.** The PDF continues with the full [control reference](../../CONTROLS.md).
+The illustrations use the application with example settings and synthetic
+data. They show where to look. Sound, touch response and timing depend on
+your setup and still need a physical walkthrough.

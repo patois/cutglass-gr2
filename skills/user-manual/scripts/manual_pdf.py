@@ -68,7 +68,9 @@ class ManualDoc(BaseDocTemplate):
             level,title,key=item.manual_heading
             self.canv.bookmarkPage(key)
             self.canv.addOutlineEntry(title,key,level=level,closed=False)
-            self.notify('TOCEntry',(level,title,self.page,key))
+            # Keep detailed reference subsections in the outline. The printed
+            # contents is a single task index plus the main reference topics.
+            if level<2:self.notify('TOCEntry',(level,title,self.page,key))
 
 
 def build(manual,appendix,output,revision):
@@ -78,6 +80,9 @@ def build(manual,appendix,output,revision):
     styles['BodyText'].fontSize=9.5;styles['BodyText'].leading=14;styles['BodyText'].spaceAfter=7
     for name,size in (('Heading1',19),('Heading2',14),('Heading3',11)):
         styles[name].fontSize=size;styles[name].leading=size+5;styles[name].spaceBefore=13;styles[name].spaceAfter=8
+    for name in ('Heading1','Heading2','Heading3'):
+        styles[name].textColor=colors.HexColor('#145957')
+        styles[name].keepWithNext=True
     cell=ParagraphStyle('Cell',parent=styles['BodyText'],fontSize=8,leading=11,spaceAfter=0,splitLongWords=True)
     code=ParagraphStyle('Code',parent=cell,fontName='Courier',fontSize=7.5,leading=11,backColor=colors.HexColor('#eef2f4'),borderPadding=6)
     caption=ParagraphStyle('Caption',parent=cell,fontName='ManualItalic',textColor=colors.HexColor('#53636b'),spaceAfter=10)
@@ -97,11 +102,12 @@ def build(manual,appendix,output,revision):
                 content=tokens[index+1];text=inline(content);plain=content.content
                 level=int(token.tag[1:]);serial+=1
                 if level==1:plain='Complete control reference';text=plain
-                if level==1 or (level==2 and not first_subheading):story.append(PageBreak())
+                if level==1 or (not is_appendix and level==2 and not first_subheading):story.append(PageBreak())
                 if level==2:first_subheading=False
-                p=Paragraph(text,styles['Heading'+str(min(3,max(1,level-1 if level>1 else 1)))])
+                depth=level-1 if is_appendix else level-2
+                p=Paragraph(text,styles['Heading'+str(min(3,depth+1))])
                 # Main chapters and appendix top are outline level zero.
-                p.manual_heading=(max(0,min(2,level-2)),plain,'section-'+str(serial))
+                p.manual_heading=(max(0,min(2,depth)),plain,'section-'+str(serial))
                 story.append(p);index+=3;continue
             if token.type in ('bullet_list_open','ordered_list_open'):
                 list_stack.append(int(token.attrGet('start') or 1) if token.type=='ordered_list_open' else None);index+=1;continue
@@ -154,9 +160,17 @@ def build(manual,appendix,output,revision):
     story.extend((Spacer(1,75),Paragraph(escape(title),styles['Title']),Spacer(1,16),
                   Paragraph('Practical guide and complete control reference',styles['Heading2']),
                   Paragraph('Application revision '+escape(revision),styles['BodyText']),
-                  Paragraph(preface_text,styles['BodyText']),PageBreak(),
-                  Paragraph('Contents',styles['Heading1'])))
-    toc=TableOfContents();toc.levelStyles=[ParagraphStyle('TOC'+str(i),fontName='Manual',fontSize=9 if i else 10,leading=14,leftIndent=i*12,spaceBefore=5 if not i else 1) for i in range(3)]
+                  Paragraph(preface_text,styles['BodyText'])))
+    for token in preface:
+        if token.type=='heading_open' and token.tag=='h2':break
+        for picture in token.children or ():
+            if picture.type!='image':continue
+            image=Image(str(manual.parent/picture.attrGet('src')))
+            ratio=min(507/image.imageWidth,300/image.imageHeight)
+            image.drawWidth=image.imageWidth*ratio;image.drawHeight=image.imageHeight*ratio
+            story.extend((Spacer(1,18),image,Paragraph(escape(picture.content),caption)))
+    story.extend((PageBreak(),Paragraph('Contents',styles['Heading1'])))
+    toc=TableOfContents();toc.levelStyles=[ParagraphStyle('TOC'+str(i),fontName='Manual',fontSize=9 if i else 10,leading=13,leftIndent=i*12,spaceBefore=0) for i in range(3)]
     story.append(toc);story.append(PageBreak())
     append_document(manual)
     if appendix:append_document(appendix,True)
