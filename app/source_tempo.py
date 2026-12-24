@@ -44,7 +44,8 @@ class SourceBeatCounters:
         self.analysis_cpu=analysis_cpu
         self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
         self.values=((None,0),(None,0));self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
-        self.jobs={};self.partial={};self.active={};self.wake=threading.Event();self.file_workers=[]
+        self.file_update=threading.Event();self.cache_writer=threading.Lock()
+        self.jobs={};self.partial={};self.active={};self.wake=[threading.Event(),threading.Event()];self.file_workers=[]
         root=getattr(session,'root',None)
         self.cache_path=Path(root)/'tempo-cache.json' if root is not None else None
         self.load_cache()
@@ -75,19 +76,24 @@ class SourceBeatCounters:
         except (OSError,ValueError,TypeError,KeyError,RecursionError,OverflowError):pass
     def save_cache(self):
         if self.cache_path is None:return
-        try:
-            atomic_json(self.cache_path,dict(format=1,analyzer=ANALYZER_VERSION,
-                entries=[[key[0],key[1],key[2],*value] for key,value in self.cache.items()]))
-        except (OSError,ValueError):pass
+        # Serialize writes, taking the latest snapshot once the previous
+        # writer finishes. Disk latency must never hold the analysis lock.
+        with self.cache_writer:
+            with self.lock:
+                rows=[[key[0],key[1],key[2],*value] for key,value in self.cache.items()]
+            try:atomic_json(self.cache_path,dict(format=1,analyzer=ANALYZER_VERSION,entries=rows))
+            except (OSError,ValueError):pass
     def remember(self,key,result):
-        if not self.stop.is_set():
+        with self.lock:
+            if self.stop.is_set():return result
             self.cache[key]=result
             while len(self.cache)>32:self.cache.popitem(last=False)
-            # Only completed analyses reach this point. Provisional regional
-            # estimates and transient/cancelled jobs never survive a restart.
-            # Called on analysis workers, outside rendering and audio callbacks.
-            self.save_cache()
+        self.file_update.set()
+        self.save_cache()
         return result
+    def publish_partial(self,key,result):
+        with self.lock:self.partial[key]=result
+        self.file_update.set()
     @staticmethod
     def file_key(track,looped):return (str(track.path),track.fingerprint,looped,ANALYZER_VERSION)
     def current_file(self,index,key):
@@ -99,7 +105,9 @@ class SourceBeatCounters:
         with self.lock:
             if key in self.cache:self.cache.move_to_end(key);return self.cache[key]
             if self.file_workers:
-                if self.active.get(index)!=key:self.jobs[index]=(key,track,looped);self.wake.set()
+                if key not in self.active.values():
+                    self.jobs[index]=(key,track,looped)
+                    self.wake[index].set()
                 return self.partial.get(key,(None,0))
         return self.analyze_file(index,key,track,looped)
     def preview_ready(self):
@@ -123,6 +131,11 @@ class SourceBeatCounters:
         if isinstance(decoder,Decoder):decoder.decoder_nice=15
         with self.lock:
             if self.cancelled(index,key):decoder.cancel();return None,0
+            # Identical track identities share evidence, even if both workers
+            # were woken before either one had claimed the track.
+            if key in self.cache or key in self.active.values():
+                decoder.cancel()
+                return self.cache.get(key,self.partial.get(key,(None,0)))
             self.decoders[index]=decoder;self.active[index]=key
         try:
             evidence=TrackEvidence();processed=0;last=0
@@ -147,10 +160,16 @@ class SourceBeatCounters:
                     if processed-last>=RATE*16 or processed==track.frames:
                         if looped and track.frames and track.frames<RATE*16:
                             remaining=RATE*16-track.frames
+                            # Group whole repetitions into at most 250 ms of
+                            # extra PCM for tiny loops. Preserve the final
+                            # partial repeat and all budget/cancellation checks.
+                            repeats=max(1,(RATE//4)//track.frames)
+                            chunk=loop_samples*repeats if repeats>1 else loop_samples
                             while remaining:
                                 if not self.wait_for_budget(index,key):return None,0
-                                n=min(remaining,track.frames,MAX_READ)
-                                analyzer.push(loop_samples[:n*2]);remaining-=n
+                                n=min(remaining,track.frames*repeats,MAX_READ)
+                                analyzer.push(chunk if n*2==len(chunk) else chunk[:n*2])
+                                remaining-=n
                         if not self.wait_for_budget(index,key,preview):return None,0
                         native=None
                         if preview:
@@ -166,7 +185,7 @@ class SourceBeatCounters:
                             elif native.get('bpm') and native_pulse_supported(native):
                                 early=native['bpm'],native['confidence']
                             if early:
-                                with self.lock:self.partial[key]=early
+                                self.publish_partial(key,early)
                             # No inference, cache publication or further scan
                             # under the shorter preview allowance.
                             if not self.wait_for_budget(index,key):return None,0
@@ -180,11 +199,11 @@ class SourceBeatCounters:
                         value=evidence.result()
                         if opening and processed==RATE*32 and early and value[0] is None:
                             value=early
-                        with self.lock:self.partial[key]=value
+                        self.publish_partial(key,value)
                     # Yield between decoder chunks without delaying LIVE work.
                     if self.file_workers and self.stop.wait(.005):return None,0
             if self.cancelled(index,key):return None,0
-            with self.lock:return self.remember(key,evidence.result())
+            return self.remember(key,evidence.result())
         except (OSError,ValueError,RuntimeError):
             # Cancellation/transient decoder errors must not poison the cache.
             return None,0
@@ -210,7 +229,7 @@ class SourceBeatCounters:
     def run_files(self,index):
         self.prepare_worker()
         while not self.stop.is_set():
-            self.wake.wait(.5);self.wake.clear()
+            self.wake[index].wait();self.wake[index].clear()
             with self.lock:
                 job=self.jobs.pop(index,None)
                 cached=job and job[0] in self.cache
@@ -219,8 +238,14 @@ class SourceBeatCounters:
                 while not self.cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
                 if self.wait_for_budget(index,key,track.frames>=RATE*16):self.analyze_file(index,key,track,looped)
-    def base(self,index,visited=()):
+    def base(self,index,visited=(),results=None):
+        # A deck feeding its peer must contribute just one observation
+        # to its LIVE lock during this sampling pass.
+        if results is None:results={}
         if index in visited:return None,0
+        if index not in results:results[index]=self._base(index,visited,results)
+        return results[index]
+    def _base(self,index,visited,results):
         file=self.session.files[index];mode,track,looped=file.tempo_track()
         if mode:
             self.trackers[index].reset()
@@ -237,7 +262,7 @@ class SourceBeatCounters:
             self.capture_stalled[index]=False
             close=getattr(self.session.audio.decks[index],'close_tempo',None)
             if close:close()
-            value,confidence=self.base(1-index,(*visited,index))
+            value,confidence=self.base(1-index,(*visited,index),results)
             return (value*self.speed(self.session.controllers[1-index]) if value else None),confidence
         audio=self.session.audio.decks[index];now=self.clock()
         if self.capture_routes[index]!=audio.source:
@@ -278,24 +303,50 @@ class SourceBeatCounters:
                 if close:close()
             self.capture_stalled=[False,False]
             self.values=((None,0),(None,0));self.tracking=();self.model_status=[];return self.values
-        values=[]
+        values=[];results={}
         for index,c in enumerate(self.session.controllers):
-            value,confidence=self.base(index)
+            value,confidence=self.base(index,results=results)
             values.append((value*self.speed(c) if value else None,confidence))
         from tempo_model import pool_status
         self.model_status=pool_status()
         self.values=tuple(values);self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
+    def refresh_files(self):
+        # Only the sampler publishes values. A FILE update must never add
+        # observations to an unrelated LIVE tracker or start another scan.
+        if not self.session.router.current.beats:return
+        values=list(self.values)
+        for index,file in enumerate(self.session.files):
+            mode,track,looped=file.tempo_track()
+            if not mode or track is None:continue
+            key=self.file_key(track,looped)
+            with self.lock:result=self.cache.get(key,self.partial.get(key))
+            if result is None or self.cancelled(index,key):continue
+            bpm,confidence=result
+            if bpm:bpm*=self.speed(self.session.controllers[index])
+            values[index]=(bpm,confidence)
+            peer=1-index
+            if self.session.audio.decks[peer].source=='other' and not self.session.files[peer].tempo_track()[0]:
+                if bpm:bpm*=self.speed(self.session.controllers[peer])
+                values[peer]=(bpm,confidence)
+        self.values=tuple(values)
     def run(self):
         self.prepare_worker()
         while not self.stop.is_set():
-            self.sample();self.stop.wait(.5)
+            self.sample()
+            deadline=time.monotonic()+.5
+            while not self.stop.is_set():
+                remaining=deadline-time.monotonic()
+                if remaining<=0 or not self.file_update.wait(remaining):break
+                self.file_update.clear()
+                if not self.stop.is_set():self.refresh_files()
     def close(self):
         self.stop.set()
+        self.file_update.set()
         from tempo_model import close_pools
         close_pools()
         with self.lock:
             for decoder in self.decoders.values():decoder.cancel()
-        self.wake.set()
+        for event in self.wake:event.set()
         if self.worker:self.worker.join()
         for thread in self.file_workers:thread.join()
         # A worker entering analysis during the first shutdown may have

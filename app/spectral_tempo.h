@@ -7,6 +7,10 @@
  * Whitening is an explicit analysis option for benchmarks, off by default. */
 #define TEMPO_FFT 2048
 typedef struct {
+ /* One private FFT plan per worker. Consecutive stages use 1, 2, ...
+  * rotations at offsets 0, 1, 3, ... without shared initialization. */
+ uint16_t reversed[TEMPO_FFT];
+ double real[TEMPO_FFT-1],imag[TEMPO_FFT-1];
  float pcm[2][TEMPO_FFT],features[4][TEMPO_HISTORY];
  double window[TEMPO_FFT],previous[TEMPO_FFT/2+1],floor[TEMPO_FFT/2+1],level[3];
  double noise_previous,noise_level;BeatFeatures energy;uint64_t frames,ticks;int hop,whiten;
@@ -15,25 +19,32 @@ typedef struct {
 static void spectral_init(SpectralTempo *s,int whiten){
  memset(s,0,sizeof(*s));s->whiten=whiten;
  for(int i=0;i<TEMPO_FFT;i++)s->window[i]=.5-.5*cos(6.283185307179586*i/(TEMPO_FFT-1));
+ for(int i=1,j=0;i<TEMPO_FFT;i++){
+  int bit=TEMPO_FFT>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
+  s->reversed[i]=(uint16_t)j;
+ }
+ for(int length=2;length<=TEMPO_FFT;length*=2){
+  double angle=-6.283185307179586/length,wr=cos(angle),wi=sin(angle);
+  double ar=1,ai=0;
+  for(int j=0;j<length/2;j++){
+   int at=length/2-1+j;
+   s->real[at]=ar;s->imag[at]=ai;
+   double next=ar*wr-ai*wi;ai=ar*wi+ai*wr;ar=next;
+  }
+ }
 }
 static void spectral_reset(SpectralTempo *s){
  float *pcm=s->model_pcm;uint64_t generation=s->generation+1;int whiten=s->whiten;
  spectral_init(s,whiten);s->model_pcm=pcm;s->generation=generation;
 }
-static void spectral_fft(double *re,double *im){
- for(int i=1,j=0;i<TEMPO_FFT;i++){
-  int bit=TEMPO_FFT>>1;for(;j&bit;bit>>=1)j^=bit;j^=bit;
-  if(i<j){double t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t;}
- }
+static void spectral_fft(const SpectralTempo *s,double *re,double *im){
  for(int length=2;length<=TEMPO_FFT;length*=2){
-  double angle=-6.283185307179586/length,wr=cos(angle),wi=sin(angle);
   for(int start=0;start<TEMPO_FFT;start+=length){
-   double ar=1,ai=0;
    for(int j=0;j<length/2;j++){
-    int lo=start+j,hi=lo+length/2;
+    int lo=start+j,hi=lo+length/2,at=length/2-1+j;
+    double ar=s->real[at],ai=s->imag[at];
     double r=re[hi]*ar-im[hi]*ai,q=re[hi]*ai+im[hi]*ar;
     re[hi]=re[lo]-r;im[hi]=im[lo]-q;re[lo]+=r;im[lo]+=q;
-    double next=ar*wr-ai*wi;ai=ar*wi+ai*wr;ar=next;
    }
   }
  }
@@ -44,9 +55,9 @@ static void spectral_hop(SpectralTempo *s){
   for(int i=0;i<TEMPO_FFT;i++){
    /* Missing startup history is zero; channels never cancel each other. */
    int slot=(int)((s->frames+i)%TEMPO_FFT);
-   re[i]=s->pcm[ch][slot]*s->window[i];im[i]=0;
+   re[s->reversed[i]]=s->pcm[ch][slot]*s->window[i];im[i]=0;
   }
-  spectral_fft(re,im);
+  spectral_fft(s,re,im);
   for(int i=1;i<=TEMPO_FFT/2;i++)power[i]+=.5*(re[i]*re[i]+im[i]*im[i]);
  }
  double flux[3]={0};int bins[3]={0};

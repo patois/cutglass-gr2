@@ -7,6 +7,19 @@ CPU beat-model worker. Both LIVE capture routes and decoded files use the same
 hybrid policy. See the version 5 timing update and version 4 architecture below; the preceding versions
 described here explain its classical analysis and historical experiments.
 
+## When the BPM display updates
+
+Each deck has a FILE worker. Two decks playing the same track with the
+same fingerprint and loop policy share one analysis. Each display still
+applies its own pitch and RPM. If the analyzing deck changes tracks, the
+other deck can start a fresh scan on the next poll. Only completed results
+enter the persistent cache. The sampler can publish provisional and final
+estimates while a cache write is pending.
+
+LIVE sampling keeps its half-second interval. A deck using the other deck
+as its source reuses that poll's estimate, including the source deck's
+speed adjustment. Additional FILE notifications never count as LIVE votes.
+
 ## Worker features and bounded context
 
 At the fixed 48 kHz source clock, stereo one-pole crossovers at 180 and

@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster BPM analysis and publication — 2026-12-24
+
+Implemented and validated on the development host. Shared tracks need one
+scan, very short loops use bounded batches, and FILE results wake the
+sampler without extra LIVE votes. The FFT reuses rotations and input
+indices. [Validation](VALIDATION.md#tempo-worker-comparison) covers 922
+tests, matched features and a 47% reduction in spectral processing CPU
+time. The estimator and cache version are unchanged. Physical playback,
+time to a reliable estimate on real tracks, and frame tails during
+simultaneous scans remain open. No installation change.
+
 ## Task-oriented manual — 2026-12-24
 
 Implemented and reviewed in software for application 5608cf9. The

@@ -30,6 +30,30 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Tempo worker comparison
+
+2026-12-24, ARM64 macOS host against d8f46d5. All 922 Python tests
+passed with the prepared release artwork. Coverage includes native
+analysis, wrapped model snapshots, two decks sharing one track during
+blocked cache I/O, cancellation, pitch-adjusted cross-deck routing and
+exact stereo order for a seven-frame loop expanded to 16 seconds in
+at most 66 pushes.
+
+With cc -O2, three paired runs measured CPU time per 16-second stereo
+window across deterministic noise, opposite polarity, very quiet input
+and silence, with whitening on and off. Median feature extraction fell
+from 143.43 to 75.54 ms. Search stayed near 2.97 ms. Feature buffers,
+summary values and candidate rows matched byte for byte. The FFT plan
+uses 36,848 extra bytes per analyzer. This benchmark excludes decoding
+and model inference.
+
+Ten runs per version with both decks on the same mock 480-frame file
+measured the interval from immediately after counter creation until both
+values appeared, polling at 0.5 ms. Median publication time fell from
+505.2 to 6.3 ms. This isolates worker scheduling with a trivial estimator.
+It does not measure rendered latency, accuracy on music or physical audio
+performance.
+
 ## Task-oriented manual
 
 2026-12-24. Reviewed the PDF for application 5608cf9, SHA-256

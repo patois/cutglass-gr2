@@ -213,6 +213,94 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.counter.sample()[0],(128,.9))
         self.assertEqual(starts,list(range(0,90*RATE,8*RATE)))
         self.counter.sample();self.assertEqual(len(starts),12)
+    def test_cross_deck_observes_each_live_source_once_per_poll(self):
+        for source in (0,1):
+            self.audio[source].source='analog'
+            self.controllers[1-source].values['rpm']=100/3
+            self.audio[1-source].source='other'
+            self.controllers[source].values['rpm']=45
+            calls=[]
+            self.audio[source].tempo=lambda vinyl:calls.append(vinyl) or (100,.9)
+            for n in (1,2):
+                result=self.counter.sample()
+                self.assertEqual(len(calls),n)
+                self.assertAlmostEqual(result[source][0],135)
+                self.assertAlmostEqual(result[1-source][0],135)
+
+    def test_fast_file_refresh_tracks_identity_speed_and_peer_without_live_votes(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track()
+        key=self.counter.file_key(deck.track,False)
+        self.controllers[0].values['rpm']=45
+        self.controllers[1].values['pitch']=.05
+        self.audio[1].tempo=lambda _:self.fail('Extra LIVE observation')
+        self.counter.publish_partial(key,(100,.7))
+        self.assertTrue(self.counter.file_update.is_set())
+        self.counter.refresh_files()
+        self.assertEqual(self.counter.values,((135,.7),(None,0)))
+        self.audio[1].source='other'
+        self.counter.remember(key,(120,.9))
+        self.counter.refresh_files()
+        for (value,confidence),expected in zip(self.counter.values,(162,170.1)):
+            self.assertAlmostEqual(value,expected)
+            self.assertEqual(confidence,.9)
+        deck.track=self.track('different')
+        self.counter.values=((None,0),)*2
+        self.counter.refresh_files()
+        self.assertEqual(self.counter.values,((None,0),)*2)
+        self.assertFalse(self.reads)
+
+    def test_shared_analysis_publishes_to_both_decks_while_disk_write_is_blocked(self):
+        import threading
+        writing=threading.Event();release=threading.Event();published=threading.Event()
+        class Counter(SourceBeatCounters):
+            def refresh_files(self):
+                super().refresh_files()
+                if self.values==((120,.9),(120,.9)):published.set()
+        def write(*_):
+            published.clear();writing.set();release.wait(5)
+        for deck in self.files:deck.mode=True;deck.track=self.track()
+        with tempfile.TemporaryDirectory() as folder,patch('source_tempo.atomic_json',write):
+            self.s.root=Path(folder)
+            counter=Counter(self.s,decoder_factory=self.counter.decoder_factory)
+            try:
+                self.assertTrue(writing.wait(2))
+                counter.file_update.set()
+                self.assertTrue(published.wait(2))
+                self.assertEqual(self.reads,[self.files[0].track.path])
+            finally:
+                release.set();counter.close()
+
+    def test_shared_file_claim_reuses_evidence_and_recovers_after_cancellation(self):
+        track=self.track()
+        for deck in self.files:deck.mode=True;deck.track=track
+        key=self.counter.file_key(track,False)
+        self.counter.active[0]=key;self.counter.partial[key]=(122,.6)
+        self.assertEqual(self.counter.analyze_file(1,key,track,False),(122,.6))
+        self.assertFalse(self.reads)
+        self.counter.active.clear();self.counter.partial.clear()
+        self.assertEqual(self.counter.analyze_file(1,key,track,False),(120,.9))
+        self.assertEqual(self.reads,[track.path])
+        self.assertEqual(self.counter.analyze_file(0,key,track,False),(120,.9))
+        self.assertEqual(len(self.reads),1)
+
+    def test_tiny_loop_keeps_stereo_order_and_partial_tail_with_bounded_calls(self):
+        deck=self.files[0];deck.mode=deck.looped=True;deck.track=self.track()
+        deck.track.frames=7
+        cycle=array('f',range(14))
+        decoder=SimpleNamespace(cancel=lambda:None,read=lambda *_:cycle[:])
+        self.counter.decoder_factory=lambda **kwargs:decoder
+        pushes=[]
+        analyzer=self.audio[0].tempo_analyzer()
+        analyzer.push=lambda pcm:pushes.append(pcm)
+        analyzer.result=lambda:dict(candidates=[])
+        self.audio[0].tempo_analyzer=lambda:analyzer
+        self.counter.sample()
+        actual=array('f')
+        for chunk in pushes:actual.extend(chunk)
+        self.assertEqual(actual,(cycle*(RATE*16//7+1))[:RATE*32])
+        self.assertLessEqual(len(pushes),66)
+        self.assertLessEqual(max(map(len,pushes)),RATE//2)
+
     def test_short_loop_is_repeated_to_analysis_window(self):
         lengths=[]
         self.files[0].mode=True;self.files[0].looped=True;self.files[0].track=self.track()

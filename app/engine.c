@@ -1539,9 +1539,11 @@ int deck_tempo_model_enable(SpectralTempo *s){
 }
 int deck_tempo_model_snapshot(SpectralTempo *s,float *out,int frames){
  if(!s || !s->model_pcm || !out || frames!=48000*16 || s->frames<(uint64_t)frames)return 0;
- for(int i=0;i<frames;i++){
-  int at=(int)((s->frames-frames+i)%(48000*16));out[2*i]=s->model_pcm[2*at];out[2*i+1]=s->model_pcm[2*at+1];
- }
+ /* The worker owns the ring. Copy its two contiguous regions in
+  * chronological order rather than computing a modulus per frame. */
+ size_t start=(size_t)(s->frames%(uint64_t)frames),tail=(size_t)frames-start;
+ memcpy(out,s->model_pcm+2*start,2*tail*sizeof(float));
+ if(start)memcpy(out+2*tail,s->model_pcm,2*start*sizeof(float));
  return frames;
 }
 int deck_tempo_discard(Engine *e,SpectralTempo *s,uint64_t *cursor){
