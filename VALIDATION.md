@@ -30,6 +30,19 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Illustrated beatmatching practice
+
+2026-12-24, ARM64 macOS host. Rebuilt the searchable manual for 347d304.
+SHA-256 `c7d5924660c1d5130e2141fee0ba455f686bfd7c9754c21d8d1936b90c79990f`.
+Inspected all 40 pages on contact sheets and the new exercise and
+troubleshooting layouts at readable scale. All 24 figures match the
+recorded pixels and dimensions, with captions on the same page. Text
+bounds, 46 outline entries and 68 contents links passed. Confirmed the
+controls and direction against the current handlers and [control guide](CONTROLS.md).
+The new examples are software-rendered with synthetic data. Deck 2 starts
+3,840 source frames behind, then the heads coincide. No physical gesture,
+listening or walkthrough claim.
+
 ## Retire stale tempo decodes and limit loop copies
 
 2026-12-24, ARM64 macOS host. All 954 tests passed. Manual regenerated

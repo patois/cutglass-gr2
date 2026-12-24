@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Illustrated beatmatching practice — 2026-12-24
+
+**Implemented and visually reviewed.** The [manual](docs/manual/MANUAL.md)
+now shows how to identify a late kick, select Deck 2, align the decks with
+BEND and correct ongoing drift with PITCH. A fourth new example explains
+LIVE LIMIT in troubleshooting. [PDF checks](VALIDATION.md#illustrated-beatmatching-practice)
+cover all 40 pages. Manual walkthrough pending. The physical GR-2 now runs
+347d304, identity 6ec8591c1ea3. The grouped performance check is in progress.
+
 ## Retire stale tempo decodes and limit loop copies — 2026-12-24
 
 **Implemented and software validated.** The tempo sampler interrupts an

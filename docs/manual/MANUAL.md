@@ -266,6 +266,43 @@ Automatic analysis can take time, particularly on LIVE. If the number is
 half or twice what you hear, tap the beat you plan to mix to. The large
 number remains available with the waveform monitors hidden.
 
+## Line up two beats by ear
+
+Try this at low volume. Load the same track on both decks. Pick a section
+with a clear, steady kick drum. The example uses a 120 BPM loop.
+
+1. In GLOBAL / MONITORS, choose **HORIZONTAL STACKED**. Turn on **LINK WINDOW**
+   and **BEAT COUNTERS**. Close Settings. With EQ unlit, turn the right
+   knob in the third row clockwise until both windows show 1365.3 ms.
+2. Choose **WIN**, then press **ENV** to reset pitch. Repeat with **FIL**.
+   Check that both decks use the same RPM and both motors are on.
+3. Press **MIX** and tap the **DECK 2** badge. Hold Deck 2 just before
+   a kick, then release it on a kick from Deck 1. Ease the fader toward
+   the middle. Listen for two closely spaced thumps.
+
+![Deck 2 has focus. The first knob, PITCH, sets the speed. The second, BEND, changes it briefly.](assets/bend.png)
+
+**Which beat will you hear first?** The center line marks what you hear now. With both
+records playing forward, the next beat approaches from the right.
+Look for the same tall peak in each row.
+
+![Deck 1 is on top. Its next kick is closer to the center line. Deck 2 will arrive about 80 ms late even though both read 120 BPM.](assets/behind.png)
+
+4. Turn **BEND** clockwise in short bursts to bring Deck 2 forward.
+   Stop turning and listen again. If Deck 2 now lands first, turn BEND
+   counterclockwise. Hold Shift for smaller corrections.
+
+![The two kicks now line up vertically. Listen for a single thump. Both records are back at their original speed.](assets/together.png)
+
+**Try the touchscreen.** Swipe up on BEND to catch up or down to fall back.
+Keep your finger on the top strip. Touching the waveform can grab the
+record underneath.
+
+**Next, try two different tracks.** Listen for a few bars. If Deck 2 keeps
+falling behind, raise its PITCH slightly. If it keeps running ahead, lower
+PITCH. Use BEND to line up the next beat, then listen again. Different
+tracks can have very different waveforms. Trust the rhythm you hear.
+
 ## Navigate Settings and arrange the screen
 
 Press **Menu**. Choose GLOBAL for shared settings or DECK 1 or DECK 2 for
@@ -401,6 +438,8 @@ LIMIT or CLIP, lower the deck trims or reduce EQ boosts before raising Master.
 | Sound breaks up | Try DIGITAL, PERFORMANCE and a larger buffer. Reopen for buffer changes. Compare one change at a time. |
 
 ![The fader is at 20% and PICKUP shows 50%. Slide right to the center mark to take control without a jump in the mix.](assets/pickup.png)
+
+![LIVE LIMIT replaces BEND when the record catches up to the input. Here you asked for 6% faster playback. ACT shows normal speed until there is enough recorded sound ahead.](assets/live-limit.png)
 
 **If you need help**, find the version and build in GLOBAL / ABOUT. Note
 the deck, source, settings and steps that reproduce the problem. Keep private

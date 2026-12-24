@@ -107,6 +107,39 @@ def example_screens(d,c,router,capture):
     c.source_manual=True;c.source_pending='usb';c.encoder_popup=('OP','source',float('inf'))
     draw(d,c,states[0],0);capture('source',(302,190,420,214))
 
+    c.source_manual=False;c.source_pending=None;c.encoder_popup=None
+    c.values['pitch']=.06
+    states[0].live_guard_enabled=states[0].live_guard_active=1
+    states[0].live_requested_rate=1.06;states[0].live_effective_rate=1.
+    draw(d,c,states[0],0);capture('live-limit',(0,0,410,32))
+
+    # Show the same 120 BPM practice loop on both decks. The lower
+    # playhead starts 80 ms behind, then catches up to the upper one.
+    router.select(1)
+    right=router.current
+    for deck,status in zip(router.controllers,states):
+        deck.values['pitch']=0.
+        deck.monitor_layout='HORIZONTAL STACKED'
+        deck.beat_values=deck.automatic_beat_values=((120.,1.),(120.,1.))
+        deck.file_info.update(mode=True,desired=True,names=('LOOP.WAV',),selected=0,has_next=False)
+        status.live_guard_active=0
+    (x,y,w,h),(_,_,_,h2)=monitor_rects(right.monitor_layout,right.fader_bar,right.transport_bar)
+    for name,offset in (('behind',3840),('together',0)):
+        for deck,head in zip(router.controllers,(48000*20-5760,48000*20-5760-offset)):
+            deck.file_info.update(logical_position=head,position=head)
+            def practice(count,columns,*,head=head,**kwargs):
+                wave=SimpleNamespace(written=0,file_mode=True,file_epoch=5,vinyl_head=head,cue_valid=False,cue_position=0)
+                peaks=[]
+                for n in range(columns):
+                    t=(head+(n-columns/2)*count/columns)%24000
+                    level=math.exp(-t/2100)*(.8+.18*math.cos(.002*t))+.34*math.exp(-(t%12000)/700)
+                    peaks.extend([int(27000*level)]*4)
+                return None,peaks,wave
+            deck.audio.scopes=practice
+        draw(d,right,states[1],0)
+        capture(name,(x,y,w,h+h2))
+        if offset:capture('bend',(0,0,409,32))
+
 
 def main():
     from PIL import Image

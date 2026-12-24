@@ -17,6 +17,18 @@
       1024,
       600
     ],
+    "behind.png": [
+      264,
+      452,
+      496,
+      77
+    ],
+    "bend.png": [
+      0,
+      0,
+      409,
+      32
+    ],
     "both-decks.png": [
       0,
       0,
@@ -46,6 +58,12 @@
       82,
       788,
       144
+    ],
+    "live-limit.png": [
+      0,
+      0,
+      410,
+      32
     ],
     "mixer.png": [
       216,
@@ -95,6 +113,12 @@
       672,
       388
     ],
+    "together.png": [
+      264,
+      452,
+      496,
+      77
+    ],
     "tracks.png": [
       232,
       150,
@@ -129,11 +153,14 @@
   "screens": {
     "audio-advanced.png": "296838448390911ac71c2ebff39dee5ba12455259191ecf184dde18ebb3ec6c5",
     "audio.png": "ca9bd21aa3848afa80fe2e527d7fadb362d723f55c5062c3b94a9b755cc428a3",
+    "behind.png": "f6d6bbbd6290cf16b2f86268c0be8eb6f4a5010cde3732df91fedf5386f447c3",
+    "bend.png": "1554fb696fd1c21936f6241ecada7cf7d563d016209580abaf67a706f28e635d",
     "both-decks.png": "35e5ba03d8499dca707a3deacae0ec67597e02da16158f9a47cecafe6721ee96",
     "browser.png": "13231ea3a2bd2ce666f4293aa4030c103ba78d954b809de009b899128a50812d",
     "buffer.png": "f16a26f97bfbc881997581018ee75dc5cffe17a518d29f6ecced1cd7fad75c68",
     "eq.png": "6f356b81ac123f4b2ee46393e766872f8bab8ec6927ff962f3ecf13fd90b1826",
     "files.png": "e4219948afddb7f02c5de031f0f380a7f5e9c02f7c87004374a7ffff5ba304e3",
+    "live-limit.png": "32021a47816978cb371a1e9439c455fd9ce09a5c5794a10bcbc87fb52c627db3",
     "mixer.png": "c88b6b62d9a292af1d03f602526f4b68bfd6957450f26c6247f9f17e0cd571a6",
     "monitors.png": "c21748ad45aebac3469a2be7b41359a48b2cd12ecd6dd7794a9555cb0c7d257e",
     "motor.png": "7fd960d01f1a49243dd67fd41cfc856f55e346dd1a7a7f4905fd45a150d3818f",
@@ -142,6 +169,7 @@
     "scratch.png": "e52e3e11a76ec5da17ccbf0050d82a54b2ca3c308e663ee5c8d967b4d1125e7c",
     "source.png": "64cf27286b25292b6ab3873ad30c0306e011d8d95949772a59a6866d67de3ca8",
     "tempo.png": "b3bcb7666b671526071ba306ddecbb9f7117603774d23df8f5b5a556a71f1d72",
+    "together.png": "d0870151e2ec26da39915a5524ea2837dce2be50e98366a12a72a57b034486f5",
     "tracks.png": "b019d77b2b6e142928d36765d53340f82cff1edf8e9f8eecfed0ae48f14471d8",
     "utility.png": "d0f3f95ddd0c6e607e9e806c64aba3709d50073f5cddd543fa4849735b0999b7",
     "vinyl-advanced.png": "4597f6f09ea537ecf110084c464b0649abda02e4790612ce483e0faa906a511a",
@@ -470,7 +498,7 @@
     "app/vinyl_material.h": "37d938d64ca6bf315181fcad7247138e6e9e1f717e229ed1b0c6bd4798e44967",
     "app/visual_review.py": "135a62cb921a54a1eff5f46de9152f0f707e66ee280ddc594b224b4721f43339",
     "tools/lamp_layout_build.py": "0a06b74e89238cbb249dee3ae14e720eb3929b2ecf72692d9c1de4265a6722cb",
-    "tools/manual-screens.py": "d3dc8a6e0a8fdf999353cf5c3957546c7548f50af5a63e9f595d698eceab693b",
+    "tools/manual-screens.py": "f8302a18438176f4328cd8776534780daf78c982309125033d45930ae62f80de",
     "tools/marker_art_build.py": "96d7474534e12308f0cfee65cf2b899eb8c6c4d3fa48d921c45abfb8d0ee7548",
     "tools/prepare-saver-art.py": "37fe85bbb8a71f1f7e2b408baa4fc0b65bfc0e903153021452074a15f8975fd1",
     "tools/prepare-theme-art.c": "04228e4f672c0e81e4b07ddb48200e0b02dfe17e4af477c159b72cad4718779d",
