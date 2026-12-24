@@ -139,6 +139,22 @@ typedef struct {
 } Status;
 static uint64_t oldest(const Engine *e){return e->written>(uint64_t)e->capacity?e->written-e->capacity:0;}
 static double clamp(double x,double lo,double hi){return fmax(lo,fmin(hi,x));}
+/* Called at least once per render block under the mixer or deck lock.
+ * Controls cannot change mid-block. A settled position alone is insufficient:
+ * a sharp cut or curve switch can still be in its 1 ms gain ramp. */
+static inline int crossfader_step(double target,double *position,int curve,double lag,
+                                 CrossfaderGains *gains,int *transition){
+ *position+=clamp(target-*position,-1./128,1./128);
+ CrossfaderGains wanted=crossfader_gains(*position,curve,lag);
+ if(curve || *transition){
+  gains->live+=clamp(wanted.live-gains->live,-1./48,1./48);
+  gains->vinyl+=clamp(wanted.vinyl-gains->vinyl,-1./48,1./48);
+  if(gains->live!=wanted.live || gains->vinyl!=wanted.vinyl)return 0;
+  *transition=0;
+ }else *gains=wanted;
+ return *position==target;
+}
+
 static double capture_position(const Engine *e){return e->written>LIVE_DELAY?(double)e->written-LIVE_DELAY:(double)oldest(e);}
 static double live_position(const Engine *e){return e->live_ready?clamp(e->live_read,(double)oldest(e),e->written>1?(double)e->written-2:0):capture_position(e);}
 static uint64_t record_first(const Engine *e){return e->file_mode?0:oldest(e);}
@@ -342,6 +358,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
  source_jump_ready(e);
  if(!e->live_ready && e->written>=LIVE_DELAY){e->live_read=capture_position(e);e->live_rate=1;e->live_ready=1;}
  if(!e->file_mode && !e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
+ int fader_settled=0;
  for(int i=0;i<frames;i++){
   file_queue_tick(e);
   AlignedFrame aligned=e->alignment[e->align_cursor];
@@ -545,16 +562,8 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    if(valid_live)e->live_read+=e->live_rate;
   }
   e->live_level+=clamp(e->monitor-e->live_level,-1.0/128,1.0/128);
-  e->mix_current+=clamp(e->mix-e->mix_current,-1.0/128,1.0/128);
-  CrossfaderGains wanted_fader=crossfader_gains(e->mix_current,e->fader_curve,e->fader_lag);
-  if(e->fader_curve || e->fader_transition){
-   // Sharp contours need a gain ramp independent of their narrow position
-   // interval. Limit each branch to a full-scale change over 1 ms; a mode
-   // change also uses this ramp instead of stepping to a different gain.
-   e->fader_gains.live+=clamp(wanted_fader.live-e->fader_gains.live,-1./48,1./48);
-   e->fader_gains.vinyl+=clamp(wanted_fader.vinyl-e->fader_gains.vinyl,-1./48,1./48);
-   if(e->fader_gains.live==wanted_fader.live && e->fader_gains.vinyl==wanted_fader.vinyl)e->fader_transition=0;
-  }else e->fader_gains=wanted_fader;
+  if(!fader_settled)fader_settled=crossfader_step(e->mix,&e->mix_current,e->fader_curve,
+                                                  e->fader_lag,&e->fader_gains,&e->fader_transition);
   double mixed[2],vinyl_sample[2];int write=e->guard.cursor;
   int transition=e->transition_remaining?SOURCE_TRANSITION_FRAMES-e->transition_remaining:-1;
   for(int ch=0;ch<2;ch++){

@@ -135,14 +135,10 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
  /* A FILE source can be rendered before the deck it records in the
   * background. Append that current block after both independent stems exist. */
  for(int i=0;i<2;i++)if(deferred&(1U<<i)){deck_append_float(s->deck[i],s->stem[1-i],frames);s->deck[i]->recording=1;}
+ int fader_settled=0;
  for(int i=0;i<frames;i++){
-  s->mix_current+=clamp(s->mix-s->mix_current,-1./128,1./128);
-  CrossfaderGains wanted=crossfader_gains(s->mix_current,s->sharp,s->lag);
-  if(s->sharp || s->transition){
-   s->gains.live+=clamp(wanted.live-s->gains.live,-1./48,1./48);
-   s->gains.vinyl+=clamp(wanted.vinyl-s->gains.vinyl,-1./48,1./48);
-   if(s->gains.live==wanted.live && s->gains.vinyl==wanted.vinyl)s->transition=0;
-  }else s->gains=wanted;
+  if(!fader_settled)fader_settled=crossfader_step(s->mix,&s->mix_current,s->sharp,s->lag,
+                                                  &s->gains,&s->transition);
   int write=s->guard.cursor;
   for(int deck=0;deck<2;deck++){
    s->tags[deck][write]=s->deck[deck]->rendered[i];

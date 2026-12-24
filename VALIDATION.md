@@ -30,6 +30,31 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Settled crossfader gains
+
+2026-12-24, ARM64 macOS host. Against 89f5447, cc -O2, five paired
+4,000-block runs of the two-deck USB cue benchmark with cue disabled,
+100 warm-up blocks and 128 frames per block. Median of mean CPU times
+in microseconds at 35% travel, plus a sweep changing curve, lag and
+position every five blocks.
+
+| Curve | Before | After | Before p95 | After p95 |
+| --- | ---: | ---: | ---: | ---: |
+| Blend | 52.60 | 51.82 | 53.00 | 52.21 |
+| Sharp | 53.28 | 51.93 | 53.63 | 52.33 |
+| Equal power | 54.52 | 51.82 | 54.92 | 52.21 |
+| Linear | 52.71 | 51.80 | 53.08 | 52.17 |
+| Sweep | 53.49 | 52.02 | 55.25 | 52.58 |
+
+Separate cue-enabled comparisons matched every main and cue sample and
+block-end gain over 5 × 2,100 blocks. Crossfader, mixer, session core,
+EQ session, HF session and engine fixtures passed. Crossfader also passed
+ASan/UBSan and one-frame versus variable block comparisons. The session
+pipeline passed with local FFmpeg, software SDL, a direct allocation shim
+in place of ALSA loading, host sleep adapter and canonical temporary path.
+The manual recapture changed no figure pixels. No device I/O, physical
+timing, FPS or subjective cut response tested.
+
 ## Operator prompts
 
 2026-12-24, ARM64 macOS host. All 931 Python tests passed, including

@@ -27,7 +27,31 @@ static void transition(Engine *e){
  }
 
 }
+/* A one-frame render always re-evaluates the contour. Compare it with
+ * blocks that can settle partway through, including lag-only edits. */
+static void check_block_ramps(void){
+ Engine *block=fixture(.02),*single=fixture(.02);
+ int16_t actual[BLOCK*2],expected[BLOCK*2];
+ for(int n=0;n<128;n++){
+  int frames=1+(n*73)%BLOCK;
+  for(int j=0;j<2;j++){
+   Engine *e=j?single:block;
+   deck_set(e,23,(n/8)%4);
+   deck_set(e,19,n%8<4?.02:((n*13)%31)/30.);
+   deck_set(e,24,n%2?5:0);
+  }
+  deck_render(block,actual,frames);
+  for(int i=0;i<frames;i++)deck_render(single,expected+2*i,1);
+  assert(!memcmp(actual,expected,frames*2*sizeof(*actual)));
+  assert(block->mix_current==single->mix_current);
+  assert(block->fader_gains.live==single->fader_gains.live);
+  assert(block->fader_gains.vinyl==single->fader_gains.vinyl);
+  assert(block->fader_transition==single->fader_transition);
+ }
+ destroy(block);destroy(single);
+}
 int main(void){
+ check_block_ramps();
  assert(filters_prepare());
  // Independent physical-coordinate anchors, with a 1 mm end dead space and
  // 1 mm opening on nominal 100 mm travel; the center stays unity in both modes.

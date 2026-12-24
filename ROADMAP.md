@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Settled crossfader gains — 2026-12-24
+
+Implemented and host-validated. Both renderers stop recalculating fader
+gains within a locked block once position and both gain ramps finish.
+[Comparison](VALIDATION.md#settled-crossfader-gains) covers all four curves,
+moving targets, cue and main output. Measure sustained output deadlines
+and listen during rapid cuts on the instrument. No installation change.
+
 ## Operator prompts — 2026-12-24
 
 Implemented and host-validated. The transport bar follows the focused
