@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Source tempo, independent of scratched output and instantaneous transport speed."""
-from collections import OrderedDict
+from collections import OrderedDict, namedtuple
+from functools import lru_cache
 import json
 import math
 import os
@@ -8,6 +9,7 @@ from pathlib import Path
 import threading
 import time
 from tempo_lock import TempoLock
+from tap_tempo import speed
 from tempo_model import native_pulse_supported
 from tempo_analysis import ANALYZER_VERSION,TrackEvidence
 from playlist import Decoder,RATE,MAX_READ
@@ -38,6 +40,23 @@ def resolve_opening(first,second):
         return b,min(.59,q)
 
 
+Reading=namedtuple('Reading','bpm confidence source file')
+UNSET=(Reading(None,0,0,False),Reading(None,0,1,False))
+
+
+@lru_cache(maxsize=8)
+def scaled_tempos(readings,left,right):
+    rates=(left,right)
+    values=[]
+    for i,reading in enumerate(readings):
+        bpm=reading.bpm
+        if bpm:
+            if i!=reading.source:bpm*=rates[reading.source]
+            bpm*=rates[i]
+        values.append((bpm,reading.confidence))
+    return tuple(values)
+
+
 class SourceBeatCounters:
     def __init__(self,session,*,decoder_factory=Decoder,autostart=True,clock=time.monotonic,analysis_cpu=None,budget=None):
         self.budget=budget
@@ -45,7 +64,7 @@ class SourceBeatCounters:
             for deck in session.audio.decks:deck.analysis_budget=budget
         self.analysis_cpu=analysis_cpu
         self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
-        self.values=((None,0),(None,0));self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
+        self._readings=UNSET;self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
         self.file_update=threading.Event();self.cache_writer=threading.Lock()
         self.arrivals=(threading.Event(),threading.Event())
         self.jobs={};self.partial={};self.active={};self.wake=[threading.Event(),threading.Event()];self.file_workers=[]
@@ -58,8 +77,12 @@ class SourceBeatCounters:
                 self.file_workers.append(thread);thread.start()
         self.worker=threading.Thread(target=self.run,daemon=True) if autostart else None
         if self.worker:self.worker.start()
-    @staticmethod
-    def speed(controller):return controller.values['rpm']/(100/3)*(1+controller.values['pitch'])
+    @property
+    def values(self):
+        # The sampler publishes both raw readings and their source decks
+        # together. Pitch and RPM can change between its half-second polls.
+        a,b=self.session.controllers
+        return scaled_tempos(self._readings,speed(a),speed(b))
     def load_cache(self):
         if self.cache_path is None:return
         try:
@@ -253,7 +276,7 @@ class SourceBeatCounters:
         # A deck feeding its peer must contribute just one observation
         # to its LIVE lock during this sampling pass.
         if results is None:results={}
-        if index in visited:return None,0
+        if index in visited:return UNSET[index]
         if index not in results:results[index]=self._base(index,visited,results)
         return results[index]
     def _base(self,index,visited,results):
@@ -263,18 +286,19 @@ class SourceBeatCounters:
             self.capture_stalled[index]=False
             close=getattr(self.session.audio.decks[index],'close_tempo',None)
             if close:close()
-            if track is None:return None,0
+            if track is None:return UNSET[index]
             result=self.file_tempo(index,track,looped)
             latest_mode,latest,latest_loop=file.tempo_track()
-            if not latest_mode or latest is None or self.file_key(latest,latest_loop)!=self.file_key(track,looped):return None,0
-            return result
+            if not latest_mode or latest is None or self.file_key(latest,latest_loop)!=self.file_key(track,looped):return UNSET[index]
+            return Reading(*result,index,True)
         if self.session.audio.decks[index].source=='other':
             self.trackers[index].reset()
             self.capture_stalled[index]=False
             close=getattr(self.session.audio.decks[index],'close_tempo',None)
             if close:close()
-            value,confidence=self.base(1-index,(*visited,index),results)
-            return (value*self.speed(self.session.controllers[1-index]) if value else None),confidence
+            return self.base(1-index,(*visited,index),results)
+        return Reading(*self.live(index),index,False)
+    def live(self,index):
         audio=self.session.audio.decks[index];now=self.clock()
         if self.capture_routes[index]!=audio.source:
             self.trackers[index].reset()
@@ -315,14 +339,12 @@ class SourceBeatCounters:
                 close=getattr(audio,'close_tempo',None)
                 if close:close()
             self.capture_stalled=[False,False]
-            self.values=((None,0),(None,0));self.tracking=();self.model_status=[];return self.values
-        values=[];results={}
-        for index,c in enumerate(self.session.controllers):
-            value,confidence=self.base(index,results=results)
-            values.append((value*self.speed(c) if value else None,confidence))
+            self._readings=UNSET;self.tracking=();self.model_status=[];return self.values
+        results={}
+        self._readings=(self.base(0,results=results),self.base(1,results=results))
         from tempo_model import pool_status
         self.model_status=pool_status()
-        self.values=tuple(values);self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
+        self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
     def file_changed(self,index):
         # The display noticed an adopted file or track boundary. Signal only.
         # The sampler rechecks the audible source and owns all publication.
@@ -341,28 +363,34 @@ class SourceBeatCounters:
         # observations to an unrelated LIVE tracker. Only a new track may
         # request a scan between regular samples.
         if not self.session.router.current.beats:return
-        values=list(self.values)
+        readings=list(self._readings)
         for index,file in enumerate(self.session.files):
             arrived=self.arrivals[index].is_set()
             if arrived:self.arrivals[index].clear()
             mode,track,looped=file.tempo_track()
             key=self.file_key(track,looped) if mode and track is not None else None
             if arrived:self.retire_scan(index,key)
-            if key is None:continue
+            if key is None:
+                if arrived:
+                    # Drop the old file on both routes without discarding a
+                    # newer LIVE observation from the regular sampling pass.
+                    for i,reading in enumerate(readings):
+                        if reading.file and reading.source==index:readings[i]=UNSET[i]
+                    if not mode and self.session.audio.decks[index].source=='other':
+                        peer=readings[1-index]
+                        if peer.source!=index:readings[index]=peer
+                continue
             if arrived and self.file_workers:
                 # A miss clears the previous reading and queues bounded work.
                 result=self.file_tempo(index,track,looped)
             else:
                 with self.lock:result=self.cache.get(key,self.partial.get(key))
             if result is None or self.cancelled(index,key):continue
-            bpm,confidence=result
-            if bpm:bpm*=self.speed(self.session.controllers[index])
-            values[index]=(bpm,confidence)
+            readings[index]=Reading(*result,index,True)
             peer=1-index
             if self.session.audio.decks[peer].source=='other' and not self.session.files[peer].tempo_track()[0]:
-                if bpm:bpm*=self.speed(self.session.controllers[peer])
-                values[peer]=(bpm,confidence)
-        self.values=tuple(values)
+                readings[peer]=readings[index]
+        self._readings=tuple(readings)
     def run(self):
         self.prepare_worker()
         while not self.stop.is_set():

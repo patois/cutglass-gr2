@@ -209,6 +209,78 @@ class Tests(unittest.TestCase):
             self.assertTrue(pool.status()['ready'])
         finally:pool.close()
         self.assertFalse(pool.thread.is_alive())
+    def test_completed_transfer_releases_snapshot_before_idle_wait(self):
+        import weakref
+        released=threading.Event()
+        child=[sys.executable,'-u','-c',
+            'import sys,struct;sys.stdout.buffer.write(struct.pack("=I",0x43544d31));'
+            'n=struct.unpack("=I",sys.stdin.buffer.read(4))[0];'
+            'assert len(sys.stdin.buffer.read(n*8))==n*8;sys.stdout.buffer.write(bytes(3200))']
+        pool=ModelPool(child)
+        try:
+            view=memoryview(bytes(FRAMES*8))
+            observer=weakref.ref(view,lambda _:released.set())
+            job=pool.submit(object(),view)
+            del view
+            self.assertEqual(job.result(5),(None,0.))
+            self.assertTrue(released.wait(1))
+            self.assertIsNone(observer())
+        finally:pool.close()
+
+    def test_retired_request_frees_worker_for_next_source(self):
+        import tempfile
+        # The first child stalls either before accepting its full snapshot
+        # or before returning logits. Its replacement serves the new source.
+        script="""
+from pathlib import Path
+import struct,sys,time
+flag=Path(sys.argv[1])
+def send(data):
+    sys.stdout.buffer.write(data)
+    sys.stdout.buffer.flush()
+send(struct.pack('=I',0x43544d31))
+count=struct.unpack('=I',sys.stdin.buffer.read(4))[0]*8
+stall=not flag.exists()
+if not stall or sys.argv[2]=='response':
+    data=sys.stdin.buffer.read(count)
+    assert len(data)==count
+if stall:
+    flag.touch()
+    time.sleep(30)
+else:
+    send(bytes(800*4))
+"""
+        for phase in ('snapshot','response','paused'):
+            with self.subTest(phase=phase),tempfile.TemporaryDirectory() as directory:
+                marker=Path(directory)/'started'
+                gate=threading.Event();gate.set()
+                budget=MagicMock(display_cpu=None)
+                budget.available=gate.is_set
+                pool=ModelPool([sys.executable,'-u','-c',script,str(marker),phase],budget=budget)
+                owner=object()
+                def wait_for(predicate):
+                    until=time.monotonic()+3
+                    while not predicate() and time.monotonic()<until:time.sleep(.01)
+                    self.assertTrue(predicate())
+                try:
+                    stale=pool.submit(owner,bytes(FRAMES*8))
+                    wait_for(marker.exists)
+                    if phase=='paused':
+                        gate.clear()
+                        wait_for(lambda:pool.status()['paused'])
+                    next_job=pool.submit(object(),bytes(FRAMES*8),live=True)
+                    pool.cancel(owner)
+                    with self.assertRaises(RuntimeError):stale.result(0)
+                    if phase=='paused':
+                        wait_for(lambda:not pool.status()['active_request'])
+                        self.assertFalse(next_job.ready.is_set())
+                        gate.set()
+                    self.assertEqual(next_job.result(5),(None,0.))
+                    self.assertEqual(pool.status()['completed_requests'],1)
+                    self.assertEqual(pool.status()['failed_requests'],0)
+                finally:pool.close()
+                self.assertFalse(pool.thread.is_alive())
+
     def test_close_interrupts_backend_that_does_not_read_snapshot(self):
         command=[sys.executable,'-u','-c','import sys,struct,time;sys.stdout.buffer.write(struct.pack("=I",0x43544d31));sys.stdout.buffer.flush();time.sleep(30)']
         pool=ModelPool(command);future=pool.submit(object(),bytes(FRAMES*8))

@@ -9,7 +9,7 @@ import sys
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from source_tempo import SourceBeatCounters,octave_contest,resolve_opening
+from source_tempo import Reading,UNSET,SourceBeatCounters,octave_contest,resolve_opening
 from playlist import RATE,MAX_READ
 
 class Tests(unittest.TestCase):
@@ -200,6 +200,55 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(self.counter.sample()[1][0],162)
         self.files[0].mode=False;self.assertEqual(self.counter.sample(),((None,0),(None,0)))
 
+    def test_display_updates_pitch_and_rpm_without_repeat_sampling(self):
+        for source in (0,1):
+            peer=1-source
+            self.files[source].mode=True
+            self.files[source].track=self.track()
+            self.files[peer].mode=False
+            self.audio[peer].source='other'
+            for c in self.controllers:c.values.update(pitch=0,rpm=100/3)
+            self.assertEqual(self.counter.sample(),((120,.9),(120,.9)))
+            before=list(self.reads)
+            self.controllers[source].values['pitch']=.05
+            self.controllers[peer].values['rpm']=45
+            with patch.object(self.counter,'base',side_effect=AssertionError('resampled')):
+                self.assertAlmostEqual(self.counter.values[source][0],126)
+                self.assertAlmostEqual(self.counter.values[peer][0],170.1)
+                self.controllers[source].values['pitch']=-.05
+                self.assertAlmostEqual(self.counter.values[peer][0],153.9)
+            self.assertEqual(self.reads,before)
+            self.files[source].mode=False
+            self.counter.file_changed(source)
+            self.counter.refresh_files()
+            self.assertEqual(self.counter.values,((None,0),(None,0)))
+
+    def test_fresh_live_estimate_survives_delayed_file_exit_signal(self):
+        self.counter.file_changed(1)
+        self.audio[1].source='other'
+        self.counter.sample()
+        self.counter.refresh_files()
+        self.controllers[0].values['pitch']=.1
+        self.assertAlmostEqual(self.counter.values[0][0],99)
+        self.assertAlmostEqual(self.counter.values[1][0],99)
+        self.controllers[1].values['pitch']=-.1
+        self.assertAlmostEqual(self.counter.values[1][0],89.1)
+
+    def test_simultaneous_file_and_cross_deck_changes_keep_origin(self):
+        for source in (0,1):
+            self.files[source].mode=True
+            self.files[source].track=self.track()
+            self.files[1-source].mode=False
+            self.audio[1-source].source='other'
+            self.counter.remember(self.counter.file_key(self.files[source].track,False),(120,.8))
+            self.counter.file_changed(0)
+            self.counter.file_changed(1)
+            self.counter.refresh_files()
+            self.assertEqual(self.counter.values,((120,.8),(120,.8)))
+            self.controllers[source].values['pitch']=.1
+            self.assertAlmostEqual(self.counter.values[1-source][0],132)
+            self.controllers[source].values['pitch']=0
+
     def test_whole_file_uses_bounded_reads_and_skips_silent_intro(self):
         starts=[];owner=self
         class Decoder:
@@ -244,7 +293,7 @@ class Tests(unittest.TestCase):
             self.assertAlmostEqual(value,expected)
             self.assertEqual(confidence,.9)
         deck.track=self.track('different')
-        self.counter.values=((None,0),)*2
+        self.counter._readings=UNSET
         self.counter.refresh_files()
         self.assertEqual(self.counter.values,((None,0),)*2)
         self.assertFalse(self.reads)
@@ -319,7 +368,7 @@ class Tests(unittest.TestCase):
         deck=self.files[0];deck.mode=True;deck.track=self.track('new')
         counter=self.counter
         counter.file_workers=[object()]  # No decoder threads in this deterministic test.
-        counter.values=((112,.5),(93,.9))
+        counter._readings=(Reading(112,.5,0,True),Reading(93,.9,1,False))
         self.audio[1].tempo=lambda _:self.fail('Extra LIVE observation')
         counter.file_changed(0)
         self.assertTrue(counter.file_update.is_set())

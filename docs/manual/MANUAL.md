@@ -244,9 +244,9 @@ beat on each track. Match the pace first, then line up the beats.
 | 4 BRAKE | Adjust how long the record takes to stop. |
 | 5 VINYL TRIM | Balance the track's playback level against the other deck. |
 
-Shift+ENV switches between 33⅓ and 45 RPM. Changing pitch or RPM changes
-both the sound and the displayed tempo. The BPM display helps you compare
-decks. It does not synchronize them.
+Shift+ENV switches between 33⅓ and 45 RPM. The BPM reading follows pitch
+and RPM as you adjust them. For example, +5% pitch takes 120 BPM to 126.
+You still need to line up the beats by ear.
 
 **Set the tempo by ear**
 

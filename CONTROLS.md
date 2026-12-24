@@ -254,7 +254,11 @@ identify its owner and mode. It remains readable with waveform opacity at zero
 and with monitors or lower status bars hidden. Existing monitor readouts show
 the same effective per-deck values and remain touch-through. The new BPM field
 is a separate interactive control; tapping it never selects the other deck.
-BEAT COUNTERS OFF hides the field; turn it on again to access Tap Tempo.
+BEAT COUNTERS OFF hides the field. Turn it on again to access Tap Tempo.
+
+Once AUTO has a reading, changing pitch or RPM updates it without waiting
+for a new analysis. A LIVE deck taking audio from the other deck follows
+both decks’ speed settings. Bending or scratching leaves the reading alone.
 
 Tap the field and release inside it to open the deck-labeled popup. Opening is
 not the first beat. Opening cancels pending input/track previews and pending

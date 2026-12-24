@@ -8,6 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical frame comparison and faster BPM feedback — 2026-12-24
+
+**Installed and measured.** The GR-2 now runs d1658a7, identity
+36d2e6a1614e, superseding 6ec8591c1ea3. Settled SILVER FULL averaged
+59.92 FPS with one motor and 59.88 with two. Two scripted scratch runs
+averaged 58.86 and 58.91 FPS. Audio CPU per block fell in both playback
+samples. Zero output xruns, recoveries and clips. [Measurements](VALIDATION.md#physical-frame-comparison-and-faster-bpm-feedback)
+include a 39.55 ms scratch frame. Investigate display waits during simultaneous
+input. Touch feel, physical latency and listening remain open.
+
+**Implemented and software validated, pending installation.** AUTO BPM
+follows pitch and RPM between analysis polls, including other-deck routes.
+Retire stale model inference and release its snapshot after transfer.
+The [manual](docs/manual/MANUAL.md) shows a 120 to 126 BPM pitch example.
+Next check tempo feedback in the next grouped instrument trial.
+
 ## Reuse paper and stationary monitor geometry and time collector pauses — 2026-12-24
 
 **Implemented and software validated.** Rotating labels reuse six display
@@ -16,12 +32,12 @@ Each deck reuses its last waveform triangles while the native grid revision
 and all drawing parameters match. Cue and retention checks still run.
 Display thread CPU and completed garbage collections now accompany frame
 traces. [Validation](VALIDATION.md#reuse-paper-and-stationary-monitor-geometry-and-time-collector-pauses)
-includes the small moving-grid cost. Bundle this with 6f22ee2 for physical
-playback and scratch comparison. Installed source remains 347d304.
+includes the small moving-grid cost. Installed together with 6f22ee2
+in d1658a7. See the combined measurements above.
 
 ## Physical input timing and leaner pickup and touch processing — 2026-12-24
 
-**Installed and measured.** The GR-2 runs source 347d304, identity
+**Previous measurement.** The GR-2 ran source 347d304, identity
 6ec8591c1ea3, superseding 9879c1e92512. This includes FILE preparation,
 input dispatch and BPM updates. Settled SILVER FULL playback measured
 59.94 FPS with one motor and 59.92 with both. Paired scripted scratches
@@ -30,11 +46,11 @@ Zero output xruns, recoveries and clips. [Measurements](VALIDATION.md#physical-i
 separate overlapping input and render durations. Long scratch frames,
 physical touch latency and listening remain open.
 
-**Implemented and software validated, pending installation.** Reuse the
+**Installed with d1658a7.** Reuse the
 camera transform for scratch uncertainty, pair ARM64 stereo pickup inputs
 and sample fresh Play and cue lights with a nonblocking first attempt.
-Retain the normal status read on contention. Group these with the next
-frame pacing changes and repeat the same physical workloads.
+Retain the normal status read on contention. The physical comparison below the
+latest heading includes the rendering changes.
 
 ## Illustrated beatmatching practice — 2026-12-24
 

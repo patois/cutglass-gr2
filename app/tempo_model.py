@@ -144,6 +144,10 @@ class Pending:
         return self.value
 
 
+class RetiredRequest(RuntimeError):
+    """The owner changed while the pool was serving its snapshot."""
+
+
 class ModelPool:
     """One single-thread subprocess, four queued snapshots, LIVE priority.
 
@@ -170,7 +174,12 @@ class ModelPool:
         with self.condition:
             job=self.pending.pop(owner,None)
             if job:job[3].finish()
-            if self.inflight and self.inflight[0] is owner:self.inflight[1].finish()
+            if self.inflight and self.inflight[0] is owner:
+                self.inflight[1].finish()
+                self.condition.notify_all()
+    def check_request(self):
+        if self.stopped or (self.inflight and self.inflight[1].ready.is_set()):
+            raise RetiredRequest('Tempo request retired')
     def pop(self):
         owner=min(self.pending,key=lambda k:self.pending[k][:2]);job=self.pending.pop(owner)
         return owner,job[2],job[3]
@@ -184,6 +193,7 @@ class ModelPool:
         try:
             with self.condition:
                 while not self.stopped and not self.budget.available():
+                    self.check_request()
                     self.condition.wait(.025)
         finally:
             self.paused=False
@@ -195,14 +205,35 @@ class ModelPool:
         with selectors.DefaultSelector() as selector:
             selector.register(process.stdout,selectors.EVENT_READ)
             while len(data)<count:
-                if self.stopped or time.monotonic()>=deadline:raise RuntimeError('Tempo worker unavailable')
+                self.check_request()
+                if time.monotonic()>=deadline:raise RuntimeError('Tempo worker unavailable')
                 deadline+=self.yield_to_playback(process)
-                if self.stopped:raise RuntimeError('Tempo worker stopped')
-                if not selector.select(min(.02 if self.budget else .25,max(0,deadline-time.monotonic()))):continue
+                self.check_request()
+                if not selector.select(min(.02,max(0,deadline-time.monotonic()))):continue
                 block=os.read(process.stdout.fileno(),count-len(data))
                 if not block:raise RuntimeError('Tempo worker exited')
                 data.extend(block)
         return data
+    def send_snapshot(self,process,pcm):
+        # Keep ownership checks responsive even when the child stops reading.
+        # Avoid joining a 6 MiB snapshot under the interpreter lock.
+        fd=process.stdin.fileno()
+        os.set_blocking(fd,False)
+        deadline=time.monotonic()+30
+        with selectors.DefaultSelector() as selector:
+            selector.register(fd,selectors.EVENT_WRITE)
+            for packet in (memoryview(struct.pack('=I',FRAMES)),memoryview(pcm)):
+                while packet:
+                    self.check_request()
+                    deadline+=self.yield_to_playback(process)
+                    self.check_request()
+                    if time.monotonic()>=deadline:raise RuntimeError('Tempo input timed out')
+                    try:count=os.write(fd,packet)
+                    except BlockingIOError:
+                        selector.select(.02)
+                        continue
+                    if not count:raise RuntimeError('Tempo worker input closed')
+                    packet=packet[count:]
     def open(self):
         if self.process is not None and self.process.poll() is None:return self.process
         self.process=subprocess.Popen(self.command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,bufsize=0)
@@ -248,23 +279,30 @@ class ModelPool:
                 owner,pcm,future=self.pop();self.inflight=(owner,future)
             start=time.monotonic()
             try:
+                if future.ready.is_set():continue
                 process=self.open()
                 if process is None or self.stopped:raise RuntimeError('Tempo worker unavailable')
-                # Avoid joining a 6 MiB snapshot under the interpreter lock.
-                for packet in (memoryview(struct.pack('=I',FRAMES)),memoryview(pcm)):
-                    while packet:
-                        count=process.stdin.write(packet)
-                        if not count:raise RuntimeError('Tempo worker input closed')
-                        packet=packet[count:]
+                if future.ready.is_set():continue
+                self.send_snapshot(process,pcm)
+                pcm=None
                 logits=array('f');logits.frombytes(self.read(TICKS*4,30))
                 value=beat_timing(logits)
-                with self.condition:self.completed+=1;self.last_error=''
-                future.finish(value)
+                with self.condition:
+                    if not future.ready.is_set():
+                        self.completed+=1;self.last_error=''
+                        future.finish(value)
+            except RetiredRequest:
+                # A partially transferred request cannot share its byte stream
+                # with another source. Only this worker replaces the child.
+                future.finish()
+                self.terminate()
+                continue
             except (OSError,RuntimeError,ValueError,struct.error) as error:
                 with self.condition:
                     if not self.stopped:self.failures+=1;self.last_error=str(error)[:160]
                 future.finish();self.terminate()
             finally:
+                pcm=None
                 with self.condition:self.inflight=None
             # Leave a gap between requests. A single low-priority process
             # bounds CPU ownership while still keeping up with two source
@@ -280,9 +318,9 @@ class ModelPool:
             self.pending.clear()
             if self.inflight:self.inflight[1].finish()
             self.condition.notify_all()
-        # Interrupt an inference or pipe write before joining application workers.
-        self.terminate()
+        # Wake the pool owner. Its pipe operations and pause checks are bounded.
         if self.thread:self.thread.join(timeout=3)
+        else:self.terminate()
     def status(self):
         with self.condition:
             process=self.process;running=process is not None and process.poll() is None
@@ -397,6 +435,7 @@ class ModelSlot:
             pcm=snapshot()
             if pcm is not None:
                 self.future=self.pool.submit(self.owner,pcm,live=live)
+                del pcm  # The queue owns the mapping through the pipe transfer.
                 if self.future:self.requested=mark
         if not live and self.future:
             try:self.latest=(*self.future.result(budget=self.pool.budget,cancelled=self.cancelled),self.requested)

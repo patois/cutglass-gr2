@@ -30,6 +30,66 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical frame comparison and faster BPM feedback
+
+2026-12-24, ARM64 macOS host. Debian 12 ARM64 build of d1658a7 passed all
+958 units and native, application and packaging checks, including 456 SDL
+software vinyl cases and the native 704-case monitor grid test. Reused the
+verified unchanged source-built model and decoder dependencies. Archive
+2e0e0a761733edc4df69e23aa6f7ea3c265518d7e22184912b9bc04c1899335c
+verified and repacked byte for byte. On the physical GR-2, verified all 512
+installed files and unchanged hashes of 16 protected files and launcher entry
+at the installer boundary. The normal launcher reopened the app with its saved
+motor states. Bundle identity
+36d2e6a1614e842b1b6413f54c895d6dfa0191b013827d3b6e2c58609a473b03.
+
+SILVER FULL combined view with VERTICAL LEFT, Deck 2 focused, both PHONO III
+FILE, 72-frame period and 288-frame output buffer. FPS and late counts are
+cumulative differences. Peaks are from rolling status windows and can include
+neighboring frames. The first interval includes a track boundary.
+
+| Workload | Seconds | FPS | Over 20 ms | Over 33⅓ ms | Peak ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early, one motor | 61.11 | 59.09 | 142 | 2 | 34.64 |
+| Settled, one motor | 90.10 | 59.92 | 16 | 0 | 30.37 |
+| Both motors | 45.04 | 59.88 | 15 | 0 | 26.52 |
+| Paired scratch 1 | 24.11 | 58.86 | 48 | 2 | 39.55 |
+| Paired scratch 2 | 24.06 | 58.91 | 50 | 1 | 35.05 |
+
+Mean output CPU microseconds per block were 665 early, 646 settled and 997
+with both motors (previously 692, 675 and 1,070). Settled frames over 20 ms
+rose from 7 to 16. Workload positions vary. No individual optimization can
+be isolated. No output xruns, recoveries or clips through the last check.
+
+Launcher protocol sent simultaneous 100 Hz arcs per deck at 2, 4 and 7 Hz.
+Each separate release left only deck 2 held. In the final slow-frame buffer,
+31 of 32 entries had both contacts. Among those, median interval was 28.53 ms
+and display CPU 12.15 ms. The 35.05 ms event included display CPU 12.72 ms,
+draw 33.96 ms, presentation 0.92 ms, GC 0 ms and overlapping input dispatch
+14.84 ms (7.89 ms CPU). These deltas cannot identify individual waits.
+Protocol checks opened and closed Guide with live controls off, Settings and
+Files. Restored motor and focus states, removed staging files. Manual touch,
+acoustic fidelity and absolute latency were outside these checks.
+
+The follow-up BPM changes are separate from the installed build. All 963
+host tests passed. Reviewed page 10 in the rebuilt 40-page manual, with
+24 illustrations and passing bounds. Both the host and Debian 12 ARM64
+builder passed 67 source-tempo and model tests, including cancellation
+during a blocked pipe, stalled output and a playback pause. A weak-reference
+test checks the worker no longer keeps the previous snapshot alive while idle.
+The readout uses raw tempo, route and current nominal speed. All 1,024 pitch
+positions matched a 120 BPM fixture on the builder, with an eight-entry
+cache. No extra sample or decoder pass on speed edits.
+
+The builder ran the source-built model on silent input with an always-open
+budget. A second request followed cancellation 25 ms after the startup
+handshake. Previous, updated, updated and previous times to that response
+were 1.520, 0.858, 0.850 and 1.507 seconds. The following uncancelled request
+took 0.814–0.822 seconds including the normal pause. Every result was unknown
+as expected for silence. Only the interrupted worker restarts. Restarting near
+the end of an inference may cost more than finishing it. These measurements
+do not establish detection quality, time to lock on music or instrument speed.
+
 ## Reuse paper and stationary monitor geometry and time collector pauses
 
 2026-12-24, ARM64 macOS host. All 958 unit tests passed, including
