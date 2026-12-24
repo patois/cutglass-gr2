@@ -70,6 +70,38 @@ def main(directory,lame):
                 count=min(911,track.frames-start)
                 worst=max(worst,compare(decoder.read(track,start,count),whole[start*2:(start+count)*2]))
             fixtures.append((track,whole))
+        # Paired analysis reads must match independently sought windows,
+        # including a second region and a partial final block.
+        long=root/'regions.wav';tone(long,44100,44100*33+107)
+        compressed=root/'regions.mp3'
+        run([lame,'--silent','-V','2',str(long),str(compressed)])
+        for candidate in (long,compressed):
+            track=decoder.probe(candidate)
+            with_stream=Decoder(directory,sample_validator=lambda samples:True)
+            starts=[];launch=with_stream._start
+            def record(args):
+                starts.append(args);return launch(args)
+            with_stream._start=record
+            for i,chunk in enumerate(with_stream.tempo_chunks(track)):
+                start=i*MAX_READ
+                assert len(chunk)<=MAX_READ*2
+                assert chunk==decoder.read(track,start,min(MAX_READ,track.frames-start))
+            assert i==4 and len(starts)==3 and not with_stream.processes
+            pending=with_stream.tempo_chunks(track)
+            next(pending);assert len(with_stream.processes)==1
+            pending.close();assert not with_stream.processes
+            pending=with_stream.tempo_chunks(track)
+            next(pending);with_stream.cancel()
+            try:next(pending)
+            except DecodeCancelled:pass
+            else:raise AssertionError('Cancelled second half decoded')
+            assert not with_stream.processes
+        pending=decoder.tempo_chunks(track);next(pending)
+        with compressed.open('ab') as f:f.write(b'changed')
+        try:next(pending)
+        except DecodeError as error:assert 'changed' in str(error)
+        else:raise AssertionError('Changed second half decoded')
+        assert not decoder.processes
         # A continuous virtual record has no inserted gap, fade or reset at a
         # track boundary. Adjacent reads must return the same source samples.
         playlist=Playlist([t for t,_ in fixtures]);reference=array('f')

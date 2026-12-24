@@ -553,6 +553,28 @@ class Tests(unittest.TestCase):
         self.assertIs(pushes[2].obj,first)
         self.assertEqual(pushes[2],first[:len(pushes[2])])
 
+    def test_analysis_stops_between_decoder_blocks_and_closes_pipe(self):
+        from playlist import Decoder as NativeDecoder
+        owner=self
+        class Decoder(NativeDecoder):
+            def read(self,*args):owner.fail('Independent seek during paired scan')
+            def tempo_chunks(self,track):
+                try:
+                    owner.reads.append('first')
+                    yield array('f',[120])*MAX_READ*2
+                    owner.reads.append('second')
+                    yield array('f',[120])*MAX_READ*2
+                finally:owner.reads.append('closed')
+        self.counter.decoder_factory=Decoder
+        d=self.files[0];d.mode=True;d.track=self.track();d.track.frames=2*MAX_READ
+        with patch.object(self.counter,'wait_for_budget',side_effect=[True,True,False]):
+            self.assertEqual(self.counter.file_tempo(0,d.track,False),(None,0))
+        self.assertEqual(self.reads,['first','closed'])
+        self.assertFalse(self.counter.cache)
+        self.reads.clear()
+        self.assertEqual(self.counter.file_tempo(0,d.track,False),(120,.9))
+        self.assertEqual(self.reads,['first','second','closed'])
+
     def test_short_loop_is_repeated_to_analysis_window(self):
         lengths=[]
         self.files[0].mode=True;self.files[0].looped=True;self.files[0].track=self.track()

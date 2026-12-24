@@ -126,6 +126,14 @@ class Decoder:
             raise DecodeError('Invalid file window')
         if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
         if not count:return array('f')
+        return next(self._chunks(track,start,count))
+    def tempo_chunks(self,track):
+        # One decoder process per analysis window. The caller advances it
+        # only after the next eight-second block has been admitted.
+        for start in range(0,track.frames,2*MAX_READ):
+            if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+            yield from self._chunks(track,start,min(2*MAX_READ,track.frames-start))
+    def _chunks(self,track,start,count):
         # Seeking from an integer second retains the global resampling phase.
         # A full second of preroll settles decoder/resampler state before trim.
         seek=max(0,start//RATE-1);offset=start-seek*RATE
@@ -139,16 +147,30 @@ class Decoder:
                '-ac','2','-ar',str(RATE),'-c:a','pcm_f32le','-f','f32le','pipe:1']
         p=self._start(args)
         try:
-            # Read directly into the final PCM array. Avoid copying a full
-            # decoder window under the interpreter lock during playback.
-            result=array('f',[0.])*(count*2)
-            if p.stdout.readinto(result)!=count*8 or p.stdout.read(1) or p.wait():
-                raise DecodeError('Decoded audio length differs from the playlist')
-            if sys.byteorder!='little':result.byteswap()
-            valid=self.sample_validator(result) if self.sample_validator is not None else all(math.isfinite(value) for value in result)
-            if not valid:raise DecodeError('Audio contains non-finite samples')
-            return result
-        finally:self._finish(p)
+            while count:
+                # The pipe backpressures FFmpeg while the analyzer is paused.
+                # Never allocate an entire 16-second region in Python.
+                frames=min(count,MAX_READ)
+                result=array('f',[0.])*(frames*2)
+                if p.stdout.readinto(result)!=frames*8:
+                    raise DecodeError('Decoded audio length differs from the playlist')
+                if sys.byteorder!='little':result.byteswap()
+                valid=self.sample_validator(result) if self.sample_validator is not None else all(math.isfinite(value) for value in result)
+                if not valid:raise DecodeError('Audio contains non-finite samples')
+                count-=frames
+                if not count:break
+                yield result
+                del result
+                if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+                if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+            if p.stdout.read(1) or p.wait():raise DecodeError('Decoded audio length differs from the playlist')
+        finally:
+            # Release a writer blocked by an abandoned half-window before
+            # waiting for process exit. Only this reader owns the pipe.
+            if count:p.stdout.close()
+            self._finish(p)
+        yield result
+
 
 class Playlist:
     """Immutable track offsets; no PCM allocation proportional to total length."""

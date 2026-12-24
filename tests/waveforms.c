@@ -29,6 +29,11 @@ static void check_mono(Engine *e){
  for(unsigned w=0;w<sizeof(windows)/sizeof(*windows);w++)for(unsigned c=0;c<sizeof(widths)/sizeof(*widths);c++)for(unsigned p=0;p<sizeof(positions)/sizeof(*positions);p++){
   int columns=widths[c];e->position=positions[p];
   assert(deck_waveforms(e,windows[w],columns,NULL,stereo,&info));
+  e->wave_snapshot[0][0]=.125f;e->wave_snapshot[1][0]=-.125f;
+  deck_wave_info(e,&other);
+  assert(e->wave_snapshot[0][0]==.125f && e->wave_snapshot[1][0]==-.125f);
+  assert(info.vinyl_head==other.vinyl_head && info.live_head==other.live_head && info.written==other.written && info.oldest==other.oldest);
+  assert(info.file_mode==other.file_mode && info.file_epoch==other.file_epoch && info.cue_valid==other.cue_valid && info.cue_position==other.cue_position);
   assert(deck_waveform_mono(e,windows[w],columns,mono,&other));
   assert(info.vinyl_head==other.vinyl_head && info.written==other.written && info.oldest==other.oldest && info.file_mode==other.file_mode && info.file_epoch==other.file_epoch && info.cue_valid==other.cue_valid && info.cue_position==other.cue_position);
   for(int first=0;first<columns;first+=4){

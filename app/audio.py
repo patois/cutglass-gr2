@@ -58,6 +58,7 @@ class Audio:
             self._monitor_grid=C.create_string_buffer(self.monitor_cache_bytes);self._monitor_info=WaveInfo()
             self._monitor_vertices=C.create_string_buffer(6400*20)
         if self.lib.deck_status_size()!=C.sizeof(Status):raise RuntimeError('Audio status ABI mismatch')
+        self.lib.deck_wave_info.argtypes=[C.c_void_p,C.POINTER(WaveInfo)];self.lib.deck_wave_info.restype=None
         self.lib.deck_wave_info_size.restype=C.c_uint;self.lib.deck_wave_info_size.argtypes=[]
         if self.lib.deck_wave_info_size()!=C.sizeof(WaveInfo):raise RuntimeError('Waveform info ABI mismatch')
         if self.lib.deck_diagnostic_frame_size()!=C.sizeof(DiagnosticFrame):raise RuntimeError('Audio diagnostic ABI mismatch')
@@ -155,6 +156,11 @@ class Audio:
     def beat_features(self,vinyl):
         data=(C.c_float*800)();count=self.lib.deck_beat_features(self.handle,int(vinyl),data,800)
         return list(data[:max(0,count)])
+
+    def wave_info(self):
+        info=WaveInfo()
+        self.lib.deck_wave_info(self.handle,C.byref(info))
+        return info
 
     def scopes(self,frames,columns=480,*,include_live=True):
         live=(C.c_int16*(columns*4))() if include_live else None

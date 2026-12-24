@@ -16,6 +16,31 @@ class Tests(unittest.TestCase):
     def setUp(self):self.a=NativeMetadata();self.c=Controls(self.a,lambda _:None)
     def finger(self,ident,angle=0,radius=65):
         self.c.contacts[ident]=('disk',SimpleNamespace(angle=angle,grip_radius=radius,suspended=False),0,0)
+    def test_old_display_sample_cannot_remove_a_new_anchor(self):
+        for mode in (0,1):
+            self.a.wave.file_mode=mode
+            self.c.file_deck=None
+            self.finger(1,.4);self.c.activate('CUE')
+            source=1 if mode else None
+            new=(source,600,.8,78)
+            def interleaved(*args,**kwargs):
+                self.c.cue_markers[mode]=new
+                return None,None,self.a.wave
+            self.a.scopes=interleaved
+            self.assertIsNone(state(self.c))
+            self.assertIs(self.c.cue_markers[mode],new)
+            del self.a.scopes
+            self.a.wave.cue_position=self.a.wave.vinyl_head=600
+            self.assertEqual(state(self.c),(.8,78))
+            self.a.wave.cue_position=self.a.wave.vinyl_head=500
+
+    def test_cue_actions_and_display_prefer_metadata_without_waveform_reads(self):
+        self.a.wave_info=lambda:self.a.wave
+        self.a.scopes=lambda *a,**kw:self.fail('Unexpected sample copy')
+        self.finger(1,.5);self.c.activate('CUE')
+        self.assertEqual(state(self.c),(.5,65))
+        self.assertEqual(self.c.last_cue_action['cue'],500)
+
     def test_record_sets_cue_once_and_anchors_first_remaining_contact(self):
         self.finger(9,.7,65);self.finger(3,-1,90)
         self.c.button('REC',True);self.c.button('REC',False)

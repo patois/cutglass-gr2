@@ -30,6 +30,40 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Paired BPM reads and cue snapshots
+
+2026-12-24, ARM64 macOS host. All 979 host unit tests passed. Manual
+rebuilt with 40 pages and 24 illustrations. The new cue tests previously
+failed when a replacement arrived inside the display read and when a
+waveform copy was forbidden. Both pass for the new path. Host and Debian 12
+ARM64 native checks passed cue recall, 704 monitor grid cases and stereo
+and mono waveforms with untouched sample-buffer sentinels. An initial
+standalone builder session fixture used the wrong import and lacked
+generated artwork. With local test imports and prepared art the actual
+two-deck binding, application and Settings cache checks passed. No sound
+device was opened.
+
+The ARM64 builder passed 52 playlist and source-tempo unit checks plus
+the pinned decoder suite. Two 33-second synthetic fixtures at 44.1 kHz
+(WAV and VBR MP3) each returned five exact PCM blocks with three process
+starts. Closing, cancelling and changing the file between reads left no
+child in the decoder. A blocked analysis budget skips the second block
+and closes the stream without caching a partial estimate.
+
+In a separate five-round alternating trial with the sample validator
+stubbed on both sides, all 35 blocks matched independent seeks. Median
+wall times in ms for decoding 33 seconds plus 107 source frames follow.
+
+| Source rate | WAV before / after | VBR MP3 before / after | FLAC before / after |
+| --- | ---: | ---: | ---: |
+| 44.1 kHz | 77.87 / 63.44 | 69.04 / 62.91 | 60.76 / 55.90 |
+| 48 kHz | 33.73 / 23.04 | 43.23 / 37.58 | 60.86 / 54.48 |
+| 96 kHz | 154.91 / 130.79 | — | — |
+
+The playback reader keeps its independent eight-second limit. A paused
+analysis can hold one child blocked on a bounded pipe until resumed or
+cancelled. No hardware tempo speed, accuracy or listening claim.
+
 ## Batch monitor labels and tempo badge
 
 2026-12-24, ARM64 macOS host. All 976 host unit tests passed and the

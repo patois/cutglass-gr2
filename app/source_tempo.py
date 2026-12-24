@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Source tempo, independent of scratched output and instantaneous transport speed."""
 from collections import OrderedDict, namedtuple
+from contextlib import closing
 from functools import lru_cache
 import json
 import math
@@ -186,7 +187,9 @@ class SourceBeatCounters:
         try:
             evidence=TrackEvidence();processed=0;last=0
             opening=deferred=early=None
-            with self.session.audio.decks[index].tempo_analyzer() as analyzer:
+            chunks=decoder.tempo_chunks(track) if isinstance(decoder,Decoder) else (
+                decoder.read(track,pos,min(MAX_READ,track.frames-pos)) for pos in range(0,track.frames,MAX_READ))
+            with closing(chunks),self.session.audio.decks[index].tempo_analyzer() as analyzer:
                 if getattr(analyzer,'model',None) is not None:
                     analyzer.model.cancelled=lambda:self.scan_cancelled(index,key)
                 while processed<track.frames:
@@ -194,8 +197,8 @@ class SourceBeatCounters:
                              track.frames>=FILE_WINDOW and (last==0 or deferred is not None))
                     if not self.wait_for_budget(index,key,preview):return None,0
                     count=min(MAX_READ,track.frames-processed)
-                    samples=decoder.read(track,processed,count)
-                    if len(samples)!=count*2:raise ValueError('Short tempo decoder read')
+                    samples=next(chunks,None)
+                    if samples is None or len(samples)!=count*2:raise ValueError('Short tempo decoder read')
                     # The 16 s window needs at most one 8 s prefix from
                     # a two-read clip. Keep only the samples needed to wrap.
                     if looped and track.frames<FILE_WINDOW:
@@ -203,7 +206,7 @@ class SourceBeatCounters:
                         if processed==0:loop_samples=samples
                         elif processed<needed:loop_samples.extend(samples[:(needed-processed)*2])
                     if not self.wait_for_budget(index,key,preview):return None,0
-                    analyzer.push(samples);processed+=count
+                    analyzer.push(samples);processed+=count;del samples
                     if processed-last>=FILE_WINDOW or processed==track.frames:
                         if looped and track.frames and track.frames<FILE_WINDOW:
                             remaining=FILE_WINDOW-track.frames

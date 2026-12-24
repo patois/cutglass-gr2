@@ -53,8 +53,7 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  int offsets[MONITOR_BINS],used=0,count=0,dirty=0;
  MonitorBin next[MONITOR_BINS];
  pthread_mutex_lock(&e->lock);
- *info=(WaveInfo){.oldest=oldest(e),.written=e->written,.live_head=e->written?e->written-1:0,.vinyl_head=e->position,
-  .cue_position=e->cue,.file_epoch=e->files.epoch,.cue_valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e),.file_mode=e->file_mode};
+ copy_wave_info(e,info);
  double head=info->vinyl_head;
  if(!isfinite(head) || head<0 || head>(double)(UINT64_C(1)<<52)){
   pthread_mutex_unlock(&e->lock);return 0;

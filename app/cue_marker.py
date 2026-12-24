@@ -6,8 +6,9 @@ FRAMES_PER_TURN=48000*1.8
 
 
 def snapshot(audio):
-    # Two frames/one column obtains the existing coherent native cue metadata
-    # without reading a monitor-sized audio window or changing the audio head.
+    read=getattr(audio,'wave_info',None)
+    if read is not None:return read()
+    # Older standalone drawing fixtures expose only the waveform interface.
     return audio.scopes(2,1,include_live=False)[2]
 
 
@@ -31,12 +32,17 @@ def place(controller):
 
 
 def state(controller):
-    if not any(controller.cue_markers):return None
-    wave=snapshot(controller.audio);mode=int(wave.file_mode);anchor=controller.cue_markers[mode]
-    if anchor is None:return None
+    markers=controller.cue_markers
+    if not any(markers):return None
+    # Input can replace an anchor while the native read releases the GIL.
+    # An older display sample may only invalidate its own anchor.
+    before=tuple(markers)
+    wave=snapshot(controller.audio);mode=int(wave.file_mode);anchor=before[mode]
+    if anchor is None or markers[mode] is not anchor:return None
     source,position,angle,radius=anchor
     if not wave.cue_valid or wave.cue_position!=position or source_key(controller,wave)!=source:
-        controller.cue_markers[mode]=None;return None
+        if markers[mode] is anchor:markers[mode]=None
+        return None
     return ((angle+(wave.vinyl_head-position)/FRAMES_PER_TURN*math.tau)%math.tau,radius)
 
 

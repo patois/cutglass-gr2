@@ -35,6 +35,8 @@ def main(library,decoder):
         states=audio.frame_states()
         for deck,state in zip(audio.decks,states):
             reference=deck.status();panel=deck.panel_status()
+            wave=deck.wave_info();previous=deck.scopes(2,1,include_live=False)[2]
+            for key,_ in wave._fields_:assert getattr(wave,key)==getattr(previous,key),key
             for key,_ in state._fields_:assert getattr(state,key)==getattr(reference,key),key
             assert state.hf_reduction_db==reference.hf_reduction_db
             assert (panel.playing,panel.cue_valid)==(reference.playing,reference.cue_valid)

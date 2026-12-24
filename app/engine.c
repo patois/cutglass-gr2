@@ -1429,10 +1429,21 @@ void deck_scopes(Engine *e,int frames,int columns,int16_t *live,int16_t *vinyl){
 
 /* Live input shows the latest recorded window; vinyl follows source
  * coordinates about its read head, not the outgoing scratch waveform.
- * Snapshot retained source under a short lock; reduce peaks outside that lock.
- * Called only by the UI thread, which owns the preallocated snapshot buffers. */
+ * Only the UI thread copies samples and reduces peaks. Input and display
+ * may each request a caller-owned metadata snapshot under the deck lock. */
 typedef struct {double oldest,written,live_head,vinyl_head,cue_position;uint64_t file_epoch;int cue_valid,file_mode;} WaveInfo;
 unsigned deck_wave_info_size(void){return sizeof(WaveInfo);}
+static void copy_wave_info(Engine *e,WaveInfo *info){
+ *info=(WaveInfo){.oldest=oldest(e),.written=e->written,.live_head=e->written?e->written-1:0,.vinyl_head=e->position,
+  .cue_position=e->cue,.file_epoch=e->files.epoch,.cue_valid=deck_cue_valid(e),.file_mode=e->file_mode};
+}
+/* Both input and display query cue state. Never write into a waveform
+ * reader's scratch storage for a metadata-only request. */
+void deck_wave_info(Engine *e,WaveInfo *info){
+ pthread_mutex_lock(&e->lock);
+ copy_wave_info(e,info);
+ pthread_mutex_unlock(&e->lock);
+}
 /* UI-only reduction of the already locked/copied finite source snapshot.
  * Read each stereo sample once. ARM64 reduces two stereo frames per lane
  * group without dropping any sample, channel or transient. */
@@ -1458,8 +1469,7 @@ static void waveform_snapshot(Engine *e,int frames,int include_live,WaveInfo *in
  for(int stream=0;stream<2;stream++)if(stream || include_live)memset(e->wave_snapshot[stream],0,(frames+2)*2*sizeof(float));
  double heads[2];
  pthread_mutex_lock(&e->lock);
- *info=(WaveInfo){.oldest=oldest(e),.written=e->written,.live_head=e->written?e->written-1:0,.vinyl_head=e->position,
-  .cue_position=e->cue,.file_epoch=e->files.epoch,.cue_valid=deck_cue_valid(e),.file_mode=e->file_mode};
+ copy_wave_info(e,info);
  heads[0]=info->written-frames*.5;heads[1]=info->vinyl_head;
  for(int stream=0;stream<2;stream++){
   if(!stream && !include_live)continue;

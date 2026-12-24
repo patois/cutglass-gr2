@@ -8,18 +8,32 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Paired BPM reads and cue snapshots — 2026-12-24
+
+**Implemented and software validated.** Use one decoder process per
+16-second FILE analysis region with an independent budget check for each
+eight-second read. A cue lookup uses fresh native metadata without copying
+waveform samples. A display read begun before the cue changed can no
+longer erase its replacement. [Tests and timings](VALIDATION.md#paired-bpm-reads-and-cue-snapshots)
+cover cancellation, a playlist mutation, cue replacement and decoder
+output. Bundle with the browser changes for the next GR-2 trial.
+
+**Installed, measurement underway.** The current instrument build is
+a656ce3, identity db369c77783b. It includes the earlier lift fix, input
+recovery, shared analysis and label batching.
+
 ## Batch monitor labels and tempo badge — 2026-12-24
 
 **Implemented and software validated.** Submit monitor playhead lines,
 deck labels and the BPM badge with their neighboring text in the existing
 accelerated UI batch. Skip hidden fader calculations and avoid recomputing
 tap intervals for the closed badge. [Pixel comparisons and timings](VALIDATION.md#batch-monitor-labels-and-tempo-badge)
-cover both renderer paths. Group with 5cddcc3 and 863f649 for instrument
-testing. Installed source remains a8c5bf3.
+cover both renderer paths. Installed in a656ce3 together with 5cddcc3
+and 863f649.
 
 ## Physical playback and shared BPM scans — 2026-12-24
 
-**Installed and measured.** The GR-2 runs a8c5bf3, identity 4eec37f4cbe1,
+**Previous measurement.** The GR-2 ran a8c5bf3, identity 4eec37f4cbe1,
 superseding d1658a7. Settled SILVER FULL averaged 59.93 FPS with one motor
 and 59.90 with two. Two scripted scratch runs reached 59.11 and 58.99 FPS.
 No new audio xruns, recoveries or clips. All four RPM changes showed the
@@ -27,21 +41,19 @@ expected BPM in the instrument captures. [Checks and timing](VALIDATION.md#physi
 include one 46.98 ms interval around startup. Further reduce the frequency
 of long frames during two-deck scratching. Listening and finger tests remain open.
 
-**Implemented and software validated, awaiting installation.** Keep scanning
+**Installed, software validated.** Keep scanning
 a track while either FILE deck needs it. The spare worker takes the next
-track without restarting the shared analysis. Include this with 5cddcc3
-in the next grouped run.
+track without restarting the shared analysis. Installed in a656ce3.
 
 ## Scratch stops and input recovery — 2026-12-24
 
-**Implemented and software validated, awaiting instrument checks.** A
+**Installed, software validated.** A
 rejected movement at lift no longer restarts a stationary stroke with
 zoom compensation off. The launcher reader releases held controls on bad
 touch phases, invalid coordinates and malformed analog messages and accepts
 the next valid press. [Checks](VALIDATION.md#scratch-stops-and-input-recovery)
-cover both scratch responses and one to five contacts. Include this change
-in the next grouped instrument run. The current GR-2 build is a8c5bf3,
-identity 4eec37f4cbe1. See the physical measurements above.
+cover both scratch responses and one to five contacts. Installed in a656ce3. Manual lift
+feel and physical input loss remain open.
 
 ## Reuse transport glyphs and batch small panels — 2026-12-24
 
