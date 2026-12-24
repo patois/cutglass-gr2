@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shorter waveform locks — 2026-12-24
+
+Implemented and host-validated. The monitor reuses complete retained
+peak groups while scrolling and positions bars after releasing the deck
+lock. [Measurements](VALIDATION.md#scrolling-waveform-locks) include
+matched peak data, translated pixels, memory checks and shorter critical
+sections. The savings are small. Confirm frame tails and audio stability
+on the instrument during dual-deck scrolling. No installation change.
+
 ## Faster BPM analysis and publication — 2026-12-24
 
 Implemented and validated on the development host. Shared tracks need one

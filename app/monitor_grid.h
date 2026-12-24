@@ -5,10 +5,11 @@
 #define CUTGLASS_MONITOR_GRID_H
 #define MONITOR_BINS 258
 #define MONITOR_CACHE 512
+_Static_assert(MONITOR_CACHE>=MONITOR_BINS,"Visible bins must occupy distinct cache slots");
 #define MONITOR_COPY (HIST*2+8)
 typedef struct {
  int64_t id,first,end;
- int peak,valid;
+ int peak;uint8_t valid,complete;
 } MonitorBin;
 typedef struct {
  double offset,width;
@@ -49,7 +50,7 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  /* Four display pixels per fixed rational bin, or one sample per bin at
   * close zoom. Integer arithmetic preserves source phase on long timelines. */
  int64_t unit=frames*4>columns?frames*4:columns;
- int offsets[MONITOR_BINS],lengths[MONITOR_BINS],dirty[MONITOR_BINS],used=0,count=0;
+ int offsets[MONITOR_BINS],used=0,count=0,dirty=0;
  MonitorBin next[MONITOR_BINS];
  pthread_mutex_lock(&e->lock);
  *info=(WaveInfo){.oldest=oldest(e),.written=e->written,.live_head=e->written?e->written-1:0,.vinyl_head=e->position,
@@ -82,19 +83,24 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  if(changed)memset(g->cache,0,sizeof(g->cache));
  g->frames=frames;g->columns=columns;g->mode=e->file_mode;g->epoch=epoch;g->source=source;
  g->count=0;g->head=head;g->retained_first=retained_first;g->retained_end=retained_end;
- int64_t initial=id;
+ int64_t initial=id;double origin=offset;
  for(;offset<columns && count<MONITOR_BINS;count++,id++,offset+=width){
+  /* A complete cached bin remains valid while both of its raw
+   * boundaries are retained. Revisit clipped and empty bins. */
+  MonitorBin *cached=&g->cache[monitor_slot(id)];
+  int hit=cached->valid && cached->id==id;
+  if(hit && cached->complete && cached->first>=retained_first && cached->end<=retained_end)continue;
   int64_t first=monitor_floor_div(id*unit,columns);
   int64_t end=-monitor_floor_div(-(id+1)*unit,columns);
+  int complete=first>=retained_first && end<=retained_end;
   if(first<retained_first)first=retained_first;
   if(end>retained_end)end=retained_end;
   if(end<=first)first=end=0;
-  int n=(int)(end-first);MonitorBin *cached=&g->cache[monitor_slot(id)];
-  next[count]=(MonitorBin){.id=id,.first=first,.end=end,.valid=1};
-  g->bars[count]=(MonitorBar){.offset=offset,.width=width,.peak=cached->peak};
-  dirty[count]=!cached->valid || cached->id!=id || cached->first!=first || cached->end!=end;
-  offsets[count]=used;lengths[count]=n;
-  if(dirty[count] && n){
+  if(hit && cached->first==first && cached->end==end)continue;
+  int n=(int)(end-first);
+  next[dirty]=(MonitorBin){.id=id,.first=first,.end=end,.valid=1,.complete=complete};
+  offsets[dirty++]=used;
+  if(n){
    if(!source || capacity<=0 || n>MONITOR_COPY-used){pthread_mutex_unlock(&e->lock);return 0;}
    size_t at=(uint64_t)first%(uint64_t)capacity,part=(size_t)n;
    if(part>(size_t)capacity-at)part=(size_t)capacity-at;
@@ -106,9 +112,12 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  pthread_mutex_unlock(&e->lock);
  g->window_first=monitor_floor_div(initial*unit,columns);
  g->window_end=-monitor_floor_div(-id*unit,columns);
- for(int i=0;i<count;i++)if(dirty[i]){
-  next[i].peak=monitor_peak(g->samples+offsets[i]*2,lengths[i]);
-  g->cache[monitor_slot(next[i].id)]=next[i];g->bars[i].peak=next[i].peak;g->reductions++;
+ for(int i=0;i<dirty;i++){
+  next[i].peak=monitor_peak(g->samples+offsets[i]*2,(int)(next[i].end-next[i].first));
+  g->cache[monitor_slot(next[i].id)]=next[i];g->reductions++;
+ }
+ for(int i=0;i<count;i++,origin+=width){
+  g->bars[i]=(MonitorBar){.offset=origin,.width=width,.peak=g->cache[monitor_slot(initial+i)].peak};
  }
  g->copied_frames+=(uint64_t)used;g->count=count;return count;
 }

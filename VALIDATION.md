@@ -30,6 +30,29 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Scrolling waveform locks
+
+2026-12-24, ARM64 macOS host against 1906569. At cc -O2, three paired
+runs timed the region immediately after locking to immediately before
+unlocking using the raw uptime clock. Median of the per-run means over
+80,000 calls, repeating 35 positions starting at frame 195000, with a
+131072-frame ring and 262144 frames written, in nanoseconds
+
+| Window frames | Columns | Step | Before | After |
+| --- | --- | --- | --- | --- |
+| 512 | 496 | +0.25 | 375 | 232 |
+| 8192 | 1024 | +800.25 | 1015 | 775 |
+| 48000 | 481 | −800.125 | 367 | 224 |
+| 65536 | 496 | +1200 | 378 | 233 |
+
+These are warm synthetic workloads with no concurrent writer. An independent
+50,000-window sweep matched integer window bounds and all peaks byte for
+byte. Native grid checks passed with strict warnings and with address and
+undefined behavior sanitizers, including clipped bins revisited after
+capture advances and cache slot reuse. The native waveform test and 60 SDL
+software translation cases passed (maximum channel difference one).
+Accelerated pixels, physical frame times and output underruns remain untested.
+
 ## Tempo worker comparison
 
 2026-12-24, ARM64 macOS host against d8f46d5. All 922 Python tests

@@ -115,6 +115,21 @@ int main(void){
  fill(e,262145);check(e,g,512,480,262130.5);assert(g->reductions>before);
  fill(e,262144);check(e,g,512,480,262130.5);
  check(e,g,512,480,131072.5);geometry(g);
+ /* A bin clipped at either edge can remain cached off screen.
+  * Returning after retention advances must recompute its exact extent. */
+ for(int edge=0;edge<2;edge++){
+  fill(e,262144);
+  double position=edge?262143.75:131073.25;
+  check(e,g,8191,497,position);
+  check(e,g,8191,497,position+(edge?-1:1)*9100);
+  fill(e,262185);
+  check(e,g,8191,497,position);
+ }
+ /* Negative IDs at startup and a return after several slot wraps. */
+ e->written=0;check(e,g,8191,497,.25);
+ fill(e,262144);
+ for(int i=0;i<32;i++)check(e,g,4093,1024,141000.25+i*2961);
+ check(e,g,4093,1024,141000.25);
  /* FILE uses absolute timeline coordinates, ring seams and per-source epochs. */
  uint64_t epoch=deck_file_prepare(e,131072,UINT64_C(10000000000)+300000);assert(epoch);
  uint64_t anchor=UINT64_C(10000000000);epoch=deck_file_window(e,anchor);assert(epoch);
