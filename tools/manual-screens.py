@@ -3,11 +3,15 @@
 """Capture real UI drawing with synthetic state; no audio or device inputs."""
 import ctypes.util
 import hashlib
+import math
+import subprocess
+import tempfile
 import json
 import os
 from pathlib import Path
 import sys
 from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'app'))
@@ -17,6 +21,88 @@ class SilentAudio:
     def set(self,*args):pass
     def scopes(self,*args,**kwargs):
         return None,None,SimpleNamespace(cue_valid=False,file_mode=0,file_epoch=0,cue_position=0,vinyl_head=0)
+
+
+def prepare_graphics(d,folder):
+    """Use only the graphics entry points. Never open an audio session."""
+    from audio import Audio
+    lib=folder/'graphics.so'
+    subprocess.run(['cc','-O2','-fPIC','-shared',str(ROOT/'app/engine.c'),'-lm','-ldl','-pthread','-o',str(lib)],check=True)
+    art=folder/'theme-art'
+    if not os.environ.get('CUTGLASS_THEME_ART_PATH'):
+        subprocess.run([sys.executable,str(ROOT/'tools/prepare-theme-art.py'),'--output',str(art)],check=True)
+        os.environ['CUTGLASS_THEME_ART_PATH']=str(art)
+    if not os.environ.get('CUTGLASS_SAVER_ART_PATH'):
+        subprocess.run([sys.executable,str(ROOT/'tools/prepare-saver-art.py'),str(folder/'saver-art')],check=True)
+        os.environ['CUTGLASS_SAVER_ART_PATH']=str(folder/'saver-art')
+    a=Audio.__new__(Audio);a.lib=ctypes.CDLL(str(lib));d.audio=a
+    p,i,f=ctypes.c_void_p,ctypes.c_int,ctypes.c_double
+    for name,args in [('deck_metal',[p,i,i]),('deck_artwork',[p,i,i,i,f,f,f,f,f]),('deck_vinyl',[p,i,f])]:
+        fn=getattr(a.lib,name);fn.argtypes=args;fn.restype=None
+    a.prepare_scratch_markers();a.prepare_pixel_strobes();a.prepare_theme_chassis()
+    if d.record_atlas_supported:a.prepare_record_surface()
+
+
+def example_screens(d,c,router,capture):
+    from audio import Status
+    from cutglass import draw
+    from file_browser import Entry,visible_actions
+    from geometry import monitor_rects,lower_bars_top
+    from tempo_ui import PANEL
+    folder=Path('/media/USB/Practice')
+    entries=(Entry(folder.parent,True,True),*(Entry(folder/name,False) for name in
+             ('Break.wav','Intro.wav','Loop.wav','Outro.wav','Voice.wav')))
+    order=(entries[2].path,)
+    state=dict(path=folder,entries=entries,offset=0,cursor=2,selected=order,
+               selection={path:i+1 for i,path in enumerate(order)},pressed=(),loading=False,
+               error='',favourites=False,bookmark=None,bookmarked=False,bookmark_count=0,
+               actions=visible_actions(False),action=None)
+    c.help=False;c.view=3;c.browser=SimpleNamespace(snapshot=lambda:state)
+    draw(d,c,Status(),0);capture('browser')
+    c.browser=None;c.view=0
+    router.choose_view(2)
+    states=[Status(),Status()]
+    for i,deck in enumerate(router.controllers):
+        deck.monitor_decks=router.controllers;deck.deck_states=states
+        deck.monitor_layout='HORIZONTAL';deck.beats=False;deck.encoder_overlay=False
+        deck.values['scope_time']=65536;deck.values['scope_opacity']=1
+        deck.beat_values=deck.automatic_beat_values=((120.,1.),(124.,1.))
+        status=states[i];status.playing=1;status.velocity=1;status.rotation=.04+i*.12
+        status.platter_rotation=status.rotation;status.mix=.5
+        status.fader_live=status.fader_vinyl=1
+        head=(3072000,1104000)[i]
+        deck.file_info.update(mode=True,epoch=5,names=(('INTRO.WAV','BREAK.WAV') if not i else ('LOOP.WAV',)),
+            current=0,logical_position=head,position=head,track_start=0,track_end=4800000,
+            end=4800000,frames=4800000,has_next=not i)
+        wave=SimpleNamespace(written=0,file_mode=True,file_epoch=5,vinyl_head=head,
+                             cue_valid=not i,cue_position=head-16000)
+        def scopes(count,columns,*,wave=wave,i=i,**kwargs):
+            peaks=[int(26000*(.17+.77*math.exp(-((n+33*i)%109)/35))*(.8+.2*math.cos(.23*n)))
+                   for n in range(columns) for _ in range(4)]
+            return None,peaks,wave
+        deck.audio.scopes=scopes
+    c.values['mix']=.5;c.pickup=False;c.previous=32768
+    draw(d,c,states[0],0);capture('both-decks')
+    capture('waveform',monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)[0])
+    c.encoder_overlay=True
+    draw(d,c,states[0],0);capture('eq',(822,73,194,111))
+    c.encoder_overlay=False
+    c.contacts[1]=('disk',SimpleNamespace(suspended=False,guard_radius_mm=4),130,171)
+    draw(d,c,states[0],0);capture('scratch',(48,121,420,154))
+    c.contacts.clear()
+    c.pickup=True;c.previous=13107
+    draw(d,c,states[0],0);capture('pickup',(0,lower_bars_top(True,True),1024,39))
+    c.pickup=False;c.previous=32768
+    c.file_info.update(selected=1,names=('INTRO.WAV','BREAK.WAV','VOICE.WAV','OUTRO.WAV'))
+    c.track_action='QUEUE NEXT';c.encoder_popup=('OP','track',float('inf'))
+    draw(d,c,states[0],0);capture('tracks',(232,150,560,264))
+    c.encoder_popup=None;c.beats=True
+    c.tempo_popup=True;c.automatic_beat_values=((60.,1.),(124.,1.))
+    for n in range(6):c.tap_tempo.tap(1+n*.5)
+    draw(d,c,states[0],0);capture('tempo',PANEL)
+    c.tempo_popup=False;c.file_info['mode']=False;c.source='analog'
+    c.source_manual=True;c.source_pending='usb';c.encoder_popup=('OP','source',float('inf'))
+    draw(d,c,states[0],0);capture('source',(302,190,420,214))
 
 
 def main():
@@ -32,23 +118,41 @@ def main():
     c=Controls(SilentAudio(),lambda _:None)
     router=SessionControls([c,Controls(SilentAudio(),lambda _:None)])
     d=Display()
+    regions={}
+    def capture(name,region=(0,0,1024,600)):
+        d.flush()
+        x,y,w,h=region
+        pixels=(ctypes.c_uint32*(1024*600))()
+        if d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096):
+            raise RuntimeError(d.s.SDL_GetError().decode())
+        image=Image.frombytes('RGB',(w,h),bytes(pixels)[y*4096+x*4:],'raw','BGRX' if sys.byteorder=='little' else 'XRGB',4096)
+        image.save(target/(name+'.png'))
+        regions[name+'.png']=region
     try:
-        for name,page in (('panel',None),('vinyl',1),('audio',8),('vinyl-advanced',12),('audio-advanced',13),('files',6),('mixer',2)):
+        for name,page in (('panel',None),('vinyl',1),('audio',8),('vinyl-advanced',12),('audio-advanced',13),('files',6),('mixer',2),('monitors',4)):
             c.help=name=='panel'
             if name=='panel':c.view=0;c.guide_selected='TOP1'
             else:
                 c.view=2;c.settings_level='ITEMS'
                 c.settings_category(page)
             draw(d,c,SimpleNamespace(),0)
-            raw=target/(name+'.ppm');d.screenshot(raw)
-            with Image.open(raw) as image:image.save(target/(name+'.png'))
-            raw.unlink()
+            if name in ('files','monitors','mixer','audio-advanced'):capture(name,(216,82,788,144))
+            else:capture(name)
+            if name=='audio':capture('buffer',(224,90,376,104))
+        with tempfile.TemporaryDirectory() as folder:
+            prepare_graphics(d,Path(folder))
+            # Freeze the independent vinyl reflection for reproducible figures.
+            with patch('techno_art.time.monotonic',return_value=12.5):
+                example_screens(d,c,router,capture)
     finally:d.close()
-    sources={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest()
-             for p in sorted((ROOT/'app').glob('*.py'))}
-    screens={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(target.glob('*.png'))}
-    (target/'provenance.json').write_text(json.dumps(dict(method='Source-rendered SDL UI, synthetic idle state; not a physical capture',
-        dimensions=[1024,600],sources=sources,screens=screens),indent=2,sort_keys=True)+'\n')
+    inputs=[Path(__file__),ROOT/'app/engine.c',ROOT/'tools/prepare-saver-art.py',
+            *(ROOT/'app').glob('*.py'),*(ROOT/'app').glob('*.h'),
+            *(ROOT/'app/saver_art').glob('*.*'),*(ROOT/'app/theme_art').rglob('*.png'),
+            *(ROOT/'tools').glob('prepare-theme-art.*'),*(ROOT/'tools').glob('*_build.py')]
+    sources={str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(inputs)}
+    screens={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (target/name for name in regions)}
+    (target/'provenance.json').write_text(json.dumps(dict(method='Source-rendered SDL UI, synthetic examples; not a physical capture',
+        dimensions=[1024,600],regions=regions,sources=sources,screens=screens),indent=2,sort_keys=True)+'\n')
 
 
 if __name__=='__main__':main()

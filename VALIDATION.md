@@ -30,6 +30,21 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Illustrated workflows
+
+2026-12-24. Application bf7bc06, 39-page PDF SHA-256
+`e697fb4acc7263e4f747c97e8e3738e27fa0235b32dda0549c355e66c4c872b9`.
+Rendered example screens with SDL software drawing and synthetic state.
+Exercised artwork preparation from project sources. An initial capture
+comparison exposed moving reflections. Fixing the example time produced
+identical screen manifests and PDFs on two successive builds with prepared
+artwork. All 18 illustrations matched the source pixels and had their
+captions on the same page. Text bounds, 45 bookmarks and 66 contents
+links passed. Reviewed task pages on contact sheets and checked individual
+figures and dense pages at larger scale. All 24 appendix page bodies
+matched the previously reviewed rendering. Navigation and visual checks
+do not establish physical display, touch or playback behavior.
+
 ## Peak guard deadlines
 
 2026-12-24, ARM64 macOS host against ce36e24. At cc -O2, five paired

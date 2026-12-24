@@ -19,6 +19,9 @@ choose something and push it to confirm.
 2. **Load a file.** Press **MAC**. Turn Operator to a folder and push to open
    it. Turn to a file and push to select it. Press **Preset** to load. If
    asked, check the deck and choose **YES**.
+
+![Check DECK 1 at the top right. The 001 beside INTRO.WAV means it is first in the list. LOAD 1 loads that one file.](assets/browser.png)
+
 3. **Play.** A new playlist starts with the motor off. Press **Play** and
    bring up Master gradually. You should hear Deck 1 and see the record turn.
    If the record moves silently, see **Troubleshooting**.
@@ -50,6 +53,8 @@ to switch these pairs between mixing and utility controls.
 knobs. Look for its outline and deck badge. Touching the other record, rim
 or pitch slider leaves focus where it was.
 
+![MIX with Deck 1 focused. Look for its lit badge and thin green outline. The two waveforms follow the decks above them. The crossfader is centered.](assets/both-decks.png)
+
 | What you want | What to press |
 | --- | --- |
 | See one deck | WIN for Deck 1, FIL for Deck 2. |
@@ -64,44 +69,43 @@ The guide opens with that switch off each time. Master and Phones always work.
 
 ## Load a playlist and choose the next track
 
-**MAC** or **Shift+Preset** opens FILES. Start in the folder list under
-`/media`. Push Operator on a folder to open it. Choose the **..** row to go
-up one level. On a file, push Operator or press Record to select it. Repeat
-to deselect. You can keep listening while you browse.
+Press **MAC** or **Shift+Preset** to browse `/media` while playing. Push
+Operator to open a folder. Choose **..** to go up one level.
 
-1. Select files in the order you want. SELECT ALL uses the order on screen.
-   CLEAR SELECTION empties the list you are building. Your playing list stays intact.
-2. Check the target deck. Press **Preset** or tap **LOAD** to replace its
-   list. To add files to the end, use **Shift+Preset** or hold Shift while
-   tapping LOAD.
-3. If asked, choose **YES** to proceed or **NO** to cancel. GLOBAL / WORKFLOW /
-   ASK BEFORE LOAD controls this question. CLOSE discards the pending selection.
-   If a load fails, the previous record and motor state stay in place.
+1. Push Operator or press Record to select a file. Repeat to deselect.
+   Numbers show your selection order. SELECT ALL uses the order on screen.
+   CLEAR SELECTION drops the draft and keeps the playing list.
+2. Check the deck. Press **Preset** or tap **LOAD** to replace the list.
+   Hold Shift with either action to add files to the end.
+3. Choose **YES** if asked. NO cancels. CLOSE discards the draft.
+   Find ASK BEFORE LOAD in GLOBAL / WORKFLOW.
 
-A new or restored playlist starts at the beginning with Play off. If you're
-holding the record, lift to let a prepared replacement take effect.
+Release the record to let a replacement take effect. A new or restored list
+starts at the beginning with Play off. A failed load keeps the old list and motor state.
 
-![GLOBAL / FILES. Use PLAYBACK POLICY to decide what follows a track. TRACK SELECT ACTION decides what happens when you choose one yourself.](assets/files.png)
+![GLOBAL / FILES. To try the example below, change TRACK SELECT ACTION from LOAD NOW to QUEUE NEXT.](assets/files.png)
 
-**Change tracks during a set.** In FILE, turn Operator to highlight a track.
-Nothing jumps while you browse. Push to **LOAD NOW** or **QUEUE NEXT**,
-according to TRACK SELECT ACTION. Preset cancels the highlight. It also
-expires if you wait. With no pending choice, an Operator push switches between
-LIVE and FILE.
+**Change tracks in FILE.** Turn Operator to highlight a track. Push to
+LOAD NOW or QUEUE NEXT, according to TRACK SELECT ACTION. Cancel with Preset or wait
+for the highlight to expire. With no pending choice, pushing Operator
+switches between LIVE and FILE.
 
-**Repeat or shuffle.** Shift+MAC cycles the same nine choices as PLAYBACK
-POLICY. Choose forward, reverse or random order, then play once, repeat a
-track or repeat the list. This policy applies to both decks. Reverse changes
-track order. To hear a sound backwards, drag the record backwards.
+![With QUEUE NEXT selected, INTRO.WAV is still playing. Push to queue BREAK.WAV or press Preset to cancel.](assets/tracks.png)
 
-**Find a folder again.** In FILES, choose ADD BOOKMARK. In BOOKMARKS, choose
-the folder and OPEN. DELETE BOOKMARK asks first and removes only the shortcut.
+**Repeat or shuffle.** Shift+MAC cycles nine PLAYBACK POLICY choices for
+both decks. Combine forward, reverse or random track order with playing once,
+repeating a track or repeating the list. Reverse changes only the order.
+
+**Find a folder again.** Choose ADD BOOKMARK. In BOOKMARKS, select the folder
+and OPEN. DELETE BOOKMARK asks first and removes only the shortcut.
 
 ## Scratch, set a cue and return to it
 
 **Move around the spindle.** Drag along the grooves. Moving straight toward the center adds no rotation. For the same sideways movement,
 a finger closer to the center turns the record farther. Start near the outer
 grooves for finer control.
+
+![The small square marks your finger. Follow the short curved line back and forth. The straight line points to the spindle.](assets/scratch.png)
 
 **Try two releases.** Pull the sound back, stop your finger, then lift.
 Repeat and lift while still moving. Listen to the difference as the platter
@@ -123,6 +127,8 @@ CUE marks the saved point. An arrow points toward a cue outside the visible
 window. Dashed lines mark track boundaries. LOOP marks a repeat and END marks
 the end of the record.
 
+![Here CUE is left of the center line. Pull the record back until CUE reaches the center, or press Preset to jump there.](assets/waveform.png)
+
 The thin bar above a FILE waveform covers the whole current track. The
 square follows the record, even in reverse. A tick marks a cue within that
 track. The transport clock shows elapsed playlist or loop time. A countdown
@@ -139,6 +145,9 @@ buffer fills, the oldest sound disappears, including any cue in that section.
 2. Hold Shift and push Operator. Release Shift. Turn Operator to choose
    analog, USB, the other deck or FILE. **ACTIVE** is what you have now.
    **PREVIEW** is the proposed choice.
+
+![ANALOG is still active. USB is only a preview until you push Operator.](assets/source.png)
+
 3. Push Operator to confirm. Waiting leaves a performance preview open.
    In Settings, the INPUT SOURCE card can apply a choice after a delay.
 4. Press Play if the motor is off. Press **Shift+Play** to catch up with the
@@ -180,6 +189,8 @@ slider must cross the saved mix position before it takes control.
 edits Deck 2. From top to bottom the rows are High, Mid, Low and Trim.
 Hold Shift for smaller changes. Start with the bands at 0 dB. CLASSIC cuts
 or boosts a band. ISOLATOR can remove a band completely.
+
+![The DJ EQ overlay mirrors the right bank. D1 LOW is the third knob down on the left. D2 LOW is beside it on the right.](assets/eq.png)
 
 ![The selected deck's MIXER. VINYL TRIM sets the level going into the EQ. DJ TRIM adjusts the result.](assets/mixer.png)
 
@@ -244,6 +255,9 @@ decks. It does not synchronize them.
    its large BPM number. Opening the panel doesn't count as a beat.
 2. Tap the large **TAP** area or push Operator once per beat. Give it at
    least four steady beats. RESTART clears just your practice taps.
+
+![The automatic reading is 60 BPM. Six steady taps give 120 BPM. The active reading stays at 60 until you accept the taps.](assets/tempo.png)
+
 3. Choose **USE TAPPED BPM** when ready. This changes the reading for this
    deck without changing playback speed. CLOSE discards the draft.
 4. Choose **USE AUTO** to return to automatic detection. A different track
@@ -284,7 +298,9 @@ other deck. Turn FX off to frame the decks separately.
 | Third | Waveform height | Time shown in the waveform |
 | Bottom | Overlay opacity | Slipmat grip |
 
-GLOBAL / MONITORS changes the layout. Waveform height and time can be linked
+![GLOBAL / MONITORS. Choose a waveform layout on the left. Turn on the BPM display on the right.](assets/monitors.png)
+
+Waveform height and time can be linked
 separately. These two settings affect only the display. Touch passes
 through waveforms and the fader display to the record underneath.
 
@@ -346,8 +362,6 @@ one gesture but hurts another, choose the setting that suits your playing.
 
 ## Balance responsiveness and stability
 
-![GLOBAL / AUDIO / ADVANCED AUDIO. These two switches apply to both decks. Use BACK to return to the buffer and mixer controls.](assets/audio-advanced.png)
-
 **If playback breaks up**, first try PERFORMANCE under GLOBAL / DISPLAY /
 VISUAL QUALITY. It uses fewer shading samples than FULL. Both show complete
 records. Changing visual quality leaves the audio settings alone.
@@ -357,6 +371,10 @@ Start at 6 ms and compare 12 or 20 ms. Close and reopen Cutglass after a
 buffer change. More buffering gives the processor extra time and can make a
 scratch feel less immediate. The displayed value is a request. It doesn't
 measure total touch-to-sound delay.
+
+![GLOBAL / AUDIO. AUDIO BUFFER sets the requested output delay. Reopen Cutglass after changing it.](assets/buffer.png)
+
+![GLOBAL / AUDIO / ADVANCED AUDIO. These switches apply to both decks. Compare one change at a time.](assets/audio-advanced.png)
 
 **If a scratch feels late**, try SCRATCH PREDICTION in ADVANCED AUDIO.
 It estimates where a continuing fast stroke is heading. Compare quick
@@ -382,6 +400,8 @@ LIMIT or CLIP, lower the deck trims or reduce EQ boosts before raising Master.
 | The waveforms vanished | Check MONITORS and OVERLAY OPACITY. In the utility bank, the lower-left knob changes opacity. |
 | Tempo looks wrong or blank | Enable BEAT COUNTERS. Let the track play long enough for an estimate or use Tap Tempo. |
 | Sound breaks up | Try DIGITAL, PERFORMANCE and a larger buffer. Reopen for buffer changes. Compare one change at a time. |
+
+![The fader is at 20% and PICKUP shows 50%. Slide right to the center mark to take control without a jump in the mix.](assets/pickup.png)
 
 **If you need help**, find the version and build in GLOBAL / ABOUT. Note
 the deck, source, settings and steps that reproduce the problem. Keep private

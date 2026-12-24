@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Illustrated workflows — 2026-12-24
+
+Implemented and reviewed for application bf7bc06. The [manual](docs/manual/MANUAL.md)
+now pairs all 13 task chapters with examples, including browser selection,
+the focus badge, cue and scratch guides, fader pickup and tapped tempo.
+The PDF keeps the complete reference in 39 pages with 18 figures.
+[Verification](VALIDATION.md#illustrated-workflows) covers source captures,
+embedded pixels, captions and repeatable builds. A physical walkthrough
+remains pending. No runtime or installation changes.
+
 ## Lower peak protection cost — 2026-12-24
 
 Implemented and host-validated. The peak guard tracks only active attack

@@ -122,7 +122,10 @@ def build(manual,appendix,output,revision):
                 if images:
                     for picture in images:
                         image_path=(path.parent/picture.attrGet('src')).resolve()
-                        image=Image(str(image_path));ratio=min(507/image.imageWidth,300/image.imageHeight)
+                        image=Image(str(image_path))
+                        # Keep small detail views at a readable scale without
+                        # letting them occupy more space than a full screen.
+                        ratio=min(1,507/image.imageWidth,(230 if image.imageWidth<800 else 300)/image.imageHeight)
                         image.drawWidth=image.imageWidth*ratio;image.drawHeight=image.imageHeight*ratio
                         story.append(KeepTogether([image,Paragraph(escape(picture.content),caption)]))
                 else:
