@@ -249,6 +249,66 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.counter.values,((None,0),)*2)
         self.assertFalse(self.reads)
 
+    def test_frame_notifies_on_adoption_epoch_and_actual_track_only(self):
+        from session_app import PerformanceSession
+        from unittest.mock import Mock,call
+        info=dict(mode=False,epoch=0,current=0,paths=(),names=(),selected=0,
+                  phase='READY',repeat='OFF',order='FORWARD',seed=0,repeat_identity=0,error='')
+        c=SimpleNamespace(file_info={},encoder_popup=None,cancel_record_contacts=Mock(),cancel_track_preview=Mock())
+        fake=SimpleNamespace(files=[SimpleNamespace(snapshot=info.copy)],controllers=[c],
+                             file_markers=[None],deferred_routes=None)
+        beats=Mock()
+        def step(**changes):
+            info.update(changes)
+            PerformanceSession.poll_files(fake,beats)
+        step()
+        step(selected=2)
+        self.assertFalse(beats.file_changed.called)
+        step(mode=True)
+        step(position=200)
+        step(selected=0)
+        step(queued_track=2)
+        self.assertEqual(beats.file_changed.call_args_list,[call(0)])
+        step(current=2)
+        step(epoch=1)
+        step(mode=False)
+        self.assertEqual(beats.file_changed.call_args_list,[call(0)]*3)
+
+    def test_boundary_wakes_only_file_work_and_clears_previous_bpm_on_miss(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track('new')
+        counter=self.counter
+        counter.file_workers=[object()]  # No decoder threads in this deterministic test.
+        counter.values=((112,.5),(93,.9))
+        self.audio[1].tempo=lambda _:self.fail('Extra LIVE observation')
+        counter.file_changed(0)
+        self.assertTrue(counter.file_update.is_set())
+        self.assertEqual(counter.values[0],(112,.5))
+        self.assertFalse(counter.jobs)
+        counter.refresh_files()
+        self.assertEqual(counter.values,((None,0),(93,.9)))
+        self.assertEqual(counter.jobs.pop(0)[0],counter.file_key(deck.track,False))
+        counter.refresh_files()
+        self.assertFalse(counter.jobs)
+        self.assertFalse(self.reads)
+
+    def test_boundary_uses_latest_cached_track_and_rechecks_after_racing_seek(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track('first')
+        counter=self.counter;counter.file_workers=[object()]
+        counter.file_changed(0)
+        deck.track=self.track('latest')
+        counter.remember(counter.file_key(deck.track,False),(120,.8))
+        self.controllers[0].values['pitch']=.05
+        counter.refresh_files()
+        self.assertEqual(counter.values[0],(126,.8))
+        self.assertFalse(counter.jobs)
+        counter.file_changed(0)
+        def racing_read(*_):
+            deck.track=self.track('changed')
+            return 95,.7
+        with patch.object(counter,'file_tempo',side_effect=racing_read):counter.refresh_files()
+        self.assertEqual(counter.values[0],(126,.8))
+        self.assertFalse(self.reads)
+
     def test_shared_analysis_publishes_to_both_decks_while_disk_write_is_blocked(self):
         import threading
         writing=threading.Event();release=threading.Event();published=threading.Event()

@@ -30,6 +30,82 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical vinyl sweep and faster file feedback
+
+2026-12-24, ARM64 macOS host. The installed build used the verified source archive
+3748cd5 and the pinned Debian 12 ARM64 environment with checked cached tempo
+artifacts and decoder dependencies as described above. All 939 tests and
+the native build checks passed, including 456 software SDL vinyl cases.
+Bundle verification, byte-identical repack and reinstall audit passed.
+Runtime `c7cc309089a6a933622d0229831302d2385c98f35b499bb8f87fcdd2b3535a45`
+retained identical audio binaries. Installed through controlled shutdown and
+launcher reopen on the physical GR-2. All 512 files verified. Hashes of
+16 protected files and launcher metadata matched at the update boundary.
+
+Physical GR-2, FULL combined view, VERTICAL LEFT, two FILE decks, PHONO III,
+72-frame period, 288-frame output buffer. Same protocol and saved settings
+as the preceding runs with different track positions. Cumulative frame
+counts divided by status time. Maxima use sampled rolling windows.
+
+| SILVER workload | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms | Worst sampled ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial file work | 60.18 | 3534 | 58.72 | 200 | 3 | 36.22 |
+| One motor settled | 90.08 | 5399 | 59.93 | 18 | 0 | 26.34 |
+| Both motors | 45.06 | 2701 | 59.94 | 16 | 0 | 23.90 |
+| Dual scratch 1 | 24.19 | 1420 | 58.70 | 70 | 4 | 40.87 |
+| Dual scratch 2 | 24.11 | 1412 | 58.57 | 67 | 2 | 38.28 |
+
+The two scratch runs retained separate releases at 2, 4 and 7 Hz with
+100 scripted movement reports per second per deck. The prior pair had
+235 frames over 20 ms compared with 137 here. The comparison cannot
+isolate the effects of individual changes. A second sequence turned both
+motors on and used the existing palette quick edit. Sampled after the
+switch and outside screenshot work. The intervals total 7,565 frames in
+127.22 s, 59.46 FPS, 182 over 20 ms and one over 33⅓ ms. These are short
+samples, insufficient to rank themes or certify sustained frame pacing.
+
+| Scheme | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| SILVER | 6.022 | 356 | 59.114 | 11 | 0 |
+| CLUB | 7.007 | 419 | 59.799 | 3 | 0 |
+| CLASSIC | 7.006 | 417 | 59.519 | 6 | 0 |
+| EMBER | 6.022 | 355 | 58.947 | 11 | 0 |
+| ARCTIC | 6.022 | 360 | 59.777 | 6 | 0 |
+| PLUM | 6.022 | 358 | 59.445 | 7 | 0 |
+| SIGNAL | 7.007 | 419 | 59.8 | 5 | 0 |
+| DESERT | 7.007 | 417 | 59.515 | 8 | 0 |
+| PAPER | 6.022 | 358 | 59.445 | 11 | 0 |
+| NOIR | 7.007 | 419 | 59.8 | 7 | 0 |
+| DUB | 7.006 | 417 | 59.519 | 7 | 0 |
+| BAUHAUS | 7.007 | 416 | 59.373 | 10 | 0 |
+| RISOGRAPH | 7.007 | 420 | 59.942 | 3 | 0 |
+| ORBITAL | 7.007 | 413 | 58.944 | 20 | 0 |
+| INDUSTRIAL | 7.006 | 416 | 59.378 | 14 | 0 |
+| ARCADE | 6.022 | 357 | 59.283 | 14 | 1 |
+| SUGAR | 7.009 | 417 | 59.494 | 11 | 0 |
+| 8BIT | 7.007 | 417 | 59.516 | 10 | 0 |
+| TECHNO | 7.007 | 414 | 59.086 | 18 | 0 |
+
+Output counters stayed at zero xruns, recoveries and clipped samples.
+Checked actual ORBITAL blue/purple and TECHNO black vinyl in GR-2 captures.
+Restored SILVER, Deck 2 focus, original mix and Deck 1 running alone.
+Guide opened with live controls off. Settings and Files cycled correctly.
+Removed test staging and captures. No manual touch, LIVE capture or audible
+quality conclusions.
+
+Subsequent host-only work passed 944 tests. A software SDL comparison
+with prepared art matched direct and cached Settings pixels across 19
+schemes, with and without black vinyl. A synthetic browser benchmark
+using 32,768 selected paths measured 139 to 11 µs per snapshot (median
+of seven 80-call batches). In a two-track cached BPM fixture each switch
+was deliberately 25 ms after publication, near the worst polling phase.
+Across ten switches the median wait for worker publication fell from
+475 ms to 0.14 ms. This excludes decoder, display and device latency.
+Tests check that browser selection alone never wakes analysis, stale
+results are rejected, cache misses clear the former reading and FILE
+events add no LIVE votes. The added native pipeline cache assertions are
+pending the next grouped ARM64 build.
+
 ## Studio vinyl across all decks and leaner scratch feedback
 
 2026-12-24, ARM64 macOS host. 939 tests passed for the combined revision.

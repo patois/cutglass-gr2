@@ -41,8 +41,7 @@ def settings_key(c,palette):
     if c.settings_page==11:
         extra=(getattr(lights,'saver_supported',False),getattr(lights,'saver_error',None))
     previews=tuple((deck.theme,deck.black_vinyl,deck.vinyl_color) for deck in getattr(c,'theme_decks',(c,))) if c.settings_page==3 else ()
-    # TECHNO's genuine Settings preview has a continuously drifting reflection.
-    if any(theme=='TECHNO' for theme,_,_ in previews):return None
+    # All pressing previews use a fixed studio light phase.
     return ('settings',getattr(c,'deck_index',0),c.settings_page,c.settings_level,c.focus,
             getattr(c,'global_scope',False),c.theme,c.vinyl_color,c.marker_position,
             tuple(palette.items()),cards,previews,

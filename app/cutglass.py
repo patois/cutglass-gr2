@@ -74,7 +74,9 @@ def draw_scene(d,c,s,angle):
         if cache is None:draw_settings(d,c,t)
         else:
             from menu_cache import settings_key,settings_snapshot
-            with cache.state_lock:menu=settings_snapshot(c)
+            if getattr(c,'menu_frozen',False):menu=c
+            else:
+                with cache.state_lock:menu=settings_snapshot(c)
             cache.draw(settings_key(menu,t),lambda:draw_settings(d,menu,t))
         draw_overlays(d,c,t);return
     cache=getattr(d,'menu_cache',None)

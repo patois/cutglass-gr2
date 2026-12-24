@@ -335,9 +335,13 @@ class PerformanceSession:
             feedback('SAVING WAV')
             return True
 
-    def poll_files(self):
+    def poll_files(self,beats=None):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
+            previous=c.file_info
             c.file_info=file.snapshot();info=c.file_info
+            if beats is not None and info['mode'] and (not previous.get('mode') or
+                    previous.get('epoch')!=info['epoch'] or previous.get('current')!=info['current']):
+                beats.file_changed(i)
             marker=(info['paths'],info['mode'],info['selected'],info['phase'],info['repeat'],info['order'],info['seed'],info['repeat_identity'],info['error'],info.get('queued_track'),info.get('current'))
             prior=self.file_markers[i]
             if marker!=prior:
@@ -576,7 +580,7 @@ def main(display=None):
             d.profile.update(report_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
-            now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files()
+            now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files(beats)
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             states=session.audio.frame_states();s=states[index]
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states

@@ -47,6 +47,7 @@ class SourceBeatCounters:
         self.session=session;self.decoder_factory=decoder_factory;self.cache=OrderedDict();self.clock=clock;self.trackers=[TempoLock(),TempoLock()];self.capture_progress=[None,None];self.capture_stalled=[False,False];self.capture_routes=[None,None];self.tracking=()
         self.values=((None,0),(None,0));self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
         self.file_update=threading.Event();self.cache_writer=threading.Lock()
+        self.arrivals=(threading.Event(),threading.Event())
         self.jobs={};self.partial={};self.active={};self.wake=[threading.Event(),threading.Event()];self.file_workers=[]
         root=getattr(session,'root',None)
         self.cache_path=Path(root)/'tempo-cache.json' if root is not None else None
@@ -319,16 +320,28 @@ class SourceBeatCounters:
         from tempo_model import pool_status
         self.model_status=pool_status()
         self.values=tuple(values);self.tracking=tuple(dict(locked=t.locked,bpm=t.value,confidence=t.confidence) for t in self.trackers);return self.values
+    def file_changed(self,index):
+        # The display noticed an adopted file or track boundary. Signal only.
+        # The sampler rechecks the audible source and owns all publication.
+        self.arrivals[index].set()
+        self.file_update.set()
     def refresh_files(self):
         # Only the sampler publishes values. A FILE update must never add
-        # observations to an unrelated LIVE tracker or start another scan.
+        # observations to an unrelated LIVE tracker. Only a new track may
+        # request a scan between regular samples.
         if not self.session.router.current.beats:return
         values=list(self.values)
         for index,file in enumerate(self.session.files):
+            arrived=self.arrivals[index].is_set()
+            if arrived:self.arrivals[index].clear()
             mode,track,looped=file.tempo_track()
             if not mode or track is None:continue
             key=self.file_key(track,looped)
-            with self.lock:result=self.cache.get(key,self.partial.get(key))
+            if arrived and self.file_workers:
+                # A miss clears the previous reading and queues bounded work.
+                result=self.file_tempo(index,track,looped)
+            else:
+                with self.lock:result=self.cache.get(key,self.partial.get(key))
             if result is None or self.cancelled(index,key):continue
             bpm,confidence=result
             if bpm:bpm*=self.speed(self.session.controllers[index])

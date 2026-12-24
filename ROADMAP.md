@@ -8,6 +8,25 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical vinyl sweep and faster file feedback — 2026-12-24
+
+**Installed and validated on the physical GR-2.** Source 3748cd5,
+version 0.3.0-beta.1, runtime c7cc309089a6 supersedes 6b6c3c981bde.
+All 19 schemes now have studio vinyl on both decks. SILVER averaged
+59.93 FPS settled and 59.94 with both motors. Short two-motor intervals
+across the 19 schemes averaged 59.46 FPS. Two simultaneous scratch
+runs averaged 58.70 and 58.57 FPS. Output xruns, recoveries and clips
+stayed at zero. [Full results](VALIDATION.md#physical-vinyl-sweep-and-faster-file-feedback).
+Long frames during initial file work and scratching still need attention.
+Owner listening and manual feel remain open.
+
+**Implemented and host validated, awaiting the next grouped device build.**
+Wake FILE tempo publication at adoption and track changes, keep the full
+browser selection index out of per-frame copies, reuse one Settings
+snapshot and cache the now-static TECHNO preview. No change to BPM scoring,
+manual tap priority or audio DSP. Next, group these with further improvements
+before repeating hardware measurements.
+
 ## Studio vinyl across all decks and leaner scratch feedback — 2026-12-24
 
 **Implemented, host validated, physical validation partial.** Both decks in

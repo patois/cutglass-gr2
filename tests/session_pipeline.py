@@ -255,6 +255,16 @@ def application(library,decoder):
                 c.settings_category(page);direct=settings_pixels(False)
                 assert settings_pixels(True)==direct,('native Settings cache',page)
                 assert settings_pixels(True)==direct,('native Settings cache reuse',page)
+            previous_theme=c.theme
+            try:
+                c.settings_category(3)
+                for theme in ('TECHNO','ORBITAL','SILVER'):
+                    c.set_theme(theme)
+                    direct=settings_pixels(False)
+                    assert settings_pixels(True)==direct,theme
+                    hits=d.menu_cache.hits
+                    assert settings_pixels(True)==direct and d.menu_cache.hits==hits+1,theme
+            finally:c.set_theme(previous_theme)
             print('PASS: native Settings cache RGB matches direct drawing with prepared artwork')
         finally:
             if d:d.close()

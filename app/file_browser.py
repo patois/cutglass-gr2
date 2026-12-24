@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 import os
 from pathlib import Path
+from types import MappingProxyType
 import threading
 from playlist import EXTENSIONS
 
@@ -58,7 +59,7 @@ class FileBrowser:
         self.root=Path(root).resolve();self.path=self.safe_path(path) or self.root
         self.held={};self.bookmarks=bookmarks if bookmarks is not None else Bookmarks(root=self.root)
         self.favourites=False;self.bookmark_version=-1;self.bookmark_focus=None
-        self.entries=(self.parent_entry(),);self.cursor=0;self.offset=0;self.selected=[];self.selection={};self.ordered=();self.error='';self.loading=False
+        self.entries=(self.parent_entry(),);self.cursor=0;self.offset=0;self.selected=[];self.selection=MappingProxyType({});self.ordered=();self.error='';self.loading=False
         self.lock=threading.Lock();self.event=threading.Event();self.stop=threading.Event();self.sequence=0
         self.thread=threading.Thread(target=self._scan_loop,daemon=True);self.thread.start()
     def safe_path(self,path):
@@ -135,7 +136,7 @@ class FileBrowser:
                 if self.cursor>=self.offset+ROWS:self.offset=self.cursor-ROWS+1
                 if self.favourites:self.bookmark_focus=self.entries[self.cursor].path
     def _index_selection(self):
-        self.selection={path:i+1 for i,path in enumerate(self.selected)};self.ordered=tuple(self.selected)
+        self.selection=MappingProxyType({path:i+1 for i,path in enumerate(self.selected)});self.ordered=tuple(self.selected)
     def set_selection(self,paths):
         with self.lock:self.selected=list(dict.fromkeys(q for p in paths if (q:=self.safe_path(p)) is not None));self._index_selection()
     def toggle(self,path):

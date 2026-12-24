@@ -2,6 +2,7 @@
 """Bounded menu motion and SDL composition; settled performance stays direct."""
 import ctypes as C
 import threading
+from types import MappingProxyType
 import time
 from copy import copy
 from display import Rect
@@ -159,9 +160,14 @@ def performance_copy(c):
 def menu_snapshot(c):
     from menu_cache import settings_snapshot
     result=settings_snapshot(c)
+    result.menu_frozen=True
     if c.view==3 and c.browser is not None:
         state=c.browser.snapshot()
-        state=dict(state,selection=dict(state['selection']),entries=tuple(state['entries']),selected=tuple(state['selected']))
+        # FileBrowser publishes a new immutable index on each edit. Retain
+        # that version for the slide even if the draft changes underneath.
+        selection=state['selection']
+        if not isinstance(selection,MappingProxyType):selection=dict(selection)
+        state=dict(state,selection=selection,entries=tuple(state['entries']),selected=tuple(state['selected']))
         result.browser=copy(c.browser)
         result.browser.snapshot=lambda:state
     return result

@@ -77,12 +77,40 @@ class Tests(unittest.TestCase):
         c.settings_category(11);self.equal();misses=self.cache.misses
         c.lights=SimpleNamespace(values={},errors={},changes={},saver_supported=True,saver_error='fixture failure')
         self.equal();self.assertGreater(self.cache.misses,misses)
-    def test_help_marker_chooser_and_animated_theme_bypass_cache(self):
+    def test_help_and_marker_bypass_cache_but_techno_preview_is_static(self):
         c=self.c;c.settings_category(1);c.settings_help=c.focus;self.equal()
         self.assertIsNone(self.cache.key)
         c.settings_help=None;c.marker_picker=1;self.equal();self.assertIsNone(self.cache.key)
         c.marker_picker=None;c.settings_category(3);c.theme='TECHNO'
-        self.assertIsNone(settings_key(settings_snapshot(c),deck_palette(c.theme)))
+        key=settings_key(settings_snapshot(c),deck_palette(c.theme))
+        self.assertIsNotNone(key)
+        self.equal();hits=self.cache.hits
+        self.equal();self.assertGreater(self.cache.hits,hits)
+        c.theme='SILVER'
+        self.assertNotEqual(key,settings_key(settings_snapshot(c),deck_palette(c.theme)))
+
+    def test_slide_shares_frozen_browser_index_and_survives_draft_edits(self):
+        from menu_transition import menu_snapshot
+        with tempfile.TemporaryDirectory() as name:
+            c=self.c;c.view=3;c.browser=FileBrowser(name,root=name)
+            self.addCleanup(c.browser.close)
+            files=[Path(name).resolve()/f'{i}.wav' for i in range(32)]
+            c.browser.set_selection(files)
+            frozen=menu_snapshot(c).browser.snapshot()
+            self.assertIs(frozen['selection'],c.browser.selection)
+            with self.assertRaises(TypeError):frozen['selection'][files[0]]=99
+            c.browser.toggle(files[0])
+            self.assertEqual(frozen['selection'][files[1]],2)
+            self.assertEqual(c.browser.snapshot()['selection'][files[1]],1)
+            self.assertEqual(frozen['selected'],tuple(files))
+
+    def test_presented_settings_snapshot_is_taken_once_per_frame(self):
+        from menu_transition import MenuMotion,MenuPresentation
+        self.d.menu_cache=self.cache
+        self.d.menu_presentation=MenuPresentation(self.d,MenuMotion(2))
+        with patch('menu_cache.settings_snapshot',wraps=settings_snapshot) as freeze:
+            self.frame()
+            self.assertEqual(freeze.call_count,1)
     def test_transient_overlay_expiry_does_not_leave_cached_pixels(self):
         c=self.c;c.settings_category(2)
         baseline=self.frame(True);misses=self.cache.misses
