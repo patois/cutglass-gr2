@@ -30,6 +30,55 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Parallel groove encoding and SUGAR playback
+
+2026-12-24, ARM64 macOS host. 985 unit tests and the phase design check
+passed. Native phono_phase (ASan and UBSan), file_engine, phono,
+phase_alignment, cross_deck_boundary, session_core and source_transition
+passed. Added reference comparison across chunk lengths 0–128 and 391,
+clipped gains, nonfinite float input, integer input, changing sources and
+a 389-frame ring. Every published groove cell matched the one-frame
+reference bit for bit. The FILE reference covers all sizes 124–1025.
+The phase inverse measured −136.40 dBr after settling.
+
+Debian 12 ARM64 builder also passed phono_phase and file_engine. Compared
+with 17aa678 at cc -O2 in five alternating trials using synthetic stereo
+input. Median thread CPU ns per frame for 1, 7, 32, 72, 127 and 128-frame
+appends went from 170.67, 183.56, 174.00, 184.44, 185.98 and 174.94 to
+219.61, 92.63, 81.32, 80.89, 81.11 and 80.69 respectively. A single
+frame pays for a history move. Five 480,000-frame FILE encodes per trial
+went from median 82.28 to 66.62 ns per frame. Output checksums agreed.
+The new history adds about 1 KiB per engine. No extra block of latency
+or allocation in the processing loop. Hardware impact awaits measurement.
+
+Separate GR-2 session on the preceding build 17aa678. Debian ARM64
+passed 985 tests and the native suite. Verified byte-identical repack
+05657077d52553139a693e80807d48c5700ea3c2b966b4395268f84f1a84fea0,
+513 installed files and unchanged hashes of 16 protected files and launcher
+entry during installation. Launcher reopened in 6.23 s. SUGAR FULL, MIX,
+Deck 2 focus, both FILE PHONO III, VERTICAL LEFT, 72/288 output.
+
+| Window | Seconds | FPS | >20 ms | >33⅓ ms | Max ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| a656ce3 settled baseline | 90.08 | 59.91 | 13 | 0 | 28.53 |
+| Early playback | 60.14 | 59.31 | 111 | 0 | 32.07 |
+| Settled left motor | 90.08 | 59.94 | 3 | 0 | 22.02 |
+| Both motors | 45.04 | 59.86 | 14 | 0 | 31.76 |
+| Dual scratch 1 | 24.02 | 59.32 | 43 | 0 | 32.17 |
+| Dual scratch 2 | 24.02 | 59.40 | 35 | 1 | 34.08 |
+
+The launcher protocol sent independent 100 Hz arcs at 2, 4 and 7 Hz.
+Each left release left the right held. The longest scratch interval used
+11.37 ms display CPU and 8.60 ms input CPU. Opening and closing Guide,
+Settings and Files preserved motor states. With both records held, a
+repeated left ID 40 ms after Shift+MIX down left only the right held,
+then both cleared. Guide live controls stayed off. Four Shift+ENV changes
+on the stopped deck displayed 125.5 and 93.0 BPM alternately, capture
+requests at 95.22–95.43 ms with files ready 69–82 ms later. This checks
+scaling only. RPM, last setting, mix, motors and focus restored. Zero new
+output xruns, recoveries or clips across these tests. No listening, hand
+gesture or physical latency claims.
+
 ## Scratch contact handoff during menu slides
 
 2026-12-24, ARM64 macOS host. 985 unit tests passed. Reproduced a

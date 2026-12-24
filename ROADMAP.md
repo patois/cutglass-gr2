@@ -8,6 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Parallel groove encoding and SUGAR playback — 2026-12-24
+
+**Implemented and software validated.** LIVE and FILE now share the
+128-tap groove calculation. ARM64 works on eight adjacent stereo frames
+in parallel. The scalar reference matched every checked sample. The
+[benchmark](VALIDATION.md#parallel-groove-encoding-and-sugar-playback)
+shows lower CPU cost per block and a small penalty on single-frame input.
+Bundle this change with the approved Corners highlight for physical testing.
+
+**Installed and measured.** GR-2 build 17aa678, identity a9ad04ef5bcd,
+includes the earlier browser, BPM, cue and touch changes. SUGAR FULL
+settled at 59.94 FPS, both motors at 59.86. Scripted dual scratching
+averaged 59.32 and 59.40 FPS with one 34.08 ms frame. No output xruns,
+recoveries or clipping. Reusing an ID during Guide entry released only
+its original deck. Manual feel, listening and real tempo accuracy remain open.
+
 ## Scratch contact handoff during menu slides — 2026-12-24
 
 **Implemented and software validated.** A reused touch ID cancels the
@@ -15,9 +31,8 @@ previous gesture before the sliding menu can block the new press. Other
 fingers keep their ownership. Record gestures no longer copy shared settings
 or rebuild both camera views on landing and lift. Touch uncertainty keeps
 the same bounds with less trigonometry. [Tests and timings](VALIDATION.md#scratch-contact-handoff-during-menu-slides)
-cover repeated short strokes and continuous motion. Check the two-deck
-handoff on the GR-2 with the folder, cue and decoder changes in one build.
-The installed version remains a656ce3.
+cover repeated short strokes and continuous motion. The two-deck handoff
+passed a protocol check on the instrument running 17aa678.
 
 ## Folder scanning and physical playback checks — 2026-12-24
 
@@ -25,9 +40,9 @@ The installed version remains a656ce3.
 cancels obsolete scans, lists each resolved path once and keeps Operator
 on the same footer action as rows arrive. Long names keep both ends.
 See the [illustrated first steps](docs/manual/MANUAL.md#first-five-minutes).
-Bundle with 35274aa for the next physical build.
+Installed with 35274aa in 17aa678.
 
-**Installed and measured.** The GR-2 runs a656ce3, identity db369c77783b.
+**Earlier measurements.** The GR-2 ran a656ce3, identity db369c77783b.
 Settled SILVER FULL averaged 59.94 FPS with one motor and 59.90 with two.
 Two scripted dual scratches averaged 59.36 and 59.28. No new output
 underruns. [Timing and protocol checks](VALIDATION.md#folder-scanning-and-physical-playback-checks)
@@ -42,7 +57,7 @@ eight-second read. A cue lookup uses fresh native metadata without copying
 waveform samples. A display read begun before the cue changed can no
 longer erase its replacement. [Tests and timings](VALIDATION.md#paired-bpm-reads-and-cue-snapshots)
 cover cancellation, a playlist mutation, cue replacement and decoder
-output. Bundle with the browser changes for the next GR-2 trial.
+output. Installed with the browser changes in 17aa678.
 
 ## Batch monitor labels and tempo badge — 2026-12-24
 

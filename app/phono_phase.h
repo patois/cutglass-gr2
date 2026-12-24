@@ -57,7 +57,7 @@ static double phono_phase_step(PhonoPhase *f,int ch,double x){
  for(int k=0;k<5;k++)if(fabs(f->state[ch][k])<1e-30)f->state[ch][k]=0;
  return y;
 }
-static void phono_advance(PhonoAdvance *f,const float input[2],float result[2]){
+static inline void phono_advance(PhonoAdvance *f,const float input[2],float result[2]){
  f->input[f->cursor][0]=input[0];f->input[f->cursor][1]=input[1];
  f->cursor=(f->cursor+1)%PHONO_PHASE_TAPS;
  double left=0,right=0;int coefficient=0,offset=f->cursor;

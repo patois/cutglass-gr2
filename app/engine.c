@@ -107,7 +107,7 @@ typedef struct {
  float wave_snapshot[2][(HIST+2)*2];
  float *groove;PhonoFilter encoder,decoder;int cartridge;double phono_wet,phono_gain;
  AccuratePickup accurate;double accurate_wet;int accurate_ready;
- PhonoAdvance phase_encoder;PhonoPhase phase_decoder;uint64_t groove_written;
+ float phase_history[PHONO_PHASE_TAPS-1+BLOCK][2];PhonoPhase phase_decoder;uint64_t groove_written;
  AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  HandObserver hand;int hand_follow,hand_follow_pending;
@@ -661,30 +661,69 @@ static void file_queue_tick(Engine *e){
 }
 void deck_render(Engine *e,int16_t *out,int frames){deck_render_internal(e,out,NULL,frames);}
 void deck_render_stem(Engine *e,float *out,int frames){deck_render_internal(e,NULL,out,frames);}
+/* Adjacent outputs share 127 velocity samples. Compute stereo sums in
+ * parallel, retaining tap order within each output. Each partial group
+ * fits its block. Only completed samples advance the published frontier. */
+enum { PHASE_GROUP=8 };
+static inline void phase_sums(const float velocity[][2],int remaining,double sums[PHASE_GROUP][2]){
+ // A one-frame capture or tail needs no parallel partners.
+ if(remaining==1){
+  for(int k=0;k<PHONO_PHASE_TAPS;k++)for(int ch=0;ch<2;ch++)
+   sums[0][ch]+=velocity[k][ch]*phono_phase_impulse[k];
+  return;
+ }
+ #if defined(__aarch64__)
+ float64x2_t pairs[PHASE_GROUP]={0};
+ for(int k=0;k<PHONO_PHASE_TAPS;k++){
+  double weight=phono_phase_impulse[k];
+  #pragma GCC unroll 8
+  for(int j=0;j<PHASE_GROUP;j++){
+   float64x2_t frame=vcvt_f64_f32(vld1_f32(velocity[k+j]));
+   pairs[j]=vaddq_f64(pairs[j],vmulq_n_f64(frame,weight));
+  }
+ }
+ for(int j=0;j<PHASE_GROUP;j++)vst1q_f64(sums[j],pairs[j]);
+ #else
+ for(int k=0;k<PHONO_PHASE_TAPS;k++){
+  double weight=phono_phase_impulse[k];
+  for(int j=0;j<PHASE_GROUP;j++)for(int ch=0;ch<2;ch++)sums[j][ch]+=velocity[k+j][ch]*weight;
+ }
+ #endif
+}
+static void capture_groove(Engine *e,int count){
+ // Publish only epochs whose entire future support has arrived. Both
+ // raw and encoded frontiers are visible together at deck unlock.
+ uint64_t base=e->written-count;
+ _Static_assert(BLOCK%PHASE_GROUP==0,"Capture history must fit a complete group");
+ for(int n=0;n<count;n+=PHASE_GROUP){
+  double sums[PHASE_GROUP][2]={{0}};
+  phase_sums(e->phase_history+n,count-n,sums);
+  for(int j=0;j<PHASE_GROUP && n+j<count;j++){
+   uint64_t stamp=base+n+j;
+   if(stamp<PHONO_CAPTURE_LAG)continue;
+   uint64_t epoch=stamp-PHONO_CAPTURE_LAG;
+   size_t slot=(epoch%(uint64_t)e->capacity)*2;
+   e->groove[slot]=(float)sums[j][0];e->groove[slot+1]=(float)sums[j][1];e->groove_written=epoch+1;
+  }
+ }
+ memmove(e->phase_history,e->phase_history+count,(PHONO_PHASE_TAPS-1)*sizeof(e->phase_history[0]));
+}
 static void deck_append_internal(Engine *e,const int16_t *data,const float *floating,int frames){
  if(frames>0){if(e->render_clock>e->capture_render_clock)e->capture_clock_ready=1;e->capture_render_clock=e->render_clock;}
  for(int i=0;i<frames;i++){
-  float preemphasized[2]={0,0};
+  int n=i%BLOCK;
   for(int ch=0;ch<2;ch++){
    double input=data?data[2*i+ch]/32768.0:floating[2*i+ch];
    if(!isfinite(input))input=0;
    float s=(float)clamp(input*e->input_gain,-1,1);
    size_t slot=(e->written%(uint64_t)e->capacity)*2+ch;
    e->ring[slot]=s;
-   if(e->groove)preemphasized[ch]=(float)phono_step(&e->encoder,ch,s,1);
+   if(e->groove)e->phase_history[PHONO_PHASE_TAPS-1+n][ch]=(float)phono_step(&e->encoder,ch,s,1);
    e->history[e->hpos*2+ch]=(int16_t)lrint(clamp(s*32768,-32768,32767));
-  }
-  if(e->groove){
-   // The finite anti-causal inverse is evaluated only after its future input
-   // exists. Its source epoch accounts for the phase fit's whole delay.
-   float encoded[2];phono_advance(&e->phase_encoder,preemphasized,encoded);
-   if(e->written>=PHONO_CAPTURE_LAG){
-    uint64_t epoch=e->written-PHONO_CAPTURE_LAG;size_t slot=(epoch%(uint64_t)e->capacity)*2;
-    e->groove[slot]=encoded[0];e->groove[slot+1]=encoded[1];e->groove_written=epoch+1;
-   }
   }
   beat_sample(&e->live_beats,e->history[e->hpos*2]/32768.0,e->history[e->hpos*2+1]/32768.0);
   e->hpos=(e->hpos+1)%HIST;e->written++;
+  if(e->groove && (n+1==BLOCK || i+1==frames))capture_groove(e,n+1);
  }
 }
 void deck_append(Engine *e,const int16_t *data,int frames){deck_append_internal(e,data,NULL,frames);}
@@ -950,24 +989,19 @@ int deck_file_samples_finite(const float *raw,int samples){
 int deck_file_encode(const float *raw,int frames,float *groove){
  if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || !deck_file_samples_finite(raw,frames*2))return 0;
  /* Adjacent outputs share 127 of 128 velocity samples. Keep one block
-  * and its history contiguous so several independent stereo sums can
-  * advance together, in the same coefficient order as live capture. */
- enum { HISTORY=PHONO_PHASE_TAPS-1, BLOCK_SIZE=128, WIDTH=2 };
- _Static_assert(BLOCK_SIZE%WIDTH==0,"FIR block must contain whole groups");
+  * and its history contiguous for the same phase calculation as capture. */
+ enum { HISTORY=PHONO_PHASE_TAPS-1, BLOCK_SIZE=128 };
+ _Static_assert(BLOCK_SIZE%PHASE_GROUP==0,"File history must fit a complete group");
  float velocity[HISTORY+BLOCK_SIZE][2]={{0}};
  PhonoFilter encoder={0};
  for(int base=0;base<frames;base+=BLOCK_SIZE){
   int count=frames-base<BLOCK_SIZE?frames-base:BLOCK_SIZE;
   for(int n=0;n<count;n++)for(int ch=0;ch<2;ch++)
    velocity[HISTORY+n][ch]=(float)phono_step(&encoder,ch,raw[2*(base+n)+ch],1);
-  for(int n=0;n<count;n+=WIDTH){
-   double sums[WIDTH][2]={{0}};
-   for(int k=0;k<PHONO_PHASE_TAPS;k++){
-    double weight=phono_phase_impulse[k];
-    for(int j=0;j<WIDTH;j++)for(int ch=0;ch<2;ch++)
-     sums[j][ch]+=velocity[n+k+j][ch]*weight;
-   }
-   for(int j=0;j<WIDTH && n+j<count;j++){
+  for(int n=0;n<count;n+=PHASE_GROUP){
+   double sums[PHASE_GROUP][2]={{0}};
+   phase_sums(velocity+n,count-n,sums);
+   for(int j=0;j<PHASE_GROUP && n+j<count;j++){
     int dest=base+n+j-PHONO_CAPTURE_LAG;
     float l=(float)sums[j][0],r=(float)sums[j][1];
     if(!isfinite(l) || !isfinite(r))return 0;

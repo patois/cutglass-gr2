@@ -9,7 +9,45 @@ static double complex phase_response(double f){
  }
  return h;
 }
+// Compare each published cell to the independent one-sample ring.
+// Uneven synthetic chunks alternate integer input with the floating deck tap.
+static void capture_blocks(void){
+ enum { CAPACITY=389, MAX_COUNT=BLOCK*3+7 };
+ Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=CAPACITY;
+ e->ring=calloc(CAPACITY*2,sizeof(float));e->groove=calloc(CAPACITY*2,sizeof(float));
+ assert(e->ring && e->groove);
+ PhonoFilter filter={0};PhonoAdvance phase={0};uint32_t seed=517;
+ float expected[CAPACITY*2]={0},floating[MAX_COUNT*2];int16_t input[MAX_COUNT*2];
+ uint64_t written=0;
+ for(int pass=0;pass<2;pass++)for(int block=0;block<=BLOCK+1;block++){
+  int count=block>BLOCK?MAX_COUNT:block;
+  int cross=(pass+block)%2;
+  e->input_gain=block%3==0?1.5:.875;
+  for(int n=0;n<count;n++){
+   float pre[2],frame[2];
+   for(int ch=0;ch<2;ch++){
+    int i=n*2+ch;
+    seed=1664525u*seed+1013904223u;
+    input[i]=(int16_t)(seed>>16);
+    floating[i]=i%61==0?NAN:(float)((int32_t)seed/2147483648.);
+    double x=cross?floating[i]:input[i]/32768.;
+    float sample=(float)clamp(isfinite(x)?x*e->input_gain:0,-1,1);
+    pre[ch]=(float)phono_step(&filter,ch,sample,1);
+   }
+   phono_advance(&phase,pre,frame);
+   if(written>=PHONO_CAPTURE_LAG)
+    memcpy(expected+2*((written-PHONO_CAPTURE_LAG)%CAPACITY),frame,sizeof(frame));
+   written++;
+  }
+  if(cross)deck_append_float(e,floating,count);else deck_append(e,input,count);
+  assert(e->written==written);
+  assert(e->groove_written==(written>PHONO_CAPTURE_LAG?written-PHONO_CAPTURE_LAG:0));
+  assert(!memcmp(expected,e->groove,sizeof(expected)));
+ }
+ free(e->ring);free(e->groove);free(e);
+}
 int main(void){
+ capture_blocks();
  assert(fabs(phono_phase_first)<1);
  for(int j=0;j<2;j++)assert(phono_phase_pairs[j][1]>=0 && phono_phase_pairs[j][1]<1 && fabs(phono_phase_pairs[j][0])<1+phono_phase_pairs[j][1]);
  double inverse_error=0,allpass_error=0;
