@@ -49,7 +49,7 @@ to switch these pairs between mixing and utility controls.
 knobs. In MIX, tap a deck badge to change focus. Touching the other
 record, rim or pitch slider leaves focus where it was.
 
-![In MIX, the lit badge and green outline show Deck 1 has focus. Each waveform sits below its deck.](assets/both-decks.png)
+![The filled DECK 1 badge and green corners show which deck has focus. The corners stay visible when you zoom in.](assets/both-decks.png)
 
 | What you want | What to press |
 | --- | --- |

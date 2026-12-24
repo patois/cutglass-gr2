@@ -76,6 +76,32 @@ class Tests(unittest.TestCase):
                         p=g.overview_project(g.radius*.6,0)
                         self.assertTrue(record_hit(g,*p));self.assertAlmostEqual(g.contact(*p,0)[0],0)
                         self.assertIsNotNone(badge_rect(g,c))
+    def test_focus_corners_stay_inside_visible_half_and_clear_monitors(self):
+        from cutglass import mix_focus,focus_rectangles
+        from palette import THEMES,deck_palette
+        from geometry import MONITOR_LAYOUTS
+        class Draw:
+            def rect(self,x,y,w,h,color):rects.append((x,y,w,h,color))
+        for theme in THEMES:
+            for index in (0,1):
+                t=deck_palette(theme,index)
+                for layout in MONITOR_LAYOUTS:
+                    left,right=performance_bounds(layout)
+                    x0=max(left,512*index);x1=min(right,512*(index+1))
+                    for fader,motor in ((True,True),(True,False),(False,True),(False,False)):
+                        bottom=performance_bottom(layout,fader,motor)
+                        rects=[]
+                        mix_focus(Draw(),index,left,right,bottom,t)
+                        self.assertTrue(rects)
+                        for x,y,w,h,color in rects:
+                            self.assertTrue(x0<=x<x+w<=x1)
+                            self.assertTrue(OVERVIEW_TOP<=y<y+h<=bottom)
+                        for px in (x0+2,x1-3):
+                            for py in (OVERVIEW_TOP+2,bottom-3):
+                                self.assertEqual([ink for x,y,w,h,ink in rects
+                                    if x<=px<x+w and y<=py<y+h][-1],t['accent'])
+        self.assertLessEqual(focus_rectangles.cache_info().currsize,64)
+
     def test_combined_overlays_leave_badges_and_pads_clear_at_fit(self):
         from palette import THEMES
         from geometry import MONITOR_LAYOUTS

@@ -33,7 +33,8 @@ bank below and turns its lamp off; normal and Shift utility assignments return
 unchanged. A touch-through legend shows the active bank, labels and EQ values.
 The selected bank and parameter positions persist when reopening. New settings default to DJ EQ.
 
-In MIX, the deck badges sit above the records. With beat counters on,
+In MIX, the focused deck has a filled badge and colored corners. The
+corners stay visible when you zoom past the badge. With beat counters on,
 the badges leave room for the BPM panel on either side, so changing focus
 keeps both touch targets in place. The right-bank legend shows EQ bands
 in dB and trim as a percentage. In utility, PHONES shows the headphone

@@ -10,7 +10,8 @@ Each deck records a rolling history of live audio or plays a playlist as one
 continuous record. Scratch across track boundaries, cue either deck, and shape
 the mix with three-band EQ and adjustable crossfader curves.
 
-Tap the badge above either deck in MIX to focus its controls. The right-bank
+In MIX, colored corners and a filled badge mark the focused deck.
+Tap the other badge to move focus there. The right-bank
 legend shows the current values. Press EQ to switch between EQ and utility.
 
 In FILE mode, the thin bar above each waveform shows your place in the

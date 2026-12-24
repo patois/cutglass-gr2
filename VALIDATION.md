@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Corners for MIX focus
+
+2026-12-24, ARM64 macOS host. 987 tests passed. Checked both sides in
+19 schemes × six monitor layouts × four lower-bar states. All focus
+rectangles stay inside the visible half. Selected and unselected badges,
+including D1/D2 LIMIT, and corners match direct SDL pixels with batching,
+a small buffer and forced geometry failure. Existing hit tests cover
+both badges, the tempo panel, EQ legend and record ownership.
+
+The full 1024 × 600 software frames matched the selected Corners preview
+pixel for pixel on SUGAR, SILVER, PAPER and TECHNO, each focused left
+and right. Also rendered those eight views at 43% with VERTICAL LEFT
+and inspected the right-focused SUGAR closeup. Regenerated the 19-scheme
+gallery and three MIX screenshots for the tour with synthetic UI state.
+The 40-page PDF passed text bounds with 24 illustrations. Inspected
+the revised focus example on page 4. Device cost and visual acceptance
+on the instrument remain unverified.
+
 ## Parallel groove encoding and SUGAR playback
 
 2026-12-24, ARM64 macOS host. 985 unit tests and the phase design check

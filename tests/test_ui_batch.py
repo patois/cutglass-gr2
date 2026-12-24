@@ -48,6 +48,34 @@ class Tests(unittest.TestCase):
         finally:d.close()
     def same(self,paint,**kwargs):
         self.assertEqual(self.image(paint,False,fail=kwargs.get('fail',False)),self.image(paint,True,**kwargs))
+    def test_mix_focus_matches_opaque_pixels_with_clipping_and_fallback(self):
+        from cutglass import mix_badge,mix_focus
+        from palette import deck_palette
+        def paint(d):
+            for i,theme in enumerate(('PAPER','SUGAR')):
+                t=deck_palette(theme,i)
+                d.deck_colors=(t['live'],t['vinyl'])
+                mix_focus(d,i,60,964,569,t)
+                for n in range(4):
+                    mix_badge(d,(212.75+512*i,44+n*30,78,26),i,n%2,t,n>=2)
+        self.same(paint)
+        self.same(paint,capacity=60)
+        self.same(paint,fail=True)
+        pixels=self.image(paint)
+        def rgb(x,y):
+            start=(1024*y+x)*4
+            return tuple(reversed(pixels[start:start+3]))
+        for i,theme in enumerate(('PAPER','SUGAR')):
+            t=deck_palette(theme,i)
+            edge=62 if not i else 961
+            self.assertEqual(rgb(edge,36),t['accent'])
+            self.assertEqual(rgb(edge,566),t['accent'])
+            self.assertEqual(rgb(edge,300),(37,71,109))
+            self.assertEqual(rgb(213+512*i,45+30*i),t['accent'])
+            self.assertEqual(rgb(213+512*i,45+30*(1-i)),t['panel'])
+            inks={rgb(x,y) for x in range(212+512*i,290+512*i) for y in range(44+30*i,70+30*i)}
+            self.assertEqual(inks,{t['accent'],t['ink']})
+
     def test_tempo_panel_matches_direct_lines_and_text_through_flush_and_failure(self):
         from tempo_ui import draw_badge
         from controls import Controls

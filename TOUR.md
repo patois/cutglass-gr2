@@ -6,7 +6,9 @@ Scratch live input or audio files on two independent turntables. Press **MIX** t
 
 [![RISOGRAPH with blue and red vinyl, both decks playing and the crossfader centred](docs/screenshots/risograph.png)](docs/screenshots/risograph.png)
 
-Press **WIN** or **FIL** to focus on one deck. Move the waveforms to the sides to keep both inputs in view while scratching. These screenshots use synthetic drum and bass loops.
+The colored corners and filled **DECK 1** badge show where the top knobs and Play button will act. Tap **DECK 2** to switch focus without changing the mix.
+
+Press **WIN** or **FIL** to see a single deck. Move the waveforms to the sides to keep both inputs in view while scratching. The screenshots use example tracks and synthetic waveforms.
 
 | Both decks · **MIX** | Deck 1 · **WIN** |
 | --- | --- |

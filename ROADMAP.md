@@ -8,6 +8,19 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Corners for MIX focus — 2026-12-24
+
+**Design selected, implemented and software validated.** A filled badge
+and three-pixel colored corners mark the deck controlled by Play and the
+top encoders. The top line and corners follow the visible area between
+the monitor docks and lower bars, even when zoom hides both badges.
+Kept the original badge targets, camera, selected platter outline and
+full brightness on both decks. Updated the [manual](docs/manual/MANUAL.md),
+[control reference](CONTROLS.md), contextual Guide and [tour](TOUR.md).
+[Software checks](VALIDATION.md#corners-for-mix-focus) compare the actual
+renderer with the selected preview. Check pixels and timing on the GR-2
+together with f0cf78c. Installed build remains 17aa678.
+
 ## Parallel groove encoding and SUGAR playback — 2026-12-24
 
 **Implemented and software validated.** LIVE and FILE now share the

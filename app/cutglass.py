@@ -12,6 +12,7 @@ import math
 import time
 import textwrap
 from copy import copy
+from functools import lru_cache
 from tempo_ui import draw_badge as draw_tempo_badge,draw_popup as draw_tempo_popup
 from file_browser import draw_browser
 from controls import TOP,crossfade_gains
@@ -33,6 +34,47 @@ VINYL=(222,137,89);INK=(11,15,18);WHITE=(228,222,204);DIM=(110,122,126);TEAL=(93
 def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
     n=max(20,int(r*abs(end-start)/4))
     d.line([(cx+r*math.cos(start+(end-start)*i/n),cy+r*math.sin(start+(end-start)*i/n)) for i in range(n+1)],color)
+
+def mix_badge(d,badge,index,selected,t,limited):
+    x,y,w,h=map(int,badge)
+    color=t['live' if index==0 else 'vinyl']
+    active=index==selected
+    d.rect(x,y,w,h,color if active else t['panel'])
+    if not active:d.rect(x,y+h-2,w,2,color)
+    label=f'D{index+1} LIMIT' if limited else f'DECK {index+1}'
+    scale=2 if active and not limited else 1
+    # Draw a single ink color. Automatic deck-name coloring would put
+    # accent glyphs on the same accent background.
+    text=getattr(d,'text_run',d.text)
+    text(x+(w-len(label)*6*scale+scale)//2,y+(h-7*scale)//2,label,t['ink'] if active else color,scale)
+
+
+@lru_cache(maxsize=64)
+def focus_rectangles(left,right,bottom,ink,color):
+    # The meter docks cover the outer edges of the camera viewports.
+    # Place the corners inside the visible area without moving either camera.
+    top=OVERVIEW_TOP
+    rects=[]
+    for inset,shade in ((0,ink),(1,color)):
+        stroke=5-2*inset
+        length=40-inset
+        rects.append((left+inset,top+inset,right-left-2*inset,stroke,shade))
+        for x in (left+inset,right-inset-stroke):
+            rects.append((x,top+inset,stroke,length,shade))
+            rects.append((x,bottom-40,stroke,length,shade))
+        for x in (left+inset,right-40):
+            rects.append((x,bottom-inset-stroke,length,stroke,shade))
+    return tuple(rects)
+
+
+def mix_focus(d,selected,left,right,bottom,t):
+    left=max(left,selected*COMBINED_SPLIT)
+    right=min(right,(selected+1)*COMBINED_SPLIT)
+    rects=focus_rectangles(left,right,bottom,t['ink'],t['accent'])
+    add=getattr(getattr(d,'ui_batch',None),'add_panel',None)
+    if add and add(rects,()):return
+    for rect in rects:d.rect(*rect)
+
 
 def draw(d,c,s,angle):
     presentation=getattr(d,'menu_presentation',None)
@@ -120,15 +162,20 @@ def draw_scene(d,c,s,angle):
                         d.line(scene[index].overview_outline(165,96),t['live'] if index==0 else t['vinyl'])
                 badge=badge_rect(scene[index],c)
                 if badge:
-                    x,y,w,h=badge;color=t['live'] if index==0 else t['vinyl']
-                    d.rect(x,y,w,h,tint(INK,color,.12 if sum(INK)>384 else .2) if index==selected else t['panel'])
-                    text=('D'+str(index+1)+' LIMIT') if getattr(status,'live_guard_active',False) else 'DECK '+str(index+1)
-                    labeled_line(d,x,y+h,x+w,y+h,color,((int(x+7),int(y+9),text,color,1),))
+                    limited=getattr(status,'live_guard_active',False)
+                    if getattr(c,'scene_view',selected)==2:
+                        mix_badge(d,badge,index,selected,t,limited)
+                    else:
+                        x,y,w,h=badge;color=t['live'] if index==0 else t['vinyl']
+                        d.rect(x,y,w,h,tint(INK,color,.12 if sum(INK)>384 else .2) if index==selected else t['panel'])
+                        text=('D'+str(index+1)+' LIMIT') if limited else 'DECK '+str(index+1)
+                        labeled_line(d,x,y+h,x+w,y+h,color,((int(x+7),int(y+9),text,color,1),))
                 if index==selected:
                     d.line(scene[index].overview_outline(167,128),t['live'] if index==0 else t['vinyl'])
             d.profile[f'deck{index+1}_ms']=(time.perf_counter()-deck_start)*1000
         if getattr(c,'scene_view',selected)==2:
             d.alpha_rect(COMBINED_SPLIT,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
+            mix_focus(d,selected,content_left,content_right,bottom,t)
         # Captured fingers keep their deck even beyond the rim or scene split.
         # Draw feedback after both decks so the neighboring chassis cannot hide it.
         for index in (1-selected,selected):
