@@ -49,6 +49,7 @@ def example_screens(d,c,router,capture):
     from file_browser import Entry,visible_actions
     from geometry import monitor_rects,lower_bars_top
     from tempo_ui import PANEL
+    from dj_eq import bank_rect
     folder=Path('/media/USB/Practice')
     entries=(Entry(folder.parent,True,True),*(Entry(folder/name,False) for name in
              ('Break.wav','Intro.wav','Loop.wav','Outro.wav','Voice.wav')))
@@ -64,7 +65,7 @@ def example_screens(d,c,router,capture):
     states=[Status(),Status()]
     for i,deck in enumerate(router.controllers):
         deck.monitor_decks=router.controllers;deck.deck_states=states
-        deck.monitor_layout='HORIZONTAL';deck.beats=False;deck.encoder_overlay=False
+        deck.monitor_layout='HORIZONTAL';deck.beats=True;deck.encoder_overlay=True
         deck.values['scope_time']=65536;deck.values['scope_opacity']=1
         deck.beat_values=deck.automatic_beat_values=((120.,1.),(124.,1.))
         status=states[i];status.playing=1;status.velocity=1;status.rotation=.04+i*.12
@@ -84,9 +85,10 @@ def example_screens(d,c,router,capture):
     c.values['mix']=.5;c.pickup=False;c.previous=32768
     draw(d,c,states[0],0);capture('both-decks')
     capture('waveform',monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)[0])
-    c.encoder_overlay=True
-    draw(d,c,states[0],0);capture('eq',(822,73,194,111))
-    c.encoder_overlay=False
+    capture('eq',bank_rect(c))
+    c.encoder_bank='UTILITY'
+    draw(d,c,states[0],0);capture('utility',bank_rect(c))
+    c.encoder_bank='DJ EQ';c.encoder_overlay=False
     c.contacts[1]=('disk',SimpleNamespace(suspended=False,guard_radius_mm=4),130,171)
     draw(d,c,states[0],0);capture('scratch',(48,121,420,154))
     c.contacts.clear()
@@ -96,7 +98,7 @@ def example_screens(d,c,router,capture):
     c.file_info.update(selected=1,names=('INTRO.WAV','BREAK.WAV','VOICE.WAV','OUTRO.WAV'))
     c.track_action='QUEUE NEXT';c.encoder_popup=('OP','track',float('inf'))
     draw(d,c,states[0],0);capture('tracks',(232,150,560,264))
-    c.encoder_popup=None;c.beats=True
+    c.encoder_popup=None
     c.tempo_popup=True;c.automatic_beat_values=((60.,1.),(124.,1.))
     for n in range(6):c.tap_tempo.tap(1+n*.5)
     draw(d,c,states[0],0);capture('tempo',PANEL)

@@ -50,10 +50,10 @@ them match the top strip on screen. The right bank has four pairs. Press EQ
 to switch these pairs between mixing and utility controls.
 
 **Focus** means the deck that responds to Play, Record, Preset and the top
-knobs. Look for its outline and deck badge. Touching the other record, rim
-or pitch slider leaves focus where it was.
+knobs. In MIX, tap a deck badge to change focus. Touching the other
+record, rim or pitch slider leaves focus where it was.
 
-![MIX with Deck 1 focused. Look for its lit badge and thin green outline. The two waveforms follow the decks above them. The crossfader is centered.](assets/both-decks.png)
+![In MIX, the lit badge and green outline show Deck 1 has focus. Each waveform sits below its deck.](assets/both-decks.png)
 
 | What you want | What to press |
 | --- | --- |
@@ -62,6 +62,8 @@ or pitch slider leaves focus where it was.
 | Browse for the other deck | Hold MAC and press WIN or FIL. Check the target before loading. |
 | Edit the other deck | Hold Menu and press WIN or FIL. You can also tap DECK 1 or DECK 2 in Settings. |
 | See alternate actions | In the guide, tap SHOW SHIFT. Tap again to restore normal labels. |
+
+![EQ unlit. PHONES selects the headphone source. WAVE changes waveform height and WINDOW sets the time span.](assets/utility.png)
 
 In the guide, **USE THIS BUTTON** performs the displayed navigation action.
 Turning **LIVE CONTROLS** on lets physical controls change the performance.

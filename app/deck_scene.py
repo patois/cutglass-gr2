@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """One overview camera, spatial deck projections and matching record hits."""
+from tempo_ui import TEMPO_INSET,TEMPO_WIDTH
 from theme_layouts import geometry_layout,layout as theme_layout
 from geometry import Geometry,OVERVIEW_TOP,inside,performance_bounds,performance_bottom
 
@@ -90,7 +91,15 @@ def badge_rect(g,controls=None):
     limit=performance_bottom(controls.monitor_layout,controls.fader_bar,controls.transport_bar) if controls else 600
     if hasattr(g,"scene_clip"):
         sx,sy,sw,sh=g.scene_clip;left=max(left,sx);right=min(right,sx+sw)
-    return rect if left<=rect[0] and rect[0]+rect[2]<=right and OVERVIEW_TOP<=rect[1] and rect[1]+rect[3]<=limit else None
+    if not (left<=rect[0] and rect[0]+rect[2]<=right and OVERVIEW_TOP<=rect[1] and rect[1]+rect[3]<=limit):
+        return None
+    if controls and getattr(controls,'scene_view',None)==2 and hasattr(g,'scene_clip'):
+        # Keep the badge above the bank legend. Reserve the tempo panel
+        # on both halves so changing focus never moves the next target.
+        x,y,w,h=rect
+        if controls.beats:x=max(x,left+TEMPO_INSET+TEMPO_WIDTH+6)
+        return x,min(y,44),w,h
+    return rect
 
 def ui_reserved(c,x,y):
     return y<OVERVIEW_TOP

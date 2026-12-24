@@ -67,7 +67,10 @@ class Tests(unittest.TestCase):
                        lambda:setattr(c,'shift',True),
                        lambda:setattr(c,'monitor_layout','VERTICAL RIGHT')):
             change();self.equal();self.assertGreater(self.cache.misses,misses);misses=self.cache.misses
-        c.values['scope_opacity']=.2;self.equal();self.assertEqual(self.cache.misses,misses)
+        # Utility includes the visible opacity percentage. A fractional
+        # change within the same displayed percent reuses the legend.
+        c.values['scope_opacity']=.2;self.equal();self.assertEqual(self.cache.misses,misses+1)
+        c.values['scope_opacity']=.201;self.equal();self.assertEqual(self.cache.misses,misses+1)
         for key in ('encoder_overlay',):
             setattr(c,key,False);self.equal();setattr(c,key,True);self.equal()
         c.values['scope_opacity']=0;self.equal()

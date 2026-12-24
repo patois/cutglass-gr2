@@ -2,6 +2,8 @@
 """Readable selected-deck BPM and explicit tap/auto ownership."""
 from geometry import inside
 
+TEMPO_INSET=12
+TEMPO_WIDTH=184
 PANEL=(176,108,672,388)
 CLOSE=(748,124,80,40)
 TAP=(200,242,624,138)
@@ -15,7 +17,7 @@ DARK=(12,18,24);WHITE=(246,247,236);DIM=(168,181,190)
 def badge_rect(c):
     left,right=c.content_bounds
     if getattr(c,'scene_view',0)==2:left=max(left,512*getattr(c,'deck_index',0))
-    return (left+12,44,184,66)
+    return (left+TEMPO_INSET,44,TEMPO_WIDTH,66)
 
 
 def available(c):

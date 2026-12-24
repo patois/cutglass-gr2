@@ -33,6 +33,13 @@ bank below and turns its lamp off; normal and Shift utility assignments return
 unchanged. A touch-through legend shows the active bank, labels and EQ values.
 The selected bank and parameter positions persist when reopening. New settings default to DJ EQ.
 
+In MIX, the deck badges sit above the records. With beat counters on,
+the badges leave room for the BPM panel on either side, so changing focus
+keeps both touch targets in place. The right-bank legend shows EQ bands
+in dB and trim as a percentage. In utility, PHONES shows the headphone
+source, WAVE shows waveform height and WINDOW shows the time span in ms.
+Hold Shift to see PAN Y and the unused upper-left control.
+
 Utility bank:
 
 | Physical row | Left encoder | Right encoder |

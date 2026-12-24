@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Combined overlay layout
+
+2026-12-24, ARM64 macOS host against 921e952. Across 19 palettes, six
+monitor layouts, four lower-bar combinations, two focus choices and two
+decks, the initial fitted MIX layout showed 880 BPM/badge, 296 bank/badge
+and 144 bank/FWD intersections. The revised 1,824 cases showed none.
+These tests cover the automatic fit, not arbitrary pan or zoom. Touch
+tests verified focus on badge release without opening Tap Tempo.
+Screenshot inspection covered SILVER with both decks and both legends.
+The regenerated 39-page manual has 19 verified illustrations.
+
+The first suite run compared the utility legend's 50% opacity text
+against its 100% text. Updated the blending test to hold the displayed
+value constant when computing the reference and separately assert that
+the value changes. All 928 tests passed, including cache hits, failures
+and fading. Median host time for constructing static legend rows in
+five 20,000-call runs fell from 7.09 to 1.49 µs for EQ and stayed near
+1.79 µs for utility. No measured instrument timing or touch results.
+
 ## Background capture export
 
 2026-12-24, ARM64 macOS host against d4e62e0. Twenty synthetic 30-second

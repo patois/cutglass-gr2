@@ -76,6 +76,47 @@ class Tests(unittest.TestCase):
                         p=g.overview_project(g.radius*.6,0)
                         self.assertTrue(record_hit(g,*p));self.assertAlmostEqual(g.contact(*p,0)[0],0)
                         self.assertIsNotNone(badge_rect(g,c))
+    def test_combined_overlays_leave_badges_and_pads_clear_at_fit(self):
+        from palette import THEMES
+        from geometry import MONITOR_LAYOUTS
+        from tempo_ui import badge_rect as tempo
+        from deck_scene import pitch_rect
+        from dj_eq import bank_rect
+        def separate(a,b):
+            x,y,w,h=a;u,v,s,t=b
+            return x+w<=u or u+s<=x or y+h<=v or v+t<=y
+        self.press('MIX')
+        for theme in THEMES:
+            for deck in self.c:deck.theme=theme;deck.beats=True
+            for layout in MONITOR_LAYOUTS:
+                for fader,motor in ((True,True),(True,False),(False,True),(False,False)):
+                    for deck in self.c:
+                        deck.monitor_layout=layout;deck.fader_bar=fader;deck.transport_bar=motor
+                    for selected in (0,1):
+                        self.r.select(selected);c=self.r.current
+                        scene=geometries(self.c,selected)
+                        badges=[badge_rect(g,c) for g in scene]
+                        if not selected:first=badges
+                        else:self.assertEqual(first,badges)
+                        for g,badge in zip(scene,badges):
+                            self.assertIsNotNone(badge)
+                            for rect in [badge,pitch_rect(g,c),*(r for _,r in pad_rects(g,c))]:
+                                if rect:
+                                    for panel in (tempo(c),bank_rect(c)):
+                                        self.assertTrue(separate(rect,panel),(theme,layout,rect,panel))
+
+    def test_combined_badge_tap_keeps_tempo_closed_and_selects_on_release(self):
+        self.press('MIX')
+        for layout in ('HORIZONTAL','VERTICAL LEFT','VERTICAL RIGHT','VERTICAL L/R'):
+            for deck in self.c:deck.monitor_layout=layout;deck.beats=True
+            for target in (1,0):
+                c=self.r.current
+                x,y,w,h=badge_rect(geometries(self.c,self.r.selected)[target],c)
+                for phase in ('down','up'):
+                    self.r.message(dict(type='touch_contact',event=[phase,7,x+2,y+h/2],timestamp=10))
+                    self.assertEqual(self.r.selected,1-target if phase=='down' else target)
+                    self.assertFalse(any(deck.tempo_popup for deck in self.c))
+
     def test_lines_are_integer_clamped_persisted_and_linked(self):
         c=self.c[0]
         for value,wanted in ((-1,0),(3.1,3),(100,8)):

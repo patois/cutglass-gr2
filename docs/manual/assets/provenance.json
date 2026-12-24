@@ -37,9 +37,9 @@
     ],
     "eq.png": [
       822,
-      73,
+      76,
       194,
-      111
+      72
     ],
     "files.png": [
       216,
@@ -95,6 +95,12 @@
       560,
       264
     ],
+    "utility.png": [
+      822,
+      76,
+      194,
+      72
+    ],
     "vinyl-advanced.png": [
       0,
       0,
@@ -117,10 +123,10 @@
   "screens": {
     "audio-advanced.png": "296838448390911ac71c2ebff39dee5ba12455259191ecf184dde18ebb3ec6c5",
     "audio.png": "ca9bd21aa3848afa80fe2e527d7fadb362d723f55c5062c3b94a9b755cc428a3",
-    "both-decks.png": "6865f07481ee7faaeb87817e75ff02d9a676acf5ed84389e737978e2775963b8",
+    "both-decks.png": "cc42eb64dc29e67277a16ef69c88c11778795114c69328358fe6276afd626d80",
     "browser.png": "13231ea3a2bd2ce666f4293aa4030c103ba78d954b809de009b899128a50812d",
     "buffer.png": "f16a26f97bfbc881997581018ee75dc5cffe17a518d29f6ecced1cd7fad75c68",
-    "eq.png": "c7a9d130d1b136fb50b57aa5b1d54c053f5c00b764dcf7c6309cde2e0b844b9d",
+    "eq.png": "6f356b81ac123f4b2ee46393e766872f8bab8ec6927ff962f3ecf13fd90b1826",
     "files.png": "e4219948afddb7f02c5de031f0f380a7f5e9c02f7c87004374a7ffff5ba304e3",
     "mixer.png": "c88b6b62d9a292af1d03f602526f4b68bfd6957450f26c6247f9f17e0cd571a6",
     "monitors.png": "c21748ad45aebac3469a2be7b41359a48b2cd12ecd6dd7794a9555cb0c7d257e",
@@ -130,9 +136,10 @@
     "source.png": "64cf27286b25292b6ab3873ad30c0306e011d8d95949772a59a6866d67de3ca8",
     "tempo.png": "b3bcb7666b671526071ba306ddecbb9f7117603774d23df8f5b5a556a71f1d72",
     "tracks.png": "b019d77b2b6e142928d36765d53340f82cff1edf8e9f8eecfed0ae48f14471d8",
+    "utility.png": "d0f3f95ddd0c6e607e9e806c64aba3709d50073f5cddd543fa4849735b0999b7",
     "vinyl-advanced.png": "4597f6f09ea537ecf110084c464b0649abda02e4790612ce483e0faa906a511a",
     "vinyl.png": "bf6867802bfec2a176940cb8efaa77c8c4a5173ed99d5ed5a19e9592551844f3",
-    "waveform.png": "df48a890bd91441641f70ff647bc913b44c2f0d691432837edde0dd0ee57b3be"
+    "waveform.png": "73ae4c1211d432b0ca6d5b6af786b7760bbf3c6bdb068a3b3939cadd3a8b7814"
   },
   "sources": {
     "app/accurate.h": "71c774bc8b5db8aa77f4121d09650bcde736220ab9473295d17a506727c8c0bb",
@@ -144,7 +151,7 @@
     "app/camera_settings.py": "4f4d98afd63266b154c65b6da35034ff911a77cdbe4e73bc3ed517b9f267a08d",
     "app/cap_art.py": "29592db58bb4da76fdf9da3ef77f9ea0b73e10ddbfbc0c723915b6bffcf13ccc",
     "app/capture_health.py": "f1a6de851a1417088825c552e8fe8fb768cd991ecc87e4b2e34aca7ec2960590",
-    "app/control_guide.py": "29f566c9775ac36153d5bea71ed259695a620847021dbb0839f8149105d9a25c",
+    "app/control_guide.py": "1831344a8725edcf877ecc6968a12cc8e65346974a714c1d033f8f9d637bd49c",
     "app/controls.py": "114343efef3bccaf37da99e87ab94a9686cbb3e7a85af5f1251c38622d127976",
     "app/crossfader.h": "c391bae1113ab4363fb066c4edad5db27df4f6fc8a4fdac005caf75e0626b1a2",
     "app/crossfader.py": "363c6a93cfb97962321c39c87ae8888ae93a91b816ff0cdf227dbc3836f69822",
@@ -155,11 +162,11 @@
     "app/cutglass.py": "f6bfbff8829db906447f942b5a21b8d3495035aa330e4418d7ceeac190aed9a2",
     "app/deck_labels.py": "bfb11f1ab0e8d855957ed751a73aa65531ec1fcd1984c9bd43e5ba7ab3ff504a",
     "app/deck_routing.h": "ba5d2400bef44a0b5c7ebd37105668f01f0be20fd13a3f44bda37cd9c2661204",
-    "app/deck_scene.py": "cafbc3d8c5fce23e9ade9de8632f394c3ed94d1b8ef80587330e9f88ad5681e6",
+    "app/deck_scene.py": "d1e6f7ca6f2ab0f74cc31494fa43dff391dab0d11a69d8c567c268ef01e61683",
     "app/device_lights.py": "009adb7c5cd4974f33a5ab06c4cbb7dddab1e930820dcd6b8cde6fde9bd9f778",
     "app/display.py": "7c09dd76014f393cbd8bfed40a3c9e5b8146a2f36b784a09735ec3cd38fb0c78",
     "app/dj_eq.h": "2bed1f524da3abb00c3b7d57dd45f0dcc4113443895f782a22f40890b30639b4",
-    "app/dj_eq.py": "46dcc8f13f68e5556f6ff26e37b2ffaf3f836319d740da8465567c2a7bdd59ef",
+    "app/dj_eq.py": "930cfc1f7fe8b8ba9cfc72605d6296287e92294cbce2a29e57b101c2330f4a17",
     "app/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5",
     "app/engine.c": "32fcd3bd9714c1fe4dbc7b81d93719dc6a46c1455d3c98c254a1f013bb0f5b6f",
     "app/file_browser.py": "5e0f3e003f955f67c15bef1efa1807a541b080b1d1064e1a798632482e9d1fc5",
@@ -234,7 +241,7 @@
     "app/tempo_lock.py": "5b3675c6b31676cd08c34df7bd412c97134f7681129ea8cd33841902dcd70d1e",
     "app/tempo_model.py": "a51f09962b8dd75b3d219eda304b299611d4e367557fa82a2124ed982c6410bb",
     "app/tempo_model_features.h": "5f15762c3d4a176841d98e73b00c31317959f982b26a2715adca64b39d8c6635",
-    "app/tempo_ui.py": "31b285cd1dd39cc04fa7447383c0def8ea2e95bb8a7571326563cf2266871d4f",
+    "app/tempo_ui.py": "5666351c7fff3a13d9a254881b06e9f90fbcad812e23ca8dde94f8fa5e09ee3c",
     "app/theme_art.py": "2c2810618786cf4848744447d01bf920549f9068e22b341d9dbf76e13f0359c5",
     "app/theme_art/approved-controls/8bit-1.png": "822d794471cd95dcc7986c0addf3c3f649afc239d0c354413dc3d067d760a69d",
     "app/theme_art/approved-controls/8bit-2.png": "5a9350670c8dbf50518709969bdebbb6f701eb63351055382ea46edd8b5c71d5",
@@ -456,7 +463,7 @@
     "app/vinyl_material.h": "37d938d64ca6bf315181fcad7247138e6e9e1f717e229ed1b0c6bd4798e44967",
     "app/visual_review.py": "135a62cb921a54a1eff5f46de9152f0f707e66ee280ddc594b224b4721f43339",
     "tools/lamp_layout_build.py": "0a06b74e89238cbb249dee3ae14e720eb3929b2ecf72692d9c1de4265a6722cb",
-    "tools/manual-screens.py": "53da55241a03ee0a9223c600265f5dd31d80af48637d3c198fd5c3cf992a41ee",
+    "tools/manual-screens.py": "3556be712d824cbfde51057fa534dc956be9ca03dafd2c2cd117a45e1ac7edab",
     "tools/marker_art_build.py": "96d7474534e12308f0cfee65cf2b899eb8c6c4d3fa48d921c45abfb8d0ee7548",
     "tools/prepare-saver-art.py": "b902906b7d01f746ffd1642d02bc48566d83ff6fcfd2997413297376ac00115f",
     "tools/prepare-theme-art.c": "04228e4f672c0e81e4b07ddb48200e0b02dfe17e4af477c159b72cad4718779d",

@@ -161,13 +161,13 @@ class Tests(unittest.TestCase):
     def test_encoder_panel_fades_background_text_and_values_and_can_hide(self):
         from controls import Controls
         from session_controls import SessionControls
-        from dj_eq import draw_bank
+        from dj_eq import bank_rect,bank_rows,draw_bank,paint_bank
         from palette import deck_palette
         class Audio:
             def set(self,*args):pass
         d=Display();controllers=[Controls(Audio(),lambda _:None) for _ in range(2)]
         SessionControls(controllers);c=controllers[0];background=(177,91,43)
-        left=c.content_bounds[1]-202;top=73;width=194;height=111
+        left,top,width,height=bank_rect(c)
         def snapshot(path):
             d.screenshot(path);raw=path.read_bytes().split(b'\n255\n',1)[1]
             self.assertEqual(tuple(raw[(40*1024+30)*3:(40*1024+30)*3+3]),(255,255,255))
@@ -184,7 +184,15 @@ class Tests(unittest.TestCase):
                             images[amount]=snapshot(Path(root)/'panel.ppm')
                         base=bytes(background)*(width*height)
                         self.assertEqual(images[0],base);self.assertNotEqual(images[1],base)
-                        self.assertTrue(all(abs(v-(a+b)/2)<=2 for v,a,b in zip(images[.5],base,images[1])))
+                        # The utility readout itself changes from 50% to
+                        # 100%. Blend against the same content painted opaque.
+                        c.values['scope_opacity']=.5;d.clear()
+                        paint_bank(d,c,t,left,top,width,height,bank_rows(c))
+                        d.rect(30,40,4,4,(255,255,255))
+                        opaque=snapshot(Path(root)/'opaque.ppm')
+                        if bank=='DJ EQ':self.assertEqual(opaque,images[1])
+                        else:self.assertNotEqual(opaque,images[1])
+                        self.assertTrue(all(abs(v-(a+b)/2)<=2 for v,a,b in zip(images[.5],base,opaque)))
                         c.encoder_overlay=False;d.clear();draw_bank(d,c,t);d.rect(30,40,4,4,(255,255,255))
                         self.assertEqual(snapshot(Path(root)/'hidden.ppm'),base)
                         c.encoder_overlay=True

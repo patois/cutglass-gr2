@@ -28,6 +28,25 @@ class Tests(unittest.TestCase):
         restored.restore(dict(encoder_overlay='off',button_popups=0))
         self.assertTrue(restored.encoder_overlay);self.assertTrue(restored.button_popups)
 
+    def test_bank_values_fit_and_shift_matches_utility_assignments(self):
+        from dj_eq import bank_rows
+        c=self.c[0]
+        for deck in self.c:deck.values.update(eq_high=-.999999,eq_low=-1,eq_mid=1,eq_trim=1)
+        c.eq_type='ISOLATOR'
+        def check():
+            rows=bank_rows(c)
+            for pair in rows:
+                for label,value in pair:self.assertLessEqual(len(label)+len(value),14,(label,value))
+            return rows
+        self.assertEqual(check()[2][0],('D1 LOW','KILL'))
+        c.encoder_bank='UTILITY';c.fader_curve='EQUAL POWER';c.cue_source='DECK 2'
+        c.values.update(scope_gain=8,scope_time=65536,slip=.35)
+        self.assertEqual(check()[0][0],('PHONES','DECK 2'))
+        self.assertEqual(check()[2][1],('WINDOW','1365.3MS'))
+        c.shift=True
+        self.assertEqual(check()[0][0],('UNUSED',''))
+        self.assertEqual(check()[1][0][0],'PAN Y')
+
     def test_default_bank_led_two_column_ownership_and_no_focus_change(self):
         self.assertTrue(self.r.led_state()['PEQ']);self.assertEqual(self.r.current.encoder_bank,'DJ EQ')
         for i,key in enumerate(('eq_high','eq_mid','eq_low','eq_trim')):

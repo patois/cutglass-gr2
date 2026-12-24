@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Clearer performance overlays — 2026-12-24
+
+Implemented and host-validated. At combined fit, both deck badges clear
+the BPM and right-bank panels. The compact legend clears FWD and shows
+live utility values, including the correct unused Shift+RIGHT1 slot.
+The [manual](docs/manual/MANUAL.md) shows both banks and the current
+two-deck layout. [Evidence](VALIDATION.md#combined-overlay-layout)
+covers 928 tests and 1,824 fitted deck cases. Check human readability,
+touch alignment and custom camera positions on the instrument.
+No installation change.
+
 ## Background capture export — 2026-12-24
 
 Implemented and validated on the host. Shift+Menu fixes the end of the
