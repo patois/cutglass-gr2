@@ -3,7 +3,7 @@
 import math
 from functools import lru_cache
 
-from geometry import overview_transform
+from geometry import valid_quantum,overview_transform
 
 ARC_OFFSETS=tuple(i*math.pi/48 for i in range(-8,9))
 
@@ -14,7 +14,7 @@ def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_widt
     remain owned by Motion; no audio buffering or interpolation is added.
     """
     motion=contact[1]
-    if isinstance(quantum,(tuple,list)) and len(quantum)==2 and all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):
+    if valid_quantum(quantum):
         zoom=geometry.actual_zoom(view)
         half_cell=math.hypot(quantum[0]/(geometry.px*zoom),quantum[1]/(geometry.py*zoom))/2
         # Encoded-cell support, not a measured physical fingertip-noise model.

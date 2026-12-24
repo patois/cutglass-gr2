@@ -9,6 +9,16 @@ static Engine *fixture(void){
 }
 int main(void){
  assert(filters_prepare());int16_t out[BLOCK*2];
+ {
+  Engine *deck=fixture();Status bits={0};
+  pthread_mutex_lock(&deck->lock);
+  assert(!deck_try_panel(deck,&bits));
+  pthread_mutex_unlock(&deck->lock);
+  assert(deck_try_panel(deck,&bits) && !bits.playing && bits.cue_valid);
+  deck->playing=1;deck->written+=RATE*4;
+  assert(deck_try_panel(deck,&bits) && bits.playing && !bits.cue_valid);
+  deck_close(deck);
+ }
  for(int sign=-1;sign<=1;sign+=2){
   Engine *e=fixture();double cue=e->cue;e->playing=0;
   e->position=e->target=RATE*5;e->velocity=sign*6;

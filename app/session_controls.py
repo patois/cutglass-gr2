@@ -13,7 +13,7 @@ from device_lights import DeviceLights,LIGHT_RANGES
 from screen_saver import ScreenSaver
 from saver_lighting import SaverLighting
 from deck_scene import geometries,record_hit,visible,badge_rect,ui_reserved,pad_rects,rim_hit,rim_polar,rim_half_width,pitch_rect,pitch_from_y
-from geometry import inside,SETTINGS_KEYS,settings_keys,GLOBAL_PAGES,SETTINGS_AREAS
+from geometry import numeric_pair,inside,SETTINGS_KEYS,settings_keys,GLOBAL_PAGES,SETTINGS_AREAS
 from settings_scope import ATTRIBUTES,VALUES,LEGACY_ATTRIBUTES,GlobalSettings
 
 class SessionControls:
@@ -519,7 +519,7 @@ class SessionControls:
                         if rim_hit(scene[target],x,y):
                             first=not any(contact[0]=='rim' for contact in self.controllers[target].contacts.values())
                             precise=msg.get('precise');point=(x,y)
-                            if isinstance(precise,(tuple,list)) and len(precise)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in precise) and 0<=precise[0]<1024 and 0<=precise[1]<600:point=tuple(precise)
+                            if numeric_pair(precise) and 0<=precise[0]<1024 and 0<=precise[1]<600:point=tuple(precise)
                             self.rim_contacts[ident]=(target,Motion(rim_polar(scene[target],*point)[0],msg.get('timestamp'),rim_half_width(scene[target],*point,msg.get('quantum'))),point,scene[target])
                             self.controllers[target].contacts[ident]=('rim',)
                             if first:self.controllers[target].audio.set(30,1)

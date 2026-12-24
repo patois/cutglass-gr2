@@ -41,6 +41,38 @@ static inline int pickup_empty(const AccuratePickup *s){
  return 1;
 }
 enum { PICKUP_HISTORY=ACCURATE_TAPS/ACCURATE_OVERSAMPLE+1 };
+/* Keep a stereo pair per phase in registers on ARM64. Each channel
+ * visits the original coefficients in order, including phase zero's
+ * last tap. Use separate multiply and add to match the reference. */
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
+static inline void pickup_interpolate(const AccuratePickup *s,double phases[ACCURATE_OVERSAMPLE][2]){
+#if defined(__aarch64__)
+  int slot=s->input_cursor;
+  float64x2_t sums[ACCURATE_OVERSAMPLE]={0};
+  for(int k=0;k<ACCURATE_TAPS-1;k+=ACCURATE_OVERSAMPLE){
+   float64x2_t frame=vld1q_f64(s->input[slot]);
+   #pragma GCC unroll 8
+   for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
+    double scale=ACCURATE_OVERSAMPLE*accurate_fir[k+phase];
+    sums[phase]=vaddq_f64(sums[phase],vmulq_n_f64(frame,scale));
+   }
+   if(--slot<0)slot=PICKUP_HISTORY-1;
+  }
+  for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++)vst1q_f64(phases[phase],sums[phase]);
+#else
+  int slot=s->input_cursor;
+  for(int k=0;k<ACCURATE_TAPS-1;k+=ACCURATE_OVERSAMPLE){
+   for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
+    double scale=ACCURATE_OVERSAMPLE*accurate_fir[k+phase];
+    for(int ch=0;ch<2;ch++)phases[phase][ch]+=scale*s->input[slot][ch];
+   }
+   if(--slot<0)slot=PICKUP_HISTORY-1;
+  }
+#endif
+  for(int ch=0;ch<2;ch++)phases[0][ch]+=ACCURATE_OVERSAMPLE*accurate_fir[ACCURATE_TAPS-1]*s->input[slot][ch];
+}
 static void accurate_process(AccuratePickup *s,const double input[2],double result[2]){
  result[0]=result[1]=0;
  /* Flush the input history, wait for the recursive sections to reach
@@ -59,15 +91,7 @@ static void accurate_process(AccuratePickup *s,const double input[2],double resu
  _Static_assert(ACCURATE_TAPS==32*ACCURATE_OVERSAMPLE+1,"pickup history length");
  double phases[ACCURATE_OVERSAMPLE][2]={{0}};
  if(s->zero_frames<PICKUP_HISTORY){
-  int slot=s->input_cursor;
-  for(int k=0;k<ACCURATE_TAPS-1;k+=ACCURATE_OVERSAMPLE){
-   for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
-    double scale=ACCURATE_OVERSAMPLE*accurate_fir[k+phase];
-    for(int ch=0;ch<2;ch++)phases[phase][ch]+=scale*s->input[slot][ch];
-   }
-   if(--slot<0)slot=32;
-  }
-  for(int ch=0;ch<2;ch++)phases[0][ch]+=ACCURATE_OVERSAMPLE*accurate_fir[ACCURATE_TAPS-1]*s->input[slot][ch];
+  pickup_interpolate(s,phases);
  }
  for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
   const double *up=phases[phase];

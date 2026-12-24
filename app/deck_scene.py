@@ -2,7 +2,7 @@
 """One overview camera, spatial deck projections and matching record hits."""
 from tempo_ui import TEMPO_INSET,TEMPO_WIDTH
 from theme_layouts import geometry_layout,layout as theme_layout
-from geometry import Geometry,OVERVIEW_TOP,inside,performance_bounds,performance_bottom
+from geometry import valid_quantum,Geometry,OVERVIEW_TOP,inside,performance_bounds,performance_bottom
 
 # Presentation spacing, not a measured physical mounting distance.
 DECK_SPACING=500.0
@@ -179,7 +179,7 @@ def rim_hit(g,x,y):
 
 def rim_half_width(g,x,y,quantum):
     import math
-    if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):return 0
+    if not valid_quantum(quantum):return 0
     angle,radius=rim_polar(g,x,y)
     if radius<4:return 0
     bound=0

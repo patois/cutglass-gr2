@@ -30,6 +30,61 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical input timing and leaner pickup and touch processing
+
+2026-12-24, ARM64 macOS host. The grouped physical update used source 347d304
+and the pinned Debian 12 ARM64 environment with verified cached tempo
+and decoder dependencies. All 954 tests and native suites passed before
+packaging. Source and bundle verification, reinstall and byte-identical
+repack audits passed. Runtime
+`6ec8591c1ea3d179a9793c123cc8c5de66c54cac94a5e6a4ecc344d7a6c2b52b`.
+Controlled shutdown and launcher reopen on the physical GR-2. All 512
+installed files checked. Hashes of 16 protected files and launcher entry
+matched at the installer boundary.
+
+Physical GR-2, SILVER FULL combined VERTICAL LEFT, two PHONO III FILE
+decks, 72-frame period and 288-frame output buffer. Same protocol as
+8f3894a with differing playhead positions. Cumulative frame differences
+over status time. Maxima from sampled rolling windows.
+
+| Workload | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms | Worst ms | Audio CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial file work | 60.10 | 3560 | 59.23 | 118 | 1 | 33.47 | 692 |
+| One motor settled | 90.08 | 5400 | 59.94 | 7 | 0 | 22.39 | 675 |
+| Both motors | 45.05 | 2699 | 59.92 | 13 | 0 | 27.44 | 1070 |
+| Dual scratch 1 | 24.06 | 1417 | 58.90 | 52 | 0 | 33.04 | — |
+| Dual scratch 2 | 24.12 | 1415 | 58.66 | 59 | 4 | 46.57 | — |
+
+Each 100 Hz scripted pair released independently at 2, 4 and 7 Hz.
+In the worst frame both file workers reported idle. Artwork took 20.91
+ms, scope drawing 9.35 ms and polling 4.52 ms. Input batches completing
+in this interval spanned 25.49 ms including 10.16 ms lighting and 0.04 ms
+event lock acquisition, consuming 7.80 ms of thread CPU. These timings
+overlap. They do not establish which work caused the stall. The Guide
+opened with live controls off. Guide, Settings and Files closed back to
+the saved focus, motor states and mix. Zero output xruns, recoveries or
+clips at cleanup. No manual feel, listening or capture supply verdict.
+
+Subsequent uninstalled changes passed 955 host tests. The new camera
+cache retains at most 32 transforms. The four-corner reference matched
+across the camera sweep and 4,704 additional axis and seam cases. The
+72 synthetic gesture scenarios produced identical 29,088 drag calls
+and 144 releases with single and paired contacts. Interleaved ARM64
+builder readings fell from 4.34–4.37 to 3.05–3.08 µs per cell and
+21.32–21.40 to 19.68–20.12 µs per routed move with synthetic audio sinks.
+
+The ARM64 pickup interpolator passed every phase and cursor against
+scalar sums. Host and Debian ARM64 accurate tests passed. Isolated
+builder stereo outputs matched the prior implementation on 32,768
+random frames for each wet value 0, 0.5 and 1. Four interleaved runs
+of 131,072 frames measured about 654 to 440 ns per PHONO II frame and
+824 to 616 ns per PHONO III frame. Explicit fused multiply-add differed
+by up to 7e-15 in the input-only trial and was discarded. Debian ARM64
+cue, I/O, recovery and session pipeline tests passed. The panel path
+handles a busy deck, cue expiry and independent reads. Uncontended
+builder CPU cost was 506–513 vs 633–643 ns across four pairs of 120,000
+reads. No hardware gain inferred from builder times.
+
 ## Illustrated beatmatching practice
 
 2026-12-24, ARM64 macOS host. Rebuilt the searchable manual for 347d304.

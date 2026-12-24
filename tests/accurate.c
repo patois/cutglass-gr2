@@ -101,7 +101,26 @@ static void exact_restart(void){
  }
  puts("PASS: exact stereo pickup tails, silence, cursor wrap and restart at three wet values");
 }
+static void interpolation_test(void){
+ AccuratePickup s={0};
+ for(int i=0;i<PICKUP_HISTORY;i++){
+  s.input[i][0]=sin(i*.5321);s.input[i][1]=cos(i*.752);
+ }
+ for(int at=0;at<PICKUP_HISTORY;at++){
+  double actual[ACCURATE_OVERSAMPLE][2]={{0}};
+  s.input_cursor=at;pickup_interpolate(&s,actual);
+  for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++)for(int ch=0;ch<2;ch++){
+   double sum=0;
+   for(int k=phase;k<ACCURATE_TAPS;k+=ACCURATE_OVERSAMPLE){
+    int slot=(at+PICKUP_HISTORY-k/ACCURATE_OVERSAMPLE)%PICKUP_HISTORY;
+    sum+=ACCURATE_OVERSAMPLE*accurate_fir[k]*s.input[slot][ch];
+   }
+   assert(fabs(actual[phase][ch]-sum)<1e-14);
+  }
+ }
+}
 int main(void){
+ interpolation_test();
  assert(filters_prepare());exact_restart();scratch_pickup_test();double worst=0,worst_gain=0;
  double frequencies[]={5,20,50,100,1000,4000,8000,12000,15000,18000,20000};
  for(unsigned k=0;k<sizeof(frequencies)/sizeof(*frequencies);k++){

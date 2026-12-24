@@ -215,7 +215,7 @@ class Tests(unittest.TestCase):
                         delta=abs(g.scratch_delta(base,corner,view))*scale
                         self.assertLessEqual(delta,half+1e-8)
         self.assertEqual(g.touch_noise(*g.project(0,0),1,quantum),(0,0))
-        for grid in (None,[0,1],[1],['1',1],[float('inf'),1]):self.assertEqual(g.touch_noise(780,300,1,grid),(0,0))
+        for grid in (None,[0,1],[1],['1',1],[False,1],[1,10**400],[float('nan'),1],[float('inf'),1]):self.assertEqual(g.touch_noise(780,300,1,grid),(0,0))
     def test_invalid_calibration_is_rejected(self):
         for width in (0,float('nan'),1000):
             with self.assertRaises(ValueError):Geometry(width_mm=width)
@@ -260,6 +260,21 @@ class Tests(unittest.TestCase):
                     bound=max(bound,abs(self.scratch_delta(angle,corner,view)))
             scale=48000*1.8/math.tau
             return sigma*scale,bound*scale
+        # Sweep each axis and the negative-x angle seam. Keep all four
+        # corners as an independent reference, even in a single quadrant.
+        from geometry import _overview_cell
+        _overview_cell.cache_clear()
+        g=Geometry(width_mm=149.3,height_mm=91.4,pan_x=11.5,pan_y=-37.25)
+        for i in range(48):
+            g.overview_zoom=.1+i/80
+            for view in (0,1):
+                cx,cy=g.overview_project(0,0) if view==0 else g.project(0,0)
+                for x in (-117.,-1.,-.01,0.,.01,1.,117.):
+                    for y in (-83.,-1.,-.01,0.,.01,1.,83.):
+                        quantum=(2.,1.5)
+                        self.assertEqual(g.touch_noise(cx+x,cy+y,view,quantum),
+                                         reference(g,cx+x,cy+y,view,quantum))
+        self.assertEqual(_overview_cell.cache_info().currsize,32)
         for i in range(1200):
             g=Geometry(width_mm=rng.uniform(100,220),height_mm=rng.uniform(50,150),
                 size=(7,10,12)[i%3],focus=('INNER','MIDDLE','OUTER')[i%3],

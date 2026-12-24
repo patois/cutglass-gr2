@@ -8,6 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical input timing and leaner pickup and touch processing — 2026-12-24
+
+**Installed and measured.** The GR-2 runs source 347d304, identity
+6ec8591c1ea3, superseding 9879c1e92512. This includes FILE preparation,
+input dispatch and BPM updates. Settled SILVER FULL playback measured
+59.94 FPS with one motor and 59.92 with both. Paired scripted scratches
+averaged 58.90 and 58.66 FPS. The second trial had a 46.57 ms frame.
+Zero output xruns, recoveries and clips. [Measurements](VALIDATION.md#physical-input-timing-and-leaner-pickup-and-touch-processing)
+separate overlapping input and render durations. Long scratch frames,
+physical touch latency and listening remain open.
+
+**Implemented and software validated, pending installation.** Reuse the
+camera transform for scratch uncertainty, pair ARM64 stereo pickup inputs
+and sample fresh Play and cue lights with a nonblocking first attempt.
+Retain the normal status read on contention. Group these with the next
+frame pacing changes and repeat the same physical workloads.
+
 ## Illustrated beatmatching practice — 2026-12-24
 
 **Implemented and visually reviewed.** The [manual](docs/manual/MANUAL.md)
@@ -15,7 +32,7 @@ now shows how to identify a late kick, select Deck 2, align the decks with
 BEND and correct ongoing drift with PITCH. A fourth new example explains
 LIVE LIMIT in troubleshooting. [PDF checks](VALIDATION.md#illustrated-beatmatching-practice)
 cover all 40 pages. Manual walkthrough pending. The physical GR-2 now runs
-347d304, identity 6ec8591c1ea3. The grouped performance check is in progress.
+347d304, identity 6ec8591c1ea3. See the grouped physical results above.
 
 ## Retire stale tempo decodes and limit loop copies — 2026-12-24
 
@@ -24,9 +41,8 @@ obsolete analysis read on a track switch or exit from FILE. Matching keys
 keep their scan. Short loop analysis wraps from the original buffer.
 Loading no longer shortens the pause after a slow frame.
 [Tests](VALIDATION.md#retire-stale-tempo-decodes-and-limit-loop-copies)
-cover the scheduler and native spectral results. Include with e55bda3
-and fc49db0 in the next grouped physical run. Installed source remains
-8f3894a. Time to a correct BPM on real material is still unverified.
+cover the scheduler and native spectral results. Included with e55bda3
+and fc49db0 in the grouped 347d304 run. Time to a correct BPM on real material is still unverified.
 
 ## Dispatch touches before lighting and group frame reads — 2026-12-24
 
@@ -36,8 +52,7 @@ routes and stream status through a single native call using separate
 short locks. [Input counters](BUILDING.md) separate CPU, event lock and
 lighting time in the existing rolling window and slow frame trace.
 [Tests](VALIDATION.md#dispatch-touches-before-lighting-and-group-frame-reads)
-include real binding comparisons. Bundle with fc49db0 in the next physical
-run. The instrument remains on 8f3894a. Touch latency is unverified.
+include real binding comparisons. Included in the 347d304 installation. Touch latency is unverified.
 
 ## Physical pickup measurements and faster FILE preparation — 2026-12-24
 
@@ -49,10 +64,9 @@ recoveries or clips. [Measurements](VALIDATION.md#physical-pickup-measurements-a
 show lower audio CPU use, particularly with one deck stopped. Frame
 tails during scratching remain open, as do listening and touch acceptance.
 
-**Implemented and software validated, pending installation.** Prepare
+**Installed in 347d304 and software validated.** Prepare
 neighboring FILE groove samples together, reuse identical MP3 packet
-metadata and avoid copying whole repeated windows twice. Next, reduce
-contention between input, frame reads and audio before the next grouped run.
+metadata and avoid copying whole repeated windows twice. The grouped physical measurements are above.
 
 ## Preserve PHONO tails while reducing silent work — 2026-12-24
 

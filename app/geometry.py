@@ -26,6 +26,14 @@ def inside(rect,x,y):
     a,b,w,h=rect
     return a<=x<a+w and b<=y<b+h
 
+def numeric_pair(value):
+    # Callers bound both coordinates before doing any floating-point math.
+    return (isinstance(value,(tuple,list)) and len(value)==2 and
+            type(value[0]) in (float,int) and type(value[1]) in (float,int))
+
+def valid_quantum(value):
+    return numeric_pair(value) and 0<value[0]<=64 and 0<value[1]<=64
+
 @lru_cache(maxsize=256)
 def overview_transform(width_mm,height_mm,size,zoom,pan_x,pan_y):
     px=WIDTH/width_mm;py=HEIGHT/height_mm
@@ -38,6 +46,18 @@ def _overview_outline(transform,radius,segments):
     cx,cy,sx,sy=struct.unpack('=4d',transform)
     return tuple((cx+(radius*math.cos(a*math.tau/segments))*sx,
                   cy+(radius*math.sin(a*math.tau/segments))*sy) for a in range(segments+1))
+
+@lru_cache(maxsize=32)
+def _overview_cell(width_mm,height_mm,size,zoom,pan_x,pan_y):
+    # Retain exactly the center/edge arithmetic of unproject_pixel.
+    # Cache only camera constants, never a contact or mutable Geometry.
+    px=WIDTH/width_mm;py=HEIGHT/height_mm
+    metric=math.sqrt(px*py);radius=RECORD_DIAMETERS[size]/2
+    fit=OVERVIEW_RADIUS/(radius*metric);lens=zoom/fit
+    offset_x=pan_x*px*fit;offset_y=pan_y*py*fit
+    def horizontal(x):return (512+(x-512)/lens-offset_x-OVERVIEW_CENTER[0])*metric/px
+    def vertical(y):return (300+(y-300)/lens-offset_y-OVERVIEW_CENTER[1])*metric/py
+    return horizontal,vertical,metric/(px*lens),metric/(py*lens),4*OVERVIEW_RADIUS/radius
 
 @dataclass
 class Geometry:
@@ -158,18 +178,15 @@ class Geometry:
         exact center for motion and the variance calculation. Each of the
         two x and two y cell edges needs just one inverse transform.
         """
-        if not isinstance(quantum,(tuple,list)) or len(quantum)!=2 or not all(type(v) in (float,int) and math.isfinite(v) and 0<v<=64 for v in quantum):
+        if not valid_quantum(quantum):
             return self.contact(x,y,view),(0,0)
-        px,py=self.px,self.py
         qx,qy=quantum
         if view==0:
-            metric=math.sqrt(px*py);fit=self.overview_fit;lens=self.overview_zoom/fit
-            pan_x=self.pan_x*px*fit;pan_y=self.pan_y*py*fit
-            def horizontal(x):return (512+(x-512)/lens-pan_x-OVERVIEW_CENTER[0])*metric/px
-            def vertical(y):return (300+(y-300)/lens-pan_y-OVERVIEW_CENTER[1])*metric/py
-            qx*=metric/(px*lens);qy*=metric/(py*lens)
-            deadzone,limit=4*OVERVIEW_RADIUS/self.radius,OVERVIEW_RADIUS
+            horizontal,vertical,sx,sy,deadzone=_overview_cell(
+                self.width_mm,self.height_mm,self.size,self.overview_zoom,self.pan_x,self.pan_y)
+            qx*=sx;qy*=sy;limit=OVERVIEW_RADIUS
         else:
+            px,py=self.px,self.py
             cx,cy=self.center;zoom=self.zoom
             pan_x=self.pan_x*px;pan_y=self.pan_y*py
             def horizontal(x):return (512+(x-512)/zoom-pan_x)/px-cx
@@ -182,13 +199,19 @@ class Geometry:
         if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return contact,(0,0)
         factor=self.actual_zoom(view) if self.compensates_zoom else 1
         sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
+        x0,x1=horizontal(x-quantum[0]/2),horizontal(x+quantum[0]/2)
+        y0,y1=vertical(y-quantum[1]/2),vertical(y+quantum[1]/2)
+        # Within a single quadrant, atan2 is monotone in each coordinate.
+        # Only the two tangent corners can set the angular limit. For a
+        # cell crossing an axis keep all four, including the +/-pi seam.
+        if x0*x1>0 and y0*y1>0:
+            corners=((x0,y1),(x1,y0)) if x0*y0>0 else ((x0,y0),(x1,y1))
+        else:
+            corners=((x0,y0),(x0,y1),(x1,y0),(x1,y1))
         bound=0
-        xs=horizontal(x-quantum[0]/2),horizontal(x+quantum[0]/2)
-        ys=vertical(y-quantum[1]/2),vertical(y+quantum[1]/2)
-        for corner_x in xs:
-            for corner_y in ys:
-                delta=math.atan2(corner_y,corner_x)-angle
-                bound=max(bound,abs(math.atan2(math.sin(delta),math.cos(delta))*factor))
+        for corner_x,corner_y in corners:
+            delta=math.atan2(corner_y,corner_x)-angle
+            bound=max(bound,abs(math.atan2(math.sin(delta),math.cos(delta))*factor))
         scale=48000*1.8/math.tau
         return contact,(sigma*scale,bound*scale)
 

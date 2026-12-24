@@ -61,6 +61,7 @@ class Audio:
         self.handle=self.lib.session_deck(_session.handle,_deck) if _session else self.lib.deck_open_flags(self.device(source),self.policy['frames'],int(file_pending))
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
         self._input_motion,self._input_platter=input_motion_functions(self.lib)
+        self._try_panel=C.PYFUNCTYPE(C.c_int,C.c_void_p,C.POINTER(Status))(('deck_try_panel',self.lib))
         self.history=(C.c_int16*131072)();self.playback_history=(C.c_int16*131072)()
         self.output_latency_us=self.status().output_latency_us
     @staticmethod
@@ -79,7 +80,12 @@ class Audio:
     def panel_status(self):
         # LEDs only need the deck's own transport/cue fields, without shared
         # PCM telemetry or route decoration on every input-feed poll.
-        state=Status();self.lib.deck_status(self.handle,C.byref(state),None);return state
+        state=Status()
+        # Avoid yielding between input batches if no audio block owns the
+        # deck. On contention release the GIL and still read fresh values.
+        if not self._try_panel(self.handle,C.byref(state)):
+            self.lib.deck_status(self.handle,C.byref(state),None)
+        return state
     def status(self,history=False,*,_shared=None,_routes=None):
         state=Status();self.lib.deck_status(self.handle,C.byref(state),self.history if history else None)
         if history:self.lib.deck_playback_history(self.handle,self.playback_history)

@@ -296,7 +296,7 @@ class Tests(unittest.TestCase):
         expected=(g.polar(*points[1])[0]-g.polar(*points[0])[0])*48000*1.8/(2*3.141592653589793)
         self.assertAlmostEqual(self.a.calls[-1][1],expected);self.assertTrue(self.c.precise_touch)
     def test_invalid_precise_coordinates_fall_back_to_legacy(self):
-        for precise in ([float('nan'),300],[1],[2000,300],None,'invalid'):
+        for precise in ([float('nan'),300],[1],[2000,300],[True,1],[1,10**400],[1,float('inf')],None,'invalid'):
             self.c.touch(['down',1,700,390],10,precise)
             self.c.touch(['move',1,700,400],10.012,precise)
             self.assertFalse(self.c.precise_touch);self.assertEqual(self.a.calls[-1][0],11)
