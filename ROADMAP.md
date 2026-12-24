@@ -1,4 +1,4 @@
-# Cutglass roadmap and handoff — 2026-12-21
+# Cutglass roadmap and handoff — 2026-12-24
 
 This is the single authoritative document for current task status, remaining
 work and handoff. HANDOFF.md is a redirect, not a second status record.
@@ -7,6 +7,16 @@ failures and superseded builds; [README.md](README.md) describes current usage
 and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
+
+## README and remote pushes — 2026-12-24
+
+Implemented and validated in software. [README.md](README.md) now gives a
+quick start. The [screenshot tour](TOUR.md) and [technical notes](REFERENCE.md)
+hold the detailed examples and background. [CONTROLS.md](CONTROLS.md) remains
+the complete mapping reference. All 89 local links and image references across
+the three pages resolved, and the license check passed. AGENTS.md requires
+explicit user approval before any remote push. No runtime or installation
+changes. Existing physical acceptance work remains open.
 
 ## Source beta 0.3.0-beta.1
 

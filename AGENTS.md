@@ -1,5 +1,10 @@
 # Cutglass development
 
+## Remote pushes
+
+Keep commits local by default. Never push to any remote unless the user has
+explicitly approved that push. Approval to commit does not authorize a push.
+
 ## Shared groove structure preserves scheme colors — 2026-12-21
 
 The owner clarifies that sharing TECHNO vinyl means its groove structure and
