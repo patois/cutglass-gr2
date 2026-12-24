@@ -61,6 +61,41 @@ class Tests(unittest.TestCase):
             baseline=Geometry(overview_zoom=zoom,fixed_zoom_travel=False,overview_scale=True)
             p=g.overview_project(50,30)
             for a,b in zip(g.touch_noise(*p,0,(1,1)),baseline.touch_noise(*p,0,(1,1))):self.assertAlmostEqual(a,b,places=8)
+    def test_radius_lock_and_guard_use_one_current_camera_anchor_per_move(self):
+        from unittest.mock import patch
+        g=Geometry(overview_zoom=.3,record_angle=True)
+        a=Audio();c=Controls(a,lambda _:None,g);c.radius_lock=True
+        points=[g.overview_project(50*math.cos(v),50*math.sin(v)) for v in (3.1,-3.1)]
+        c.touch(['down',1,*points[0]],10,precise=points[0],quantum=(1,1),geometry=g,record_only=True)
+        with patch.object(g,'contact',wraps=g.contact) as inverse:
+            c.touch(['move',1,*points[1]],10.008,precise=points[1],quantum=(1,1),geometry=g,record_only=True)
+            inverse.assert_called_once_with(*points[0],0)
+        self.assertAlmostEqual(sum(v for k,v in a.calls if k==11),(math.tau-6.2)*86400/math.tau)
+
+    def test_spindle_guard_chords_match_independent_segment_distance(self):
+        from record_angle import hold_contact
+        from motion import Motion
+        for zoom in (.15,.45):
+            g=Geometry(overview_zoom=zoom,record_angle=True)
+            for radius in (4.1,7.99,8.01,30):
+                for other in (4.2,8.1,60):
+                    for step in range(1,37):
+                        # Sweep across the angle seam with unequal lever arms.
+                        delta=step*math.pi/36
+                        t=3.12
+                        x,y=g.overview_project(radius*math.cos(t),radius*math.sin(t))
+                        px,py=g.overview_project(other*math.cos(t+delta),other*math.sin(t+delta))
+                        motion=Motion(t,10)
+                        angle,r,dead,_=g.contact(px,py,0)
+                        held=hold_contact(g,('disk',motion,x,y),px,py,angle,r,dead,0,10.01,0)
+                        # If the perpendicular falls outside the segment,
+                        # the closer endpoint sets the distance to the spindle.
+                        chord=math.hypot(other*math.cos(delta)-radius,other*math.sin(delta))
+                        distance=min(radius,other)
+                        if max(radius,other)*math.cos(delta)<distance:
+                            distance=radius*other*math.sin(delta)/chord
+                        self.assertEqual(held,distance<=4)
+
     def test_spindle_hold_hysteresis_resume_and_unsafe_crossing_do_not_jump(self):
         g=Geometry(overview_zoom=.3,record_angle=True);a=Audio();c=Controls(a,lambda _:None,g)
         def touch(phase,x,y,t):

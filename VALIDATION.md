@@ -30,6 +30,56 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Spindle guard input cost and grouped GR-2 checks
+
+2026-12-25, ARM64 macOS host. 1,000 tests passed including 103 focused
+controller and grip tests. Checked 864 unequal-radius segments against
+independent perpendicular distance and endpoint calculations. Guard and
+lock share one previous position in the current camera across the angle
+seam. Compared with 0b4fc81 across 104,544 scripted contacts involving
+one, two or five fingers, three record sizes, three zooms, camera edits,
+compensation, lock and touch resolution changes. Travel, suspension and
+39,830 fake audio commands matched exactly.
+
+Four pairs of 4,100 two-deck reports through a local socket with SPINDLE
+GUARD and RADIUS LOCK. Median of dispatch medians 58.15 → 51.04 µs,
+including 45.23 → 38.50 µs in the event lock. This does not measure
+physical input or audio latency.
+
+Separate GR-2 measurements on 0b4fc81, identity 671fece2824b. Debian
+12 ARM64 passed 998 tests and the native suite. Byte-identical repack
+35ac9c18cc13ed4b132f66786766ca16fb4362d47fe2de5c6b2fed022d3eb1ed,
+513 installed files verified, 16 protected files and launcher entry
+unchanged across installation. Launcher reopened in 6.08 s. SUGAR FULL,
+MIX, VERTICAL LEFT, Deck 2 focused, both FILE PHONO III, 72/288 output.
+
+| Window | Seconds | FPS | >20 ms | >33⅓ ms | Peak ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early left motor | 60.07 | 59.68 | 69 | 0 | 32.29 |
+| Later left motor | 90.09 | 59.92 | 8 | 0 | 26.39 |
+| Both motors | 45.04 | 59.94 | 5 | 0 | 22.92 |
+| Dual scratch 1 | 24.04 | 59.65 | 23 | 0 | 28.46 |
+| Dual scratch 2 | 24.04 | 59.57 | 30 | 0 | 29.31 |
+
+Zero new output underruns, recoveries or clips. Later left and dual motor
+means 637 and 986 µs audio CPU per block. The slowest scratch interval
+used 12.21 ms display and 4.85 ms input CPU. Starting tracks differed
+from c9b28c3. No isolated attribution or universal 60 Hz conclusion.
+These measurements did not specifically exercise a short repeat loop
+or BPM scan handoff.
+
+Launcher protocol sent 100 Hz arcs at 2, 4 and 7 Hz with separate releases.
+Guide, Settings and Files round trips and replacement contact during Guide
+entry passed. Four Shift+ENV checks alternated between 125.5 and 93.0 BPM,
+capture requests 95.25–95.32 ms after release, completion 79–90 ms later.
+This checks scaling only. Stopped Deck 2 used RADIUS LOCK and SPINDLE GUARD
+with zoom compensation. A 75 mm contact moved 0.18 rad while another moved
+from 70 to 1 mm in the same report. Nominal travel 407.22 frames. Observed
+404.19 and 404.13 in opposite event orders. Reverse strokes left +4.77
+and −13.22 frames relative to their respective starts (net −8.45 frames).
+No manual finger test, listening assessment or physical latency measurement.
+Motors, RPM, focus and last setting restored.
+
 ## Multi-finger scratch leverage and center feedback
 
 2026-12-25, ARM64 macOS host. 998 tests passed, including 101

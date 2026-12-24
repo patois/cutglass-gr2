@@ -8,6 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Spindle guard input cost and grouped GR-2 checks — 2026-12-25
+
+**Implemented and software validated.** SPINDLE GUARD and RADIUS LOCK
+share the previous touch projection. A geometric test skips the full
+crossing calculation for short arcs clear of the center. [Validation](VALIDATION.md#spindle-guard-input-cost-and-grouped-gr-2-checks)
+covers 1,000 tests and matching commands over 104,544 simulated events.
+Include this optimization in the next grouped build.
+
+**Installed and measured.** GR-2 build 0b4fc81 (671fece2824b) includes
+Corners, grip leverage, loop, BPM and diagnostics changes. SUGAR FULL
+averaged 59.92 FPS with one motor, 59.94 with both, 59.65 and 59.57
+during scripted dual scratching. No measured interval above 33⅓ ms or
+output underruns, recoveries or clipping. Two finger orders gave outward
+travel within 0.07 source frames. Investigate return errors up to 13.22
+frames. Listening, physical finger feel and visual acceptance remain open.
+
 ## Multi-finger scratch leverage and center feedback — 2026-12-25
 
 **Implemented and software validated.** Fingers moving at the same
@@ -16,9 +32,8 @@ one into the center hold leaves the others in control. The first point
 on return sets an anchor. The STANDARD guide square follows a single
 finger through the hold. Updated [controls](CONTROLS.md) and the
 [illustrated manual](docs/manual/MANUAL.md). [Regression checks](VALIDATION.md#multi-finger-scratch-leverage-and-center-feedback)
-cover all contact orders for two to five fingers. Next, test on the GR-2
-with the loop, BPM and diagnostics changes. Installed build is c9b28c3.
-Physical feel and timing remain open.
+cover all contact orders for two to five fingers. Installed in 0b4fc81.
+Physical feel and latency remain open.
 
 ## Lower CPU cost for playback diagnostics — 2026-12-25
 
@@ -26,9 +41,8 @@ Physical feel and timing remain open.
 encodes one bounded status section, deck or slow-frame event at a time
 and checks its yield budget between sections. Frame summaries still
 include missing stages as zero. [Paired measurements](VALIDATION.md#lower-cpu-cost-for-playback-diagnostics)
-show lower CPU cost and identical output. All 994 tests passed. Installed
-GR-2 build remains c9b28c3. Measure frame intervals and output stability
-with the loop and BPM updates in the next batch.
+show lower CPU cost and identical output. All 994 tests passed. Included in
+the 0b4fc81 instrument measurements.
 
 ## Loop reads, BPM handoffs and physical Corners checks — 2026-12-24
 
@@ -38,10 +52,10 @@ once and reuse those samples within the request. The persistent memo
 stays at two seconds. A BPM scan waiting for output or a quiet frame
 keeps its worker when the track moves to the other deck. [Tests and
 measurements](VALIDATION.md#loop-reads-bpm-handoffs-and-physical-corners-checks)
-cover 180 PCM comparisons and 992 unit tests. Include these changes in
-the next grouped instrument run.
+cover 180 PCM comparisons and 992 unit tests. Installed with 0b4fc81. Targeted
+loop and handoff performance on hardware remains unmeasured.
 
-**Installed and measured.** GR-2 build c9b28c3 (cd42f44a5557) passed
+**Previous measurement.** GR-2 build c9b28c3 (cd42f44a5557) passed
 both Corners screen checks. Later one-motor playback averaged 59.89 FPS,
 both motors 59.90 and scripted dual scratching 59.32 and 59.15. Zero
 output underruns, recoveries or clips. Occasional frames above 33⅓ ms

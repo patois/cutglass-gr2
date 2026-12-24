@@ -7,7 +7,7 @@ from geometry import valid_quantum,overview_transform
 
 ARC_OFFSETS=tuple(i*math.pi/48 for i in range(-8,9))
 
-def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_width,quantum=None):
+def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_width,quantum=None,prior=None):
     """Reject an ambiguous spindle-crossing chord and reanchor on leaving hold.
 
     This is only used by SPINDLE GUARD. Report intervals and release fitting
@@ -25,7 +25,11 @@ def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_widt
     boundary=deadzone*(1.25 if motion.suspended else 1)
     hold=radius<=boundary
     if not hold and not motion.suspended:
-        previous,r0,_,_=geometry.contact(contact[2],contact[3],view)
+        previous,r0,_,_=prior if prior is not None else geometry.contact(contact[2],contact[3],view)
+        # Within a quarter turn, both endpoints project at least 1/sqrt(2)
+        # of their radii onto the angular bisector. The whole chord stays
+        # clear when both radii exceed twice the guard.
+        if r0>2*deadzone and radius>2*deadzone and math.cos(angle-previous)>=0:return False
         ax,ay=r0*math.cos(previous),r0*math.sin(previous)
         bx,by=radius*math.cos(angle),radius*math.sin(angle)
         dx,dy=bx-ax,by-ay;length=dx*dx+dy*dy

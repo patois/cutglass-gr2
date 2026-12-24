@@ -143,10 +143,10 @@ class Controls:
         if self._locked_radius_mm is not None:return self._locked_radius_mm
         _,radius,_,limit=geometry.contact(x,y,view)
         return radius/limit*geometry.radius
-    def contact_delta(self,contact,geometry,angle,radius,limit,view):
+    def contact_delta(self,contact,geometry,angle,radius,limit,view,prior=None):
         delta=geometry.scratch_delta(contact[1].angle,angle,view)
         if self._locked_radius_mm is not None:
-            _,previous,_,old_limit=geometry.contact(*contact[2:4],view)
+            _,previous,_,old_limit=prior if prior is not None else geometry.contact(contact[2],contact[3],view)
             # Tangential travel / first-contact lever arm. Pure radial motion
             # remains silent; averaging endpoint radii is symmetric on reversal.
             delta*=geometry.radius*(previous/old_limit+radius/limit)/2/self._locked_radius_mm
@@ -1208,7 +1208,7 @@ class Controls:
         angle,radius,deadzone,limit=contact
         if self._locked_radius_mm is not None and self.record_members():
             scale=radius/limit*geometry.radius/self._locked_radius_mm
-            noise=tuple(v*scale for v in noise);half_width*=scale
+            noise=(noise[0]*scale,noise[1]*scale);half_width*=scale
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
@@ -1295,8 +1295,12 @@ class Controls:
             elif c[0]=='disk':
                 c[1].grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else radius/limit*geometry.radius
                 c[1].grip_noise=noise
+                prior=None
                 if geometry.record_angle:
-                    if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None):
+                    # Guard and radius lock need the same previous position in
+                    # the current camera. Keep it local to this input report.
+                    if self._locked_radius_mm is not None:prior=geometry.contact(c[2],c[3],view)
+                    if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None,prior):
                         self.contacts[ident]=('disk',c[1],sx,sy)
                         if self.grip is not None:self.grip_drag(c,0,timestamp)
                         return
@@ -1309,7 +1313,7 @@ class Controls:
                 # The first unambiguous point supplies an anchor only.
                 # It must not dilute another finger in this same report.
                 if self.grip is not None and c[1].suspended:c[1].grip_joined_stamp=timestamp
-                delta=c[1].move(angle,timestamp,self.contact_delta(c,geometry,angle,radius,limit,view),half_width)
+                delta=c[1].move(angle,timestamp,self.contact_delta(c,geometry,angle,radius,limit,view,prior),half_width)
                 if self.grip is not None:self.grip_drag(c,delta,timestamp)
                 elif radius>deadzone:self.drag(c[1],delta,noise)
                 self.contacts[ident]=('disk',c[1],sx,sy)
