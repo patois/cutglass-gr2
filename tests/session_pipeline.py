@@ -35,7 +35,8 @@ def main(library,decoder):
         states=audio.frame_states()
         for deck,state in zip(audio.decks,states):
             reference=deck.status();panel=deck.panel_status()
-            assert state.position==reference.position and state.mix==reference.mix and state.xruns==reference.xruns
+            for key,_ in state._fields_:assert getattr(state,key)==getattr(reference,key),key
+            assert state.hf_reduction_db==reference.hf_reduction_db
             assert (panel.playing,panel.cue_valid)==(reference.playing,reference.cue_valid)
         audio.decks[0].switch('other');assert list(audio.routes().capture)==[2,1]
         try:audio.decks[1].switch('other')

@@ -296,6 +296,14 @@ Python execution; status construction also reuses the two deck snapshots.
 Events are sampling context, not proof that the simultaneously active worker
 caused a stall. This trace is temporary diagnostics and may be removed safely.
 
+Input timing covers batches completed between presents. `input_dispatch_ms`
+measures elapsed time from just before acquiring the event lock through
+dispatch, grip flushing and lighting. `input_lock_ms` and `input_lights_ms`
+measure the lock acquisition and lighting portions. `input_cpu_ms` counts
+CPU time on the input thread over the same batches. These intervals overlap
+one another and can run alongside drawing. Do not sum them into frame cost
+or interpret them as touch latency.
+
 An empty file-cache window always fills through the requested playhead before
 backfilling history. This also applies when forward demand is smaller than one
 preparation chunk; the required prefetch regression covers an out-of-cache seek

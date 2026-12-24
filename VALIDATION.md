@@ -30,6 +30,21 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Dispatch touches before lighting and group frame reads
+
+2026-12-24, ARM64 macOS host. All 950 host tests passed, including fragmented
+grips, bounded input bursts, the timing deltas, fresh LED state after a
+mixed touch/button batch, and independent frame status. Manual rebuilt
+with 39 pages and 20 illustrations. Debian 12 ARM64 session I/O, recovery
+and pipeline checks passed using synthetic fixtures, including a field
+comparison against independent status reads and cached Settings pixels.
+The isolated pipeline needed the prepared artwork paths for display tests.
+Four alternating 12,000-call runs on the builder with inactive PCM averaged
+9.88–9.91 µs CPU per pair for the four-call path and 8.35–8.43 µs for one
+native call, both using the same decoration code. Core status and routing
+now share one lock acquisition. The deck reads remain separate, so these
+are sequential samples. No hardware frame or touch latency claim.
+
 ## Physical pickup measurements and faster FILE preparation
 
 2026-12-24, ARM64 macOS host. The installed build used 8f3894a from the

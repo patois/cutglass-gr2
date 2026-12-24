@@ -6,6 +6,20 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from frame_profile import FrameProfile
 
 class Tests(unittest.TestCase):
+    def test_input_profile_samples_only_new_completed_batches(self):
+        from frame_profile import InputProfile
+        profile=InputProfile();stages={}
+        profile.add(.004,.001,.002,.001)
+        profile.add(.008,.003,.001,.002)
+        profile.sample(stages)
+        self.assertEqual(stages,dict(input_dispatch_ms=12,input_cpu_ms=4,input_lock_ms=3,input_lights_ms=3))
+        profile.sample(stages)
+        self.assertFalse(any(stages.values()))
+        profile.add(.002,.0005,.001,0.)
+        profile.sample(stages)
+        self.assertAlmostEqual(stages['input_cpu_ms'],.5)
+        self.assertEqual(stages['input_lights_ms'],0.)
+
     def test_distributions_count_periodic_work_and_bound_history(self):
         p=FrameProfile(100)
         self.assertEqual(p.summary(),{})

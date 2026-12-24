@@ -9,7 +9,7 @@ import math
 import os
 import threading
 from pathlib import Path
-from audio import Audio
+from audio import Audio,Status
 from memory import dual_deck_policy
 
 SOURCES=('analog','usb','other')
@@ -49,6 +49,7 @@ class DualAudio:
             ('session_restore',[ptr,C.POINTER(Routes)],i),('session_routes',[ptr,C.POINTER(Routes)],i),
             ('session_hf_limiter',[ptr,i],None),('session_eq',[ptr,i,i,d],None),('session_mix',[ptr,d,i,d],None),('session_status_size',[],C.c_uint),
             ('session_timing_size',[],C.c_uint),('session_timing',[ptr,C.POINTER(SessionTiming)],None),
+            ('session_frame_states',[ptr,C.POINTER(SessionStatus),C.POINTER(Routes),C.POINTER(Status),C.POINTER(Status)],None),
             ('session_status',[ptr,C.POINTER(SessionStatus)],None),('session_error',[ptr,i,ptr,i],None)):
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         if self.lib.session_cue_status_size()!=C.sizeof(CueStatus):raise RuntimeError('Cue status ABI mismatch')
@@ -76,8 +77,11 @@ class DualAudio:
     def status(self):
         value=SessionStatus();self.lib.session_status(self.handle,C.byref(value));return value
     def frame_states(self):
-        shared=self.status();routes=self.routes()
-        return tuple(deck.status(_shared=shared,_routes=routes) for deck in self.decks)
+        shared=SessionStatus();routes=Routes();left=Status();right=Status()
+        self.lib.session_frame_states(self.handle,C.byref(shared),C.byref(routes),C.byref(left),C.byref(right))
+        self.decorate_status(left,0,shared=shared,routes=routes)
+        self.decorate_status(right,1,shared=shared,routes=routes)
+        return left,right
     def timing(self):
         value=SessionTiming();self.lib.session_timing(self.handle,C.byref(value))
         return {key:getattr(value,key) for key,_ in value._fields_}
@@ -122,6 +126,7 @@ class DualAudio:
         for prefix,stream in (('output',output),('capture',capture)):
             for suffix,field in (('buffer_frames','buffer'),('period_frames','period'),('avail_frames','avail'),('delay_frames','delay'),('delay_valid','valid')):
                 setattr(state,prefix+'_'+suffix,getattr(stream,field) if stream is not None else 0)
+        if not output.error and (capture is None or not capture.error):return
         error=C.create_string_buffer(256)
         if output.error:self.lib.session_error(self.handle,0,error,len(error))
         elif capture is not None and capture.error:self.lib.session_error(self.handle,source+1,error,len(error))

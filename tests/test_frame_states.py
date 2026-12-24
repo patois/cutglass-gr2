@@ -21,6 +21,12 @@ class Tests(unittest.TestCase):
                 s.stream[0].xruns=2;s.stream[0].delay=211;s.stream[0].valid=1
                 s.stream[1].xruns=3;s.stream[1].active=1;s.stream[1].delay=87
                 s.stream[2].xruns=5;s.stream[2].active=0;s.stream[2].delay=99
+            def session_frame_states(self,handle,shared,routes,left,right):
+                calls.append(('frame',handle))
+                self.session_status(handle,shared)
+                self.session_routes(handle,routes)
+                self.deck_status(1,left,None)
+                self.deck_status(2,right,None)
             def session_routes(self,handle,value):
                 calls.append(('routes',handle));r=C.cast(value,C.POINTER(Routes)).contents;r.capture[0]=0;r.capture[1]=1
         session=DualAudio.__new__(DualAudio);session.lib=Native();session.handle=17;session.sharp=0;session.lag=1
@@ -32,7 +38,7 @@ class Tests(unittest.TestCase):
 
     def test_shared_snapshot_preserves_deck_heads_and_capture_routes(self):
         session,calls=self.fixture();states=session.frame_states()
-        self.assertEqual(calls,[('shared',17),('routes',17),('deck',1),('deck',2)])
+        self.assertEqual(calls,[('frame',17),('shared',17),('routes',17),('deck',1),('deck',2)])
         a,b=states
         self.assertEqual((a.position,b.position),(17,34))
         self.assertEqual((a.playing,b.playing),(True,False))

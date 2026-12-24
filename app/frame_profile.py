@@ -4,6 +4,24 @@ from collections import deque
 import math
 
 
+class InputProfile:
+    """One input writer, one display reader. Charge completed batches only."""
+    def __init__(self):
+        self.total=self.previous=(0.,0.,0.,0.)
+    def add(self,elapsed,cpu,lock,lights):
+        a,b,c,d=self.total
+        # A single immutable publication keeps all four deltas in sync.
+        self.total=(a+elapsed,b+cpu,c+lock,d+lights)
+    def sample(self,stages):
+        current=self.total
+        a,b,c,d=self.previous
+        stages['input_dispatch_ms']=(current[0]-a)*1000
+        stages['input_cpu_ms']=(current[1]-b)*1000
+        stages['input_lock_ms']=(current[2]-c)*1000
+        stages['input_lights_ms']=(current[3]-d)*1000
+        self.previous=current
+
+
 class FrameProfile:
     def __init__(self,capacity=240):
         self.frames=deque(maxlen=capacity)

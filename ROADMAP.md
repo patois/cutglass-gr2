@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Dispatch touches before lighting and group frame reads — 2026-12-24
+
+**Implemented and software validated.** Drain input and flush due grip
+motion before looking up current transport lights. Sample both decks,
+routes and stream status through a single native call using separate
+short locks. [Input counters](BUILDING.md) separate CPU, event lock and
+lighting time in the existing rolling window and slow frame trace.
+[Tests](VALIDATION.md#dispatch-touches-before-lighting-and-group-frame-reads)
+include real binding comparisons. Bundle with fc49db0 in the next physical
+run. The instrument remains on 8f3894a. Touch latency is unverified.
+
 ## Physical pickup measurements and faster FILE preparation — 2026-12-24
 
 **Installed and physically measured.** The GR-2 runs source 8f3894a,

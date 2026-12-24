@@ -47,6 +47,28 @@ class Tests(unittest.TestCase):
         r.message(dict(type='panel',event=['button','SHIFT',True]));leds=tap('MIX');self.assertTrue(leds['MIX']);self.assertFalse(leds['MAC']);self.assertFalse(leds['SETTINGS'])
         leds=tap('MIX');self.assertFalse(leds['MIX']);self.assertFalse(leds['MAC']);self.assertFalse(leds['SETTINGS'])
 
+    def test_touch_and_due_grip_precede_panel_read_and_leds_reflect_same_batch(self):
+        c,r,feed,s=self.setup_feed()
+        order=[]
+        panel=c.audio.status
+        def read():
+            order.append('panel')
+            return panel()
+        with patch.object(c.audio,'panel_status',read,create=True),patch.object(r,'flush_grips',lambda:order.append('flush')):
+            x,y=c.geometry.overview_project(45,0)
+            messages=[dict(type='touch_contact',event=['down',1,x,y],timestamp=10),
+                      dict(type='panel',event=['button','SHIFT',True],timestamp=10.01)]
+            s.sendall(b''.join(json.dumps(m).encode()+b'\n' for m in messages))
+            self.assertTrue(feed.poll(limit=1))
+            self.assertIn(1,c.contacts)
+            self.assertEqual(order,[])
+            self.assertEqual(feed.lights_seconds,0.)
+            self.assertFalse(feed.poll(limit=1))
+            self.assertEqual(order,['flush','panel'])
+            s.settimeout(.2)
+            values=next(m['values'] for m in map(json.loads,s.recv(65536).splitlines()) if m['type']=='leds')
+            self.assertTrue(values['SHIFT'])
+
     def test_burst_drains_without_new_socket_activity_and_retains_partial_line(self):
         _,router,feed,server=self.setup_feed()
         messages=[dict(timestamp=10+i*.001,event=['move',i%5,i,123]) for i in range(99)]

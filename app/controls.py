@@ -1372,7 +1372,6 @@ class Feed:
         # The session releases its frame lock between bounded batches.
         # Drain buffered lines before reading again, even if the socket
         # is no longer readable. Preserve partial reports across batches.
-        if b'\n' not in self.buffer:self.update_leds()
         reads=0
         while True:
             if b'\n' in self.buffer:
@@ -1383,7 +1382,9 @@ class Feed:
                     except (ValueError,TypeError,KeyError,IndexError):self.controls.reset_input()
                 if limit is not None:
                     limit-=len(lines)
-                    if not limit and b'\n' in self.buffer:return True
+                    if not limit and b'\n' in self.buffer:
+                        self.lights_seconds=0.
+                        return True
                     if not limit:break
             if reads>=16:break
             try:data=self.socket.recv(65536)
@@ -1396,3 +1397,8 @@ class Feed:
         flush=getattr(self.controls,'flush_grips',None)
         if flush is not None:flush()
         elif hasattr(self.controls,'flush_grip'):self.controls.flush_grip(force=False)
+        # A fresh LED read can wait for an audio block. Dispatch input and
+        # any due grip first, then report the resulting state once per drain.
+        started=time.perf_counter()
+        self.update_leds()
+        self.lights_seconds=time.perf_counter()-started

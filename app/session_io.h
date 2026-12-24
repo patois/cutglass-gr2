@@ -244,12 +244,21 @@ void session_error(SessionIO *s,int stream,char *text,int capacity){
  pthread_mutex_lock(&s->lock);int error=s->status[stream].error;pthread_mutex_unlock(&s->lock);
  if(error)snprintf(text,(size_t)capacity,"%s",s->a.error?s->a.error(error):"Audio stream unavailable");
 }
-void session_status(SessionIO *s,SessionStatus *v){
+static void session_read_status(SessionIO *s,SessionStatus *v,DeckRouting *routes){
  memset(v,0,sizeof(*v));pthread_mutex_lock(&s->lock);memcpy(v->stream,s->status,sizeof(v->stream));pthread_mutex_unlock(&s->lock);
  pthread_mutex_lock(&s->core->lock);DeckSession *c=s->core;
+ if(routes)*routes=deck_routing_load(&c->routing_word);
  v->rendered=c->rendered;v->played=c->played;v->clipped=c->clipped;v->limited=c->limited;v->mix=c->mix_current;
  v->hf_gain=c->hf_limiter.wet>0?1-c->hf_limiter.wet*(1-c->hf_limiter.gain):1;
  v->gain=c->guard.ready?c->guard.gain:1;v->deck1_gain=c->gains.live;v->deck2_gain=c->gains.vinyl;v->clipping=c->clip_hold>0;v->limiting=c->limit_hold>0;
  pthread_mutex_unlock(&s->core->lock);v->started=s->started;
+}
+void session_status(SessionIO *s,SessionStatus *v){session_read_status(s,v,NULL);}
+/* One interpreter crossing per frame. Keep the stream, core and two
+ * deck locks separate, releasing each before sampling the next. */
+void session_frame_states(SessionIO *s,SessionStatus *v,DeckRouting *routes,Status *left,Status *right){
+ session_read_status(s,v,routes);
+ deck_status(s->core->deck[0],left,NULL);
+ deck_status(s->core->deck[1],right,NULL);
 }
 #endif

@@ -491,7 +491,7 @@ def main(display=None):
     boot_progress(.12,'CONNECTING THE DECKS')
     session=PerformanceSession(preferences,root);d=display;beats=None;worker=None;diagnostic_worker=None
     capture=[False];diagnostic=[False];diagnostic_path=[''];previous_present=None
-    from frame_profile import FrameProfile,SlowFrameTrace,FramePacer
+    from frame_profile import FrameProfile,SlowFrameTrace,FramePacer,InputProfile
     pacer=FramePacer();frames=FrameProfile();slow_frames=SlowFrameTrace();trace_report=0
     try:
         placement=ProcessingLayout()
@@ -539,17 +539,19 @@ def main(display=None):
         budget=AnalysisBudget(placement.display)
         beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
-        if feed:feed.dispatch_seconds=0.
-        last_dispatch=0.
+        input_profile=InputProfile()
         def input_loop():
             import select
             buffered=False
             try:
                 while session.running:
                     if not buffered:select.select([feed.socket],[],[],session.router.grip_wait())
-                    started=time.perf_counter()
-                    with session.event_lock:buffered=feed.poll(limit=32)
-                    feed.dispatch_seconds+=time.perf_counter()-started
+                    started=time.perf_counter();cpu=time.thread_time()
+                    with session.event_lock:
+                        acquired=time.perf_counter()
+                        buffered=feed.poll(limit=32)
+                    input_profile.add(time.perf_counter()-started,time.thread_time()-cpu,
+                                      acquired-started,feed.lights_seconds)
             except (OSError,RuntimeError) as error:
                 session.router.current.notice=str(error);session.router.reset_input();session.running=False
         worker=threading.Thread(target=input_loop,daemon=True) if feed else None
@@ -634,10 +636,7 @@ def main(display=None):
                 stamp=time.monotonic()
                 session.prefetch.frame(stamp,contact,interval>.025)
                 budget.frame(stamp,interval,present_start-frame_start,contact,busy,sum(st.xruns for st in states))
-                if feed:
-                    dispatch=feed.dispatch_seconds
-                    d.profile['input_dispatch_ms']=(dispatch-last_dispatch)*1000
-                    last_dispatch=dispatch
+                if feed:input_profile.sample(d.profile)
                 frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
                 slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
                     lambda:dict(theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
