@@ -30,6 +30,35 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse transport glyphs and batch small panels
+
+2026-12-24, ARM64 macOS host. All 969 unit tests passed. The transport fixture
+compares 1,133 signed speeds against the original text vertices. Additional
+tests cover exact pixels, fallback on failed geometry, clipped mixed-color
+panels, oversized runs and capacity limits. Debian 12 ARM64 passed 16
+offscreen OpenGL ES 2 UI batch and readout tests. The default SDL software
+path continues to bypass UI batching.
+
+Builder thread CPU microseconds per submission, excluding presentation.
+Seven rounds of 500 calls for panel cases. Five rounds of 3,000 calls for
+transport cases. Transport comparison uses the same updated batcher with
+the old whole-string text path versus per-glyph reuse. The initial prototype
+failed the independent-module checksum. The final implementation extends
+the unchanged MIT batcher inside Cutglass. All timings below use that version.
+
+| Offscreen GLES2 | Before | After |
+| --- | ---: | ---: |
+| Two-color monitor background | 7.233 | 4.302 |
+| One rectangle | 3.168 | 3.318 |
+| Eight colors | 26.062 | 11.110 |
+| Changing speed | 38.132 | 10.114 |
+| Fixed speed | 9.127 | 8.013 |
+| Changing FILE clock | 39.191 | 9.912 |
+
+Forcing UI batching in the SDL software fixture made the two-color
+background slower (14.64 to 55.93 microseconds). Keep its production path
+direct. No instrument or whole-frame timing claims from these probes.
+
 ## Shorter input lock and deferred trace formatting
 
 2026-12-24, ARM64 macOS host. All 966 unit tests passed. Host and Debian 12

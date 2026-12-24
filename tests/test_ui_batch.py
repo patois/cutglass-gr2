@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from display import Display,text_vertices
-from ui_batch import UiBatch,CAPACITY,VERTEX_BYTES
+from ui_batch import CAPACITY,VERTEX_BYTES
+from performance_batch import PerformanceBatch as UiBatch
 
 
 class Tests(unittest.TestCase):
@@ -124,6 +125,62 @@ class Tests(unittest.TestCase):
                         c.settings_category(page,level);self.same(lambda d:draw(d,c,SimpleNamespace(),0))
             c.change_view(0);c.help=True
             self.same(lambda d:draw(d,c,SimpleNamespace(),0));c.help=False
+    def test_variable_transport_fields_match_scalar_glyphs_and_replay(self):
+        from performance_batch import transport_vertices,transport_text,transport_glyph
+        for n in range(-64000,64001,113):
+            text=f'{n/10:+.1f}% SPEED'
+            ink=(240,230,220)
+            self.assertEqual(transport_vertices(466,578,text,ink),bytes(text_vertices(466,578,text,2,ink)))
+        self.assertLessEqual(transport_vertices.cache_info().currsize,64)
+        self.assertLessEqual(transport_glyph.cache_info().currsize,512)
+        def paint(d):
+            d.deck_colors=((170,70,30),(10,240,40))
+            for i,text in enumerate(('FILE 9999:59:59','FILE 4:32.7','-0.18 S','-237.4% SPEED','+0.0% SPEED')):
+                transport_text(d,270,30+i*18,text,(199,210,210))
+        self.same(paint)
+        self.same(paint,fail=True)
+        self.same(paint,capacity=30)
+
+    def test_startup_keeps_direct_fallback_and_existing_batch_limits(self):
+        from ui_batch import UiBatch as Original
+        from performance_batch import prepare
+        d=Display()
+        try:
+            d.ui_batch=None
+            prepare(d)
+            self.assertIsNone(d.ui_batch)
+            d.ui_batch=Original(d,60)
+            d.rect(0,0,10,10,(30,40,50))
+            previous=d.ui_batch
+            prepare(d)
+            self.assertEqual(previous.count,0)
+            self.assertIsInstance(d.ui_batch,UiBatch)
+            self.assertEqual(d.ui_batch.capacity,60)
+            current=d.ui_batch
+            prepare(d)
+            self.assertIs(d.ui_batch,current)
+        finally:d.close()
+
+    def test_short_mixed_rectangles_are_one_untextured_submission(self):
+        def paint(d):
+            with d.clip((6,11,330,490)):
+                d.rect(-20,5,120,402,(40,20,10))
+                d.rect(-20,5,120,18,(225,144,31))
+                d.rect(30,18,40,120,(120,90,8))
+                d.rect(55,20,19,45,(225,144,31))
+        self.same(paint)
+        self.same(paint,fail=True)
+        self.same(paint,capacity=18)
+        d=Display();d.ui_batch=UiBatch(d);calls=[];geometry=d.geometry_text
+        def submit(*args):
+            calls.append((args[1],args[3]))
+            return geometry(*args)
+        d.geometry_text=submit
+        try:
+            paint(d)
+            self.assertEqual(calls,[(None,24)])
+        finally:d.close()
+
     def test_large_solid_runs_keep_the_compact_integer_path(self):
         d=Display();d.ui_batch=UiBatch(d);calls=[];geometry=d.geometry_text;fill=d.s.SDL_RenderFillRects
         def triangles(*args):calls.append(('triangles',args[3]));return geometry(*args)

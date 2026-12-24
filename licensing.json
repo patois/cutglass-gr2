@@ -65,6 +65,7 @@
     "app/multi_grip.py",
     "app/palette.py",
     "app/peak_guard.h",
+    "app/performance_batch.py",
     "app/phono.h",
     "app/phono_phase.h",
     "app/pickup_names.py",

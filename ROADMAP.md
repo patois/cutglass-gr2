@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse transport glyphs and batch small panels — 2026-12-24
+
+**Implemented and software validated.** Changing speeds and clocks reuse
+fixed-position glyphs. Short, multicolor groups of solid rectangles can share
+one opaque geometry call on the accelerated UI path. The default software
+renderer still uses direct drawing. [Checks and benchmarks](VALIDATION.md#reuse-transport-glyphs-and-batch-small-panels)
+include fallback, clipping and small buffers. Group these changes with
+d117ed8 and 04d92c5 on the physical instrument. Installed source remains
+d1658a7.
+
 ## Shorter input lock and deferred trace formatting — 2026-12-24
 
 **Implemented and software validated, pending installation.** Read and

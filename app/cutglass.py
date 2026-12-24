@@ -18,6 +18,7 @@ from controls import TOP,crossfade_gains
 from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
+from performance_batch import transport_text
 from capture_health import waiting_source
 from live_edge import feedback as live_edge_feedback
 from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane,draw_gain_readout
@@ -228,7 +229,9 @@ def draw_readouts(d,c,s,t):
             d.rect(content_left,status_y,content_right-content_left,31,INK)
             mode='HAND ON VINYL' if s.held else 'HAND ON PLATTER' if getattr(s,'platter_held',False) else 'MOTOR ON' if s.playing else 'MOTOR OFF'
             clock=(file_clock(c.file_info) if c.file_info['mode'] else f'-{s.lag_seconds:.2f} S')
-            d.text(content_left+16,status_y+9,mode,TEAL,2);d.text(content_left+270,status_y+9,clock,WHITE,2);d.text(content_left+466,status_y+9,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
+            d.text(content_left+16,status_y+9,mode,TEAL,2)
+            transport_text(d,content_left+270,status_y+9,clock,WHITE)
+            transport_text(d,content_left+466,status_y+9,f'{s.velocity*100:+.1f}% SPEED',DIM)
             d.text(content_left+192,status_y+11,'D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c),TEAL,1)
             d.text(legend_left,status_y,f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else ''),DIM,1)
         from monitors import draw_monitors

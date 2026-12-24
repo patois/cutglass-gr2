@@ -499,6 +499,8 @@ def main(display=None):
         session.start_persistence()
         visuals=SaverVisuals()
         if d is None:d=Display()
+        from performance_batch import prepare as prepare_batch
+        prepare_batch(d)
         from menu_cache import MenuCache,OverlayCache
         d.menu_cache=MenuCache(d,session.event_lock)
         from menu_transition import MenuPresentation
