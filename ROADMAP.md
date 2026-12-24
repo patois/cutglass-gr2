@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Scratch timing boundaries — 2026-12-24
+
+Implemented and host-validated. Rounding at motion window and lift
+thresholds no longer flips a tested reversal as the source clock advances.
+[Checks](VALIDATION.md#scratch-timing-boundaries) include 933 tests and
+76 controller-to-audio releases. Check signed release and slow holds on
+the instrument before assessing feel. No installation change.
+
 ## Playlist buffer retirement — 2026-12-24
 
 Implemented and host-validated. The loader and out-of-window seek worker

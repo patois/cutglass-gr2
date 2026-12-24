@@ -32,11 +32,15 @@ class Motion:
         # Change-only coordinates can legitimately be hundreds of milliseconds
         # apart at sub-cell speeds. Preserve source time; never manufacture a
         # short movement interval after a quiet contact.
-        if elapsed>.05 and (half+self.halves[-1]<=0 or abs(delta)>4*(half+self.halves[-1])):
+        # A source report exactly on a window boundary can round to
+        # either side as the absolute clock grows. Allow for the two
+        # timestamp roundings, without quantizing the measured interval.
+        tolerance=2*math.ulp(t)
+        if elapsed>.05+tolerance and (half+self.halves[-1]<=0 or abs(delta)>4*(half+self.halves[-1])):
             # A large new stroke after a held pause is not a sub-cell step.
             previous_half=self.halves[-1];self.samples.clear();self.samples.append((t-self.cadence,self.travel))
             self.halves.clear();self.halves.append(previous_half);elapsed=self.cadence
-        if 0<elapsed<=.025:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
+        if 0<elapsed<=.025+tolerance:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
         if elapsed>0:self.interval=max(.002,min(1.,elapsed))
         self.angle=angle;self.travel+=delta;self.last_step=delta
         if abs(delta)>1e-10:self.last_motion=t
@@ -44,7 +48,7 @@ class Motion:
         else:
             self.samples.clear();self.samples.append((t,self.travel));self._full_estimate=(0,0);self.path_velocity=0
             self.halves.clear();self.halves.append(half)
-        while len(self.samples)>2 and t-self.samples[0][0]>.065:self.samples.popleft();self.halves.popleft()
+        while len(self.samples)>2 and t-self.samples[0][0]>.065+tolerance:self.samples.popleft();self.halves.popleft()
         self.estimate()
         return delta
     def suspend(self,angle,stamp=None,half_width=0):
@@ -55,7 +59,7 @@ class Motion:
     def fit(samples,minimum_curve_samples=4,curvature_prior=.01):
         if len(samples)<2:return 0,0
         end=samples[-1][0];span=end-samples[0][0]
-        if span<.006:return 0,0
+        if span<.006 and (span<=0 or span<.006-2*math.ulp(end)):return 0,0
         # Local quadratic least squares estimates end velocity and acceleration.
         # Normalize time to avoid ill-conditioning in sub-second touch windows.
         # A small curvature prior prevents pixel noise becoming a release flick.
@@ -93,7 +97,8 @@ class Motion:
         # every input report.
         self._full_estimate=None
         horizon=max(.035,min(.08,self.interval*2.5))
-        cutoff=self.samples[-1][0]-horizon
+        end=self.samples[-1][0]
+        cutoff=end-horizon-2*math.ulp(end)
         recent=[s for s in self.samples if s[0]>=cutoff]
         if len(recent)<2:recent=list(self.samples)[-2:]
         velocity,_=self.fit(recent,3,.001);self.path_velocity=max(-64,min(64,velocity))
@@ -117,12 +122,18 @@ class Motion:
             delta=points[end-1][1]-points[end-2][1]
             if dt<=0:
                 end-=1;continue
-            speed=abs(delta)/dt/NOMINAL_OMEGA
+            # Compare the slowest possible last interval to the fastest
+            # supported history within clock rounding. Exactly 2x must not
+            # alternate between a reversal and the preceding stroke.
+            rounding=2*math.ulp(points[end-1][0])
+            speed=abs(delta)/(dt+rounding)/NOMINAL_OMEGA
             direction=1 if delta>0 else -1
             rates=[]
             for i in range(max(1,end-5),end-1):
                 elapsed=points[i][0]-points[i-1][0]
-                if elapsed>0:rates.append(max(0,direction*(points[i][1]-points[i-1][1])/elapsed/NOMINAL_OMEGA))
+                if elapsed>0:
+                    interval=elapsed-rounding if elapsed>rounding else elapsed
+                    rates.append(max(0,direction*(points[i][1]-points[i-1][1])/interval/NOMINAL_OMEGA))
             support=median(rates) if len(rates)>=2 else 0
             if speed<=max(2,3*support):break
             end-=1

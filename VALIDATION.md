@@ -30,6 +30,22 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Scratch timing boundaries
+
+2026-12-24, ARM64 macOS host. Against 4fe67ef. Replayed a 7 Hz synthetic gesture at
+5 ms intervals with seven source clock offsets from 10 to 10 million
+seconds. Maximum spread in fitted speed fell from 0.180014× to 0.00000118×.
+All offsets retained a signed 6 ms reverse release and a guarded 2× reverse
+stroke. The 5.999 ms and just-over-limit controls still stop or reject the
+unsupported terminal interval. No changes to the measured displacement,
+nominal thresholds or audio queue.
+
+All 933 Python tests passed. The native release harness passed 76 cases
+with exact momentum handoff and worst PCM RMS error 0.000008607 against
+the engine position/gain reference. All three motion quality comparisons
+passed. Manual capture and PDF checks passed. These synthetic checks do
+not measure touch precision, latency or perceived realism.
+
 ## Playlist buffer retirement
 
 2026-12-24, ARM64 macOS host. Against 86cb8ff. Pausing disposal after replacement left
