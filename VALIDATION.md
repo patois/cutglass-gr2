@@ -30,6 +30,28 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Cue queue isolation
+
+2026-12-24, ARM64 macOS host against 232ddba. The USB cue fixture passed
+with strict warnings and again with address and undefined behavior
+sanitizers. Tests include rejection of previous queue generations on
+both sides of the ring, bus/gain edits, ring wrap, main PCM equality,
+finite FIFO startup, short writes, stalls and simulated disconnects.
+Eight clock-drift summaries matched the previous output. The host used
+a test-only absolute-sleep adapter. Compiled the explicit PCM diagnostic
+without running it. Session core, I/O and recovery tests passed. The
+first I/O test expected Linux's zero priority on macOS, where the parent
+uses 31. The macOS test now checks inherited priority. Linux expectations
+are unchanged. Linux suspend and real ALSA cases were unavailable.
+
+Three paired 4,000-block synthetic runs gave median mean CPU times per
+128-frame block of 52.92 to 53.58 µs with cue off, 54.84 to 55.25 µs
+with cue mixing, and 58.45 to 58.51 µs including resampling. One new run
+reached 68.59 µs with resampling. No CPU improvement established. The
+change targets lock contention and stale queue state. A write already
+submitted to a device cannot be recalled. No physical listening or
+underrun measurements.
+
 ## Scrolling waveform locks
 
 2026-12-24, ARM64 macOS host against 1906569. At cc -O2, three paired

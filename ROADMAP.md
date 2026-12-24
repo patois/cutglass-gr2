@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## USB cue isolation — 2026-12-24
+
+Implemented and validated with synthetic streams. Disabled cue publication
+skips the cue lock. Device and buffering changes invalidate pending work.
+New devices start with cleared cue limiter history. The main mixer and
+source-change smoothing stay intact. [Tests and limits](VALIDATION.md#cue-queue-isolation)
+cover clock drift, partial writes, stalls, disconnects and queue resets.
+No installation change. Physical USB playback, reconnects and concurrent
+main output counters remain unverified.
+
 ## Shorter waveform locks — 2026-12-24
 
 Implemented and host-validated. The monitor reuses complete retained

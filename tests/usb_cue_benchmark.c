@@ -21,8 +21,8 @@ int main(int argc,char **argv){
   for(int block=-100;block<blocks;block++){
    session_core_append(s,0,input,BLOCK);session_core_append(s,1,input,BLOCK);
    uint64_t start=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID);
-   session_core_render(s,out,BLOCK);cue_publish(io);
-   if(mode==2)cue_samples(&io->cue,cue,BLOCK);
+   session_core_render(s,out,BLOCK);cue_publish(io,cue_publication(&io->cue));
+   if(mode==2)cue_samples(&io->cue,cue,BLOCK,io->cue.generation);
    double elapsed=(audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-start)/1e6;
    if(block>=0){times[block]=elapsed;sum+=elapsed;}
   }

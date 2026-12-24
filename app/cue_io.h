@@ -1,19 +1,32 @@
 /* SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0 */
 #ifndef CUTGLASS_CUE_IO_H
 #define CUTGLASS_CUE_IO_H
+/* Called with the cue lock held. Playback and the resampler may both
+ * have work in flight. Neither can publish across a reset. */
+static void cue_reset_queue(CueOutput *q){
+ if(!++q->generation)q->generation=1;
+ q->written=q->start_after=0;q->position=0;q->primed=0;
+ q->fade=q->current_gain=q->integral=q->filtered_error=0;
+ q->active=q->valid=q->buffer=q->period=q->delay=q->error=0;
+ __atomic_store_n(&q->publication,q->device[0]?q->generation:0,__ATOMIC_RELEASE);
+}
 /* Safe entry points: production callers pass only discovered USB host PCMs.
  * No default fallback can accidentally route a cue onto the main output. */
 int session_cue_config(SessionIO *s,const char *device,int source,double gain){
  if(!device || strlen(device)>=128 || source<0 || source>2 || !isfinite(gain) || gain<0 || gain>1)return 0;
  CueOutput *q=&s->cue;
+ pthread_mutex_lock(&s->core->lock);
+ s->core->cue_enabled=!!device[0];s->core->cue_source=source;
  pthread_mutex_lock(&q->lock);
  if(strcmp(q->device,device)){
-  snprintf(q->device,sizeof(q->device),"%s",device);q->generation++;
-  q->written=0;q->start_after=0;q->position=0;q->primed=0;q->fade=0;q->integral=q->filtered_error=0;
+  snprintf(q->device,sizeof(q->device),"%s",device);
+  memset(&s->core->cue_guard,0,sizeof(s->core->cue_guard));
+  memset(s->core->cue_weights,0,sizeof(s->core->cue_weights));
+  cue_reset_queue(q);
  }
  q->source=source;q->gain=gain;
  pthread_mutex_unlock(&q->lock);
- pthread_mutex_lock(&s->core->lock);s->core->cue_enabled=!!device[0];s->core->cue_source=source;pthread_mutex_unlock(&s->core->lock);
+ pthread_mutex_unlock(&s->core->lock);
  return 1;
 }
 /* Reopen cue alone when changing its buffering policy. Main is untouched. */
@@ -21,8 +34,7 @@ int session_cue_profile(SessionIO *s,int profile){
  if(profile<0 || profile>1)return 0;
  CueOutput *q=&s->cue;pthread_mutex_lock(&q->lock);
  if(q->profile!=profile){
-  q->profile=profile;q->generation++;q->written=q->start_after=0;q->position=0;
-  q->primed=0;q->fade=0;q->integral=q->filtered_error=0;
+  q->profile=profile;cue_reset_queue(q);
  }
  pthread_mutex_unlock(&q->lock);return 1;
 }
@@ -33,19 +45,24 @@ void session_cue_status(SessionIO *s,CueStatus *v){
   .queued=q->primed?q->written-q->position:0,.ratio=q->ratio,.gain=q->current_gain,.active=q->active,.error=q->error,.buffer=q->buffer,.period=q->period,.delay=q->delay,.valid=q->valid,.profile=q->profile,.target=cue_target(q),.requested_us=(int)cue_latency_request(q),.block_frames=cue_block_frames(q),.scheduler_error=q->scheduler_error};
  pthread_mutex_unlock(&q->lock);
 }
-static void cue_publish(SessionIO *s){
+static void cue_publish(SessionIO *s,unsigned generation){
+ if(!generation)return;
  CueOutput *q=&s->cue;pthread_mutex_lock(&q->lock);
- if(q->device[0]){
-  for(int i=0;i<BLOCK;i++)for(int ch=0;ch<2;ch++)q->ring[((q->written+i)%CUE_CAPACITY)*2+ch]=s->core->cue_audio[i*2+ch];
+ if(q->generation==generation && q->device[0]){
+  /* Every reset starts at zero and publication advances in whole blocks. */
+  _Static_assert(CUE_CAPACITY%BLOCK==0,"Cue blocks must fit without wrapping");
+  memcpy(q->ring+(q->written%CUE_CAPACITY)*2,s->core->cue_audio,sizeof(s->core->cue_audio));
   q->written+=BLOCK;
  }
  pthread_mutex_unlock(&q->lock);
 }
 /* Snapshot only the reconstruction support under the producer lock. All sinc
  * filtering and ALSA work happen outside it. One block is rendered once. */
-static int cue_samples(CueOutput *q,float *out,int frames){
+static int cue_samples(CueOutput *q,float *out,int frames,unsigned generation){
  float copy[CUE_COPY*2];double position,ratio,gain,current_gain,fade;int64_t first;int count;
- pthread_mutex_lock(&q->lock);int target=cue_target(q);
+ pthread_mutex_lock(&q->lock);
+ if(q->generation!=generation){pthread_mutex_unlock(&q->lock);return 0;}
+ int target=cue_target(q);
  if(!q->primed){
   if(q->written<(uint64_t)(target+FILTER_BASE_TAPS) || q->written<q->start_after){pthread_mutex_unlock(&q->lock);return 0;}
   q->position=(double)q->written-target;q->primed=1;q->fade=0;
@@ -65,7 +82,10 @@ static int cue_samples(CueOutput *q,float *out,int frames){
  if(first<0 || count>CUE_COPY || (uint64_t)(first+count)>q->written){
   q->starves++;q->start_after=q->written+target+FILTER_BASE_TAPS;q->primed=0;q->fade=0;q->integral=q->filtered_error=0;pthread_mutex_unlock(&q->lock);return 0;
  }
- for(int i=0;i<count;i++)for(int ch=0;ch<2;ch++)copy[i*2+ch]=q->ring[((uint64_t)(first+i)%CUE_CAPACITY)*2+ch];
+ int at=(int)(first%CUE_CAPACITY),part=count;
+ if(part>CUE_CAPACITY-at)part=CUE_CAPACITY-at;
+ memcpy(copy,q->ring+at*2,(size_t)part*2*sizeof(float));
+ if(part<count)memcpy(copy+part*2,q->ring,(size_t)(count-part)*2*sizeof(float));
  q->position+=frames*ratio;gain=q->gain;
  pthread_mutex_unlock(&q->lock);
  for(int i=0;i<frames;i++){
@@ -74,7 +94,9 @@ static int cue_samples(CueOutput *q,float *out,int frames){
   for(int ch=0;ch<2;ch++)out[i*2+ch]=sample[ch]*(float)(current_gain*fade);
   position+=ratio;
  }
- pthread_mutex_lock(&q->lock);q->current_gain=current_gain;q->fade=fade;pthread_mutex_unlock(&q->lock);
+ pthread_mutex_lock(&q->lock);
+ if(q->generation!=generation){pthread_mutex_unlock(&q->lock);return 0;}
+ q->current_gain=current_gain;q->fade=fade;pthread_mutex_unlock(&q->lock);
  return frames;
 }
 static void *session_cue_worker(void *arg){
@@ -93,8 +115,8 @@ static void *session_cue_worker(void *arg){
   pthread_mutex_lock(&q->lock);next=q->generation;target=cue_target(q);latency=cue_latency_request(q);frames=cue_block_frames(q);snprintf(device,sizeof(device),"%s",q->device);pthread_mutex_unlock(&q->lock);
   if(next!=generation){
    if(pcm)s->a.close(pcm);
-   pcm=NULL;pending=0;priming=1;prime_frames=0;generation=next;
-   pthread_mutex_lock(&q->lock);q->active=0;q->error=0;q->primed=0;q->fade=0;q->current_gain=0;pthread_mutex_unlock(&q->lock);
+   pcm=NULL;pending=0;priming=1;prime_frames=0;timing=0;generation=next;
+   pthread_mutex_lock(&q->lock);q->active=0;q->error=0;q->primed=0;q->fade=0;q->current_gain=0;q->valid=0;q->delay=0;pthread_mutex_unlock(&q->lock);
   }
   if(!device[0]){usleep(5000);continue;}
   if(!pcm){
@@ -111,7 +133,9 @@ static void *session_cue_worker(void *arg){
     s->a.close(pcm);pcm=NULL;pthread_mutex_lock(&q->lock);q->error=-ENOBUFS;q->active=0;pthread_mutex_unlock(&q->lock);session_retry(s);continue;
    }
    last_progress=audio_clock_ns(CLOCK_MONOTONIC);priming=1;prime_frames=0;
-   pthread_mutex_lock(&q->lock);q->buffer=buffer<INT_MAX?(int)buffer:0;q->period=period<INT_MAX?(int)period:0;q->valid=0;q->active=1;q->error=0;q->start_after=q->written+target+FILTER_BASE_TAPS;q->primed=0;q->fade=0;pthread_mutex_unlock(&q->lock);
+   pthread_mutex_lock(&q->lock);
+   if(q->generation!=generation){pthread_mutex_unlock(&q->lock);continue;}
+   q->buffer=buffer<INT_MAX?(int)buffer:0;q->period=period<INT_MAX?(int)period:0;q->valid=0;q->active=1;q->error=0;q->start_after=q->written+target+FILTER_BASE_TAPS;q->primed=0;q->fade=0;pthread_mutex_unlock(&q->lock);
   }
   if(priming){
    /* USB drivers may stage more frames than the negotiated PCM buffer.
@@ -132,10 +156,11 @@ static void *session_cue_worker(void *arg){
    session_retry(s);continue;
   }
   if(!pending){
-   if(!cue_samples(q,samples,frames)){usleep(1000);continue;}
+   if(!cue_samples(q,samples,frames,generation)){usleep(1000);continue;}
    for(int i=0;i<frames*2;i++)output[i]=(int16_t)lrint(clamp(samples[i]*32768,-32768,32767));
    pending=frames;offset=0;
   }
+  if(cue_publication(q)!=generation)continue;
   long got=s->a.write(pcm,output+offset*2,(unsigned long)pending);
   if((got==-EAGAIN || got==0) && audio_clock_ns(CLOCK_MONOTONIC)-last_progress>1000000000ULL)got=-ETIMEDOUT;
   if(got>0 && got<=pending){

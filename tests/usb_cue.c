@@ -56,7 +56,7 @@ static void clocks(double relative,int profile){
  for(int block=0;block<RATE*90/BLOCK;block++){
   next+=BLOCK*relative;int frames=(int)floor(next);next-=frames;produce(&q,frames);
   double start=q.primed?q.position:(double)q.written-target;
-  assert(cue_samples(&q,out,BLOCK)==BLOCK);
+  assert(cue_samples(&q,out,BLOCK,q.generation)==BLOCK);
   if(block>100)for(int i=0;i<BLOCK;i++){
    double expected=.3*sin(2*DJ_EQ_PI*997*(start+i*q.ratio)/RATE);
    error+=pow(out[i*2]-expected,2);samples++;
@@ -68,10 +68,10 @@ static void clocks(double relative,int profile){
  assert(!q.drops && !q.starves && fabs(q.ratio-relative)<.00015);
  assert(sqrt(error/samples)<.00002);
  printf("clock %+g ppm: queue %.1f, ratio %.9f, rms %.9f\n",(relative-1)*1e6,q.written-q.position,q.ratio,sqrt(error/samples));
- produce(&q,CUE_CAPACITY*2);assert(cue_samples(&q,out,BLOCK)==BLOCK && q.drops==1);
- while(cue_samples(&q,out,BLOCK)){}
+ produce(&q,CUE_CAPACITY*2);assert(cue_samples(&q,out,BLOCK,q.generation)==BLOCK && q.drops==1);
+ while(cue_samples(&q,out,BLOCK,q.generation)){}
  assert(q.starves==1 && !q.primed);
- assert(!cue_samples(&q,out,BLOCK) && q.starves==1);
+ assert(!cue_samples(&q,out,BLOCK,q.generation) && q.starves==1);
  pthread_mutex_destroy(&q.lock);
 }
 static void fresh_start(void){
@@ -81,10 +81,10 @@ static void fresh_start(void){
  for(int profile=0;profile<2;profile++)for(int test=0;test<5;test++){
   CueOutput q={.profile=profile,.buffer=sizes[test]};pthread_mutex_init(&q.lock,NULL);q.gain=1;
   produce(&q,cue_target(&q)+FILTER_BASE_TAPS);float out[BLOCK*2];
-  assert(cue_samples(&q,out,BLOCK)==BLOCK);
+  assert(cue_samples(&q,out,BLOCK,q.generation)==BLOCK);
   assert(fabs(q.written-q.position-(cue_target(&q)-BLOCK))<1);
   for(int block=0;block<500;block++){
-   produce(&q,BLOCK);assert(cue_samples(&q,out,BLOCK)==BLOCK);
+   produce(&q,BLOCK);assert(cue_samples(&q,out,BLOCK,q.generation)==BLOCK);
   }
   assert(!q.starves && !q.drops);pthread_mutex_destroy(&q.lock);
  }
@@ -99,7 +99,7 @@ static void absent_output(void){
  assert(profile.profile==0 && profile.target==384 && profile.block_frames==64 && profile.requested_us==4000);
  assert(!session_cue_config(s,"default",3,1));assert(!session_cue_config(s,"",0,NAN));
  assert(session_cue_config(s,"missing",2,.5));pthread_t worker;assert(!pthread_create(&worker,NULL,session_cue_worker,s));
- for(int i=0;i<40;i++){int16_t main[BLOCK*2];assert(session_core_render(s->core,main,BLOCK)==BLOCK);cue_publish(s);}
+ for(int i=0;i<40;i++){int16_t main[BLOCK*2];assert(session_core_render(s->core,main,BLOCK)==BLOCK);cue_publish(s,cue_publication(&s->cue));}
  usleep(10000);CueStatus v;session_cue_status(s,&v);assert(!v.active && v.error==-ENODEV);
  __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);pthread_join(worker,NULL);
  session_close(s);
@@ -173,7 +173,38 @@ static void finite_fifo_start(void){
   __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);pthread_join(worker,NULL);session_close(s);
  }
 }
+static void queue_changes(void){
+ SessionIO *s=session_allocate(65536,"analog","usb");assert(s);
+ CueOutput *q=&s->cue;
+ assert(!cue_publication(q));
+ assert(session_cue_config(s,"phones",1,.5));
+ unsigned old=cue_publication(q);assert(old);
+ for(int i=0;i<BLOCK*2;i++)s->core->cue_audio[i]=(float)i/512;
+ for(int n=0;n<CUE_CAPACITY/BLOCK+2;n++){
+  cue_publish(s,old);
+  assert(!memcmp(q->ring+(n*BLOCK%CUE_CAPACITY)*2,s->core->cue_audio,sizeof(s->core->cue_audio)));
+ }
+ /* Bus/gain edits use the existing smoothing path. */
+ assert(session_cue_config(s,"phones",2,.2));
+ assert(cue_publication(q)==old && q->written>CUE_CAPACITY);
+ assert(session_cue_profile(s,1));
+ unsigned current=cue_publication(q);assert(current && current!=old);
+ cue_publish(s,old);assert(!q->written);
+ for(int i=0;i<8;i++)cue_publish(s,current);
+ float out[BLOCK*2];
+ assert(!cue_samples(q,out,BLOCK,old) && !q->primed && !q->position);
+ assert(cue_samples(q,out,BLOCK,current)==BLOCK);
+ s->core->cue_guard.ready=1;s->core->cue_weights[2]=1;
+ q->valid=1;q->delay=123;
+ assert(session_cue_config(s,"second",0,.5));
+ assert(!s->core->cue_guard.ready && !s->core->cue_weights[2]);
+ assert(!q->valid && !q->delay && !q->primed && !q->current_gain);
+ cue_publish(s,current);assert(!q->written);
+ assert(session_cue_config(s,"",0,0));assert(!cue_publication(q));
+ cue_publish(s,current);assert(!q->written);
+ session_close(s);
+}
 int main(void){
- assert(filters_prepare());bus_isolation();for(int profile=0;profile<2;profile++){clocks(.9995,profile);clocks(1.0005,profile);clocks(.9985,profile);clocks(1.0015,profile);}fresh_start();absent_output();transport_faults();finite_fifo_start();
+ assert(filters_prepare());queue_changes();bus_isolation();for(int profile=0;profile<2;profile++){clocks(.9995,profile);clocks(1.0005,profile);clocks(.9985,profile);clocks(1.0015,profile);}fresh_start();absent_output();transport_faults();finite_fifo_start();
  puts("PASS: cue/main isolation, stereo, bounded clock following, sinc reconstruction, starvation/overflow and absent-device shutdown");
 }

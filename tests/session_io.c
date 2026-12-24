@@ -92,7 +92,15 @@ int main(void){
  SessionStatus v;session_status(s,&v);
  assert(v.started && v.stream[0].xruns==1 && v.stream[1].xruns==1 && v.stream[2].xruns==1);
  for(int i=1;i<3;i++)assert(v.stream[i].recoveries==1);
- for(int i=0;i<3;i++)assert(v.stream[i].scheduler_policy==SCHED_OTHER && !v.stream[i].scheduler_priority && !v.stream[i].scheduler_error);
+ int expected_priority=0;
+ #ifdef __APPLE__
+ /* Mach's default SCHED_OTHER priority can be nonzero. These workers
+  * inherit the caller's policy when realtime scheduling is disabled. */
+ int policy;struct sched_param parent;
+ assert(!pthread_getschedparam(pthread_self(),&policy,&parent) && policy==SCHED_OTHER);
+ expected_priority=parent.sched_priority;
+ #endif
+ for(int i=0;i<3;i++)assert(v.stream[i].scheduler_policy==SCHED_OTHER && v.stream[i].scheduler_priority==expected_priority && !v.stream[i].scheduler_error);
  assert(v.stream[0].recoveries==2 && v.stream[0].error==0 && v.stream[0].active);
  assert(v.stream[0].valid && v.stream[0].buffer==288 && v.stream[0].delay==210);
  assert(v.stream[1].valid && v.stream[1].buffer==1920 && v.stream[1].delay==48);

@@ -17,7 +17,7 @@ int main(int argc,char **argv){
    float tone=(float)(.025*sin(2*DJ_EQ_PI*440*(total+i)/RATE));
    s->core->cue_audio[i*2]=s->core->cue_audio[i*2+1]=tone;
   }
-  cue_publish(s);total+=BLOCK;
+  cue_publish(s,cue_publication(&s->cue));total+=BLOCK;
   uint64_t nanos=(uint64_t)start.tv_nsec+total*1000000000ULL/RATE;
   deadline.tv_sec=start.tv_sec+(time_t)(nanos/1000000000ULL);deadline.tv_nsec=(long)(nanos%1000000000ULL);
   while(clock_nanosleep(CLOCK_MONOTONIC,TIMER_ABSTIME,&deadline,NULL)==EINTR){}

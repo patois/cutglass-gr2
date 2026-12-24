@@ -28,7 +28,7 @@ struct SessionIO {
  SessionTiming timing;
  CueOutput cue;
 };
-static void cue_publish(SessionIO *s);
+static void cue_publish(SessionIO *s,unsigned generation);
 static void *session_cue_worker(void *arg);
 static int session_stopping(SessionIO *s){return __atomic_load_n(&s->stop,__ATOMIC_RELAXED);}
 static void session_worker_schedule(SessionIO *s,int index){
@@ -154,8 +154,9 @@ static void *session_output_worker(void *arg){
   }
   if(!pending){
    uint64_t wall=audio_clock_ns(CLOCK_MONOTONIC),cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID);
+   unsigned generation=cue_publication(&s->cue);
    session_core_render(s->core,data,BLOCK);
-   cue_publish(s);
+   cue_publish(s,generation);
    cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-cpu;wall=audio_clock_ns(CLOCK_MONOTONIC)-wall;
    pthread_mutex_lock(&s->lock);SessionTiming *t=&s->timing;
    t->blocks++;t->wall_ns+=wall;t->cpu_ns+=cpu;t->lock_ns+=s->core->render_lock_ns;
@@ -186,7 +187,7 @@ static SessionIO *session_allocate(int capacity,const char *analog,const char *u
  if(!analog || !usb || strlen(analog)>=128 || strlen(usb)>=128)return NULL;
  SessionIO *s=calloc(1,sizeof(*s));if(!s)return NULL;
  s->core=session_core_open(capacity);if(!s->core){free(s);return NULL;}
- audio_mutex_init(&s->lock);pthread_mutex_init(&s->cue.lock,NULL);s->cue.source=0;s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
+ audio_mutex_init(&s->lock);audio_mutex_init(&s->cue.lock);s->cue.source=0;s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
  snprintf(s->device[0],128,"%s",analog);snprintf(s->device[1],128,"%s",usb);
  for(int i=0;i<2;i++)s->core->deck[i]->output_latency_us=s->latency;
  for(int i=0;i<3;i++)s->worker[i]=(SessionWorker){s,i};
