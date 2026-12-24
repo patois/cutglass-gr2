@@ -16,6 +16,22 @@ from shared_vinyl import SharedVinyl,vinyl_tint
 from techno_art import record
 
 class Tests(unittest.TestCase):
+    def test_studio_light_stays_on_vinyl_and_has_directional_contrast(self):
+        path=Path(__file__).resolve().parents[1]/'tools/studio_light_build.py'
+        spec=importlib.util.spec_from_file_location('studio_builder',path)
+        prep=importlib.util.module_from_spec(spec);spec.loader.exec_module(prep)
+        n=128
+        alpha=prep.studio(n)[3::4]
+        self.assertEqual(len(alpha),n*n)
+        ring=[]
+        for i,value in enumerate(alpha):
+            y,x=divmod(i,n)
+            radius=math.hypot(x+.5-n/2,y+.5-n/2)/(n/2-2)
+            if radius<=.36 or radius>=1:self.assertEqual(value,0)
+            if .78<radius<.80:ring.append(value)
+        self.assertGreater(max(ring)-min(ring),40)
+        self.assertLess(max(alpha),128)
+
     def test_paper_is_removed_without_touching_techno_annulus_alpha_or_original(self):
         path=Path(__file__).resolve().parents[1]/'tools/prepare-saver-art.py'
         spec=importlib.util.spec_from_file_location('shared_builder',path)
@@ -49,7 +65,7 @@ class Tests(unittest.TestCase):
             for i in range(count,count+3):v[i].u=v[i].v=4094.5/4096
             return count+3
         d=SimpleNamespace(audio=SimpleNamespace(record_surface_vertices=native),pressings=SimpleNamespace(shared=True,pixel=False,texture=object()),
-            saver_techno_records=object(),saver_shared_vinyl=object(),saver_shared_vinyl_color=object(),saver_reflection=object(),append_lamp_native=lamp,
+            saver_techno_records=object(),saver_shared_vinyl=object(),saver_shared_vinyl_color=object(),saver_reflection=object(),saver_studio=object(),append_lamp_native=lamp,
             renderer_info={},calls=calls,lamps=lamps,profile={})
         d.textured_vertices=lambda texture,buffer,count:(calls.append((texture,C.string_at(buffer,count*20),count)) or True)
         return d
@@ -64,7 +80,7 @@ class Tests(unittest.TestCase):
                         with patch('techno_art.time.monotonic',return_value=12):p.draw(Geometry(size=size),f'{theme}/{side}',-.713,True,full)
                         self.assertEqual([row[2] for row in d.calls[-3:]],[33,6,6])
                         self.assertIs(d.calls[-2][0],d.saver_techno_records if theme=='TECHNO' else d.saver_shared_vinyl)
-                        self.assertIs(d.calls[-1][0],d.saver_reflection)
+                        self.assertIs(d.calls[-1][0],d.saver_reflection if theme=='TECHNO' else d.saver_studio)
                         self.assertEqual(d.lamps[-1],THEMES.index(theme)*2+side-1)
                         uv=VERTEX_BYTES.unpack_from(d.calls[-3][1]);self.assertEqual(uv[-2:],(.5,.75))
                         uv=VERTEX_BYTES.unpack_from(d.calls[-3][1],30*20)
@@ -120,7 +136,7 @@ class Tests(unittest.TestCase):
                     for i in range(d.calls[-2][2]):
                         self.assertEqual(VERTEX_BYTES.unpack_from(d.calls[-2][1],i*20)[2:5],tint or (255,255,255))
                     # Highlights stay neutral and are independent of diffuse tint.
-                    self.assertIs(d.calls[-1][0],d.saver_reflection)
+                    self.assertIs(d.calls[-1][0],d.saver_reflection if theme=='TECHNO' else d.saver_studio)
                     self.assertEqual(VERTEX_BYTES.unpack_from(d.calls[-1][1])[2:5],(255,255,255))
 
     def test_normalized_color_texture_retains_groove_profile_and_coverage(self):

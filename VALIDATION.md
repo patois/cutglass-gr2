@@ -30,6 +30,16 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Studio reflection in performance view
+
+2026-12-24, ARM64 macOS host. 937 tests passed. All five pre-existing compressed
+atlases compared byte for byte with the previous build. Both SILVER mix
+frames matched the original A/B study PNGs exactly. Chromium exercised
+independent rotation, light pause, angle extremes, accelerated preview,
+finish switch and return. The previous 511-file runtime still verified.
+Regenerated manual screens and checked the 39-page PDF with 20 illustrations.
+No new physical results in this step.
+
 ## Physical playback and studio light study
 
 2026-12-24, ARM64 macOS host. The pinned Debian 12 ARM64 builder compiled

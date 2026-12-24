@@ -12,6 +12,8 @@ figure{margin:0;position:relative;cursor:ew-resize;touch-action:pan-y}img{width:
 label{display:flex;align-items:center;gap:18px;margin:16px 0}input{flex:1;min-width:40px;accent-color:#ffeab9}
 canvas{display:block;width:min(100%,520px);margin:auto} [hidden]{display:none!important}
 #motion{margin-bottom:20px} #motion nav{justify-content:center} #motion p{text-align:center;margin:auto}
+#ends{display:grid;grid-template-columns:1fr 1fr;gap:6px;max-width:520px;margin:18px auto 8px;text-align:center}
+#motion label{max-width:520px;margin:12px auto;gap:8px}
 </style>
 <main><small>Cutglass &nbsp; / &nbsp; Material study 01</small>
 <h1>Vinyl under a studio light</h1>
@@ -19,16 +21,19 @@ canvas{display:block;width:min(100%,520px);margin:auto} [hidden]{display:none!im
 <nav><button id="mix" aria-pressed="true">Both decks</button><button id="detail" aria-pressed="false">Close-up</button><button id="live" aria-pressed="false">Watch it spin</button></nav>
 <section id="motion" hidden>
 <canvas width="768" height="768" aria-label="Spinning SILVER vinyl with independently moving reflection"></canvas>
-<nav><button id="motor">Stop record</button><button id="light">Freeze light</button><button id="switch">Show current finish</button></nav>
-<p>33⅓ RPM · Stop the record and watch the highlight drift. This isolated browser preview uses the application textures and light timing.</p>
+<nav><button id="motor">Stop record</button><button id="light">Freeze light</button><button id="fast" aria-pressed="false">10× light speed</button><button id="switch">Show previous finish</button></nav>
+<label>−2.6°<input id="angle" aria-label="Light angle in degrees" type="range" min="-2.6" max="2.6" step=".01" value="0">+2.6° <output style="min-width:6ch;font-variant-numeric:tabular-nums"></output></label>
+<p>Drag the slider to freeze the light at any angle. At normal speed one sweep back and forth takes 30 seconds. The faster preview keeps the same range.</p>
+<div id="ends"><div>−2.6°</div><div>+2.6°</div><canvas width="256" height="256"></canvas><canvas width="256" height="256"></canvas></div>
+<p>The same patch of grooves at both ends of the sweep.</p>
 </section>
 <section id="still">
-<figure><img id="base" src="@mix-current@" alt="Current reflection"><img id="over" src="@mix-studio@" alt="Proposed reflection"><i></i></figure>
-<label>Current<input aria-label="Width of current finish" type="range" min="0" max="100" value="50">Studio</label>
+<figure><img id="base" src="@mix-current@" alt="Previous reflection"><img id="over" src="@mix-studio@" alt="Studio reflection"><i></i></figure>
+<label>Previous<input aria-label="Width of previous finish" type="range" min="0" max="100" value="50">Studio</label>
 <p>Software renders at 1024 × 600. The study changes one light texture. Labels, vinyl color, deck geometry and the audio engine stay the same.</p></section></main>
 <script>
 const frames={mix:['@mix-current@','@mix-studio@'],detail:['@detail-current@','@detail-studio@']};
-const range=document.querySelector('input'), box=document.querySelector('figure');
+const range=document.querySelector('#still input'), box=document.querySelector('figure');
 function update(){
  document.querySelector('#over').style.clipPath='inset(0 0 0 '+range.value+'%)';
  document.querySelector('i').style.left=range.value+'%';
@@ -39,21 +44,41 @@ box.onpointermove=e=>{if(box.hasPointerCapture(e.pointerId))move(e)};
 const assets=['@diffuse@','@paper@','@retained@','@proposed@'].map(src=>{let im=new Image();im.src=src;return im});
 const ctx=document.querySelector('canvas').getContext('2d'), motion=document.querySelector('#motion');
 let spin=true,drift=true,studio=true,phase=0,clock=0,previous=0,frame;
+const slider=document.querySelector('#angle'),light=document.querySelector('#light'),fast=document.querySelector('#fast');
+let speed=1,endsReady=false;
+function drawDisc(ctx,rotation,angle){
+ ctx.save();ctx.rotate(rotation);ctx.drawImage(assets[0],0,0,512,512,-377,-377,754,754);ctx.restore();
+ ctx.save();ctx.rotate(angle*Math.PI/180);ctx.drawImage(assets[studio?3:2],-377,-377,754,754);ctx.restore();
+ ctx.save();ctx.rotate(rotation);ctx.drawImage(assets[1],-129,-129,258,258);ctx.restore();
+}
 function paint(now){
  const dt=previous?(now-previous)/1000:0;previous=now;
  if(spin)phase+=dt*2*Math.PI/1.8;
- if(drift)clock+=dt;
+ if(drift)clock+=dt*speed;
+ const angle=2.6*Math.sin(clock*.21);
+ if(drift)slider.value=angle;
+ document.querySelector('output').value=angle.toFixed(2)+'°';
  ctx.setTransform(1,0,0,1,384,384);ctx.clearRect(-384,-384,768,768);
  if(assets.every(im=>im.naturalWidth)){
-  ctx.save();ctx.rotate(phase);ctx.drawImage(assets[0],0,0,512,512,-377,-377,754,754);ctx.restore();
-  ctx.save();ctx.rotate(2.6*Math.PI/180*Math.sin(clock*.21));ctx.drawImage(assets[studio?3:2],-377,-377,754,754);ctx.restore();
-  ctx.save();ctx.rotate(phase);ctx.drawImage(assets[1],-129,-129,258,258);ctx.restore();
+  drawDisc(ctx,phase,angle);
+  if(!endsReady){
+   document.querySelectorAll('#ends canvas').forEach((canvas,i)=>{
+    const part=canvas.getContext('2d');
+    part.setTransform(2,0,0,2,-200,-310);
+    part.clearRect(100,155,128,128);
+    drawDisc(part,0,i?2.6:-2.6);
+   });
+   endsReady=true;
+  }
  }
  frame=requestAnimationFrame(paint);
 }
 document.querySelector('#motor').onclick=e=>{spin=!spin;e.target.textContent=spin?'Stop record':'Start record'};
-document.querySelector('#light').onclick=e=>{drift=!drift;e.target.textContent=drift?'Freeze light':'Move light'};
-document.querySelector('#switch').onclick=e=>{studio=!studio;e.target.textContent=studio?'Show current finish':'Show studio finish'};
+function setMotion(on){drift=on;light.textContent=on?'Freeze light':'Move light'}
+light.onclick=()=>setMotion(!drift);
+slider.oninput=()=>{setMotion(false);clock=Math.asin(Number(slider.value)/2.6)/.21};
+fast.onclick=()=>{speed=speed===1?10:1;fast.setAttribute('aria-pressed',String(speed===10));setMotion(true)};
+document.querySelector('#switch').onclick=e=>{studio=!studio;endsReady=false;e.target.textContent=studio?'Show previous finish':'Show studio finish'};
 for(const b of document.querySelectorAll('main>nav button'))b.onclick=()=>{
  for(const a of document.querySelectorAll('main>nav button'))a.setAttribute('aria-pressed',String(a===b));
  cancelAnimationFrame(frame);previous=0;

@@ -82,17 +82,18 @@ def record(display,g,label,angle,overview=True,performance=False,tint=None):
     photographic=label.startswith('TECHNO/')
     texture=display.saver_techno_records if photographic else display.saver_shared_vinyl_color if tint is not None else display.saver_shared_vinyl
     color=tint if tint is not None and not photographic else (255,255,255)
+    light=display.saver_reflection if photographic else display.saver_studio
     reflection=math.radians(light_angle(time.monotonic()))
     native=getattr(display,'record_quads',None)
     if native and overview and display.renderer_info.get('name')!='software':
         buf=display.record_buffer
         if native(buf,12,cx,cy,g.px*zoom,g.py*zoom,extent,angle,reflection,index,*color)!=12:
             raise RuntimeError('Invalid record geometry')
-        if not display.textured_vertices(texture,buf,6) or not display.textured_vertices(display.saver_reflection,C.byref(buf,6*C.sizeof(Vertex)),6):
+        if not display.textured_vertices(texture,buf,6) or not display.textured_vertices(light,C.byref(buf,6*C.sizeof(Vertex)),6):
             raise RuntimeError('Cannot draw record layers')
         return
     quad(display,texture,project,extent,angle,(index/3,0.,(index+1)/3,1.),color=color)
-    quad(display,display.saver_reflection,project,extent,reflection)
+    quad(display,light,project,extent,reflection)
 
 def preview(display,index,x,y,size):
     from saver_art import draw_circular as draw

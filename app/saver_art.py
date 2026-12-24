@@ -17,13 +17,14 @@ def prepare(display):
     theme_path=os.environ.get('CUTGLASS_THEME_ART_PATH')
     root=Path(selected) if selected else Path(theme_path).parent/'saver-art' if theme_path else Path(__file__).with_name('saver-art')
     info=json.loads((root/'manifest.json').read_text())
-    for name,width in (('records',SIZE*3),('reflection',SIZE),('techno-records',SIZE*3),('shared-vinyl',SIZE*3),('shared-vinyl-color',SIZE*3)):
+    for name,width in (('records',SIZE*3),('reflection',SIZE),('studio',SIZE),('techno-records',SIZE*3),('shared-vinyl',SIZE*3),('shared-vinyl-color',SIZE*3)):
         size=width*SIZE*4;row=info['files'][name]
         if row['bytes']!=size:raise ValueError('Invalid screensaver dimensions')
         decoder=zlib.decompressobj();raw=decoder.decompress((root/(name+'.argb.z')).read_bytes(),size+1)
         if len(raw)!=size or not decoder.eof or decoder.unused_data or decoder.unconsumed_tail or hashlib.sha256(raw).hexdigest()!=row['sha256']:raise ValueError('Invalid screensaver artwork')
         pixels=(C.c_uint32*(width*SIZE)).from_buffer_copy(raw)
         setattr(display,'saver_'+name.replace('-','_'),display.texture(width,SIZE,pixels,linear=True))
+    display.renderer_info['studio_light_bytes']=SIZE*SIZE*4
     display.renderer_info['techno_circular_grooves']=True
     display.renderer_info['techno_groove_texture_bytes']=SIZE*SIZE*3*4
 

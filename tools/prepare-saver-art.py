@@ -111,6 +111,7 @@ def neutral_vinyl(pixels,size=SIZE):
     return result
 
 def prepare(output):
+    from studio_light_build import studio
     source=ROOT/'app/saver_art';info=json.loads((source/'provenance.json').read_text())
     spec=importlib.util.spec_from_file_location('theme_png',ROOT/'tools/prepare-theme-art.py')
     module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
@@ -147,7 +148,7 @@ def prepare(output):
     files={}
     circular=circular_records(pixels)
     shared=shared_vinyl(circular)
-    for name,data in (('records',pixels),('reflection',light),('techno-records',circular),('shared-vinyl',shared),('shared-vinyl-color',neutral_vinyl(shared))):
+    for name,data in (('records',pixels),('reflection',light),('studio',studio(SIZE)),('techno-records',circular),('shared-vinyl',shared),('shared-vinyl-color',neutral_vinyl(shared))):
         (output/(name+'.argb.z')).write_bytes(zlib.compress(data,6))
         files[name]=dict(bytes=len(data),sha256=hashlib.sha256(data).hexdigest())
     info.update(source_sha256=hashlib.sha256((source/info['source']).read_bytes()).hexdigest(),size=SIZE,files=files,

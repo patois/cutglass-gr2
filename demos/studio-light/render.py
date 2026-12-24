@@ -11,7 +11,6 @@ import runpy
 import tempfile
 from unittest.mock import patch
 from PIL import Image
-from light import studio
 
 ROOT=Path(__file__).resolve().parents[2]
 OUTPUT=ROOT/'dist'/'studio-light'
@@ -29,7 +28,7 @@ def layers():
     return {'diffuse':encode(atlas('shared-vinyl'),SIZE*3,SIZE),
             'paper':encode(finished_label('SILVER',0),216,216),
             'retained':encode(atlas('reflection'),SIZE,SIZE),
-            'proposed':encode(studio(),SIZE,SIZE)}
+            'proposed':encode(atlas('studio'),SIZE,SIZE)}
 
 
 def main():
@@ -55,8 +54,7 @@ def main():
         # The reference pass initialized the standard display assets.
         # Replace just the existing light texture in this offline display.
         original=d.saver_reflection
-        light=(C.c_uint32*(512*512)).from_buffer(studio())
-        candidate=d.texture(512,512,light,linear=True)
+        candidate=d.saver_studio
         for view in ('mix','detail'):
             if view=='detail':
                 router.choose_view(0)
@@ -65,10 +63,10 @@ def main():
                 c.geometry.pan_y=0
                 c.monitor_layout='VERTICAL LEFT'
             for label,texture in (('current',original),('studio',candidate)):
-                d.saver_reflection=texture
+                d.saver_studio=texture
                 draw(d,c,c.deck_states[0],0)
                 save(view+'-'+label)
-        d.saver_reflection=original
+        d.saver_studio=candidate
         router.choose_view(2)
     try:
         with tempfile.TemporaryDirectory() as folder,patch('techno_art.time.monotonic',return_value=12.5):

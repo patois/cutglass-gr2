@@ -56,15 +56,18 @@ For an update, review the new source, integration changes and licenses; update V
 
 Normal builds use `app/shared_vinyl.py` through the existing SDL renderer on both
 accelerated and software paths. They share the TECHNO circular groove annulus
-and independent reflection across all schemes, with original per-deck colors and labels.
+across all schemes, with original per-deck colors and labels.
 `tools/prepare-saver-art.py` writes a separate `shared-vinyl` asset with the photo
 paper removed; `records`, `reflection` and `techno-records` remain unchanged.
 The screensaver still uses its original assets. A second `shared-vinyl-color`
 atlas normalizes the source groove luminance for the original palette RGB tint;
 black pressings retain the exact dark atlas. Both preserve circular alpha and
-share one independent untinted reflection, with no per-theme assets or extra
-per-frame passes. The bundle verifier requires both shared atlases. Runtime decoders verify bounded
-sizes and SHA256 hashes, and the bundle verifier requires the new asset.
+use an untinted light layer. TECHNO and the screensaver keep the original
+reflection. All other decks share one 512 × 512 studio light texture built by
+`tools/studio_light_build.py` and loaded before playback (1 MiB extra).
+It uses the existing reflection pass and ±2.6° drift over a 30-second cycle.
+The bundle verifier requires both shared atlases and the studio texture for
+this renderer. Runtime decoders verify bounded sizes and SHA256 hashes.
 
 `tools/prepare-startup-cache.py` extracts the exact original neutral 2048-pixel
 mat/rim into `support-platter`, including isolated white lamp texels. Runtime

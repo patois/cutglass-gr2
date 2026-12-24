@@ -67,7 +67,7 @@ def pack(source,output):
 def inspect(archive):
     # Sequential reads also work with streaming gzip: never seek backwards for
     # each manifest entry, which repeatedly decompresses large sample packs.
-    seen=set();total=0;hashes={};metadata={};executables=set()
+    seen=set();total=0;hashes={};metadata={};executables=set();requires_studio=False
     for member in archive:
         path=PurePosixPath(member.name)
         if (path.is_absolute() or '..' in path.parts or str(path)!=member.name or
@@ -76,7 +76,7 @@ def inspect(archive):
         total+=member.size;seen.add(member.name)
         if member.mode&0o111:executables.add(member.name)
         if total>2*1024**3 or len(seen)>50000:raise ValueError('Oversized app bundle')
-        small=member.name in ('bundle.json','entry/gr2-app.json','licensing.json')
+        small=member.name in ('bundle.json','entry/gr2-app.json','licensing.json','shared_vinyl.py')
         if small and member.size>16*1024**2:raise ValueError('Oversized bundle metadata')
         sha=hashlib.sha256();parts=[]
         with archive.extractfile(member) as stream:
@@ -86,7 +86,8 @@ def inspect(archive):
                 sha.update(block)
                 if small:parts.append(block)
         hashes[member.name]=sha.hexdigest()
-        if small:metadata[member.name]=json.loads(b''.join(parts))
+        if member.name=='shared_vinyl.py':requires_studio=b'saver_studio' in b''.join(parts)
+        elif small:metadata[member.name]=json.loads(b''.join(parts))
     manifest=metadata.get('bundle.json',{})
     if manifest.get('format')!=1 or manifest.get('app')!=APP_ID:raise ValueError('Wrong bundle format/app')
     if seen!=set(manifest['files'])|{'bundle.json'}:raise ValueError('Manifest does not cover archive')
@@ -105,6 +106,7 @@ def inspect(archive):
     if 'techno_art.py' in seen:required.update(('saver_art.py','saver-art/records.argb.z','saver-art/reflection.argb.z','theme-art/techno-skin.argb.z','theme-art/techno-thumb.argb.z','theme-art/techno-a.argb.z','theme-art/techno-b.argb.z','startup-cache/chassis-techno-1.bin.z','startup-cache/label-techno-1.bin.z','startup-cache/label-techno-2.bin.z'))
     if 'saver_art.py' in seen:required.update(('saver-art/manifest.json','saver-art/records.argb.z','saver-art/reflection.argb.z','saver-art/techno-records.argb.z'))
     if 'shared_vinyl.py' in seen:required.update(('saver_art.py','saver-art/shared-vinyl.argb.z','saver-art/shared-vinyl-color.argb.z','startup-cache/support-platter.bin.z'))
+    if requires_studio:required.add('saver-art/studio.argb.z')
     if 'marker_assets.py' in seen:required.add('theme-art/scratch-markers.argb.z')
     if 'legacy_caps.py' in seen:required.add('theme-art/orbital-press-gain.argb.z')
     if 'theme-art/sugar-skin.argb.z' in seen:

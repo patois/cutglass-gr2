@@ -44,6 +44,10 @@ def main(runtime):
                     for size,angle in ((7,-1.426),(10,0.),(12,.713)):
                         g=Geometry(size=size,overview_zoom=.65)
                         reference=image(g,f'TECHNO/{side}',angle)
+                        # Keep the photographic reference independent. Compare
+                        # black diffuse grooves under each matching light.
+                        with patch.object(d,'saver_reflection',d.saver_studio):
+                            studio=image(g,f'TECHNO/{side}',angle)
                         cx,cy=g.overview_project(0,0);zoom=g.actual_zoom(0)
                         mask=[]
                         for y in range(600):
@@ -51,6 +55,7 @@ def main(runtime):
                                 r=math.hypot((x+.5-cx)/(g.px*zoom*g.radius),(y+.5-cy)/(g.py*zoom*g.radius))
                                 if .44<r<.94:mask.append(y*1024+x)
                         assert len(mask)>1000
+                        assert any(reference[i]!=studio[i] for i in mask)
                         for theme in THEMES:
                             first=image(g,f'{theme}/{side}',angle)
                             # Compare the native two-layer quad against the
@@ -61,7 +66,8 @@ def main(runtime):
                             second=image(g,f'{theme}/{side}',angle,True,True)
                             # BLACK retains the exact TECHNO groove pixels. Color
                             # uses the same structure with the original palette.
-                            assert all(second[i]==reference[i] for i in mask),(theme,side,size,'black override')
+                            expected=reference if theme=='TECHNO' else studio
+                            assert all(second[i]==expected[i] for i in mask),(theme,side,size,'black override')
                             tint=VINYL_COLORS[vinyl_color(theme,side-1)]
                             if tint is None:
                                 assert bytes(first)==bytes(second),(theme,side,size,'original black')

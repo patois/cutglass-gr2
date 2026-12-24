@@ -12,13 +12,14 @@ python3 demos/studio-light/render.py
 same instant. Drag the divider or use the slider's arrow keys.
 **Watch it spin** uses the SILVER texture layers on a browser canvas.
 Stop the record to isolate the slow light drift. Freeze the light to see
-how the paper moves beneath it. The time law matches the app at 33⅓ RPM.
+how the paper moves beneath it. Drag the angle slider to inspect a fixed
+position. The two close-ups show the full range. Default timing matches
+the app at 33⅓ RPM. The 10× switch speeds up only the preview light.
 Browser frame timing has no bearing on the physical display.
 
-The proposed 512 × 512 reflection combines a cool directional highlight,
+The studio 512 × 512 reflection combines a cool directional highlight,
 a weaker return, a warm fill and concentric changes in groove contrast.
 The bands suggest track spacing and do not locate actual audio tracks.
-The study substitutes one reflection texture in an offline display. It
-does not change installed artwork, the original screensaver or audio.
-Check motion aliasing, colored vinyl, small labels and hardware frame tails
-before considering it for performance use.
+The preview compares the previous and studio finishes. Performance decks
+use the studio light except for TECHNO. The screensaver keeps its original
+reflection. Neither finish changes audio processing.

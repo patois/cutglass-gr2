@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Studio reflection in performance view — 2026-12-24
+
+**Implemented and host validated.** The owner prefers the studio finish and
+accepts subtle motion. Reuse the existing light pass and timing with a shared
+1 MiB texture for all performance themes except TECHNO. Preserve the saver,
+colors, labels, motor and DSP. Updated manual examples and the browser study.
+[Validation](VALIDATION.md#studio-reflection-in-performance-view) covers the
+host. Native build, deployment and matched physical runs remain pending.
+
 ## Physical playback and studio light study — 2026-12-24
 
 **Installed and partially validated on the GR-2, 2026-12-24.** Source
