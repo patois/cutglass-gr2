@@ -84,6 +84,7 @@ def example_screens(d,c,router,capture):
         deck.audio.scopes=scopes
     c.values['mix']=.5;c.pickup=False;c.previous=32768
     draw(d,c,states[0],0);capture('both-decks')
+    capture('motor',(0,569,438,31))
     capture('waveform',monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)[0])
     capture('eq',bank_rect(c))
     c.encoder_bank='UTILITY'

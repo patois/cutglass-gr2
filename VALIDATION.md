@@ -30,6 +30,15 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## First playback walkthrough
+
+2026-12-24, ARM64 macOS host. Reviewed the first playback page and playlist layout.
+The rebuilt 39-page PDF contains 20 captured figures, with captions,
+pixel identity, bounds and navigation checked. The file replacement
+fixture passed with local FFmpeg, a host sleep adapter and synthetic WAVs.
+It checks both motor states, including changes while waiting for release.
+Physical controls and listening remain untested.
+
 ## Settled crossfader gains
 
 2026-12-24, ARM64 macOS host. Against 89f5447, cc -O2, five paired

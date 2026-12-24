@@ -8,6 +8,13 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## First playback walkthrough — 2026-12-24
+
+Corrected the [manual](docs/manual/MANUAL.md) to match the latest
+motor-state rule and illustrated the transport indicator. The first six
+steps fit one page. [Host checks](VALIDATION.md#first-playback-walkthrough)
+passed. A physical walkthrough is still pending. No runtime change.
+
 ## Settled crossfader gains — 2026-12-24
 
 Implemented and host-validated. Both renderers stop recalculating fader

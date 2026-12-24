@@ -59,6 +59,12 @@
       788,
       144
     ],
+    "motor.png": [
+      0,
+      569,
+      438,
+      31
+    ],
     "panel.png": [
       0,
       0,
@@ -130,6 +136,7 @@
     "files.png": "e4219948afddb7f02c5de031f0f380a7f5e9c02f7c87004374a7ffff5ba304e3",
     "mixer.png": "c88b6b62d9a292af1d03f602526f4b68bfd6957450f26c6247f9f17e0cd571a6",
     "monitors.png": "c21748ad45aebac3469a2be7b41359a48b2cd12ecd6dd7794a9555cb0c7d257e",
+    "motor.png": "7fd960d01f1a49243dd67fd41cfc856f55e346dd1a7a7f4905fd45a150d3818f",
     "panel.png": "173269473f390247209d621b6467faee6e0d93eaa501f455667a7e6773b2d455",
     "pickup.png": "b9785770181ed9aec6a1fb60ebb33d4205a0579e9102f5e57e5bd49867ee575f",
     "scratch.png": "4c8a73e007fcbfa398453336e4653ff8d2bac4d828cebedf9cf3dae72cde6fc2",
@@ -463,7 +470,7 @@
     "app/vinyl_material.h": "37d938d64ca6bf315181fcad7247138e6e9e1f717e229ed1b0c6bd4798e44967",
     "app/visual_review.py": "135a62cb921a54a1eff5f46de9152f0f707e66ee280ddc594b224b4721f43339",
     "tools/lamp_layout_build.py": "0a06b74e89238cbb249dee3ae14e720eb3929b2ecf72692d9c1de4265a6722cb",
-    "tools/manual-screens.py": "3b72864a421a25d0f2f9613dc10cabbc2438667f3bcf63f20e0ad0cb17cd5eda",
+    "tools/manual-screens.py": "d3dc8a6e0a8fdf999353cf5c3957546c7548f50af5a63e9f595d698eceab693b",
     "tools/marker_art_build.py": "96d7474534e12308f0cfee65cf2b899eb8c6c4d3fa48d921c45abfb8d0ee7548",
     "tools/prepare-saver-art.py": "b902906b7d01f746ffd1642d02bc48566d83ff6fcfd2997413297376ac00115f",
     "tools/prepare-theme-art.c": "04228e4f672c0e81e4b07ddb48200e0b02dfe17e4af477c159b72cad4718779d",

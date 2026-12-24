@@ -8,40 +8,36 @@ contents to find a task or the control reference to look up a button.
 
 ## First five minutes
 
-**Start with one audio file on a mounted drive.** If you want to play an
-incoming signal instead, go to **Scratch a live input**. Start with Master
-low. The **Operator** is the large knob beside the crossfader. Turn it to
-choose something and push it to confirm.
+Start with Master low and a file on a mounted drive. For incoming audio,
+see **Scratch a live input**. Operator is the large knob beside the fader.
 
-1. **Choose Deck 1.** Open Cutglass and press **WIN**. Move the fader toward
-   the left. If you see PICKUP, first move through the position shown on
-   screen, then move left.
-2. **Load a file.** Press **MAC**. Turn Operator to a folder and push to open
-   it. Turn to a file and push to select it. Press **Preset** to load. If
-   asked, check the deck and choose **YES**.
+1. **Choose Deck 1.** Press **WIN** and move the fader left. If PICKUP appears,
+   move through the position shown on screen first.
+2. **Load a file.** Press **MAC**. Turn Operator to browse, push to open a
+   folder or select a file. Press **Preset** to load. Choose **YES** if asked.
 
 ![Check DECK 1 at the top right. The 001 beside INTRO.WAV means it is first in the list. LOAD 1 loads that one file.](assets/browser.png)
 
-3. **Play.** A new playlist starts with the motor off. Press **Play** and
-   bring up Master gradually. You should hear Deck 1 and see the record turn.
-   If the record moves silently, see **Troubleshooting**.
+3. **Check the motor.** If the bottom left says MOTOR OFF, press **Play**.
+   If it says MOTOR ON, let it run. Bring up Master slowly.
+
+![MOTOR ON means Deck 1 is already running. The clock shows 1 minute and 4 seconds into the playlist.](assets/motor.png)
+
 4. **Try a scratch.** Touch the vinyl halfway between the label and the rim.
    Keep your finger down and trace a short arc back and forth around the
    center. Pause with your finger down, then lift. The motor takes over.
 5. **Save a point.** Hold the record at a sound you like and press **Record**.
    Lift, let it play a little, then press **Preset** to hear that sound again.
    Record marks a cue. To save audio as a file, see **Save a live passage**.
-6. **Bring in Deck 2.** Press **FIL**, load another file and press **Play**.
+6. **Bring in Deck 2.** Press **FIL** and load a file. Start it if stopped.
    Press **MIX** to see both decks. Slide from left to right to hear the mix
    change. Focus picks the controls. The fader picks what you hear.
 
-**Ready for a break?** Press Play to stop the focused motor. To return to the
-launcher, hold Play and Preset together. Export any live audio you want to keep
-before leaving.
+**Leaving?** Export any live audio you want to keep. Hold Play and Preset
+together to return to the launcher.
 
-**Reading shortcuts.** Shift+Play means hold Shift, press and release Play,
-then release Shift. Menu is the panel's Menu/Save button. A path such as
-GLOBAL / AUDIO means press Menu, choose GLOBAL, then choose AUDIO.
+**Shortcuts.** For Shift+Play, hold Shift, press and release Play, then let go
+of Shift. For GLOBAL / AUDIO, press Menu (Menu/Save), choose GLOBAL, then AUDIO.
 
 ## Choose a deck and find the controls
 
@@ -82,8 +78,9 @@ Operator to open a folder. Choose **..** to go up one level.
 3. Choose **YES** if asked. NO cancels. CLOSE discards the draft.
    Find ASK BEFORE LOAD in GLOBAL / WORKFLOW.
 
-Release the record to let a replacement take effect. A new or restored list
-starts at the beginning with Play off. A failed load keeps the old list and motor state.
+Release the record to finish loading. A running deck plays the new list
+immediately. To cue it silently, stop the motor before you lift your finger.
+If loading fails, the old list stays in place.
 
 ![GLOBAL / FILES. To try the example below, change TRACK SELECT ACTION from LOAD NOW to QUEUE NEXT.](assets/files.png)
 
