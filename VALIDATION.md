@@ -30,6 +30,38 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Pickup, monitor and scratch follow-up
+
+2026-12-24, ARM64 macOS host. Baseline 99d3704. All 917 Python tests
+passed with the prepared release artwork. Fifteen native checks passed
+for the monitor grid, waveforms, pickups, phase alignment, transitions,
+session, recovery, scratch trajectories and file boundaries. No instrument
+was available.
+
+The session benchmark now accepts --phono-ii and --phono-iii. With cc -O2,
+three 360-block runs per revision and pickup matched all seven rate-pair
+PCM checksums. Median block CPU means at +1×/+1× went from 237.3 to
+193.2 µs for II and 274.6 to 218.2 µs for III. At +63.83×/−63.83×
+III went from 761.5 to 706.7 µs. A standalone III run matched 240,000
+stereo double outputs byte for byte with cc -O3. These are compute checks.
+
+The grid passed 704 native cases. A software SDL scrolling check failed
+on both the previous renderer and the initial merged geometry. Snapping
+shared quad endpoints only for software SDL passed the 60-case comparison
+with maximum stable-channel error 1 and zero stable pixels exceeding 1.
+The accelerated path retains fractional vertices and needs device checks.
+Software renders of the FILE headers revealed overlap with tempo and gain
+text. Corrected and visually rechecked horizontal, stacked and vertical
+examples with synthetic data.
+
+Controller, slow, observer, short-stroke and multi-contact fixtures passed.
+At 0.25 zoom with tracking, ±0.005× steady speed RMS error fell from
+25.24% / 25.03% to 19.69% / 19.45% with no idle samples. At +0.01×
+it fell from 22.69% to 16.97%. In 80 varying-speed cases the largest
+relative RMS increase was 1.08% at 0.025× and 0.25 Hz. The longer
+correction scale can trade responsiveness for steadiness. Physical scratch
+feel, end-to-end delay, frame tails and audio stability remain open.
+
 ## Dual-deck pacing and slow scratching
 
 2026-12-24, ARM64 macOS host, baseline ed331b5. No instrument or audio

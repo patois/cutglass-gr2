@@ -8,6 +8,20 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Pickup, monitors and scratch follow-up — 2026-12-24
+
+Implemented and host-validated. PHONO II and III now calculate all eight
+interpolation phases together. The waveform renderer merges adjacent
+opaque regions, reuses stationary windows and aligns software pixel edges.
+FILE headers show track progress and in-track cues. The transport clock
+uses minutes and seconds. Sparse motion correction now covers up to
+1.5 coordinate cells. [Validation](VALIDATION.md#pickup-monitor-and-scratch-follow-up)
+records 917 unit tests, 15 native checks, lower pickup CPU usage, improved
+steady motion and a small changing-speed tradeoff. No installation change.
+Next, improve manual navigation and BPM turnaround. Physical validation
+still needs matched dual-deck timing, accelerated pixels, audio counters
+and listening tests.
+
 ## Dual-deck pacing and slow scratching — 2026-12-24
 
 Implemented and host-validated on the local branch. Physical acceptance

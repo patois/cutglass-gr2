@@ -16,6 +16,8 @@ typedef struct {
 } MonitorBar;
 typedef struct {
  int frames,columns,mode,count;
+ double head;
+ int64_t window_first,window_end,retained_first,retained_end;
  uint64_t epoch,written,reductions,copied_frames;
  const float *source;
  MonitorBin cache[MONITOR_CACHE];
@@ -67,9 +69,20 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  const float *source=record_raw(e);int capacity=record_capacity(e);
  int64_t retained_first=(int64_t)record_cached_first(e),retained_end=(int64_t)record_cached_end(e);
  uint64_t epoch=e->file_mode?e->files.epoch:0;
- if(g->frames!=frames || g->columns!=columns || g->mode!=e->file_mode || g->epoch!=epoch || g->source!=source || (!e->file_mode && e->written<g->written))
-  memset(g->cache,0,sizeof(g->cache));
- g->frames=frames;g->columns=columns;g->mode=e->file_mode;g->epoch=epoch;g->source=source;g->written=e->written;
+ int changed=g->frames!=frames || g->columns!=columns || g->mode!=e->file_mode ||
+             g->epoch!=epoch || g->source!=source || (!e->file_mode && e->written<g->written);
+ /* A stationary deck still receives live capture or FILE prefetch.
+  * Reuse the entire window only when retention changes stay outside
+  * its outermost bins. WaveInfo above remains fresh, including cues. */
+ int reusable=!changed && g->count && g->head==head &&
+    (retained_first==g->retained_first || (retained_first<=g->window_first && g->retained_first<=g->window_first)) &&
+    (retained_end==g->retained_end || (retained_end>=g->window_end && g->retained_end>=g->window_end));
+ g->written=e->written;
+ if(reusable){pthread_mutex_unlock(&e->lock);return g->count;}
+ if(changed)memset(g->cache,0,sizeof(g->cache));
+ g->frames=frames;g->columns=columns;g->mode=e->file_mode;g->epoch=epoch;g->source=source;
+ g->count=0;g->head=head;g->retained_first=retained_first;g->retained_end=retained_end;
+ int64_t initial=id;
  for(;offset<columns && count<MONITOR_BINS;count++,id++,offset+=width){
   int64_t first=monitor_floor_div(id*unit,columns);
   int64_t end=-monitor_floor_div(-(id+1)*unit,columns);
@@ -91,6 +104,8 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
   }
  }
  pthread_mutex_unlock(&e->lock);
+ g->window_first=monitor_floor_div(initial*unit,columns);
+ g->window_end=-monitor_floor_div(-id*unit,columns);
  for(int i=0;i<count;i++)if(dirty[i]){
   next[i].peak=monitor_peak(g->samples+offsets[i]*2,lengths[i]);
   g->cache[monitor_slot(next[i].id)]=next[i];g->bars[i].peak=next[i].peak;g->reductions++;
@@ -116,10 +131,17 @@ int deck_scope_grid(const MonitorGrid *g,int left,int top,int width,int height,d
  double center=(vertical?width:height)*.5,halves[MONITOR_BINS];int count=0;
  for(int i=0;i<g->count;i++)halves[i]=fmin(center,fmax(.5,g->bars[i].peak/32768.*center*gain));
  for(int i=0;i<g->count;i++){
-  double start=fmax(0,g->bars[i].offset),end=fmin(columns,g->bars[i].offset+g->bars[i].width);
+  /* Equal heights form one opaque run. At a fractional edge the
+   * shorter run owns the shared pixel. Only the two extensions need
+   * separate translucent quads, preserving the original coverage. */
+  int begin=i;
+  double half=halves[i],start=fmax(0,g->bars[i].offset);
+  while(i+1<g->count && halves[i+1]==half)i++;
+  double end=fmin(columns,g->bars[i].offset+g->bars[i].width);
   if(fabs(start-round(start))<1e-7)start=round(start);
   if(fabs(end-round(end))<1e-7)end=round(end);
-  double first=ceil(start),last=floor(end),half=halves[i];
+  double first=begin && halves[begin-1]>half?floor(start):ceil(start);
+  double last=i+1<g->count && halves[i+1]>half?ceil(end):floor(end);
   if(last>first){
    count=monitor_strip(out,count,maximum,first,last-first,center-half,center+half,left,top,vertical,r,green,b,255);
    if(count<0)return -1;
@@ -131,8 +153,6 @@ int deck_scope_grid(const MonitorGrid *g,int left,int top,int width,int height,d
    double pixel=floor(end),part=end-pixel;
    if(part>1e-9 && part<1-1e-9){
     double other=halves[i+1],lo=fmin(half,other),hi=fmax(half,other);
-    count=monitor_strip(out,count,maximum,pixel,1,center-lo,center+lo,left,top,vertical,r,green,b,255);
-    if(count<0)return -1;
     int alpha=(int)lrint(255*(half>other?part:1-part));
     count=monitor_strip(out,count,maximum,pixel,1,center-hi,center-lo,left,top,vertical,r,green,b,alpha);
     if(count<0)return -1;
@@ -140,6 +160,17 @@ int deck_scope_grid(const MonitorGrid *g,int left,int top,int width,int height,d
     if(count<0)return -1;
    }
   }
+ }
+ return count;
+}
+/* SDL's software triangle renderer can round a fractional quad's origin
+ * and extent separately. Snap shared endpoints together on that backend
+ * only. Time-axis coverage remains in the vertex alpha. */
+int deck_scope_grid_software(const MonitorGrid *g,int left,int top,int width,int height,double gain,int vertical,int r,int green,int b,DeckVertex *out,int maximum){
+ int count=deck_scope_grid(g,left,top,width,height,gain,vertical,r,green,b,out,maximum);
+ for(int i=0;i<count;i++){
+  out[i].x=floorf(out[i].x);
+  out[i].y=floorf(out[i].y);
  }
  return count;
 }

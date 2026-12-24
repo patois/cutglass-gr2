@@ -45,6 +45,9 @@ class Audio:
             self.lib.deck_waveform_grid_size.argtypes=[];self.lib.deck_waveform_grid_size.restype=C.c_uint
             self.lib.deck_waveform_grid.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.POINTER(WaveInfo)];self.lib.deck_waveform_grid.restype=C.c_int
             self.lib.deck_scope_grid.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_double]+[C.c_int]*4+[C.c_void_p,C.c_int];self.lib.deck_scope_grid.restype=C.c_int
+            self.scope_grid=self.lib.deck_scope_grid
+            self.software_grid=getattr(self.lib,'deck_scope_grid_software',self.lib.deck_scope_grid)
+            self.software_grid.argtypes=self.lib.deck_scope_grid.argtypes;self.software_grid.restype=C.c_int
             self.monitor_cache_bytes=self.lib.deck_waveform_grid_size()
             self._monitor_grid=C.create_string_buffer(self.monitor_cache_bytes);self._monitor_info=WaveInfo()
             self._monitor_vertices=C.create_string_buffer(6400*20)
@@ -137,7 +140,7 @@ class Audio:
             raise ValueError('Invalid source-aligned waveform window')
         return self._monitor_grid,self._monitor_info
     def stable_scope_vertices(self,grid,left,top,width,height,gain,color,vertical=False):
-        count=self.lib.deck_scope_grid(grid,int(left),int(top),int(width),int(height),gain,int(vertical),*color,self._monitor_vertices,6400)
+        count=self.scope_grid(grid,int(left),int(top),int(width),int(height),gain,int(vertical),*color,self._monitor_vertices,6400)
         if count<0:raise ValueError('Invalid source-aligned waveform geometry')
         return self._monitor_vertices,count
     def mono_scope_rects(self,peaks,left,top,width,height,gain,vertical=False):

@@ -11,12 +11,12 @@ typedef struct {int active,run;double target,half,rate,period;} SparseScratch;
 static void sparse_scratch_report(SparseScratch *s,double target,double delta,double frames,double half){
  double rate=delta/frames;
  if(s->run && s->rate*rate>0){
-  /* Allow a full coordinate crossing to contribute to the speed
+  /* Allow up to 1.5 coordinate crossings to inform the speed
    * estimate. Uneven X/Y cell crossings otherwise sound like pulses. */
   double weight=frames/(frames+s->period);
   s->rate+=(rate-s->rate)*weight;
  }else{s->rate=rate;s->run=0;}
- s->period=rate?fmax(4800,fmin(14400,2*half/fabs(s->rate))):4800;
+ s->period=rate?fmax(4800,fmin(14400,3*half/fabs(s->rate))):4800;
  s->run++;s->target=target;s->half=half;
 }
 static double sparse_scratch_tick(SparseScratch *s,double position,double velocity,double lo,double hi){

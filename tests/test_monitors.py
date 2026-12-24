@@ -150,3 +150,32 @@ class Tests(unittest.TestCase):
             c.scope_style=legacy;self.assertEqual(c.scope_style,'SIMPLE')
         self.assertFalse(any('scope_style' in page for page in SETTINGS_KEYS))
         self.assertEqual(validate(dict(key='scope_style',deck=1))['key'],'monitors')
+
+    def test_file_rail_tracks_signed_motion_and_ignores_stale_metadata(self):
+        from monitors import track_progress
+        t=deck_palette('PAPER')
+        calls=[]
+        d=SimpleNamespace(rect=lambda *args:calls.append(args))
+        origin=1<<40
+        info=dict(mode=True,epoch=9,track_start=origin,track_end=origin+1000)
+        wave=SimpleNamespace(file_mode=True,file_epoch=9,cue_valid=True,cue_position=origin+250)
+        for offset,expected in ((750,74),(500,49),(0,0),(999,98)):
+            wave.vinyl_head=origin+offset
+            calls.clear()
+            track_progress(d,info,wave,10,20,101,t['live'],t)
+            self.assertEqual(calls[-1],(10+expected,19,3,4,t['text']))
+            self.assertIn((35,18,1,6,t['accent']),calls)
+        for offset,epoch in ((-1,9),(1000,9),(500,8)):
+            calls.clear()
+            wave.vinyl_head=origin+offset
+            wave.file_epoch=epoch
+            track_progress(d,info,wave,10,20,101,t['live'],t)
+            self.assertFalse(calls)
+
+    def test_file_clock_uses_logical_time_and_fits_long_records(self):
+        from cutglass import file_clock
+        for seconds,expected in ((0,'0:00.0'),(65.5,'1:05.5'),(3599.9,'59:59.9'),
+                                 (3600,'1:00:00'),(36000000,'>9999H')):
+            label=file_clock(dict(position=1<<40,logical_position=round(seconds*48000)))
+            self.assertEqual(label,'FILE '+expected)
+            self.assertLessEqual(len(label),16)

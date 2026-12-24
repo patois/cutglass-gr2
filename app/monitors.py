@@ -11,6 +11,23 @@ def monitor_source(deck):
     if deck.source=='other':return 'DECK'+str(2-getattr(deck,'deck_index',0))
     return 'ANLG' if deck.source=='analog' else deck.source.upper()
 
+def track_progress(d,info,wave,x,y,width,color,t):
+    """Whole-track position and cue in the monitor header, independent of zoom."""
+    if not info.get('mode') or not getattr(wave,'file_mode',False):return
+    if info.get('epoch')!=wave.file_epoch:return
+    start,end=info.get('track_start',0),info.get('track_end',0)
+    head=wave.vinyl_head
+    # The audio head can cross a boundary between metadata and peak reads.
+    if not start<=head<end:return
+    scale=(width-1)/(end-start)
+    pos=round((head-start)*scale)
+    d.rect(x,y,width,2,t['active'])
+    if pos:d.rect(x,y,pos,2,color)
+    if wave.cue_valid and start<=wave.cue_position<end:
+        mark=x+round((wave.cue_position-start)*scale)
+        d.rect(mark,y-2,1,6,t['accent'])
+    d.rect(x+max(0,min(width-3,pos-1)),y-1,3,4,t['text'])
+
 def simple_waveform(d,peaks,left,top,width,height,gain,color,vertical=False):
     """Solid mono envelope; retain either channel's peaks in four-pixel groups."""
     length=height if vertical else width
@@ -58,6 +75,7 @@ def draw_monitors(d,c,t):
             elif mono:d.fast_mono_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color,True)
             elif hasattr(d,'fast_simple_scope'):d.fast_simple_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color,True)
             else:simple_waveform(d,peaks,left,top,right-left,bottom-top,gain,color,True)
+            track_progress(d,deck.file_info,wave,left,y+30,right-left,color,t)
             d.text(left,y+37,'DECK'+str(i+1),color,1);d.text(left,y+49,source,color,1)
             if cue:
                 d.text(left,y+6,cue['tag'],color if cue['warning'] else dim,1)
@@ -76,8 +94,9 @@ def draw_monitors(d,c,t):
             elif mono:d.fast_mono_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color)
             elif hasattr(d,'fast_simple_scope'):d.fast_simple_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color)
             else:simple_waveform(d,peaks,left,top,right-left,bottom-top,gain,color)
+            track_progress(d,deck.file_info,wave,left+224,y+8,108 if compact else right-left-296,color,t)
             d.text(left,y+5,'DECK'+str(i+1)+' / '+source,color,1)
-            d.text(left+132 if compact else left,y+5 if compact else y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
+            d.text(left+96 if compact else left,y+5 if compact else y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
             if cue:d.text(left+(344 if compact else 132),y+5,cue['tag']+' '+cue['text'],color if cue['warning'] else dim,1)
             future=max(left,min(right,head+(end-wave.vinyl_head)/count*(right-left)))
             if future<right:

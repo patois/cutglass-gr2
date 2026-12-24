@@ -115,6 +115,10 @@ own files, positions and queue. Policy changes preserve transport and wait
 for held-record release. Shift+Play returns FILE to the virtual-record start
 without replacing its cue.
 
+Read the thin bar above each FILE waveform to see how far through the
+track you are. The square moves with the record. A tick marks a cue in
+this track. The larger clock shows elapsed playlist or loop time.
+
 ## Use LIVE history and sources
 
 Each deck records its selected analog, USB or other-deck input into bounded

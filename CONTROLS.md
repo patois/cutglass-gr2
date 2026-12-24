@@ -183,6 +183,12 @@ zero. Encoder turns use the shared sticky-zero rule below.
 Shift+TOP1 retains fine settings inside the touch detent. No pitch/rpm control
 is disabled or silently reset by protection.
 
+Each FILE monitor has a read-only track progress bar. The square follows
+the head through the current track, including backward motion. A tick marks
+a cue within that track. The transport clock shows elapsed playlist or loop
+time in minutes, seconds and tenths, switching to hours, minutes and seconds
+for longer sessions. Neither indicator changes touch routing.
+
 Cue positions appear as solid CUE lines in both horizontal and vertical source monitors, with directional edge flags when outside the window. Expired or cleared cues disappear. FILE playlists show dashed track boundaries and T1/T2 labels, LOOP for single-track repeats and END at the finite end; dense boundaries are reduced to readable screen bins. These marks do not alter the vinyl artwork. Input and crossfader popups use four choice cards; zoom compensation uses two. Active and pending choices have distinct indicators, and curve graphs retain their proportions. FILE track selection uses five fading rows.
 
 ## Shared encoder zero/default holds

@@ -184,6 +184,17 @@ def draw_header(d,c,s,t):
         d.text(left+(len(label)+1)*12,9,value,WHITE,2)
         d.rect(i*1024/5+12,29,1024/5-24,2,TEAL if c.focus==TOP[i] else t['raised'])
 
+def file_clock(info):
+    # Keep tenths for cueing and fit the 16-character transport slot.
+    ticks=max(0,int(info.get('logical_position',info['position'])/4800))
+    minutes,rest=divmod(ticks,600)
+    if minutes>=60:
+        hours,minutes=divmod(minutes,60)
+        if hours>=10000:return 'FILE >9999H'
+        return f'FILE {hours}:{minutes:02d}:{rest//10:02d}'
+    return f'FILE {minutes}:{rest//10:02d}.{rest%10}'
+
+
 def draw_readouts(d,c,s,t):
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
     v=c.values;content_left,content_right=c.content_bounds;legend_left=content_right-274
@@ -195,7 +206,7 @@ def draw_readouts(d,c,s,t):
         if c.transport_bar:
             d.rect(content_left,status_y,content_right-content_left,31,INK)
             mode='HAND ON VINYL' if s.held else 'HAND ON PLATTER' if getattr(s,'platter_held',False) else 'MOTOR ON' if s.playing else 'MOTOR OFF'
-            clock=(f'FILE {c.file_info.get("logical_position",c.file_info["position"])/48000:.1f}S' if c.file_info['mode'] else f'-{s.lag_seconds:.2f} S')
+            clock=(file_clock(c.file_info) if c.file_info['mode'] else f'-{s.lag_seconds:.2f} S')
             d.text(content_left+16,status_y+9,mode,TEAL,2);d.text(content_left+270,status_y+9,clock,WHITE,2);d.text(content_left+466,status_y+9,f'{s.velocity*100:+.1f}% SPEED',DIM,2)
             d.text(content_left+192,status_y+11,'D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c),TEAL,1)
             d.text(legend_left,status_y,f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else ''),DIM,1)

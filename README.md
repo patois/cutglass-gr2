@@ -10,6 +10,10 @@ Each deck records a rolling history of live audio or plays a playlist as one
 continuous record. Scratch across track boundaries, cue either deck, and shape
 the mix with three-band EQ and adjustable crossfader curves.
 
+In FILE mode, the thin bar above each waveform shows your place in the
+current track. The square follows playback and the tick marks a cue in
+that track. The larger clock shows elapsed time in the playlist or loop.
+
 [Take the screenshot tour](TOUR.md) · [Read the user manual](docs/manual/MANUAL.md) · [Look up a control](CONTROLS.md)
 
 ## Get started

@@ -63,7 +63,7 @@ static void fractional_coverage(MonitorGrid *g){
  g->count=3;g->columns=8;
  g->bars[0]=(MonitorBar){-.25,4,32768};g->bars[1]=(MonitorBar){3.75,4,16384};g->bars[2]=(MonitorBar){7.75,4,32768};
  for(int vertical=0;vertical<2;vertical++){
-  DeckVertex out[128];int n=deck_scope_grid(g,0,0,vertical?20:8,vertical?8:20,1,vertical,1,2,3,out,128);assert(n>0);
+  DeckVertex out[128];int n=deck_scope_grid(g,0,0,vertical?20:8,vertical?8:20,1,vertical,1,2,3,out,128);assert(n==36); /* Two solid spans (last bin is subpixel) and two pairs of extensions. */
   for(int pixel=3;pixel<=7;pixel+=4)for(int side=0;side<3;side++){
    double time=pixel+.5,amplitude=side==0?2.5:side==1?10:17.5;int alpha=0;
    for(int j=0;j<n;j+=6){
@@ -101,6 +101,14 @@ int main(void){
    assert(fabs(g->bars[i].offset-bars[i].offset+direction*.125*480/8192)<1e-9);
   }
  }
+ /* New audio outside the visible window can reuse all bars. The
+  * current cue and capture metadata must still reach the UI. */
+ check(e,g,8192,480,180000.25);
+ uint64_t saved=g->reductions;
+ e->cue_set=1;e->cue=180001;fill(e,262145);
+ WaveInfo fresh;assert(deck_waveform_grid(e,8192,480,g,&fresh)>0);
+ assert(fresh.cue_valid && fresh.cue_position==180001 && fresh.written==262145 && g->reductions==saved);
+ fill(e,262144);
  /* Partial live bins change as new samples arrive; completed bins remain cached.
   * A rewound capture counter invalidates the workspace. */
  check(e,g,512,480,262130.5);uint64_t before=g->reductions;
@@ -121,6 +129,13 @@ int main(void){
  check(e,g,HIST,480,(double)anchor+.5);geometry(g);
  assert(!deck_waveform_grid(e,1,480,g,&(WaveInfo){0}));assert(!deck_waveform_grid(e,512,7,g,&(WaveInfo){0}));
  fractional_coverage(g);
+ /* Saturated peaks and silence each coalesce to a single opaque quad. */
+ for(int peak=0;peak<=32768;peak+=32768){
+  for(int i=0;i<3;i++)g->bars[i].peak=peak;
+  DeckVertex flat[6];
+  assert(deck_scope_grid(g,0,0,8,20,1,0,1,2,3,flat,6)==6);
+  assert(flat[0].x==0 && flat[2].x==8 && flat[0].a==255);
+ }
  file_cache_free(&e->files);free(e->ring);pthread_mutex_destroy(&e->lock);free(e);free(g);
  printf("PASS: %u exact source-grid cases, stationary cache reuse, signed fractional translation, pixel coverage, gain/orientation, live growth/rewind and long FILE epochs\n",cases);
 }

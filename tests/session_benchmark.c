@@ -33,11 +33,14 @@ int main(int argc,char **argv){
  int phono=0,transition=0,cpu=-1,loops=160;
  for(int i=1;i<argc;i++){
   if(!strcmp(argv[i],"--phono"))phono=1;
-  else if(!strcmp(argv[i],"--transition"))phono=transition=1;
+  else if(!strcmp(argv[i],"--phono-ii"))phono=2;
+  else if(!strcmp(argv[i],"--phono-iii"))phono=3;
+  else if(!strcmp(argv[i],"--transition"))transition=1;
   else if(!strcmp(argv[i],"--cpu") && i+1<argc){if(!integer_option(argv[++i],0,INT_MAX,&cpu))return 2;}
   else if(!strcmp(argv[i],"--blocks") && i+1<argc){if(!integer_option(argv[++i],1,100000,&loops))return 2;}
-  else{fprintf(stderr,"Usage: %s [--phono] [--transition] [--cpu N] [--blocks 1..100000]\n",argv[0]);return 2;}
+  else{fprintf(stderr,"Usage: %s [--phono|--phono-ii|--phono-iii] [--transition] [--cpu N] [--blocks 1..100000]\n",argv[0]);return 2;}
  }
+ if(transition && !phono)phono=1;
  if(!placement(cpu))return 2;
  const int capacity=RATE*8;
  DeckSession *s=session_core_open(capacity);if(!s)return 2;
@@ -50,12 +53,13 @@ int main(int argc,char **argv){
  session_core_mix(s,.5,0,1);s->mix_current=.5;
  for(int i=0;i<2;i++){
   Engine *e=s->deck[i];e->head_ready=e->held=1;e->level=e->cut=e->gain=1;
-  e->cartridge=phono;e->phono_wet=e->phono_gain=phono;
+  e->cartridge=phono;e->phono_wet=e->phono_gain=phono!=0;
+  e->accurate_wet=phono>=2;e->accurate.scratch_wet=phono==3;
  }
  const double rates[][2]={{1,1},{1,3.83},{3.83,-3.83},{11.73,-11.73},
                          {31.71,-31.71},{63.83,1},{63.83,-63.83}};
- printf("Shared two-deck %s; %d frames; budget %.3f ms; %d blocks/case\n",
-        transition?"DIGITAL/PHONO midpoint":phono?"PHONO":"DIGITAL",BLOCK,BLOCK*1000./RATE,loops);
+ printf("Shared two-deck %s%s; %d frames; budget %.3f ms; %d blocks/case\n",
+        transition?"DIGITAL midpoint / ":"",((const char *[]){"DIGITAL","PHONO","PHONO II","PHONO III"})[phono],BLOCK,BLOCK*1000./RATE,loops);
  for(unsigned r=0;r<sizeof(rates)/sizeof(rates[0]);r++){
   double sum=0,cpu_sum=0,maximum=0,cpu_maximum=0;int over=0,cpu_over=0;uint64_t checksum=1469598103934665603ULL;
   for(int n=-8;n<loops;n++){

@@ -8,9 +8,10 @@ import sys
 
 def compare(d,library):
     lib=C.CDLL(str(library));p=C.c_void_p;i=C.c_int
+    scope='deck_scope_grid_software' if d.renderer_info['name']=='software' else 'deck_scope_grid'
     signatures=(('monitor_fixture_open',[],p),('monitor_fixture_close',[p],None),('monitor_fixture_position',[p,C.c_double],None),
         ('deck_waveform_grid_size',[],C.c_uint),('deck_waveform_grid',[p,i,i,p,p],i),
-        ('deck_scope_grid',[p]+[i]*4+[C.c_double]+[i]*4+[p,i],i),
+        (scope,[p]+[i]*4+[C.c_double]+[i]*4+[p,i],i),
         ('deck_waveform_mono',[p,i,i,p,p],i),('deck_scope_mono',[p]+[i]*5+[C.c_double,i,p],i),
         ('monitor_fixture_compare',[p,p]+[i]*6+[p],None))
     for name,args,result in signatures:
@@ -34,7 +35,7 @@ def compare(d,library):
                         d.palette['background']=(15,21,30);d.clear()
                         if stable:
                             assert lib.deck_waveform_grid(engine,frames,columns,grid,info)>0
-                            count=lib.deck_scope_grid(grid,left,top,width,height,1,int(vertical),61,222,211,vertices,6400)
+                            count=getattr(lib,scope)(grid,left,top,width,height,1,int(vertical),61,222,211,vertices,6400)
                             assert count>0;d.colored_vertices(vertices,count)
                         else:
                             assert lib.deck_waveform_mono(engine,frames,columns,peaks,info)

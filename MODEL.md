@@ -561,7 +561,7 @@ A metadata-bearing same-direction run of at least 300 ms can activate bounded
 slow continuation when reports are more than 25 ms apart. A reversal or rate
 at least 0.5x returns to the queue; an established one-second slow run can
 re-enable continuation. The sparse controller scales its rate and position corrections
-to one estimated coordinate-cell crossing, bounded to 100–300 ms at 48 kHz.
+to 1.5 estimated coordinate-cell crossings, bounded to 100–300 ms at 48 kHz.
 The previous estimate weights the new report. The resulting speed sets
 the position correction interval. OBSERVER still supplies its own rate.
 The controller damps speed changes and brakes before the latest cell's leading edge. It can

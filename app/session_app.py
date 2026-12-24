@@ -470,6 +470,7 @@ def main(display=None):
         from saver_art import prepare as prepare_saver_art
         prepare_saver_art(d)
         for audio in session.audio.decks:
+            if audio.stable_waveforms_ready and d.renderer_info['name']=='software':audio.scope_grid=audio.software_grid
             audio.prepare_scratch_markers();audio.prepare_pixel_strobes();audio.prepare_theme_chassis()
             from visual_review import REQUESTED
             if REQUESTED:audio.prepare_reference_surface();audio.prepare_print_surface()

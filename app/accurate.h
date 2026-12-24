@@ -33,12 +33,21 @@ typedef struct {
 static void accurate_process(AccuratePickup *s,const double input[2],double result[2]){
  result[0]=result[1]=0;
  for(int ch=0;ch<2;ch++)s->input[s->input_cursor][ch]=input[ch];
- for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
-  double up[2]={0,0};int slot=s->input_cursor;
-  for(int k=phase;k<ACCURATE_TAPS;k+=ACCURATE_OVERSAMPLE){
-   for(int ch=0;ch<2;ch++)up[ch]+=ACCURATE_OVERSAMPLE*accurate_fir[k]*s->input[slot][ch];
-   if(--slot<0)slot=32;
+ /* Traverse the history once. Accumulate all eight polyphase branches
+  * in parallel, preserving tap order within each stereo result. */
+ _Static_assert(ACCURATE_TAPS==32*ACCURATE_OVERSAMPLE+1,"pickup history length");
+ double phases[ACCURATE_OVERSAMPLE][2]={{0}};
+ int slot=s->input_cursor;
+ for(int k=0;k<ACCURATE_TAPS-1;k+=ACCURATE_OVERSAMPLE){
+  for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
+   double scale=ACCURATE_OVERSAMPLE*accurate_fir[k+phase];
+   for(int ch=0;ch<2;ch++)phases[phase][ch]+=scale*s->input[slot][ch];
   }
+  if(--slot<0)slot=32;
+ }
+ for(int ch=0;ch<2;ch++)phases[0][ch]+=ACCURATE_OVERSAMPLE*accurate_fir[ACCURATE_TAPS-1]*s->input[slot][ch];
+ for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
+  const double *up=phases[phase];
   for(int ch=0;ch<2;ch++){
    double x=up[ch],y=accurate_b[0]*x+s->coil[ch][0];
    s->coil[ch][0]=accurate_b[1]*x-accurate_a[1]*y+s->coil[ch][1];
