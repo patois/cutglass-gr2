@@ -74,8 +74,35 @@ static void scratch_pickup_test(void){
  assert(e->accurate.scratch_wet==0 && e->accurate.arm[0].low==0);
  destroy(pair[0]);destroy(pair[1]);
 }
+static void exact_restart(void){
+ // Force one copy to process all FIR taps even during long zero runs.
+ for(int mode=0;mode<3;mode++){
+  AccuratePickup full={.scratch_wet=mode*.5},fast=full;
+  int quiet=0;
+  for(int n=0;n<145000;n++){
+   double in[2]={0},a[2],b[2];
+   if(n<1000 || n>=143000){
+    in[0]=1.5*sin(n*.086);in[1]=.9*cos(n*.23);
+   }
+   if(n==1031 || n==1064 || n==1129)in[n&1]=-.25;
+   if(n==142000)in[1]=1e-22;
+   full.zero_frames=0;
+   accurate_process(&full,in,a);
+   accurate_process(&fast,in,b);
+   assert(a[0]==b[0] && a[1]==b[1]);
+   assert(fast.input_cursor==full.input_cursor && fast.output_cursor==full.output_cursor);
+   if(n==142000)assert(quiet && fast.zero_frames==0);
+   if(fast.zero_frames==2*PICKUP_HISTORY){
+    assert(pickup_empty(&fast) && a[0]==0 && a[1]==0);
+    quiet++;
+   }
+  }
+  assert(quiet>1024);
+ }
+ puts("PASS: exact stereo pickup tails, silence, cursor wrap and restart at three wet values");
+}
 int main(void){
- assert(filters_prepare());scratch_pickup_test();double worst=0,worst_gain=0;
+ assert(filters_prepare());exact_restart();scratch_pickup_test();double worst=0,worst_gain=0;
  double frequencies[]={5,20,50,100,1000,4000,8000,12000,15000,18000,20000};
  for(unsigned k=0;k<sizeof(frequencies)/sizeof(*frequencies);k++){
   double f=frequencies[k];AccuratePickup state={0};double sum=0,energy=0;

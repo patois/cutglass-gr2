@@ -111,6 +111,13 @@ PHONO III extends II inside its oversampled path with two damped sections
 and soft overload before downsampling. See [design assumptions](PHONO_RESEARCH.md#experimental-phono-iii).
 The signed read trajectory stays independent of pickup selection.
 
+PHONO II and III keep processing the decay after a stop. Once 33 exact
+zero input frames have cleared the interpolation history, the interpolator
+can supply zeros directly. After the coil, coupling, arm and tip states
+reach zero, another 33 frames clear the output history. The circuit can
+then advance both ring cursors without evaluating the filters until either
+channel has a nonzero sample. This adds no noise gate or restart ramp.
+
 The raw and encoded rings retain identical absolute epoch indexing and cyclic capacity. The encoded valid frontier trails raw capture by 123 frames; reads are bounded by that frontier. Encoding runs once per captured sample in capture order; encoded float samples may exceed unity and are not clipped. Live monitoring, source scopes and WAV export read the raw ring. Both rings are budgeted from total installed memory. A failed allocation aborts startup; there is no silent history reduction. The phono mode transition is a 2400-frame linear crossfade. Fully settled modes use one vinyl reconstruction path; the transition briefly runs both. Stereo replay-filter states are independent and decay to exact zero below a negligible threshold to avoid denormal tails. The existing final linked sample-peak guard handles unusually large scratch/mix peaks.
 
 Queued scratch node velocities now use local nonuniform cubic differentiation with one already queued future point. A consistent-curvature policy lets a smooth reversal peak between reports; same-direction streamed spans use the rational monotonicity guard when their polynomial would reverse. This changes neither the scheduling reserve nor the physical-distance mapping. Fresh-stroke/reset/backlog transitions clear the local history. See SCRATCH_ENGINEERING.md for complete-controller measurements and explicit cases where quantized behavior remains poor.

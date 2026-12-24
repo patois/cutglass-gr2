@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Preserve PHONO tails while reducing silent work
+
+2026-12-24, ARM64 macOS host. 946 Python tests, manual regeneration and the
+accurate, phono, phono_phase, pickup_transition, source_transition and
+scratch_quality C suites passed. The added test compares 145,000 frames
+per wet value (0, 0.5, 1) with forced full processing. It checks both
+channels, both cursors, brief interruptions, decay, silence, tiny input
+and restart. The pickup switch fixture separately compares paired and
+independent interpolation, still within one PCM LSB.
+
+A standalone comparison with the preceding accurate_process implementation
+on ARM64 macOS and the Debian 12 ARM64 builder found zero peak sample
+difference over 200,000 stereo frames each for II and III, including
+147,999 consecutive zero inputs and a restart. In the builder, four
+alternating 131,072-frame runs measured about 669 to 655 ns per active
+stereo frame for II, 871 to 826 for III. With zero input from rest the
+same circuit fell from 669 and 758 ns respectively to about 7 ns per frame.
+These isolated filter costs exclude the engine, audio I/O and instrument
+scheduling. Physical playback and listening remain separate checks.
+
 ## Reduce per-frame tempo and touch work
 
 2026-12-24, ARM64 macOS host. 946 tests passed. Compared contact centers with

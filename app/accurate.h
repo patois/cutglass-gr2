@@ -28,24 +28,47 @@ typedef struct {
  PickupSection arm[2],tip[2];
  double scratch_wet;
  double input[33][2],output[ACCURATE_TAPS][2],coil[2][2],coupling[2];
- int input_cursor,output_cursor;
+ int input_cursor,output_cursor,zero_frames;
 } AccuratePickup;
+/* A stopped pickup may ring for many blocks. Never infer rest from an
+ * amplitude threshold or transport state. Only exact zero is absorbing. */
+static inline int pickup_empty(const AccuratePickup *s){
+ for(int ch=0;ch<2;ch++){
+  if(s->coil[ch][0]!=0 || s->coil[ch][1]!=0 || s->coupling[ch]!=0 ||
+     s->arm[ch].band!=0 || s->arm[ch].low!=0 ||
+     s->tip[ch].band!=0 || s->tip[ch].low!=0)return 0;
+ }
+ return 1;
+}
+enum { PICKUP_HISTORY=ACCURATE_TAPS/ACCURATE_OVERSAMPLE+1 };
 static void accurate_process(AccuratePickup *s,const double input[2],double result[2]){
  result[0]=result[1]=0;
+ /* Flush the input history, wait for the recursive sections to reach
+  * zero, then flush a complete output history. Keep both cursors moving
+  * even in the resulting all-zero state for sample-exact restarts. */
+ if(input[0]!=0 || input[1]!=0)s->zero_frames=0;
+ else if(s->zero_frames==2*PICKUP_HISTORY){
+  if(++s->input_cursor==PICKUP_HISTORY)s->input_cursor=0;
+  s->output_cursor+=ACCURATE_OVERSAMPLE;
+  if(s->output_cursor>=ACCURATE_TAPS)s->output_cursor-=ACCURATE_TAPS;
+  return;
+ }else if(s->zero_frames!=PICKUP_HISTORY || pickup_empty(s))s->zero_frames++;
  for(int ch=0;ch<2;ch++)s->input[s->input_cursor][ch]=input[ch];
  /* Traverse the history once. Accumulate all eight polyphase branches
   * in parallel, preserving tap order within each stereo result. */
  _Static_assert(ACCURATE_TAPS==32*ACCURATE_OVERSAMPLE+1,"pickup history length");
  double phases[ACCURATE_OVERSAMPLE][2]={{0}};
- int slot=s->input_cursor;
- for(int k=0;k<ACCURATE_TAPS-1;k+=ACCURATE_OVERSAMPLE){
-  for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
-   double scale=ACCURATE_OVERSAMPLE*accurate_fir[k+phase];
-   for(int ch=0;ch<2;ch++)phases[phase][ch]+=scale*s->input[slot][ch];
+ if(s->zero_frames<PICKUP_HISTORY){
+  int slot=s->input_cursor;
+  for(int k=0;k<ACCURATE_TAPS-1;k+=ACCURATE_OVERSAMPLE){
+   for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
+    double scale=ACCURATE_OVERSAMPLE*accurate_fir[k+phase];
+    for(int ch=0;ch<2;ch++)phases[phase][ch]+=scale*s->input[slot][ch];
+   }
+   if(--slot<0)slot=32;
   }
-  if(--slot<0)slot=32;
+  for(int ch=0;ch<2;ch++)phases[0][ch]+=ACCURATE_OVERSAMPLE*accurate_fir[ACCURATE_TAPS-1]*s->input[slot][ch];
  }
- for(int ch=0;ch<2;ch++)phases[0][ch]+=ACCURATE_OVERSAMPLE*accurate_fir[ACCURATE_TAPS-1]*s->input[slot][ch];
  for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
   const double *up=phases[phase];
   for(int ch=0;ch<2;ch++){
@@ -65,11 +88,18 @@ static void accurate_process(AccuratePickup *s,const double input[2],double resu
    s->output[s->output_cursor][ch]=hp;
   }
   if(phase==0){
-   slot=s->output_cursor;
-   for(int k=0;k<ACCURATE_TAPS;k++){
-    for(int ch=0;ch<2;ch++)result[ch]+=accurate_fir[k]*s->output[slot][ch];
-    if(--slot<0)slot=ACCURATE_TAPS-1;
+   /* Two contiguous spans retain the original stereo tap order. */
+   double left=0,right=0;
+   int first=s->output_cursor+1;
+   for(int k=0;k<first;k++){
+    const double *pair=s->output[first-1-k];
+    left+=accurate_fir[k]*pair[0];right+=accurate_fir[k]*pair[1];
    }
+   for(int k=first;k<ACCURATE_TAPS;k++){
+    const double *pair=s->output[first-1+ACCURATE_TAPS-k];
+    left+=accurate_fir[k]*pair[0];right+=accurate_fir[k]*pair[1];
+   }
+   result[0]=left;result[1]=right;
   }
   if(++s->output_cursor==ACCURATE_TAPS)s->output_cursor=0;
  }

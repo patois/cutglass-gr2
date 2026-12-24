@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Preserve PHONO tails while reducing silent work — 2026-12-24
+
+**Implemented and host validated.** PHONO II and III now skip work only
+after exact zeros have cleared the relevant histories. Both cursors keep
+advancing. Active stereo output filters retain their tap order in two
+contiguous spans. [Validation](VALIDATION.md#preserve-phono-tails-while-reducing-silent-work)
+covers synthetic output equality, filter cost and the existing audio tests.
+Combine with the tempo, menu and gesture changes in the next native build.
+Installed GR-2 runtime remains c7cc309089a6. No listening verdict.
+
 ## Reduce per-frame tempo and touch work — 2026-12-24
 
 **Implemented and host validated.** Automatic tempo display no longer
