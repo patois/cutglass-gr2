@@ -1,8 +1,11 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Opt-in angular grip protection and shared, read-only scratch feedback."""
 import math
+from functools import lru_cache
 
-CIRCLE=tuple((math.cos(i*math.tau/24),math.sin(i*math.tau/24)) for i in range(25))
+from geometry import overview_transform
+
+ARC_OFFSETS=tuple(i*math.pi/48 for i in range(-8,9))
 
 def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_width,quantum=None):
     """Reject an ambiguous spindle-crossing chord and reanchor on leaving hold.
@@ -31,15 +34,34 @@ def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_widt
     if hold:motion.suspend(angle,stamp,half_width)
     return hold
 
+# Keep repeat positions for held fingers out of the general line cache.
+# Geometry and angle are frame-local values. Never retain a controller.
+@lru_cache(maxsize=8)
+def _arc(cx,cy,sx,sy,radius,angle,native):
+    if native:
+        from display import Point
+        points=(Point*len(ARC_OFFSETS))()
+    else:points=[]
+    for i,offset in enumerate(ARC_OFFSETS):
+        a=angle+offset
+        x=cx+radius*math.cos(a)*sx
+        y=cy+radius*math.sin(a)*sy
+        if native:
+            point=points[i]
+            point.x=int(x);point.y=int(y)
+        else:points.append((x,y))
+    return points
+
 def draw_guide(display,controller,geometry,color):
     if not controller.scratch_guide:return
     contacts=[c for c in controller.contacts.values() if c[0]=='disk']
     if not contacts:return
-    project=geometry.overview_project
+    cx,cy,sx,sy=overview_transform(geometry.width_mm,geometry.height_mm,geometry.size,
+                                   geometry.overview_zoom,geometry.pan_x,geometry.pan_y)
     radius=max(getattr(c[1],'guard_radius_mm',4)*(1.25 if geometry.record_angle and c[1].suspended else 1) for c in contacts)
     quiet=tuple(round(v*.65) for v in color)
-    display.line([project(x*radius,y*radius) for x,y in CIRCLE],quiet)
-    center=project(0,0)
+    display.line(geometry.overview_outline(radius,24),quiet)
+    center=(cx,cy)
     # One opaque polyline draws all spokes; returning to the center retraces
     # the same pixels. Batch equal-color contact squares after the lines.
     spokes=[center]
@@ -51,8 +73,10 @@ def draw_guide(display,controller,geometry,color):
             angle,radius,_,limit=geometry.contact(*contact[2:4],0)
             locked=getattr(controller,'locked_radius_mm',None)
             radius=radius/limit*geometry.radius if locked is None else locked
-            arc=[project(radius*math.cos(angle+i*math.pi/48),radius*math.sin(angle+i*math.pi/48)) for i in range(-8,9)]
-            display.line(arc,quiet)
+            native=getattr(display,'native_line',None)
+            points=_arc(cx,cy,sx,sy,radius,angle,bool(native))
+            if native:native(points,len(points),quiet)
+            else:display.line(points,quiet)
     if len(spokes)>1:display.line(spokes,quiet)
     for suspended,ink in ((True,quiet),(False,color)):
         for contact in contacts:

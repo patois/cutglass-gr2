@@ -62,8 +62,7 @@ class SharedVinyl:
         tint=vinyl_tint(key,black)
         texture=d.saver_shared_vinyl_color if tint is not None else d.saver_shared_vinyl
         d.blit(texture,left,top,span,span,source=(index*SIZE,0,SIZE,SIZE),color=tint)
-        light=d.saver_reflection if key.startswith("TECHNO/") else d.saver_studio
-        d.blit(light,left,top,span,span,angle=light_angle(elapsed))
+        d.blit(d.saver_studio,left,top,span,span,angle=light_angle(elapsed))
 
 def prepare(display):
     if hasattr(display,'pressings'):return

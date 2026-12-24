@@ -80,7 +80,7 @@ class Tests(unittest.TestCase):
                         with patch('techno_art.time.monotonic',return_value=12):p.draw(Geometry(size=size),f'{theme}/{side}',-.713,True,full)
                         self.assertEqual([row[2] for row in d.calls[-3:]],[33,6,6])
                         self.assertIs(d.calls[-2][0],d.saver_techno_records if theme=='TECHNO' else d.saver_shared_vinyl)
-                        self.assertIs(d.calls[-1][0],d.saver_reflection if theme=='TECHNO' else d.saver_studio)
+                        self.assertIs(d.calls[-1][0],d.saver_studio)
                         self.assertEqual(d.lamps[-1],THEMES.index(theme)*2+side-1)
                         uv=VERTEX_BYTES.unpack_from(d.calls[-3][1]);self.assertEqual(uv[-2:],(.5,.75))
                         uv=VERTEX_BYTES.unpack_from(d.calls[-3][1],30*20)
@@ -136,7 +136,7 @@ class Tests(unittest.TestCase):
                     for i in range(d.calls[-2][2]):
                         self.assertEqual(VERTEX_BYTES.unpack_from(d.calls[-2][1],i*20)[2:5],tint or (255,255,255))
                     # Highlights stay neutral and are independent of diffuse tint.
-                    self.assertIs(d.calls[-1][0],d.saver_reflection if theme=='TECHNO' else d.saver_studio)
+                    self.assertIs(d.calls[-1][0],d.saver_studio)
                     self.assertEqual(VERTEX_BYTES.unpack_from(d.calls[-1][1])[2:5],(255,255,255))
 
     def test_normalized_color_texture_retains_groove_profile_and_coverage(self):

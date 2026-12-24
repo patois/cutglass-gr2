@@ -8,6 +8,9 @@ with SDL2, a C compiler and Pillow. Run the following command and open
 python3 demos/studio-light/render.py
 ```
 
+Add `--gallery` to also render both decks in all schemes. Open
+`dist/studio-light/gallery.html` beside its PNG files.
+
 **Both decks** and **Close-up** use Cutglass's software renderer at the
 same instant. Drag the divider or use the slider's arrow keys.
 **Watch it spin** uses the SILVER texture layers on a browser canvas.
@@ -21,5 +24,5 @@ The studio 512 × 512 reflection combines a cool directional highlight,
 a weaker return, a warm fill and concentric changes in groove contrast.
 The bands suggest track spacing and do not locate actual audio tracks.
 The preview compares the previous and studio finishes. Performance decks
-use the studio light except for TECHNO. The screensaver keeps its original
+use the studio light in every scheme. The screensaver keeps its original
 reflection. Neither finish changes audio processing.

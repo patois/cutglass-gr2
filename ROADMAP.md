@@ -8,6 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Studio vinyl across all decks and leaner scratch feedback — 2026-12-24
+
+**Implemented, host validated, physical validation partial.** Both decks in
+all 19 schemes now use studio lighting in both quality modes, including
+TECHNO and its previews. Keep the per-side colors, black override, labels,
+subtle motion and original screensaver. [Gallery](demos/studio-light/README.md)
+and [measurements](VALIDATION.md#studio-vinyl-across-all-decks-and-leaner-scratch-feedback).
+
+The GR-2 currently runs intermediate source 769ebb5, runtime 6b6c3c981bde,
+which still uses the previous TECHNO reflection. SILVER settled at 59.94 FPS
+with one motor and 59.92 with two. Dual scratch trials averaged 57.46 and
+57.58 FPS. Zero output xruns or recoveries. Earlier installation notes below
+are historical. Next, build and test the combined update including the
+single diagnostic history, reduced contact work and cached scratch guide.
+Check long frames and uninterrupted playback under load. Listening,
+finger feel and physical acceptance remain open.
+
 ## Studio reflection in performance view — 2026-12-24
 
 **Implemented and host validated.** The owner prefers the studio finish and

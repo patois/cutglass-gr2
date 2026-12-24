@@ -3,6 +3,7 @@
 from tap_tempo import source_key,speed
 from tempo_ui import available as tempo_available,badge_rect as tempo_badge,hit as tempo_hit
 from input_trace import InputTrace
+from menu_transition import MenuMotion,panel
 from popup_time import duration as popup_duration
 import time
 import math
@@ -31,12 +32,13 @@ class SessionControls:
             c.global_scope=global_ready;c.deck_index=index;c.theme_decks=self.controllers;c.guide_navigate=self.guide_navigate;c.camera_refresh=self.refresh_scene_contacts
         self.contact_owners={};self.scene_contacts={};self.badge_contacts={};self.nudge_contacts={};self.rim_contacts={};self.button_owners={};self.recovery=set();self.win_down=False
         self.browser_close_pending=self.mac_unshifted=self.mix_unshifted=False
+        # Retain one immutable history across both decks. Per-deck copies
+        # would keep the mutable event and coordinate lists alive for GC.
         self.input_trace=InputTrace()
         self.scene_view=2 if scene_view==2 else selected;self.view_buttons=set();self.view_slide=None
         for c in self.controllers:c.view_slide=None
         self.pitch_contacts={}
         self.tempo_owner=None;self.tempo_contacts={};self.tempo_buttons={}
-        from menu_transition import MenuMotion
         self.menu_motion=MenuMotion(self.presentation_view,enabled=False)
         self.publish_view()
         self.sync_shared(selected)
@@ -157,7 +159,6 @@ class SessionControls:
     def toggle_browser_deck(self):return self.select_browser_deck(1-self.selected)
     @property
     def presentation_view(self):
-        from menu_transition import panel
         return panel(self.current)
     @property
     def current(self):return self.controllers[self.selected]

@@ -62,8 +62,8 @@ paper removed; `records`, `reflection` and `techno-records` remain unchanged.
 The screensaver still uses its original assets. A second `shared-vinyl-color`
 atlas normalizes the source groove luminance for the original palette RGB tint;
 black pressings retain the exact dark atlas. Both preserve circular alpha and
-use an untinted light layer. TECHNO and the screensaver keep the original
-reflection. All other decks share one 512 × 512 studio light texture built by
+use an untinted light layer. The screensaver keeps its original reflection.
+Both decks in every scheme share one 512 × 512 studio light texture built by
 `tools/studio_light_build.py` and loaded before playback (1 MiB extra).
 It uses the existing reflection pass and ±2.6° drift over a 30-second cycle.
 The bundle verifier requires both shared atlases and the studio texture for
@@ -156,7 +156,11 @@ with no platter pixels or reconstructed angular wedges. Theme colors come from
 the existing palette; labels, chassis and controls keep their source artwork.
 The old approved pressing PNGs remain comparison inputs, rather than evidence
 of owner approval for the replacement material. TECHNO retains its complete
-photographic record and separate slow reflection in both quality modes.
+photographic paper and uses the same slow studio reflection as every other
+scheme in both quality modes. The [studio gallery](demos/studio-light/README.md)
+shows both decks in all 19 schemes.
+
+### Retained curved renderer for comparison
 
 Both modes use the same 4096-pixel atlas (67,108,864 bytes) and fixed scene light.
 PERFORMANCE uses a reduced curved mesh (3,486 surface vertices); FULL uses 9,246.

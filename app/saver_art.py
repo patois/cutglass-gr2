@@ -39,4 +39,4 @@ def draw(display,index,x,y,size,angle,elapsed):
 
 def draw_circular(display,index,x,y,size,angle,elapsed):
     display.blit(display.saver_techno_records,x,y,size,size,angle=angle,source=(index*SIZE,0,SIZE,SIZE))
-    display.blit(display.saver_reflection,x,y,size,size,angle=light_angle(elapsed))
+    display.blit(display.saver_studio,x,y,size,size,angle=light_angle(elapsed))

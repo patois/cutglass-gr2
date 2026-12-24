@@ -33,6 +33,30 @@ class Tests(unittest.TestCase):
         iterator=iter(trace);trace.append(dict(event=['button','PLAY',False]))
         self.assertEqual(len(list(iterator)),1)
 
+    def test_router_keeps_exactly_one_detached_history_for_both_decks(self):
+        from controls import Controls
+        from session_controls import SessionControls
+        from deck_scene import geometries
+        from test_controls import Audio
+        class Coordinates(list):pass
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        router=SessionControls(decks)
+        router.choose_view(2)
+        refs=[]
+        for i,g in enumerate(geometries(decks,0)):
+            for step in range(3):
+                point=Coordinates(g.overview_project(80,step))
+                refs.append(weakref.ref(point))
+                router.message(dict(type='touch_contact',event=['move' if step else 'down',i,*point],
+                                    precise=point,quantum=[1,1],timestamp=10+step*.01))
+                del point
+        gc.collect()
+        self.assertTrue(all(ref() is None for ref in refs))
+        self.assertEqual([e['event'][1] for e in router.input_trace],[0,0,0,1,1,1])
+        for i,c in enumerate(decks):
+            self.assertEqual(c.contacts[i][0],'disk')
+            self.assertEqual(sum(key==11 for key,_ in c.audio.calls),2)
+
     def test_metadata_preserves_header_and_complete_trace(self):
         trace=InputTrace()
         for i in range(4096):trace.append(dict(event=['move',i,23,81],timestamp=10+i*.008,label='quote " / café'))

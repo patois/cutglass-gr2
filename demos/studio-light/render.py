@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Offline A/B review with the real two-deck renderer and synthetic UI state."""
+import argparse
 import base64
 import io
 import zlib
@@ -32,6 +33,9 @@ def layers():
 
 
 def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--gallery',action='store_true',help='Also render all schemes on both decks')
+    options=parser.parse_args()
     helper=runpy.run_path(str(ROOT/'tools/manual-screens.py'))
     from controls import Controls
     from display import Display
@@ -51,6 +55,28 @@ def main():
         image.save(OUTPUT/(name+'.png'))
     def capture(name,region=None):
         if name!='both-decks':return
+        if options.gallery:
+            from palette import THEMES
+            original_theme=c.theme
+            cards=[]
+            try:
+                for theme in THEMES:
+                    c.set_theme(theme)
+                    draw(d,c,c.deck_states[0],0)
+                    save(theme)
+                    cards.append(f'<a href="{theme}.png">{theme}<img loading="lazy" src="{theme}.png" alt="{theme} decks 1 and 2" width="1024" height="600"></a>')
+            finally:c.set_theme(original_theme)
+            (OUTPUT/'gallery.html').write_text("""<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutglass • Studio vinyl</title>
+<style>
+body{background:#101514;color:#f2f1e8;margin:4vh auto;padding:0 20px;max-width:1600px;font:16px/1.5 system-ui}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(520px,100%),1fr));gap:22px}
+a{color:#a5ddc9;text-decoration:none;letter-spacing:.08em}a:focus-visible,a:hover{color:#ffeab9}
+img{display:block;width:100%;height:auto;margin-top:6px}
+</style><h1>Studio vinyl</h1>
+<p>Both decks in every scheme at the same light angle. Open a frame at 1024 × 600. Software renders with example tracks.</p>
+<main>"""+''.join(cards)+'</main></html>')
         # The reference pass initialized the standard display assets.
         # Replace just the existing light texture in this offline display.
         original=d.saver_reflection

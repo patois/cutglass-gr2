@@ -101,6 +101,40 @@ class Tests(unittest.TestCase):
         audio_before=list(a.calls);draw_guide(d,c,g,(150,200,150))
         self.assertEqual([x[0] for x in calls],['line','line','line','rect']);self.assertEqual(a.calls,audio_before);self.assertEqual(g.__dict__,before)
         calls.clear();c.scratch_guide=False;draw_guide(d,c,g,(150,200,150));self.assertFalse(calls)
+    def test_native_guide_matches_projected_pixels_with_camera_and_grip_changes(self):
+        from record_angle import _arc
+        from display import line_points
+        lines=[]
+        def record(points,count,color):
+            self.assertEqual(len(points),count)
+            lines.append((bytes(points),color))
+        def fallback(points,color):record(line_points(tuple(points)),len(points),color)
+        d=SimpleNamespace(line=fallback,native_line=record,rect=lambda *args:None)
+        c=SimpleNamespace(scratch_guide=True,locked_radius_mm=None,contacts={})
+        for size in (7,10,12):
+            g=Geometry(size=size,overview_zoom=.21,pan_x=-86.5,pan_y=-20)
+            for locked in (None,62.75):
+                c.locked_radius_mm=locked
+                for zoom in (.21,1,.43):
+                    g.overview_zoom=zoom
+                    expected=[]
+                    c.contacts.clear()
+                    for i in range(5):
+                        x,y=g.overview_project(120*math.cos(i),120*math.sin(i))
+                        c.contacts[i]=('disk',SimpleNamespace(suspended=i==2),x,y)
+                        if i==2:continue
+                        angle,r,_,limit=g.contact(x,y,0)
+                        radius=r/limit*g.radius if locked is None else locked
+                        points=tuple(g.overview_project(radius*math.cos(angle+j*math.pi/48),
+                                     radius*math.sin(angle+j*math.pi/48)) for j in range(-8,9))
+                        expected.append(bytes(line_points(points)))
+                    for repeat in range(2):
+                        lines.clear()
+                        draw_guide(d,c,g,(150,200,150))
+                        self.assertEqual([pixels for pixels,_ in lines[1:-1]],expected)
+                        self.assertEqual(lines[0][0],bytes(line_points(g.overview_outline(4,24))))
+                        self.assertEqual(len(lines),6)
+        self.assertLessEqual(_arc.cache_info().currsize,8)
     def test_dynamic_marker_covers_all_travel_modes_and_single_combined_views(self):
         for mode in TRAVEL_MODES:
             for selected in (0,1):

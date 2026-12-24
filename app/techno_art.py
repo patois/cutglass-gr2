@@ -82,7 +82,7 @@ def record(display,g,label,angle,overview=True,performance=False,tint=None):
     photographic=label.startswith('TECHNO/')
     texture=display.saver_techno_records if photographic else display.saver_shared_vinyl_color if tint is not None else display.saver_shared_vinyl
     color=tint if tint is not None and not photographic else (255,255,255)
-    light=display.saver_reflection if photographic else display.saver_studio
+    light=display.saver_studio
     reflection=math.radians(light_angle(time.monotonic()))
     native=getattr(display,'record_quads',None)
     if native and overview and display.renderer_info.get('name')!='software':
@@ -98,4 +98,4 @@ def record(display,g,label,angle,overview=True,performance=False,tint=None):
 def preview(display,index,x,y,size):
     from saver_art import draw_circular as draw
     extent=150.8*SIZE/(SIZE-4);span=size*extent/180
-    draw(display,RECORDS[index],x+(size-span)/2,y+(size-span)/2,span,0.,time.monotonic())
+    draw(display,RECORDS[index],x+(size-span)/2,y+(size-span)/2,span,0.,0.)

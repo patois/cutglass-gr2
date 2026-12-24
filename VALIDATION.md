@@ -30,6 +30,60 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Studio vinyl across all decks and leaner scratch feedback
+
+2026-12-24, ARM64 macOS host. 939 tests passed for the combined revision.
+Regenerated manual screens, unchanged figure pixels, validated the PDF
+and checked 19 distinct 1024 × 600 gallery renders. SILVER matched the chosen
+study byte for byte. Inspected TECHNO and ORBITAL. Chromium motion and
+comparison checks passed. Fixed light phase in cached TECHNO previews.
+A synthetic comparison over all three sizes, two decks, three zooms, lock,
+guard, compensation and one or two fingers per deck produced identical
+controller command digests across 29,088 drag calls.
+
+Isolated Python checks on the physical GR-2 used synthetic events and stub
+audio or drawing. Across 9,000 move reports the earlier and updated paths
+took 398 and 331 µs of thread CPU per move. Tracked objects grew by 32,829
+and 21 respectively. Collections during these runs numbered 48 and zero.
+Both paths delivered 4,500 drag calls per deck and retained the latest
+4,096 session events. In an alternating ten-run test with 500 moving
+positions per run, guide preparation including point conversion took
+238 and 133 µs median per guide. No SDL submission was timed. These are
+isolated observations, not end-to-end frame or touch latency results.
+
+The following results cover intermediate source 769ebb5 only. Pinned Debian
+12 ARM64 build from verified source, same checked tempo and decoder cache
+procedure as e4414d5, 937 tests and native validation including 456 SDL
+vinyl checks. Repack and reinstall audit passed. Bundle
+`6b6c3c981bde8c8807c852a00c1393f77163d6d67be0052b0b92766633a4976e`
+changed only three display modules, studio pixels, asset manifest and build
+provenance. Audio binaries matched. Controlled launcher update verified
+all 512 files, unchanged hashes for 16 protected files and launcher metadata.
+The physical capture showed studio lighting on both SILVER records.
+Temporary captures and staging files were removed from the device.
+
+Same physical SILVER FULL combined FILE setup as e4414d5, differing track
+positions. Frame and audio counters were sampled outside screenshot work.
+Both scratch sequences used the same protocol arcs as the earlier trial.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms | Worst sampled ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| e4414d5 scratch repeat 1 | 24.14 | 1367 | 56.63 | 143 | 10 | 94.17 |
+| e4414d5 scratch repeat 2 | 24.17 | 1381 | 57.13 | 124 | 8 | 41.57 |
+| 769ebb5 early file work | 60.14 | 3535 | 58.78 | 196 | 2 | 37.50 |
+| 769ebb5 settled | 91.14 | 5463 | 59.94 | 28 | 0 | 23.50 |
+| 769ebb5 both playing | 45.04 | 2699 | 59.92 | 16 | 0 | 24.67 |
+| 769ebb5 scratch 1 | 24.12 | 1386 | 57.46 | 118 | 5 | 68.98 |
+| 769ebb5 scratch 2 | 24.12 | 1389 | 57.58 | 117 | 3 | 35.04 |
+
+The first four rolling maxima included a 72.62 ms frame before the early
+interval. The cumulative long-frame count was unchanged during those
+samples. Zero output xruns and recoveries in the listed runs. Each separate
+contact released independently. A temporary input affinity experiment on
+the previous build gave 56.51 FPS versus 56.63 with unrestricted affinity.
+Restored the original CPU mask and left scheduling unchanged. No listening
+or manual touch evaluation.
+
 ## Studio reflection in performance view
 
 2026-12-24, ARM64 macOS host. 937 tests passed. All five pre-existing compressed

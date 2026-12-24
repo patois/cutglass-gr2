@@ -10,7 +10,6 @@ import os
 import socket
 import secrets
 import time
-from collections import deque
 from encoder_response import Acceleration
 from motion import Motion
 from multi_grip import MultiGrip
@@ -107,7 +106,7 @@ class Controls:
         self.audio=audio;self.action=action;self.values=dict(DEFAULTS);self.bend=0.;self.bend_until=0.;self.lights=None
         self.tap_tempo=TapTempo();self.tempo_popup=False;self.automatic_beat_values=((None,0),(None,0))
         self.values.update({key:0. for key in LIGHT_RANGES})
-        self.input_trace=deque(maxlen=4096);self.last_release=None
+        self.last_release=None
         self.contacts={};self.grip=None;self.pressed={};self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.quick_setting_edit=False;self.last_setting=dict(key='theme',deck=0,camera_family='SINGLE');self.shift=False;self.focus='pitch';self.help=False
         self.radius_lock=False;self._locked_radius_mm=None
         self.guide_selected='WIN';self.guide_shift=False;self.guide_live=False;self.guide_fader_seen=None
@@ -1205,7 +1204,7 @@ class Controls:
         half_width=noise[1]*math.tau/(48000*1.8)
         if noise[0]>0:self.touch_quantum=tuple(quantum)
         angle,radius,deadzone,limit=geometry.contact(sx,sy,view)
-        if self.record_members() and self._locked_radius_mm is not None:
+        if self._locked_radius_mm is not None and self.record_members():
             scale=radius/limit*geometry.radius/self._locked_radius_mm
             noise=tuple(v*scale for v in noise);half_width*=scale
         if phase in ('up','cancel'):
@@ -1292,7 +1291,8 @@ class Controls:
             c=self.contacts[ident]
             if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
             elif c[0]=='disk':
-                c[1].grip_radius=self.contact_weight_radius(geometry,sx,sy,view);c[1].grip_noise=noise
+                c[1].grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else radius/limit*geometry.radius
+                c[1].grip_noise=noise
                 if geometry.record_angle:
                     if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None):
                         self.contacts[ident]=('disk',c[1],sx,sy)
@@ -1324,7 +1324,6 @@ class Controls:
                     lo,hi=self.parameter_range(key);self.set(key,c[3]+(c[2]-y)/300*(hi-lo))
     def message(self,msg,*,geometry=None,record_only=False):
         kind=msg.get('type')
-        if kind in ('panel','touch_contact'):self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         if kind=='panel':
             event=msg['event']
             if event[0]=='button':self.button(event[1],event[2])

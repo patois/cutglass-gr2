@@ -48,7 +48,7 @@ class Tests(unittest.TestCase):
     def display(self):
         source=(Vertex*54)()
         for i in range(54):source[i].v=.75
-        d=SimpleNamespace(audio=SimpleNamespace(record_surface_vertices=lambda *args:(source,54)),pressings=SimpleNamespace(buffer=C.create_string_buffer(11000*20),texture=object()),saver_techno_records=object(),saver_reflection=object(),calls=[])
+        d=SimpleNamespace(audio=SimpleNamespace(record_surface_vertices=lambda *args:(source,54)),pressings=SimpleNamespace(buffer=C.create_string_buffer(11000*20),texture=object()),saver_techno_records=object(),saver_reflection=object(),saver_studio=object(),calls=[])
         def draw(texture,vertices,count):d.calls.append((texture,C.string_at(vertices,count*20),count));return True
         d.textured_vertices=draw;return d
     def test_complete_record_uses_circular_tiles_and_separate_fixed_light(self):
@@ -57,7 +57,7 @@ class Tests(unittest.TestCase):
                 d=self.display();g=Geometry(size=size)
                 with patch('techno_art.time.monotonic',return_value=0):record(d,g,f'TECHNO/{side}',1.2)
                 self.assertEqual(len(d.calls),3)
-                self.assertIs(d.calls[1][0],d.saver_techno_records);self.assertIs(d.calls[2][0],d.saver_reflection)
+                self.assertIs(d.calls[1][0],d.saver_techno_records);self.assertIs(d.calls[2][0],d.saver_studio)
                 points=[VERTEX_BYTES.unpack_from(d.calls[1][1],i*20) for i in range(6)]
                 self.assertEqual({round(v[-2]*3,5) for v in points},{float(index),float(index+1)})
                 self.assertEqual({v[-1] for v in points},{0.,1.})
@@ -78,7 +78,7 @@ class Tests(unittest.TestCase):
             record(d,g,'TECHNO/1',-.7,performance=True)
             self.assertEqual(source.call_count,1);self.assertEqual(d.calls[3][1],base)
             record(d,g,'TECHNO/1',-.7,performance=False)
-            self.assertEqual(source.call_count,1);self.assertIs(d.calls[-1][0],d.saver_reflection)
+            self.assertEqual(source.call_count,1);self.assertIs(d.calls[-1][0],d.saver_studio)
             g.pan_x+=1;record(d,g,'TECHNO/1',-.7,performance=True)
             self.assertEqual(source.call_count,2)
 
@@ -100,6 +100,12 @@ class Tests(unittest.TestCase):
         with patch('saver_art.draw_circular') as paint:
             preview(object(),0,17,29,54)
         args=paint.call_args.args
+        self.assertEqual(args[-1],0.)
+        d=self.display()
+        with patch.object(d,'blit',create=True) as blit:
+            preview(d,1,17,29,54)
+        self.assertIs(blit.call_args_list[0].args[0],d.saver_techno_records)
+        self.assertIs(blit.call_args_list[1].args[0],d.saver_studio)
         span=54*(150.8*SIZE/(SIZE-4))/180
         self.assertAlmostEqual(args[2]+args[4]/2,17+27)
         self.assertAlmostEqual(args[3]+args[4]/2,29+27)
