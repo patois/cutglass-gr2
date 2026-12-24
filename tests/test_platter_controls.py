@@ -23,6 +23,33 @@ class Tests(unittest.TestCase):
     def touch(self,phase,ident,point,t):self.r.message(dict(type='touch_contact',event=[phase,ident,*point],precise=list(point),timestamp=t))
     def pad(self,deck,which):
         x,y,w,h=dict(pad_rects(self.scene()[deck],self.r.current))[which];return x+w/2,y+h/2
+    def test_reused_id_during_guide_entry_cancels_only_its_old_record(self):
+        from unittest.mock import patch
+        self.r.menu_motion.enabled=True
+        left,right=[self.point(i,radius=85) for i in range(2)]
+        self.touch('down',1,left,10);self.touch('down',2,right,10)
+        self.assertEqual(self.r.contact_owners,{1:0,2:1})
+        with patch('time.monotonic',return_value=10.01):
+            for name,down in [('SHIFT',True),('MIX',True),('MIX',False),('SHIFT',False)]:
+                self.r.message(dict(type='panel',event=['button',name,down]))
+            self.assertTrue(self.r.current.help)
+            self.assertTrue(all(c.contacts[i+1][0]=='disk' for i,c in enumerate(self.c)))
+            for audio in self.a:audio.calls.clear()
+            self.touch('down',1,right,10.01)
+            self.assertEqual(self.r.contact_owners,{2:1})
+            self.assertEqual(self.r.saver.contacts,{2})
+            self.assertIn((10,0),self.a[0].calls)
+            self.assertNotIn((10,0),self.a[1].calls)
+            self.assertIn(1,self.r.menu_motion.blocked)
+        with patch('time.monotonic',return_value=10.5):
+            self.touch('up',1,right,10.5)
+            self.assertIn(2,self.c[1].contacts)
+            self.touch('up',2,right,10.51)
+        self.assertFalse(self.r.contacts)
+        self.assertFalse(self.r.saver.contacts)
+        self.assertIn((10,0),self.a[1].calls)
+        self.assertFalse(any(k in (11,13) for a in self.a for k,v in a.calls))
+
     def test_push_pad_directions_combine_without_multiplying_force(self):
         fwd,rev=self.pad(0,4),self.pad(0,5)
         self.touch('down',1,fwd,10);self.assertIn((29,1),self.a[0].calls)

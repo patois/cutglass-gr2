@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Scratch contact handoff during menu slides — 2026-12-24
+
+**Implemented and software validated.** A reused touch ID cancels the
+previous gesture before the sliding menu can block the new press. Other
+fingers keep their ownership. Record gestures no longer copy shared settings
+or rebuild both camera views on landing and lift. Touch uncertainty keeps
+the same bounds with less trigonometry. [Tests and timings](VALIDATION.md#scratch-contact-handoff-during-menu-slides)
+cover repeated short strokes and continuous motion. Check the two-deck
+handoff on the GR-2 with the folder, cue and decoder changes in one build.
+The installed version remains a656ce3.
+
 ## Folder scanning and physical playback checks — 2026-12-24
 
 **Implemented and software validated.** Files skips irrelevant artwork,

@@ -30,6 +30,27 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Scratch contact handoff during menu slides
+
+2026-12-24, ARM64 macOS host. 985 unit tests passed. Reproduced a
+stale Deck 1 capture before the fix by holding both records, opening the
+Guide and reusing the first ID during entry. Only Deck 2 now remains held
+until its own release. The diagnostic trace excludes synthetic cancels.
+Compared full synchronization on all captured phases with the reduced path
+across five contacts, camera edits, focus changes and fader motion. Compared
+200,000 contact samples against 210e3b7 over both projections, three sizes,
+variable camera and calibration, both zoom compensation states, random
+cell dimensions and a fixed grid. Contact tuples and uncertainty matched
+exactly. Rebuilt 40 manual pages with 24 illustrations and checked bounds.
+
+Seven alternating socket-pair runs per revision with a test audio sink.
+Each report carried one contact per deck, 10 ms apart in source time.
+For 4,101 paired reports cycling down, move, move, up, the median of
+per-run medians fell from 140.79 to 75.79 µs and the median p95 from
+245.67 to 170.17 µs. For 4,100 reports of continuous scratching the
+respective comparisons were 43.00 to 41.63 µs and 45.38 to 44.29 µs.
+These timings exclude device rendering and physical touch acquisition.
+
 ## Folder scanning and physical playback checks
 
 2026-12-24, ARM64 macOS host. 983 tests passed, including a delayed

@@ -15,13 +15,29 @@ class FullSyncRouter(SessionControls):
     def message(self,msg):
         event=msg.get('event',())
         owner=self.contact_owners.get(event[1]) if msg.get('type')=='touch_contact' and len(event)>1 else None
-        moving=(owner is not None and event[0]=='move' and event[1] in self.scene_contacts
-                and self.controllers[owner].contacts.get(event[1],('',))[0]=='disk')
+        captured=owner is not None and event[1] in self.scene_contacts
         super().message(msg)
-        if moving:self.sync_shared(owner)
+        if captured:self.sync_shared(owner)
+        elif msg.get('type')=='touch_contact' and event[1] in self.scene_contacts:
+            self.sync_shared(self.contact_owners[event[1]])
 
 
 class Tests(unittest.TestCase):
+    def test_tapping_an_inactive_record_does_not_republish_its_settings(self):
+        from unittest.mock import patch
+        controllers=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        router=SessionControls(controllers);router.choose_view(2)
+        point=geometries(controllers,0)[1].overview_project(90,0)
+        with patch.object(router,'sync_shared',wraps=router.sync_shared) as sync:
+            for i,phase in enumerate(('down','move','up','down','cancel')):
+                router.message(dict(type='touch_contact',event=[phase,7,*point],timestamp=10+i*.01))
+            sync.assert_not_called()
+        self.assertIn((10,1),controllers[1].audio.calls)
+        self.assertIn((10,0),controllers[1].audio.calls)
+        self.assertFalse(router.contacts)
+        self.assertFalse(router.scene_contacts)
+        self.assertEqual(router.selected,0)
+
     def test_motion_and_shared_edits_match_full_sync_with_five_contacts(self):
         for linked in (False,True):
             with self.subTest(linked=linked):

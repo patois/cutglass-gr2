@@ -166,8 +166,9 @@ instead of coasting off it; running playback continues at the platter speed.
 The saved cue is not replaced. Lift a cancelled contact before scratching again.
 An expired/unset cue is a no-op and does not interrupt an active gesture.
 
-Touch the vinyl to hold/scratch it; independent fingers keep the record held
-until the last one releases. Drag its metal rim to influence the platter
+Touch the vinyl to hold or scratch it. Lift the last finger to release it.
+If the touchscreen reuses a contact ID during a menu slide, only the old
+touch with that ID is cancelled. Drag the metal rim to influence the platter
 separately. Hold FWD/REV pads for signed platter pressure; these are custom
 hand controls. Drag the chassis pitch fader to set pitch directly. The global
 fader readout and waveform lanes are read-only: contacts pass through to the

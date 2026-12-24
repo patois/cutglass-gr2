@@ -205,13 +205,17 @@ class Geometry:
         # Only the two tangent corners can set the angular limit. For a
         # cell crossing an axis keep all four, including the +/-pi seam.
         if x0*x1>0 and y0*y1>0:
-            corners=((x0,y1),(x1,y0)) if x0*y0>0 else ((x0,y0),(x1,y1))
+            # Both tangent corners stay in the same quadrant as the
+            # contact. Wrap only the larger deviation, using the same
+            # signed-angle arithmetic as scratch_delta.
+            if x0*y0>0:y0,y1=y1,y0
+            delta=max(abs(math.atan2(y0,x0)-angle),abs(math.atan2(y1,x1)-angle))
+            bound=abs(math.atan2(math.sin(delta),math.cos(delta))*factor)
         else:
-            corners=((x0,y0),(x0,y1),(x1,y0),(x1,y1))
-        bound=0
-        for corner_x,corner_y in corners:
-            delta=math.atan2(corner_y,corner_x)-angle
-            bound=max(bound,abs(math.atan2(math.sin(delta),math.cos(delta))*factor))
+            bound=0
+            for corner_x,corner_y in ((x0,y0),(x0,y1),(x1,y0),(x1,y1)):
+                delta=math.atan2(corner_y,corner_x)-angle
+                bound=max(bound,abs(math.atan2(math.sin(delta),math.cos(delta))*factor))
         scale=48000*1.8/math.tau
         return contact,(sigma*scale,bound*scale)
 

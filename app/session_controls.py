@@ -414,11 +414,24 @@ class SessionControls:
     def has_contact(self,ident):
         return ident in self.controllers[0].contacts or ident in self.controllers[1].contacts
     def message(self,msg):
-        self.menu_motion.sync(self.presentation_view)
-        if msg.get('type')=='touch_contact' and self.menu_motion.gate(msg['event'],self.has_contact):return
+        # Input and frame selection share the session lock. Only a change
+        # of target needs sync. gate and snapshot sample ongoing slides.
+        menu=self.menu_motion
+        view=self.presentation_view
+        if menu.target!=view:menu.sync(view)
+        if msg.get('type')=='touch_contact':
+            event=msg['event']
+            if event[0]=='down' and event[1] in self.saver.contacts:
+                # A replacement may be blocked until a menu lands. End the
+                # previous capture first or its release will be swallowed.
+                self.route_message(dict(type='touch_contact',event=['cancel',*event[1:]],
+                                        timestamp=msg.get('timestamp')),replacement=True)
+            if menu.gate(event,self.has_contact):return
         try:return self.route_message(msg)
-        finally:self.menu_motion.sync(self.presentation_view)
-    def route_message(self,msg):
+        finally:
+            view=self.presentation_view
+            if menu.target!=view:menu.sync(view)
+    def route_message(self,msg,*,replacement=False):
         if msg.get('type')=='screen_saver':self.saver_lighting.receive(msg);return
         if msg.get('type')=='brightness':
             self.lights.receive(msg)
@@ -429,7 +442,7 @@ class SessionControls:
         if self.saver.message(msg):return
         if self.migration is not None:
             self.migration.message(msg);return
-        if kind in ('panel','touch_contact'):
+        if not replacement and kind in ('panel','touch_contact'):
             self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         index=self.selected
         if kind=='panel' and self.current.guide_preview(msg['event']):
@@ -447,7 +460,7 @@ class SessionControls:
                 other.previous,other.applied,other.pickup=source.previous,source.applied,source.pickup
             return
         if kind!='touch_contact' or msg['event'][0]!='move':self.update_tempos()
-        if self.tempo_panel(msg):return
+        if kind=='panel' and self.tempo_panel(msg):return
         if kind=='panel' and msg['event'][0]=='button' and msg['event'][2] and msg['event'][1] in ('WIN','FIL','MIX','MAC','SETTINGS'):self.close_tempo()
         if kind=='touch_contact' and self.tempo_touch(msg):return
         if kind=='touch_contact':
@@ -463,7 +476,8 @@ class SessionControls:
                     if inside(rect,x,y):
                         self.settings_tabs[ident]=(area,rect,self.selected);self.current.contacts[ident]=('settings_tab',);return
             guarded=self.current.help and self.current.view==0 and not self.current.guide_live
-            if guarded and ident in (set(self.scene_contacts)|set(self.pitch_contacts)|set(self.rim_contacts)|set(self.nudge_contacts)):
+            if guarded and (ident in self.scene_contacts or ident in self.pitch_contacts or
+                            ident in self.rim_contacts or ident in self.nudge_contacts):
                 if phase=='move':return
                 if phase=='up':phase='cancel';msg=dict(msg,event=[phase,ident,x,y])
             if ident in self.pitch_contacts:
@@ -536,10 +550,12 @@ class SessionControls:
                 if index is None:return
             geometry=self.scene_contacts.get(ident)
             self.controllers[index].message(msg,geometry=geometry,record_only=geometry is not None)
-            # Captured motion updates this deck's grip, retaining all contact anchors.
-            # Camera/shared-setting edits synchronize through their own events.
-            if phase=='move' and geometry is not None and self.controllers[index].contacts.get(ident,('',))[0]=='disk':return
-            if phase in ('up','cancel'):self.contact_owners.pop(ident,None);self.scene_contacts.pop(ident,None)
+            if phase in ('up','cancel'):
+                self.contact_owners.pop(ident,None);self.scene_contacts.pop(ident,None)
+            # Record-only dispatch cannot edit shared settings. Rebuilding
+            # both cameras here also risks copying an inactive deck's state
+            # over an edit when a finger lands or lifts on that deck.
+            if geometry is not None:return
         elif kind=='panel' and msg['event'][0]=='button':
             _,name,down=msg['event']
             if name=='SHIFT':
