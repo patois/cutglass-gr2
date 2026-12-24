@@ -30,6 +30,61 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and shared BPM scans
+
+2026-12-24, ARM64 macOS host. All 974 host unit tests passed. The manual
+rebuilt with 40 pages, 24 illustrations and passing text bounds. In a
+controlled blocked decoder test, switching the original deck previously
+cancelled the shared read. Now the new track starts before the first read
+returns. The two tracks each decode once and reach the correct decks at
+130 and 120 BPM. Both directions retain a queued replacement through
+another track change and retire the obsolete worker. These are scheduling
+fixtures. They do not measure tempo accuracy or device scan time.
+
+### Physical GR-2 running a8c5bf3
+
+The preceding Debian 12 ARM64 build passed 969 unit tests and the native,
+application and package checks. The verified archive repacked identically.
+All 513 runtime files verified. Hashes of the 16 protected files and launcher
+metadata matched at installation. The app reopened through the launcher
+in 6.23 seconds to a fresh two-deck FILE report. This build excludes the
+later lift, malformed packet and shared scan changes.
+
+SILVER FULL, combined, VERTICAL LEFT, PHONO III on both FILE decks.
+Deck 2 selected, fader fully right, left motor running, right stopped
+except in the both-motors row. Output period 72 frames, buffer 288.
+
+| Workload | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms | Longest ms | Mean audio CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Early playback | 60.12 | 3555 | 59.13 | 146 | 0 | 32.21 | 641 |
+| Settled playback | 90.10 | 5400 | 59.93 | 14 | 0 | 23.86 | 626 |
+| Both motors | 45.04 | 2698 | 59.90 | 18 | 0 | 27.55 | 978 |
+| Scripted scratches 1 | 24.02 | 1420 | 59.11 | 49 | 0 | 30.83 | — |
+| Scripted scratches 2 | 24.04 | 1418 | 58.99 | 48 | 0 | 32.36 | — |
+
+The first status already included one 46.98 ms frame in 289 frames
+before the counter differences above. Relative to d1658a7 the two scratch
+windows improved from 58.86 and 58.91 FPS. Frames above 20 ms remain
+frequent. The slow trace retained 32 dual-contact events with median
+27.65 ms interval, 11.96 ms display CPU and 6.01 ms input CPU. The worst
+32.36 ms frame included 30.64 ms drawing, 12.76 ms display CPU and no
+recorded collection. These windows cannot isolate a single change or
+prove sustained 60 Hz. Output counters recorded zero xruns, recoveries
+and clips. The scripted 100 Hz contacts exercised both decks at 2, 4
+and 7 Hz with separate releases. Guide opened with live controls off.
+Guide, Settings and Files each returned to performance.
+
+On stopped Deck 2 at zero pitch, alternate 45 and 33⅓ RPM four times
+via Shift+ENV. Screen requests followed ENV release by 95.23–95.35 ms.
+The BPM badge showed 125.5, 93.0, 125.5 and 93.0 as expected from the
+existing 92.99 estimate. In the previous d1658a7 trial the same sequence
+read 93.0, 93.0, 93.0 and 125.5. Capture files completed another 69–128 ms
+after these requests. These samples establish visible updates in the
+captured frames only. They do not measure exact display latency or true
+track tempo. Restored RPM, last setting, focus and motor state. Cleared
+test files. Protocol checks leave physical contact behavior, listening,
+capture supply and end-to-end timing unverified.
+
 ## Scratch stops and input recovery
 
 2026-12-24, ARM64 macOS host. All 972 unit tests passed. Rebuilt the 40-page

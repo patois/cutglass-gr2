@@ -128,6 +128,11 @@ class SourceBeatCounters:
         mode,track,looped=self.session.files[index].tempo_track()
         return bool(mode and track is not None and self.file_key(track,looped)==key)
     def cancelled(self,index,key):return self.stop.is_set() or not self.session.router.current.beats or not self.current_file(index,key)
+    def scan_cancelled(self,index,key):
+        # A scan belongs to a recording, while a reading belongs to a deck.
+        # Keep the worker alive through handoffs, including blocked reads.
+        return (self.stop.is_set() or not self.session.router.current.beats or
+                not (self.current_file(index,key) or self.current_file(1-index,key)))
     def file_tempo(self,index,track,looped):
         key=self.file_key(track,looped)
         with self.lock:
@@ -138,9 +143,17 @@ class SourceBeatCounters:
                 if legacy in self.cache:self.cache[key]=self.cache.pop(legacy)
             if key in self.cache:self.cache.move_to_end(key);return self.cache[key]
             if self.file_workers:
-                if key not in self.active.values():
-                    self.jobs[index]=(key,track,looped)
-                    self.wake[index].set()
+                if key not in self.active.values() and not any(job[0]==key for job in self.jobs.values()):
+                    # If the peer still needs our slot, leave its scan or
+                    # pending job alone. Both slots run identical analyzers.
+                    other=1-index
+                    pending=self.jobs.get(index)
+                    busy=self.active.get(index)
+                    taken=(busy is not None and self.current_file(other,busy) or
+                           pending is not None and self.current_file(other,pending[0]))
+                    slot=other if taken else index
+                    self.jobs[slot]=(key,track,looped)
+                    self.wake[slot].set()
                 return self.partial.get(key,(None,0))
         return self.analyze_file(index,key,track,looped)
     def preview_ready(self):
@@ -157,13 +170,13 @@ class SourceBeatCounters:
     def wait_for_budget(self,index,key,preview=False):
         while self.budget is not None and not self.budget.available():
             if preview and self.preview_ready():break
-            if self.stop.wait(.05) or self.cancelled(index,key):return False
-        return not self.cancelled(index,key)
+            if self.stop.wait(.05) or self.scan_cancelled(index,key):return False
+        return not self.scan_cancelled(index,key)
     def analyze_file(self,index,key,track,looped):
         decoder=self.decoder_factory(sample_validator=self.session.files[index].source.samples_finite)
         if isinstance(decoder,Decoder):decoder.decoder_nice=15
         with self.lock:
-            if self.cancelled(index,key):decoder.cancel();return None,0
+            if self.scan_cancelled(index,key):decoder.cancel();return None,0
             # Identical track identities share evidence, even if both workers
             # were woken before either one had claimed the track.
             if key in self.cache or key in self.active.values():
@@ -175,7 +188,7 @@ class SourceBeatCounters:
             opening=deferred=early=None
             with self.session.audio.decks[index].tempo_analyzer() as analyzer:
                 if getattr(analyzer,'model',None) is not None:
-                    analyzer.model.cancelled=lambda:self.cancelled(index,key)
+                    analyzer.model.cancelled=lambda:self.scan_cancelled(index,key)
                 while processed<track.frames:
                     preview=(getattr(analyzer,'model',None) is not None and
                              track.frames>=FILE_WINDOW and (last==0 or deferred is not None))
@@ -208,7 +221,7 @@ class SourceBeatCounters:
                         native=None
                         if preview:
                             native=analyzer.native_result()
-                            if self.cancelled(index,key):return None,0
+                            if self.scan_cancelled(index,key):return None,0
                             if deferred is not None:
                                 early=resolve_opening(opening,native)
                             elif track.frames>=RATE*32 and octave_contest(native):
@@ -228,7 +241,7 @@ class SourceBeatCounters:
                                 deferred=None
                                 if not self.wait_for_budget(index,key):return None,0
                         result=analyzer.result(native) if preview else analyzer.result()
-                        if self.cancelled(index,key):return None,0
+                        if self.scan_cancelled(index,key):return None,0
                         evidence.add(result);last=processed
                         value=evidence.result()
                         if opening and processed==RATE*32 and early and value[0] is None:
@@ -236,7 +249,7 @@ class SourceBeatCounters:
                         self.publish_partial(key,value)
                     # Yield between decoder chunks without delaying LIVE work.
                     if self.file_workers and self.stop.wait(.005):return None,0
-            if self.cancelled(index,key):return None,0
+            if self.scan_cancelled(index,key):return None,0
             return self.remember(key,evidence.result())
         except (OSError,ValueError,RuntimeError):
             # Cancellation/transient decoder errors must not poison the cache.
@@ -269,7 +282,7 @@ class SourceBeatCounters:
                 cached=job and job[0] in self.cache
             if job and not cached:
                 key,track,looped=job
-                while not self.cancelled(index,key) and not self.output_ready():
+                while not self.scan_cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
                 if self.wait_for_budget(index,key,track.frames>=FILE_WINDOW):self.analyze_file(index,key,track,looped)
     def base(self,index,visited=(),results=None):
@@ -330,9 +343,8 @@ class SourceBeatCounters:
         return self.trackers[index].update(value,confidence,now,key)
     def sample(self):
         if not self.session.router.current.beats:
-            for index,tracker in enumerate(self.trackers):
-                tracker.reset()
-                self.retire_scan(index,None)
+            for tracker in self.trackers:tracker.reset()
+            self.retire_scans(set())
             from tempo_model import close_pools
             close_pools()
             for audio in self.session.audio.decks:
@@ -350,26 +362,30 @@ class SourceBeatCounters:
         # The sampler rechecks the audible source and owns all publication.
         self.arrivals[index].set()
         self.file_update.set()
-    def retire_scan(self,index,current):
-        # The sampler can interrupt an obsolete pipe read. Never signal a
-        # process from the drawing thread or while holding the cache lock.
+    def retire_scans(self,wanted):
+        # Slots can serve either deck after a handoff. Interrupt stale pipe
+        # reads outside the cache lock and only from the sampler.
         with self.lock:
-            pending=self.jobs.get(index)
-            if pending and pending[0]!=current:self.jobs.pop(index)
-            decoder=self.decoders.get(index) if self.active.get(index)!=current else None
-        if decoder is not None:decoder.cancel()
+            for slot,job in tuple(self.jobs.items()):
+                if job[0] not in wanted:self.jobs.pop(slot)
+            obsolete=[decoder for slot,decoder in self.decoders.items()
+                      if self.active.get(slot) not in wanted]
+        for decoder in obsolete:decoder.cancel()
     def refresh_files(self):
         # Only the sampler publishes values. A FILE update must never add
         # observations to an unrelated LIVE tracker. Only a new track may
         # request a scan between regular samples.
         if not self.session.router.current.beats:return
         readings=list(self._readings)
-        for index,file in enumerate(self.session.files):
-            arrived=self.arrivals[index].is_set()
-            if arrived:self.arrivals[index].clear()
-            mode,track,looped=file.tempo_track()
-            key=self.file_key(track,looped) if mode and track is not None else None
-            if arrived:self.retire_scan(index,key)
+        arrivals=[event.is_set() for event in self.arrivals]
+        for event,arrived in zip(self.arrivals,arrivals):
+            if arrived:event.clear()
+        tracks=[file.tempo_track() for file in self.session.files]
+        keys=[self.file_key(track,looped) if mode and track is not None else None
+              for mode,track,looped in tracks]
+        if any(arrivals):self.retire_scans(set(keys)-{None})
+        for index,(mode,track,looped) in enumerate(tracks):
+            arrived=arrivals[index];key=keys[index]
             if key is None:
                 if arrived:
                     # Drop the old file on both routes without discarding a

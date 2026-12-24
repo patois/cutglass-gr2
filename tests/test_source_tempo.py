@@ -420,6 +420,58 @@ class Tests(unittest.TestCase):
             finally:
                 release.set();counter.close()
 
+    def test_shared_scan_survives_owner_change_while_new_track_starts(self):
+        import threading
+        first=threading.Event();resume=threading.Event();cancelled=threading.Event()
+        second=threading.Event();ready=threading.Event()
+        owner=self
+        class Decoder:
+            def __init__(self,**kwargs):self.busy=False
+            def read(self,track,start,count):
+                owner.reads.append(track.path)
+                if track.path==Path('shared'):
+                    self.busy=True;first.set();resume.wait(5);self.busy=False
+                else:second.set()
+                return array('f',[track.bpm])*count*2
+            def cancel(self):
+                if self.busy:cancelled.set();resume.set()
+        class Counter(SourceBeatCounters):
+            def refresh_files(self):
+                super().refresh_files()
+                if self.values==((130,.9),(120,.9)):ready.set()
+        self.files[0].mode=True;self.files[0].track=self.track('shared')
+        counter=Counter(self.s,decoder_factory=Decoder)
+        try:
+            self.assertTrue(first.wait(2))
+            self.files[1].mode=True;self.files[1].track=self.track('shared')
+            self.files[0].track=self.track('next',130)
+            counter.file_changed(0);counter.file_changed(1)
+            self.assertTrue(second.wait(2))
+            self.assertFalse(cancelled.is_set())
+            resume.set();self.assertTrue(ready.wait(2))
+            self.assertEqual(self.reads,[Path('shared'),Path('next')])
+        finally:
+            resume.set();counter.close()
+
+    def test_handoff_preserves_queued_work_and_retires_only_unused_scans(self):
+        from unittest.mock import Mock
+        for index in (0,1):
+            c=self.counter;c.file_workers=[object(),object()]
+            peer=1-index
+            for d in self.files:d.mode=True;d.track=self.track('shared')
+            key=c.file_key(self.files[index].track,False)
+            decoder=Mock();c.decoders[index]=decoder;c.active[index]=key
+            self.files[index].track=self.track('new')
+            c.file_changed(index);c.refresh_files()
+            decoder.cancel.assert_not_called()
+            self.assertEqual(c.jobs[peer][1].path,Path('new'))
+            self.files[peer].track=self.track('third')
+            c.file_changed(peer);c.refresh_files()
+            decoder.cancel.assert_called_once()
+            self.assertEqual(c.jobs[peer][1].path,Path('new'))
+            self.assertEqual(c.jobs[index][1].path,Path('third'))
+            c.jobs.clear();c.decoders.clear();c.active.clear()
+
     def test_shared_file_claim_reuses_evidence_and_recovers_after_cancellation(self):
         track=self.track()
         for deck in self.files:deck.mode=True;deck.track=track

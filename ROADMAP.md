@@ -8,6 +8,21 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and shared BPM scans — 2026-12-24
+
+**Installed and measured.** The GR-2 runs a8c5bf3, identity 4eec37f4cbe1,
+superseding d1658a7. Settled SILVER FULL averaged 59.93 FPS with one motor
+and 59.90 with two. Two scripted scratch runs reached 59.11 and 58.99 FPS.
+No new audio xruns, recoveries or clips. All four RPM changes showed the
+expected BPM in the instrument captures. [Checks and timing](VALIDATION.md#physical-playback-and-shared-bpm-scans)
+include one 46.98 ms interval around startup. Further reduce the frequency
+of long frames during two-deck scratching. Listening and finger tests remain open.
+
+**Implemented and software validated, awaiting installation.** Keep scanning
+a track while either FILE deck needs it. The spare worker takes the next
+track without restarting the shared analysis. Include this with 5cddcc3
+in the next grouped run.
+
 ## Scratch stops and input recovery — 2026-12-24
 
 **Implemented and software validated, awaiting instrument checks.** A
@@ -17,7 +32,7 @@ touch phases, invalid coordinates and malformed analog messages and accepts
 the next valid press. [Checks](VALIDATION.md#scratch-stops-and-input-recovery)
 cover both scratch responses and one to five contacts. Include this change
 in the next grouped instrument run. The current GR-2 build is a8c5bf3,
-identity 4eec37f4cbe1. Its playback comparison is in progress.
+identity 4eec37f4cbe1. See the physical measurements above.
 
 ## Reuse transport glyphs and batch small panels — 2026-12-24
 
@@ -25,24 +40,23 @@ identity 4eec37f4cbe1. Its playback comparison is in progress.
 fixed-position glyphs. Short, multicolor groups of solid rectangles can share
 one opaque geometry call on the accelerated UI path. The default software
 renderer still uses direct drawing. [Checks and benchmarks](VALIDATION.md#reuse-transport-glyphs-and-batch-small-panels)
-include fallback, clipping and small buffers. Group these changes with
-d117ed8 and 04d92c5 on the physical instrument. Installed source remains
-d1658a7.
+include fallback, clipping and small buffers. Installed in a8c5bf3 together with
+d117ed8 and 04d92c5. See the combined measurements above.
 
 ## Shorter input lock and deferred trace formatting — 2026-12-24
 
-**Implemented and software validated, pending installation.** Read and
+**Installed and measured in a8c5bf3.** Read and
 decode launcher input outside the frame lock. Keep dispatch, contact loss,
 grip deadlines and fresh LED state under that lock. Store immutable binary
 diagnostic records in memory and format the complete JSON trace during
 diagnostic export. Reuse the calibrated inverse camera for contact checks
 and skip idle transition sampling. [Timing and tests](VALIDATION.md#shorter-input-lock-and-deferred-trace-formatting)
-show lower input cost and slower diagnostic export. Include with 04d92c5
-in the next grouped scratch comparison. Installed source remains d1658a7.
+show lower input cost and slower diagnostic export. See the grouped physical
+scratch comparison above.
 
 ## Physical frame comparison and faster BPM feedback — 2026-12-24
 
-**Installed and measured.** The GR-2 now runs d1658a7, identity
+**Previous measurement.** The GR-2 ran d1658a7, identity
 36d2e6a1614e, superseding 6ec8591c1ea3. Settled SILVER FULL averaged
 59.92 FPS with one motor and 59.88 with two. Two scripted scratch runs
 averaged 58.86 and 58.91 FPS. Audio CPU per block fell in both playback
@@ -50,11 +64,11 @@ samples. Zero output xruns, recoveries and clips. [Measurements](VALIDATION.md#p
 include a 39.55 ms scratch frame. Investigate display waits during simultaneous
 input. Touch feel, physical latency and listening remain open.
 
-**Implemented and software validated, pending installation.** AUTO BPM
+**Installed and checked in a8c5bf3.** AUTO BPM
 follows pitch and RPM between analysis polls, including other-deck routes.
 Retire stale model inference and release its snapshot after transfer.
 The [manual](docs/manual/MANUAL.md) shows a 120 to 126 BPM pitch example.
-Next check tempo feedback in the next grouped instrument trial.
+See RPM feedback results above.
 
 ## Reuse paper and stationary monitor geometry and time collector pauses — 2026-12-24
 
