@@ -56,6 +56,46 @@ class Tests(unittest.TestCase):
             m=Motion(0,10);m.move(sign*.3,10.008)
             self.assertEqual(m.release(10.008,guard_lift=True),0)
 
+    def test_discarded_moves_cannot_restart_a_stop_or_hide_reordered_lift(self):
+        for sign in (-1,1):
+            for gap in (.001,.004,.008,.012):
+                for spike in (-.3,.3):
+                    m=self.stroke(sign);stop=10.064+gap
+                    m.move(m.angle,stop)
+                    for i in (1,2):
+                        stamp=stop+i*.001
+                        m.move(m.angle+spike,stamp)
+                        before=(list(m.samples),list(m.halves),m.travel)
+                        self.assertEqual(m.release(stamp,guard_lift=True),0)
+                        self.assertEqual((list(m.samples),list(m.halves),m.travel),before)
+            m=self.stroke(sign);m.move(m.angle+sign*.3,10.068)
+            self.assertEqual(m.release(10.067,guard_lift=True),0)
+            self.assertAlmostEqual(m.release(10.068,guard_lift=True),sign)
+
+    def test_stationary_report_before_final_move_spike_stops_whole_grip(self):
+        for response in SCRATCH_RESPONSES:
+            for count in range(1,6):
+                for sign in (-1,1):
+                    g=Geometry(overview_zoom=.3,zoom_compensation=False)
+                    g.scratch_response=response
+                    a=Audio();c=Controls(a,lambda _:None,g);c.tracking=False
+                    def report(phase,t,travel):
+                        for ident in range(count):
+                            angle=ident*.7+sign*travel
+                            x,y=g.overview_project(65*math.cos(angle),65*math.sin(angle))
+                            c.touch([phase,ident,x,y],t,geometry=g,record_only=True)
+                        c.flush_grip()
+                    report('down',10,0)
+                    for i in range(1,9):report('move',10+i*.008,i*.008*NOMINAL_OMEGA)
+                    report('move',10.068,.064*NOMINAL_OMEGA)
+                    report('move',10.069,.064*NOMINAL_OMEGA+.3)
+                    before=[v for k,v in a.calls if k==11]
+                    report('up',10.070,.064*NOMINAL_OMEGA+.3)
+                    self.assertEqual([v for k,v in a.calls if k==11],before)
+                    self.assertEqual([v for k,v in a.calls if k==13],[0])
+                    self.assertEqual(c.last_release['speed'],0)
+                    self.assertFalse(c.contacts)
+
     def test_up_spike_is_rejected_only_without_compensation_for_one_to_five_fingers(self):
         for response in SCRATCH_RESPONSES:
             for compensated in (False,True):

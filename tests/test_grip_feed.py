@@ -38,6 +38,26 @@ class Tests(unittest.TestCase):
             s.close()
             with self.assertRaises(RuntimeError):feed.poll()
             self.assertIsNone(c.grip);self.assertFalse(c.contacts);self.assertEqual(c.audio.calls[-1],(10,0))
+    def test_bad_packet_releases_held_record_and_next_press_still_works(self):
+        c,r,feed,s=self.setup_feed()
+        x,y=c.geometry.overview_project(45,0)
+        def down(ident):
+            return json.dumps(dict(type='touch_contact',event=['down',ident,x,y],timestamp=10)).encode()+b'\n'
+        for bad in (b'{"type":"analog","values":'+b'['*2000+b']'*2000+b'}',b'{"type":"analog","values":[]}',
+                    b'{"type":"analog","values":{"2":1e999}}',
+                    b'{"type":"touch_contact","event":["lost",1,0,90]}',
+                    b'{"type":"touch_contact","event":["move",1,NaN,90]}',
+                    b'{"type":"touch_contact","event":["move",1,0,90],"timestamp":'+b'9'*400+b'}'):
+            with self.subTest(packet=bad[:36]):
+                s.sendall(down(1));feed.poll()
+                self.assertIn(1,c.contacts);c.audio.calls.clear()
+                s.sendall(bad+b'\n'+down(2));feed.poll()
+                self.assertEqual(list(c.contacts),[2])
+                self.assertEqual(list(r.contact_owners),[2])
+                self.assertEqual([v for k,v in c.audio.calls if k==10],[0,1])
+                self.assertFalse(any(k==11 for k,v in c.audio.calls))
+                r.reset_input()
+
     def test_settings_and_guide_send_distinct_launcher_led_messages(self):
         c,r,feed,s=self.setup_feed();feed.poll();s.recv(65536)
         def tap(name):

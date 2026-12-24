@@ -1,5 +1,19 @@
 # Scratch synthesis: engineering references and current gaps
 
+## Stopping just before lift — 2026-12-24
+
+With zoom compensation off, the release guard can reject one or two
+unsupported fast intervals at lift. Check for a stationary final report
+on the retained part of that stroke. Otherwise a rejected interval can
+restart a stopped record. A release older than the newest observed MOVE
+also carries no momentum, even when that MOVE fails the guard. Both rules
+apply to the shared grip as well as a single finger. The held path and
+28 ms queue are unchanged. The [checks](VALIDATION.md#scratch-stops-and-input-recovery)
+use constructed contacts. Physical lift behavior still needs listening
+and touch evaluation.
+
+## Coordination and motion measurements
+
 The [2026-12-20 reference benchmark](SCRATCH_REFERENCE_BENCHMARK.md) adds a
 reproduced record/fader coordination gap: a 10 ms cut centered on a constructed
 record turn reopens 23.083 ms before the delivered turn. The same four numerical

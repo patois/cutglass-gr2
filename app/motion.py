@@ -162,7 +162,14 @@ class Motion:
         now=self.stamp(stamp)
         points=list(self.samples);bounds=list(self.halves)
         if guard_lift:
-            end=self.lift_prefix(points);points=points[:end];bounds=bounds[:end]
+            # A rejected MOVE still sets the latest observed source time.
+            if now<points[-1][0]:return 0
+            end=self.lift_prefix(points)
+            if end<len(points):
+                # Test the retained endpoint for an explicit stop. last_step
+                # describes the rejected movement and can hide that stop.
+                if end<3 or abs(points[end-1][1]-points[end-2][1])<=1e-10:return 0
+                points=points[:end];bounds=bounds[:end]
         gap=now-min(self.last_motion,points[-1][0])
         if self.suspended or len(points)<3 or abs(self.last_step)<=1e-10 or gap<0:return 0
         # Coordinate-change feeds omit stationary frames. A fresh lift can

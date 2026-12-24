@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Scratch stops and input recovery — 2026-12-24
+
+**Implemented and software validated, awaiting instrument checks.** A
+rejected movement at lift no longer restarts a stationary stroke with
+zoom compensation off. The launcher reader releases held controls on bad
+touch phases, invalid coordinates and malformed analog messages and accepts
+the next valid press. [Checks](VALIDATION.md#scratch-stops-and-input-recovery)
+cover both scratch responses and one to five contacts. Include this change
+in the next grouped instrument run. The current GR-2 build is a8c5bf3,
+identity 4eec37f4cbe1. Its playback comparison is in progress.
+
 ## Reuse transport glyphs and batch small panels — 2026-12-24
 
 **Implemented and software validated.** Changing speeds and clocks reuse

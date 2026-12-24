@@ -30,6 +30,27 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Scratch stops and input recovery
+
+2026-12-24, ARM64 macOS host. All 972 unit tests passed. Rebuilt the 40-page
+manual with 24 illustrations and checked text bounds. On the Debian 12
+ARM64 builder 45 focused motion, grip and socket tests passed.
+
+Before the fix a stationary report 1 ms after a nominal forward or reverse
+stroke followed by one rejected 0.3 radian spike gave 0.972× release
+magnitude. The fixed guard returns zero for stops 1, 4, 8 and 12 ms after
+motion with one or two such spikes in either direction. A reordered lift
+also returns zero. Controller checks cover both responses, both directions
+and one to five contacts. Existing steady spins through 12× still pass.
+No change to the held trajectory, audio queue or compensated release law.
+
+Six malformed socket cases each released the held record, then accepted
+the next valid contact in the same batch. Three alternating 4,100-batch
+runs on the builder with two moving contacts per batch and a test audio
+sink had median poll times of 44.38–45.42 µs before and 45.21–45.71 µs
+after, including UTF-8 decoding. No speed improvement claimed.
+No finger, listening or physical input-loss test in this pass.
+
 ## Reuse transport glyphs and batch small panels
 
 2026-12-24, ARM64 macOS host. All 969 unit tests passed. The transport fixture

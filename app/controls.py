@@ -1382,8 +1382,18 @@ class Feed:
                 lines=self.buffer.split(b'\n',-1 if limit is None else limit)
                 self.buffer=lines.pop()
                 for i,line in enumerate(lines):
-                    try:lines[i]=json.loads(line)
-                    except (ValueError,TypeError):lines[i]=None
+                    try:
+                        # Launcher objects are UTF-8. Skip encoding detection
+                        # for their usual prefix, retaining generic JSON input.
+                        msg=json.loads(line.decode('utf-8','surrogatepass') if line[:2]==b'{"' else line)
+                        if isinstance(msg,dict):
+                            kind=msg.get('type')
+                            if kind=='analog' and not isinstance(msg.get('values',{}),dict):msg=None
+                            elif kind=='touch_contact':
+                                phase,_,x,y=msg['event']
+                                if phase not in ('move','down','up','cancel') or not (math.isfinite(x) and math.isfinite(y)):msg=None
+                        lines[i]=msg
+                    except (ValueError,TypeError,KeyError,OverflowError,RecursionError):lines[i]=None
                 start=time.perf_counter()
                 with lock:
                     self.lock_seconds+=time.perf_counter()-start
@@ -1392,7 +1402,7 @@ class Feed:
                             self.controls.reset_input()
                             continue
                         try:self.controls.message(message)
-                        except (ValueError,TypeError,KeyError,IndexError):self.controls.reset_input()
+                        except (ValueError,TypeError,KeyError,IndexError,OverflowError,RecursionError):self.controls.reset_input()
                 if limit is not None:
                     limit-=len(lines)
                     if not limit and b'\n' in self.buffer:return True
