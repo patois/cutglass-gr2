@@ -6,6 +6,28 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from frame_profile import FrameProfile
 
 class Tests(unittest.TestCase):
+    def test_cpu_and_collection_deltas_and_callback_lifetime(self):
+        import gc
+        from unittest.mock import patch
+        from frame_profile import RuntimeProfile
+        profile=RuntimeProfile();stages={}
+        profile.start()
+        try:self.assertIn(profile.collection,gc.callbacks)
+        finally:profile.close()
+        self.assertNotIn(profile.collection,gc.callbacks)
+        with patch('frame_profile.time.thread_time',side_effect=[1.,1.005,1.007]), \
+             patch('frame_profile.time.perf_counter',side_effect=[2.,2.001,3.,3.002]):
+            profile.sample(stages)
+            for _ in range(2):
+                profile.collection('start',{})
+                profile.collection('stop',{})
+            profile.sample(stages)
+            self.assertAlmostEqual(stages['display_cpu_ms'],5.)
+            self.assertAlmostEqual(stages['gc_ms'],3.)
+            profile.sample(stages)
+            self.assertAlmostEqual(stages['display_cpu_ms'],2.)
+            self.assertEqual(stages['gc_ms'],0.)
+
     def test_input_profile_samples_only_new_completed_batches(self):
         from frame_profile import InputProfile
         profile=InputProfile();stages={}

@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse paper and stationary monitor geometry and time collector pauses — 2026-12-24
+
+**Implemented and software validated.** Rotating labels reuse six display
+vertices inside the viewport. Scratch stickers reuse their unrotated shape.
+Each deck reuses its last waveform triangles while the native grid revision
+and all drawing parameters match. Cue and retention checks still run.
+Display thread CPU and completed garbage collections now accompany frame
+traces. [Validation](VALIDATION.md#reuse-paper-and-stationary-monitor-geometry-and-time-collector-pauses)
+includes the small moving-grid cost. Bundle this with 6f22ee2 for physical
+playback and scratch comparison. Installed source remains 347d304.
+
 ## Physical input timing and leaner pickup and touch processing — 2026-12-24
 
 **Installed and measured.** The GR-2 runs source 347d304, identity

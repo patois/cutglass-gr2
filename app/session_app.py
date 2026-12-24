@@ -491,7 +491,8 @@ def main(display=None):
     boot_progress(.12,'CONNECTING THE DECKS')
     session=PerformanceSession(preferences,root);d=display;beats=None;worker=None;diagnostic_worker=None
     capture=[False];diagnostic=[False];diagnostic_path=[''];previous_present=None
-    from frame_profile import FrameProfile,SlowFrameTrace,FramePacer,InputProfile
+    from frame_profile import FrameProfile,SlowFrameTrace,FramePacer,InputProfile,RuntimeProfile
+    runtime_profile=RuntimeProfile()
     pacer=FramePacer();frames=FrameProfile();slow_frames=SlowFrameTrace();trace_report=0
     try:
         placement=ProcessingLayout()
@@ -576,6 +577,7 @@ def main(display=None):
         import sys
         switch_interval=sys.getswitchinterval()
         sys.setswitchinterval(min(switch_interval,.001))
+        runtime_profile.start()
         while session.running:
             frame_start=time.perf_counter()
             if not d.events():break
@@ -629,6 +631,7 @@ def main(display=None):
                     if trace is not None:session.state_writer.submit_trace(trace)
                 d.profile['report_ms']=(time.perf_counter()-report_start)*1000
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
+            runtime_profile.sample(d.profile)
             if previous_present is not None:
                 interval=present_done-previous_present
                 busy=any(ctrl.file_info['loading'] or any(job['phase'] in ('decode','encode','publish') for job in ctrl.file_info.get('work',{}).values()) for ctrl in session.controllers)
@@ -650,6 +653,7 @@ def main(display=None):
                 delay=pacer.delay(frame_start,time.perf_counter())
                 if delay>0:time.sleep(delay)
     finally:
+        runtime_profile.close()
         if 'switch_interval' in locals():sys.setswitchinterval(switch_interval)
         session.running=False
         if worker:worker.join()

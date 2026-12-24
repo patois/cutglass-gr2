@@ -3,7 +3,7 @@
 import ctypes as C
 import math
 import time
-from display import glyph_rectangles
+from display import glyph_rectangles,Vertex,VERTEX_BYTES
 from deck_scene import BASE
 from labels import PRESSINGS,label_key,label_pixels,pressing_colors,paper_radius
 from vinyl_colors import VINYL_COLORS
@@ -69,6 +69,19 @@ def record_quad(project,extent,angle=0):
     co,si=math.cos(angle),math.sin(angle)
     return [project(x*co-y*si,x*si+y*co) for x,y in ((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))]
 
+def draw_paper(display,texture,points):
+    # Leave axis-aligned copies and polygon clipping to the SDL adapter.
+    # A rotating paper label inside its viewport needs only six positions.
+    buffer=getattr(display,'paper_vertices',None)
+    if buffer is not None and points[0][1]!=points[1][1]:
+        x,y,w,h=getattr(display,'clip_region',None) or (0,0,1024,600)
+        if all(x<=px<=x+w and y<=py<=y+h for px,py in points):
+            for i,(j,u,v) in enumerate(((0,0,0),(1,1,0),(2,1,1),(0,0,0),(2,1,1),(3,0,1))):
+                px,py=points[j]
+                VERTEX_BYTES.pack_into(buffer,i*VERTEX_BYTES.size,px,py,255,255,255,255,u,v)
+            return display.textured_vertices(texture,buffer,6)
+    return display.textured_quad(texture,points)
+
 def chassis_letters(pixels,theme):
     """Stamp fixed lettering once, using readable ink for each chassis."""
     ink=(40,48,47) if theme=='SILVER' else PALETTES[theme]['text']
@@ -117,6 +130,8 @@ class PhysicalArtwork:
     def __init__(self,display,geometry):
         from marker_assets import prepare as prepare_markers
         prepare_markers(display)
+        if getattr(display,'geometry_text',None) and not hasattr(display,'paper_vertices'):
+            display.paper_vertices=(Vertex*6)()
         self.key=geometry.size
         if not hasattr(display,'chassis_textures'):
             from startup_cache import pixels as cached_pixels
@@ -267,7 +282,7 @@ class PhysicalArtwork:
         if theme!='TECHNO' or paper_radius(g.radius)>50*g.radius/150.8+1e-6:
             texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
             corners=record_quad(project,r,angle)
-            if not display.textured_quad(texture,corners):
+            if not draw_paper(display,texture,corners):
                 x,y=project(-r,-r);right,lower=project(r,r)
                 display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
         draw_scratch_markers(display,g,angle if marker_angle is None else marker_angle,record_lines,marker_style,overview,pixel=pixel,position=marker_position,label_radius=r*104/108)

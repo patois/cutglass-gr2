@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Original cue-sticker atlas, uploaded at startup and drawn in one batch."""
 import ctypes as C
+from functools import lru_cache
 import math
 import os
 from pathlib import Path
@@ -29,7 +30,8 @@ def prepare(display):
     display.marker_vertices=(Vertex*48)()
 
 
-def corners(radius,inner,outer,style,angle):
+@lru_cache(maxsize=128)
+def sticker_shape(radius,inner,outer,style):
     width,length=PROPORTIONS[style];scale=min(1,(outer-inner)/(radius*length))
     half=radius*width*scale/2;height=radius*length*scale
     center=(inner+outer)/2
@@ -37,10 +39,13 @@ def corners(radius,inner,outer,style,angle):
     radial_outer=math.sqrt(max(0,outer*outer-half*half))
     height=min(height,radial_outer-inner)
     center=min(max(center,inner+height/2),radial_outer-height/2)
+    return ((-half,-center-height/2),(half,-center-height/2),
+            (half,-center+height/2),(-half,-center+height/2))
+
+
+def corners(radius,inner,outer,style,angle):
     co,si=math.cos(angle),math.sin(angle)
-    return tuple((x*co-y*si,x*si+y*co) for x,y in
-                 ((-half,-center-height/2),(half,-center-height/2),
-                  (half,-center+height/2),(-half,-center+height/2)))
+    return tuple((x*co-y*si,x*si+y*co) for x,y in sticker_shape(radius,inner,outer,style))
 
 
 def draw(display,project,radius,inner,outer,angle,count,style):
@@ -50,10 +55,14 @@ def draw(display,project,radius,inner,outer,angle,count,style):
     # UVs cover only the opaque-art rectangle, leaving the atlas gutters unused.
     left=(index*128+2.5)/640;right=(index*128+125.5)/640
     top=2.5/256;bottom=253.5/256;uv=((left,top),(right,top),(right,bottom),(left,bottom))
+    shape=sticker_shape(radius,inner,outer,style)
     for marker in range(count):
-        points=[project(x,y) for x,y in corners(radius,inner,outer,style,angle+marker*math.tau/count)]
+        theta=angle+marker*math.tau/count
+        co,si=math.cos(theta),math.sin(theta)
+        points=[project(x*co-y*si,x*si+y*co) for x,y in shape]
         for n,j in enumerate((0,1,2,0,2,3)):
-            VERTEX_BYTES.pack_into(buffer,(marker*6+n)*VERTEX_BYTES.size,*points[j],255,255,255,255,*uv[j])
+            x,y=points[j];u,v=uv[j]
+            VERTEX_BYTES.pack_into(buffer,(marker*6+n)*VERTEX_BYTES.size,x,y,255,255,255,255,u,v)
     if count and not display.textured_vertices(display.marker_texture,buffer,count*6):
         raise RuntimeError('Cannot draw scratch marker artwork')
     return True

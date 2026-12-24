@@ -2,6 +2,33 @@
 """Bounded frame intervals and work-stage distributions; no frame-path I/O."""
 from collections import deque
 import math
+import gc
+import time
+
+
+class RuntimeProfile:
+    """Compare display CPU with wall time and completed process-wide GC pauses."""
+    def __init__(self):
+        self.started=None
+        self.elapsed=self.previous=0.
+        self.cpu=None
+    def collection(self,phase,info):
+        if phase=='start':
+            self.started=time.perf_counter()
+        elif phase=='stop' and self.started is not None:
+            self.elapsed+=time.perf_counter()-self.started
+            self.started=None
+    def start(self):
+        gc.callbacks.append(self.collection)
+    def close(self):
+        if self.collection in gc.callbacks:gc.callbacks.remove(self.collection)
+    def sample(self,stages):
+        cpu=time.thread_time()
+        elapsed=self.elapsed
+        stages['display_cpu_ms']=0. if self.cpu is None else (cpu-self.cpu)*1000
+        stages['gc_ms']=(elapsed-self.previous)*1000
+        self.previous=elapsed
+        self.cpu=cpu
 
 
 class InputProfile:

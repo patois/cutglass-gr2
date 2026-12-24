@@ -30,6 +30,35 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse paper and stationary monitor geometry and time collector pauses
+
+2026-12-24, ARM64 macOS host. All 958 unit tests passed, including
+432 label transforms compared with the SDL adapter by submitted vertex
+bytes, axis copy dispatch, cache invalidation and profile deltas. The manual
+rebuilt with 40 pages, 24 illustrations and passing text bounds.
+
+Debian 12 ARM64 builder ran the native monitor test (704 cases) with revision
+checks for fractional movement, partial live bins, invalid requests and fresh
+cue data. In a separate synthetic test 1,000 half-sample steps matched the
+previous Python drawing path byte for byte with the same native grid.
+Seven rounds of 5,000 calls each gave these median microseconds per call.
+The comparison used both Python method paths, a no-op SDL submit and a
+408-column vertical grid. Moving includes fixture repositioning.
+
+| Work | Previous | Updated |
+| --- | ---: | ---: |
+| In-bounds label | 7.602 | 2.885 |
+| One sticker | 6.200 | 4.402 |
+| Eight stickers | 38.880 | 24.502 |
+| Stationary grid and triangles | 5.079 | 1.163 |
+| Moving grid and triangles | 5.790 | 6.127 |
+
+The revision check adds a small moving cost. These timings exclude GPU
+work. Display CPU deltas span successive post-present samples. GC wall
+durations count process-wide collections completed between samples, can
+overlap other stages and do not change collection policy. No hardware FPS
+or audio conclusion follows from the builder timings.
+
 ## Physical input timing and leaner pickup and touch processing
 
 2026-12-24, ARM64 macOS host. The grouped physical update used source 347d304

@@ -94,7 +94,9 @@ int main(void){
  for(int direction=-1;direction<=1;direction+=2){
   check(e,g,8192,480,180000.25);uint64_t before=g->reductions;
   MonitorBar bars[MONITOR_BINS];memcpy(bars,g->bars,sizeof(bars));int n=g->count;
+  uint64_t revision=g->revision;
   check(e,g,8192,480,180000.25+direction*.125);
+  assert(g->revision!=revision);
   assert(n==g->count && g->reductions==before);
   for(int i=0;i<n;i++){
    assert(bars[i].peak==g->bars[i].peak);
@@ -106,13 +108,17 @@ int main(void){
  check(e,g,8192,480,180000.25);
  uint64_t saved=g->reductions;
  e->cue_set=1;e->cue=180001;fill(e,262145);
- WaveInfo fresh;assert(deck_waveform_grid(e,8192,480,g,&fresh)>0);
+ uint64_t revision=g->revision;assert(revision);
+ WaveInfo fresh;assert(deck_waveform_revision(e,8192,480,g,&fresh)==revision);
+ assert(deck_waveform_revision(e,1,480,g,&fresh)==0);
  assert(fresh.cue_valid && fresh.cue_position==180001 && fresh.written==262145 && g->reductions==saved);
  fill(e,262144);
  /* Partial live bins change as new samples arrive; completed bins remain cached.
   * A rewound capture counter invalidates the workspace. */
  check(e,g,512,480,262130.5);uint64_t before=g->reductions;
+ revision=g->revision;
  fill(e,262145);check(e,g,512,480,262130.5);assert(g->reductions>before);
+ assert(g->revision!=revision);
  fill(e,262144);check(e,g,512,480,262130.5);
  check(e,g,512,480,131072.5);geometry(g);
  /* A bin clipped at either edge can remain cached off screen.

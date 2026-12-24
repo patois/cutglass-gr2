@@ -45,6 +45,12 @@ class Audio:
             self.lib.deck_waveform_grid_size.argtypes=[];self.lib.deck_waveform_grid_size.restype=C.c_uint
             self.lib.deck_waveform_grid.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.POINTER(WaveInfo)];self.lib.deck_waveform_grid.restype=C.c_int
             self.lib.deck_scope_grid.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_double]+[C.c_int]*4+[C.c_void_p,C.c_int];self.lib.deck_scope_grid.restype=C.c_int
+            self._monitor_revision=None
+            self._monitor_geometry=None
+            self._update_grid=getattr(self.lib,'deck_waveform_revision',None)
+            if self._update_grid:
+                self._update_grid.argtypes=self.lib.deck_waveform_grid.argtypes
+                self._update_grid.restype=C.c_uint64
             self.scope_grid=self.lib.deck_scope_grid
             self.software_grid=getattr(self.lib,'deck_scope_grid_software',self.lib.deck_scope_grid)
             self.software_grid.argtypes=self.lib.deck_scope_grid.argtypes;self.software_grid.restype=C.c_int
@@ -161,12 +167,23 @@ class Audio:
             raise ValueError('Invalid mono waveform window')
         return self._mono_peaks,self._mono_info
     def stable_scopes(self,frames,columns):
-        if not self.lib.deck_waveform_grid(self.handle,int(frames),int(columns),self._monitor_grid,C.byref(self._monitor_info)):
-            raise ValueError('Invalid source-aligned waveform window')
+        update=self._update_grid or self.lib.deck_waveform_grid
+        result=update(self.handle,int(frames),int(columns),self._monitor_grid,C.byref(self._monitor_info))
+        self._monitor_revision=result if self._update_grid else None
+        if not result:raise ValueError('Invalid source-aligned waveform window')
         return self._monitor_grid,self._monitor_info
     def stable_scope_vertices(self,grid,left,top,width,height,gain,color,vertical=False):
+        # One UI-owned output per audio handle. Reuse only its last successful
+        # draw, including backend and all layout/style inputs in the key.
+        key=None
+        if grid is self._monitor_grid and self._monitor_revision:
+            key=(self._monitor_revision,self.scope_grid,left,top,width,height,gain,*color,vertical)
+            if key==self._monitor_geometry:return self._monitor_vertices,self._monitor_count
+        self._monitor_geometry=None
         count=self.scope_grid(grid,int(left),int(top),int(width),int(height),gain,int(vertical),*color,self._monitor_vertices,6400)
         if count<0:raise ValueError('Invalid source-aligned waveform geometry')
+        self._monitor_geometry=key
+        self._monitor_count=count
         return self._monitor_vertices,count
     def mono_scope_rects(self,peaks,left,top,width,height,gain,vertical=False):
         columns=int(height if vertical else width)

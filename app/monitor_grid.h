@@ -19,7 +19,7 @@ typedef struct {
  int frames,columns,mode,count;
  double head;
  int64_t window_first,window_end,retained_first,retained_end;
- uint64_t epoch,written,reductions,copied_frames;
+ uint64_t epoch,written,reductions,copied_frames,revision;
  const float *source;
  MonitorBin cache[MONITOR_CACHE];
  MonitorBar bars[MONITOR_BINS];
@@ -119,7 +119,14 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  for(int i=0;i<count;i++,origin+=width){
   g->bars[i]=(MonitorBar){.offset=origin,.width=width,.peak=g->cache[monitor_slot(initial+i)].peak};
  }
- g->copied_frames+=(uint64_t)used;g->count=count;return count;
+ g->copied_frames+=(uint64_t)used;g->count=count;
+ if(++g->revision==0)g->revision=1;
+ return count;
+}
+/* UI-owned revision includes fractional translation even if no peaks changed.
+ * Always refresh WaveInfo, including on a stationary window. */
+uint64_t deck_waveform_revision(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo *info){
+ return deck_waveform_grid(e,frames,columns,g,info)>0?g->revision:0;
 }
 static int monitor_quad(DeckVertex *out,int count,int maximum,double x,double y,double w,double h,int r,int green,int b,int alpha){
  if(w<=0 || h<=0 || alpha<=0)return count;
