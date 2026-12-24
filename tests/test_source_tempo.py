@@ -301,6 +301,39 @@ class Tests(unittest.TestCase):
         self.assertLessEqual(len(pushes),66)
         self.assertLessEqual(max(map(len,pushes)),RATE//2)
 
+    def test_repeat_key_depends_on_whether_the_opening_needs_padding(self):
+        for i,deck in enumerate(self.files):
+            deck.mode=True;deck.looped=bool(i);deck.track=self.track()
+        self.controllers[1].values['pitch']=.05
+        for frames,reads in ((16*RATE-1,4),(16*RATE,2),(24*RATE,3)):
+            self.reads.clear();self.counter.cache.clear()
+            for deck in self.files:deck.track.frames=frames
+            self.assertEqual(self.counter.sample(),((120,.9),(126,.9)))
+            self.assertEqual(len(self.reads),reads)
+
+    def test_long_repeat_toggle_does_not_cancel_in_flight_scan(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track();deck.track.frames=24*RATE
+        original=self.counter.decoder_factory
+        class ToggleDecoder(original):
+            def read(self,track,start,count):
+                deck.looped=not deck.looped
+                return super().read(track,start,count)
+        self.counter.decoder_factory=ToggleDecoder
+        self.assertEqual(self.counter.sample()[0],(120,.9))
+        self.assertEqual(len(self.reads),3)
+        self.assertEqual(self.counter.sample()[0],(120,.9))
+        self.assertEqual(len(self.reads),3)
+
+    def test_long_loop_cache_from_previous_revision_is_reused(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track();deck.track.frames=16*RATE
+        key=self.counter.file_key(deck.track,False)
+        legacy=(*key[:2],True,key[3])
+        self.counter.cache[legacy]=(114,.7)
+        self.assertEqual(self.counter.sample()[0],(114,.7))
+        self.assertFalse(self.reads)
+        self.assertIn(key,self.counter.cache)
+        self.assertNotIn(legacy,self.counter.cache)
+
     def test_short_loop_is_repeated_to_analysis_window(self):
         lengths=[]
         self.files[0].mode=True;self.files[0].looped=True;self.files[0].track=self.track()

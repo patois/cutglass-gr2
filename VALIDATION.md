@@ -30,6 +30,18 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Shared long-track BPM analysis
+
+2026-12-24, ARM64 macOS host. Against 6668e8c. In the two-deck mock decoder fixture with
+opposite repeat settings, a 180-second track took 23 eight-second-or-shorter
+reads instead of 46. At 16 seconds reads fell from four to two. At one
+frame under 16 seconds both distinct inputs still took four reads.
+Mock readings stayed 120 and 126 BPM at zero and +5% pitch. Tests include
+repeat changes during reads and reuse of previous long-loop cache rows.
+All 936 Python tests passed and the PDF passed 20-figure checks. No change
+to DSP, voting thresholds or short-loop padding. Physical timing and
+representative music accuracy remain unmeasured.
+
 ## Scratch timing boundaries
 
 2026-12-24, ARM64 macOS host. Against 4fe67ef. Replayed a 7 Hz synthetic gesture at

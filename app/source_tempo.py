@@ -13,6 +13,8 @@ from tempo_analysis import ANALYZER_VERSION,TrackEvidence
 from playlist import Decoder,RATE,MAX_READ
 from state_writer import atomic_json
 
+FILE_WINDOW=RATE*16
+
 def octave_contest(native):
     """Two strong, nearly tied pulse levels in the opening region."""
     rows = sorted(native['candidates'], key=lambda row:row[2], reverse=True)
@@ -95,7 +97,9 @@ class SourceBeatCounters:
         with self.lock:self.partial[key]=result
         self.file_update.set()
     @staticmethod
-    def file_key(track,looped):return (str(track.path),track.fingerprint,looped,ANALYZER_VERSION)
+    def file_key(track,looped):
+        # Repeat only changes the PCM sent to analysis for short clips.
+        return (str(track.path),track.fingerprint,looped and track.frames<FILE_WINDOW,ANALYZER_VERSION)
     def current_file(self,index,key):
         mode,track,looped=self.session.files[index].tempo_track()
         return bool(mode and track is not None and self.file_key(track,looped)==key)
@@ -103,6 +107,11 @@ class SourceBeatCounters:
     def file_tempo(self,index,track,looped):
         key=self.file_key(track,looped)
         with self.lock:
+            if key not in self.cache and track.frames>=FILE_WINDOW:
+                # Earlier cache files used distinct repeat keys for the same
+                # long recording. Its duration is known only at lookup time.
+                legacy=(key[0],key[1],True,key[3])
+                if legacy in self.cache:self.cache[key]=self.cache.pop(legacy)
             if key in self.cache:self.cache.move_to_end(key);return self.cache[key]
             if self.file_workers:
                 if key not in self.active.values():
@@ -145,21 +154,21 @@ class SourceBeatCounters:
                     analyzer.model.cancelled=lambda:self.cancelled(index,key)
                 while processed<track.frames:
                     preview=(getattr(analyzer,'model',None) is not None and
-                             track.frames>=RATE*16 and (last==0 or deferred is not None))
+                             track.frames>=FILE_WINDOW and (last==0 or deferred is not None))
                     if not self.wait_for_budget(index,key,preview):return None,0
                     count=min(MAX_READ,track.frames-processed)
                     samples=decoder.read(track,processed,count)
                     if len(samples)!=count*2:raise ValueError('Short tempo decoder read')
                     # Repeat a short, explicitly looped source, keeping each
                     # native push inside the bounded read/analysis contract.
-                    if looped and track.frames<RATE*16:
+                    if looped and track.frames<FILE_WINDOW:
                         if processed==0:loop_samples=samples
                         else:loop_samples.extend(samples)
                     if not self.wait_for_budget(index,key,preview):return None,0
                     analyzer.push(samples);processed+=count
-                    if processed-last>=RATE*16 or processed==track.frames:
-                        if looped and track.frames and track.frames<RATE*16:
-                            remaining=RATE*16-track.frames
+                    if processed-last>=FILE_WINDOW or processed==track.frames:
+                        if looped and track.frames and track.frames<FILE_WINDOW:
+                            remaining=FILE_WINDOW-track.frames
                             # Group whole repetitions into at most 250 ms of
                             # extra PCM for tiny loops. Preserve the final
                             # partial repeat and all budget/cancellation checks.
@@ -237,7 +246,7 @@ class SourceBeatCounters:
                 key,track,looped=job
                 while not self.cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
-                if self.wait_for_budget(index,key,track.frames>=RATE*16):self.analyze_file(index,key,track,looped)
+                if self.wait_for_budget(index,key,track.frames>=FILE_WINDOW):self.analyze_file(index,key,track,looped)
     def base(self,index,visited=(),results=None):
         # A deck feeding its peer must contribute just one observation
         # to its LIVE lock during this sampling pass.
@@ -255,7 +264,7 @@ class SourceBeatCounters:
             if track is None:return None,0
             result=self.file_tempo(index,track,looped)
             latest_mode,latest,latest_loop=file.tempo_track()
-            if not latest_mode or latest is None or (latest.path,latest.fingerprint,latest_loop)!=(track.path,track.fingerprint,looped):return None,0
+            if not latest_mode or latest is None or self.file_key(latest,latest_loop)!=self.file_key(track,looped):return None,0
             return result
         if self.session.audio.decks[index].source=='other':
             self.trackers[index].reset()

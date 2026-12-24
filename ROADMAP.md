@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shared long-track BPM analysis — 2026-12-24
+
+Implemented and host-validated. For tracks at least 16 seconds long,
+changing repeat policy or using the same recording on both decks can
+reuse one scan. Short loops retain independent analysis. [Tests](VALIDATION.md#shared-long-track-bpm-analysis)
+cover cache reuse and in-flight changes. Measure scanning load during
+playback on hardware. No new detection accuracy or latency claim.
+
 ## Scratch timing boundaries — 2026-12-24
 
 Implemented and host-validated. Rounding at motion window and lift
