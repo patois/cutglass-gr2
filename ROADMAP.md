@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Multi-finger scratch leverage and center feedback — 2026-12-25
+
+**Implemented and software validated.** Fingers moving at the same
+source timestamp now contribute their latest radii to one grip. Moving
+one into the center hold leaves the others in control. The first point
+on return sets an anchor. The STANDARD guide square follows a single
+finger through the hold. Updated [controls](CONTROLS.md) and the
+[illustrated manual](docs/manual/MANUAL.md). [Regression checks](VALIDATION.md#multi-finger-scratch-leverage-and-center-feedback)
+cover all contact orders for two to five fingers. Next, test on the GR-2
+with the loop, BPM and diagnostics changes. Installed build is c9b28c3.
+Physical feel and timing remain open.
+
 ## Lower CPU cost for playback diagnostics — 2026-12-25
 
 **Implemented and software validated.** The background writer now

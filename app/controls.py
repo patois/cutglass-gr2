@@ -1303,9 +1303,12 @@ class Controls:
                     if c[1].suspended and self.grip is None:self.audio.set(22,1)
                 if radius<=deadzone:
                     c[1].suspend(angle,timestamp,half_width)
-                    if self.grip is not None:
-                        self.contacts[ident]=('disk',c[1],sx,sy);self.grip_drag(c,0,timestamp)
+                    self.contacts[ident]=('disk',c[1],sx,sy)
+                    if self.grip is not None:self.grip_drag(c,0,timestamp)
                     return
+                # The first unambiguous point supplies an anchor only.
+                # It must not dilute another finger in this same report.
+                if self.grip is not None and c[1].suspended:c[1].grip_joined_stamp=timestamp
                 delta=c[1].move(angle,timestamp,self.contact_delta(c,geometry,angle,radius,limit,view),half_width)
                 if self.grip is not None:self.grip_drag(c,delta,timestamp)
                 elif radius>deadzone:self.drag(c[1],delta,noise)

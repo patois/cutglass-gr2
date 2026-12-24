@@ -73,6 +73,36 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(self.travel(a),0,places=8);self.assertEqual(c.grip.motion.release(10.057),0)
         c,a,t,g,_=self.setup_grip();t('down',1,0,10);t('down',2,2,10)
         t('move',1,.1,10.008);self.assertAlmostEqual(self.travel(a),.05*86400/math.tau)
+    def test_radius_changes_in_one_report_use_both_fingers_latest_positions(self):
+        for mode in TRAVEL_MODES:
+            for order in ((1,2),(2,1)):
+                c,a,t,g,_=self.setup_grip(mode)
+                t('down',1,0,10,30);t('down',2,2,10,60)
+                for i in order:t('move',i,(.1,1.9)[i-1],10.008,(36,54)[i-1])
+                expected=(36**2-54**2)/(36**2+54**2)*g.scratch_delta(0,.1,0)
+                self.assertAlmostEqual(self.travel(a),expected*86400/math.tau,places=7)
+                self.assertEqual(len([v for k,v in a.calls if k==11]),1)
+                self.assertEqual(a.source_time,10.008)
+    def test_finger_entering_spindle_does_not_dilute_same_report(self):
+        for mode in TRAVEL_MODES:
+            for order in ((1,2),(2,1)):
+                c,a,t,g,_=self.setup_grip(mode)
+                t('down',1,0,10,30);t('down',2,2,10,60)
+                for i in order:t('move',i,(.1,1.9)[i-1],10.008,(35,2)[i-1])
+                self.assertAlmostEqual(self.travel(a),g.scratch_delta(0,.1,0)*86400/math.tau,places=7)
+                self.assertEqual(len([v for k,v in a.calls if k==11]),1)
+    def test_resuming_finger_contributes_only_after_its_new_anchor(self):
+        for both in (False,True):
+            for order in ((1,2),(2,1)):
+                c,a,t,g,_=self.setup_grip()
+                t('down',1,0,10,2 if both else 35);t('down',2,2,10,2)
+                for j in range(2):
+                    for i in order:t('move',i,(.1+.1*j,1.9+.1*j)[i-1],10.008+j*.008,(35,60)[i-1])
+                expected=[0 if both else .1,.1]
+                self.travel(a)
+                turns=[v*math.tau/86400 for k,v in a.calls if k==11]
+                self.assertEqual(len(turns),2)
+                for value,want in zip(turns,expected):self.assertAlmostEqual(value,want)
     def test_radius_squared_leverage_and_radial_motion(self):
         c,a,t,g,_=self.setup_grip();t('down',1,0,10,30);t('down',2,2,10,60)
         t('move',1,.1,10.008,30);self.assertAlmostEqual(self.travel(a),.1/5*86400/math.tau)

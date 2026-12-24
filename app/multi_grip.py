@@ -42,6 +42,7 @@ class MultiGrip:
         t=Motion.stamp(stamp)
         if t==self.frame_stamp:return
         self.frame_stamp=t
+        self.turns={};self.report_turn=0.
         # A finger arriving at this timestamp has no preceding movement in
         # this report. A departing finger still contributes until it ends.
         self.weights={c[1].grip_id:self.weight(c[1]) if c[1].grip_joined_stamp<t else 0 for c in members}
@@ -49,12 +50,29 @@ class MultiGrip:
         self.seen={c[1].grip_id for c in members if c[1].samples[-1][0]==t}
     def move(self,contact,members,delta,stamp):
         self.frame(members,stamp);ident=contact[1].grip_id;self.seen.add(ident)
-        if contact[1].suspended:self.weights[ident]=0
+        # Every moving finger updates its own lever arm. A later finger
+        # can change the denominator, even dropping out at the spindle.
+        self.weights[ident]=self.weight(contact[1]) if contact[1].grip_joined_stamp<self.frame_stamp else 0
+        self.turns[ident]=self.turns.get(ident,0.)+delta
         self.noises[ident]=getattr(contact[1],'grip_noise',(0,0))
-        total=sum(self.weights.values())
-        if total<=0:return None
-        noise=(math.sqrt(sum((w*self.noises[i][0])**2 for i,w in self.weights.items()))/total,sum(w*self.noises[i][1] for i,w in self.weights.items())/total)
-        change=delta*self.weights.get(ident,0)/total
+        # Sum in grip order for consistent rounding across event orders.
+        total=weighted=variance=half=0.
+        for finger,w in self.weights.items():
+            sigma,bound=self.noises[finger]
+            total+=w
+            weighted+=w*self.turns.get(finger,0.)
+            variance+=(w*sigma)**2
+            half+=w*bound
+        if total<=0:
+            # When the entire grip leaves the spindle together there is
+            # no weighted interval yet. Resume now for the next stroke.
+            if all(c[1].suspended for c in members):return None
+            self.motion.move(self.motion.angle,stamp,0)
+            return 0,(0,0)
+        noise=(math.sqrt(variance)/total,half/total)
+        # Refine the same endpoint rather than adding a second rotation.
+        turn=weighted/total
+        change=turn-self.report_turn;self.report_turn=turn
         motion=self.motion
         change=motion.move(motion.angle+change,stamp,change,noise[1]/FRAME_SCALE)
         return change,noise

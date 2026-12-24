@@ -845,8 +845,10 @@ All contacts on a deck form one grip, in every scratch travel mode and view.
 Angular movement is weighted by squared distance from the spindle, fitting one
 rigid rotation to the measured tangential motion. Moving fingers together gives
 one rotation, not multiplied speed. Opposing movement resists or cancels; a
-stationary finger contributes a hold. Near-spindle ambiguous contacts do not
-invent rotation. Touch pressure and skin friction are not measured.
+stationary finger contributes a hold. Each touch report uses the latest radius
+of each finger. A finger entering the center hold stops contributing. Its first
+point outside the hold sets a new anchor. The other fingers keep control
+throughout. Touch pressure and skin friction are not measured.
 
 Each finger keeps its own anchor. Add fingers, release the initial one and
 continue with a finger at another angle without a source-position jump or

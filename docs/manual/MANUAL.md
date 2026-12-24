@@ -111,8 +111,8 @@ Repeat and lift while still moving. Listen to the difference as the platter
 draws the record back up to speed. Touch the metal rim to push or slow the
 platter itself. Touch the vinyl to hold the sound in place.
 
-Several fingers can share a record. Lift one and the others keep their grip.
-A finger that crosses the divider keeps controlling the deck where it started.
+Two fingers can share a record. Lift one or slide it onto the spindle and
+the other keeps control. Crossing the divider keeps you on the same deck.
 
 | Goal | Action |
 | --- | --- |

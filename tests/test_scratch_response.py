@@ -105,6 +105,29 @@ class Tests(unittest.TestCase):
         self.assertFalse(any(c[0]=='disk' for d in cs for c in d.contacts.values()))
         self.assertNotIn(8,r.contact_owners)
 
+    def test_single_center_hold_square_follows_finger_without_turning_record(self):
+        for response in SCRATCH_RESPONSES:
+            g=Geometry(overview_zoom=.3);g.scratch_response=response
+            c=Controls(Audio(),lambda _:None,g)
+            def touch(phase,x,t):
+                p=g.overview_project(x,0)
+                c.touch([phase,1,*p],t,geometry=g,record_only=True)
+                return p
+            touch('down',40,10)
+            before=list(c.audio.calls)
+            for x,t in ((2,10.008),(-1,10.016)):
+                px,py=touch('move',x,t)
+                lines=[];squares=[]
+                d=SimpleNamespace(line=lambda *args:lines.append(args),rect=lambda *args:squares.append(args))
+                draw_guide(d,c,g,(150,200,150))
+                self.assertEqual(len(lines),1)
+                self.assertEqual([r[:4] for r in squares],[(px-2,py-2,4,4)])
+                self.assertEqual(c.audio.calls,before)
+            touch('move',-40,10.024)
+            self.assertEqual([v for k,v in c.audio.calls if k==11],[0])
+            touch('up',-40,10.032)
+            self.assertEqual(c.audio.calls[-1],(13,0))
+
     def test_scratch_guide_is_identical_with_compensation_on_and_off_and_read_only(self):
         g=Geometry(overview_zoom=.15);c=Controls(Audio(),lambda _:None,g)
         for phase,radius,angle,t in (('down',30,0,10),('move',200,.1,10.008)):

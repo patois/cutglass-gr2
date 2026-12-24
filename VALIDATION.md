@@ -30,6 +30,27 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Multi-finger scratch leverage and center feedback
+
+2026-12-25, ARM64 macOS host. 998 tests passed, including 101
+targeted routing, grip, radius lock and control checks. Reproduced three
+regressions on 828adbd. The STANDARD hold square stayed at the prior
+position. With fingers moving from 30 and 60 mm to 36 and 54 mm in
+opposite 0.1 radian arcs, reversing report order produced −647 and −726
+frames. Moving to 35 and 2 mm yielded 349 or 1,375 frames. The new
+calculation gives −529 and 1,375 respectively in either order. The
+returning finger starts contributing after its first outside point.
+Kept independent release and the two-millisecond pending limit.
+
+Compared 912 synthetic eight-step strokes with all permutations of two
+through five contacts, three travel laws and both radius lock states.
+The largest difference among travel commands or release speed was below
+1e-12. For nine runs of 500 coherent steps, two alternating pairs of
+median thread CPU measurements ranged from 26.72–26.91 to 25.13–25.39 µs
+per two-finger report and 62.12–62.61 to 58.55–59.28 µs for five.
+These tests use a fake audio sink. No physical listening or touch claims.
+Manual page 6 visually checked. 40 pages, 24 figures, text bounds passed.
+
 ## Lower CPU cost for playback diagnostics
 
 2026-12-25, ARM64 macOS host. 994 tests passed including exact JSON
