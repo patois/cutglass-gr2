@@ -88,9 +88,9 @@ starts at the beginning with Play off. A failed load keeps the old list and moto
 ![GLOBAL / FILES. To try the example below, change TRACK SELECT ACTION from LOAD NOW to QUEUE NEXT.](assets/files.png)
 
 **Change tracks in FILE.** Turn Operator to highlight a track. Push to
-LOAD NOW or QUEUE NEXT, according to TRACK SELECT ACTION. Cancel with Preset or wait
-for the highlight to expire. With no pending choice, pushing Operator
-switches between LIVE and FILE.
+LOAD NOW or QUEUE NEXT, according to TRACK SELECT ACTION. Press Preset to cancel or
+wait for the timeout shown. Check the bottom-right prompt before pushing
+Operator. With no pending choice, a push switches between LIVE and FILE.
 
 ![With QUEUE NEXT selected, INTRO.WAV is still playing. Push to queue BREAK.WAV or press Preset to cancel.](assets/tracks.png)
 

@@ -6,6 +6,7 @@ import time
 import math
 import textwrap
 from file_timeline import track_mode
+from popup_time import duration as popup_duration
 from session import INPUT_CHOICES
 from vinyl_colors import VINYL_COLORS
 from controls import RANGES,DEFAULTS
@@ -430,7 +431,7 @@ def draw_track_preview(d,c,t):
         d.text(x+24,ry+4,text,color,scale)
         if badge:d.text(x+w-82,ry+8,badge,t['accent'] if offset==0 else color,1)
     d.text(x+20,y+222,'OP: SELECT / PUSH: '+c.track_action,t['accent'],1)
-    d.text(x+20,y+241,'PRESET: CANCEL / CLOSES AFTER 5S IDLE',t['dim'],1)
+    d.text(x+20,y+241,f"PRESET: CANCEL / CLOSES AFTER {popup_duration(c,'track'):g}S IDLE",t['dim'],1)
 
 def draw_compensation_feedback(d,c,t,until):
     # Read-only performance feedback: no hit region, chooser or capture.

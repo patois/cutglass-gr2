@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Operator prompts — 2026-12-24
+
+Implemented and host-validated. The transport bar follows the focused
+deck’s Operator action. The track popup shows the configured timeout.
+Updated the [manual](docs/manual/MANUAL.md) and guide. [Checks](VALIDATION.md#operator-prompts)
+cover mode changes and previews. Physical readability remains unverified.
+No mapping or installation change.
+
 ## Clearer performance overlays — 2026-12-24
 
 Implemented and host-validated. At combined fit, both deck badges clear

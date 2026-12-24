@@ -72,7 +72,7 @@ def example_screens(d,c,router,capture):
         status.platter_rotation=status.rotation;status.mix=.5
         status.fader_live=status.fader_vinyl=1
         head=(3072000,1104000)[i]
-        deck.file_info.update(mode=True,epoch=5,names=(('INTRO.WAV','BREAK.WAV') if not i else ('LOOP.WAV',)),
+        deck.file_info.update(mode=True,desired=True,epoch=5,names=(('INTRO.WAV','BREAK.WAV') if not i else ('LOOP.WAV',)),
             current=0,logical_position=head,position=head,track_start=0,track_end=4800000,
             end=4800000,frames=4800000,has_next=not i)
         wave=SimpleNamespace(written=0,file_mode=True,file_epoch=5,vinyl_head=head,
@@ -102,7 +102,7 @@ def example_screens(d,c,router,capture):
     c.tempo_popup=True;c.automatic_beat_values=((60.,1.),(124.,1.))
     for n in range(6):c.tap_tempo.tap(1+n*.5)
     draw(d,c,states[0],0);capture('tempo',PANEL)
-    c.tempo_popup=False;c.file_info['mode']=False;c.source='analog'
+    c.tempo_popup=False;c.file_info.update(mode=False,desired=False);c.source='analog'
     c.source_manual=True;c.source_pending='usb';c.encoder_popup=('OP','source',float('inf'))
     draw(d,c,states[0],0);capture('source',(302,190,420,214))
 

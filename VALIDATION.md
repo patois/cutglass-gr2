@@ -30,6 +30,15 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Operator prompts
+
+2026-12-24, ARM64 macOS host. All 931 Python tests passed, including
+the prompt length and actions for deferred mode changes, track choices,
+input selection, Menu hold and tempo, plus all three popup durations.
+Inspected the recaptured MIX example with FILE active and requested on both
+decks. The 39-page manual passed figure and navigation checks. No physical
+control or display validation.
+
 ## Combined overlay layout
 
 2026-12-24, ARM64 macOS host against 921e952. Across 19 palettes, six

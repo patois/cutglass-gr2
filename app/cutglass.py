@@ -195,6 +195,25 @@ def file_clock(info):
     return f'FILE {minutes}:{rest//10:02d}.{rest%10}'
 
 
+def operator_hint(c):
+    """Show the next Operator gesture for the focused performance deck."""
+    if c.tempo_popup:return 'OP PUSH: TAP / SHIFT+PUSH: CLOSE'
+    if c.calibrating:return 'OP PUSH: CLOSE CALIBRATION'
+    if c.pressed.get('SETTINGS') is False:return 'MENU + OP TURN: LAST SETTING'
+    if c.operator_input_popup:
+        return 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY'
+    if c.shift or (c.source_manual and c.source_pending is not None):
+        return 'SHIFT + OP TURN OR PUSH: INPUT'
+    info=c.file_info
+    if c.op_track_pending is not None:
+        return f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH: '+c.track_action
+    # Mode changes can wait for release. Turn follows actual playback,
+    # while the push toggles the requested mode even during that wait.
+    target='LIVE' if info['desired'] else 'FILE' if info['names'] else 'OPEN FILES'
+    if info['mode']:return 'OP TURN: TRACK / PUSH: '+target
+    return 'OP PUSH: '+target+' / SHIFT+OP: INPUT'
+
+
 def draw_readouts(d,c,s,t):
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
     v=c.values;content_left,content_right=c.content_bounds;legend_left=content_right-274
@@ -239,10 +258,7 @@ def draw_readouts(d,c,s,t):
                 cache.previous=key
                 paint()
     if c.view in (0,1) and c.transport_bar:
-        info=c.file_info
-        track_action='QUEUE' if c.track_action=='QUEUE NEXT' else 'LOAD'
-        legend=(f'OP TRACK {info["selected"]+1}/{len(info["names"])} / PUSH TO '+track_action if c.op_track_pending is not None else 'OP INPUT '+parameter_value(c,'source')+' / PUSH TO APPLY')
-        d.text(legend_left,579,legend[:42],DIM,1)
+        d.text(legend_left,579,operator_hint(c),DIM,1)
 
 def draw_fader(d,c,t,fader_y,x0,x1,live_gain,vinyl_gain,side,message,error):
     VINYL,INK,WHITE,DIM=t['vinyl'],t['ink'],t['text'],t['dim']

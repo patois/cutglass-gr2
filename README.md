@@ -31,7 +31,8 @@ and check [GR-2 Launcher compatibility](BUILDING.md#launcher-compatibility) befo
 1. Press **WIN** for Deck 1 or **FIL** for Deck 2.
 2. Press **MAC** to choose files in playback order, then tap **LOAD**.
    For live input, hold **Shift** and turn **Operator** to preview a source.
-   Release **Shift** and push **Operator** to confirm.
+   Release **Shift** and push **Operator** to confirm. The bottom-right
+   prompt shows what Operator does next when the transport bar is visible.
 3. Press **Play** to start a stopped deck. Touch the vinyl to hold it, drag
    around the spindle to scratch, then lift your finger to let it spin.
 4. Press **MIX** to see both decks. Tap a deck badge to focus its controls
