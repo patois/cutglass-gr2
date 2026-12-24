@@ -48,6 +48,48 @@ class Tests(unittest.TestCase):
         finally:d.close()
     def same(self,paint,**kwargs):
         self.assertEqual(self.image(paint,False,fail=kwargs.get('fail',False)),self.image(paint,True,**kwargs))
+    def test_tempo_panel_matches_direct_lines_and_text_through_flush_and_failure(self):
+        from tempo_ui import draw_badge
+        from controls import Controls
+        from test_controls import Audio
+        from palette import deck_palette
+        c=Controls(Audio(),lambda _:None);c.beats=True
+        def paint(d):
+            for i,theme in enumerate(('SILVER','ORBITAL')):
+                c.deck_index=i;c.scene_view=2
+                t=deck_palette(theme,i);d.deck_colors=(t['live'],t['vinyl'])
+                c.tap_tempo.base=120 if i else None
+                c.beat_values=((None,0),(123.4,1))
+                d.text(i*512,38,'UNDERLAY',(122,137,19),2)
+                draw_badge(d,c,t)
+                d.rect(30+i*512,57,9,10,(67,20,180))
+        self.same(paint)
+        self.same(paint,capacity=270)
+        self.same(paint,capacity=30)
+        self.same(paint,fail=True)
+        def clipped(d):
+            with d.clip((17,44,551,66)):paint(d)
+        self.same(clipped)
+
+    def test_monitor_heads_and_badge_rules_include_endpoints_on_window_and_target(self):
+        from performance_batch import labeled_line
+        ink=(237,204,21)
+        def paint(d):
+            d.deck_colors=((180,91,145),(213,175,79))
+            def group():
+                d.rect(0,0,800,400,(14,65,194))
+                labeled_line(d,4,272,56,272,ink,((6,277,'0',ink,1),(4,370,'128.0 BPM',ink,1)))
+                labeled_line(d,512.,51,512.,91,ink,((303,88,'-112.3 MS',ink,1),))
+                labeled_line(d,665.75,90.25,743.75,90.25,ink,((672,73,'DECK 2',ink,1),))
+                d.text(501,120,'AFTER',(126,167,241),1)
+            group()
+            with d.opacity(.47):group()
+            with d.clip((5,77,717,197)):group()
+        self.same(paint)
+        self.same(paint,capacity=96)
+        self.same(paint,capacity=12)
+        self.same(paint,fail=True)
+
     def test_interleaved_colors_text_lines_clipping_opacity_and_clears(self):
         def paint(d):
             for i in range(20):

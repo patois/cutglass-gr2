@@ -39,12 +39,16 @@ def center(d,rect,text,color,scale=2,y=None):
 def draw_badge(d,c,t):
     if not available(c):return
     x,y,w,h=badge_rect(c);i=getattr(c,'deck_index',0);color=t['live'] if i==0 else t['vinyl']
-    state=c.tap_tempo.snapshot();values=getattr(c,'beat_values',((None,0),(None,0)));bpm=values[i][0]
+    mode='TAP' if c.tap_tempo.base is not None else 'AUTO'
+    values=getattr(c,'beat_values',((None,0),(None,0)));bpm=values[i][0]
+    labels=((x+10,y+7,f'DECK {i+1} / '+mode,color,1),
+            (x+10,y+22,f'{bpm:.1f}' if bpm else '--.-',WHITE,3),
+            (x+122,y+31,'BPM',WHITE,2),
+            (x+10,y+54,'TAP TO SET TEMPO',DIM,1))
+    add=getattr(getattr(d,'ui_batch',None),'add_panel',None)
+    if add and add(((x,y,w,h,color),(x+1,y+1,w-2,h-2,DARK)),labels):return
     box(d,(x,y,w,h),color)
-    d.text(x+10,y+7,f'DECK {i+1} / '+state['mode'],color,1)
-    d.text(x+10,y+22,f'{bpm:.1f}' if bpm else '--.-',WHITE,3)
-    d.text(x+122,y+31,'BPM',WHITE,2)
-    d.text(x+10,y+54,'TAP TO SET TEMPO',DIM,1)
+    for label in labels:d.text(*label)
 
 
 def draw_popup(d,c,t):

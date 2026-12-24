@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Batch monitor labels and tempo badge — 2026-12-24
+
+**Implemented and software validated.** Submit monitor playhead lines,
+deck labels and the BPM badge with their neighboring text in the existing
+accelerated UI batch. Skip hidden fader calculations and avoid recomputing
+tap intervals for the closed badge. [Pixel comparisons and timings](VALIDATION.md#batch-monitor-labels-and-tempo-badge)
+cover both renderer paths. Group with 5cddcc3 and 863f649 for instrument
+testing. Installed source remains a8c5bf3.
+
 ## Physical playback and shared BPM scans — 2026-12-24
 
 **Installed and measured.** The GR-2 runs a8c5bf3, identity 4eec37f4cbe1,

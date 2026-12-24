@@ -3,7 +3,7 @@
 import ctypes as C
 from functools import lru_cache
 
-from ui_batch import UiBatch,CAPACITY
+from ui_batch import UiBatch,CAPACITY,VERTEX_BYTES,rectangle
 
 
 @lru_cache(maxsize=512)
@@ -27,10 +27,42 @@ def transport_text(display,x,y,text,color):
     display.text(x,y,text,color,2)
 
 
+@lru_cache(maxsize=32)
+def panel_geometry(rectangles,labels,colors):
+    """Integer rectangles and text in the same order as direct drawing."""
+    from display import text_spans,text_vertices
+    chunks=[rectangle(*args) for args in rectangles]
+    commands=[('rect',args) for args in rectangles]
+    for x,y,text,color,scale in labels:
+        for label,ink in text_spans(text.upper(),color,colors):
+            chunks.append(bytes(text_vertices(x,y,label,scale,ink)))
+            commands.append(('text_run',(x,y,label,ink,scale)))
+            x+=len(label)*6*scale
+    return b''.join(chunks),tuple(commands)
+
+
+def labeled_line(display,x,y,x1,y1,color,labels):
+    """Ascending horizontal or vertical SDL line, including both endpoints."""
+    add=getattr(getattr(display,'ui_batch',None),'add_panel',None)
+    if add:
+        rect=(int(x),int(y),int(x1)-int(x)+1,int(y1)-int(y)+1,color)
+        if add((rect,),labels):return
+    display.line([(x,y),(x1,y1)],color)
+    for label in labels:display.text(*label)
+
+
 class PerformanceBatch(UiBatch):
     def __init__(self,display,capacity=CAPACITY):
         super().__init__(display,capacity)
         self.vertices=C.cast(C.byref(self.storage),display.vertex_pointer)
+    def add_panel(self,rectangles,labels):
+        vertices,commands=panel_geometry(rectangles,labels,getattr(self.display,'deck_colors',None))
+        # Never submit an oversized group directly. A fallback needs every
+        # component, in order, even after an intervening capacity flush.
+        if len(vertices)>self.capacity*VERTEX_BYTES:return False
+        if not self.add(vertices,commands[0]):return False
+        self.commands.extend(commands[1:])
+        return True
     def flush(self):
         if not self.count:return
         runs=self.rect_runs

@@ -5,6 +5,7 @@ from geometry import monitor_rects
 from track_warning import track_warning
 from capture_health import waiting_source
 from monitor_marks import draw_marks
+from performance_batch import labeled_line
 
 def monitor_source(deck):
     if deck.file_info['mode']:return 'FILE'
@@ -83,10 +84,12 @@ def draw_monitors(d,c,t):
             future=max(top,min(bottom,head+(end-wave.vinyl_head)/count*(bottom-top)))
             if future<bottom:d.rect(left,future,right-left,bottom-future,t['panel'])
             draw_marks(d,deck,wave,count,left,top,right,bottom,t,True)
-            d.line([(left,head),(right,head)],color);d.text(left+2,head+5,'0',color,1)
-            d.text(left,bottom+3,f'{count/48:.1f}MS',dim,1);d.text(left,bottom+13,f'{gain:.2f}X',dim,1)
+            labels=((left+2,head+5,'0',color,1),(left,bottom+3,f'{count/48:.1f}MS',dim,1),
+                    (left,bottom+13,f'{gain:.2f}X',dim,1))
             if deck.beats:
-                bpm=c.beat_values[i][0];d.text(left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else dim,1)
+                bpm=c.beat_values[i][0]
+                labels+=((left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else dim,1),)
+            labeled_line(d,left,head,right,head,color,labels)
         else:
             left,right=x+8,x+w-8;head=(left+right)/2
             top=y+(14 if compact else 24);bottom=y+h-(10 if compact else 18);baseline=(top+bottom)//2
@@ -102,9 +105,10 @@ def draw_monitors(d,c,t):
             if future<right:
                 d.rect(future,top,right-future,bottom-top,t['panel'])
             draw_marks(d,deck,wave,count,left,top,right,bottom,t)
-            d.line([(head,top),(head,bottom if compact else bottom+10)],color)
-            d.text(left,y+h-8,f'-{count/96:.1f} MS',dim,1)
-            label=f'+{count/96:.1f} MS';d.text(right-len(label)*6,y+h-8,label,dim,1)
+            label=f'+{count/96:.1f} MS'
+            labels=((left,y+h-8,f'-{count/96:.1f} MS',dim,1),(right-len(label)*6,y+h-8,label,dim,1))
             if deck.beats:
-                bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM';d.text(right-len(label)*6,y+5,label,color if bpm else dim,1)
+                bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM'
+                labels+=((right-len(label)*6,y+5,label,color if bpm else dim,1),)
+            labeled_line(d,head,top,head,bottom if compact else bottom+10,color,labels)
     d.profile['scope_draw_ms']=(time.perf_counter()-started)*1000

@@ -18,7 +18,7 @@ from controls import TOP,crossfade_gains
 from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
-from performance_batch import transport_text
+from performance_batch import transport_text,labeled_line
 from capture_health import waiting_source
 from live_edge import feedback as live_edge_feedback
 from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane,draw_gain_readout
@@ -122,8 +122,8 @@ def draw_scene(d,c,s,angle):
                 if badge:
                     x,y,w,h=badge;color=t['live'] if index==0 else t['vinyl']
                     d.rect(x,y,w,h,tint(INK,color,.12 if sum(INK)>384 else .2) if index==selected else t['panel'])
-                    d.line([(x,y+h),(x+w,y+h)],color)
-                    d.text(x+7,y+9,('D'+str(index+1)+' LIMIT') if getattr(status,'live_guard_active',False) else 'DECK '+str(index+1),color,1)
+                    text=('D'+str(index+1)+' LIMIT') if getattr(status,'live_guard_active',False) else 'DECK '+str(index+1)
+                    labeled_line(d,x,y+h,x+w,y+h,color,((int(x+7),int(y+9),text,color,1),))
                 if index==selected:
                     d.line(scene[index].overview_outline(167,128),t['live'] if index==0 else t['vinyl'])
             d.profile[f'deck{index+1}_ms']=(time.perf_counter()-deck_start)*1000
@@ -237,14 +237,14 @@ def draw_readouts(d,c,s,t):
         from monitors import draw_monitors
         d.profile.update(waveform_ms=0,scope_draw_ms=0)
         if v['scope_opacity']>0:draw_monitors(d,c,t)
-    message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
-    # The 100 mm readout sits along the lower edge above the physical fader.
-    x0,x1=c.fader_track;mix=v['mix'];live_gain,vinyl_gain=crossfade_gains(mix,c.fader_curve,v['cut_lag'])
-    if not s.error and (c.file_info['mode'] or c.file_info['loading']):
-        info=c.file_info
-        message=info['error'] or ('PREPARING PLAYLIST' if info['phase']=='LOADING' else 'EMPTY PLAYLIST / MAC: ADD FILES' if not info['names'] else 'LOADING FILE WINDOW / LIVE CAPTURE CONTINUES' if info['loading'] else 'START OF VIRTUAL RECORD' if s.boundary==1 else 'END OF VIRTUAL RECORD' if s.boundary==2 else f'FILE {info["current"]+1}/{len(info["names"])} '+(info['names'][info['current']] if info['names'] else ''))
-        if not info['error'] and info.get('queued_track') is not None:message=f'FILE {info["current"]+1}/{len(info["names"])} / NEXT {info["queued_track"]+1}: '+info.get('queued_name','')
     if c.fader_bar:
+        message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)
+        # The 100 mm readout sits along the lower edge above the physical fader.
+        x0,x1=c.fader_track;mix=v['mix'];live_gain,vinyl_gain=crossfade_gains(mix,c.fader_curve,v['cut_lag'])
+        if not s.error and (c.file_info['mode'] or c.file_info['loading']):
+            info=c.file_info
+            message=info['error'] or ('PREPARING PLAYLIST' if info['phase']=='LOADING' else 'EMPTY PLAYLIST / MAC: ADD FILES' if not info['names'] else 'LOADING FILE WINDOW / LIVE CAPTURE CONTINUES' if info['loading'] else 'START OF VIRTUAL RECORD' if s.boundary==1 else 'END OF VIRTUAL RECORD' if s.boundary==2 else f'FILE {info["current"]+1}/{len(info["names"])} '+(info['names'][info['current']] if info['names'] else ''))
+            if not info['error'] and info.get('queued_track') is not None:message=f'FILE {info["current"]+1}/{len(info["names"])} / NEXT {info["queued_track"]+1}: '+info.get('queued_name','')
         fader_y=lower_bars_top(c.fader_bar,c.transport_bar)
         side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else f'PICKUP {mix*100:.0f}%' if c.pickup else 'A D1 / B D2'
         message='IN '+active_source(c)+' / '+message

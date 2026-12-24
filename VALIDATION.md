@@ -30,6 +30,28 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Batch monitor labels and tempo badge
+
+2026-12-24, ARM64 macOS host. All 976 host unit tests passed and the
+manual rebuilt with unchanged illustration pixels. The Debian 12 ARM64
+builder passed 85 focused UI, readout, tap and source-tempo tests using
+offscreen GLES2 for display tests. Added direct-versus-grouped comparisons
+for painted backgrounds, deck colors, line endpoints, clipping, render
+targets, small batches and failed geometry fallback. The cache holds 32
+groups in CPU memory. No extra texture, audio work or input mapping.
+
+On that builder the same synthetic FILE monitor overlays over an empty
+waveform matched the previous pixels at 0.32765 opacity in 24 combinations
+of six layouts and four lower-bar states. Median thread CPU per pair of
+monitor overlays, five rounds of 400 submissions excluding presentation,
+fell from 182.77 to 142.31 µs for VERTICAL LEFT and from 225.90 to
+149.30 µs for HORIZONTAL STACKED. An initial badge-only prototype over
+seven rounds of 1,700 submissions took 17.98 versus 48.65 µs in AUTO,
+17.22 versus 54.94 µs after ten taps and 23.66 versus 56.26 µs with a
+changing value. The final implementation shares the rectangle and text
+grouping with monitor labels. These isolated timings do not establish an
+instrument FPS improvement.
+
 ## Physical playback and shared BPM scans
 
 2026-12-24, ARM64 macOS host. All 974 host unit tests passed. The manual
