@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cutglass • Vinyl light study</title>
+<style>
+*{box-sizing:border-box}body{max-width:1072px;margin:4vh auto;background:#101514;color:#f2f1e8;padding:0 24px;font:16px/1.45 system-ui}
+small{color:#8ed2bc;text-transform:uppercase;letter-spacing:.13em}h1{font-size:clamp(23px,4vw,36px);margin:7px 0}
+p{color:#b5c5bf;max-width:74ch;margin:8px 0 20px}nav{display:flex;gap:8px;align-items:center;margin:15px 0;flex-wrap:wrap}
+button{color:inherit;background:#24312e;border:1px solid #49534d;border-radius:6px;padding:10px 15px;font:inherit;cursor:pointer}
+button[aria-pressed=true]{color:#10231f;background:#a5ddc9}button:focus-visible,input:focus-visible{outline:2px solid #ffd076}
+figure{margin:0;position:relative;cursor:ew-resize;touch-action:pan-y}img{width:100%;display:block;pointer-events:none}
+#over{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}i{position:absolute;inset:0 auto 0 50%;width:2px;background:#ffeab9;pointer-events:none}
+label{display:flex;align-items:center;gap:18px;margin:16px 0}input{flex:1;min-width:40px;accent-color:#ffeab9}
+canvas{display:block;width:min(100%,520px);margin:auto} [hidden]{display:none!important}
+#motion{margin-bottom:20px} #motion nav{justify-content:center} #motion p{text-align:center;margin:auto}
+</style>
+<main><small>Cutglass &nbsp; / &nbsp; Material study 01</small>
+<h1>Vinyl under a studio light</h1>
+<p>Switch on motion or drag the divider to compare the same frame. Look for the thinner highlight, the faint return on the opposite edge and the changing groove spacing between tracks.</p>
+<nav><button id="mix" aria-pressed="true">Both decks</button><button id="detail" aria-pressed="false">Close-up</button><button id="live" aria-pressed="false">Watch it spin</button></nav>
+<section id="motion" hidden>
+<canvas width="768" height="768" aria-label="Spinning SILVER vinyl with independently moving reflection"></canvas>
+<nav><button id="motor">Stop record</button><button id="light">Freeze light</button><button id="switch">Show current finish</button></nav>
+<p>33⅓ RPM · Stop the record and watch the highlight drift. This isolated browser preview uses the application textures and light timing.</p>
+</section>
+<section id="still">
+<figure><img id="base" src="@mix-current@" alt="Current reflection"><img id="over" src="@mix-studio@" alt="Proposed reflection"><i></i></figure>
+<label>Current<input aria-label="Width of current finish" type="range" min="0" max="100" value="50">Studio</label>
+<p>Software renders at 1024 × 600. The study changes one light texture. Labels, vinyl color, deck geometry and the audio engine stay the same.</p></section></main>
+<script>
+const frames={mix:['@mix-current@','@mix-studio@'],detail:['@detail-current@','@detail-studio@']};
+const range=document.querySelector('input'), box=document.querySelector('figure');
+function update(){
+ document.querySelector('#over').style.clipPath='inset(0 0 0 '+range.value+'%)';
+ document.querySelector('i').style.left=range.value+'%';
+}
+function move(e){const r=box.getBoundingClientRect();range.value=100*(e.clientX-r.left)/r.width;update()}
+range.oninput=update; box.onpointerdown=e=>{box.setPointerCapture(e.pointerId);move(e)};
+box.onpointermove=e=>{if(box.hasPointerCapture(e.pointerId))move(e)};
+const assets=['@diffuse@','@paper@','@retained@','@proposed@'].map(src=>{let im=new Image();im.src=src;return im});
+const ctx=document.querySelector('canvas').getContext('2d'), motion=document.querySelector('#motion');
+let spin=true,drift=true,studio=true,phase=0,clock=0,previous=0,frame;
+function paint(now){
+ const dt=previous?(now-previous)/1000:0;previous=now;
+ if(spin)phase+=dt*2*Math.PI/1.8;
+ if(drift)clock+=dt;
+ ctx.setTransform(1,0,0,1,384,384);ctx.clearRect(-384,-384,768,768);
+ if(assets.every(im=>im.naturalWidth)){
+  ctx.save();ctx.rotate(phase);ctx.drawImage(assets[0],0,0,512,512,-377,-377,754,754);ctx.restore();
+  ctx.save();ctx.rotate(2.6*Math.PI/180*Math.sin(clock*.21));ctx.drawImage(assets[studio?3:2],-377,-377,754,754);ctx.restore();
+  ctx.save();ctx.rotate(phase);ctx.drawImage(assets[1],-129,-129,258,258);ctx.restore();
+ }
+ frame=requestAnimationFrame(paint);
+}
+document.querySelector('#motor').onclick=e=>{spin=!spin;e.target.textContent=spin?'Stop record':'Start record'};
+document.querySelector('#light').onclick=e=>{drift=!drift;e.target.textContent=drift?'Freeze light':'Move light'};
+document.querySelector('#switch').onclick=e=>{studio=!studio;e.target.textContent=studio?'Show current finish':'Show studio finish'};
+for(const b of document.querySelectorAll('main>nav button'))b.onclick=()=>{
+ for(const a of document.querySelectorAll('main>nav button'))a.setAttribute('aria-pressed',String(a===b));
+ cancelAnimationFrame(frame);previous=0;
+ motion.hidden=b.id!=='live';document.querySelector('#still').hidden=!motion.hidden;
+ if(!motion.hidden){frame=requestAnimationFrame(paint);return}
+ [document.querySelector('#base').src,document.querySelector('#over').src]=frames[b.id];
+};
+</script></html>

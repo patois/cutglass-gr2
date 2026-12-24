@@ -8,6 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and studio light study — 2026-12-24
+
+**Installed and partially validated on the GR-2, 2026-12-24.** Source
+`e4414d5`, version 0.3.0-beta.1, runtime `4869b88da7e1` supersedes
+`4605cdde2371`. Earlier installation and availability notes below are
+historical. [Measured runs](VALIDATION.md#physical-playback-and-studio-light-study)
+averaged 59.93 FPS with one motor running, 59.90 with two and 57.92 during
+scripted dual scratches. Zero output xruns and recoveries in these runs.
+Address the remaining long frames during scratching and initial file work.
+Manual touch, listening, LIVE sources and sustained reliability still need
+acceptance. The original lighting remains installed.
+
+The [studio light comparison](demos/studio-light/README.md) is implemented
+and browser-tested separately. The owner prefers the new study. Test its
+directional reflection under motion and load, preserving TECHNO, label
+artwork, scheme colors, the black override and the original screensaver.
+
 ## Shared long-track BPM analysis — 2026-12-24
 
 Implemented and host-validated. For tracks at least 16 seconds long,
@@ -180,9 +197,9 @@ changes. Existing physical acceptance work remains open.
 
 ## Source beta 0.3.0-beta.1
 
-VERSION supplies the beta identifier for About on the next build. The release
-workflow publishes this tag after source checks. Native build and physical
-acceptance remain separate. The installed version is unchanged.
+VERSION supplies the beta identifier for About. The release workflow publishes
+this tag after source checks. See the latest installation record above for
+the physical test build. No tag or remote update was made during testing.
 
 ## Global About screen — installed and display-verified, 2026-12-21
 
@@ -4073,7 +4090,7 @@ validation, not owner-operated touch/encoder or aesthetic acceptance. See
 The source appearance refinements are recorded above; this installed build
 predates them.
 
-## Current direction and last verified installation
+## Historical direction and installation evidence from December 2026
 
 Item 6's **numerical audit and selected physical ruler/finger checks pass**;
 broader acceptance remains partial. Audio investigation resumed on 2026-12-14

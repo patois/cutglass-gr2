@@ -30,6 +30,63 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and studio light study
+
+2026-12-24, ARM64 macOS host. The pinned Debian 12 ARM64 builder compiled
+source e4414d5 from its verified archive. The incremental build reused
+the verified source-built tempo worker, library and model from a5742ce04cd3
+after checking the corresponding source inputs, compiler and snapshot.
+It reused the decoder build cache, regenerated display assets and ran the
+required checks, including 936 Python tests and the native suite. Bundle
+verification, repeatable packaging and the local reinstall audit passed.
+
+Physical GR-2 installation replaced 4605cdde2371 with
+`4869b88da7e1cfe7c3f6ef8e11b124209871a6acfb0da25151ab60977a69b5b1`.
+All 511 installed members verified. Hashes of 16 protected files and the
+launcher metadata matched across installation after controlled shutdown.
+The launcher reopened both FILE decks with Deck 2 focused and the original
+motor states. A device capture verified badge clearance beside BPM.
+Temporary staging files and captures were removed.
+
+Physical measurements used SILVER, FULL, combined view, VERTICAL LEFT,
+about 33% opacity, two PHONO III decks, 288-frame output buffer and
+72-frame period. FPS uses cumulative frame deltas divided by elapsed
+status time. The same saved setup played different portions of the files.
+Deck 1 was running and Deck 2 stopped outside the dual playback runs.
+
+| Build and activity | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms | Worst sampled ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Prior, one motor | 90.12 | 5390 | 59.81 | 32 | 1 | 37.57 |
+| Updated, early file work | 60.14 | 3543 | 58.91 | 176 | 2 | 35.52 |
+| Updated, one motor settled | 90.08 | 5399 | 59.93 | 17 | 0 | 25.07 |
+| Prior, two motors | 46.04 | 2744 | 59.60 | 55 | 0 | 30.53 |
+| Updated, two motors | 45.04 | 2698 | 59.90 | 18 | 0 | 25.46 |
+| Prior, scripted scratching | 24.16 | 1343 | 55.60 | 194 | 7 | 41.62 |
+| Updated, scripted scratching | 24.21 | 1402 | 57.92 | 88 | 6 | 59.82 |
+
+Every listed interval had zero output xruns and recoveries. Mean audio CPU
+time per block for one motor fell from 1111 to 1046 µs, and for two from
+1234 to 1133 µs. Excluded an earlier dual run with a screenshot stall and
+a repeat interrupted by a contact or state change. The early interval began
+after startup and includes background work. Maxima come from rolling windows.
+These short comparisons establish neither constant 60 Hz nor sound quality.
+
+Protocol-driven contacts on the physical application traced simultaneous
+2, 4 and 7 Hz arcs at 100 reports/s per deck. Each stage released Deck 1
+while Deck 2 stayed held. No output clips or stuck contacts were observed.
+The updated worst frame recorded 43.46 ms in scope drawing, 0.94 ms in
+waveform extraction and 5.64 ms in artwork. The trace measures elapsed
+time and cannot distinguish scheduling from a graphics stall. Shift+MIX
+opened the guide with live controls off. Settings and Files opened and
+closed, preserving transport and mix. No hand-operated or listening results
+are implied. Capture streams supplied no input during these FILE checks.
+
+Separately reviewed paired software renders, including the larger SILVER
+record. Headless Chromium exercised the close-up, motion, independent
+record and light pause, finish switch and return to the comparison. The
+study uses a single 512 × 512 reflection texture. It was absent from all
+physical measurements above.
+
 ## Shared long-track BPM analysis
 
 2026-12-24, ARM64 macOS host. Against 6668e8c. In the two-deck mock decoder fixture with
