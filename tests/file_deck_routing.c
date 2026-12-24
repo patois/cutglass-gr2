@@ -36,6 +36,16 @@ static void paired_file_capture(int source){
  deck_set(file,14,1);assert(file->file_mode && file->position==position);
  assert(!deck_file_prepare(file,65536,32768));assert(file->files.raw==old);
  FileCache *rejected=program(.071);assert(!deck_file_adopt(file,rejected,0,8192,1));assert(file->files.raw==old);deck_file_discard(rejected);
+ /* A rejected exchange keeps both buffers. Success transfers the old
+  * window to the loader, which can retain it across a render. */
+ FileCache *stage=program(.057);float *next=stage->raw;
+ uint64_t epoch=file->files.epoch;
+ assert(!deck_file_exchange(file,stage,0,8192,1));
+ assert(stage->raw==next && file->files.raw==old && file->files.epoch==epoch);
+ assert(deck_file_exchange(file,stage,1,8192,1)>epoch);
+ assert(file->files.raw==next && stage->raw==old && stage->epoch==epoch);
+ assert(session_core_render(s,out,BLOCK)==BLOCK);
+ deck_file_discard(stage);
  /* Active replacement must not fail on its internal bookmark switch. */
  load(file,.071);assert(file->file_mode && deck_routing_valid(&(DeckRouting){.capture={2,2},.file={1,1}}));
  assert(session_core_render(s,out,BLOCK)==BLOCK);

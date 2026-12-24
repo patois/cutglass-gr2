@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Playlist buffer retirement
+
+2026-12-24, ARM64 macOS host. Against 86cb8ff. Pausing disposal after replacement left
+both playlist locks available and a matching new path, mode and native epoch
+visible. A rejected exchange retained the old and prepared buffers. After
+success the retired window survived another render and could be freed safely.
+Routing passed ASan/UBSan. Native FILE routing, clear, queue, engine and
+source-transition fixtures passed. File pipeline, replacement, queue,
+prefetch, publication and dual session checks passed using local FFmpeg,
+the host sleep adapter and direct session allocation without ALSA.
+Manual recapture and 20-figure PDF checks passed.
+
+In 20 alternating pairs at cc -O2 with touched 256 MiB windows, the median
+native adoption call took 1.58 µs including disposal and 1.33 µs returning
+the old window. Including later disposal the latter took 1.65 µs. This
+isolates allocator delays from metadata readers. Total work and instrument
+performance improvements are unproven.
+
 ## First playback walkthrough
 
 2026-12-24, ARM64 macOS host. Reviewed the first playback page and playlist layout.

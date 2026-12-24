@@ -61,7 +61,7 @@ class NativeFileSource:
         p=C.c_void_p;u=C.c_uint64;i=C.c_int;d=C.c_double
         signatures=(('deck_file_status_size',[],C.c_uint),('deck_file_status',[p,C.POINTER(FileStatus)],None),
             ('deck_file_stage_layout',[p,p,i,u],i),('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
-            ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),
+            ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),('deck_file_exchange',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
             ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
@@ -93,6 +93,9 @@ class NativeFileSource:
             message=error.value.decode(errors='replace')
             if message.startswith('FEEDBACK LOOP'):raise DecodeError(message)
         return result
+    def exchange(self,stage,activate,position,replace):
+        """Keep stage ownership. On success it now holds the retired window."""
+        return self.checked_mode(self.lib.deck_file_exchange(self.handle,stage,int(activate),position,int(replace)))
     def adopt(self,stage,activate,position,replace,*,stop=False):return self.checked_mode(self.lib.deck_file_adopt(self.handle,stage,int(activate),position,int(replace)|(2 if stop else 0)))
     def clear(self):return bool(self.lib.deck_file_clear(self.handle))
     def mode(self,enabled):return bool(self.checked_mode(self.lib.deck_file_mode(self.handle,int(enabled))))
@@ -411,12 +414,14 @@ class FileDeck:
                             if self.stop.is_set() or self.sequence!=sequence:break
                             target=self._adoption_target(playlist,request)
                             if not self._prepared_at(stage,target,playlist.frames):continue
-                            epoch=self.source.adopt(stage.handle,self.desired,target,True)
+                            # The finally block releases the displaced window
+                            # after both the metadata and operation locks are free.
+                            epoch=self.source.exchange(stage.handle,self.desired,target,True)
                             if epoch:
                                 selected=playlist.single if playlist.repeat=='SINGLE' else 0
                                 if request.cue:selected=chosen
                                 elif request.previous is not None:selected=playlist.indices.index(request.previous.indices[self.selected])
-                                stage=None;self.playlist=playlist;self.selected=selected;self.phase='READY';self.error='';self.seek_request=None
+                                self.playlist=playlist;self.selected=selected;self.phase='READY';self.error='';self.seek_request=None
                                 if playlist.repeat=='SINGLE':self.policy=(*self.policy[:3],playlist.indices[playlist.single])
                                 self.cache_event.set();break
                     self.stop.wait(.02)
@@ -543,8 +548,7 @@ class FileDeck:
                 with self.operation:
                     with self.lock:latest=self.seek_request is request;active=self.desired
                     if not latest:break
-                    if self.source.adopt(stage.handle,active,target,False):
-                        stage=None
+                    if self.source.exchange(stage.handle,active,target,False):
                         with self.lock:
                             if self.seek_request is request:self.seek_request=None
                         break

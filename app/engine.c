@@ -817,7 +817,10 @@ int deck_file_stage_window(FileCache *cache,uint64_t anchor){return cache && fil
 int deck_file_stage_publish(FileCache *cache,uint64_t start,int frames,const float *raw,const float *groove){
  return cache && frames<=2048?file_cache_store(cache,cache->epoch,start,frames,raw,groove):0;
 }
-uint64_t deck_file_adopt(Engine *e,FileCache *cache,int activate,double position,int replace){
+/* The caller retains the staging handle in both cases. Success leaves
+ * the old buffers there so their release can wait until playlist metadata
+ * is published and readers have been unlocked. Failure leaves it intact. */
+uint64_t deck_file_exchange(Engine *e,FileCache *cache,int activate,double position,int replace){
  if(!cache || !isfinite(position) || cache->first==cache->end)return 0;
  position=clamp(position,0,cache->total>1?(double)cache->total-2:0);
  if(!file_cache_contains(cache,(uint64_t)floor(position),1))return 0;
@@ -836,7 +839,12 @@ uint64_t deck_file_adopt(Engine *e,FileCache *cache,int activate,double position
  }
  if(activate)source_mode_apply_locked(e,1);
  e->vinyl_pending=0;uint64_t epoch=e->files.epoch;pthread_mutex_unlock(&e->lock);
- file_cache_free(&previous);free(cache);return epoch;
+ *cache=previous;return epoch;
+}
+uint64_t deck_file_adopt(Engine *e,FileCache *cache,int activate,double position,int replace){
+ uint64_t epoch=deck_file_exchange(e,cache,activate,position,replace);
+ if(epoch)deck_file_discard(cache);
+ return epoch;
 }
 uint64_t deck_file_prepare(Engine *e,int capacity,uint64_t total){
  if(capacity<8192 || !total || total>(UINT64_C(1)<<52))return 0;

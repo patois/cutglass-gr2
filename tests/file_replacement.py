@@ -43,6 +43,26 @@ def main(library,decoder_dir):
             # First adoption preserves the running state already present in LIVE.
             deck.load([paths[0]]);wait(lambda:deck.snapshot()['phase']=='READY');assert source.status().mode
             assert lib.pipeline_playing(handle)
+            # Hold reclamation on the loader while readers inspect the new
+            # playlist. Neither metadata nor operation access may wait for free.
+            retiring=threading.Event();resume=threading.Event()
+            discard=source.discard
+            def pause_discard(stage):
+                if threading.current_thread() is deck.loader:
+                    retiring.set();resume.wait(5)
+                discard(stage)
+            blocked(paths[1])
+            source.discard=pause_discard
+            try:
+                released.set();assert retiring.wait(5)
+                for lock in (deck.lock,deck.operation):
+                    assert lock.acquire(timeout=.5)
+                    lock.release()
+                published=deck.snapshot()
+                assert published['phase']=='READY' and published['paths']==(str(paths[1]),)
+                assert published['epoch']==source.status().epoch and published['mode']
+            finally:
+                source.discard=discard;resume.set()
             # Adoption uses the current motor state, not the state captured at
             # load request time. Include running/stopped and held deferral.
             for initial,latest,held in ((False,False,False),(True,True,False),(False,True,False),(True,False,False),(False,True,True),(True,False,True)):

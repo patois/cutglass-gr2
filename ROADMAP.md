@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Playlist buffer retirement — 2026-12-24
+
+Implemented and host-validated. The loader and out-of-window seek worker
+release the previous audio buffers after unlocking playlist state. The new
+native exchange API requires rebuilding the engine with its Python bindings.
+[Checks](VALIDATION.md#playlist-buffer-retirement) cover delayed cleanup
+and rollback. Measure frame tails and audio counters during replacements on
+the instrument. No install or FPS claim.
+
 ## First playback walkthrough — 2026-12-24
 
 Corrected the [manual](docs/manual/MANUAL.md) to match the latest
