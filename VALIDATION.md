@@ -30,6 +30,29 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Tracking fast scratch reversals
+
+2026-12-25, ARM64 macOS host. Compared with e2bd1f1 using controller_audio.gesture,
+quantized stabilized change-only input, 600/1150/1650 frame amplitudes,
+10 ms and repeating 12/8/10 ms reports, frequencies 1, 2.7, 3.8, 5.25,
+6, 6.6, 7.5, 8, 9 and 10 Hz. All 36 cases at 6 Hz and above reduced
+head position and PCM RMS errors, with median position improvements
+of 14.5% at 8 Hz and 26.9% at 9 Hz. One fast case increased rate RMS
+by 0.8%. Across 60 cases no position or PCM regression exceeded 0.05%.
+The initial speed-independent trial increased rate error by 7.1% on
+one slow stroke. After restricting adaptation to fast movement, all
+98 slow_audio reports matched byte for byte.
+
+compare-scratch-queues.py passed all 40 cases at 28 and 24 ms with
+the new tracker. Five checks still failed at 20 ms. Kept 28 ms as
+sparse 7 Hz rate RMS rose from 0.010962 to 0.021603 at 24 ms. All
+24 untracked reports at 28 ms matched the baseline. Passed the tracker
+optimized and under ASan/UBSan, including 18,000 numerical updates,
+five paired quantized turns, reset, decay and slow oscillation. Passed
+11 further motion and release fixtures, release_controller.py, 1,003
+unit tests and manual generation. Synthetic results leave physical
+gesture response and listening unverified.
+
 ## Consistent timing after a multi-finger hold
 
 2026-12-25, ARM64 macOS host. 1,003 tests passed. The previous grip

@@ -19,6 +19,31 @@ int main(void){
    if(n>50)assert(fabs(out[0]-raw)<1e-4);
   }
  }
+ // Compare the newest position with the same model at fixed process noise.
+ // Both see identical quantized coordinates, including the turns.
+ for(int hz=6;hz<=10;hz++){
+  TouchTracker fixed,adaptive;
+  touch_tracker_init(&adaptive,0,10,24);fixed=adaptive;
+  double baseline=0,error=0;
+  for(int n=1;n<=400;n++){
+   double pos=1400*sin(hz*.06283185307179586*n),raw=round(pos/35)*35,x[3],y[3];
+   fixed.turn_noise=0;
+   assert(touch_tracker_step(&fixed,raw,480,10,24,x)>0);
+   assert(touch_tracker_step(&adaptive,raw,480,10,24,y)>0);
+   if(n>20){baseline+=pow(x[0]-pos,2);error+=pow(y[0]-pos,2);}
+  }
+  assert(error<.95*baseline);
+  assert(adaptive.turn_noise>0);
+  double out[3];
+  for(int n=0;n<100;n++)assert(touch_tracker_step(&adaptive,0,480,10,24,out)>0);
+  assert(adaptive.turn_noise==0);
+  assert(touch_tracker_step(&adaptive,1400,480,10,24,out)>0 && adaptive.turn_noise==4);
+  touch_tracker_init(&adaptive,0,10,24);
+  for(int n=1;n<=100;n++){
+   assert(touch_tracker_step(&adaptive,n%2?175:0,480,10,24,out)>0);
+   assert(adaptive.turn_noise==0);
+  }
+ }
  // Wide dynamic range, irregular intervals, independent bounds on every past
  // emitted node, finite symmetric covariance and explicit bad-input fallback.
  double sigmas[]={.01,.1,1,5,50,500};uint32_t random=1;int total=0;
@@ -30,6 +55,7 @@ int main(void){
    for(int k=2;k>0;k--)history[k]=history[k-1];
    history[0]=raw;
    int count=touch_tracker_step(&t,raw,(double[]){96,192,384,480,576,1200,2400,4800,9600,48000}[n%10],sigma,half,out);assert(count>0);
+   assert(t.turn_noise>=0 && t.turn_noise<=4);
    for(int k=0;k<count;k++)assert(isfinite(out[k]) && fabs(out[k]-history[k])<=half+1e-6);
    for(int i=0;i<TOUCH_STATES;i++){
     assert(t.p[i][i]>=-1e-6);

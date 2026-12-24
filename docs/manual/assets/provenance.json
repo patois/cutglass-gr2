@@ -488,7 +488,7 @@
     "app/theme_art/reference/sugar.png": "cf54cf3874e769f81ffc3fa6e89aa98f6f24689bfb57672301ff685c06d29161",
     "app/theme_art/techno/case-v3.png": "8117e2c09a44f7d7efb4fae7bea632c6033c44b29e8784f7267dba6fb269fe3d",
     "app/theme_layouts.py": "b5fbc78a4d809986afdf9e2080a4f7d1d91890fc03d2c13c82d2673922e29c7a",
-    "app/touch_tracker.h": "4423ff50bf44f366d028c4614440e959441c11b3c7f476ba652a776a2f589e7d",
+    "app/touch_tracker.h": "c849124a479ecc20c191daac1576b554952d655edaaf97a4c9a986f3d7d609d2",
     "app/track_warning.py": "efe1aeff2a00f53c9ecadad083e0936fab508e5d57592ff352fc198cd681abf4",
     "app/trajectory.h": "1306ba6dc9429dae8467be5e80fabdf11aa825b37366569286268a7809c1a595",
     "app/ui_batch.py": "b1020c5ead9b346249bbbe8415e426d7fd956d32fe39834acddf6356a8ed0c9c",

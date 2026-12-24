@@ -128,6 +128,17 @@ With all three corrections, the change-only negative 4 Hz outer-radius case chan
 
 The native tracker conditions two past positions on the next reports already arriving within the existing queue. It changes no startup reserve. A corrected node remains within its supplied encoded-cell bounds; order projection and retained active-span braking allowance prevent a correction from pulling a monotone stroke back through audio already played. DIRECT remains available and is bit-identical to the existing native path in the mode comparison regression. Unknown or invalid grid metadata does not enable stabilization.
 
+Fast turns can leave the constant-jerk prediction behind. When the measured
+position differs by more than two modeled standard deviations, the tracker
+allows more variation on the next report. The contribution ramps from zero
+at 0.4× measured speed to full at 0.65×. Each report retains 75% of the
+previous correction so it can carry through zero speed without amplifying
+a slow drag from rest. The extra process variance is capped at 400 in the
+normalized model and resets on initialization. This alters the estimate
+inside the existing cell bounds without moving the audio deadline.
+[Fast turn measurements](VALIDATION.md#tracking-fast-scratch-reversals)
+include the tradeoff with a shorter queue.
+
 The complete controller/audio suite now runs 40 scenarios: all 24 prior cases and 16 corresponding stabilized quantized cases. Every tested stabilized case reduces head RMS error by at least 5% and delivered PCM error by at least 0.5% relative to its actual direct counterpart. These are finite software gates, not perceptual thresholds. The 4 Hz outer-radius positive case changes from about 4.8192 to 3.3912 source frames RMS, with PCM error 0.2124 to 0.1520. The left-side case changes from about 5.6609 to 3.4862 frames. The sparse inner-radius case changes from about 32.2195 to 26.0949 frames, but PCM error remains about 0.4881. The 2 Hz/4 kHz case also remains poor, around 0.4970. Stronger source reconstruction and smoother head estimates do not establish authentic turntable sound for those cases.
 
 Encoded width and calibrated geometry define the modeled noise scale and correction bound; the model does not treat encoded counts as exact finger position. It cannot remove unmeasured touch centroid jitter or recover arbitrary within-cell movement. Reference-deck recordings, actual physical gestures and listening remain required. Release inference and motor/cartridge assumptions remain separately documented.

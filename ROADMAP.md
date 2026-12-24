@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Tracking fast scratch reversals — 2026-12-25
+
+**Implemented and software validated.** Stabilized tracking now follows
+unexpected fast turns more closely within the original sensor bounds.
+Kept DIRECT, the 28 ms queue and the fader path unchanged. All 98 slow
+motion reports matched. Position and PCM error fell in 36 fast synthetic
+cases ([measurements](VALIDATION.md#tracking-fast-scratch-reversals)).
+Group with grip timing and spindle guard changes for the next GR-2 run.
+Physical feel and sound await assessment. Installed build remains 0b4fc81.
+
 ## Consistent timing after a multi-finger hold — 2026-12-25
 
 **Implemented and software validated.** The grip now determines
