@@ -12,6 +12,24 @@ class Decoder:
         return array('f',(float(int(track.name)*100+i) for i in range(start*2,(start+count)*2)))
 class Tests(unittest.TestCase):
     def track(self,n,frames):return Track(Path(str(n)),48000,frames,2,frames,())
+    def test_repeated_mp3_headers_retain_duration_changes_and_gapless_trim(self):
+        from fractions import Fraction
+        from io import StringIO
+        from unittest.mock import Mock
+        from playlist import Decoder as Probe
+        probe=Probe()
+        child=Mock()
+        child.wait.return_value=0
+        probe._start=Mock(return_value=child)
+        def scan(lines):
+            child.stdout=StringIO(lines)
+            return probe._mp3_frames(Path("fixture.mp3"),Fraction(1,48000),48000)
+        regular="packet|duration=1152\n"
+        lines=("packet|duration=1152|side_data|skip_samples=529\n"+regular*1000+
+               "packet|duration=576\n"*2+"side_data|discard_padding=62\n"*2+regular)
+        self.assertEqual(scan(lines),1003*1152-529-124)
+        with self.assertRaises(DecodeError):scan(regular*10+"packet|size=900\n")
+        with self.assertRaises(DecodeError):scan(regular*10+"x"*16385)
     def test_virtual_record_crosses_multiple_tracks_without_inserted_samples(self):
         p=Playlist((self.track(1,3),self.track(2,2),self.track(3,5)));d=Decoder()
         self.assertEqual(p.starts,(0,3,5));self.assertEqual(p.frames,10)

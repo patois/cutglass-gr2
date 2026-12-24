@@ -8,6 +8,21 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical pickup measurements and faster FILE preparation — 2026-12-24
+
+**Installed and physically measured.** The GR-2 runs source 8f3894a,
+runtime 9879c1e92512, superseding c7cc309089a6. The grouped PHONO, menu,
+tempo and input changes gave 59.94 FPS settled, 59.85 with both motors
+and 58.91 / 58.86 during paired scripted scratches. No output xruns,
+recoveries or clips. [Measurements](VALIDATION.md#physical-pickup-measurements-and-faster-file-preparation)
+show lower audio CPU use, particularly with one deck stopped. Frame
+tails during scratching remain open, as do listening and touch acceptance.
+
+**Implemented and software validated, pending installation.** Prepare
+neighboring FILE groove samples together, reuse identical MP3 packet
+metadata and avoid copying whole repeated windows twice. Next, reduce
+contention between input, frame reads and audio before the next grouped run.
+
 ## Preserve PHONO tails while reducing silent work — 2026-12-24
 
 **Implemented and host validated.** PHONO II and III now skip work only
@@ -15,8 +30,7 @@ after exact zeros have cleared the relevant histories. Both cursors keep
 advancing. Active stereo output filters retain their tap order in two
 contiguous spans. [Validation](VALIDATION.md#preserve-phono-tails-while-reducing-silent-work)
 covers synthetic output equality, filter cost and the existing audio tests.
-Combine with the tempo, menu and gesture changes in the next native build.
-Installed GR-2 runtime remains c7cc309089a6. No listening verdict.
+Included in the grouped 8f3894a installation. No listening verdict.
 
 ## Reduce per-frame tempo and touch work — 2026-12-24
 
@@ -26,8 +40,8 @@ tap panel and maintaining a draft or manual override still check the
 current source identity and speed. A precise contact reuses its inverse
 transform for noise bounds and travel. Dialog guards now query only the
 relevant contact while moving. [Checks](VALIDATION.md#reduce-per-frame-tempo-and-touch-work)
-include unchanged synthetic motion. Pending grouped native and physical
-checks. Physical runtime remains c7cc309089a6.
+include unchanged synthetic motion. Included in the grouped 8f3894a
+installation.
 
 ## Physical vinyl sweep and faster file feedback — 2026-12-24
 
@@ -41,12 +55,11 @@ stayed at zero. [Full results](VALIDATION.md#physical-vinyl-sweep-and-faster-fil
 Long frames during initial file work and scratching still need attention.
 Owner listening and manual feel remain open.
 
-**Implemented and host validated, awaiting the next grouped device build.**
+**Implemented and included in 8f3894a.**
 Wake FILE tempo publication at adoption and track changes, keep the full
 browser selection index out of per-frame copies, reuse one Settings
 snapshot and cache the now-static TECHNO preview. No change to BPM scoring,
-manual tap priority or audio DSP. Next, group these with further improvements
-before repeating hardware measurements.
+manual tap priority or audio DSP.
 
 ## Studio vinyl across all decks and leaner scratch feedback — 2026-12-24
 

@@ -22,7 +22,34 @@ static void publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const flo
   assert(deck_file_publish(e,epoch,start+done,n,raw+done*2,encoded+done*2));done+=n;
  }
 }
+static void compare_file_encoder(void){
+ enum { N=1025 };
+ float raw[N*2],expected[N*2],out[N*2];
+ PhonoFilter filter={0};PhonoAdvance phase={0};
+ uint32_t seed=517;
+ for(int i=0;i<N;i++){
+  float velocity[2],frame[2];
+  for(int ch=0;ch<2;ch++){
+   seed=1664525u*seed+1013904223u;
+   float x=i>600 && i<900?0:(float)((int32_t)seed/2147483648.);
+   raw[i*2+ch]=x;velocity[ch]=(float)phono_step(&filter,ch,x,1);
+  }
+  phono_advance(&phase,velocity,frame);
+  if(i>=PHONO_CAPTURE_LAG)memcpy(expected+2*(i-PHONO_CAPTURE_LAG),frame,sizeof(frame));
+ }
+ // Compare every partial block and odd/even tail with live capture.
+ for(int size=PHONO_CAPTURE_LAG+1;size<=N;size++){
+  int count=size-PHONO_CAPTURE_LAG;
+  out[2*count]=42;
+  assert(deck_file_encode(raw,size,out)==count);
+  assert(!memcmp(expected,out,2*count*sizeof(float)));
+  assert(out[2*count]==42);
+ }
+ raw[0]=NAN;assert(!deck_file_encode(raw,N,out));
+ raw[0]=3e38f;assert(!deck_file_encode(raw,N,out));
+}
 int main(void){
+ compare_file_encoder();
  float finite[]={0,-0.0f,1,-1,1e30f,1e-30f};
  assert(deck_file_samples_finite(NULL,0) && deck_file_samples_finite(finite,6));
  assert(!deck_file_samples_finite(NULL,1) && !deck_file_samples_finite(finite,-1) && !deck_file_samples_finite(finite,RATE*20+1));

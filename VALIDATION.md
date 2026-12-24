@@ -30,6 +30,59 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical pickup measurements and faster FILE preparation
+
+2026-12-24, ARM64 macOS host. The installed build used 8f3894a from the
+verified source archive in the pinned Debian 12 ARM64 builder with checked
+cached tempo and decoder dependencies. All 946 tests and native suites
+passed, including the direct vs cached Settings pixels. Bundle audit,
+reinstall and byte-identical repack passed. Runtime
+`9879c1e92512d4952ce0b7714e089ed5e712da62b8b46530904b3505256766b6`.
+After controlled shutdown all 512 installed files verified and hashes of
+16 protected files and launcher metadata matched at installation. The
+launcher reopened Cutglass on the physical GR-2.
+
+Physical GR-2, SILVER FULL combined VERTICAL LEFT, Deck 2 focused, two
+PHONO III FILE decks, 72-frame period and 288-frame output buffer.
+Cumulative differences over status time, worst sampled rolling windows.
+
+| Workload | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms | Worst ms | Audio CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial file work | 60.22 | 3559 | 59.10 | 157 | 2 | 35.28 | 682 |
+| One motor settled | 90.08 | 5400 | 59.94 | 12 | 0 | 22.83 | 661 |
+| Both motors | 45.04 | 2696 | 59.85 | 16 | 0 | 30.31 | 1062 |
+| Dual scratch 1 | 24.11 | 1420 | 58.91 | 60 | 1 | 35.08 | — |
+| Dual scratch 2 | 24.11 | 1419 | 58.86 | 57 | 2 | 35.51 | — |
+
+Prior playback CPU means were 1064, 1047 and 1121 µs respectively.
+Both-motor worst frame rose from 23.90 ms. Positions and background work
+vary between runs. Both scripted 100 Hz contact pairs retained Deck 2
+after Deck 1 release at 2, 4 and 7 Hz. Guide opened with live controls
+off. Guide, Settings and Files closed back to the original view, motor
+states and mix. Zero output xruns, recoveries and clips through cleanup.
+Protocol checks cannot establish feel, listening quality or input supply.
+
+Uninstalled FILE preparation changes passed 948 host tests. The manual
+rebuilt with 39 pages and 20 illustrations. Independent macOS and Debian
+12 ARM64 file-engine checks compared every valid output byte against the
+streaming encoder for 124 through 1,025 stereo input frames, checked an
+output canary, NaN and overflow. The ARM64 builder also passed scratch
+boundary, queue and routing checks. The bundled decoder passed six input
+rates, WAV, AIFF, FLAC, CBR, VBR and untagged MP3, seek, cancellation
+and mutation checks. Added packet duration and repeated trim cases, plus
+short repeat reads across every phase including mutation of returned arrays.
+
+Isolated CPU comparisons, synthetic inputs only, no instrument timing.
+Four interleaved ARM64 builder runs for a five-second window plus 123
+frames measured 38.57–38.82 ms before and 22.36–22.40 ms after, byte
+identical. On the host, parsing 12,001 compact packet lines from memory
+took 8.76–9.06 vs 1.67–1.79 ms across four pairs. An isolated ARM64
+builder loop of 4,800 frames at offset 1,600 repeated into 240,123 frames
+took 702 vs 62 µs median over 60 iterations. Allocation behavior varies
+with length. No end-to-end load time or BPM speedup inferred. Kept the
+ordinary decoder input array after anonymous mapping increased allocation
+and read CPU cost.
+
 ## Preserve PHONO tails while reducing silent work
 
 2026-12-24, ARM64 macOS host. 946 Python tests, manual regeneration and the

@@ -91,11 +91,16 @@ class FileTimeline:
         if self.repeat=='OFF':return self.unit.read(decoder,start,count)
         phase=start%self.unit.frames
         if self.unit.frames<=MEMO_FRAMES:
-            unit=self._memo(decoder);output=array('f')
-            first=min(count,self.unit.frames-phase);output.extend(unit[phase*2:(phase+first)*2]);count-=first
-            cycles,tail=divmod(count,self.unit.frames)
-            if cycles:output.extend(unit*cycles)
-            if tail:output.extend(unit[:tail*2])
+            unit=self._memo(decoder)
+            length=self.unit.frames
+            if phase+count<=length:return unit[phase*2:(phase+count)*2]
+            if count<=length:return unit[phase*2:]+unit[:(phase+count-length)*2]
+            # Rotate one short period so repetition writes directly into the
+            # result. Keep the memo untouched even when callers append padding.
+            period=unit[phase*2:]+unit[:phase*2] if phase else unit
+            cycles,tail=divmod(count,length)
+            output=period*cycles
+            if tail:output.extend(period[:tail*2])
             return output
         if phase+count<=self.unit.frames:return self.unit.read(decoder,phase,count)
         output=array('f')

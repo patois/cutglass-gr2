@@ -97,6 +97,12 @@ For nominal-speed source x, the parallel groove ring stores P*x, where P is the 
 
 Our own Python-stdlib design script `tools/design-phono.py` fits the normalized analog magnitude (1+s*318us)/[(1+s*3180us)(1+s*75us)] to a minimum-phase biquad at 48 kHz. No third-party coefficients are copied. Poles and zeros lie strictly inside the unit circle, permitting a stable exact inverse. Maximum magnitude error over a 2001-point logarithmic 20 Hz–20 kHz sweep is below 0.327 dB. The owned fifth-order allpass fit in `tools/design-phono-phase.py` reduces phase error against the same analog reference to below 0.625 degrees over 20 Hz–20 kHz after removing four samples of bulk delay; magnitude is unchanged. Capture uses a finite time-reversed inverse with 123 frames of future input (2.5625 ms). DIGITAL and live branches share the four-sample alignment, while limiter lookahead is 60 samples, preserving 64 samples of total fixed transport delay. Numerical tests cover inverse cancellation, ring validity and branch alignment; these do not establish physical cartridge fidelity. It does not model cartridge loading, stylus compliance, tracking error, groove cutting limits, crosstalk, distortion or wear. Nominal inverse cancellation is a digital property, not evidence that these physical limitations disappear.
 
+FILE prepares the same groove in a background worker. It keeps the previous
+127 stereo velocities beside each new block of up to 128 frames. Computing
+adjacent outputs together reuses those samples while preserving the order of
+all 128 coefficients for each channel. Only completed frames after the same
+123-frame delay enter the cache. LIVE capture retains its streaming filter.
+
 PHONO II is an additional per-deck comparison choice. It retains that PHONO
 drive/replay path and adds an eight-times oversampled loaded-MM electrical
 circuit plus 7950-microsecond replay coupling, level matched at 1 kHz. The

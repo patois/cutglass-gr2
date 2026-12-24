@@ -69,6 +69,19 @@ class Tests(unittest.TestCase):
         self.assertEqual(d.calls,3)  # one bounded memo, not one decode per loop
         self.assertEqual(p.instance(p.origin+3),(1,p.origin+3,p.origin+5,True))
         self.assertEqual(p.instance(p.origin-1),(2,p.origin-4,p.origin,True))
+    def test_short_repeat_reads_own_their_samples_at_every_phase(self):
+        for length in (1,2,7,30):
+            t=self.tracks[0]
+            track=Track(t.path,RATE,length,2,length,t.fingerprint)
+            p=FileTimeline((track,),repeat='SINGLE')
+            d=Decoder()
+            for phase in range(length):
+                for size in (1,length-phase,length,length+1,2*length,3*length+1):
+                    result=p.read(d,p.origin+phase,size)
+                    self.assertEqual(list(result),[100+(phase*2+i)%(length*2) for i in range(2*size)])
+                    result[0]=-1
+                    result.append(-1)
+            self.assertEqual(d.calls,1)
     def test_single_track_changes_require_explicit_replacement(self):
         p=FileTimeline(self.tracks,repeat='SINGLE',single=1);d=Decoder()
         self.assertEqual(list(p.read(d,p.origin-1,5)),[202,203,200,201,202,203,200,201,202,203])

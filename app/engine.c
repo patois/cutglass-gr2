@@ -949,12 +949,32 @@ int deck_file_samples_finite(const float *raw,int samples){
 }
 int deck_file_encode(const float *raw,int frames,float *groove){
  if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || !deck_file_samples_finite(raw,frames*2))return 0;
- PhonoFilter encoder={0};PhonoAdvance phase={0};
- for(int i=0;i<frames;i++){
-  float velocity[2],encoded[2];for(int ch=0;ch<2;ch++)velocity[ch]=(float)phono_step(&encoder,ch,raw[i*2+ch],1);
-  phono_advance(&phase,velocity,encoded);
-  if(!isfinite(encoded[0]) || !isfinite(encoded[1]))return 0;
-  if(i>=PHONO_CAPTURE_LAG){groove[(i-PHONO_CAPTURE_LAG)*2]=encoded[0];groove[(i-PHONO_CAPTURE_LAG)*2+1]=encoded[1];}
+ /* Adjacent outputs share 127 of 128 velocity samples. Keep one block
+  * and its history contiguous so several independent stereo sums can
+  * advance together, in the same coefficient order as live capture. */
+ enum { HISTORY=PHONO_PHASE_TAPS-1, BLOCK_SIZE=128, WIDTH=2 };
+ _Static_assert(BLOCK_SIZE%WIDTH==0,"FIR block must contain whole groups");
+ float velocity[HISTORY+BLOCK_SIZE][2]={{0}};
+ PhonoFilter encoder={0};
+ for(int base=0;base<frames;base+=BLOCK_SIZE){
+  int count=frames-base<BLOCK_SIZE?frames-base:BLOCK_SIZE;
+  for(int n=0;n<count;n++)for(int ch=0;ch<2;ch++)
+   velocity[HISTORY+n][ch]=(float)phono_step(&encoder,ch,raw[2*(base+n)+ch],1);
+  for(int n=0;n<count;n+=WIDTH){
+   double sums[WIDTH][2]={{0}};
+   for(int k=0;k<PHONO_PHASE_TAPS;k++){
+    double weight=phono_phase_impulse[k];
+    for(int j=0;j<WIDTH;j++)for(int ch=0;ch<2;ch++)
+     sums[j][ch]+=velocity[n+k+j][ch]*weight;
+   }
+   for(int j=0;j<WIDTH && n+j<count;j++){
+    int dest=base+n+j-PHONO_CAPTURE_LAG;
+    float l=(float)sums[j][0],r=(float)sums[j][1];
+    if(!isfinite(l) || !isfinite(r))return 0;
+    if(dest>=0){groove[2*dest]=l;groove[2*dest+1]=r;}
+   }
+  }
+  if(base+count<frames)memmove(velocity,velocity+count,HISTORY*sizeof(velocity[0]));
  }
  return frames-PHONO_CAPTURE_LAG;
 }

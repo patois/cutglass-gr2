@@ -85,15 +85,21 @@ class Decoder:
         p=self._start([str(self.ffprobe),'-v','error','-select_streams','a:0',
             '-show_packets','-show_entries','packet=duration:packet_side_data=skip_samples,discard_padding',
             '-of','compact=p=1:nk=0',str(path)],text=True)
-        ticks=skip=padding=0
+        ticks=skip=padding=0;previous=None
         try:
             for line in p.stdout:
                 if len(line)>16384:raise DecodeError('Invalid MP3 packet metadata')
-                values={key.rsplit(':',1)[-1]:value for item in line.strip().split('|') if '=' in item for key,value in (item.split('=',1),)}
-                if line.startswith('packet|'):
-                    if 'duration' not in values:raise DecodeError('MP3 packet duration is unavailable')
-                    ticks+=int(values['duration'])
-                skip+=int(values.get('skip_samples',0));padding+=int(values.get('discard_padding',0))
+                # Consecutive packets usually have identical duration metadata.
+                # Cache only the last exact line, including any gapless trim.
+                if line!=previous:
+                    values={key.rsplit(':',1)[-1]:value for item in line.strip().split('|') if '=' in item for key,value in (item.split('=',1),)}
+                    duration=0
+                    if line.startswith('packet|'):
+                        if 'duration' not in values:raise DecodeError('MP3 packet duration is unavailable')
+                        duration=int(values['duration'])
+                    leading=int(values.get('skip_samples',0));trailing=int(values.get('discard_padding',0))
+                    previous=line
+                ticks+=duration;skip+=leading;padding+=trailing
             if p.wait():raise DecodeError('Cannot scan MP3 frames')
             count=ticks*time_base*rate-skip-padding
             if count.denominator!=1:raise DecodeError('MP3 sample duration is inconsistent')
