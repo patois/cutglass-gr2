@@ -8,6 +8,19 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Grouped GR-2 scratch and playback measurements — 2026-12-25
+
+**Installed and measured.** The physical GR-2 runs 1bb5a1f
+(7c4881d1f766), including the selected Corners highlight, shared
+vinyl, spindle guard, grip timing and adaptive tracking. [Grouped
+checks](VALIDATION.md#grouped-gr-2-scratch-and-playback-measurements)
+measured 59.94 FPS in settled playback and 59.69–59.74 during scripted
+dual scratching. No output underruns, recoveries or clips. Two finger
+orders now differ by 0.0213 source frames on return in the scripted
+check. Investigate the remaining roughly 4.8-frame offset and a single
+early 49.75 ms frame. Physical touch, listening and visual acceptance
+remain open.
+
 ## Coordinated cuts on both decks — 2026-12-25
 
 **Diagnostic implemented and software validated.** The [cut timing
@@ -25,8 +38,7 @@ unexpected fast turns more closely within the original sensor bounds.
 Kept DIRECT, the 28 ms queue and the fader path unchanged. All 98 slow
 motion reports matched. Position and PCM error fell in 36 fast synthetic
 cases ([measurements](VALIDATION.md#tracking-fast-scratch-reversals)).
-Group with grip timing and spindle guard changes for the next GR-2 run.
-Physical feel and sound await assessment. Installed build remains 0b4fc81.
+Included in 1bb5a1f. Physical feel and sound await assessment.
 
 ## Consistent timing after a multi-finger hold — 2026-12-25
 
@@ -36,8 +48,7 @@ to audio. This removes a finger-order dependency on return after a long
 hold. Kept the 2 ms coalescing limit, source timestamps, native queue
 and fader path. [Checks](VALIDATION.md#consistent-timing-after-a-multi-finger-hold)
 reproduce the previous return error and explain the residual tracking
-offset. Repeat the two-order test in the next grouped run. Physical
-build remains 0b4fc81.
+offset. The grouped 1bb5a1f test reproduced closely matched return positions.
 
 ## Spindle guard input cost and grouped GR-2 checks — 2026-12-25
 
@@ -45,15 +56,14 @@ build remains 0b4fc81.
 share the previous touch projection. A geometric test skips the full
 crossing calculation for short arcs clear of the center. [Validation](VALIDATION.md#spindle-guard-input-cost-and-grouped-gr-2-checks)
 covers 1,000 tests and matching commands over 104,544 simulated events.
-Include this optimization in the next grouped build.
+Included in 1bb5a1f.
 
-**Installed and measured.** GR-2 build 0b4fc81 (671fece2824b) includes
+**Previous measurements.** GR-2 build 0b4fc81 (671fece2824b) includes
 Corners, grip leverage, loop, BPM and diagnostics changes. SUGAR FULL
 averaged 59.92 FPS with one motor, 59.94 with both, 59.65 and 59.57
 during scripted dual scratching. No measured interval above 33⅓ ms or
 output underruns, recoveries or clipping. Two finger orders gave outward
-travel within 0.07 source frames. Investigate return errors up to 13.22
-frames. Listening, physical finger feel and visual acceptance remain open.
+travel within 0.07 source frames. Return errors reached 13.22 frames before the timing fix. Listening, physical finger feel and visual acceptance remain open.
 
 ## Multi-finger scratch leverage and center feedback — 2026-12-25
 

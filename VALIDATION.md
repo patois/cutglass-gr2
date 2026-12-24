@@ -30,6 +30,43 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Grouped GR-2 scratch and playback measurements
+
+2026-12-25, ARM64 macOS host. The separate Debian 12 ARM64 build passed
+1,003 Python tests, native and packaging validation. Verified all
+513 installed files against the bundle on the physical GR-2. The 16
+protected files and launcher entry matched across installation. Normal
+reopen restored the motor states. Removed staging after the run.
+
+SUGAR FULL, MIX, focus 2, VERTICAL LEFT, two FILE sources, PHONO III,
+72/288 output. Frame counts and interval tails from application counters.
+
+| Window | Frames | FPS | >20 ms | >33⅓ ms | Maximum ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early playback 61.12 s | 3643 | 59.60 | 75 | 1 | 49.75 |
+| Settled playback 90.08 s | 5400 | 59.94 | 5 | 0 | 22.14 |
+| Both motors 45.04 s | 2699 | 59.92 | 6 | 0 | 25.58 |
+| Dual scratch 24.04 s | 1435 | 59.69 | 24 | 0 | 29.13 |
+| Repeat 24.04 s | 1436 | 59.74 | 25 | 0 | 28.43 |
+
+Mean output CPU time per block was 648, 627 and 981 µs in the first
+three windows. The early outlier coincided with file work, 38.71 ms
+elapsed artwork time, 13.46 ms total display CPU, zero measured GC and
+0.96 ms presentation. Cause remains open. Output underruns, recoveries
+and clipping stayed at zero. These finite windows do not establish
+constant 60 Hz, capture health or listening quality.
+
+Launcher protocol on the instrument supplied 100 Hz arcs at 2, 4 and
+7 Hz with independent release. Guide, Settings, Files and reused contact
+ID checks passed. On stopped Deck 2 a 0.18 rad gesture with a second
+finger entering the spindle guard traveled 404.149 and 404.105 frames
+in opposite reporting orders (nominal 407.224). The return offsets
+were +4.768 and +4.790 versus +4.77 and −13.22 previously. The two
+trials left +9.558 frames total. Four RPM switches showed the expected
+BPM digits on screen with capture requested around 95 ms after release.
+Restored RPM, focus and motors. No physical finger or button operation,
+absolute latency, BPM accuracy or subjective fidelity inferred.
+
 ## Coordinated cuts on both decks
 
 2026-12-25, ARM64 macOS host. Compiled tests/scratch_coordination.c with C11,
