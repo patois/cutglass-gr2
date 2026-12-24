@@ -1262,20 +1262,32 @@ void deck_source(Engine *e,const char *input){
 }
 /* Export a bounded recent window in short chunks so capture continues. Check
  * validity at every chunk; an overwritten source fails rather than mixing eras. */
-int deck_snapshot(Engine *e,int16_t *data,int maximum){
- if(maximum<1 || maximum>RATE*30)return -1;
- pthread_mutex_lock(&e->lock);int count=(int)fmin(fmin((double)e->written,e->capacity),maximum);uint64_t start=e->written-count;pthread_mutex_unlock(&e->lock);
+uint64_t deck_snapshot_end(Engine *e){
+ pthread_mutex_lock(&e->lock);uint64_t end=e->written;pthread_mutex_unlock(&e->lock);
+ return end;
+}
+int deck_snapshot_at(Engine *e,int16_t *data,int maximum,uint64_t end){
+ if(!data || maximum<1 || maximum>RATE*30)return -1;
+ int count=maximum<e->capacity?maximum:e->capacity;
+ if(end<(uint64_t)count)count=(int)end;
+ uint64_t start=end-count;
  for(int offset=0;offset<count;){
   int block=count-offset>BLOCK?BLOCK:count-offset;
-  pthread_mutex_lock(&e->lock);
-  if(start+offset<oldest(e)){pthread_mutex_unlock(&e->lock);return -2;}
   float samples[BLOCK*2];
-  for(int i=0;i<block;i++)for(int ch=0;ch<2;ch++)samples[i*2+ch]=e->ring[((start+offset+i)%(uint64_t)e->capacity)*2+ch];
+  pthread_mutex_lock(&e->lock);
+  if(end>e->written || start+offset<oldest(e)){pthread_mutex_unlock(&e->lock);return -2;}
+  int at=(int)((start+offset)%(uint64_t)e->capacity);
+  int part=block<e->capacity-at?block:e->capacity-at;
+  memcpy(samples,e->ring+at*2,(size_t)part*2*sizeof(float));
+  if(part<block)memcpy(samples+part*2,e->ring,(size_t)(block-part)*2*sizeof(float));
   pthread_mutex_unlock(&e->lock);
   for(int i=0;i<block*2;i++)data[offset*2+i]=(int16_t)lrint(clamp(samples[i]*32768,-32768,32767));
   offset+=block;
  }
  return count;
+}
+int deck_snapshot(Engine *e,int16_t *data,int maximum){
+ return deck_snapshot_at(e,data,maximum,deck_snapshot_end(e));
 }
 
 unsigned deck_status_size(void){return sizeof(Status);}

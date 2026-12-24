@@ -69,6 +69,15 @@ int main(void){
  int16_t copy[4096*2];assert(deck_snapshot(e,copy,4096)==4096);
  uint64_t start=e->written-4096;
  for(int i=0;i<4096;i++)assert(abs(copy[2*i]-(int16_t)(sin((start+i)*.1)*12000))<=1);
+ // The input action latches the end before a background export starts.
+ // Include a ring seam within a block and fresh capture after the action.
+ append(e,17);uint64_t saved=deck_snapshot_end(e);append(e,257);
+ assert(deck_snapshot_at(e,copy,1023,saved)==1023);
+ for(int i=0;i<1023;i++)assert(abs(copy[2*i]-(int16_t)(sin((saved-1023+i)*.1)*12000))<=1);
+ assert(deck_snapshot_at(e,copy,4096,saved)==-2);
+ assert(deck_snapshot_at(e,copy,16,e->written+1)==-2);
+ assert(deck_snapshot_at(e,copy,0,saved)==-1);
+ assert(deck_snapshot_at(e,copy,1,0)==0);
  // Future audio is never read, and a reverse motion can leave the live edge.
  e->position=e->written+1000;deck_render(e,block,128);assert(e->position<=e->written-2);assert(e->boundary==2);
  deck_set(e,10,1);deck_set(e,11,-100);for(int i=0;i<3;i++){deck_render(e,block,128);}assert(e->position<e->written-50);

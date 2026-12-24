@@ -169,14 +169,14 @@ the previous route. Give one deck an analog or USB input before trying again.
 
 ### Save a live passage
 
-Press **Shift+Menu** to export up to the latest 30 seconds of the focused
-deck's captured input. This saves the incoming sound, even while FILE plays.
-It does not record your scratches or the final mix.
+Press **Shift+Menu** to save up to 30 seconds of live input ending when you
+release Menu. You can keep playing while the file saves. Even in FILE mode,
+you get the incoming sound without scratches or the final mix.
 
 The files are `data/capture-deck1.wav` and `data/capture-deck2.wav`. A new
-export to the same deck replaces the previous file. Move any take you want
-to keep before exporting again. Export before closing Cutglass. The rolling
-buffer is temporary.
+export replaces that deck's previous file. Move takes you want to keep.
+With button popups on, look for **SAVED**. If you see ALREADY SAVING,
+wait for it to finish before trying again. Export before closing Cutglass.
 
 ## Mix two decks
 

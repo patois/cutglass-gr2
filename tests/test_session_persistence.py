@@ -2,6 +2,11 @@
 from pathlib import Path
 from types import SimpleNamespace
 import sys
+import ctypes as C
+import tempfile
+import threading
+import wave
+from unittest.mock import patch
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from controls import Controls,DEFAULTS,RANGES
@@ -64,5 +69,73 @@ class Tests(unittest.TestCase):
             self.assertEqual(target[0],749)
             self.assertAlmostEqual(thumb[0]+6,1000*physical/65535)
             self.assertEqual(c.previous,physical)
+
+class ExportTests(unittest.TestCase):
+    def setUp(self):
+        self.session=s=PerformanceSession.__new__(PerformanceSession)
+        tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
+        s.root=Path(tmp.name);s.exports=[None,None];s.event_lock=threading.RLock()
+        s.router=None;s.files=[];s.browsers=[]
+        s.controllers=[SimpleNamespace(),SimpleNamespace()]
+        self.closed=threading.Event()
+        s.audio=SimpleNamespace(decks=[],close=self.closed.set)
+        self.release=threading.Event()
+        self.entered=threading.Event()
+        self.ends=[57,93];self.saved=[]
+        def save(path,*,end):
+            self.entered.set()
+            if end==57:self.release.wait(3)
+            self.saved.append((path.name,end,self.closed.is_set()))
+        for i in range(2):
+            s.audio.decks.append(SimpleNamespace(capture_end=lambda i=i:self.ends[i],save=save))
+        self.addCleanup(s.close);self.addCleanup(self.release.set)
+
+    def test_slow_export_owns_its_deck_and_end_without_blocking_the_other(self):
+        s=self.session
+        with s.event_lock:
+            self.assertTrue(s.action(0,'save'))
+            self.assertTrue(self.entered.wait(1))
+            self.ends[0]+=128
+            self.assertFalse(s.action(0,'save'))
+            self.assertTrue(s.action(1,'save'))
+        s.exports[1].join(1)
+        self.assertEqual(self.saved,[('capture-deck2.wav',93,False)])
+        self.assertEqual(s.controllers[1].button_popup[1],'CAPTURE-DECK2.WAV SAVED')
+        self.release.set()
+        s.close()
+        self.assertTrue(self.closed.is_set())
+        self.assertEqual(self.saved[-1],('capture-deck1.wav',57,False))
+
+    def test_export_failure_is_reported_and_retryable(self):
+        s=self.session
+        self.ends[0]=0
+        self.assertFalse(s.action(0,'save'));self.assertIsNone(s.exports[0])
+        self.ends[0]=42
+        with patch.object(s.audio.decks[0],'save',side_effect=OSError('full')):
+            self.assertTrue(s.action(0,'save'));s.exports[0].join()
+        self.assertEqual(s.controllers[0].button_popup[1],'WAV SAVE FAILED')
+        self.assertTrue(s.action(0,'save'));s.exports[0].join()
+        self.assertEqual(self.saved,[('capture-deck1.wav',42,False)])
+
+    def test_exact_stereo_wav_and_atomic_failure(self):
+        from audio import Audio as Native
+        a=Native.__new__(Native);a.handle=1
+        data=bytes(range(24))
+        def snapshot(handle,dest,frames,end):
+            C.memmove(dest,data,len(data))
+            return len(data)//4 if end==frames==6 else -2
+        fn=C.CFUNCTYPE(C.c_int,C.c_void_p,C.c_void_p,C.c_int,C.c_uint64)(snapshot)
+        a.lib=SimpleNamespace(deck_snapshot_at=fn)
+        path=self.session.root/'capture-deck1.wav'
+        a.save(path,end=6)
+        with wave.open(str(path),'rb') as f:
+            self.assertEqual((f.getnchannels(),f.getsampwidth(),f.getframerate()),(2,2,48000))
+            self.assertEqual(f.readframes(7),data)
+        original=path.read_bytes()
+        with patch.object(Path,'replace',side_effect=OSError('full')):
+            with self.assertRaises(OSError):a.save(path,end=6)
+        with self.assertRaises(ValueError):a.save(path,end=7)
+        self.assertEqual(path.read_bytes(),original)
+        self.assertEqual(list(path.parent.iterdir()),[path])
 
 if __name__=='__main__':unittest.main()

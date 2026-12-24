@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Background capture export — 2026-12-24
+
+Implemented and validated on the host. Shift+Menu fixes the end of the
+recording at Menu release. Each deck writes its own WAV off the input
+thread and signals completion. The previous WAV survives failed exports.
+[Checks](VALIDATION.md#background-capture-export) include 925 Python tests,
+native ring and pickup fixtures and full-size WAV equality. Verify storage
+latency, export feedback, scratch continuity and clean exit on hardware.
+No installation change.
+
 ## Illustrated workflows — 2026-12-24
 
 Implemented and reviewed for application bf7bc06. The [manual](docs/manual/MANUAL.md)

@@ -14,6 +14,10 @@ In FILE mode, the thin bar above each waveform shows your place in the
 current track. The square follows playback and the tick marks a cue in
 that track. The larger clock shows elapsed time in the playlist or loop.
 
+**Shift+Menu** saves up to 30 seconds of live input in the background.
+Each deck has its own WAV. Move a take you want to keep before exporting
+that deck again. See [Save a live passage](docs/manual/MANUAL.md#save-a-live-passage).
+
 [Take the screenshot tour](TOUR.md) · [Read the user manual](docs/manual/MANUAL.md) · [Look up a control](CONTROLS.md)
 
 ## Get started

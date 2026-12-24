@@ -93,17 +93,36 @@ class Audio:
     def switch(self,source,jump_live=False):
         if self.owner:self.owner.capture(self.deck_index,source,jump_live)
         else:self.lib.deck_source(self.handle,self.device(source));self.source=source
-    def save(self,path):
+    def capture_end(self):
+        fn=self.lib.deck_snapshot_end
+        fn.argtypes=[C.c_void_p];fn.restype=C.c_uint64
+        return fn(self.handle)
+
+    def save(self,path,*,end=None):
+        import mmap
+        import tempfile
         import wave
-        data=(C.c_int16*(48000*30*2))()
-        count=self.lib.deck_snapshot(self.handle,data,48000*30)
-        if count<=0:raise ValueError('No valid history to save')
-        tmp=path.with_suffix('.tmp')
-        try:
-            with wave.open(str(tmp),'wb') as out:
-                out.setnchannels(2);out.setsampwidth(2);out.setframerate(48000);out.writeframes(C.string_at(data,count*4))
-            tmp.replace(path)
-        finally:tmp.unlink(missing_ok=True)
+        if end is None:end=self.capture_end()
+        if not end:raise ValueError('No valid history to save')
+        frames=min(end,48000*30)
+        fn=self.lib.deck_snapshot_at
+        fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_uint64];fn.restype=C.c_int
+        # Commit pages during the native copy, without zero-filling or
+        # converting a multi-megabyte Python bytes object under the GIL.
+        with mmap.mmap(-1,frames*4) as data:
+            address=C.addressof(C.c_char.from_buffer(data))
+            count=fn(self.handle,address,frames,end)
+            if count<=0:raise ValueError('Capture expired')
+            tmp=None
+            try:
+                with tempfile.NamedTemporaryFile(dir=path.parent,prefix='.'+path.name+'-',delete=False) as stream:
+                    tmp=Path(stream.name)
+                    with wave.open(stream,'wb') as out:
+                        out.setnchannels(2);out.setsampwidth(2);out.setframerate(48000)
+                        with memoryview(data)[:count*4] as pcm:out.writeframes(pcm)
+                tmp.replace(path)
+            finally:
+                if tmp is not None:tmp.unlink(missing_ok=True)
 
     def diagnostics(self,directory):
         data=(DiagnosticFrame*(48000*4))()

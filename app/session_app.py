@@ -85,7 +85,7 @@ def normalize_preferences(value):
 
 class PerformanceSession:
     def __init__(self,preferences,root,*,audio=None):
-        self.cue_control=None;self.state_writer=None
+        self.cue_control=None;self.state_writer=None;self.exports=[None,None]
         self.original_preferences=deepcopy(preferences) if isinstance(preferences,dict) else {}
         self.preferences,saved,selected,mix=normalize_preferences(preferences)
         self.root=Path(root);self.audio=audio or DualAudio(self.preferences.get('output_latency_us'))
@@ -294,13 +294,47 @@ class PerformanceSession:
                 c.preferences_dirty=True
                 if self.router:self.copy_calibration(index)
             elif name=='save':
-                a.save(self.root/f'capture-deck{index+1}.wav');c.notice='RECENT DECK AUDIO SAVED / CAPTURE CONTINUES'
+                return self.export_capture(index)
         except (OSError,ValueError) as error:
             c.notice=str(error).upper()[:80]
             if name in ('input','input_next','input_prev','input_step','input_manual','input_confirm','file_mode','file_on','file_off','live'):
                 c.route_error='FEEDBACK LOOP' if 'record each other' in str(error) else c.notice
                 c.encoder_popup=(None,'route_error',time.monotonic()+popup_duration(c,'error'))
             return False
+    def export_capture(self,index):
+        # The input router owns admission. Each deck has one destination
+        # and at most one writer, even during a slow filesystem operation.
+        audio=self.audio.decks[index]
+        path=self.root/f'capture-deck{index+1}.wav'
+        def feedback(label,kind='feedback'):
+            title=f'DECK {index+1} / EXPORT'
+            self.controllers[index].notice=title+' / '+label
+            popup=(title,label,time.monotonic()+popup_duration(self.controllers[index],kind))
+            for controller in self.controllers:controller.button_popup=popup
+        def write(end):
+            try:audio.save(path,end=end)
+            except ValueError:label,kind='CAPTURE EXPIRED','error'
+            except (OSError,MemoryError,OverflowError):label,kind='WAV SAVE FAILED','error'
+            else:label,kind=path.name.upper()+' SAVED','detail'
+            with self.event_lock:feedback(label,kind)
+        with self.event_lock:
+            prior=self.exports[index]
+            if prior and prior.is_alive():
+                feedback('ALREADY SAVING')
+                return False
+            end=audio.capture_end()
+            if not end:
+                feedback('NO CAPTURE YET','error')
+                return False
+            worker=threading.Thread(target=write,args=(end,),name=f'capture-{index+1}')
+            try:worker.start()
+            except (RuntimeError,MemoryError):
+                feedback('WAV SAVE FAILED','error')
+                return False
+            self.exports[index]=worker
+            feedback('SAVING WAV')
+            return True
+
     def poll_files(self):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             c.file_info=file.snapshot();info=c.file_info
@@ -408,6 +442,8 @@ class PerformanceSession:
     def close(self):
         self.running=False
         if self.router:self.router.reset_input()
+        for export in getattr(self,'exports',()):
+            if export:export.join()
         for file in self.files:file.close()
         for browser in self.browsers:browser.close()
         if getattr(self,'cue_control',None):self.cue_control.close()

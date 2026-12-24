@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Background capture export
+
+2026-12-24, ARM64 macOS host against d4e62e0. Twenty synthetic 30-second
+stereo exports to local temporary storage took a median 0.074 ms to
+dispatch from the session action and 3.32 ms to finish including dispatch.
+Maxima were 0.23 and 8.92 ms. The resulting 1,440,000 frames matched the
+original raw snapshot byte for byte. The isolated native copy took median
+2.13 ms before and 1.32 ms after across 20 iterations. These figures
+exclude panel transport and do not predict instrument storage latency.
+
+The engine test passed with strict warnings and under address and undefined
+behavior sanitizers, including a split ring copy, stale and future endpoints,
+and capture after the export request. The PHONO test passed. All 925
+Python tests passed, including stalled writes, independent deck ownership,
+duplicate suppression, retry, shutdown ordering and preservation of an
+existing WAV on replacement failure. The 22 guide checks passed again
+after the last wording edit. The manual retained 39 pages and 18 verified
+examples. Closing waits for pending writers, so stalled storage can delay
+exit. No physical input or playback test.
+
 ## Illustrated workflows
 
 2026-12-24. Application bf7bc06, 39-page PDF SHA-256

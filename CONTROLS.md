@@ -68,6 +68,14 @@ keeps its press-owned audio-export action. The shortcut is disabled in load
 confirmation, display calibration and guide inspection with LIVE CONTROLS OFF.
 Input loss cancels the chord. Master/Phones and launcher recovery are unchanged.
 
+**Saving a passage.** Shift+Menu saves audio from the deck selected when
+you pressed Menu. The recording ends when you release Menu. Cutglass writes
+the WAV in the background. Press again while saving and ALREADY SAVING
+appears without starting a second export.
+The other deck can export independently. With BUTTON POPUPS visible, look
+for the deck number and SAVED or a failure message. A successful export
+replaces that deck’s previous WAV. A failed export keeps it.
+
 SUGAR uses the same housing-to-spindle layout on both decks. FWD/REV have equal
 dimensions and rim clearance, and both pitch sliders share the same rail/cap geometry.
 Touch targets follow those positions. Label artwork remains distinct.
@@ -588,7 +596,7 @@ state at adoption, including Play/Stop changes made during preparation. Input lo
 
 ## Top-row result messages
 
-DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions.
+DISPLAY → BUTTON POPUPS toggles brief messages for applied top-row actions and audio exports.
 WIN/FIL/MIX report DECK 1 / DECK 2 / DECK 1+2; MIX+WIN/FIL report focus. In single views Shift+WIN/FIL report
 camera reset. ENV reports reset pitch or the shifted RPM and affected deck; MOD shows a compact fading compensation message; FX reports visual linking state; EQ reports DJ EQ or UTILITY.
 Opening/closing Settings with Menu clears any previous button message
