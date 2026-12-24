@@ -16,7 +16,7 @@ see **Scratch a live input**. Operator is the large knob beside the fader.
 2. **Load a file.** Press **MAC**. Turn Operator to browse, push to open a
    folder or select a file. Press **Preset** to load. Choose **YES** if asked.
 
-![Check DECK 1 at the top right. The 001 beside INTRO.WAV means it is first in the list. LOAD 1 loads that one file.](assets/browser.png)
+![Check DECK 1 at the top right. 001 marks INTRO.WAV as the first selection. Long names keep the mix and file extension visible.](assets/browser.png)
 
 3. **Check the motor.** If the bottom left says MOTOR OFF, press **Play**.
    If it says MOTOR ON, let it run. Bring up Master slowly.

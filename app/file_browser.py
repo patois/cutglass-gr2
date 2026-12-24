@@ -7,6 +7,7 @@ from types import MappingProxyType
 import threading
 from playlist import EXTENSIONS
 
+AUDIO_SUFFIXES=tuple(EXTENSIONS)
 ROWS=6
 ROW_RECTS=tuple((24,108+i*62,976,56) for i in range(ROWS))
 ACTIONS=((24,518,144,50,'PARENT'),(180,518,180,50,'SELECT ALL'),(372,518,216,50,'CLEAR SELECTION'),(600,518,196,50,'LOAD'),(808,518,192,50,'CLOSE'))
@@ -78,7 +79,7 @@ class FileBrowser:
         with self.lock:
             if path is not None:self.path=self.safe_path(path) or self.root
             self.sequence+=1;self.favourites=False;self.loading=True;self.error='';self.entries=(self.parent_entry(),);self.cursor=self.offset=0
-        self.event.set()
+            self.event.set()
     def _refresh_favourites(self):
         version,paths=self.bookmarks.snapshot()
         if self.favourites and version!=self.bookmark_version:
@@ -111,7 +112,7 @@ class FileBrowser:
             self.cursor=state['cursor'];self.offset=state['offset'];self.bookmark_focus=state['bookmark']
             self.selected=list(state['selected']);self._index_selection()
             self.error=state['error'];self.loading=state['loading']
-        if state['loading']:self.event.set()
+            if self.loading:self.event.set()
         return True
     def close(self):self.stop.set();self.event.set();self.thread.join(timeout=1)
     def snapshot(self):
@@ -155,8 +156,10 @@ class FileBrowser:
         if not entry:return False
         with self.lock:
             self._refresh_favourites()
-            if entry not in self.entries:return False
-            self.cursor=self.entries.index(entry);favourites=self.favourites
+            if self.cursor>=len(self.entries) or self.entries[self.cursor]!=entry:
+                try:self.cursor=self.entries.index(entry)
+                except ValueError:return False
+            favourites=self.favourites
             if favourites:self.bookmark_focus=entry.path
         if favourites:
             if remove:
@@ -187,27 +190,46 @@ class FileBrowser:
         try:os.setpriority(os.PRIO_PROCESS,threading.get_native_id(),10)
         except (AttributeError,OSError):pass
         while not self.stop.is_set():
-            self.event.wait();self.event.clear()
+            self.event.wait()
             if self.stop.is_set():break
             with self.lock:
+                self.event.clear()
                 if self.favourites:continue
                 sequence=self.sequence;path=self.path
+            entries=[];seen=set()
             try:
-                entries=[]
                 with os.scandir(path) as iterator:
                     for entry in iterator:
                         if self.stop.is_set():return
-                        if entry.name.startswith('.') or self.safe_path(entry.path) is None:continue
+                        if sequence!=self.sequence:break
+                        if entry.name.startswith('.'):continue
                         try:
+                            # Reject unrelated regular files before walking
+                            # the path. Resolve links before following them.
+                            audio=entry.name.lower().endswith(AUDIO_SUFFIXES)
+                            if not audio and not entry.is_symlink() and not entry.is_dir():continue
+                            target=self.safe_path(entry.path)
+                            if target is None or target in seen:continue
                             directory=entry.is_dir()
-                            if directory or (entry.is_file() and Path(entry.name).suffix.lower() in EXTENSIONS):entries.append(Entry(self.safe_path(entry.path),directory))
+                            if directory or (audio and entry.is_file()):
+                                seen.add(target);entries.append(Entry(target,directory))
                         except OSError:continue
+                if sequence!=self.sequence:continue
                 entries.sort(key=lambda e:(not e.directory,e.name.casefold()))
                 error=''
             except OSError as err:entries=[];error=str(err)
+            finally:del seen
             entries.insert(0,self.parent_entry(path))
+            published=tuple(entries)
+            del entries
             with self.lock:
-                if sequence==self.sequence and not self.favourites:self.entries=tuple(entries);self.error=error;self.loading=False
+                if sequence==self.sequence and not self.favourites:
+                    # Footer actions follow the rows. A scan can finish while
+                    # Operator is held on an action in the loading view.
+                    if self.cursor>=len(self.entries):
+                        self.cursor+=len(published)-len(self.entries)
+                    self.entries=published;self.error=error;self.loading=False
+            del published
 
 def visible_actions(bookmarks):
     return (*BOOKMARK_ACTIONS,*HEADER_ACTIONS[:2]) if bookmarks else ALL_ACTIONS
@@ -216,6 +238,13 @@ def action_label(name,state,shift):
     if name=='LOAD':return ('APPEND' if shift else 'LOAD')+' '+str(len(state['selected']))
     if name=='BOOKMARK':return 'REMOVE BOOKMARK' if shift else 'ADD BOOKMARK'
     return name
+
+def entry_label(entry,favourites):
+    # Preserve the extension and mix/take suffix of similarly named tracks.
+    # Uppercasing can expand a character into multiple glyphs.
+    if favourites:return str(entry.path).upper()[-71:]
+    text=entry.name.upper()
+    return text if len(text)<=71 else text[:43]+'...'+text[-25:]
 
 def draw_browser(d,browser,theme,*,shift=False,order_label=None,state=None):
     s=browser.snapshot() if state is None else state;ink=theme['ink'];text=theme['text'];dim=theme['dim'];accent=theme['accent'];panel=theme['panel']
@@ -234,7 +263,7 @@ def draw_browser(d,browser,theme,*,shift=False,order_label=None,state=None):
         prefix='BMK' if s['favourites'] else 'UP ' if entry.parent else 'DIR' if entry.directory else f'{chosen:03d}' if chosen else ' + '
         if entry.path in s['pressed']:d.rect(x,y,w,3,accent)
         d.text(x+14,y+18,prefix,accent if chosen or entry.directory else dim,2)
-        d.text(x+78,y+18,(str(entry.path)[-71:] if s['favourites'] else entry.name[:71]).upper(),text,2)
+        d.text(x+78,y+18,entry_label(entry,s['favourites']),text,2)
     if s['entries']:
         d.text(24,489,f'{min(s["cursor"]+1,len(s["entries"]))} / {len(s["entries"])}',dim,1)
     footer=s['error'][:110] if s['error'] else 'READING FOLDER...' if s['loading'] else 'BOOKMARKS SHARED BY BOTH DECKS' if s['favourites'] else 'NO SUPPORTED AUDIO FILES / OPEN A FOLDER' if len(s['entries'])==1 and s['entries'][0].parent else 'SELECTION ORDER = CONTINUOUS RECORD ORDER'

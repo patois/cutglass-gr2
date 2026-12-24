@@ -30,6 +30,43 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Folder scanning and physical playback checks
+
+2026-12-24, ARM64 macOS host. 983 tests passed, including a delayed
+folder read while focused on CLOSE, cancellation during path resolution,
+links to the same file, selection order and expanded uppercase text.
+Seven alternating scans per version in one temporary folder of 1,600 empty
+WAV and 1,600 PNG files took median 132.90 ms before and 47.77 ms after,
+including 1 ms polling. Drive speed on the instrument remains unmeasured.
+Rebuilt the 40-page PDF with 24 illustrations and checked pages 3 and 31.
+
+Separate physical session on the preceding a656ce3 build, after 976 unit
+tests and native validation on Debian 12 ARM64. Repack matched SHA-256
+91eaad34ce7e051388a36188c6ca011176dba7fa05dbe868846cb35640bcd6c3.
+Verified all 513 installed files and unchanged hashes of 16 protected
+files and the launcher entry across installation. Reopened in 6.07 s.
+SILVER FULL, combined FILE decks, vertical left monitors, 72/288 audio.
+
+| Window | Seconds | FPS | >20 ms | >33⅓ ms | Max ms | Mean audio CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Early playback | 61.09 | 59.42 | 98 | 1 | 41.86 | 630 |
+| Settled left motor | 90.08 | 59.94 | 2 | 0 | 22.48 | 620 |
+| Both motors | 45.04 | 59.90 | 14 | 0 | 24.96 | 991 |
+| Dual scratch 1 | 24.06 | 59.36 | 33 | 0 | 28.97 | — |
+| Dual scratch 2 | 24.02 | 59.28 | 38 | 0 | 32.92 | — |
+
+Launcher protocol drove 100 Hz arcs per deck at 2, 4 and 7 Hz with
+independent release. Of 32 retained slow frames, 19 had two contacts.
+Their median display and input CPU times were 11.29 and 5.99 ms.
+Guide opened with live controls off. Guide, Settings and Files closed
+back to performance. Four stopped Deck 2 Shift+ENV changes alternated
+45 and 33⅓ RPM. The screen read 125.5, 93.0, 125.5 and 93.0 BPM as
+expected. Capture requests followed release by 95.24–95.42 ms, with
+files ready 79–86 ms later. This checks displayed scaling only. Restored
+motor states, RPM and last setting. Output xruns, recoveries and clips
+remained zero. No test of listening quality, touch latency or real
+scratch feel.
+
 ## Paired BPM reads and cue snapshots
 
 2026-12-24, ARM64 macOS host. All 979 host unit tests passed. Manual

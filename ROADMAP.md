@@ -8,6 +8,21 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Folder scanning and physical playback checks — 2026-12-24
+
+**Implemented and software validated.** Files skips irrelevant artwork,
+cancels obsolete scans, lists each resolved path once and keeps Operator
+on the same footer action as rows arrive. Long names keep both ends.
+See the [illustrated first steps](docs/manual/MANUAL.md#first-five-minutes).
+Bundle with 35274aa for the next physical build.
+
+**Installed and measured.** The GR-2 runs a656ce3, identity db369c77783b.
+Settled SILVER FULL averaged 59.94 FPS with one motor and 59.90 with two.
+Two scripted dual scratches averaged 59.36 and 59.28. No new output
+underruns. [Timing and protocol checks](VALIDATION.md#folder-scanning-and-physical-playback-checks)
+include startup spikes, menu transitions and BPM captures. Continue reducing
+input work on long scratch frames. Listening and finger feel remain open.
+
 ## Paired BPM reads and cue snapshots — 2026-12-24
 
 **Implemented and software validated.** Use one decoder process per
@@ -17,10 +32,6 @@ waveform samples. A display read begun before the cue changed can no
 longer erase its replacement. [Tests and timings](VALIDATION.md#paired-bpm-reads-and-cue-snapshots)
 cover cancellation, a playlist mutation, cue replacement and decoder
 output. Bundle with the browser changes for the next GR-2 trial.
-
-**Installed, measurement underway.** The current instrument build is
-a656ce3, identity db369c77783b. It includes the earlier lift fix, input
-recovery, shared analysis and label batching.
 
 ## Batch monitor labels and tempo badge — 2026-12-24
 

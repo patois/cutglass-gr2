@@ -565,6 +565,11 @@ row ownership are captured at press time, including if Shift is released first.
 These controls only act while the browser is active; performance panel mappings
 and the load-confirmation modal retain their existing rules.
 
+Long names show both ends so you can distinguish takes and mixes. Links
+to the same file or folder appear once per folder under the target name.
+If you move to a footer action while a folder loads, it stays focused when
+the rows appear.
+
 SELECT ALL selects supported files in the current folder in their displayed
 order. CLEAR SELECTION deselects pending files without changing the existing
 playlist, its pending decode/queue, playback or captured history. LOAD replaces

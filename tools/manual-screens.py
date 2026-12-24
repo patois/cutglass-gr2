@@ -52,7 +52,7 @@ def example_screens(d,c,router,capture):
     from dj_eq import bank_rect
     folder=Path('/media/USB/Practice')
     entries=(Entry(folder.parent,True,True),*(Entry(folder/name,False) for name in
-             ('Break.wav','Intro.wav','Loop.wav','Outro.wav','Voice.wav')))
+             ('Break.wav','Intro.wav','Loop.wav','Outro.wav','Voice - Corner Sessions - Morning Light - Original Session Recording - Instrumental Mix.wav')))
     order=(entries[2].path,)
     state=dict(path=folder,entries=entries,offset=0,cursor=2,selected=order,
                selection={path:i+1 for i,path in enumerate(order)},pressed=(),loading=False,

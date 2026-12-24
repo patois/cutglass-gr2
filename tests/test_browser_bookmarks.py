@@ -108,6 +108,65 @@ class Tests(unittest.TestCase):
         self.assertEqual(self.browser.path,self.a);self.assertFalse(self.browser.snapshot()['favourites'])
         self.header('BOOKMARKS');self.browser.action('PARENT');self.loaded()
         self.assertEqual(self.browser.path,self.a);self.assertFalse(self.browser.snapshot()['favourites'])
+    def test_aliases_keep_one_selection_and_skip_non_audio_resolution(self):
+        target=self.a/'01.wav';target.touch()
+        (self.a/'mix.wav').symlink_to(target)
+        (self.a/'alt.wav').symlink_to(target)
+        (self.a/'02.FLAC').touch()
+        (self.a/'art.png').touch()
+        (self.a/'Folder').mkdir()
+        with patch.object(self.browser,'safe_path',wraps=self.browser.safe_path) as resolve:
+            self.browser.open();self.loaded()
+        resolved=[Path(call.args[0]).name for call in resolve.call_args_list]
+        self.assertNotIn('art.png',resolved)
+        self.assertEqual(resolved.count('02.FLAC'),1)
+        self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..','Folder','01.wav','02.FLAC'])
+        self.browser.action('SELECT ALL')
+        self.assertEqual(self.browser.snapshot()['selected'],(target,self.a/'02.FLAC'))
+
+    def test_new_path_cancels_scan_before_next_target_resolution(self):
+        entered=threading.Event();resume=threading.Event();seen=[]
+        resolve=self.browser.safe_path
+        def delayed(path):
+            if Path(path).suffix=='.wav':
+                seen.append(path);entered.set();resume.wait(2)
+            return resolve(path)
+        for i in range(40):(self.a/f'{i}.wav').touch()
+        try:
+            with patch.object(self.browser,'safe_path',delayed):
+                self.browser.open();self.assertTrue(entered.wait(2))
+                self.browser.open(self.b);resume.set();self.loaded()
+        finally:resume.set()
+        self.assertEqual(len(seen),1)
+        self.assertEqual(self.browser.snapshot()['path'],self.b)
+        self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..'])
+
+    def test_long_rows_distinguish_mix_suffix_and_fit_after_uppercase(self):
+        from file_browser import entry_label
+        common='ß'*40+' LONG TITLE '
+        for suffix in ('RADIO MIX.wav','INSTRUMENTAL.wav'):
+            e=Entry(self.a/(common+suffix),False)
+            text=entry_label(e,False)
+            self.assertEqual(len(text),71)
+            self.assertTrue(text.startswith('SS') and text.endswith(suffix.upper()))
+            self.assertIn('...',text)
+            self.assertEqual(entry_label(e,True),str(e.path).upper()[-71:])
+        self.assertEqual(entry_label(Entry(self.a/'short.wav',False),False),'SHORT.WAV')
+
+    def test_footer_focus_survives_scan_publication(self):
+        entered=threading.Event();resume=threading.Event();scan=__import__('os').scandir
+        def held(path):entered.set();resume.wait(2);return scan(path)
+        for i in range(12):(self.a/f'{i}.wav').touch()
+        try:
+            with patch('os.scandir',held):
+                self.browser.open();self.assertTrue(entered.wait(2))
+                self.browser.navigate(5)
+                self.assertEqual(self.browser.snapshot()['action'],'CLOSE')
+                resume.set();self.loaded()
+        finally:resume.set()
+        self.assertEqual(self.browser.snapshot()['action'],'CLOSE')
+        self.assertIsNone(self.browser.current())
+
     def test_scan_in_flight_cannot_overwrite_favourites(self):
         entered=threading.Event();resume=threading.Event();scan=__import__('os').scandir
         def held(path):entered.set();resume.wait(2);return scan(path)
