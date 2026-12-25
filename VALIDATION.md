@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Earlier BPM for short tracks played once
+
+2026-12-25, ARM64 macOS host. All 1035 host tests and manual layout checks passed.
+Debian 12 ARM64 passed 82 focused tempo tests. Four single-pass
+native cases at 4, 8, 12 and 15 seconds matched completed native
+evidence within 0.6 BPM of 70, 90, 174 and 112 BPM respectively.
+Silence produced no preview. Software tests check the four-second
+boundary, exact sample count, bass support, rival veto, separate
+full admission, cache timing and unchanged stricter loop policy.
+
+An exploratory host sweep used the six existing synthetic PCM fixture
+modes at 4, 6, 8, 12 and 15 seconds for 16 rates from 60 to 239 BPM.
+The native support check plus single-window rival veto admitted
+3/10/75/88/92 of 96 cases respectively. All 268 admitted values
+were within 0.6 BPM. The other 212 cases did not qualify for early
+display. This tests deterministic source patterns, without measuring
+time to display, real music accuracy or the physical instrument.
+
 ## Read ready file snapshots without yielding
 
 2026-12-25, ARM64 macOS host. All 1032 host tests and manual layout checks passed.

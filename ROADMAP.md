@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Earlier BPM for short tracks played once — 2026-12-25
+
+**Implemented and software validated.** A clear pulse in a 4 to
+under 16 second track can appear during a quiet prefetch gap.
+Analyze the actual audio once, retain the competing tempo check
+and keep the stronger direct pulse requirement for repeated loops.
+[Policy](TEMPO_ANALYSIS.md#short-tracks-played-once) and
+[validation](VALIDATION.md#earlier-bpm-for-short-tracks-played-once)
+describe the limits. The GR-2 runs 553f86e. Compare synthetic
+preview timing and FILE polling on the next grouped build.
+Real music accuracy remains open.
+
 ## Read ready file snapshots without yielding — 2026-12-25
 
 **Implemented and software validated.** When the deck is free,

@@ -550,5 +550,19 @@ that the track still owns the job and playback has enough headroom.
 Only a direct pulse shared across the frequency bands qualifies. The
 same competing-tempo check as the final result must also pass. Repeats
 do not count as additional votes. Ambiguous loops wait for the full
-analysis, as do short tracks played once. Inference and writing a
-completed estimate to the cache still require the full cooldown.
+analysis. Inference and writing a completed estimate to the cache
+still require the full cooldown.
+
+### Short tracks played once
+
+For a track lasting at least four seconds but less than 16 seconds,
+the worker can show a reading during a quiet loading gap after
+checking the entire track once. It uses the actual samples without
+extending the recording. The native detector needs at least 400
+feature ticks. The model requires 16 seconds, so it cannot change
+this single-pass reading.
+
+The preview requires either a direct pulse or the existing strong
+bass support, confidence and ambiguity checks. A competing tempo
+can still veto the reading. The worker waits for the full cooldown
+before completing the job or updating the persistent cache.

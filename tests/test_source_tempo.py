@@ -720,6 +720,52 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.counter.cache[key],result)
                 self.assertFalse(self.counter.partial)
 
+    def test_single_pass_preview_keeps_exact_length_and_rejects_rivals(self):
+        for frames,bass,rival,show in ((RATE*4,.8,0,True),(RATE*15+7,.9,0,True),
+                                       (RATE*8,.79,0,False),(RATE*12,1,.99,False)):
+            with self.subTest(frames=frames,bass=bass,rival=rival):
+                self.counter.cache.clear()
+                deck=self.files[0];deck.mode=True;deck.track=self.track()
+                deck.track.frames=frames
+                key=self.counter.file_key(deck.track,False)
+                native=dict(bpm=120,confidence=.9,ambiguity=.1,bass_support=bass,
+                            candidates=[(120,.9,1.),(60,.9,rival)],direct_pulse=False)
+                analyzer=self.audio[1].tempo_analyzer()
+                analyzer.model=SimpleNamespace()
+                analyzer.native_result=lambda:native
+                self.audio[0].tempo_analyzer=lambda:analyzer
+                checks=[]
+                def admit(index,identity,preview=False):
+                    checks.append(preview)
+                    if not preview:
+                        self.assertEqual(len(analyzer.samples),frames*2)
+                        self.assertEqual(self.counter.partial.get(key),(120,.9) if show else None)
+                        self.assertNotIn(key,self.counter.cache)
+                    return True
+                def finish(value):
+                    self.assertIs(value,native)
+                    self.assertFalse(checks[-1])
+                    return value
+                analyzer.result=finish
+                with patch.object(self.counter,'wait_for_budget',side_effect=admit):
+                    result=self.counter.file_tempo(0,deck.track,False)
+                self.assertTrue(checks[0]);self.assertFalse(checks[-1])
+                self.assertEqual(result,(None,0) if rival else (120,.9))
+                self.assertEqual(self.counter.cache[key],result)
+                self.assertFalse(self.counter.partial)
+
+    def test_single_pass_below_four_seconds_skips_preview(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track()
+        deck.track.frames=RATE*4-1
+        analyzer=self.audio[0].tempo_analyzer()
+        analyzer.model=SimpleNamespace()
+        self.audio[0].tempo_analyzer=lambda:analyzer
+        with patch.object(self.counter,'wait_for_budget',return_value=True) as wait:
+            self.counter.file_tempo(0,deck.track,False)
+        self.assertTrue(wait.called)
+        self.assertTrue(all(not call.args[2] for call in wait.call_args_list))
+        self.assertEqual(len(analyzer.samples),deck.track.frames*2)
+
     def test_loop_preview_rechecks_ownership_during_repeats(self):
         deck=self.files[0];deck.mode=deck.looped=True;deck.track=self.track()
         analyzer=self.audio[0].tempo_analyzer()

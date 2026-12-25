@@ -96,6 +96,23 @@ class Tests(unittest.TestCase):
                     evidence=TrackEvidence();evidence.add(result)
                     value,_=evidence.result()
                     if value is not None:self.assertLess(abs(value-bpm),.6)
+    def test_single_pass_previews_match_short_native_evidence(self):
+        from source_tempo import short_preview
+        for seconds,bpm,mode in ((4,70,0),(8,90,3),(12,174,4),(15,112,5)):
+            with self.subTest(seconds=seconds,bpm=bpm,mode=mode):
+                frames=48000*seconds;pcm=(C.c_float*(frames*2))()
+                self.lib.fixture(pcm,frames,bpm,mode)
+                with Analyzer(self.lib) as analyzer:
+                    analyzer.push(pcm);native=analyzer.native_result()
+                result=short_preview(native,False)
+                self.assertIsNotNone(result)
+                self.assertLess(abs(result[0]-bpm),.6)
+                evidence=TrackEvidence();evidence.add(native)
+                self.assertEqual(result,evidence.result())
+        with Analyzer(self.lib) as analyzer:
+            analyzer.push((C.c_float*(48000*8*2))())
+            self.assertIsNone(short_preview(analyzer.native_result(),False))
+
     def test_spectral_invalid_chunk_is_atomic_and_silence_expires(self):
         frames=48000*16;pcm=(C.c_float*(frames*2))();self.lib.fixture(pcm,frames,128,0)
         with Analyzer(self.lib) as analyzer:
