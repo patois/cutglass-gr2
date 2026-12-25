@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep waveform headers and geometry in sync
+
+2026-12-25, ARM64 macOS host. All 1,142 tests passed, including opposite mode changes during horizontal and vertical reads. Debian 12 ARM64 passed 93 checks per SDL backend and 60 scrolling comparisons per backend with no changed stable pixels. The two bindings returned identical counts and vertex bytes. The native session core, I/O, recovery, pipeline and 273 focused tests passed.
+
+An isolated low priority Python process on the GR-2 called the installed geometry function with synthetic alternating peaks. Only this bounded arithmetic call changed binding. At 412 columns under artificial Python contention, p95 over 6,000 calls per binding dropped from 71.8 to 45.6 µs. At 1,024 columns it fell from 366.8 to 80.8 µs but the single largest sample rose from 2.92 to 3.37 ms. Uncontended medians at 412 columns were 18.0 and 17.7 µs. This does not identify the cause of the earlier 11.2 ms monitor stage or demonstrate an improvement to full application FPS or input response.
+
 ## Explain startup motor state before the first load
 
 2026-12-25, ARM64 macOS host. Checked the motor arguments in session_core.h, the restore path in session_app.py, the exchange in file_deck.py and the session_pipeline.py assertions. The earlier physical 8b69498 restart reported Deck 1 running and Deck 2 stopped with Deck 2 focused. No new device test. Rebuilt 41 pages with 34 illustrations and 52 outline entries. Text bounds passed and pages 3 and 35 were visually inspected.

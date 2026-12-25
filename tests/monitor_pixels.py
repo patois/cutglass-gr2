@@ -54,6 +54,9 @@ def compare(d,library):
         ('monitor_fixture_compare',[p,p]+[i]*6+[p],None))
     for name,args,result in signatures:
         f=getattr(lib,name);f.argtypes=args;f.restype=result
+    from audio import scope_geometry_functions
+    geometry=scope_geometry_functions(lib)[d.renderer_info['name']=='software']
+    reference=C.create_string_buffer(6400*20)
     engine=lib.monitor_fixture_open();assert engine
     grid=C.create_string_buffer(lib.deck_waveform_grid_size());info=C.create_string_buffer(128)
     vertices=C.create_string_buffer(6400*20);peaks=(C.c_int32*256)();rects=(C.c_int32*1024)()
@@ -75,7 +78,10 @@ def compare(d,library):
                         d.palette['background']=(15,21,30);d.clear()
                         if stable:
                             assert lib.deck_waveform_grid(engine,frames,columns,grid,info)>0
-                            count=getattr(lib,scope)(grid,left,top,width,height,1,int(vertical),61,222,211,vertices,6400)
+                            args=(grid,left,top,width,height,1.,int(vertical),61,222,211)
+                            count=geometry(*args,vertices,6400)
+                            assert count==getattr(lib,scope)(*args,reference,6400)
+                            assert vertices[:20*count]==reference[:20*count]
                             assert count>0;d.colored_vertices(vertices,count)
                         else:
                             assert lib.deck_waveform_mono(engine,frames,columns,peaks,info)

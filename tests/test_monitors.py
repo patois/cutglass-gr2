@@ -34,6 +34,30 @@ class Tests(unittest.TestCase):
             self.assertEqual([r[0] for r in draws],[deck.audio for deck in decks])
             self.assertEqual([r[-1] for r in draws],[True,True] if layout.startswith('VERTICAL') else [deck_palette(c.theme)['live'],deck_palette(c.theme)['vinyl']])
 
+    def test_source_switch_during_peak_read_suppresses_stale_route_and_wait(self):
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        for i,deck in enumerate(decks):
+            deck.deck_index=i
+            deck.source='usb'
+            deck.capture_health={'usb':{'waiting':True}}
+            deck.file_info.update(mode=bool(i),epoch=7)
+            deck.audio.stable_waveforms_ready=True
+            def window(*args,index=i):
+                return None,SimpleNamespace(written=0,vinyl_head=70000,file_epoch=8,file_mode=not index)
+            deck.audio.stable_scopes=window
+        c=decks[0];c.monitor_decks=decks;c.beat_values=((120,1),(90,1))
+        words=[]
+        d=SimpleNamespace(profile=None,rect=lambda *args:None,line=lambda *args:None,
+                          text=lambda x,y,word,*a:words.append(word),fast_stable_scope=lambda *a:None)
+        for layout in ('HORIZONTAL L/R','VERTICAL LEFT'):
+            words.clear();c.monitor_layout=layout
+            draw_monitors(d,c,deck_palette(c.theme))
+            self.assertIn('FILE' if layout.startswith('V') else 'DECK1 / FILE',words)
+            self.assertIn('LIVE' if layout.startswith('V') else 'DECK2 / LIVE',words)
+            self.assertNotIn('WAIT',words)
+            self.assertNotIn('USB',' '.join(words))
+            self.assertEqual(words.count('-- BPM'),2)
+
     def test_new_file_peaks_never_inherit_previous_end_mask_or_countdown(self):
         decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
         reads=[];words=[];fills=[]

@@ -80,12 +80,15 @@ def draw_monitors(d,c,t):
         count,gain=scales[i]
         compact=not vertical and h<60
         selected=i==getattr(c,'deck_index',0)
-        source=monitor_source(deck);waiting=bool(waiting_source(deck))
         info=deck.file_info
         # A replacement can land after the pose poll. Its peaks must not
         # be masked by the previous file's end or show its countdown.
         file_mode=getattr(wave,'file_mode',info['mode'])
         matched=file_mode==info['mode'] and (not file_mode or info.get('epoch')==getattr(wave,'file_epoch',None))
+        # A concurrent source switch invalidates the old input route too.
+        # Until the next poll only the waveform knows which mode it shows.
+        source=monitor_source(deck) if matched else ('FILE' if file_mode else 'LIVE')
+        waiting=matched and bool(waiting_source(deck))
         end=(info['end'] if file_mode else wave.written) if matched else None
         state=states[i] if i<len(states) else None
         cue=track_warning(info,deck.end_warning,deck.values['warning_lead'],

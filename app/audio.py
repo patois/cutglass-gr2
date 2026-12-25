@@ -30,6 +30,15 @@ def input_motion_functions(library):
     platter=C.PYFUNCTYPE(None,C.c_void_p,*([C.c_double]*3))
     return motion(('deck_stream_motion_delivery',library)),platter(('deck_platter_drag',library))
 
+def scope_geometry_functions(library):
+    # Pure UI geometry over at most 258 bars, with no locks or I/O. Avoid a
+    # worker handoff here. Peak extraction and SDL still release the GIL.
+    draw=C.PYFUNCTYPE(C.c_int,C.c_void_p,*([C.c_int]*4),C.c_double,
+                      *([C.c_int]*4),C.c_void_p,C.c_int)
+    standard=draw(('deck_scope_grid',library))
+    if not hasattr(library,'deck_scope_grid_software'):return standard,standard
+    return standard,draw(('deck_scope_grid_software',library))
+
 class Audio:
     def __init__(self,source='analog',output_latency_us=None,file_pending=False,*,_session=None,_deck=0):
         if type(output_latency_us) is int and 6000<=output_latency_us<=40000:os.environ['GR2_OUTPUT_LATENCY_US']=str(output_latency_us)
@@ -48,7 +57,6 @@ class Audio:
         if self.stable_waveforms_ready:
             self.lib.deck_waveform_grid_size.argtypes=[];self.lib.deck_waveform_grid_size.restype=C.c_uint
             self.lib.deck_waveform_grid.argtypes=[C.c_void_p,C.c_int,C.c_int,C.c_void_p,C.POINTER(WaveInfo)];self.lib.deck_waveform_grid.restype=C.c_int
-            self.lib.deck_scope_grid.argtypes=[C.c_void_p]+[C.c_int]*4+[C.c_double]+[C.c_int]*4+[C.c_void_p,C.c_int];self.lib.deck_scope_grid.restype=C.c_int
             self._monitor_revision=None
             self._monitor_geometry=None
             self._update_grid=getattr(self.lib,'deck_waveform_revision',None)
@@ -59,9 +67,7 @@ class Audio:
             if self._frame_grid:
                 self._frame_grid.argtypes=[*self.lib.deck_waveform_grid.argtypes,C.c_uint64,C.c_double]
                 self._frame_grid.restype=C.c_uint64
-            self.scope_grid=self.lib.deck_scope_grid
-            self.software_grid=getattr(self.lib,'deck_scope_grid_software',self.lib.deck_scope_grid)
-            self.software_grid.argtypes=self.lib.deck_scope_grid.argtypes;self.software_grid.restype=C.c_int
+            self.scope_grid,self.software_grid=scope_geometry_functions(self.lib)
             self.monitor_cache_bytes=self.lib.deck_waveform_grid_size()
             self._monitor_grid=C.create_string_buffer(self.monitor_cache_bytes);self._monitor_info=WaveInfo()
             self._monitor_vertices=C.create_string_buffer(6400*20)
