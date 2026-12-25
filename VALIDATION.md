@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Isolated refill and encoder measurements on 4bdb479
+
+2026-12-25, ARM64 macOS host. Host orchestrated low-priority processes on physical GR-2 CPU 0 with installed 4bdb479. No application diagnostics or settings changes. Three synthetic 48 kHz stereo PCM16 tracks in anonymous memory files, one or two seconds each. Compared FileTimeline.read against warm RefillBuffers.read at 12,345 frames before origin, without retained native cache. Median thread CPU in nine alternating batches of 15 reads, including PCM conversion where needed but excluding groove encoding, fell from 12.86 to 7.20 ms for three-second reverse ALL and 9.73 to 3.99 ms for six-second reverse ALL. Memoized SINGLE dropped from 2.17 to 1.52 ms at one second and 3.97 to 1.66 ms at two seconds. At four offsets per case the complete raw and encoded groove output matched byte for byte.
+
+Seven alternating sweeps of 500 changing full-opacity values with a counting texture cache compared c515ec7 with 4bdb479. Median preparation CPU fell from 438 to 376 µs for DJ EQ and 284 to 245 µs for Utility. Rebuild requests fell from 500 to zero per sweep. Vertex bytes matched at 100 distinct readings per bank. Excludes GPU submission, real render target costs and human input. Neither check measures wall time during interactive playback.
+
 ## Physical playback and scratch checks on 4bdb479
 
 2026-12-25, ARM64 macOS host. Host and Debian 12 ARM64 passed 1,123 tests each. Native release checks and package audit passed. Verified 513 installed files against runtime 19df64c5ad31639acdcabfc71dad914f8c6299d2d764db31e59ccd9c4706dbbf. The 16 protected files and launcher entry matched across installation.

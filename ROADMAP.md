@@ -8,11 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Isolated refill and encoder measurements on 4bdb479 — 2026-12-25
+
+**Physically measured in isolated processes.** Synthetic short-loop refills took 30–59% less CPU time than the allocating path with matching raw and groove samples. Changing encoder labels took 14% less preparation CPU with matching vertices. No application diagnostic collection or playback changes. [Conditions](VALIDATION.md#isolated-refill-and-encoder-measurements-on-4bdb479). Next investigate the remaining period allocation for loops longer than two seconds.
+
 ## Physical playback and scratch checks on 4bdb479 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Includes reusable buffers at [playlist joins](VALIDATION.md#reuse-refill-storage-at-playlist-boundaries) and [short repeats](VALIDATION.md#reuse-stereo-and-groove-buffers-for-short-loops), [platter label spacing and transport batching](VALIDATION.md#separate-platter-and-source-text-and-batch-the-transport-strip), and [direct encoder updates](VALIDATION.md#avoid-texture-updates-during-continuous-encoder-edits). Dual playback averaged 59.94 FPS over four minutes. Four scripted dual scratch trials averaged 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Measurements](VALIDATION.md#physical-playback-and-scratch-checks-on-4bdb479).
 
-**Open.** Investigate occasional long draws during two simultaneous scratches. Check short-loop behavior and changing full-opacity EQ values in isolation on hardware. Direct touch, listening and musical accuracy still need assessment.
+**Open.** Investigate occasional long draws during two simultaneous scratches. Check elapsed playback under storage contention and interactive full-opacity edits. Direct touch, listening and musical accuracy still need assessment.
 
 ## Physical tempo, input and scratch checks on 58defb9 — 2026-12-25
 
