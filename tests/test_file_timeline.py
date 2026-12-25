@@ -147,6 +147,39 @@ class Tests(unittest.TestCase):
         self.tracks[1].path.write_bytes(b'changed source')
         with self.assertRaisesRegex(DecodeError,'changed'):buffers.read(loop,reader,start,start+frames)
 
+    def test_partial_refill_shape_and_final_padding(self):
+        from file_deck import RefillBuffers,CAPTURE_LAG,CHUNK
+        from dataclasses import replace
+        frames=3*RATE+CAPTURE_LAG-1
+        timeline=FileTimeline([replace(self.tracks[0],frames=frames)])
+        start=RATE
+        buffers=RefillBuffers.for_refill(None,start,2*RATE,frames+1)
+        self.assertIs(buffers,RefillBuffers.for_refill(buffers,start,2*RATE,frames+1))
+        self.assertIsNot(buffers,RefillBuffers.for_refill(buffers,start-1,2*RATE,frames+1))
+        self.assertIsNot(buffers,RefillBuffers.for_refill(buffers,start,CHUNK,frames+CHUNK))
+        for _ in range(2):
+            new=RefillBuffers.for_refill(buffers,start,2*RATE,frames)
+            self.assertIsNot(new,buffers)
+            raw=new.read(timeline,Decoder(),0,frames)
+            self.assertEqual(len(new.groove),4*RATE)
+            self.assertEqual(raw[-3],100+2*frames-1)
+            self.assertEqual(tuple(raw[-2:]),(0,0))
+            raw[-1]=1.
+            buffers=new
+
+    def test_small_repeat_window_never_rotates_the_saved_period(self):
+        from file_deck import RefillBuffers,CAPTURE_LAG
+        timeline=FileTimeline(self.tracks,'ALL')
+        count=(timeline.logical_frames+1)//2
+        reader=Decoder()
+        for phase in (1,0,timeline.logical_frames-1):
+            start=timeline.origin+phase
+            frames=count+CAPTURE_LAG
+            buffers=RefillBuffers(lead=0,count=count,stage_current=lambda:True)
+            actual=buffers.read(timeline,reader,start,start+frames)
+            self.assertEqual(bytes(actual),bytes(timeline.read(Decoder(),start,frames)))
+        self.assertEqual(reader.calls,len(self.tracks))
+
     def test_whole_period_borrows_groove_storage_only_until_encoding(self):
         from dataclasses import replace
         from file_deck import RefillBuffers,CHUNK,CAPTURE_LAG

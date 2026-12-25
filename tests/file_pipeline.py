@@ -228,12 +228,27 @@ def main(library,decoder_dir):
                     staged=deck._window(record,reader,start,count,buffers)
                     assert staged[0].obj is buffers.program.obj
                     assert all(bytes(a)==bytes(b) for a,b in zip(ref,staged)),(record.repeat,start,count)
+            # Match variable cache jobs, including the first reverse
+            # refill and tails with one, some or all lookahead frames absent.
+            for record in (FileTimeline(timeline.tracks),FileTimeline(lossless.tracks)):
+                length=record.frames
+                recent=None
+                for start,count in ((0,CHUNK),(RATE//2,CHUNK-7),
+                                    (length-CHUNK-CAPTURE_LAG+1,CHUNK),
+                                    (length-CHUNK-17,CHUNK),(length-RATE,RATE),
+                                    (length-1,1)):
+                    recent=RefillBuffers.for_refill(recent,start,count,length)
+                    ref=deck._window(record,reader,start,count)
+                    partial=deck._window(record,reader,start,count,recent)
+                    assert partial[0].obj is recent.program.obj
+                    assert all(bytes(a)==bytes(b) for a,b in zip(ref,partial)),(start,count)
+            print('PASS: direct partial WAV and FLAC refills through the last sample')
             print('PASS: staged WAV and FLAC windows across joins, wraps, partial preroll and zero tails')
             reader.cancel()
             del ref,candidate,scratch
             # Run the production cache loop with native synchronous publication.
             # The first window is staged. Three full refills share buffers and
-            # the last partial second uses the ordinary padded path.
+            # the last partial second gets a fresh padded window.
             h=lib.pipeline_open();assert h
             large=NativeFileSource(SimpleNamespace(lib=lib,handle=h,policy={}),cache_frames=RATE*18)
             worker=FileDeck(large,lambda:Decoder(decoder_dir,sample_validator=large.samples_finite,pipe_reader=large.read_stereo))
@@ -241,7 +256,7 @@ def main(library,decoder_dir):
                 worker.load([long_path])
                 wait(lambda:large.status().end==RATE*17)
                 work=worker.snapshot()['work']
-                assert work['load']['buffered_jobs']==1 and work['cache']['buffered_jobs']==3,work
+                assert work['load']['buffered_jobs']==1 and work['cache']['buffered_jobs']==4,work
                 plain=FileTimeline(timeline.tracks)
                 for seconds in (4,8,12,16):
                     begin=seconds*RATE

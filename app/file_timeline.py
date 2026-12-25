@@ -154,7 +154,9 @@ class FileTimeline:
         filled=2*length
         phase=2*(start%length)
         split=filled-phase
-        in_place=filled>len(workspace)
+        # Only samples decoded into program itself may rotate in place.
+        # The memo must retain phase zero even for tiny final refills.
+        in_place=length>MEMO_FRAMES and filled>len(workspace)
         if length<=MEMO_FRAMES:source=memoryview(self._memo(decoder))
         else:
             # Groove encoding starts only after the raw window is complete.

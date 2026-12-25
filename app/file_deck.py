@@ -230,19 +230,29 @@ class RefillBuffers:
         self.previous=None
         self.repeated=False
 
+    @classmethod
+    def for_refill(cls,previous,start,count,total):
+        lead=min(start,RATE)
+        # Reuse only an exact shape with full lookahead. Terminal windows
+        # get their own zero-filled pages, even after a failed decode.
+        if (previous is not None and count==previous.count and
+                lead+count+CAPTURE_LAG==previous.frames and start+count+CAPTURE_LAG<=total):
+            return previous
+        return cls(lead=lead,count=count)
+
     def read(self,playlist,decoder,first,end,cache=None):
         previous,self.previous=self.previous,None
         self.repeated=False
         frames=end-first
         if first<0 or end>playlist.frames or frames<=0:return None
-        # A freshly staged window may need a zero tail beyond the final
+        # A newly allocated window may need a zero tail beyond the final
         # sample. Only a new mapping can supply that padding implicitly.
         if frames!=self.frames:
-            if self.stage_current is None or self.program is not None:return None
+            if self.program is not None:return None
             if playlist.repeat!='OFF' or end!=playlist.frames:return None
             if not 0<self.frames-frames<=CAPTURE_LAG:return None
         # The shorter side of a rotated loop must fit in the groove workspace.
-        if playlist.repeat!='OFF' and frames>=playlist.logical_frames>2*self.count:return None
+        if playlist.repeat!='OFF' and frames>=playlist.logical_frames>max(MEMO_FRAMES,2*self.count):return None
         current=self.stage_current
         # Match the entire preroll, program and lookahead at the same
         # playlist phase. Re-encode normally, never copy filter history.
@@ -810,7 +820,7 @@ class FileDeck:
                     if optional and not budget.acquire(time.monotonic()):
                         self.cache_event.wait(.04);self.cache_event.clear();continue
                     try:
-                        if reusable and buffers is None:buffers=RefillBuffers()
+                        if reusable:buffers=RefillBuffers.for_refill(buffers,start,count,playlist.frames)
                         raw,groove=self._window(playlist,decoder,start,count,buffers,(self.source,s,current))
                         with self.operation:
                             if current():
