@@ -8,18 +8,29 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Playback and About on 8174b6a — 2026-12-25
+
+**Installed and measured on the GR-2.** Four seconds of silent WAV
+cache preparation fell from 107 to 73 ms. Playback held 59.94 FPS
+in the settled and two-motor tests. Four scripted dual scratch runs
+saw 118 intervals over 20 ms compared with 115 previously. No new
+output underruns or clear overall audio CPU improvement. About
+displayed the expected buffer duration and XRUN count.
+[Details](VALIDATION.md#playback-and-about-on-8174b6a) include startup
+and Guide spikes. Investigate scratch input processing and the first
+settled Guide frame. Listening and physical touch feel remain open.
+
 ## Reuse stereo samples in the ARM64 phase filter — 2026-12-25
 
 **Implemented and validated in isolation.** ARM64 widens rounded
 float samples once before the groove filter and unrolls eight taps.
 [GR-2 measurements](VALIDATION.md#reuse-stereo-samples-in-the-arm64-phase-filter)
 show lower isolated CPU cost for FILE and capture with exact results.
-The installed app remains be06c91. Compare block CPU, frame tails,
-output incidents and About on the next grouped build.
+Included in 8174b6a. See the grouped results above.
 
 ## Physical playback and cue placement on be06c91 — 2026-12-25
 
-**Validated on the GR-2 with scripted input.** The installed build
+**Validated on the GR-2 with scripted input.** Build be06c91
 averaged 59.94 FPS in settled playback and with both motors on.
 Four dual scratch runs averaged 59.53–59.74 FPS with no intervals
 above 33⅓ ms and no new output underruns. The cue followed the
@@ -27,7 +38,6 @@ finger while the scratch radius stayed locked. Direct WAV reads also
 reduced cache preparation time on a silent fixture.
 [Measurements](VALIDATION.md#physical-playback-and-cue-placement-on-be06c91)
 leave occasional long frames, listening and hand feel open.
-Next compare groove encoding cost and verify About on the instrument.
 
 ## Deck timing and main audio in About — 2026-12-25
 
@@ -37,10 +47,9 @@ buffer size and XRUNs since launch. See the [control reference](CONTROLS.md#read
 and page 16 of the illustrated manual. [Validation](VALIDATION.md#deck-timing-and-main-audio-in-about)
 covers the sample boundary, menu refresh and installation of be06c91.
 
-**Physical comparison complete.** The instrument runs be06c91
+**Physical comparison complete.** The instrument ran be06c91
 with corrected ring placement, pitch cache, direct WAV reads and
-short-loop previews. The new About readout is local. Verify displayed
-values against counters in the next grouped build.
+short-loop previews. The About readout was checked on 8174b6a.
 
 ## Finger placement with Radius Lock — 2026-12-25
 

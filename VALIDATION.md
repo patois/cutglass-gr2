@@ -30,6 +30,48 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Playback and About on 8174b6a
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1031 tests and native build
+validation. Source archive SHA-256
+`aa81f63a93b30c4c53d2059f0376ec08ae74af0eb630b64b2eb257809470077e`.
+Runtime archive SHA-256
+`09292bffe85e0b0316a77a539eddd0572fbc4fd83d71081ce492b133107ad0d5`
+repacked byte identically. Verified all 513 installed files on the
+physical GR-2, runtime acfd04d97d15, with 16 protected files and
+launcher metadata unchanged across installation. Reopened in 6.08 s
+with original motor states. Same combined SUGAR FULL setup as be06c91.
+
+| Workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 61.074 | 3651 | 59.78 | 37 / 0 | 645 |
+| Settled | 90.085 | 5400 | 59.94 | 6 / 0 | 623 |
+| Both motors | 45.042 | 2700 | 59.94 | 3 / 0 | 974 |
+| Focus changes | 16.015 | 960 | 59.94 | 7 / 0 | — |
+
+The first status already included a 36.74 ms startup frame at
+235 total frames. Another 33.57 ms interval without contacts was
+outside these windows. Guide first settle took 29.80 ms. Three
+40–48 ms screenshot frames had 38–46 ms capture costs. Steady
+Guide presented 1200 frames in 20.019 seconds. WIN pixels matched
+the prior reference before and after inspecting PLAY.
+
+Four scripted dual scratch runs over about 24 s each gave
+1431/1438/1433/1427 frames, 59.36–59.86 FPS, 36/20/25/37 above
+20 ms and none above 33⅓ ms. Grip order, delayed travel, independent
+release, reused contact ID, modal navigation, RPM badge and radial
+cue tests passed. About pixels 1.3 seconds apart both read 59.9 FPS
+and 0 of 240 over 20 ms, 6.0 ms and 0 XRUNs since open. Output
+telemetry confirmed 288 frames and 0 XRUNs. Restored Tools, Deck 2
+and RPM focus. No new output xruns, recoveries or clips.
+
+Repeated the be06c91 silent WAV comparison on the instrument.
+Median FFmpeg/direct read took 63.767/8.479 ms and four-second cache
+preparation took 114.999/73.301 ms with matching buffers. This is
+consistent with quicker encoding. Overall callback CPU and scratch
+frame tails showed no clear improvement. No listening, hand-feel,
+analog supply or latency conclusions. Staging cleared.
+
 ## Reuse stereo samples in the ARM64 phase filter
 
 2026-12-25, ARM64 macOS host. All 1031 host tests passed and the 41-page manual rebuilt.
