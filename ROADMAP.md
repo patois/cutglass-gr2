@@ -8,41 +8,47 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and BPM visibility on a005f70 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** EMBER FULL
+averaged 59.94 FPS in the settled 90-second sample, with both motors for
+45 seconds and in four scripted scratch runs. The scratches had 17 frames
+over 20 ms across the four runs. All four RPM changes showed the expected
+tempo. No output underruns, recoveries or new clips were reported.
+Diagnostics were switched off and verified while playback continued.
+[Results and limits](VALIDATION.md#physical-playback-and-bpm-visibility-on-a005f70).
+Long sessions, listening, physical touch latency and scratch feel remain open.
+
 ## Compact launcher input decoding — 2026-12-25
 
 **Implemented and software validated.** Cutglass spends less time decoding
 bursts of touch reports. It checks each complete line before applying it
 and preserves the order and timing of individual moves and releases.
-[Measurements](VALIDATION.md#compact-launcher-input-decoding). Include this
-with the motion and BPM changes in the grouped instrument run.
+[Measurements](VALIDATION.md#compact-launcher-input-decoding). Included in the a005f70 instrument run.
 
 ## Captured record motion cost — 2026-12-25
 
 **Implemented and software validated.** An owned record move routes directly
 after input guards. Each finger can reuse its last projection when the view
 and camera still match. No motion samples are dropped or combined.
-[Comparison](VALIDATION.md#captured-record-motion-cost). The GR-2 remains on
-ee627cb with diagnostics off. Include the BPM visibility fix and these motion
-changes in the next grouped physical check.
+[Comparison](VALIDATION.md#captured-record-motion-cost). Included in the a005f70 instrument run.
 
 ## Keep tempo visible during speed changes — 2026-12-25
 
 **Implemented and software validated.** Top button and travel feedback move
 clear of the BPM badge. In combined view, travel messages leave the deck
 selectors clear and keep their position as earlier button messages expire.
-[Checks](VALIDATION.md#keep-tempo-visible-during-speed-changes). The physical
-GR-2 remains on ee627cb with diagnostics off. Repeat the quick RPM pixel check
-in the next grouped physical run.
+[Checks](VALIDATION.md#keep-tempo-visible-during-speed-changes). All four speed switches passed the physical pixel check on a005f70.
 
 ## EMBER playback and diagnostics shutdown on ee627cb — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** With EMBER FULL,
+**Previous installation, superseded by a005f70.** With EMBER FULL,
 the later 90 seconds of playback averaged 59.89 FPS, both motors averaged
 59.86 FPS and four scripted two-deck scratch runs averaged 59.78–59.94 FPS.
 No output underruns, recoveries or new clips were reported. Diagnostics are
 off. Reports stopped and a screenshot request was ignored while PCM continued.
 [Measurements](VALIDATION.md#ember-playback-and-diagnostics-shutdown-on-ee627cb).
-Repeat the RPM pixel check with the feedback fix in the next build. Long sessions, listening and physical scratch feel remain open.
+The subsequent a005f70 run covers RPM feedback.
 
 ## Reuse track order for queued loops — 2026-12-25
 

@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and BPM visibility on a005f70
+
+2026-12-25, ARM64 macOS host. Source a005f70 passed the Debian 12 ARM64 build with 1,061 tests, native and rendering checks. Verified reproducible repacking and runtime 6076772099813559a8b4700cddc1f193432dbedaddf18f07099170e37a8ce42e. The installer preserved all 16 protected files and launcher metadata at the installation boundary. Verified 513 installed files on the physical GR-2.
+
+Measurements used EMBER FULL, VERTICAL LEFT, combined view, two FILE decks, PHONO III and 72/288 output. These are separate timed windows with temporary diagnostics enabled. Counts over 33⅓ ms were zero throughout the listed windows.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Early playback | 60.09 | 3599 | 59.89 | 10 |
+| Settled playback | 90.09 | 5400 | 59.94 | 0 |
+| Both motors | 45.06 | 2701 | 59.94 | 0 |
+| Dual scratch runs | 24 each | 1440 / 1441 / 1441 / 1442 | 59.94 each | 3 / 5 / 2 / 7 |
+| 100 focus changes | 16.02 | 960 | 59.94 | 0 |
+
+No output underruns, recoveries or clipping were reported. The longest observed frame in the early window was 29.88 ms, versus 18.60 ms settled and 19.07 ms with both motors. These samples do not isolate the effect of decoding changes or establish universal frame pacing. Scripted launcher events exercised both contact orders and signed hold recovery with return to zero displacement. Screenshot requests issued 95–97 ms after speed changes yielded four readable BPM badges, alternating 118.4 and 87.7. This checks pixels, not touch latency.
+
+Restored focus, speed and left-only motor operation. Cleared staging and removed the diagnostic request. Status, frame trace and screenshot timestamps remained unchanged through a capture signal and eight seconds of playback, with the same process and an advancing PCM pointer. Listening quality, real finger interaction and sustained capture reliability remain unverified.
+
 ## Compact launcher input decoding
 
 2026-12-25, ARM64 macOS host. All 1,061 host tests and 145 targeted Debian 12 ARM64 tests passed. A socket test split a UTF-8 character between writes, interleaved 110 reports across five contact IDs with 50 malformed lines and checked every timestamp and input reset in order. Decoding still happens outside the display lock.
