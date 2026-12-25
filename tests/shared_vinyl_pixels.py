@@ -24,6 +24,20 @@ def check_group_errors(d):
     def blend(renderer,mode):
         calls.append(mode)
         return 0
+    from display import Point
+    @C.CFUNCTYPE(C.c_int,p,C.POINTER(Point),C.c_int)
+    def lines(renderer,points,count):
+        calls.append(tuple((points[i].x,points[i].y) for i in range(count)))
+        return -1 if len(calls)==fail else 0
+    ring=((1,2),(3,4),(1,2))
+    arc=(Point*2)(Point(5,6),Point(7,8))
+    groups=[ring,((5,6),(7,8)),((-10,20),(31,-45),(-10,20))]
+    assert d.single_guide
+    with patch.object(d.s,'SDL_RenderDrawLines',lines):
+        for fail in range(1,5):
+            calls.clear()
+            d.single_guide(ring,arc,(-10.8,20.2),31.9,-45.1,(200,210,220))
+            assert calls==groups[:fail]+groups[fail-1:],(fail,calls)
     expected=[(10,base,12),(11,base,6),(12,base+6*C.sizeof(Vertex),6)]
     for fail in range(1,5):
         calls.clear()
@@ -47,13 +61,13 @@ def guide_pixels(d,g):
         raw=(C.c_uint32*(1024*600))()
         assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,raw,4096)==0
         return bytes(raw)
-    for count,lock in ((1,None),(2,62.75),(5,None)):
+    for count,lock in ((1,None),(1,62.75),(2,62.75),(5,None)):
         c.locked_radius_mm=lock
         for i in range(count):
             fingers[i]=('disk',SimpleNamespace(suspended=i==2),*g.overview_project(110*math.cos(i),110*math.sin(i)))
         native=paint()
         assert len(set(memoryview(native).cast('I')))>1
-        with patch.object(d,'contact_arc',None):
+        with patch.object(d,'contact_arc',None),patch.object(d,'single_guide',None):
             assert native==paint(),(g.size,count,lock)
 
 

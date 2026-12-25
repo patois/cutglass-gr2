@@ -2,7 +2,7 @@
 """Bounded transport readouts and small opaque batches on accelerated SDL."""
 import ctypes as C
 import struct
-from display import Display,GLYPHS,text_spans
+from display import Display,GLYPHS,text_spans,line_points
 from pathlib import Path
 from functools import lru_cache
 
@@ -14,6 +14,7 @@ class PerformanceDisplay(Display):
     record_layers=None
     _colored=None
     _ui_and_color=None
+    single_guide=None
 
     def __init__(self):
         super().__init__()
@@ -29,10 +30,29 @@ class PerformanceDisplay(Display):
         colored.argtypes=[p,p,p,p,C.c_int];colored.restype=C.c_int
         self.record_layers=record
         self._colored=colored
+        lines=getattr(lib,'cg_guide_lines',None)
+        if lines:
+            lines.argtypes=[p,p,p,C.c_int,p]+[C.c_int]*5
+            lines.restype=C.c_int
+            self._guide_lines=lines
+            self.single_guide=self._submit_guide
         combined=getattr(lib,'cg_ui_and_color',None)
         if combined:
             combined.argtypes=[p,p,p,p,p,C.c_int,p,C.c_int];combined.restype=C.c_int
             self._ui_and_color=combined
+
+    def _submit_guide(self,guard,arc,center,x,y,color):
+        self.flush()
+        self.color(color)
+        ring=line_points(guard)
+        draw=self.s.SDL_RenderDrawLines
+        cx,cy=center
+        accepted=self._guide_lines(draw,self.renderer,ring,len(ring),arc,len(arc),
+                                   int(cx),int(cy),int(x),int(y))
+        if accepted==3:return
+        if accepted<1:draw(self.renderer,ring,len(ring))
+        if accepted<2:draw(self.renderer,arc,len(arc))
+        self.line((center,(x,y),center),color)
 
     def colored_vertices(self,buffer,count):
         if count<=0:return

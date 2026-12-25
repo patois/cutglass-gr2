@@ -98,7 +98,10 @@ def draw_guide(display,controller,geometry,color,feedback=None):
                                    geometry.overview_zoom,geometry.pan_x,geometry.pan_y)
     radius=max(guard*(1.25 if geometry.record_angle and suspended else 1) for _,_,suspended,guard in feedback.points)
     quiet=tuple(round(v*.65) for v in color)
-    display.line(geometry.overview_outline(radius,24),quiet)
+    guard=geometry.overview_outline(radius,24)
+    single=(len(feedback.points)==1 and not feedback.points[0][2]
+            and getattr(display,'single_guide',None))
+    if not single:display.line(guard,quiet)
     center=(cx,cy)
     # One opaque polyline draws all spokes; returning to the center retraces
     # the same pixels. Batch equal-color contact squares after the lines.
@@ -107,7 +110,7 @@ def draw_guide(display,controller,geometry,color,feedback=None):
     locked=feedback.locked
     for x,y,suspended,_ in feedback.points:
         if not suspended:
-            spokes.extend(((x,y),center))
+            if not single:spokes.extend(((x,y),center))
             # Use the same circular guide in both compensation modes,
             # including beyond the rim. It never captures or changes input.
             angle,radius,_,limit=geometry.contact(x,y,0)
@@ -115,6 +118,10 @@ def draw_guide(display,controller,geometry,color,feedback=None):
             native=getattr(display,'native_line',None)
             points=(project_arc(cx,cy,sx,sy,radius,angle) if project_arc else
                     _arc(cx,cy,sx,sy,radius,angle,bool(native)))
+            if single:
+                single(guard,points,center,x,y,quiet)
+                display.rect(x-2,y-2,4,4,color)
+                return
             if native:native(points,len(points),quiet)
             else:display.line(points,quiet)
     if len(spokes)>1:display.line(spokes,quiet)

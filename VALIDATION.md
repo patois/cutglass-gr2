@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Group one-finger scratch guide lines per deck
+
+2026-12-25, ARM64 macOS host. Host tests passed 1,124 checks. On Debian 12 ARM64, 55 focused tests passed plus 456 assembly comparisons per offscreen GLES and software backend. Compared single contact pixels with and without radius lock, multi-contact fallback, window and texture targets and all sizes. Simulated each rejected polyline and verified retry starts at the failed line. The native call preserves three separate lines.
+
+Two sets of 20 alternating runs with 400 draws each on the builder, moving one radius-locked contact, gave median thread CPU 62.72 to 56.95 and 61.99 to 56.45 µs per draw. Stationary cases varied from 29.48 to 24.62 and 27.06 to 17.92 µs. Earlier tests concurrent with other checks included a stationary regression from 22.33 to 28.09 µs. This excludes presentation and does not establish physical FPS or input latency.
+
 ## Decode complete repeat periods without allocating another track buffer
 
 2026-12-25, ARM64 macOS host. All 1,124 host checks passed. Debian 12 ARM64 passed the native file suite, four queue runs and 93 focused tests, including native raw and groove equivalence for a 4.5-second SINGLE loop. Covered cancellation between tracks, workspace overwrite after rotation, both sides of the four-second threshold, exact half turns, zero phase and a full 240,123-frame refill.

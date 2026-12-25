@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Group one-finger scratch guide lines per deck — 2026-12-25
+
+**Implemented and software-validated.** A moving finger on either deck can submit its center guard, arc and spoke to SDL in one native call. Suspended and multi-contact grips retain their previous drawing path. No touch mapping or audio changes. All 1,124 host tests and 456 assembly cases per ARM64 graphics backend passed. [Timing variation](VALIDATION.md#group-one-finger-scratch-guide-lines-per-deck) warrants grouped physical testing with bae722c. Installed build remains 4bdb479.
+
 ## Decode complete repeat periods without allocating another track buffer — 2026-12-25
 
 **Implemented and tested in isolation.** Before encoding, a FILE worker can borrow its own groove buffer for a complete two-to-four-second loop. Larger periods fitting the refill rotate in place using the smaller side as temporary storage. The existing short-loop memo and retained PCM path remain intact. Passed 1,124 host tests and native ARM64 file checks. [Physical process measurements](VALIDATION.md#decode-complete-repeat-periods-without-allocating-another-track-buffer) found lower preparation costs at all five tested lengths. The running app remains 4bdb479. Include this in the next grouped install.

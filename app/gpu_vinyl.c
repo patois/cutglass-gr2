@@ -14,6 +14,16 @@
  * passes its own entry points, allowing one interpreter crossing per group. */
 typedef int (*DrawGeometry)(SDL_Renderer *,SDL_Texture *,const SDL_Vertex *,int,const int *,int);
 typedef int (*DrawBlend)(SDL_Renderer *,SDL_BlendMode);
+typedef int (*DrawLines)(SDL_Renderer *,const SDL_Point *,int);
+/* Keep three distinct SDL polylines. Connecting the guard and the arc
+ * would paint an extra chord. Return the number accepted for retry. */
+int cg_guide_lines(DrawLines draw,SDL_Renderer *renderer,const SDL_Point *guard,int guard_count,
+                   const SDL_Point *arc,int arc_count,int cx,int cy,int x,int y){
+ const SDL_Point spoke[]={{cx,cy},{x,y},{cx,cy}};
+ if(draw(renderer,guard,guard_count))return 0;
+ if(draw(renderer,arc,arc_count))return 1;
+ return draw(renderer,spoke,3)?2:3;
+}
 int cg_record_layers(DrawGeometry draw,SDL_Renderer *renderer,SDL_Texture *support,const SDL_Vertex *base,int count,
                      SDL_Texture *vinyl,SDL_Texture *light,const SDL_Vertex *layers){
  if(draw(renderer,support,base,count,NULL,0))return 0;
