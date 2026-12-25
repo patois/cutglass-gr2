@@ -100,8 +100,8 @@ class Tests(unittest.TestCase):
         from test_controls import Audio
         from palette import deck_palette
         c=Controls(Audio(),lambda _:None);c.beats=True
-        def paint(d):
-            for i,theme in enumerate(('SILVER','ORBITAL')):
+        def paint(d,second='ORBITAL'):
+            for i,theme in enumerate(('SILVER',second)):
                 c.deck_index=i;c.scene_view=2
                 t=deck_palette(theme,i);d.deck_colors=(t['live'],t['vinyl'])
                 c.tap_tempo.base=120 if i else None
@@ -109,6 +109,7 @@ class Tests(unittest.TestCase):
                 d.text(i*512,38,'UNDERLAY',(122,137,19),2)
                 draw_badge(d,c,t)
                 d.rect(30+i*512,57,9,10,(67,20,180))
+        self.same(lambda d:paint(d,'PAPER'))
         self.same(paint)
         self.same(paint,capacity=270)
         self.same(paint,capacity=30)

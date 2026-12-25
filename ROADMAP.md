@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Readable PAPER tempo and tap progress — 2026-12-25
+
+**Implemented and software validated.** PAPER keeps its deck colors on a
+light tempo badge and tap panel. All themes count down to the four-tap
+minimum and tell you when the beat needs to be steadier. Touch and panel
+actions are unchanged. [Checks](VALIDATION.md#readable-paper-tempo-and-tap-progress).
+The GR-2 remains on a005f70 with diagnostics off. Physical readability is
+awaiting review.
+
 ## Faster stereo and mono tempo analysis — 2026-12-25
 
 **Implemented and software validated.** The tempo worker combines the

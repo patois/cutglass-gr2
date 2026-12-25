@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Readable PAPER tempo and tap progress
+
+2026-12-25, ARM64 macOS host. All 1,064 host tests and 84 targeted Debian 12 ARM64 tests passed. Reviewed a 1024 × 600 software render of PAPER with two taps and the disabled apply button. The badge matched direct SDL pixels in the batched renderer. Contrast checks across both decks of all 19 schemes require 4.5:1 for the main, secondary and deck text at rest and for the tap value and guidance against the pressed surface. Tests cover each prompt, four regular taps and four irregular taps. Physical display appearance and owner acceptance remain open.
+
 ## Faster stereo and mono tempo analysis
 
 2026-12-25, ARM64 macOS host. All 1,062 host tests passed. The first Debian 12 ARM64 test staging omitted the benchmark script. With it present all 150 targeted tests passed. An independent direct spectrum calculation checked 24 windows of 480 new frames apiece at four frequencies, including an isolated right-channel impulse, ring overlap, mono, reversed polarity and silence.

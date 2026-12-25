@@ -184,6 +184,37 @@ class RouterTests(unittest.TestCase):
         self.c[0].beats=True;self.c[0].change_view(2);self.click(badge_rect(self.c[0]));self.assertIsNone(self.r.tempo_owner)
 
 class LayoutTests(unittest.TestCase):
+    def test_tap_prompt_counts_down_without_promising_a_valid_tempo(self):
+        from tempo_ui import tap_prompt
+        m=TapTempo()
+        expected=('TAP AT LEAST 4 STEADY BEATS','1 TAP / AT LEAST 3 MORE',
+                  '2 TAPS / AT LEAST 2 MORE','3 TAPS / AT LEAST 1 MORE')
+        for i,prompt in enumerate(expected):
+            self.assertEqual(tap_prompt(m.snapshot()),prompt)
+            m.tap(10+i*.5)
+        self.assertEqual(tap_prompt(m.snapshot()),'4 TAPS / READY TO USE')
+        m.restart()
+        for t in (10,10.3,11,12.2):m.tap(t)
+        self.assertEqual(tap_prompt(m.snapshot()),'4 TAPS / KEEP A STEADY BEAT')
+
+    def test_deck_text_contrast_including_pressed_tap_surface(self):
+        from tempo_ui import tempo_inks
+        from palette import tint
+        def luminance(rgb):
+            def linear(v):return v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4
+            return sum(w*linear(v/255) for w,v in zip((.2126,.7152,.0722),rgb))
+        def check(fg,bg):
+            a,b=sorted((luminance(fg),luminance(bg)))
+            self.assertGreaterEqual((b+.05)/(a+.05),4.5,(theme,i,fg,bg))
+        for theme in THEMES:
+            for i in (0,1):
+                t=deck_palette(theme,i)
+                bg,text,dim,alpha=tempo_inks(t)
+                for ink in (text,dim,t['accent']):check(ink,bg)
+                pressed=tint(bg,t['accent'],alpha/255)
+                for ink in (text,t['accent']):check(ink,pressed)
+
+
     def test_selected_card_and_popup_text_fit_all_palettes_and_monitor_layouts(self):
         class Drawing:
             def rect(self,x,y,w,h,*args):assert 0<=x<=x+w<=1024 and 0<=y<=y+h<=600

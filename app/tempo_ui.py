@@ -53,8 +53,22 @@ def hit(x,y):
     return next(((name,rect) for name,rect in (('CLOSE',CLOSE),('TAP',TAP),('RESTART',RESTART),('AUTO',AUTO),('APPLY',APPLY)) if inside(rect,x,y)),('BLOCK',BACKGROUND))
 
 
-def box(d,rect,color):
-    x,y,w,h=rect;d.rect(x,y,w,h,DARK);d.line(((x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)),color)
+def tempo_inks(t):
+    # PAPER uses dark deck inks, including automatic DECK text spans.
+    if sum(t['ink'])>384:return t['ink'],t['text'],t['dim'],36
+    return DARK,WHITE,DIM,48
+
+
+def tap_prompt(state):
+    taps=state['taps']
+    if not taps:return 'TAP AT LEAST 4 STEADY BEATS'
+    count='1 TAP' if taps==1 else f'{taps} TAPS'
+    if taps<4:return f'{count} / AT LEAST {4-taps} MORE'
+    return count+(' / READY TO USE' if state['ready'] else ' / KEEP A STEADY BEAT')
+
+
+def box(d,rect,color,background):
+    x,y,w,h=rect;d.rect(x,y,w,h,background);d.line(((x,y),(x+w-1,y),(x+w-1,y+h-1),(x,y+h-1),(x,y)),color)
 
 
 def center(d,rect,text,color,scale=2,y=None):
@@ -64,17 +78,18 @@ def center(d,rect,text,color,scale=2,y=None):
 def draw_badge(d,c,t):
     if not available(c):return
     x,y,w,h=badge_rect(c);i=getattr(c,'deck_index',0);color=t['live'] if i==0 else t['vinyl']
+    background,text,dim,_=tempo_inks(t)
     mode='TAP' if c.tap_tempo.base is not None else 'AUTO'
     values=getattr(c,'beat_values',((None,0),(None,0)));bpm=values[i][0]
     hint=getattr(c,'tempo_hint','')
     if not bpm and hint and mode=='AUTO':mode+=' / '+hint
     labels=((x+10,y+7,f'DECK {i+1} / '+mode,color,1),
-            (x+10,y+22,f'{bpm:.1f}' if bpm else '--.-',WHITE,3),
-            (x+122,y+31,'BPM',WHITE,2),
-            (x+10,y+54,'TAP TO SET TEMPO',DIM,1))
+            (x+10,y+22,f'{bpm:.1f}' if bpm else '--.-',text,3),
+            (x+122,y+31,'BPM',text,2),
+            (x+10,y+54,'TAP TO SET TEMPO',dim,1))
     add=getattr(getattr(d,'ui_batch',None),'add_panel',None)
-    if add and add(((x,y,w,h,color),(x+1,y+1,w-2,h-2,DARK)),labels):return
-    box(d,(x,y,w,h),color)
+    if add and add(((x,y,w,h,color),(x+1,y+1,w-2,h-2,background)),labels):return
+    box(d,(x,y,w,h),color,background)
     for label in labels:d.text(*label)
 
 
@@ -82,18 +97,23 @@ def draw_popup(d,c,t):
     if not getattr(c,'tempo_popup',False):return
     i=c.deck_index;color=t['live'] if i==0 else t['vinyl'];state=c.tap_tempo.snapshot()
     automatic=getattr(c,'automatic_beat_values',((None,0),(None,0)))[i][0]
-    d.alpha_rect(0,0,1024,600,(0,0,0),185);box(d,PANEL,color)
-    d.text(200,132,f'DECK {i+1} / TAP TEMPO',WHITE,3)
-    box(d,CLOSE,color);center(d,CLOSE,'CLOSE',WHITE,2)
+    background,text,dim,press_alpha=tempo_inks(t)
+    d.alpha_rect(0,0,1024,600,(0,0,0),185);box(d,PANEL,color,background)
+    d.text(200,132,f'DECK {i+1} / TAP TEMPO',text,3)
+    box(d,CLOSE,color,background);center(d,CLOSE,'CLOSE',text,2)
     current=c.tap_tempo.value((automatic,0))[0]
-    d.text(200,179,'ACTIVE '+state['mode']+' '+(f'{current:.1f}' if current else '--.-')+' BPM',WHITE,2)
+    d.text(200,179,'ACTIVE '+state['mode']+' '+(f'{current:.1f}' if current else '--.-')+' BPM',text,2)
     hint=getattr(c,'tempo_hint','')
     reading=f'{automatic:.1f} BPM / ONLY THIS DECK' if automatic else AUTO_HELP.get(hint,'--.- BPM / ONLY THIS DECK')
-    d.text(200,210,('AUTO / ' if not automatic and hint in AUTO_HELP else 'AUTO ')+reading,DIM,2)
-    box(d,TAP,color)
-    if any(contact[:2]==('tempo_ui','TAP') for contact in tuple(c.contacts.values())):d.alpha_rect(TAP[0]+2,TAP[1]+2,TAP[2]-4,TAP[3]-4,color,48)
-    center(d,TAP,f'{state["draft"]:.1f}' if state['draft'] else 'TAP',WHITE,6,y=261)
-    center(d,TAP,f'{state["taps"]} TAPS / '+('READY TO USE' if state['ready'] else 'KEEP A STEADY BEAT' if state['taps']>=4 else 'TAP EACH BEAT - AT LEAST 4 TAPS'),color,2,y=326)
+    d.text(200,210,('AUTO / ' if not automatic and hint in AUTO_HELP else 'AUTO ')+reading,dim,2)
+    box(d,TAP,color,background)
+    if any(contact[:2]==('tempo_ui','TAP') for contact in tuple(c.contacts.values())):d.alpha_rect(TAP[0]+2,TAP[1]+2,TAP[2]-4,TAP[3]-4,color,press_alpha)
+    center(d,TAP,f'{state["draft"]:.1f}' if state['draft'] else 'TAP',text,6,y=261)
+    center(d,TAP,tap_prompt(state),color,2,y=326)
     for rect,label,enabled in ((RESTART,'RESTART',True),(AUTO,'USE AUTO',True),(APPLY,'USE TAPPED BPM',state['ready'])):
-        box(d,rect,color if enabled else (65,78,88));center(d,rect,label,WHITE if enabled else (98,111,120),2)
-    d.text(200,469,'OP PUSH: TAP / SHIFT+PUSH OR PRESET: CLOSE',DIM,2)
+        if not enabled and background!=DARK:
+            box(d,rect,t['active'],t['raised']);center(d,rect,label,dim,2)
+        else:
+            box(d,rect,color if enabled else (65,78,88),background)
+            center(d,rect,label,text if enabled else (98,111,120),2)
+    d.text(200,469,'OP PUSH: TAP / SHIFT+PUSH OR PRESET: CLOSE',dim,2)
