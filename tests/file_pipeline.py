@@ -17,6 +17,33 @@ from file_deck import FileDeck,NativeFileSource,CAPTURE_LAG,CHUNK,RefillBuffers,
 from playlist import Decoder,DecodeCancelled,DecodeError,RATE,MAX_READ
 from playlist_decode import tone,run
 
+def check_tempo_cache(worker,decoder_dir):
+    source=worker.source
+    track=worker.playlist.tracks[worker.playlist.track_at(source.status().position)]
+    reader=Decoder(decoder_dir,sample_validator=source.samples_finite,
+                   pipe_reader=source.read_stereo,pcm_reader=source.read_pcm16)
+    expected=list(map(bytes,reader.tempo_chunks(track)))
+    hits=[]
+    def retained(decoder,track,start,frames):
+        samples=worker.tempo_samples(decoder,track,start,frames)
+        if track.export_layout:
+            assert samples is None
+        else:
+            assert samples is not None,(track,start,frames,source.status())
+        hits.append(start)
+        return samples
+    reader.tempo_samples=retained
+    assert list(map(bytes,reader.tempo_chunks(track)))==expected,track
+    assert hits==list(range(0,track.frames,MAX_READ))
+    if track.frames>MAX_READ:
+        # Simulate eviction after the opening half-window.
+        reader.tempo_samples=lambda *args:None if args[2] else retained(*args)
+        assert list(map(bytes,reader.tempo_chunks(track)))==expected
+    reader.cancel()
+    try:next(reader.tempo_chunks(track))
+    except DecodeCancelled:pass
+    else:raise AssertionError('Cancelled analysis read cached audio')
+
 def wait(test,timeout=15):
     until=time.monotonic()+timeout
     while time.monotonic()<until:
@@ -212,6 +239,13 @@ def main(library,decoder_dir):
                         for ch in range(2):
                             assert sample[ch]==raw[offset*2+ch]
                             assert sample[ch+2]==groove[offset*2+ch]
+                check_tempo_cache(worker,decoder_dir)
+                epoch=large.status().epoch
+                worker.load([flac])
+                wait(lambda:large.status().epoch!=epoch and large.status().end==RATE*17)
+                assert large.tempo_read(factory(),epoch,0,4096) is None
+                assert worker.tempo_samples(factory(),timeline.tracks[0],0,4096) is None
+                check_tempo_cache(worker,decoder_dir)
             finally:worker.close();lib.pipeline_close(h)
             # Neither track can supply a whole preroll + refill. After the
             # first turn, both directions can reuse the retained stereo PCM.
@@ -228,6 +262,7 @@ def main(library,decoder_dir):
                 worker.load(pair)
                 wait(lambda:cache.status().end-cache.status().first==cache.capacity)
                 status=cache.status()
+                check_tempo_cache(worker,decoder_dir)
                 stats=worker.snapshot()['work']['cache']
                 assert stats['repeat_jobs']>=3,stats
                 scratch=RefillBuffers()
@@ -241,6 +276,10 @@ def main(library,decoder_dir):
                     assert scratch.repeated
                     assert all(bytes(a)==bytes(b) for a,b in zip(ref,copied))
                 reader.cancel()
+                worker.configure(repeat='SINGLE',order='FORWARD')
+                wait(lambda:cache.status().epoch!=status.epoch and cache.status().end-cache.status().first==cache.capacity)
+                check_tempo_cache(worker,decoder_dir)
+                print('PASS: retained tempo PCM, epoch replacement, partial fallback and repeat policies')
                 print('PASS: cross-track repeat reads, byte-identical raw and groove',stats['repeat_jobs'],stats['jobs'])
             finally:worker.close();lib.pipeline_close(h)
             paths=[]

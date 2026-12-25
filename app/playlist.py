@@ -53,6 +53,12 @@ class Track:
     flac:bool=False
     @property
     def name(self):return self.path.name
+    @property
+    def export_layout(self):
+        size=self.frames*4
+        return (self.pcm16_wave and self.channels==2 and self.source_rate==RATE
+                and self.source_frames==self.frames and size<=0xffffffff-36
+                and self.fingerprint[2]==44+size)
 
 class _DecoderChild:
     """One reader owns wait/reap. Cancellation only signals a pinned child."""
@@ -105,6 +111,7 @@ class Decoder:
         self.ffmpeg=root/'ffmpeg';self.ffprobe=root/'ffprobe'
         self.cancelled=threading.Event();self.lock=threading.Lock();self.processes=set()
         self.spawn=spawn
+        self.tempo_samples=None
         self.sample_validator=sample_validator
         self.pipe_reader=pipe_reader;self.pcm_reader=pcm_reader
     def cancel(self):
@@ -240,10 +247,8 @@ class Decoder:
     def _pcm16(self,track,start,count,into):
         # Accept only the complete fixed header written by Cutglass. All
         # alternate layouts and sample rates still use the probed decoder.
-        size=track.frames*4
-        if (track.channels!=2 or track.source_rate!=RATE or track.source_frames!=track.frames
-                or size>0xffffffff-36 or track.fingerprint[2]!=44+size):return None
-        header=_export_header(size)
+        if not track.export_layout:return None
+        header=_export_header(track.frames*4)
         if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         with track.path.open('rb',buffering=0) as stream:
             if _fingerprint(os.fstat(stream.fileno()))!=track.fingerprint:
@@ -262,8 +267,21 @@ class Decoder:
         # At most one process per analysis window. The caller advances
         # only after the next eight-second block has been admitted.
         for start in range(0,track.frames,2*MAX_READ):
-            if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
-            yield from self._chunks(track,start,min(2*MAX_READ,track.frames-start))
+            end=min(start+2*MAX_READ,track.frames)
+            while start<end:
+                if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+                if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+                frames=min(MAX_READ,end-start)
+                samples=self.tempo_samples(self,track,start,frames) if self.tempo_samples else None
+                if samples is None:
+                    # Decode the entire remaining window on the first miss.
+                    yield from self._chunks(track,start,end-start)
+                    break
+                if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+                if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+                yield samples
+                del samples
+                start+=frames
     def _chunks(self,track,start,count,into=None):
         if self.pcm_reader and sys.byteorder=='little' and track.pcm16_wave:
             first=self._pcm16(track,start,min(MAX_READ,count),into)

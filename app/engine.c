@@ -980,25 +980,34 @@ int deck_file_publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const f
  pthread_mutex_unlock(&e->lock);
  return ok;
 }
-/* Worker-only snapshot of a retained repeat. Never lend a pointer into
- * the ring across an unlock. A failed batch invalidates the whole read. */
-int deck_file_repeat_read(Engine *e,uint64_t epoch,uint64_t unit,uint64_t start,int frames,float *out){
- if(!e || !epoch || !unit || !out || frames<1 || frames>8192)return 0;
+/* Workers only. The analysis target may be a fresh mapping. Touch its
+ * pages outside the lock and discard the whole read on any failed cell. */
+static int file_read_retained(Engine *e,uint64_t epoch,uint64_t unit,uint64_t start,int frames,float *out){
+ if(!e || !epoch || !out || frames<1 || frames>8192)return 0;
+ float scratch[512*2];
  for(int offset=0;offset<frames;){
   pthread_mutex_lock(&e->lock);
   FileCache *c=&e->files;
-  if(c->epoch!=epoch || c->track_unit!=unit || unit>=c->total ||
+  if(c->epoch!=epoch || (unit && (c->track_unit!=unit || unit>=c->total)) ||
      !file_cache_contains(c,start,frames)){
    pthread_mutex_unlock(&e->lock);return 0;
   }
   int index=(int)((start+offset)%c->capacity),count=frames-offset;
   if(count>512)count=512;
   if(count>c->capacity-index)count=c->capacity-index;
-  memcpy(out+2*offset,c->raw+2*index,count*2*sizeof(float));
+  float *target=unit?out+2*offset:scratch;
+  memcpy(target,c->raw+2*index,count*2*sizeof(float));
   pthread_mutex_unlock(&e->lock);
+  if(!unit)memcpy(out+2*offset,scratch,count*2*sizeof(float));
   offset+=count;
  }
  return 1;
+}
+int deck_file_repeat_read(Engine *e,uint64_t epoch,uint64_t unit,uint64_t start,int frames,float *out){
+ return unit && file_read_retained(e,epoch,unit,start,frames,out);
+}
+int deck_file_tempo_read(Engine *e,uint64_t epoch,uint64_t start,int frames,float *out){
+ return file_read_retained(e,epoch,0,start,frames,out);
 }
 /* One bounded UI-language call, keeping the established 512-frame native
  * lock/validation boundary and reverse prepend order. Epochs are rechecked

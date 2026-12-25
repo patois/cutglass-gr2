@@ -729,14 +729,15 @@ class Tests(unittest.TestCase):
         from playlist import Decoder
         self.counter.decoder_factory=Decoder
         def chunks(decoder,track):
-            self.reads.append((decoder.pipe_reader,decoder.decoder_nice))
+            self.reads.append((decoder.pipe_reader,decoder.decoder_nice,decoder.tempo_samples))
             yield array('f',[120])*track.frames*2
         with patch.object(Decoder,'tempo_chunks',chunks):
             for i,deck in enumerate(self.files):
-                deck.source=SimpleNamespace(samples_finite=lambda _:True,read_stereo=object())
+                deck.tempo_samples=object()
+                deck.source=SimpleNamespace(samples_finite=lambda _:True,read_stereo=object(),tempo_read=object())
                 deck.mode=True;deck.track=self.track(str(i))
                 self.assertEqual(self.counter.file_tempo(i,deck.track,False),(120,.9))
-        self.assertEqual(self.reads,[(deck.source.read_stereo,15) for deck in self.files])
+        self.assertEqual(self.reads,[(deck.source.read_stereo,15,deck.tempo_samples) for deck in self.files])
 
     def test_analysis_stops_between_decoder_blocks_and_closes_pipe(self):
         from playlist import Decoder as NativeDecoder

@@ -135,6 +135,26 @@ class Tests(unittest.TestCase):
         probe.cancel()
         with self.assertRaises(DecodeCancelled):scan(regular)
         self.assertTrue(child.stdout.closed)
+    def test_retained_tempo_checks_identity_before_and_after_each_copy(self):
+        import tempfile
+        from playlist import Decoder as Reader,identity
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'source.flac'
+            for when in ('before','during'):
+                path.write_bytes(b'old')
+                track=Track(path,48000,MAX_READ+2,2,MAX_READ+2,identity(path),flac=True)
+                reader=Reader()
+                calls=[]
+                def copy(decoder,track,start,frames):
+                    calls.append(start)
+                    if start:path.write_bytes(b'replacement')
+                    return array('f',[0])*(frames*2)
+                reader.tempo_samples=copy
+                chunks=reader.tempo_chunks(track)
+                self.assertEqual(len(next(chunks)),MAX_READ*2)
+                if when=='before':path.write_bytes(b'replacement')
+                with self.assertRaisesRegex(DecodeError,'changed'):next(chunks)
+                self.assertEqual(calls,[0] if when=='before' else [0,MAX_READ])
     def test_source_replaced_during_external_decode_never_returns_samples(self):
         import tempfile
         from io import BytesIO

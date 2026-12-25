@@ -254,6 +254,8 @@ class SourceBeatCounters:
         decoder=self.decoder_factory(sample_validator=source.samples_finite)
         if self.decoder_factory is Decoder:
             decoder.spawn=getattr(source,'spawn',None)
+            if hasattr(source,'tempo_read'):
+                decoder.tempo_samples=getattr(self.session.files[index],'tempo_samples',None)
             decoder.pipe_reader=getattr(source,'read_stereo',None)
             decoder.pcm_reader=getattr(source,'read_pcm16',None)
         if isinstance(decoder,Decoder):decoder.decoder_nice=15

@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass
 from memory import file_cache_policy
 from audio import Status
-from playlist import Decoder,DecodeError,DecodeCancelled,RATE,identity,audio_path
+from playlist import Decoder,DecodeError,DecodeCancelled,RATE,MAX_READ,identity,audio_path
 from file_timeline import FileTimeline,REPEATS,ORDERS,MEMO_FRAMES
 
 CAPTURE_LAG=123
@@ -87,6 +87,7 @@ class NativeFileSource:
             ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),('deck_file_exchange',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
             ('deck_file_repeat_read',[p,u,u,u,i,p],i),
+            ('deck_file_tempo_read',[p,u,u,i,p],i),
             ('deck_file_read_stereo',[i,p,i],i),('deck_file_read_pcm16',[i,p,i],i),
             ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode_window',[p,i,p,i],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
@@ -203,6 +204,17 @@ class NativeFileSource:
             if not self.lib.deck_file_repeat_read(self.handle,epoch,unit,start+offset,
                     min(8192,frames-offset),C.byref(samples,offset*8)):
                 raise DecodeCancelled('File source changed')
+    def tempo_read(self,decoder,epoch,start,frames):
+        if not 0<frames<=MAX_READ:return None
+        # Tiny loops use array multiplication to fill the model window.
+        program=(array('f',[0.])*(frames*2) if frames<RATE//4 else
+                 memoryview(mmap.mmap(-1,frames*8,flags=mmap.MAP_PRIVATE)).cast('f'))
+        samples=(C.c_float*len(program)).from_buffer(program)
+        for offset in range(0,frames,8192):
+            if decoder.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+            if not self.lib.deck_file_tempo_read(self.handle,epoch,start+offset,
+                    min(8192,frames-offset),C.byref(samples,offset*8)):return None
+        return program
 
 def _background_priority():
     from processing_layout import background_file_cpu
@@ -342,6 +354,24 @@ class FileDeck:
             index=playlist.track_at(status.position)
             looped=playlist.repeat=='SINGLE' or playlist.repeat=='ALL' and len(playlist.tracks)==1
             return True,playlist.tracks[index],looped
+    def tempo_samples(self,decoder,track,offset,frames):
+        # Only seek-stable sources. MP3 priming and decoder history must
+        # follow the independent sequential scan.
+        if not (track.flac or track.pcm16_wave) or track.source_rate not in (44100,48000):return None
+        # The fixed-layout stereo export reader is faster and takes no audio lock.
+        if decoder.pcm_reader and track.export_layout:return None
+        if offset<0 or offset+frames>track.frames:return None
+        with self.lock:
+            status=self.source.status();self._queue_consumed_locked(status)
+            playlist=self.playlist
+            if not status.mode or not playlist:return None
+            index,start,_,_=playlist.instance(status.position)
+            if playlist.tracks[index]!=track:return None
+            start+=offset
+            if playlist.repeat!='OFF':
+                start=status.first+(start-status.first)%playlist.logical_frames
+            if start<status.first or start+frames>status.end:return None
+        return self.source.tempo_read(decoder,status.epoch,start,frames)
     def load(self,paths,activate=True,*,restore=False,append=False):
         paths=tuple(str(path) for path in paths)
         if not paths:raise DecodeError('Choose at least one audio file')

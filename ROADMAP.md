@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse retained audio for BPM analysis — 2026-12-25
+
+**Implemented and tested in isolation.** The tempo worker can reuse retained 44.1 or 48 kHz FLAC and PCM16 WAV samples from its own deck. It keeps the faster direct reader for fixed-layout exports and falls back to decoding on a cache miss. The [physical compute probe](VALIDATION.md#reuse-retained-audio-for-bpm-analysis) measured 14.4 ms versus 235.6 ms to prepare 17 seconds of synthetic 44.1 kHz stereo WAV. This measures sample preparation alone. Check frame and audio counters with the launch changes in the next build. Installed c613da8 remains unchanged.
+
 ## Let input and drawing continue during decoder launch — 2026-12-25
 
 **Implemented and tested in isolation.** File loads, refills and tempo scans use a native process launch on supported Linux systems. Workers keep the existing command arguments and pipe formats. Cancellation can arrive before launch returns. Other systems retain the Python subprocess path. The [isolated GR-2 test](VALIDATION.md#let-input-and-drawing-continue-during-decoder-launch) reduced waits for a competing Python thread with slightly longer launch time. Installed c613da8 remains unchanged. Compare first-minute frame tails and refill times in the next grouped run.
