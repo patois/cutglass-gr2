@@ -70,8 +70,8 @@ class LoadingScreen:
 def launch():
     global _active
     started=time.perf_counter()
-    from display import Display
-    d=Display()
+    from performance_batch import PerformanceDisplay
+    d=PerformanceDisplay()
     try:
         _active=LoadingScreen(d,started);_active.update(.02,'POWERING THE PIXELS',force=True)
         from cutglass import main

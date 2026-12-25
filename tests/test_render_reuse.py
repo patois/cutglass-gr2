@@ -3,7 +3,7 @@ import ctypes as C
 from pathlib import Path
 import sys
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock,patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from artwork import draw_paper,record_quad
 from audio import Audio,WaveInfo
@@ -12,6 +12,35 @@ from geometry import Geometry
 
 
 class RenderReuse(unittest.TestCase):
+    def test_colored_submission_rechecks_geometry_after_flush(self):
+        from performance_batch import PerformanceDisplay
+        d=PerformanceDisplay.__new__(PerformanceDisplay)
+        d.renderer=None;d.s=Mock();d._colored=Mock(return_value=1)
+        d.geometry_text=Mock()
+        d.flush=Mock(side_effect=lambda:setattr(d,'geometry_text',None))
+        vertices=(Vertex*6)()
+        with patch.object(Display,'colored_vertices') as direct:
+            d.colored_vertices(vertices,6)
+            d._colored.assert_not_called()
+            direct.assert_called_once_with(vertices,6)
+            d.flush=Mock();d.geometry_text=Mock();direct.reset_mock()
+            d._colored.return_value=0
+            d.colored_vertices(vertices,6)
+            direct.assert_called_once_with(vertices,6)
+            direct.reset_mock();d._colored.return_value=1
+            d.colored_vertices(vertices,6)
+            direct.assert_not_called()
+
+    def test_missing_submission_helpers_leave_direct_drawing_available(self):
+        from performance_batch import PerformanceDisplay
+        def init(display):
+            display.geometry_text=Mock()
+            display.renderer_info={'name':'opengles2'}
+        with patch.object(Display,'__init__',init),patch('performance_batch.C.CDLL',side_effect=OSError):
+            d=PerformanceDisplay()
+            self.assertIsNone(d.record_layers)
+            self.assertIsNone(d._colored)
+
     def test_paper_matches_display_vertex_bytes_and_keeps_copy_path(self):
         d=Display.__new__(Display)
         d.paper_vertices=(Vertex*6)()

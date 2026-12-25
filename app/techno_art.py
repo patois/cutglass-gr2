@@ -87,18 +87,26 @@ def record(display,g,label,angle,overview=True,performance=False,tint=None):
                     for i in range(30,count):vertices[i].u=vertices[i].v=2046.5/2048
         display.techno_bases[index]=(key,buffer,count)
     else:_,buffer,count=cached
-    if not display.textured_vertices(display.pressings.texture,buffer,count):raise RuntimeError('Cannot draw TECHNO platter')
+    native=getattr(display,'record_quads',None) if overview and getattr(display,'renderer_info',{}).get('name')!='software' else None
+    submit=getattr(display,'record_layers',None) if native else None
+    if not submit and not display.textured_vertices(display.pressings.texture,buffer,count):
+        raise RuntimeError('Cannot draw TECHNO platter')
     index=RECORDS[int(label[-1])-1];extent=g.radius*SIZE/(SIZE-4)
     photographic=label.startswith('TECHNO/')
     texture=display.saver_techno_records if photographic else display.saver_shared_vinyl_color if tint is not None else display.saver_shared_vinyl
     color=tint if tint is not None and not photographic else (255,255,255)
     light=display.saver_studio
     reflection=math.radians(light_angle(time.monotonic()))
-    native=getattr(display,'record_quads',None)
-    if native and overview and display.renderer_info.get('name')!='software':
+    if native:
         buf=display.record_buffer
         if native(buf,12,cx,cy,g.px*zoom,g.py*zoom,extent,angle,reflection,index,*color)!=12:
             raise RuntimeError('Invalid record geometry')
+        if submit:
+            display.flush()
+            if not display.geometry_text or not submit(display.geometry_text,display.renderer,display.pressings.texture,
+                                                       buffer,count,texture,light,buf):
+                raise RuntimeError('Cannot draw record layers')
+            return
         if not display.textured_vertices(texture,buf,6) or not display.textured_vertices(light,C.byref(buf,6*C.sizeof(Vertex)),6):
             raise RuntimeError('Cannot draw record layers')
         return

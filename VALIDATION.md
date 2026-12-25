@@ -30,6 +30,31 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Group consecutive SDL deck submissions
+
+2026-12-25, ARM64 macOS host. All 1040 host tests and manual layout checks passed.
+Debian 12 ARM64 passed 456 cases each on SDL software and GLES2.
+The 228 clipped full assemblies on GLES2 were pixel identical with
+grouping on and off across both render targets, all schemes, sizes
+and sides. All 60 scrolling comparisons passed, with zero changed
+stable pixels and exact grouped versus direct waveform snapshots.
+Injected failures at each layer stopped submission at that layer.
+Colored geometry failure still reset the blend mode. Tested helper
+absence and loss of geometry support on flush.
+
+Isolated Debian ARM64 offscreen GLES2 queue trial. Two decks,
+one-pixel textures, 1182 support vertices, two moving quads, 5280
+strobe and 2100 monitor vertices per deck. Synthetic support and
+colored buffers held zeroed positions to isolate submission. Flush
+outside timing, two 2000-frame runs per path in alternating order.
+Median thread CPU was 408–410 µs direct versus 394 grouped. With
+a Python worker requesting 0.5 ms CPU then sleeping 2.5 ms, two
+further 5000-frame runs per path gave 417–419 µs direct and
+400–402 grouped. P99 submission wall time ranged from 960 to
+1027 µs direct and 933 to 934 grouped. Worker wake overshoot P95
+remained around 1.34 ms both ways. This excludes real presentation,
+finger latency and physical playback.
+
 ## Faster moving scratch guides and display scheduling measurements
 
 2026-12-25, ARM64 macOS host. All 1038 host tests and manual layout checks passed.

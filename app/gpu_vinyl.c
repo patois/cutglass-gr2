@@ -10,6 +10,23 @@
 #include <string.h>
 #include <math.h>
 
+/* SDL still owns the context and queues every draw in order. The caller
+ * passes its own entry points, allowing one interpreter crossing per group. */
+typedef int (*DrawGeometry)(SDL_Renderer *,SDL_Texture *,const SDL_Vertex *,int,const int *,int);
+typedef int (*DrawBlend)(SDL_Renderer *,SDL_BlendMode);
+int cg_record_layers(DrawGeometry draw,SDL_Renderer *renderer,SDL_Texture *support,const SDL_Vertex *base,int count,
+                     SDL_Texture *vinyl,SDL_Texture *light,const SDL_Vertex *layers){
+ if(draw(renderer,support,base,count,NULL,0))return 0;
+ if(draw(renderer,vinyl,layers,6,NULL,0))return 0;
+ return draw(renderer,light,layers+6,6,NULL,0)==0;
+}
+int cg_colored_vertices(DrawGeometry draw,DrawBlend blend,SDL_Renderer *renderer,const SDL_Vertex *vertices,int count){
+ blend(renderer,SDL_BLENDMODE_BLEND);
+ int result=draw(renderer,NULL,vertices,count,NULL,0);
+ blend(renderer,SDL_BLENDMODE_NONE);
+ return result==0;
+}
+
 #define GL_FUNCTIONS(X) \
  X(const GLubyte *,GetString,(GLenum)) \
  X(void,GetIntegerv,(GLenum,GLint *)) X(GLenum,GetError,(void)) \

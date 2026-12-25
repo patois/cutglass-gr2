@@ -2,10 +2,40 @@
 """Bounded transport readouts and small opaque batches on accelerated SDL."""
 import ctypes as C
 import struct
-from display import GLYPHS,text_spans
+from display import Display,GLYPHS,text_spans
+from pathlib import Path
 from functools import lru_cache
 
 from ui_batch import UiBatch,CAPACITY,VERTEX_BYTES,rectangle
+
+
+class PerformanceDisplay(Display):
+    """Keep the interpreter available to input during consecutive SDL calls."""
+    record_layers=None
+    _colored=None
+
+    def __init__(self):
+        super().__init__()
+        if not self.geometry_text or self.renderer_info['name']=='software':return
+        try:
+            # CDLL releases the interpreter for the entire SDL submission.
+            lib=C.CDLL(str(Path(__file__).with_name('libcutglass-gpu.so')))
+            record=lib.cg_record_layers
+            colored=lib.cg_colored_vertices
+        except (OSError,AttributeError):return
+        p=C.c_void_p
+        record.argtypes=[p,p,p,p,C.c_int,p,p,p];record.restype=C.c_int
+        colored.argtypes=[p,p,p,p,C.c_int];colored.restype=C.c_int
+        self.record_layers=record
+        self._colored=colored
+
+    def colored_vertices(self,buffer,count):
+        if count<=0:return
+        if self._colored:
+            self.flush()
+            if self.geometry_text and self._colored(self.geometry_text,self.s.SDL_SetRenderDrawBlendMode,
+                                                    self.renderer,buffer,count):return
+        super().colored_vertices(buffer,count)
 
 
 @lru_cache(maxsize=512)

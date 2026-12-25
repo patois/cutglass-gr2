@@ -494,7 +494,7 @@ def main(display=None):
     from loading import report as boot_progress,complete as boot_complete
     boot_progress(.08,'READING THE SAVE GAME')
     from artwork import PhysicalArtwork
-    from display import Display
+    from performance_batch import PerformanceDisplay
     from cutglass import draw
     from screen_saver_visuals import SaverVisuals
     root=Path(os.environ.get('GR2_APP_ROOT',Path.home()/'.local/share/cutglass-gr2'))/'data';root.mkdir(parents=True,exist_ok=True)
@@ -510,7 +510,7 @@ def main(display=None):
         placement=ProcessingLayout()
         session.start_persistence()
         visuals=SaverVisuals()
-        if d is None:d=Display()
+        if d is None:d=PerformanceDisplay()
         from performance_batch import prepare as prepare_batch
         prepare_batch(d)
         from menu_cache import MenuCache,OverlayCache

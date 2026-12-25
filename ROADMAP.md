@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Group consecutive SDL deck submissions — 2026-12-25
+
+**Implemented and software validated.** Submit platter, vinyl and
+reflection in one native call. Keep blend setup, geometry and reset
+together for the strobes and monitor waveforms. The interpreter is
+available to other threads throughout each group. Preserve software
+drawing and the fallback for older libraries.
+[Tests and timings](VALIDATION.md#group-consecutive-sdl-deck-submissions)
+show lower submission CPU cost. The GR-2 still runs 67b0bb1.
+Measure these changes with the scratch guide and subsequent updates
+in the next grouped run.
+
 ## Faster moving scratch guides and display scheduling measurements — 2026-12-25
 
 **Implemented and software validated.** Project the 17 guide points

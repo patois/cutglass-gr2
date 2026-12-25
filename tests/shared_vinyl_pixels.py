@@ -8,6 +8,33 @@ import sys
 from unittest.mock import patch
 
 
+def check_group_errors(d):
+    # Simulate SDL rejecting each layer. Never replay a translucent layer
+    # already queued, and restore the blend mode even on geometry failure.
+    from display import Vertex
+    p=C.c_void_p
+    vertices=(Vertex*12)()
+    base=C.addressof(vertices)
+    calls=[]
+    @C.CFUNCTYPE(C.c_int,p,p,p,C.c_int,p,C.c_int)
+    def draw(renderer,texture,buffer,count,indices,length):
+        calls.append((texture,buffer,count))
+        return -1 if len(calls)==fail else 0
+    @C.CFUNCTYPE(C.c_int,p,C.c_int)
+    def blend(renderer,mode):
+        calls.append(mode)
+        return 0
+    expected=[(10,base,12),(11,base,6),(12,base+6*C.sizeof(Vertex),6)]
+    for fail in range(1,5):
+        calls.clear()
+        assert d.record_layers(draw,None,10,vertices,12,11,12,vertices)==(fail==4)
+        assert calls==expected[:fail]
+    for fail in (2,3):
+        calls.clear()
+        assert d._colored(draw,blend,None,vertices,12)==(fail==3)
+        assert calls==[1,(None,base,12),0]
+
+
 def guide_pixels(d,g):
     from types import SimpleNamespace
     from record_angle import draw_guide
@@ -33,15 +60,18 @@ def guide_pixels(d,g):
 def main(runtime):
     sys.path.insert(0,str(runtime))
     os.environ['CUTGLASS_THEME_ART_PATH']=str(runtime/'theme-art')
-    from display import Display
+    from performance_batch import PerformanceDisplay
     from audio import Audio
     from artwork import PhysicalArtwork
     from geometry import Geometry
     from palette import THEMES
     from labels import vinyl_color
     from vinyl_colors import VINYL_COLORS
-    d=Display()
+    d=PerformanceDisplay()
     try:
+        accelerated=d.renderer_info['name']!='software'
+        assert bool(d.record_layers)==bool(d._colored)==accelerated
+        if accelerated:check_group_errors(d)
         a=Audio.__new__(Audio);a.lib=C.CDLL(str(runtime/'libcutglass.so'));d.audio=a
         for name,args in (('deck_metal',[C.c_void_p,C.c_int,C.c_int]),('deck_artwork',[C.c_void_p]+[C.c_int]*3+[C.c_double]*5),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double])):
             fn=getattr(a.lib,name);fn.argtypes=args;fn.restype=None
@@ -138,8 +168,21 @@ def main(runtime):
                     for side in (1,2):
                         for size in (7,10,12):
                             d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)
-                            d.clear();art.draw(d,Geometry(size=size,overview_zoom=.65),-.713,.4,overview=True,base=True,label=f'{theme}/{side}',vinyl_color=vinyl_color(theme,side-1),visual_quality='FULL')
-                            d.flush();cases+=1
+                            def assembly():
+                                d.clear()
+                                with d.clip((17,43,971,519)):
+                                    art.draw(d,Geometry(size=size,overview_zoom=.65),-.713,.4,overview=True,base=True,
+                                             label=f'{theme}/{side}',vinyl_color=vinyl_color(theme,side-1),visual_quality='FULL')
+                                d.flush()
+                                if accelerated:
+                                    raw=(C.c_uint32*(1024*600))()
+                                    assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,raw,4096)==0
+                                    return bytes(raw)
+                            result=assembly()
+                            if accelerated:
+                                with patch.object(d,'_colored',None),patch.object(d,'record_layers',None):
+                                    assert result==assembly(),(theme,side,size,'grouped draw differs')
+                            cases+=1
             d.s.SDL_SetRenderTarget(d.renderer,None);d.s.SDL_DestroyTexture(target)
         print(f'PASS: {cases} shared-vinyl pixel/full-assembly cases on {d.renderer_info["name"]}; exact BLACK annulus, original palette colors, shared modes, both targets, sizes, sides and all schemes.',flush=True)
     finally:d.close()

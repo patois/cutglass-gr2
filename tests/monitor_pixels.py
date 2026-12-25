@@ -43,6 +43,11 @@ def compare(d,library):
                             d.native_rects(C.cast(rects,d.rect_pointer),count,(61,222,211))
                         d.flush();assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,out,4096)==0
                     render(64000.25,before)
+                    if stable and d.renderer_info['name']!='software':
+                        from unittest.mock import patch
+                        assert d._colored
+                        with patch.object(d,'_colored',None):render(64000.25,after)
+                        assert bytes(before)==bytes(after),(vertical,frames,'grouped waveform differs')
                     for shift in (-1,0,1):
                         render(64000.25+shift*frames/columns,after)
                         lib.monitor_fixture_compare(before,after,int(vertical),shift,left,top,width,height,stats)
@@ -63,8 +68,8 @@ def main(runtime,library):
     import os
     sys.path.insert(0,str(runtime))
     os.environ.setdefault('SDL_VIDEODRIVER','offscreen');os.environ.setdefault('SDL_RENDER_DRIVER','opengles2')
-    from display import Display
-    d=Display()
+    from performance_batch import PerformanceDisplay
+    d=PerformanceDisplay()
     try:compare(d,library)
     finally:d.close()
 
