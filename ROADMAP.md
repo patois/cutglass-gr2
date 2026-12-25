@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shorter audio locks during file refills — 2026-12-25
+
+**Implemented and software validated.** The worker checks its raw and encoded buffers for invalid samples before locking the deck. Epoch, bounds, join direction and eviction stay inside each copy lock. ARM64 checks eight samples per iteration. Median lock time in isolated builder trials fell from 1.04–1.13 µs to 0.33–0.42 µs for 512 frames. [Evidence](VALIDATION.md#shorter-audio-locks-during-file-refills). Bundle with pickup history for physical timing and playback.
+
 ## Pickup history and high-speed deadline trial — 2026-12-25
 
 **Implemented and partially validated.** PHONO II and III read one contiguous history window per output frame. The ARM64 interpolator applies its 8× gain once per stereo input. The physical dual PHONO III 31.71× compute trial missed 3 of 200 CPU deadlines versus 17 with c1d3b0a and 14 with 01a32df. PCM checksums matched. [Checks and tradeoffs](VALIDATION.md#pickup-history-and-high-speed-deadline-trial).

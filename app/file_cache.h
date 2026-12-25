@@ -10,6 +10,9 @@
 #include <string.h>
 #include <math.h>
 #include <limits.h>
+#if defined(__aarch64__)
+#include <arm_neon.h>
+#endif
 typedef struct {
  float *raw,*groove;
  int capacity;
@@ -49,12 +52,39 @@ static inline int file_cache_track(const FileCache *c,double position,double *lo
 static inline int file_cache_contains(const FileCache *c,uint64_t first,uint64_t count){
  return c->epoch && first>=c->first && first<=c->end && count<=c->end-first;
 }
-static inline int file_cache_store(FileCache *c,uint64_t epoch,uint64_t start,int frames,const float *raw,const float *groove){
+/* Inspect only worker-owned data. Remove the sign bit before reducing
+ * the largest binary32 magnitude, so NaNs cannot disappear in a float max. */
+static inline int file_samples_finite(const float *data,int samples){
+ if(samples<0 || (!data && samples))return 0;
+ int i=0;
+#if defined(__aarch64__)
+ uint32x4_t largest=vdupq_n_u32(0),second=largest;
+ for(;i<=samples-8;i+=8){
+  uint32x4_t a=vreinterpretq_u32_f32(vld1q_f32(data+i));
+  uint32x4_t b=vreinterpretq_u32_f32(vld1q_f32(data+i+4));
+  largest=vmaxq_u32(largest,vshlq_n_u32(a,1));
+  second=vmaxq_u32(second,vshlq_n_u32(b,1));
+ }
+ largest=vmaxq_u32(largest,second);
+ if(i<=samples-4){
+  uint32x4_t bits=vreinterpretq_u32_f32(vld1q_f32(data+i));
+  largest=vmaxq_u32(largest,vshlq_n_u32(bits,1));i+=4;
+ }
+ if(vmaxvq_u32(largest)>=UINT32_C(0xff000000))return 0;
+#endif
+ for(;i<samples;i++)if(!isfinite(data[i]))return 0;
+ return 1;
+}
+static inline int file_block_finite(int frames,const float *raw,const float *groove){
+ return frames>0 && frames<=INT_MAX/2 && raw && groove &&
+        file_samples_finite(raw,frames*2) && file_samples_finite(groove,frames*2);
+}
+/* Buffers remain immutable from validation until this copy returns.
+ * All checks of the active ring itself stay under the engine lock. */
+static inline int file_cache_store_validated(FileCache *c,uint64_t epoch,uint64_t start,int frames,const float *raw,const float *groove){
  if(epoch!=c->epoch || !epoch || frames<1 || frames>c->capacity || !raw || !groove || start>c->total || (uint64_t)frames>c->total-start)return 0;
  uint64_t end=start+(uint64_t)frames;
  if(start!=c->end && end!=c->first)return 0;
- // Validate before touching retained cells: a rejected job is transactional.
- for(int i=0;i<frames*2;i++)if(!isfinite(raw[i]) || !isfinite(groove[i]))return 0;
  size_t index=start%(uint64_t)c->capacity,part=(size_t)frames;
  if(part>(size_t)c->capacity-index)part=(size_t)c->capacity-index;
  memcpy(c->raw+index*2,raw,part*2*sizeof(float));memcpy(c->groove+index*2,groove,part*2*sizeof(float));
@@ -70,5 +100,9 @@ static inline int file_cache_store(FileCache *c,uint64_t epoch,uint64_t start,in
   if(c->end-c->first>(uint64_t)c->capacity)c->end=c->first+(uint64_t)c->capacity;
  }
  return 1;
+}
+static inline int file_cache_store(FileCache *c,uint64_t epoch,uint64_t start,int frames,const float *raw,const float *groove){
+ return frames<=c->capacity && file_block_finite(frames,raw,groove) &&
+        file_cache_store_validated(c,epoch,start,frames,raw,groove);
 }
 #endif

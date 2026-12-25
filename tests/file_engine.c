@@ -1,6 +1,26 @@
 /* SPDX-License-Identifier: MIT */
-#include "../app/engine.c"
+#define _GNU_SOURCE
 #include <assert.h>
+#include <pthread.h>
+#include "../app/file_cache.h"
+static pthread_mutex_t *watched;
+static FileCache *replaced;
+static int acquisitions;
+static int observed_lock(pthread_mutex_t *lock){
+ int rc=pthread_mutex_lock(lock);
+ if(!rc && lock==watched){
+  ++acquisitions;
+  if(replaced && acquisitions==2){
+   /* Simulate a seek winning the race just before the second copy.
+    * Keep the expected join point so only the epoch can reject it. */
+   assert(file_cache_reset(replaced,replaced->epoch+1,replaced->total,replaced->end));
+  }
+ }
+ return rc;
+}
+#define pthread_mutex_lock observed_lock
+#include "../app/engine.c"
+#undef pthread_mutex_lock
 static Engine *fixture(void){
  Engine *e=calloc(1,sizeof(*e));assert(e);pthread_mutex_init(&e->lock,NULL);
  e->capacity=65536;e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);
@@ -77,8 +97,60 @@ static void compare_file_encoder(void){
  raw[0]=3e38f;assert(!deck_file_encode(raw,N,out));
  assert(!deck_file_encode_window(raw,N,out,512));
 }
+static void publication_locks(void){
+ Engine *e=fixture();
+ assert(file_cache_init(&e->files,8192));
+ assert(file_cache_reset(&e->files,1,16000,0));
+ float raw[2050]={0},groove[2050]={0};
+ watched=&e->lock;
+ for(int i=0;i<1024;i++){
+  raw[i]=i%2?INFINITY:-NAN;
+  assert(!deck_file_publish(e,1,0,512,raw,groove));
+  raw[i]=.25f;
+  groove[i]=i%2?NAN:-INFINITY;
+  assert(!deck_file_publish(e,1,0,512,raw,groove));
+  groove[i]=-.5f;
+ }
+ assert(acquisitions==0 && e->files.end==0);
+ raw[1024]=1;groove[1024]=-1;
+ replaced=&e->files;
+ assert(!deck_file_publish_batch(e,1,0,1025,raw,groove,0));
+ assert(acquisitions==2 && e->files.epoch==2 && e->files.first==512 && e->files.end==512);
+ assert(e->files.raw[1024]==0 && e->files.groove[1024]==0);
+ replaced=NULL;acquisitions=0;
+ assert(deck_file_publish_batch(e,2,512,1025,raw,groove,0));
+ assert(acquisitions==3 && e->files.end==1537);
+ assert(e->files.raw[2048]==1 && e->files.groove[2048]==-1);
+ watched=NULL;destroy(e);
+ puts("PASS: invalid cells rejected before locking, epoch rechecked on every 512-frame copy");
+}
+static void finite_scan(void){
+ float buffer[38];
+ /* Both signs, every exponent, and nonzero mantissas including
+  * signaling NaNs. Exercise both vector halves and the scalar tail. */
+ for(unsigned exponent=0;exponent<256;exponent++)for(unsigned sign=0;sign<2;sign++){
+  for(int j=0;j<19;j++){
+   memset(buffer,0,sizeof(buffer));
+   uint32_t bits=(sign<<31)|(exponent<<23)|(j%3==0?0:j%3==1?1:0x7fffff);
+   memcpy(buffer+j,&bits,sizeof(bits));
+   assert(deck_file_samples_finite(buffer,19)==(exponent!=255));
+  }
+ }
+ const float good[]={0,-0.f,FLT_MAX,-FLT_MAX,FLT_MIN,-FLT_MIN,FLT_TRUE_MIN,-FLT_TRUE_MIN};
+ for(int i=0;i<38;i++)buffer[i]=good[i%8];
+ for(int offset=0;offset<4;offset++)for(int n=1;n<=33;n++){
+  float *p=buffer+offset;
+  float tail=p[n];p[n]=NAN;
+  assert(deck_file_samples_finite(p,n));
+  for(int j=0;j<n;j++){
+   float saved=p[j];p[j]=j%2?-NAN:INFINITY;
+   assert(!deck_file_samples_finite(p,n));p[j]=saved;
+  }
+  p[n]=tail;
+ }
+}
 int main(void){
- compare_file_encoder();
+ finite_scan();publication_locks();compare_file_encoder();
  float finite[]={0,-0.0f,1,-1,1e30f,1e-30f};
  assert(deck_file_samples_finite(NULL,0) && deck_file_samples_finite(finite,6));
  assert(!deck_file_samples_finite(NULL,1) && !deck_file_samples_finite(finite,-1) && !deck_file_samples_finite(finite,RATE*20+1));

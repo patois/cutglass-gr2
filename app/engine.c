@@ -944,8 +944,11 @@ uint64_t deck_file_window(Engine *e,uint64_t anchor){
  pthread_mutex_unlock(&e->lock);return epoch;
 }
 int deck_file_publish(Engine *e,uint64_t epoch,uint64_t start,int frames,const float *raw,const float *groove){
- if(frames>2048)return 0;
- pthread_mutex_lock(&e->lock);int ok=file_cache_store(&e->files,epoch,start,frames,raw,groove);pthread_mutex_unlock(&e->lock);return ok;
+ if(!e || !epoch || frames>2048 || !file_block_finite(frames,raw,groove))return 0;
+ pthread_mutex_lock(&e->lock);
+ int ok=file_cache_store_validated(&e->files,epoch,start,frames,raw,groove);
+ pthread_mutex_unlock(&e->lock);
+ return ok;
 }
 /* Worker-only snapshot of a retained repeat. Never lend a pointer into
  * the ring across an unlock. A failed batch invalidates the whole read. */
@@ -1080,9 +1083,7 @@ int deck_file_read_pcm16(int fd,float *out,int frames){
  return 1;
 }
 int deck_file_samples_finite(const float *raw,int samples){
- if(samples<0 || samples>RATE*20 || (!raw && samples))return 0;
- for(int i=0;i<samples;i++)if(!isfinite(raw[i]))return 0;
- return 1;
+ return samples<=RATE*20 && file_samples_finite(raw,samples);
 }
 int deck_file_encode_window(const float *raw,int frames,float *groove,int skip){
  if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || skip<0 || skip>=frames-PHONO_CAPTURE_LAG || !deck_file_samples_finite(raw,frames*2))return 0;
