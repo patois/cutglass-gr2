@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Scratch lift and tempo display on af6e135
+
+2026-12-25, ARM64 macOS host. Verified committed source and reproducible packaging after the optimized Debian 12 ARM64 build passed 1,105 unit tests and native validation. Installed af6e135 on the physical GR-2, runtime 24c7b7c355a7671057cab67d54ad264a24ca478bfb3e10deb67e53a4af8a02f1. Verified 513 files plus unchanged hashes of 16 protected files and unchanged launcher entry across installation. Protocol-driven checks used EMBER FULL combined view, vertical left monitors, two FILE sources, PHONO III and 72/288 output.
+
+| Window | Frames | FPS | Over 20 ms | Maximum ms |
+| --- | ---: | ---: | ---: | ---: |
+| First sampled 60.06 s | 3600 | 59.94 | 8 | 23.76 |
+| Following 90.10 s | 5401 | 59.94 | 0 | 19.83 |
+| Both motors 240.28 s | 14403 | 59.94 | 1 | 20.74 |
+| Dual scratch 1 | 1441 | 59.94 | 4 | 21.53 |
+| Dual scratch 2 | 1439 | 59.86 | 8 | 24.81 |
+| Dual scratch 3 | 1440 | 59.94 | 2 | 22.82 |
+| Dual scratch 4 | 1442 | 59.94 | 5 | 24.99 |
+
+Mean main audio thread CPU during both motors was 1,005 µs per block. Six Files cycles averaged 59.86 FPS. Focus changes averaged 59.94 FPS. Independent releases, delayed moves and the off-focus pitch return passed. The two-contact spindle move or lift yielded 329.251304 frames in both report orders. No output xruns, recoveries or clips were observed. Frame maxima are sampled rolling windows. These are separate workloads, with no causal performance comparison.
+
+The first lift test assumed a stopped motor held the platter fixed. Travel reached 1,218.69 frames against 330.14 expected from finger travel alone and speed was still 0.02201×. The test stopped and diagnostics switched off. The model allows back-drive through the slipmat. This observation alone cannot isolate the release estimate. A second session held the rim stationary with an independent contact. Six 0.18 radian strokes, both directions, ended with a radial stop and either no lift shift or ±0.0005 radians. Absolute travel errors were below 0.001 frame, both velocities settled at zero and paired travel returned to zero. This does not imply immediate rest on a free platter.
+
+In five screen readbacks Deck 1 showed NO BPM and Deck 2 matched the card at 87.7 or 118.4 BPM through two 33⅓ to 45 RPM cycles and returns. These checks cover display consistency, not source tempo accuracy. Restored RPM, focus and motor states, removed staging and test captures, verified absent diagnostic request, unchanged reports, ignored screenshot request and advancing playback. Actual finger motion, listening and capture supply remain unverified.
+
 ## Tempo status on both waveforms
 
 2026-12-25, ARM64 macOS host. 1,105 tests passed. New coverage checks six missing-tempo states across monitor layouts and both focus choices, lane bounds, disabled counters, source mismatch, Guide advice fit and positive reading priority. Rebuilt the illustrated manual with a source-rendered example of SCANNING in Deck 1, checked page 13 visually and kept all 34 illustrations within 41 pages with 52 outline entries and passing bounds checks.
