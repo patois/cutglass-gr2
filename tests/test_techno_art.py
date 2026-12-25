@@ -82,6 +82,21 @@ class Tests(unittest.TestCase):
             g.pan_x+=1;record(d,g,'TECHNO/1',-.7,performance=True)
             self.assertEqual(source.call_count,2)
 
+    def test_shared_support_survives_focus_but_reprojects_on_camera_change(self):
+        d=self.display();g=Geometry();calls=[]
+        d.pressings.shared=True
+        def support(buf,count,*args):
+            calls.append(args)
+            return count
+        d.shared_support_native=support
+        for focus in range(4):
+            d.audio=object()
+            for label in ('TECHNO/1','TECHNO/2'):record(d,g,label,focus*.12)
+        self.assertEqual(len(calls),2)
+        self.assertEqual(calls[0][-1]+1,calls[1][-1])
+        g.pan_x+=1;record(d,g,'TECHNO/2',0)
+        self.assertEqual(len(calls),3)
+
     def test_pixel_scheme_transition_restores_linear_sampling_once(self):
         d=self.display();d.pressings.pixel=True;calls=[]
         d.flush=lambda:calls.append('flush')

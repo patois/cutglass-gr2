@@ -57,24 +57,34 @@ def record(display,g,label,angle,overview=True,performance=False,tint=None):
         display.techno_bases=[None,None]
         if hasattr(display,'renderer_info'):display.renderer_info['techno_base_cache_bytes']=2*1182*20
     cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1);index=int(label[-1])-1
-    key=(display.audio.record_surface_vertices,getattr(display,'append_lamp_native',None),
-         struct.pack('=5d',cx,cy,g.px*zoom,g.py*zoom,g.radius),label,overview)
+    shared=getattr(display.pressings,'shared',False)
+    native=getattr(display,'shared_support_native',None) if shared else None
+    # The projector belongs to the display. Switching the focused audio
+    # handle alone should leave both projected platters intact.
+    backend=native if native else (display.audio.record_surface_vertices,getattr(display,'append_lamp_native',None),shared)
+    key=(backend,struct.pack('=5d',cx,cy,g.px*zoom,g.py*zoom,g.radius),label,overview)
     cached=display.techno_bases[index]
     if cached is None or cached[0]!=key:
-        source,_=display.audio.record_surface_vertices(g,(255,255,255),overview)
-        buffer=C.create_string_buffer(1182*20);C.memmove(buffer,source,30*20)
-        vertices=C.cast(buffer,C.POINTER(Vertex))
-        shared=getattr(display.pressings,'shared',False)
-        for i in range(30):
-            if shared:vertices[i].u*=2
-            else:vertices[i].v*=.5
-        count=30
-        if hasattr(display,'append_lamp_native'):
+        buffer=C.create_string_buffer(1182*20)
+        if native:
             from palette import THEMES
-            count=display.append_lamp_native(buffer,1182,30,cx,cy,g.px*zoom,g.py*zoom,THEMES.index(label.split('/')[0])*2+index)
-            if count<30 or count>1182:raise RuntimeError('Invalid TECHNO platter')
-            if shared:
-                for i in range(30,count):vertices[i].u=vertices[i].v=2046.5/2048
+            slot=THEMES.index(label.split('/')[0])*2+index
+            count=native(buffer,1182,cx,cy,g.px*zoom,g.py*zoom,g.radius,slot)
+            if count!=1182:raise RuntimeError('Invalid shared platter')
+        else:
+            source,_=display.audio.record_surface_vertices(g,(255,255,255),overview)
+            C.memmove(buffer,source,30*20)
+            vertices=C.cast(buffer,C.POINTER(Vertex))
+            for i in range(30):
+                if shared:vertices[i].u*=2
+                else:vertices[i].v*=.5
+            count=30
+            if hasattr(display,'append_lamp_native'):
+                from palette import THEMES
+                count=display.append_lamp_native(buffer,1182,30,cx,cy,g.px*zoom,g.py*zoom,THEMES.index(label.split('/')[0])*2+index)
+                if count<30 or count>1182:raise RuntimeError('Invalid TECHNO platter')
+                if shared:
+                    for i in range(30,count):vertices[i].u=vertices[i].v=2046.5/2048
         display.techno_bases[index]=(key,buffer,count)
     else:_,buffer,count=cached
     if not display.textured_vertices(display.pressings.texture,buffer,count):raise RuntimeError('Cannot draw TECHNO platter')

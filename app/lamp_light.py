@@ -22,6 +22,10 @@ def prepare(display):
  display.assembly_lamp_slots=[None,None]
  display.append_lamp_native=lib.deck_append_lamp_reflection
  display.append_lamp_native.argtypes=[C.c_void_p,C.c_int,C.c_int]+[C.c_double]*4+[C.c_int];display.append_lamp_native.restype=C.c_int
+ if hasattr(lib,'deck_shared_support'):
+  display.shared_support_native=lib.deck_shared_support
+  display.shared_support_native.argtypes=[C.c_void_p,C.c_int]+[C.c_double]*5+[C.c_int]
+  display.shared_support_native.restype=C.c_int
  display.assembly_lamp_ready=True
  display.renderer_info['lamp_alignment']='per-deck source aperture / fixed world illumination'
 

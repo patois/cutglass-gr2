@@ -968,6 +968,16 @@ int deck_append_lamp_reflection(DeckVertex *vertices,int maximum,int count,doubl
  for(int i=0;i<LAMP_RING_VERTICES;i++){DeckVertex v=lamp_reflections[slot][i];v.x=(float)(cx+v.x*sx);v.y=(float)(cy+v.y*sy);vertices[count+i]=v;}
  return count+LAMP_RING_VERTICES;
 }
+/* Shared platter UVs address the mat half of the source atlas. The
+ * fixed reflection uses the isolated white patch in the cropped mat. */
+int deck_shared_support(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double radius,int slot){
+ if(maximum<30+LAMP_RING_VERTICES || slot<0 || slot>=LAMP_SLOTS || !lamp_ready[slot])return 0;
+ if(deck_record_surface_vertices(vertices,maximum,cx,cy,sx,sy,radius,2048,255,255,255,1)!=54)return 0;
+ for(int i=0;i<30;i++)vertices[i].u*=2;
+ int count=deck_append_lamp_reflection(vertices,maximum,30,cx,cy,sx,sy,slot);
+ for(int i=30;i<count;i++)vertices[i].u=vertices[i].v=2046.5f/2048;
+ return count;
+}
 int deck_neutral_record_atlas(uint32_t *pixels,int size,double radius){
  artwork_neutral_lamp=1;int ok=deck_record_atlas(pixels,size,radius);artwork_neutral_lamp=0;return ok;
 }

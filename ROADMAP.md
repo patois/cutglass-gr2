@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reusing the platter when focus changes — 2026-12-25
+
+**Implemented and software validated.** Both decks reuse the same
+native platter renderer when focus changes. Camera movement rebuilds
+the support and lamp vertices in C. See [measurements](VALIDATION.md#reusing-the-platter-when-focus-changes).
+The physical GR-2 is back on 491a33f after comparison with 6e318cd.
+Check switching and playback with the next grouped build.
+
 ## Finding gaps for file tempo previews — 2026-12-25
 
 **Implemented and software validated.** FILE workers vary retry timing
@@ -15,7 +23,7 @@ to avoid repeatedly missing quiet preview frames. All admission checks
 and inference cooldowns remain. See [timings](TEMPO_ANALYSIS.md#retrying-a-deferred-preview)
 and [tests](VALIDATION.md#finding-gaps-for-file-tempo-previews).
 Updated the technical references for travel, crossfading and fixed DSP
-delay. The GR-2 runs 6e318cd without the retry change. Time to a reliable
+delay. The retry change remains local. Time to a reliable
 reading on uncached physical files remains unverified.
 
 ## Fresh FILE snapshots and separate poll timings — 2026-12-25
@@ -25,7 +33,7 @@ the deck mutex without yielding Python. If busy, wait with Python
 released and read fresh state in the same playlist epoch. Added three
 [poll timings](BUILDING.md) to separate slow source, file and shared
 state reads. [Software checks](VALIDATION.md#fresh-file-snapshots-and-separate-poll-timings)
-cover contention and cache changes. Installed as 6e318cd on the GR-2.
+cover contention and cache changes. Measured in 6e318cd.
 
 ## Physical playback and Guide opening on 491a33f — 2026-12-25
 
@@ -43,7 +51,7 @@ Physical feel and listening are open.
 layer shown on the opening Shift+MIX press and rechecks the signature
 on release. A bounded cache reuses the four font corners for each ink.
 [Checks](VALIDATION.md#preparing-the-shift-layer-and-packing-guide-labels)
-cover exact vertices, pixels, fallback and chord handling. Installed as 6e318cd.
+cover exact vertices, pixels, fallback and chord handling. Measured in 6e318cd.
 
 ## Recover scratch timing during queued holds — 2026-12-25
 
@@ -51,7 +59,7 @@ cover exact vertices, pixels, fallback and chord handling. Installed as 6e318cd.
 of stationary reports can reclaim extra delay even when the movement
 queue stays busy. Preserve the 28 ms reserve. [Synthetic tests](VALIDATION.md#recover-scratch-timing-during-queued-holds)
 show recovery before the next stroke. Continuous turns remain open.
-Installed as 6e318cd. Assess hold and release by hand separately.
+Measured in 6e318cd. Assess hold and release by hand separately.
 
 ## Clearer tempo feedback and lighter Guide updates — 2026-12-25
 

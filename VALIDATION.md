@@ -30,6 +30,21 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reusing the platter when focus changes
+
+2026-12-25, ARM64 macOS host. 1,022 tests passed. Debian 12 ARM64 passed 912 moving strobe
+checks, 114 exact 1,182-vertex comparisons across both sides of all
+19 schemes at three sizes, capacity checks and 456 assembly cases
+per renderer on software SDL and GLES2. The fallback still provides
+the independent reference. Swapping deck handles preserves geometry
+while pan invalidates it.
+
+Median preparation time for two TECHNO decks over 500 warm calls
+per condition on the builder, excluding SDL submission, changed from
+577.04 to 5.00 µs with alternating focus, 580.13 to 16.79 µs during
+pan and 4.67 to 5.00 µs when stationary. Physical frame times remain
+unmeasured for this change.
+
 ## Finding gaps for file tempo previews
 
 2026-12-25, ARM64 macOS host. 1021 tests passed. Simulated one quiet frame per three for

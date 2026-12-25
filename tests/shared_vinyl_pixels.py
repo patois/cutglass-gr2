@@ -24,7 +24,7 @@ def main(runtime):
         for name,args in (('deck_metal',[C.c_void_p,C.c_int,C.c_int]),('deck_artwork',[C.c_void_p]+[C.c_int]*3+[C.c_double]*5),('deck_vinyl',[C.c_void_p,C.c_int,C.c_double])):
             fn=getattr(a.lib,name);fn.argtypes=args;fn.restype=None
         art=PhysicalArtwork(d,Geometry())
-        assert d.pressings.shared and not hasattr(d.pressings,'gpu')
+        assert d.pressings.shared and d.shared_support_native and not hasattr(d.pressings,'gpu')
         target=d.s.SDL_CreateTexture(d.renderer,0x16362004,2,1024,600)
         assert target
         cases=0
@@ -57,9 +57,9 @@ def main(runtime):
                         assert any(reference[i]!=old[i] for i in mask)
                         for theme in THEMES:
                             first=image(g,f'{theme}/{side}',angle)
-                            # Compare the native two-layer quad against the
-                            # scalar reference on the same renderer and target.
-                            with patch.object(d,'record_quads',None):
+                            # Compare both the support and two-layer quad with
+                            # the scalar reference on the same renderer and target.
+                            with patch.object(d,'record_quads',None),patch.object(d,'shared_support_native',None):
                                 quality=image(g,f'{theme}/{side}',angle,False,True)
                             assert bytes(first)==bytes(quality),(theme,side,size,'quality changed the shared material')
                             second=image(g,f'{theme}/{side}',angle,True,True)
