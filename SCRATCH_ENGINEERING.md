@@ -343,7 +343,13 @@ record's release momentum. A later report must move beyond the sum of its
 own angular half-width and the stationary endpoint's half-width before
 momentum can return. Compare displacement from that stop, so several small
 steps can establish new movement. Another stationary interval resets the
-reference. A lift without an explicit stop keeps the existing wobble and
+reference. Fit release velocity from that reference even when the new
+stroke follows the old direction. With zoom compensation off, a spin above
+2× needs fresh support after the stop. One or two isolated fast intervals
+cannot borrow speed from the previous stroke. This can suppress a deliberate
+short flick that would otherwise inherit evidence from before the pause.
+
+A lift without an explicit stop keeps the existing wobble and
 reversal rules. The check runs on the retained history after any spike
 trimming and leaves the held path intact.
 

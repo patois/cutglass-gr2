@@ -24,7 +24,7 @@ class Audio:
         self.commands.append(f'{self.arrival} D {delta:.17g} {seconds:.17g} {velocity:.17g} {sigma:.17g} {half:.17g} {max(0,self.arrival/RATE-(source_time-10)) if source_time is not None else 0:.17g}')
     def status(self):return SimpleNamespace(playing=True,recording=True,cue_valid=True)
 
-def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0):
+def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0,restart=None):
     g=Geometry(size=size,focus='INNER',orientation=orientation);audio=Audio();c=Controls(audio,lambda _:None,g);c.view=0;c.apply_record_model()
     # Position the sole Overview camera at life size on the same world region
     # as the independent calibrated projection, retaining comparable fixtures.
@@ -42,14 +42,17 @@ def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=Fal
     contact('down');assert c.contacts[1][0]=='disk'
     for i in range(6):
         angle+=sign*speed*period*math.tau/1.8;stamp+=period;contact('move')
+    if restart is not None:
+        stamp+=period;contact('move')
+    next_speed=-sign*speed if restart is None else sign*restart
     for i in range(reverse_reports):
-        angle-=sign*speed*period*math.tau/1.8;stamp+=period
+        angle+=next_speed*period*math.tau/1.8;stamp+=period
         if final_on_up and i==reverse_reports-1:contact('up')
         else:contact('move')
     if not final_on_up:stamp+=hold if hold else .002;contact('up')
     assert not c.contacts
     result=subprocess.run([executable],input=('\n'.join(audio.commands)+'\n').encode(),capture_output=True,check=True)
-    report=json.loads(result.stderr);expected=0 if hold else -sign*speed
+    report=json.loads(result.stderr);expected=0 if hold else next_speed
     # Two endpoint-cell bounds provide a finite synthetic secant-error budget.
     # The existing curvature prior and quantized sampling add a small margin.
     bound=2*max(halves)/(RATE*period)+.025 if quantized else .00001
@@ -108,6 +111,12 @@ if __name__=='__main__':
         for quantized in (False,True):
             report=gesture(sys.argv[1],sign=sign,quantized=quantized,hold=.04)
             total+=1;worst=max(worst,report['pcm_rms']);print(json.dumps(report),flush=True)
+    for sign in (-1,1):
+        for final_on_up in (False,True):
+            for restart in (.25,1.,1.75,-1.):
+                for count in (1,2,3):
+                    report=gesture(sys.argv[1],sign=sign,speed=1.,reverse_reports=count,quantized=count==2,final_on_up=final_on_up,restart=restart)
+                    worst=max(worst,report['pcm_rms']);total+=1
     for sign in (-1,1):
         for wobble in (0,-.0005,.0005):
             held=stopped_lift(sys.argv[1],sign,wobble,True)

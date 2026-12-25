@@ -142,9 +142,13 @@ class Motion:
             rates=[]
             for i in range(max(1,end-5),end-1):
                 elapsed=points[i][0]-points[i-1][0]
-                if elapsed>0:
+                movement=points[i][1]-points[i-1][1]
+                if abs(movement)<=1e-10:
+                    # A stop ends support for a fast lift in either direction.
+                    rates.clear()
+                elif elapsed>0:
                     interval=elapsed-rounding if elapsed>rounding else elapsed
-                    rates.append(max(0,direction*(points[i][1]-points[i-1][1])/interval/NOMINAL_OMEGA))
+                    rates.append(max(0,direction*movement/interval/NOMINAL_OMEGA))
             support=median(rates) if len(rates)>=2 else 0
             if speed<=3*support:break
             end-=1
@@ -162,15 +166,14 @@ class Motion:
         # After an explicit stop, a lift still inside the stopped coordinate
         # cell cannot restore the preceding spin. Compare cumulative travel
         # from rest so small deliberate steps can still leave the cell.
-        stopped=None
-        previous=points[0][1]
+        # Fit only the fresh stroke, even when resuming in the same direction.
         start=extreme=direction=0
         for i in range(1,len(points)):
             position=points[i][1]
-            if abs(position-previous)<=1e-10:stopped=i
-            elif stopped is not None and abs(position-points[stopped][1])>bounds[i]+bounds[stopped]+1e-10:
-                stopped=None
-            previous=position
+            if abs(position-points[i-1][1])<=1e-10:
+                start=extreme=i
+                direction=0
+                continue
             delta=position-points[extreme][1]
             if not direction:
                 if abs(delta)>bounds[i]+bounds[extreme]+1e-10:
@@ -178,7 +181,7 @@ class Motion:
             elif delta*direction>=0:extreme=i
             elif -delta*direction>bounds[i]+bounds[extreme]+1e-10:
                 start=extreme;direction=-direction;extreme=i
-        return points[start:],direction if stopped is None else 0
+        return points[start:],direction
     def release(self,stamp=None,*,guard_lift=False):
         if self.suspended or len(self.samples)<3 or abs(self.last_step)<=1e-10:return 0
         now=self.stamp(stamp)

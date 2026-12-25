@@ -8,11 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Fit release momentum from the latest restart — 2026-12-25
+
+**Implemented and validated in software.** A stop now ends the release fit in either direction. A new stroke in the same direction no longer inherits the previous speed. With zoom compensation off, a guarded fast lift needs fresh support after the stop. [Synthetic comparisons](VALIDATION.md#fit-release-momentum-from-the-latest-restart) cover signed restarts, contact rounding and native handoff. The GR-2 still runs f6c442c. Include this change in the next grouped deployment for real touch and listening evaluation.
+
 ## Physical playback and scratch checks on f6c442c — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Includes the audio block, folder sort and FFT changes below. Dual playback averaged 59.94 FPS over four minutes. Main audio CPU averaged 926 µs per block, down from 985 µs on ef7fe33 in the previous run. Four scripted dual scratch trials peaked at 22.04 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-scratch-checks-on-f6c442c).
 
-**Open.** Investigate early frame delays, test storage contention with large folders and measure cold analysis. Check release momentum when restarting after a stop. Listening, physical touch, musical tempo and manual acceptance remain open.
+**Open.** Investigate early frame delays, test storage contention with large folders and measure cold analysis. See the subsequent local release momentum work above. Listening, physical touch, musical tempo and manual acceptance remain open.
 
 ## Process adjacent FFT bins together in the BPM worker — 2026-12-25
 

@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Fit release momentum from the latest restart
+
+2026-12-25, ARM64 macOS host. All 1,136 host tests passed. Debian 12 ARM64 passed 69 focused tests, the monitor grid, waveform and 60 pixel cases and eight controller and motion scripts. The host and Debian controller fixtures passed 124 releases, including 48 new restart cases, with exact velocity handoff and worst synthetic PCM RMS error 0.000008607. Twelve unpowered lifts retained zero handoff with independent rim and coast behavior.
+
+A stationary report between two 1× strokes in the same direction previously gave 0.512× at immediate lift after one fresh 10 ms step. The new fit gave 1×. Across 3,888 constructed restarts at 8, 10 and 12 ms, absolute error exceeded 0.05× in 1,776 cases before and none after. In a separate controller probe with rounded 800 × 480 coordinates, mean absolute speed error fell from 0.309× to 0.029× across 144 same-direction restarts. The 36 reversal cases stayed at 0.041×. These are synthetic inputs. They cannot establish sensor noise, finger response or delivered audio quality.
+
+A deliberate flick above 2× with only one or two new intervals after a stop can be suppressed by the lift guard. Three coherent new intervals restore fast momentum. The held path and audio queue are unchanged.
+
 ## Physical playback and scratch checks on f6c442c
 
 2026-12-25, ARM64 macOS host. Verified the Debian 12 ARM64 build after 1,134 tests and native validation. The source and runtime passed the release audits. Runtime identity d70c5f9b9ca6de27cff55c6cb12c972f1db8a1c76d7ebc3d5a91c350123c2c63. The installer verified 513 files on the physical GR-2 and preserved the hashes of 16 protected files and launcher metadata. Reopened through the launcher with EMBER FULL, VERTICAL LEFT, combined view, PHONO III, 72-frame period and 288-frame output buffer.

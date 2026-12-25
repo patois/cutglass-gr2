@@ -66,6 +66,18 @@ class Tests(unittest.TestCase):
         for i in range(3):m.move(m.angle,10.06+(i+1)*.012)
         for i in range(6):m.move(m.angle-.012*NOMINAL_OMEGA,10.096+(i+1)*.012)
         self.assertAlmostEqual(m.release(10.168),-1,delta=.1)
+    def test_restart_uses_only_travel_since_last_explicit_stop(self):
+        for old in (-1.9,-1.,.2,1.9):
+            for new in (-1.9,-1.,-.2,.2,1.,1.9):
+                for dt in (.008,.010,.012):
+                    m=self.gesture(old)
+                    m.move(m.angle,10.07,half_width=.002)
+                    for n in (1,2,3):
+                        stamp=10.07+n*dt
+                        m.move(m.angle+new*dt*NOMINAL_OMEGA,stamp,half_width=.002)
+                        for guard in (True,False):
+                            self.assertAlmostEqual(m.release(stamp,guard_lift=guard),new,places=7)
+
     def test_pixel_jitter_has_bounded_release(self):
         m=Motion(0,10)
         for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)

@@ -71,6 +71,19 @@ class Tests(unittest.TestCase):
             with patch.object(m,'lift_prefix',side_effect=AssertionError):
                 self.assertEqual(m.release(end+.008,guard_lift=True),0)
 
+    def test_pre_stop_speed_cannot_support_a_new_fast_lift(self):
+        for old in (-6,6):
+            for new in (-6,6):
+                m=self.stroke(1,old)
+                m.move(m.angle,10.072)
+                for i in range(1,4):
+                    stamp=10.072+i*.008
+                    step=new*.008*NOMINAL_OMEGA
+                    self.assertEqual(m.accepts_lift(step,stamp),i==3)
+                    m.move(m.angle+step,stamp)
+                    self.assertAlmostEqual(m.release(stamp),new,places=7)
+                    self.assertAlmostEqual(m.release(stamp,guard_lift=True),new if i==3 else 0,places=7)
+
     def test_discarded_moves_cannot_restart_a_stop_or_hide_reordered_lift(self):
         for sign in (-1,1):
             for gap in (.001,.004,.008,.012):
