@@ -40,12 +40,26 @@ static void spectral_reset(SpectralTempo *s){
 static void spectral_fft_middle(const SpectralTempo *restrict s,double *restrict re,double *restrict im){
  for(int length=8;length<TEMPO_FFT;length*=2){
   for(int start=0;start<TEMPO_FFT;start+=length){
+#if defined(__aarch64__)
+   /* Every middle stage has a multiple of four butterflies per group.
+    * Pair adjacent bins using the scalar expression order and precision. */
+   for(int j=0;j<length/2;j+=2){
+    int lo=start+j,hi=lo+length/2,at=length/2-1+j;
+    float64x2_t ar=vld1q_f64(s->real+at),ai=vld1q_f64(s->imag+at);
+    float64x2_t x=vld1q_f64(re+hi),y=vld1q_f64(im+hi);
+    float64x2_t r=x*ar-y*ai,q=x*ai+y*ar;
+    float64x2_t a=vld1q_f64(re+lo),b=vld1q_f64(im+lo);
+    vst1q_f64(re+hi,vsubq_f64(a,r));vst1q_f64(im+hi,vsubq_f64(b,q));
+    vst1q_f64(re+lo,vaddq_f64(a,r));vst1q_f64(im+lo,vaddq_f64(b,q));
+   }
+#else
    for(int j=0;j<length/2;j++){
     int lo=start+j,hi=lo+length/2,at=length/2-1+j;
     double ar=s->real[at],ai=s->imag[at];
     double r=re[hi]*ar-im[hi]*ai,q=re[hi]*ai+im[hi]*ar;
     re[hi]=re[lo]-r;im[hi]=im[lo]-q;re[lo]+=r;im[lo]+=q;
    }
+#endif
   }
  }
 }

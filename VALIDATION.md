@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Process adjacent FFT bins together in the BPM worker
+
+2026-12-25, ARM64 macOS host. All 1,134 host and 442 focused Debian 12 ARM64 tests passed. A new analytic check covers all 1,024 positive frequency bins with asymmetric impulses on a wrapped window. In the native synthetic sweep the 168 cases from 4 to 15 seconds were within 2.5% of the generated rates. All 144 shorter cases returned no estimate as intended.
+
+An isolated low-priority physical GR-2 process compared four implementations, alternating forward and backward twice per whitening setting on eight-second generated windows. The complete analyzer state matched byte for byte within each comparison on the instrument, Debian 12 ARM64 and the host. Median thread CPU in ms over the eight runs per signal (whitening off and on combined) for the former and retained pair loops was 247.84 to 238.04 for stereo, 176.33 to 171.63 for mono, 248.44 to 238.81 for opposite polarity, 122.58 to 118.41 for quiet mono and 45.75 to 45.33 for silence. Grouping more pairs did not help. An earlier separate final-stage variant yielded little additional benefit and was omitted. The timing excludes file decode, periodicity search, model inference and display. No app diagnostics or audio devices were used by the probe.
+
 ## Keep large folder sorting interruptible
 
 2026-12-25, ARM64 macOS host. All 1,133 host tests and 95 focused Debian 12 ARM64 tests passed. New coverage checks stable ordering of case-folded names across batches, cancellation while preparing and merging, and navigation to another folder while a merge is paused. Regenerated the 41-page manual and checked text bounds.

@@ -166,6 +166,28 @@ class Tests(unittest.TestCase):
                     expected=math.log1p(level**2 if k<8 else level)
                     self.assertAlmostEqual(value(analyzer.handle,k),expected,places=9,msg=(hop,k))
 
+    def test_every_positive_bin_with_asymmetric_stereo_impulses(self):
+        value=self.lib.test_spectral_bin
+        value.argtypes=[C.c_void_p,C.c_int];value.restype=C.c_double
+        n=2048
+        # Five hops put the FFT window across the circular buffer boundary.
+        pcm=array('f',[0.]*(2*2400))
+        pairs=(((1,.5),(913,-.75)),((176,.25),(1835,1.)))
+        for ch,channel in enumerate(pairs):
+            for index,amplitude in channel:
+                pcm[2*(2400-n+index)+ch]=amplitude
+        with Analyzer(self.lib) as analyzer:
+            analyzer.push(pcm)
+            for k in range(1,n//2+1):
+                power=0.
+                for channel in pairs:
+                    a,b=(v*(.5-.5*math.cos(math.tau*j/(n-1))) for j,v in channel)
+                    phase=math.tau*k*(channel[1][0]-channel[0][0])/n
+                    power+=.5*(a*a+b*b+2*a*b*math.cos(phase))
+                scaled=math.sqrt(power)*100/n
+                expected=math.log1p(scaled**2 if k<8 else scaled)
+                self.assertAlmostEqual(value(analyzer.handle,k),expected,places=10,msg=k)
+
     def test_spectral_invalid_chunk_is_atomic_and_silence_expires(self):
         frames=48000*16;pcm=(C.c_float*(frames*2))();self.lib.fixture(pcm,frames,128,0)
         with Analyzer(self.lib) as analyzer:

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Process adjacent FFT bins together in the BPM worker — 2026-12-25
+
+**Implemented and validated with synthetic signals.** ARM64 now processes two adjacent bins per butterfly iteration in the middle FFT stages, retaining double precision, the same analysis window and the scalar fallback elsewhere. The [isolated comparison](VALIDATION.md#process-adjacent-fft-bins-together-in-the-bpm-worker) saved about 4% of feature extraction CPU on stereo noise. Check concurrent analysis and playback on the next combined build. Musical tempo accuracy still needs listening and reference annotations.
+
 ## Keep large folder sorting interruptible — 2026-12-25
 
 **Implemented and tested in isolation.** Files can abandon a large sort when the folder changes. Sorts above 256 entries yield between batches and release temporary keys as the rows merge. The list still appears all at once, with folders first. The [GR-2 sorting probe](VALIDATION.md#keep-large-folder-sorting-interruptible) shows shorter delays for competing Python work at the cost of longer total sort time. Test actual storage contention and leaving a large folder during playback in a future session.
