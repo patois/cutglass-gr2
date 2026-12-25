@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Bound interpreter handoffs on local input reads — 2026-12-25
+
+**Implemented and software validated.** On Linux a local launcher stream uses one nonblocking receive at a time with a reusable 64 KiB buffer. Waiting for input still releases Python. The standard socket path remains available. No change to source timestamps, grip grouping or LED flushing. [Checks](VALIDATION.md#bound-interpreter-handoffs-on-local-input-reads).
+
+**Pending.** Compare input CPU, receive wall time, draw tails and playback counters in a bundled instrument test.
+
 ## Physical playback and input timing on ad916ec — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Dual playback averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS and peaked at 24.59 ms per frame. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-input-timing-on-ad916ec).

@@ -16,6 +16,52 @@ class Tests(unittest.TestCase):
         with patch.dict(os.environ,GR2_LAUNCHER_INPUT_FD=str(client.detach())):feed=Feed(r)
         self.addCleanup(server.close);self.addCleanup(feed.socket.close)
         return c,r,feed,server
+    def test_local_reader_distinguishes_idle_data_disconnect_and_closed_descriptor(self):
+        from controls import ready_reader
+        import ctypes as C
+        import errno
+        _,_,feed,server=self.setup_feed()
+        stream=feed.socket
+        with patch.object(sys,'platform','linux'):
+            read=ready_reader(stream)
+            with patch.object(C,'PyDLL',side_effect=OSError):
+                self.assertIsNone(ready_reader(stream))
+        with socket.socket(socket.AF_INET,socket.SOCK_STREAM) as other:
+            self.assertIsNone(ready_reader(other))
+        self.assertIsNotNone(read)
+        self.assertIsNone(read(stream))
+        server.sendall(b'first\x00report')
+        first=read(stream)
+        server.sendall(b'new')
+        self.assertEqual(read(stream),b'new')
+        self.assertEqual(first,b'first\x00report')
+        self.assertIsNone(read(stream))
+        server.close()
+        self.assertEqual(read(stream),b'')
+        stream.close()
+        with self.assertRaises(OSError) as exc:read(stream)
+        self.assertEqual(exc.exception.errno,errno.EBADF)
+
+    def test_local_reader_handles_interruption_and_resets_on_io_failure(self):
+        from controls import ready_reader
+        from unittest.mock import Mock
+        import ctypes as C
+        import errno
+        _,router,feed,server=self.setup_feed()
+        library=Mock()
+        library.recv.return_value=-1
+        with patch.object(sys,'platform','linux'),patch.object(C,'PyDLL',return_value=library) as loader:
+            feed.read_ready=ready_reader(feed.socket)
+            loader.assert_called_once_with(None,use_errno=True)
+        server.sendall(b'{"seq":1}\n')
+        with patch.object(C,'get_errno',return_value=errno.EINTR),patch.object(router,'message') as dispatch:
+            feed.poll()
+            dispatch.assert_called_once_with({'seq':1})
+        self.assertEqual(library.recv.call_args.args[-1],socket.MSG_DONTWAIT)
+        with patch.object(C,'get_errno',return_value=errno.EIO),patch.object(router,'reset_input') as reset:
+            with self.assertRaisesRegex(RuntimeError,'disconnected'):feed.poll()
+            reset.assert_called_once()
+
     def test_fragmented_same_report_is_one_audio_interval_and_idle_partner_flushes(self):
         with patch('time.monotonic',return_value=100) as now:
             c,r,feed,s=self.setup_feed()

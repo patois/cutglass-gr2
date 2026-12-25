@@ -1418,11 +1418,37 @@ class Controls:
                     self.settings_help_interaction();self.set('mix',v/65535,True);self.applied=v
             self.previous=v
 
+def ready_reader(stream):
+    """Keep the interpreter for one nonblocking local receive, never select."""
+    import sys
+    if sys.platform!='linux' or stream.family!=socket.AF_UNIX or stream.type!=socket.SOCK_STREAM:
+        return None
+    import ctypes as C
+    import errno
+    try:
+        flags=socket.MSG_DONTWAIT
+        recv=C.PyDLL(None,use_errno=True).recv
+        recv.argtypes=[C.c_int,C.c_void_p,C.c_size_t,C.c_int]
+        recv.restype=C.c_ssize_t
+        buffer=C.create_string_buffer(65536)
+    except (AttributeError,OSError,MemoryError):return None
+    def read(sock):
+        # The input thread owns the buffer. Copy only received bytes.
+        n=recv(sock.fileno(),buffer,len(buffer),flags)
+        if n>=0:return buffer[:n]
+        code=C.get_errno()
+        if code in (errno.EAGAIN,errno.EWOULDBLOCK):return None
+        if code==errno.EINTR:return sock.recv(len(buffer))
+        raise OSError(code,os.strerror(code))
+    return read
+
+
 class Feed:
     def __init__(self,controls):
         self.controls=controls;self.buffer=b'';self.leds=None;self.output=b''
         self.decode_object=json.JSONDecoder().raw_decode
         self.socket=socket.socket(fileno=int(os.environ['GR2_LAUNCHER_INPUT_FD']));self.socket.setblocking(False)
+        self.read_ready=ready_reader(self.socket)
     def send_lights(self):
         try:
             count=self.socket.send(self.output);self.output=self.output[count:]
@@ -1505,7 +1531,11 @@ class Feed:
                     if not limit:break
             if not readable or reads>=16:break
             if profile:read_start=time.perf_counter()
-            try:data=self.socket.recv(65536)
+            try:
+                if self.read_ready and type(self.socket) is socket.socket:
+                    data=self.read_ready(self.socket)
+                    if data is None:break
+                else:data=self.socket.recv(65536)
             except BlockingIOError:break
             except OSError as error:
                 with lock:self.controls.reset_input()
