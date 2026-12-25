@@ -19,7 +19,7 @@ class Tests(unittest.TestCase):
             source='analog'
             def tempo(self,vinyl):owner.assertFalse(vinyl);return 90,.8
             def estimate_tempo(self,samples):return samples[-1],.9
-            def tempo_analyzer(self):
+            def tempo_analyzer(self,*,file_frames=None):
                 audio=self
                 class Analyzer:
                     def __init__(self):self.samples=array('f')
@@ -212,7 +212,7 @@ class Tests(unittest.TestCase):
                 b=86 if mark==RATE*16 else 172
                 return dict(candidates=[(b,.8,2)],model_quality=.85)
         class Worker(Analyzer):
-            def __init__(self):self.frames=0;self.model=Model();self.live=False
+            def __init__(self,*,file_frames=None):self.frames=0;self.model=Model();self.live=False
             @property
             def epoch(self):return (0,0)
             def snapshot(self):return self.frames
@@ -609,7 +609,7 @@ class Tests(unittest.TestCase):
         analyzer=self.audio[0].tempo_analyzer()
         analyzer.push=lambda pcm:pushes.append(pcm)
         analyzer.result=lambda:dict(candidates=[])
-        self.audio[0].tempo_analyzer=lambda:analyzer
+        self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
         self.counter.sample()
         actual=array('f')
         for chunk in pushes:actual.extend(chunk)
@@ -661,7 +661,7 @@ class Tests(unittest.TestCase):
         analyzer=self.audio[0].tempo_analyzer()
         analyzer.push=pushes.append
         analyzer.result=lambda:dict(candidates=[])
-        self.audio[0].tempo_analyzer=lambda:analyzer
+        self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
         self.counter.sample()
         self.assertEqual(list(map(len,pushes)),[MAX_READ*2,len(tail),2*(RATE*16-deck.track.frames)])
         self.assertIs(pushes[2].obj,first)
@@ -731,7 +731,7 @@ class Tests(unittest.TestCase):
                     self.assertEqual(allowed,[True])
                     return value
                 analyzer.result=finish
-                self.audio[0].tempo_analyzer=lambda:analyzer
+                self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
                 with patch.object(self.counter,'wait_for_budget',side_effect=admit):
                     result=self.counter.file_tempo(0,deck.track,True)
                 self.assertEqual(result,(None,0) if rival else (120,.9))
@@ -751,7 +751,7 @@ class Tests(unittest.TestCase):
                 analyzer=self.audio[1].tempo_analyzer()
                 analyzer.model=SimpleNamespace()
                 analyzer.native_result=lambda:native
-                self.audio[0].tempo_analyzer=lambda:analyzer
+                self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
                 checks=[]
                 def admit(index,identity,preview=False):
                     checks.append(preview)
@@ -794,7 +794,7 @@ class Tests(unittest.TestCase):
                 analyzer.native_result=lambda:dict(bpm=120,confidence=.9,ambiguity=.1,
                     bass_support=.9,candidates=[(120,.9,1.)],direct_pulse=True)
                 analyzer.result=lambda *_:self.fail('inference during a preview gap')
-                self.audio[0].tempo_analyzer=lambda:analyzer
+                self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
                 def pause(_):
                     counter.stop.set()
                     self.assertEqual(len(analyzer.samples),frames*2 if eligible else 0)
@@ -812,7 +812,7 @@ class Tests(unittest.TestCase):
         deck.track.frames=RATE*4-1
         analyzer=self.audio[0].tempo_analyzer()
         analyzer.model=SimpleNamespace()
-        self.audio[0].tempo_analyzer=lambda:analyzer
+        self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
         with patch.object(self.counter,'wait_for_budget',return_value=True) as wait:
             self.counter.file_tempo(0,deck.track,False)
         self.assertTrue(wait.called)
@@ -824,7 +824,7 @@ class Tests(unittest.TestCase):
         analyzer=self.audio[0].tempo_analyzer()
         analyzer.model=SimpleNamespace()
         analyzer.native_result=lambda:self.fail('Lost ownership before preview')
-        self.audio[0].tempo_analyzer=lambda:analyzer
+        self.audio[0].tempo_analyzer=lambda *,file_frames=None:analyzer
         def admit(index,key,preview=False):
             self.assertTrue(preview)
             if len(analyzer.samples)>RATE:deck.looped=False
@@ -833,6 +833,17 @@ class Tests(unittest.TestCase):
             self.assertEqual(self.counter.file_tempo(0,deck.track,True),(None,0))
         self.assertFalse(self.counter.cache or self.counter.partial or self.counter.active)
         self.assertLess(len(analyzer.samples),RATE*16*2)
+
+    def test_only_single_pass_files_have_a_fixed_analysis_length(self):
+        deck=self.files[0];deck.mode=True;deck.track=self.track()
+        audio=self.audio[0]
+        with patch.object(audio,'tempo_analyzer',wraps=audio.tempo_analyzer) as opened:
+            for frames,looped in ((RATE*8,False),(RATE*8,True),(RATE*16,False)):
+                self.counter.cache.clear()
+                deck.track.frames=frames;deck.looped=looped
+                self.counter.sample()
+                opened.assert_called_once_with(file_frames=None if looped else frames)
+                opened.reset_mock()
 
     def test_short_loop_is_repeated_to_analysis_window(self):
         lengths=[]

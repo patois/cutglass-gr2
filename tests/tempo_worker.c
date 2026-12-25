@@ -11,3 +11,4 @@ void test_capture_reset(Engine *e){memset(&e->live_beats,0,sizeof(e->live_beats)
 void test_capture_close(Engine *e){pthread_mutex_destroy(&e->lock);free(e->ring);free(e);}
 /* Per-bin log magnitude before positive flux, for direct DFT comparisons. */
 double test_spectral_bin(const SpectralTempo *s,int bin){return s->previous[bin];}
+int test_model_buffer(const SpectralTempo *s){return s->model_pcm!=NULL;}

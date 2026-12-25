@@ -194,9 +194,9 @@ class Audio:
         n=self.lib.deck_scope_mono(peaks,columns,int(left),int(top),int(width),int(height),gain,int(vertical),self._mono_rects)
         return self._mono_rects,n
 
-    def tempo_analyzer(self):
+    def tempo_analyzer(self,*,file_frames=None):
         from tempo_analysis import Analyzer
-        return Analyzer(self.lib,budget=getattr(self,"analysis_budget",None))
+        return Analyzer(self.lib,budget=getattr(self,"analysis_budget",None),file_frames=file_frames)
     def close_tempo(self):
         analyzer=getattr(self,'_source_analyzer',None)
         if analyzer:analyzer.close();self._source_analyzer=None

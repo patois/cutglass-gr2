@@ -3,13 +3,13 @@
 import ctypes as C
 import math
 import mmap
-from tempo_model import MODEL_REVISION,ModelSlot,pool_for
+from tempo_model import FRAMES,MODEL_REVISION,ModelSlot,pool_for
 
 ANALYZER_VERSION = ('spectral-hypotheses', 5, 'percussion-meter', MODEL_REVISION, False, 48000, 480, 2048)
 
 
 class Analyzer:
-    def __init__(self,lib,*,whiten=False,budget=None):
+    def __init__(self,lib,*,whiten=False,budget=None,file_frames=None):
         self.lib=lib;self.handle=None;self.cursor=(C.c_uint64*2)();self.model=None;self.frames=0;self.live=False
         for name,args,result in (
             ('deck_tempo_open',[C.c_int],C.c_void_p),
@@ -36,7 +36,10 @@ class Analyzer:
             self.snapshot_fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int];self.snapshot_fn.restype=C.c_int
             pool=pool_for(lib,budget)
             if pool:
-                if not enable(self.handle):self.close();raise MemoryError('Cannot allocate model source snapshot')
+                # Keep the normal preview and confidence policy. A single
+                # pass shorter than the inference window never submits PCM.
+                if file_frames is not None and file_frames<FRAMES:self.snapshot_fn=None
+                elif not enable(self.handle):self.close();raise MemoryError('Cannot allocate model source snapshot')
                 self.model=ModelSlot(pool)
     @property
     def epoch(self):return (self.cursor[1],self.generation(self.handle) if self.generation else 0)
@@ -54,7 +57,8 @@ class Analyzer:
         self.live=True
         if self.model:self.model.reset(self.epoch)
     def snapshot(self):
-        frames=48000*16
+        if self.snapshot_fn is None:return None
+        frames=FRAMES
         # Anonymous pages are populated by the native snapshot with the GIL
         # released. The view owns its mapping until the pipe write completes.
         data=mmap.mmap(-1,frames*8)

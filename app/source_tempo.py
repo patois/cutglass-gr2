@@ -234,7 +234,9 @@ class SourceBeatCounters:
             opening=deferred=early=None
             chunks=decoder.tempo_chunks(track) if isinstance(decoder,Decoder) else (
                 decoder.read(track,pos,min(MAX_READ,track.frames-pos)) for pos in range(0,track.frames,MAX_READ))
-            with closing(chunks),self.session.audio.decks[index].tempo_analyzer() as analyzer:
+            # Loops can fill the model window even from a very short track.
+            file_frames=None if looped else track.frames
+            with closing(chunks),self.session.audio.decks[index].tempo_analyzer(file_frames=file_frames) as analyzer:
                 if getattr(analyzer,'model',None) is not None:
                     analyzer.model.cancelled=lambda:self.scan_cancelled(index,key)
                 while processed<track.frames:

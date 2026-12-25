@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Less PCM storage for short tempo scans — 2026-12-25
+
+**Implemented and software validated.** Analyzing a single-pass track shorter than 16 seconds no longer allocates the 6,144,000-byte model history. Loops, longer tracks and LIVE retain the full window. [Checks](VALIDATION.md#less-pcm-storage-for-short-tempo-scans).
+
+**Open.** Synthetic tests uncovered half-speed estimates on some single-pass clips under four seconds. Investigate subdivision-only votes before deployment. Installed abb8d12 predates the storage change.
+
 ## Pitch and playback on abb8d12 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS with 2 of 14,401 frames over 20 ms. Four scripted dual scratch runs averaged 59.90–59.94 FPS with no output xruns, recoveries or clips. Pitch returned to zero on the stationary held deck without shifting focus or source position. Diagnostics off, playback advancing. [Results and limits](VALIDATION.md#pitch-and-playback-on-abb8d12).

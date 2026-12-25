@@ -569,3 +569,8 @@ The preview requires either a direct pulse or the existing strong
 bass support, confidence and ambiguity checks. A competing tempo
 can still veto the reading. The worker waits for the full cooldown
 before completing the job or updating the persistent cache.
+
+Single-pass tracks shorter than 16 seconds retain the same native analysis
+and model confidence rules without reserving the 768,000-frame stereo
+model buffer. The model cannot receive a full window from that track.
+Explicit loops, LIVE and tracks of 16 seconds or more keep the buffer.

@@ -178,6 +178,26 @@ class Tests(unittest.TestCase):
                 self.assertNotEqual(live.epoch,second_epoch)
         finally:lib.test_capture_close(engine)
 
+    def test_short_single_pass_keeps_model_policy_without_pcm_storage(self):
+        from unittest.mock import Mock,patch
+        lib=self.lib;lib.test_model_buffer.argtypes=[C.c_void_p]
+        pool=Mock()
+        with patch('tempo_analysis.pool_for',return_value=pool):
+            for frames in (48000*4,48000*16-1):
+                pcm=(C.c_float*(frames*2))()
+                lib.fixture(pcm,frames,120,0)
+                with Analyzer(lib) as reference,Analyzer(lib,file_frames=frames) as short:
+                    self.assertTrue(lib.test_model_buffer(reference.handle))
+                    self.assertFalse(lib.test_model_buffer(short.handle))
+                    self.assertIsNotNone(short.model)
+                    for analyzer in (reference,short):analyzer.push(pcm)
+                    self.assertEqual(short.native_result(),reference.native_result())
+                    self.assertEqual(short.result(),reference.result())
+                    self.assertIsNone(short.snapshot())
+            with Analyzer(lib,file_frames=48000*16) as full:
+                self.assertTrue(lib.test_model_buffer(full.handle))
+            pool.submit.assert_not_called()
+
     def test_optional_model_snapshot_is_source_ordered_bounded_and_reset_safe(self):
         frames=48000*16;lib=self.lib
         lib.test_capture_open.restype=C.c_void_p

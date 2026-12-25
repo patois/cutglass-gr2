@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Less PCM storage for short tempo scans
+
+2026-12-25, ARM64 macOS host. 1,088 host and 394 Debian 12 ARM64 tests passed. Checked native model buffer absence for 4 s and one frame below 16 s, presence at 16 s and in the unbounded path. A separate ARM64 sweep covered four lengths, four source rates in BPM and four synthetic rhythmic patterns. All 64 sets of native and model-policy results matched, including candidates. Median CPU per frame for the analyzer push was 77.17 versus 76.33 ns. The allocation difference refers to requested storage, not resident memory or a claim of faster detection.
+
 ## Pitch and playback on abb8d12
 
 2026-12-25, ARM64 macOS host. Checked committed source abb8d12, Debian 12 ARM64 build with 1,086 tests and native validation, and package SHA-256 `fe8971e43ccb584618fc0082f6470ace147548bb97bc5547e9f806f3365dd8b2`. Physical GR-2 runtime `f1f73fb406e64d6d91d9da103b7fca864dbaff2af0e1602656500d3b6a54779e`. Verified all 513 installed files and unchanged hashes of 16 protected files and launcher metadata at the installer boundary.
