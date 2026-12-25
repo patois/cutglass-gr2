@@ -187,6 +187,39 @@ class Tests(unittest.TestCase):
                     while feed.poll(32):pass
         self.assertEqual(received,expected)
 
+    def test_profile_separates_nonblocking_reads_decode_and_dispatch_only_during_tests(self):
+        _,router,feed,server=self.setup_feed()
+        stream=feed.socket;decode=feed.decode_object
+        clock=[0];received=[]
+        class Reader:
+            def recv(self,n):
+                clock[0]+=1
+                return stream.recv(n)
+        def unpack(line):
+            clock[0]+=2
+            return decode(line)
+        def dispatch(msg):
+            clock[0]+=4;received.append(msg['seq'])
+        def lights():clock[0]+=8
+        with patch.object(feed,'socket',Reader()),patch.object(feed,'decode_object',unpack), \
+                patch.object(router,'message',dispatch),patch.object(feed,'update_leds',lights), \
+                patch('controls.time.perf_counter',side_effect=lambda:clock[0]):
+            server.sendall(b'{"seq":1}\n{"seq":2}\n{"seq":')
+            self.assertTrue(feed.poll(1))
+            self.assertEqual((feed.message_count,feed.read_seconds,feed.decode_seconds,
+                              feed.handler_seconds,feed.lights_seconds),(1,1,2,4,0))
+            feed.poll(32)
+            self.assertEqual((feed.message_count,feed.read_seconds,feed.decode_seconds,
+                              feed.handler_seconds,feed.lights_seconds),(1,1,2,4,8))
+            feed.poll(32,readable=False)
+            self.assertEqual((feed.message_count,feed.read_seconds,feed.decode_seconds,
+                              feed.handler_seconds,feed.lights_seconds),(0,0,0,0,8))
+            router.input_trace=None
+            server.sendall(b'3}\n')
+            with patch('controls.time.perf_counter',side_effect=AssertionError('profiling outside test')):
+                feed.poll(32)
+        self.assertEqual(received,[1,2,3])
+
     def test_reads_and_decode_outside_frame_lock_dispatch_and_loss_inside(self):
         import threading
         from unittest.mock import Mock

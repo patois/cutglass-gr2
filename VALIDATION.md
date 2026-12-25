@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Separate input waits from message handling
+
+2026-12-25, ARM64 macOS host. 1,114 host tests and 139 focused Debian 12 ARM64 tests passed. A deterministic clock distinguishes receive through Python resumption, decode, lock and handling, including a partial line and an idle poll. The disabled path delivers messages without reading the profiling clock. With diagnostics off, socket pairs carrying 1, 2, 8 and 32 messages per packet took 15.11, 11.52, 9.02 and 8.52 µs per message before and 14.58, 11.06, 9.27 and 8.48 after (median of five, 3,840 simulated dual scratch messages per trial, stub audio). No speedup claimed. Completed polls can span display intervals. Their wall times overlap rendering and cannot establish causality.
+
 ## File and tempo checks on 89be99d
 
 2026-12-25, ARM64 macOS host. Verified the 89be99d release from Debian 12 ARM64 after 1,113 unit tests, native validation and reproducible repack. Installed on the physical GR-2, runtime aaaed3c71c21519a6966c19baec53908a8aec32f63f0722d832a89b11f43f330. All 513 files verified, 16 protected files and launcher entry unchanged at the installation boundary. The first readiness probe after reconnection returned before the process was detected. Verified the new process path and fresh status separately before measuring.

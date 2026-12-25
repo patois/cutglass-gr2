@@ -344,8 +344,14 @@ time spent waiting. The total also includes events and UI housekeeping.
 
 Input timing covers batches completed between presents. `input_dispatch_ms`
 measures the input poll including socket reads, decoding, dispatch and any
-grip flushing and lighting. `input_lock_ms` and `input_lights_ms`
-measure the lock acquisition and lighting portions. `input_cpu_ms` counts
+grip flushing and lighting. During diagnostic tests, `input_read_ms`
+includes nonblocking socket reads through Python resumption, even the final
+empty read. `input_decode_ms` covers splitting and validating complete
+messages. `input_handlers_ms` covers routing those messages after locking.
+`input_lock_ms` and `input_lights_ms` measure lock acquisition and lighting.
+Slow frames include completed poll and message counts in `input_polls`
+and `input_messages`. An idle poll may handle zero messages. Incomplete
+lines count only when completed, including malformed ones. `input_cpu_ms` counts
 CPU time on the input thread over the same batches. These intervals overlap
 one another and can run alongside drawing. Do not sum them into frame cost
 or interpret them as touch latency.

@@ -36,18 +36,23 @@ class RuntimeProfile:
 class InputProfile:
     """One input writer, one display reader. Charge completed batches only."""
     def __init__(self):
-        self.total=self.previous=(0.,0.,0.,0.)
-    def add(self,elapsed,cpu,lock,lights):
-        a,b,c,d=self.total
-        # A single immutable publication keeps all four deltas in sync.
-        self.total=(a+elapsed,b+cpu,c+lock,d+lights)
+        self.total=self.previous=(0.,0.,0.,0.,0.,0.,0.,0,0)
+        self.polls=self.messages=0
+    def add(self,elapsed,cpu,lock,lights,read,decode,handlers,messages):
+        a,b,c,d,e,f,g,h,i=self.total
+        # A single immutable publication keeps counters and times in sync.
+        self.total=(a+elapsed,b+cpu,c+lock,d+lights,e+read,f+decode,g+handlers,h+1,i+messages)
     def sample(self,stages):
         current=self.total
-        a,b,c,d=self.previous
+        a,b,c,d,e,f,g,h,i=self.previous
         stages['input_dispatch_ms']=(current[0]-a)*1000
         stages['input_cpu_ms']=(current[1]-b)*1000
         stages['input_lock_ms']=(current[2]-c)*1000
         stages['input_lights_ms']=(current[3]-d)*1000
+        stages['input_read_ms']=(current[4]-e)*1000
+        stages['input_decode_ms']=(current[5]-f)*1000
+        stages['input_handlers_ms']=(current[6]-g)*1000
+        self.polls=current[7]-h;self.messages=current[8]-i
         self.previous=current
 
 

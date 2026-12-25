@@ -31,13 +31,16 @@ class Tests(unittest.TestCase):
     def test_input_profile_samples_only_new_completed_batches(self):
         from frame_profile import InputProfile
         profile=InputProfile();stages={}
-        profile.add(.004,.001,.002,.001)
-        profile.add(.008,.003,.001,.002)
+        profile.add(.004,.001,.002,.001,.0005,.0001,.0003,1)
+        profile.add(.008,.003,.001,.002,.0015,.0009,.0017,8)
         profile.sample(stages)
-        self.assertEqual(stages,dict(input_dispatch_ms=12,input_cpu_ms=4,input_lock_ms=3,input_lights_ms=3))
+        self.assertEqual(stages,dict(input_dispatch_ms=12,input_cpu_ms=4,input_lock_ms=3,input_lights_ms=3,
+                                     input_read_ms=2,input_decode_ms=1,input_handlers_ms=2))
+        self.assertEqual((profile.polls,profile.messages),(2,9))
         profile.sample(stages)
         self.assertFalse(any(stages.values()))
-        profile.add(.002,.0005,.001,0.)
+        self.assertEqual((profile.polls,profile.messages),(0,0))
+        profile.add(.002,.0005,.001,0.,0.,0.,0.,0)
         profile.sample(stages)
         self.assertAlmostEqual(stages['input_cpu_ms'],.5)
         self.assertEqual(stages['input_lights_ms'],0.)

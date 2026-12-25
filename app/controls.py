@@ -1454,12 +1454,16 @@ class Feed:
         lock=event_lock if event_lock is not None else nullcontext()
         profile=getattr(self.controls,'input_trace',None) is not None
         self.lock_seconds=self.lights_seconds=0.
+        if profile:
+            self.read_seconds=self.decode_seconds=self.handler_seconds=0.
+            self.message_count=0
         # The session releases its frame lock between bounded batches.
         # Drain buffered lines before reading again, even if the socket
         # is no longer readable. Preserve partial reports across batches.
         reads=0
         while True:
             if b'\n' in self.buffer:
+                if profile:decode_start=time.perf_counter()
                 lines=self.buffer.split(b'\n',-1 if limit is None else limit)
                 self.buffer=lines.pop()
                 for i,line in enumerate(lines):
@@ -1480,25 +1484,35 @@ class Feed:
                                 if phase not in ('move','down','up','cancel') or not (math.isfinite(x) and math.isfinite(y)):msg=None
                         lines[i]=msg
                     except (ValueError,TypeError,KeyError,OverflowError,RecursionError):lines[i]=None
-                if profile:start=time.perf_counter()
+                if profile:
+                    start=time.perf_counter()
+                    self.decode_seconds+=start-decode_start
+                    self.message_count+=len(lines)
                 with lock:
-                    if profile:self.lock_seconds+=time.perf_counter()-start
+                    if profile:
+                        dispatch=time.perf_counter()
+                        self.lock_seconds+=dispatch-start
                     for message in lines:
                         if not isinstance(message,dict):
                             self.controls.reset_input()
                             continue
                         try:self.controls.message(message)
                         except (ValueError,TypeError,KeyError,IndexError,OverflowError,RecursionError):self.controls.reset_input()
+                    if profile:self.handler_seconds+=time.perf_counter()-dispatch
                 if limit is not None:
                     limit-=len(lines)
                     if not limit and b'\n' in self.buffer:return True
                     if not limit:break
             if not readable or reads>=16:break
+            if profile:read_start=time.perf_counter()
             try:data=self.socket.recv(65536)
             except BlockingIOError:break
             except OSError as error:
                 with lock:self.controls.reset_input()
                 raise RuntimeError('Launcher input disconnected') from error
+            finally:
+                # A nonblocking call can still wait to resume Python.
+                if profile:self.read_seconds+=time.perf_counter()-read_start
             if not data or len(self.buffer)+len(data)>1048576:
                 with lock:self.controls.reset_input()
                 raise RuntimeError('Input feed overflow' if data else 'Launcher input disconnected')

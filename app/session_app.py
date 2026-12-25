@@ -656,8 +656,10 @@ def main(display=None):
                     profile=input_profile
                     if profile:started=time.perf_counter();cpu=time.thread_time()
                     buffered=feed.poll(limit=32,event_lock=session.event_lock,readable=ready)
-                    if profile:profile.add(time.perf_counter()-started,time.thread_time()-cpu,
-                                      feed.lock_seconds,feed.lights_seconds)
+                    if profile and profile is input_profile:
+                        profile.add(time.perf_counter()-started,time.thread_time()-cpu,
+                            feed.lock_seconds,feed.lights_seconds,feed.read_seconds,
+                            feed.decode_seconds,feed.handler_seconds,feed.message_count)
             except (OSError,RuntimeError) as error:
                 with session.event_lock:
                     session.router.current.notice=str(error);session.router.reset_input();session.running=False
@@ -780,6 +782,7 @@ def main(display=None):
                         lambda:dict(early=now<first_minute_end,file_busy=busy,theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
                             panel=None if sleeping else d.menu_presentation.frame_panel,
                             transition=not sleeping and d.menu_presentation.frame_transition,saver=sleeping,
+                            input_polls=input_profile.polls,input_messages=input_profile.messages,
                             contacts=len(session.router.contacts),xruns=[int(st.xruns) for st in states],
                             writer={key:value for key,value in session.state_writer.snapshot().items() if key!='errors'},
                             files=[dict(work=ctrl.file_info.get('work',{}),batch_frames=ctrl.file_info.get('publication_batch_frames'),

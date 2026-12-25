@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Separate input waits from message handling — 2026-12-25
+
+**Implemented and software validated.** Bounded test sessions now show socket read, decoding and handler wall times alongside lock wait and LED time. Slow frames include completed poll and message counts. Diagnostics remain off by default. [Checks](VALIDATION.md#separate-input-waits-from-message-handling).
+
+**Pending.** Compare these intervals during simultaneous scratch gestures on the next instrument build.
+
 ## File and tempo checks on 89be99d — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Synthetic file checks passed before reopening. Four minutes of dual playback averaged 59.94 FPS. The first scripted scratch run reached 59.36 FPS with one 41.41 ms frame. The next three reached 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#file-and-tempo-checks-on-89be99d).
