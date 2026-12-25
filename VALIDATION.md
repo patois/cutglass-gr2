@@ -30,6 +30,46 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and cue placement on be06c91
+
+2026-12-25, ARM64 macOS host. The following tests ran on the physical
+GR-2 after the verified be06c91 install. Saved SUGAR FULL combined
+view, vertical left monitors, 72/288 main audio. Intervals counted
+above 20 and 33⅓ ms respectively.
+
+| Workload | Seconds | Frames | FPS | Counts | Sampled peak ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.123 | 3593 | 59.76 | 34 / 0 | 29.56 |
+| Settled | 90.085 | 5400 | 59.94 | 7 / 0 | 22.58 |
+| Both motors | 45.042 | 2700 | 59.94 | 5 / 0 | 22.84 |
+| Focus changes | 16.015 | 960 | 59.94 | 8 / 0 | 22.82 |
+
+Reported audio CPU averaged 631, 626 and 965 µs/block for the
+first three windows. Four 24 s scripted dual scratch runs at 100 Hz
+with 2, 4 and 7 Hz arcs yielded 1431/1433/1436/1432 frames,
+31/28/25/31 above 20 ms, none above 33⅓ ms. Releasing one
+contact retained the other. The wider diagnostic history also
+contained three 63–67 ms intervals without held records outside
+those windows. No attribution or universal frame guarantee.
+
+Guide, Settings, browser, contact reuse, grip order and late
+motion checks passed. Both travel orders matched 407.224 frames
+and returned to zero displacement. Two RPM cycles showed 93.0 and
+125.5 BPM as expected. On stopped Deck 2 a radial move from 110 to
+75 mm followed by REC left the grip radius at 110 and head unchanged.
+Cue pixel counts at 75/110 mm went from 0/0 to 32/0 and back to 0/0
+after clearing. The previous c199d92 run showed 0/30 at placement.
+Original motor states restored. No new output xruns, recoveries
+or clips. Listening, finger placement and capture supply remain open.
+
+An isolated low-priority worker on CPU 0 read a nine-second silent
+48 kHz stereo s16 WAV during playback. After two warmup pairs,
+eight alternating pairs gave median elapsed times of 62.427 ms via
+FFmpeg and 7.996 ms directly for eight seconds. Four-second cache
+preparation including preroll, lookahead and encoding took 148.695
+and 107.250 ms. Raw and groove hashes matched. This measures one
+fixture and excludes BPM detection. Temporary files removed.
+
 ## Deck timing and main audio in About
 
 2026-12-25, ARM64 macOS host. 1,031 host tests and 87 focused tests on Debian 12

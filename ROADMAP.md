@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and cue placement on be06c91 — 2026-12-25
+
+**Validated on the GR-2 with scripted input.** The installed build
+averaged 59.94 FPS in settled playback and with both motors on.
+Four dual scratch runs averaged 59.53–59.74 FPS with no intervals
+above 33⅓ ms and no new output underruns. The cue followed the
+finger while the scratch radius stayed locked. Direct WAV reads also
+reduced cache preparation time on a silent fixture.
+[Measurements](VALIDATION.md#physical-playback-and-cue-placement-on-be06c91)
+leave occasional long frames, listening and hand feel open.
+Next compare groove encoding cost and verify About on the instrument.
+
 ## Deck timing and main audio in About — 2026-12-25
 
 **Implemented and software validated.** GLOBAL / ABOUT shows the last
@@ -16,7 +28,7 @@ buffer size and XRUNs since launch. See the [control reference](CONTROLS.md#read
 and page 16 of the illustrated manual. [Validation](VALIDATION.md#deck-timing-and-main-audio-in-about)
 covers the sample boundary, menu refresh and installation of be06c91.
 
-**Physical comparison in progress.** The instrument runs be06c91
+**Physical comparison complete.** The instrument runs be06c91
 with corrected ring placement, pitch cache, direct WAV reads and
 short-loop previews. The new About readout is local. Verify displayed
 values against counters in the next grouped build.
@@ -39,7 +51,7 @@ A competing tempo blocks the preview. The full model and cache still
 wait. See [policy](TEMPO_ANALYSIS.md#short-loops-during-file-loading)
 and [evidence](VALIDATION.md#earlier-bpm-readings-for-repeated-clips).
 Included in be06c91. Real-world time to a correct
-reading and concurrent playback on this revision remain open.
+reading during concurrent playback remains open.
 
 ## Pitch fader layout and physical playback on c199d92 — 2026-12-25
 
@@ -61,8 +73,8 @@ Continue investigating frame tails and the Guide settle frame.
 can read [the export format](BUILDING.md#file-decoder-source-build)
 without starting a decoder process for every window. The existing
 probe, other formats and DSP remain unchanged. [Builder measurements](VALIDATION.md#direct-reading-of-cutglass-wav-exports)
-show lower decoding and staging times with exact samples. Physical
-improvement and time to a usable BPM reading remain unverified.
+show lower decoding and staging times with exact samples. The physical
+silent WAV check is recorded above. Time to a usable BPM reading remains open.
 
 The GR-2 ran c199d92 before this WAV change. Verified 513
 installed files and unchanged hashes for 16 protected files and the
