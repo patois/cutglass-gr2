@@ -214,6 +214,22 @@ class Tests(unittest.TestCase):
                         c.settings_category(page,level);self.same(lambda d:draw(d,c,SimpleNamespace(),0))
             c.change_view(0);c.help=True
             self.same(lambda d:draw(d,c,SimpleNamespace(),0));c.help=False
+    def test_transport_panel_keeps_source_colors_and_replays_on_failure(self):
+        from controls import Controls
+        from cutglass import draw_readouts
+        from palette import deck_palette
+        from test_controls import Audio
+        c=Controls(Audio(),lambda _:None)
+        c.fader_bar=False;c.transport_bar=True;c.values['scope_opacity']=0
+        c.source='other';c.pickup=True
+        state=SimpleNamespace(held=False,platter_held=True,lag_seconds=123.,velocity=-64.)
+        def paint(d):
+            d.deck_colors=((170,70,30),(10,240,40))
+            draw_readouts(d,c,state,deck_palette(c.theme))
+        self.same(paint)
+        self.same(paint,fail=True)
+        self.same(paint,capacity=30)
+
     def test_variable_transport_fields_match_scalar_glyphs_and_replay(self):
         from performance_batch import transport_vertices,transport_text,transport_glyph
         for n in range(-64000,64001,113):

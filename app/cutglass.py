@@ -20,7 +20,7 @@ from controls import TOP,crossfade_gains
 from palette import PALETTES,deck_palette,tint
 from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
 from artwork import PhysicalArtwork
-from performance_batch import transport_text,labeled_line
+from performance_batch import PerformanceBatch,transport_text,labeled_line
 from capture_health import waiting_source
 from live_edge import feedback as live_edge_feedback
 from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane,draw_gain_readout
@@ -264,22 +264,25 @@ def operator_hint(c):
 
 
 def draw_readouts(d,c,s,t):
-    VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
-    v=c.values;content_left,content_right=c.content_bounds;legend_left=content_right-274
-    # Monitor docks end above the global lower bars, so those bars must not
-    # inherit the narrowed world-control bounds from a vertical layout.
-    content_left,content_right=0,1024;legend_left=content_right-274
+    INK,WHITE,DIM,TEAL=t['ink'],t['text'],t['dim'],t['accent']
+    # The lower bars span the screen below every monitor dock.
+    v=c.values;legend_left=750
     if c.view!=2:
-        status_y=569
         if c.transport_bar:
-            d.rect(content_left,status_y,content_right-content_left,31,INK)
             mode='HAND ON VINYL' if s.held else 'HAND ON PLATTER' if getattr(s,'platter_held',False) else 'MOTOR ON' if s.playing else 'MOTOR OFF'
             clock=(file_clock(c.file_info) if c.file_info['mode'] else f'-{s.lag_seconds:.2f} S')
-            d.text(content_left+16,status_y+9,mode,TEAL,2)
-            transport_text(d,content_left+270,status_y+9,clock,WHITE)
-            transport_text(d,content_left+466,status_y+9,f'{s.velocity*100:+.1f}% SPEED',DIM)
-            d.text(content_left+192,status_y+11,'D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c),TEAL,1)
-            d.text(legend_left,status_y,f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else ''),DIM,1)
+            source='D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c)
+            mix=f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else '')
+            # The longest mode needs 180 pixels before the source at x=192.
+            labels=((8 if mode=='HAND ON PLATTER' else 16,578,mode,TEAL,2),
+                    (192,580,source,TEAL,1),(legend_left,569,mix,DIM,1))
+            bar=(0,569,1024,31,INK)
+            batch=getattr(d,'ui_batch',None)
+            if not isinstance(batch,PerformanceBatch) or not batch.add_panel((bar,),labels):
+                d.rect(*bar)
+                for label in labels:d.text(*label)
+            transport_text(d,270,578,clock,WHITE)
+            transport_text(d,466,578,f'{s.velocity*100:+.1f}% SPEED',DIM)
         from monitors import draw_monitors
         if d.profile is not None:d.profile.update(waveform_ms=0,scope_draw_ms=0)
         if v['scope_opacity']>0:draw_monitors(d,c,t)

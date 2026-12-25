@@ -33,6 +33,21 @@ class Tests(unittest.TestCase):
         c.file_info.update(desired=False)
         self.check('TURN: TRACK / PUSH: FILE')
 
+    def test_hand_and_source_labels_leave_space_before_clock(self):
+        from cutglass import draw_readouts
+        from types import SimpleNamespace
+        c=self.c;c.transport_bar=True;c.fader_bar=False;c.values['scope_opacity']=0
+        c.source='other'
+        for held,platter in ((False,False),(False,True),(True,False)):
+            state=SimpleNamespace(held=held,platter_held=platter,playing=True,lag_seconds=2.,velocity=-64.)
+            labels=[]
+            d=SimpleNamespace(profile=None,rect=lambda *args:None,text=lambda *args:labels.append(args))
+            draw_readouts(d,c,state,deck_palette(c.theme))
+            self.assertIn('D1 / DECK 2',[label[2] for label in labels])
+            row=sorted(label for label in labels if label[1]>=578)
+            for (x,y,label,_,scale),following in zip(row,row[1:]):
+                self.assertLessEqual(x+6*scale*len(label)+4,following[0])
+
     def test_preview_precedence(self):
         c=self.c
         c.file_info.update(names=('A','B'),mode=True,desired=True,selected=1)

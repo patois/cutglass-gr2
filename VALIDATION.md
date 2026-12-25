@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Separate platter and source text and batch the transport strip
+
+2026-12-25, ARM64 macOS host. Checked mode, cross-deck source, clock, signed speed and Operator label spacing. Median host CPU for preparing the transport readouts, including Operator text with scopes and fader omitted, fell from 9.44 to 4.58 µs at steady speed and 11.49 to 7.31 µs at varying speed over 11 runs of 3,000 calls. This excludes SDL submission. All 1,122 host tests passed. Debian 12 ARM64 passed 41 checks per software and GLES backend including direct versus grouped pixels, forced failure and small capacity replay. All 60 stable monitor comparisons matched. Physical appearance and frame tails remain open.
+
 ## Reuse stereo and groove buffers for short loops
 
 2026-12-25, ARM64 macOS host. Full host discovery passed 1,120 tests. Using the preceding join benchmark with three one-second synthetic tracks and a 123-frame offset, warm median CPU per refill dropped from 58.83 to 34.89 µs for SINGLE and 191.09 to 157.64 µs for reverse ALL. Temporary traced Python peak fell from 2,426,296 to 619 bytes and 3,265,572 to 1,608,188 bytes respectively. These exclude decoding, disk access and native encoding. Tested phase boundaries from one frame through a full refill, cancellation and source mutation. Debian 12 ARM64 file suite including four queue passes and 92 focused tests passed. Native two- and four-second loop refills matched the separate raw and groove reference byte for byte. Physical timing remains unverified.
