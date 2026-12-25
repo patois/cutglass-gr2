@@ -148,6 +148,30 @@ class Tests(unittest.TestCase):
         self.assertEqual(settings_key(frozen,deck_palette(c.theme)),key)
         self.assertNotEqual(frozen.theme_decks[1].geometry.pan_x,other.geometry.pan_x)
 
+    def test_discarded_menu_frames_release_both_decks_without_cyclic_gc(self):
+        import gc,weakref
+        from menu_transition import menu_snapshot,guide_signature
+        from session_controls import SessionControls
+        pair=(self.c,Controls(Audio(),lambda _:None))
+        SessionControls(pair,scene_view=2)
+        enabled=gc.isenabled()
+        try:
+            gc.disable()
+            for i,c in enumerate(pair):
+                c.encoder_bank='DJ EQ'
+                for c.view in (0,2,3):
+                    c.help=c.view==0
+                    frozen=menu_snapshot(c)
+                    signature=guide_signature(frozen)
+                    pair[1-i].values['eq_high']+=.1
+                    self.assertEqual(guide_signature(frozen),signature)
+                    self.assertNotEqual(guide_signature(c),signature)
+                    refs=[weakref.ref(x) for x in (frozen,*frozen.theme_decks)]
+                    del frozen
+                    self.assertTrue(all(ref() is None for ref in refs))
+        finally:
+            if enabled:gc.enable()
+
     def test_settled_menu_compositor_preserves_actual_settings_and_browser_pixels(self):
         from menu_transition import MenuMotion,MenuPresentation
         for theme in ('SILVER','PAPER','RISOGRAPH'):

@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Releasing discarded menu frames
+
+2026-12-25, ARM64 macOS host. All 1,015 host tests passed with manual layout checks. Debian 12 ARM64 passed 64 focused tests and GLES checks for 152 Guide states, 10 slide updates and 218 record cases. New checks discard both decks in three panel modes with cyclic collection temporarily paused and verify peer EQ edits leave the captured Guide unchanged.
+
+In 1,200 synthetic Guide snapshots without automatic cyclic collection on either host, the previous deck list retained all 1,200 discarded snapshots. After detaching the selected deck it retained zero. On Debian 12 ARM64, two 12,000-iteration passes with collection active measured about 9 µs median before and 11.5 µs after. P99 dropped from about 120 to 11.9 µs. The extra deck copy costs a little at the median. Production collection stays enabled. This removes one source of collection pressure without establishing which objects caused the 26 ms instrument pause.
+
 ## Reading decoder output without repeated interpreter handoffs
 
 2026-12-25, ARM64 macOS host. All 1,014 tests and manual layout checks passed. Debian 12 ARM64 passed 74 tempo checks and 20 file checks, format decoding, native publication, prefetch, pipeline, replacement and queue tests. A real blocked writer was cancelled during a partial read. Short, oversized and non-finite results were rejected. Paired 8 s blocks plus the last second matched the original reader byte for byte. The existing fallback continues to use buffered Python reads. No audio callback or output buffering change.

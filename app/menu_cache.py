@@ -15,8 +15,12 @@ def settings_snapshot(c):
     result.deck_states=tuple(copy(state) for state in getattr(c,'deck_states',()))
     decks=[]
     for deck in getattr(c,'theme_decks',(c,)):
-        frozen=result if deck is c else copy(deck)
-        if deck is not c:frozen.geometry=copy(deck.geometry)
+        # Inserting result into its own deck list keeps every discarded
+        # frame alive until cyclic collection, including its file snapshot.
+        frozen=copy(result if deck is c else deck)
+        if deck is not c:
+            frozen.geometry=copy(deck.geometry)
+            frozen.values=dict(deck.values)
         decks.append(frozen)
     result.theme_decks=tuple(decks)
     if c.lights is not None:

@@ -225,7 +225,7 @@
     "app/marker_assets.py": "d6d73424a389325918990cae21f8f0e7980135c0b568e54e39a964002db5025a",
     "app/mechanics.h": "798cfebc9017f574fc91dca480510ea4181b2620bb5851bcd091cd135b4e8d55",
     "app/memory.py": "91b2a44e6173b95c97479d6bd5ab743ce0a74b0fa8d02be6b777582e56853967",
-    "app/menu_cache.py": "0de7db1686d5dcef4adedaef62e9b4e6e09dde9ac95f5884088de5ec6c47ecc1",
+    "app/menu_cache.py": "b3e800f2531ff5a6996b84fab7aacf54e9bc3c1813a25209f68a4a73a748b618",
     "app/menu_transition.py": "2fbb3eeb97671037e55fa27886ad7446d993cb4739e20a2a54d39ac7414e8b4a",
     "app/monitor_grid.h": "578dd0de3998005c296103c386276fa866d14631c71bedca786c30398a308ffe",
     "app/monitor_marks.py": "ad5dbd53bba4e9de3f0faf0ea00a76ee3fb29ec4d92cf173a6c799cc2cecefe5",

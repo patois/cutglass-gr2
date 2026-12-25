@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Releasing discarded menu frames — 2026-12-25
+
+**Implemented and software validated.** Guide, Settings and Files snapshots release their deck copies as soon as the frame is discarded. Both decks now retain the parameter values observed under the input lock. No change to garbage collection policy. See [measurements](VALIDATION.md#releasing-discarded-menu-frames). Check collection pauses in the next grouped physical run. The instrument remains on 3e0a1bc.
+
 ## Reading decoder output without repeated interpreter handoffs — 2026-12-25
 
 **Implemented and software validated.** The FILE worker and source BPM decoder can fill one bounded stereo block without reacquiring Python’s interpreter lock between short reads. Each BPM block still needs its own budget check. [Validation](VALIDATION.md#reading-decoder-output-without-repeated-interpreter-handoffs) covers cancellation, byte comparisons and simulated contention. Group playback and timing checks with the next frame changes. The GR-2 still runs 3e0a1bc.
