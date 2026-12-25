@@ -78,6 +78,41 @@ class Tests(unittest.TestCase):
                         for guard in (True,False):
                             self.assertAlmostEqual(m.release(stamp,guard_lift=guard),new,places=7)
 
+    def test_expired_spin_stays_stopped_on_a_cell_scale_lift(self):
+        for origin in (10.,1e6):
+            for old in (-6,6):
+                for gap in (.021,.035,.050):
+                    for wobble in (-.004,-.001,.001,.004):
+                        for new in (-.75,.75):
+                            m=Motion(0,origin,.002)
+                            for i in range(1,9):
+                                m.move(i*.008*NOMINAL_OMEGA*old,origin+i*.008,half_width=.002)
+                            now=origin+.064+gap
+                            self.assertEqual(m.release(now),0)
+                            before=m.travel
+                            m.move(m.angle+wobble,now,half_width=.002)
+                            self.assertAlmostEqual(m.travel,before+wobble)
+                            path=list(m.samples)
+                            self.assertEqual(m.release(now),0)
+                            self.assertEqual(m.release(now,guard_lift=True),0)
+                            self.assertFalse(m.accepts_lift(old*.008*NOMINAL_OMEGA,now+.008))
+                            self.assertEqual(list(m.samples),path)
+                            for i in range(1,4):
+                                m.move(m.angle+new*.008*NOMINAL_OMEGA,now+i*.008,half_width=.002)
+                                self.assertAlmostEqual(m.release(now+i*.008,guard_lift=True),new,places=7)
+
+    def test_quiet_report_uses_final_grip_position_and_preserves_sparse_travel(self):
+        from multi_grip import GripMotion
+        m=GripMotion(0,10,.002)
+        for i in range(1,9):m.move(i*.008*NOMINAL_OMEGA,10+i*.008,half_width=.002)
+        m.move(m.angle+.001,10.09,half_width=.002)
+        self.assertEqual(m.release(10.09),0)
+        m.move(m.angle-.027,10.09,half_width=.002)
+        self.assertAlmostEqual(m.release(10.09),-1/NOMINAL_OMEGA)
+        slow=Motion(0,10,.002)
+        for i in range(1,6):slow.move(i*.003,10+i*.025,half_width=.002)
+        self.assertAlmostEqual(slow.release(10.125),.003/.025/NOMINAL_OMEGA)
+
     def test_pixel_jitter_has_bounded_release(self):
         m=Motion(0,10)
         for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)

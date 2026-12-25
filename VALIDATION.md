@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep expired scratch momentum from returning at lift
+
+2026-12-25, ARM64 macOS host. 1,144 tests passed. Compared release with and without spike protection over 4,032 synthetic cases with expired momentum, prior rates ±1× or ±6×, 6–12 ms steps, three source clock origins, gaps up to 52 ms and angular changes of ±0.001 or ±0.003 radians within overlapping cells. The previous estimator returned nonzero speed in 1,608 cases with maximum magnitude 0.933×. The revised estimator returned zero throughout. On the next one to three positive 0.75× steps mean absolute speed error fell from 0.301× to below 1e-8×. Additional tests cover negative restarts, same-time finger updates, unchanged travel, steady sparse changes and the exact cell boundary.
+
+Debian 12 ARM64 passed 63 motion tests, the 704 grid cases, waveform checks and eight native controller and delivery scripts. All 124 release cases handed off velocity exactly, with worst synthetic PCM RMS error 0.000008607. The pixel check initially used a stale scratch runtime without the new geometry binding. Reran against current modules and all 60 comparisons passed. Generated gestures do not establish physical feel.
+
 ## Keep waveform headers and geometry in sync
 
 2026-12-25, ARM64 macOS host. All 1,142 tests passed, including opposite mode changes during horizontal and vertical reads. Debian 12 ARM64 passed 93 checks per SDL backend and 60 scrolling comparisons per backend with no changed stable pixels. The two bindings returned identical counts and vertex bytes. The native session core, I/O, recovery, pipeline and 273 focused tests passed.

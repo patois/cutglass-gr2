@@ -9,7 +9,7 @@ NOMINAL_OMEGA=math.tau/1.8
 
 class Motion:
     def __init__(self,angle,stamp=None,half_width=0):
-        self.projection_key=None;self.projection=None
+        self.projection_key=None;self.projection=None;self._quiet_report=None
         self.angle=angle;self.travel=0;self.samples=deque(maxlen=32);self.fit_path=True
         # Bounds share the mapped angular units of the travel samples.
         self.halves=deque([self.bound(half_width)],maxlen=32)
@@ -41,6 +41,12 @@ class Motion:
             # A large new stroke after a held pause is not a sub-cell step.
             previous_half=self.halves[-1];self.samples.clear();self.samples.append((t-self.cadence,self.travel))
             self.halves.clear();self.halves.append(previous_half);elapsed=self.cadence
+        # Record the pause against the cadence *before* this report. A
+        # multi-finger report can still revise the endpoint at the same time.
+        if (elapsed+tolerance>=2*self.cadence and len(self.samples)>1 and
+                abs(self.last_step)>self.halves[-2]+self.halves[-1]+1e-10):
+            self._quiet_report=t
+        elif elapsed<=0:self._quiet_report=None
         if 0<elapsed<=.025+tolerance:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
         if elapsed>0:self.interval=max(.002,min(1.,elapsed))
         self.angle=angle;self.travel+=delta;self.last_step=delta
@@ -53,6 +59,7 @@ class Motion:
         self.estimate()
         return delta
     def suspend(self,angle,stamp=None,half_width=0):
+        self._quiet_report=None
         self.angle=angle;self.samples.clear();self.samples.append((self.stamp(stamp),self.travel))
         self.halves.clear();self.halves.append(self.bound(half_width))
         self._full_estimate=(0,0);self.path_velocity=0;self.suspended=True;self.last_step=0;self.last_motion=self.samples[-1][0]
@@ -153,8 +160,21 @@ class Motion:
             if speed<=3*support:break
             end-=1
         return end
+    def _release_start(self):
+        # A report within the last coordinate cell after momentum expired
+        # cannot revive the old stroke. Preserve the actual drag history.
+        stamp=self._quiet_report
+        if stamp is not None and stamp>self.samples[0][0]:
+            for i in range(len(self.samples)-1,0,-1):
+                if self.samples[i][0]==stamp:
+                    if abs(self.samples[i][1]-self.samples[i-1][1])<=self.halves[i]+self.halves[i-1]+1e-10:return i
+                    break
+        return 0
     def accepts_lift(self,delta,stamp):
-        points=list(self.samples)+[(self.stamp(stamp),self.travel+delta)]
+        points=list(self.samples)
+        start=self._release_start()
+        if start:del points[:start]
+        points.append((self.stamp(stamp),self.travel+delta))
         return self.lift_prefix(points)==len(points)
     def release_run(self,points=None,bounds=None):
         # A reversal must move beyond both endpoint cells before replacing
@@ -188,7 +208,11 @@ class Motion:
         # Filtering lift spikes can only make the last usable movement
         # older. Skip the history copy once momentum has fully faded.
         if now-self.last_motion>=2*self.cadence:return 0
+        start=self._release_start()
+        if start==len(self.samples)-1:return 0
         points=list(self.samples);bounds=list(self.halves)
+        if start:
+            del points[:start];del bounds[:start]
         if guard_lift:
             # A rejected MOVE still sets the latest observed source time.
             if now<points[-1][0]:return 0

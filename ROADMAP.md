@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep expired scratch momentum from returning at lift — 2026-12-25
+
+**Implemented and validated in software.** A tiny change inside the last coordinate cell after two missing report intervals can no longer revive a preceding stroke. The drag path is preserved. A deliberate restart establishes new signed momentum. [Checks](VALIDATION.md#keep-expired-scratch-momentum-from-returning-at-lift) include sparse travel and combined finger endpoints. Test the paused lift alongside monitor and analysis changes. Physical 8b69498 remains installed. Actual lift feel is open.
+
 ## Keep waveform headers and geometry in sync — 2026-12-25
 
 **Implemented and software validated.** When a mode change lands during a peak read, each lane uses the waveform’s FILE or LIVE mode and hides stale input warnings, track metadata and BPM. The short UI-only geometry call keeps the interpreter, while sample extraction and SDL submission can still yield. [Tests and timing](VALIDATION.md#keep-waveform-headers-and-geometry-in-sync). Physical 8b69498 remains installed with diagnostics off. Include the silence and monitor changes in a future grouped run and check input delays alongside frame tails.

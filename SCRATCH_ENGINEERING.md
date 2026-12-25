@@ -349,9 +349,19 @@ stroke follows the old direction. With zoom compensation off, a spin above
 cannot borrow speed from the previous stroke. This can suppress a deliberate
 short flick that would otherwise inherit evidence from before the pause.
 
-A lift without an explicit stop keeps the existing wobble and
-reversal rules. The check runs on the retained history after any spike
-trimming and leaves the held path intact.
+Change-only input may omit stationary reports. After a step outside the
+two endpoint cells, a gap of at least two report intervals exhausts the
+old momentum. If the next displacement stays within the sum of the two
+cell half-widths, its endpoint becomes the new reference for release
+velocity and fast-lift support. Use the cadence measured before the gap.
+For multiple fingers, check the combined endpoint after all contacts at
+that timestamp have contributed. A later deliberate stroke can establish
+fresh momentum in either direction.
+
+This rule leaves held travel, source timestamps and the playback fit intact.
+Consecutive small steps retain their full source intervals. A very small
+intentional movement after a pause can still be indistinguishable from
+a shift of the contact at lift.
 
 This policy uses encoded coordinate bounds. It can suppress an intentional
 tiny flick inside those bounds. Real fingertip accuracy and feel still
