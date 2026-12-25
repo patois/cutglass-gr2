@@ -8,33 +8,39 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Grip and playback on d1d3218 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS for 241 seconds. Scripted dual scratching averaged 59.86–59.94 FPS with no output xruns, recoveries or clips. A shared grip moved the stopped deck the same distance in both event orders, including when a finger lifted inside the center hold. Diagnostics disabled and playback verified. [Results](VALIDATION.md#grip-and-playback-on-d1d3218).
+
+**Next.** Investigate further frame savings during camera and input changes. Measure file and tempo readiness under load. Listening, hands-on feel and physical touch latency remain open.
+
 ## Bounded lighting updates — 2026-12-25
 
 **Implemented and software validated.** When the launcher cannot receive another lighting message, finish the outstanding batch before generating another. Brightness edits retain their latest values and panel input continues. [Backpressure checks](VALIDATION.md#bounded-lighting-updates).
 
-**Awaiting grouped instrument testing.** Exercise normal panel feedback under playback load with the grip changes. The deliberate socket stall is a software stress test only. Installed revision remains ba89232.
+**Protocol checks on d1d3218 completed.** PLAY and REC matched the reported transport and cue state in all 241 checks. Deliberate backpressure was tested only in software.
 
 ## Consistent turns when fingers lift — 2026-12-25
 
 **Implemented and software validated.** A lifting finger now contributes its last valid radius to its partner’s turn, dropping out inside the spindle hold. A turn at lift can share the existing 2 ms report window with a new stroke. [Tests and limits](VALIDATION.md#consistent-turns-when-fingers-lift).
 
-**Awaiting grouped instrument testing.** Include a shared grip and independent lift alongside frame and audio counters. Physical finger feel remains open. Installed revision remains ba89232.
+**Protocol checks on d1d3218 completed.** Both lift orders produced the expected rotation and returned to the starting position. Hands-on feel remains open.
 
 ## Faster multi-finger record joins — 2026-12-25
 
 **Implemented and software validated.** Adding another finger copies the two bounded motion histories without recursively copying immutable samples. Each report now collects membership, weights and uncertainty in one pass. [Comparison](VALIDATION.md#faster-multi-finger-record-joins).
 
-**Awaiting grouped instrument testing.** Check independent movement, lift and frame timing under input load. No change to grip weighting, timing thresholds or the installed ba89232.
+**Protocol checks on d1d3218 completed.** Scripted joins, movement and independent lifts passed. Timing of individual grip joins was measured separately in software.
 
 ## Consistent scratch feedback within a frame — 2026-12-25
 
 **Implemented and software validated.** Record arcs, spindle holds, finger markers, rim and nudge highlights now share one visual sample from both decks. The input thread can advance while SDL paints. Contact ownership, scratch travel and audio submission stay unchanged. [Evidence](VALIDATION.md#consistent-scratch-feedback-within-a-frame).
 
-**Awaiting grouped instrument testing.** Check overlays and frame timing during simultaneous moves, release and panel transitions. The installed ba89232 predates this change.
+**Protocol checks on d1d3218 completed.** Frame timing checked through simultaneous moves, release and panel transitions. Visual acceptance remains open.
 
 ## Playback and worker timing on ba89232 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** In component tests the ten-minute MP3 probe fell from about 696 to 295 ms. With a simulated cooldown, first BPM estimates arrived about 350 ms sooner for supported eight- and fifteen-second synthetic clips. The peak guard used less CPU under dense overload with matching output sums. Dual playback averaged 59.94 FPS, scripted scratches 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics off. [Results and limits](VALIDATION.md#playback-and-worker-timing-on-ba89232).
+**Earlier physical build, superseded by d1d3218.** In component tests the ten-minute MP3 probe fell from about 696 to 295 ms. With a simulated cooldown, first BPM estimates arrived about 350 ms sooner for supported eight- and fifteen-second synthetic clips. The peak guard used less CPU under dense overload with matching output sums. Dual playback averaged 59.94 FPS, scripted scratches 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics off. [Results and limits](VALIDATION.md#playback-and-worker-timing-on-ba89232).
 
 **Open.** Measure end-to-end file and BPM readiness under load. Frame spikes, extreme pickup switches and cross-deck stress remain open. No new listening or manual feel assessment.
 
