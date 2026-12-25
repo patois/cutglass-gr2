@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Process DJ EQ channels together on ARM64 — 2026-12-25
+
+**Implemented and software validated.** Pair left and right in
+double precision for both EQ designs. Preserve channel independence,
+per-sample ramps, filter state through bypass and the scalar fallback.
+[Comparisons](VALIDATION.md#process-dj-eq-channels-together-on-arm64)
+cover rapid changes, quiet tails and full mixer PCM. Both EQs cost
+about 43% less in isolation on the builder. The complete session
+saving is smaller. The GR-2 runs 67b0bb1. Include this with grouped
+SDL drawing and guide arcs in the next physical workload.
+
 ## Group consecutive SDL deck submissions — 2026-12-25
 
 **Implemented and software validated.** Submit platter, vinyl and

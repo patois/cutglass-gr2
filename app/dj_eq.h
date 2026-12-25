@@ -7,10 +7,29 @@
 #define DJ_EQ_RAMP 960
 #define DJ_EQ_PI 3.14159265358979323846
 typedef struct {double b0,b1,b2,a1,a2;} DJCoefficients;
-typedef struct {double z1,z2;} DJState;
+/* Both channels use the same coefficient trajectory. Pair only the
+ * channels, keeping the time recurrence and double precision intact. */
+#if defined(__aarch64__) && !defined(CUTGLASS_SCALAR_EQ)
+#include <arm_neon.h>
+typedef float64x2_t DJSignal;
+enum {DJ_LANES=2};
+static inline DJSignal dj_read(const float *p){return vcvt_f64_f32(vld1_f32(p));}
+static inline void dj_write(float *p,DJSignal x){vst1_f32(p,vcvt_f32_f64(x));}
+static inline DJSignal dj_quiet(DJSignal x){
+ uint64x2_t quiet=vcltq_f64(vabsq_f64(x),vdupq_n_f64(1e-24));
+ return vbslq_f64(quiet,vdupq_n_f64(0),x);
+}
+#else
+typedef double DJSignal;
+enum {DJ_LANES=1};
+static inline DJSignal dj_read(const float *p){return *p;}
+static inline void dj_write(float *p,DJSignal x){*p=(float)x;}
+static inline DJSignal dj_quiet(DJSignal x){return fabs(x)<1e-24?0:x;}
+#endif
+typedef struct {DJSignal z1,z2;} DJState;
 typedef struct {
  DJCoefficients classic[3],wanted[3],step[3],split[5];
- DJState cs[2][3],is[2][9];
+ DJState cs[2/DJ_LANES][3],is[2/DJ_LANES][9];
  double position[3],band[3],band_wanted[3],band_step[3];
  double trim,trim_wanted,trim_step,wet,wet_wanted,wet_step;
  int remaining;
@@ -54,13 +73,13 @@ static void dj_eq_set(DJEQ *e,int parameter,double value){
  else e->wet_wanted=value>=.5;
  dj_eq_ramp(e);
 }
-static double dj_filter(DJCoefficients c,DJState *s,double x){
- double y=c.b0*x+s->z1;s->z1=c.b1*x-c.a1*y+s->z2;s->z2=c.b2*x-c.a2*y;
- if(fabs(s->z1)<1e-24)s->z1=0;
- if(fabs(s->z2)<1e-24)s->z2=0;
+static inline DJSignal dj_filter(DJCoefficients c,DJState *s,DJSignal x){
+ DJSignal y=c.b0*x+s->z1;s->z1=c.b1*x-c.a1*y+s->z2;s->z2=c.b2*x-c.a2*y;
+ s->z1=dj_quiet(s->z1);
+ s->z2=dj_quiet(s->z2);
  return y;
 }
-static double dj_pair(DJCoefficients c,DJState *s,double x){return dj_filter(c,s+1,dj_filter(c,s,x));}
+static inline DJSignal dj_pair(DJCoefficients c,DJState *s,DJSignal x){return dj_filter(c,s+1,dj_filter(c,s,x));}
 static void dj_eq_process(DJEQ *e,float *stereo,int frames){
  for(int n=0;n<frames;n++){
   if(e->remaining){
@@ -72,15 +91,16 @@ static void dj_eq_process(DJEQ *e,float *stereo,int frames){
     e->trim+=e->trim_step;e->wet+=e->wet_step;
    }
   }
-  for(int ch=0;ch<2;ch++){
-   double x=stereo[n*2+ch],classic=x;
-   for(int i=0;i<3;i++)classic=dj_filter(e->classic[i],&e->cs[ch][i],classic);
-   DJState *s=e->is[ch];
-   double low=dj_pair(e->split[0],s,x),upper=dj_pair(e->split[1],s+2,x);
+  for(int group=0;group<2/DJ_LANES;group++){
+   float *frame=stereo+n*2+group*DJ_LANES;
+   DJSignal x=dj_read(frame),classic=x;
+   for(int i=0;i<3;i++)classic=dj_filter(e->classic[i],&e->cs[group][i],classic);
+   DJState *s=e->is[group];
+   DJSignal low=dj_pair(e->split[0],s,x),upper=dj_pair(e->split[1],s+2,x);
    low=dj_filter(e->split[4],s+4,low);
-   double mid=dj_pair(e->split[2],s+5,upper),high=dj_pair(e->split[3],s+7,upper);
-   double iso=low*e->band[0]+mid*e->band[1]+high*e->band[2];
-   stereo[n*2+ch]=(float)((classic+(iso-classic)*e->wet)*e->trim);
+   DJSignal mid=dj_pair(e->split[2],s+5,upper),high=dj_pair(e->split[3],s+7,upper);
+   DJSignal iso=low*e->band[0]+mid*e->band[1]+high*e->band[2];
+   dj_write(frame,(classic+(iso-classic)*e->wet)*e->trim);
   }
  }
 }

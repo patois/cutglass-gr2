@@ -2,6 +2,7 @@
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <stdint.h>
 #include <string.h>
 #include <time.h>
 #include "../app/dj_eq.h"
@@ -21,7 +22,56 @@ static double response(DJCoefficients c,double hz){
  double ar=1+c.a1*cos(w)+c.a2*cos(2*w),ai=-c.a1*sin(w)-c.a2*sin(2*w);
  return sqrt((br*br+bi*bi)/(ar*ar+ai*ai));
 }
+/* Independent scalar recurrence, including the state at very low levels.
+ * Use each sample's actual ramped coefficients for both channels. */
+typedef struct {double a,b;} Reference;
+static double reference(DJCoefficients c,Reference *s,double input){
+ double y=c.b0*input+s->a;
+ s->a=c.b1*input-c.a1*y+s->b;
+ s->b=c.b2*input-c.a2*y;
+ if(fabs(s->a)<1e-24)s->a=0;
+ if(fabs(s->b)<1e-24)s->b=0;
+ return y;
+}
+static void stereo_check(void){
+ DJEQ e;dj_eq_init(&e);
+ Reference states[2][12]={0};
+ uint32_t seed=97;
+ for(int n=0;n<96000;n++){
+  if(n%1391==0 || (n<24000 && n%113==0)){
+   dj_eq_set(&e,n%3,sin(.117*n));
+   dj_eq_set(&e,3,1+cos(.051*n));
+   dj_eq_set(&e,4,n%2);
+  }
+  float pair[2],original[2];
+  for(int ch=0;ch<2;ch++){
+   seed=seed*1664525u+1013904223u;
+   original[ch]=pair[ch]=n%12000<7000?(float)(seed/2147483648.-1):0;
+  }
+  dj_eq_process(&e,pair,1);
+  for(int ch=0;ch<2;ch++){
+   Reference *s=states[ch];double x=original[ch],classic=x;
+   for(int i=0;i<3;i++)classic=reference(e.classic[i],s+i,classic);
+   double low=reference(e.split[0],s+4,reference(e.split[0],s+3,x));
+   double upper=reference(e.split[1],s+6,reference(e.split[1],s+5,x));
+   low=reference(e.split[4],s+7,low);
+   double mid=reference(e.split[2],s+9,reference(e.split[2],s+8,upper));
+   double high=reference(e.split[3],s+11,reference(e.split[3],s+10,upper));
+   double iso=low*e.band[0]+mid*e.band[1]+high*e.band[2];
+   float expected=(float)((classic+(iso-classic)*e.wet)*e.trim);
+   assert(!memcmp(pair+ch,&expected,sizeof expected));
+   for(int i=0;i<12;i++){
+    DJState *v=i<3?&e.cs[ch/DJ_LANES][i]:&e.is[ch/DJ_LANES][i-3];
+    double a[DJ_LANES],b[DJ_LANES];
+    memcpy(a,&v->z1,sizeof a);memcpy(b,&v->z2,sizeof b);
+    assert(a[ch%DJ_LANES]==s[i].a && b[ch%DJ_LANES]==s[i].b);
+   }
+  }
+ }
+ puts("PASS: scalar stereo reference, every filter state, rapid retargets and quiet tails");
+}
 int main(void){
+ stereo_check();
  for(int kind=0;kind<2;kind++)for(int hz=40;hz<=20000;hz*=2){
   DJEQ e;dj_eq_init(&e);dj_eq_set(&e,4,kind);assert(fabs(tone(&e,hz,1)-1)<2e-6);
  }

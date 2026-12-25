@@ -228,7 +228,7 @@
     "app/deck_scene.py": "5c15b6f2b5e2dbef727069ce738cd46e6c29613697d22653c5d8a11976b4ef0e",
     "app/device_lights.py": "009adb7c5cd4974f33a5ab06c4cbb7dddab1e930820dcd6b8cde6fde9bd9f778",
     "app/display.py": "7c09dd76014f393cbd8bfed40a3c9e5b8146a2f36b784a09735ec3cd38fb0c78",
-    "app/dj_eq.h": "2bed1f524da3abb00c3b7d57dd45f0dcc4113443895f782a22f40890b30639b4",
+    "app/dj_eq.h": "c2e8aba1e2a11cfe5f5941db6e394764594c6adb1f5f8e5d52beeb65952fd003",
     "app/dj_eq.py": "930cfc1f7fe8b8ba9cfc72605d6296287e92294cbce2a29e57b101c2330f4a17",
     "app/encoder_response.py": "e8b4230ae619bec9b916b9e7e204104841cd2666cc30a3ab13f6bc584c5451c5",
     "app/engine.c": "7270ae14cec18597b2c77692258cf635d32a230649818dcbf7328a451d74702e",

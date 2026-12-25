@@ -30,6 +30,28 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Process DJ EQ channels together on ARM64
+
+2026-12-25, ARM64 macOS host. All 1040 host tests, manual layout checks and the native
+DJ EQ test passed. On Debian 12 ARM64, both paired and forced scalar
+EQ passed a separate scalar recurrence check across 96000 stereo
+frames. Compared float output bytes and every filter delay value
+after every frame during noise, silence, frequent retargets and
+both EQ types. A separate variable-block comparison with c7619cf
+matched all 254160 output samples and block-end filter states.
+DJ EQ session, session core, mixer, HF limiter session, stem render
+and cross-deck boundary tests passed.
+
+Two warmed stereo EQs at 128 frames took 6.19 µs paired versus
+10.92 µs scalar in the standalone builder test. Compared the full
+session benchmark against c7619cf over seven rate pairs in DIGITAL,
+PHONO, PHONO II, PHONO III and the DIGITAL / PHONO transition.
+All 35 PCM checksums matched over 600 measured blocks per case.
+In a separate alternating PHONO III comparison with 1000 blocks
+per rate pair, mean CPU across seven pairs was 353.57 and 353.13 µs
+before versus 348.27 and 349.23 µs after. Synthetic compute timings
+exclude device I/O, deadline behavior and listening evaluation.
+
 ## Group consecutive SDL deck submissions
 
 2026-12-25, ARM64 macOS host. All 1040 host tests and manual layout checks passed.
