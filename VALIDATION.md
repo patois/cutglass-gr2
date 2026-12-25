@@ -30,6 +30,33 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and Guide opening on 491a33f
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 build passed 1018 tests, native and packaging checks.
+Verified all 513 installed files and unchanged hashes for 16 protected
+files and launcher metadata. Physical GR-2 reopened in 6.08 s. Same
+SUGAR FULL MIX, vertical left, FILE pair and 72/288 output as e3f5ecf.
+
+- First sampled 60.073 s, 3592 frames, 27 over 20 ms, none over
+  33.33 ms. Next 90.085 s, 5399 frames, four over 20 ms, worst 25.11 ms.
+  Mean audio CPU 647 and 643 µs/block. Six of eight traced long frames
+  overlapped Deck 2 cache work. Longest poll 12.49 ms.
+- Guide preparation 73.67 ms vs 97.76 ms. First slide 33.54 ms and
+  settle 32.15 ms. Three separate screenshot frames 41–47 ms.
+  Matched WIN / PLAY / WIN hashes. 1200 settled hits over 20.019 s
+  and 100 changes over 1260 frames both stayed under 20 ms. Five
+  repeat entries had two frames over 20 ms in their sampled windows
+  and none over 33.33 ms.
+- Launcher protocol on hardware. Both motors 2702 frames in 45.076 s,
+  seven over 20 ms, worst 22.42. Dual 100 Hz paths at 2, 4 and 7 Hz
+  gave 1435 and 1437 frames in 24.023 and 24.072 s, each with 25 over
+  20 ms, none over 33.33. Independent releases, reused ID, opposing grip
+  orders and Guide, Settings and Files passed. Four speed changes on
+  stopped Deck 2 alternated expected 125.5 and 93.0 readings in captures
+  requested around 95 ms later. Original speed and motors restored.
+  Final output counters zero. No test of missing-BPM states with these
+  cached tracks, listening, beat accuracy, input supply or physical touch.
+
 ## Preparing the Shift layer and packing Guide labels
 
 2026-12-25, ARM64 macOS host. 1019 tests passed. Debian ARM64 software

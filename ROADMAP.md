@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and Guide opening on 491a33f — 2026-12-25
+
+**Installed and measured.** The GR-2 runs 491a33f (64377d1854ae).
+Playback averaged 59.79 FPS early and 59.93 settled, dual playback
+59.94 and scripted dual scratches 59.74 and 59.69. No new output
+underruns, recoveries or clips. The first Guide slide fell from 54.76
+to 33.54 ms with a separate 32.15 ms settle frame. See
+[comparison](VALIDATION.md#physical-playback-and-guide-opening-on-491a33f).
+Next investigate polling stalls. Queued holds and packed labels remain
+local. Physical feel and listening are open.
+
 ## Preparing the Shift layer and packing Guide labels — 2026-12-25
 
 **Implemented and software validated.** The Guide now primes the Shift
@@ -35,7 +46,7 @@ capture. See [Tap Tempo](CONTROLS.md#tap-tempo-and-readable-bpm-field)
 and the illustrated procedure on manual page 10. Restored texture-based
 Guide entry after the measured hitch and skip unchanged labels and
 explanations during partial updates. [Checks](VALIDATION.md#clearer-tempo-feedback-and-lighter-guide-updates)
-cover rendering and manual overrides. Installed as 491a33f on the GR-2. Entry and settle measurements in progress.
+cover rendering and manual overrides. Installed as 491a33f on the GR-2.
 
 ## GR-2 decoder and Guide comparison — 2026-12-25
 
