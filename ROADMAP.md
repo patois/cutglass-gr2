@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reusing file cache buffers — 2026-12-25
+
+Implemented and validated in software. Each production FILE cache worker can fill the same private stereo and groove buffers on successive contiguous four-second refills. Short reads, joins and explicit loads retain independent storage. The physical decoder comparison was byte exact. Group the installed playback and frame checks with Guide startup and BPM preview work. See [validation](VALIDATION.md).
+
 ## Readable Control Guide and first opening — 2026-12-25
 
 **Implemented and software validated.** Guide explanations and Shift

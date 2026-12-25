@@ -9,7 +9,7 @@ import tempfile
 import time
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from file_deck import FileDeck,NativeFileSource,CAPTURE_LAG
+from file_deck import FileDeck,NativeFileSource,CAPTURE_LAG,CHUNK,RefillBuffers,FileTimeline
 from playlist import Decoder,RATE
 from playlist_decode import tone
 
@@ -33,6 +33,42 @@ def main(library,decoder_dir):
     factory=lambda:CountingDecoder(decoder_dir,sample_validator=source.samples_finite);deck=FileDeck(source,factory)
     try:
         with tempfile.TemporaryDirectory(prefix='cutglass-pipeline-') as td:
+            # Compare entire raw and groove windows before and after overwriting
+            # one worker's decode storage. Include reverse order and a wrap.
+            long_path=Path(td)/'refill.wav';tone(long_path,44100,44100*17)
+            reader=Decoder(decoder_dir,sample_validator=source.samples_finite)
+            timeline=FileTimeline((reader.probe(long_path),),repeat='ALL')
+            scratch=RefillBuffers()
+            for seconds in (6,2,15,3):
+                start=timeline.origin+seconds*RATE
+                ref=deck._window(timeline,reader,start,CHUNK)
+                candidate=deck._window(timeline,reader,start,CHUNK,scratch)
+                assert all(bytes(a)==bytes(b) for a,b in zip(ref,candidate))
+                assert (candidate[0].obj is scratch.program.obj)==(seconds!=15)
+            reader.cancel()
+            del ref,candidate,scratch
+            # Run the production cache loop with native synchronous publication.
+            # The first window is staged. Three full refills share buffers and
+            # the last partial second uses the ordinary padded path.
+            h=lib.pipeline_open();assert h
+            large=NativeFileSource(SimpleNamespace(lib=lib,handle=h,policy={}),cache_frames=RATE*18)
+            worker=FileDeck(large,lambda:Decoder(decoder_dir,sample_validator=large.samples_finite))
+            try:
+                worker.load([long_path])
+                wait(lambda:large.status().end==RATE*17)
+                work=worker.snapshot()['work']
+                assert work['load']['buffered_jobs']==0 and work['cache']['buffered_jobs']==3,work
+                plain=FileTimeline(timeline.tracks)
+                for seconds in (4,8,12,16):
+                    begin=seconds*RATE
+                    raw,groove=deck._window(plain,factory(),begin,min(CHUNK,RATE*17-begin))
+                    for offset in (0,1,RATE-1):
+                        sample=(C.c_float*4)()
+                        assert lib.pipeline_cached(h,begin+offset,sample)
+                        for ch in range(2):
+                            assert sample[ch]==raw[offset*2+ch]
+                            assert sample[ch+2]==groove[offset*2+ch]
+            finally:worker.close();lib.pipeline_close(h)
             paths=[]
             for i,rate in enumerate((44100,48000,96000,48000,44100,48000)):
                 path=Path(td)/f'track-{i}.wav';tone(path,rate,rate*2,frequency=613+i*137);paths.append(path)

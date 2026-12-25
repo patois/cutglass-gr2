@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reusing file cache buffers
+
+2026-12-25, ARM64 macOS host. All 1,009 tests passed and the 40-page manual passed layout checks. Debian 12 ARM64 passed 19 focused checks and playlist decode, publish, prefetch, pipeline, replacement and queue checks. The threaded pipeline compared three buffered refills and the final one-second tail against a nonrepeating reference. The worker retains at most 3,840,984 bytes of reusable sample storage after first use, released on clear or shutdown.
+
+On the physical GR-2 a separate process compared 24 pairs of window preparations from a synthetic 44.1 kHz stereo WAV, alternating order across six offsets. Raw and groove bytes matched throughout. Median time went from 213.18 to 207.32 ms, p95 from 253.32 to 250.03 ms and maximum from 253.85 to 254.80 ms. No new output underruns or recoveries were observed. This isolated comparison preceded the diagnostic counter. The installed player remains a11dfb7 and frame pacing with the new buffers awaits the grouped run.
+
 ## Readable Control Guide and first opening
 
 2026-12-25, ARM64 macOS host. Found previously truncated entries including

@@ -121,19 +121,24 @@ class Decoder:
         except (KeyError,IndexError,TypeError,ZeroDivisionError) as err:raise DecodeError('Audio sample duration is unavailable') from err
         if identity(path)!=before:raise DecodeError('Audio file changed while loading')
         return Track(path,rate,count,channels,frames,before)
-    def read(self,track,start,count):
+    def read(self,track,start,count,*,into=None):
         if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>track.frames:
             raise DecodeError('Invalid file window')
         if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
-        if not count:return array('f')
-        return next(self._chunks(track,start,count))
+        if into is not None:
+            if (not isinstance(into,memoryview) or into.format!='f' or into.ndim!=1 or
+                    into.readonly or not into.c_contiguous or len(into)!=count*2):
+                raise DecodeError('Invalid stereo decode buffer')
+            if sys.byteorder!='little':raise DecodeError('Native decode buffer requires little endian')
+        if not count:return array('f') if into is None else into
+        return next(self._chunks(track,start,count,into))
     def tempo_chunks(self,track):
         # One decoder process per analysis window. The caller advances it
         # only after the next eight-second block has been admitted.
         for start in range(0,track.frames,2*MAX_READ):
             if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
             yield from self._chunks(track,start,min(2*MAX_READ,track.frames-start))
-    def _chunks(self,track,start,count):
+    def _chunks(self,track,start,count,into=None):
         # Seeking from an integer second retains the global resampling phase.
         # A full second of preroll settles decoder/resampler state before trim.
         seek=max(0,start//RATE-1);offset=start-seek*RATE
@@ -151,7 +156,7 @@ class Decoder:
                 # The pipe backpressures FFmpeg while the analyzer is paused.
                 # Never allocate an entire 16-second region in Python.
                 frames=min(count,MAX_READ)
-                result=array('f',[0.])*(frames*2)
+                result=array('f',[0.])*(frames*2) if into is None else into
                 if p.stdout.readinto(result)!=frames*8:
                     raise DecodeError('Decoded audio length differs from the playlist')
                 if sys.byteorder!='little':result.byteswap()

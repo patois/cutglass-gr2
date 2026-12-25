@@ -3,6 +3,7 @@
 from array import array
 import ctypes as C
 import mmap
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -107,11 +108,13 @@ class NativeFileSource:
     def samples_finite(self,program):
         samples=(C.c_float*len(program)).from_buffer(program)
         return bool(self.lib.deck_file_samples_finite(samples,len(program)))
-    def encode(self,program):
+    def encode(self,program,*,into=None):
         n=len(program)//2;raw=(C.c_float*len(program)).from_buffer(program)
         # Zero-fill on first native write, outside the interpreter lock.
         size=(n-CAPTURE_LAG)*2
-        out=(C.c_float*size).from_buffer(mmap.mmap(-1,size*4)) if size>0 else (C.c_float*size)()
+        out=into
+        if out is None:out=(C.c_float*size).from_buffer(mmap.mmap(-1,size*4)) if size>0 else (C.c_float*size)()
+        elif not isinstance(out,C.c_float*size):raise DecodeError('Invalid groove buffer')
         if self.lib.deck_file_encode(raw,n,out)!=n-CAPTURE_LAG:raise DecodeError('Cannot encode this file window')
         return out
     def publish(self,start,raw,groove,*,stage=None,epoch=None,current=lambda:True,batch_frames=512):
@@ -137,6 +140,26 @@ def _background_priority():
     from processing_layout import background_file_cpu
     background_file_cpu()
 
+class RefillBuffers:
+    """One cache worker owns these until synchronous publication returns."""
+    def __init__(self):
+        self.program=self.groove=None
+
+    def read(self,playlist,decoder,first,end):
+        # Only the common full-sized contiguous read. Preserve the timeline's
+        # own short-loop memo, cross-track joins and final zero padding.
+        frames=end-first
+        if frames!=RATE+CHUNK+CAPTURE_LAG:return None
+        index,start,stop,_=playlist.instance(first)
+        if end>stop:return None
+        if self.program is None:
+            size=(frames-CAPTURE_LAG)*2
+            storage=mmap.mmap(-1,frames*8+size*4)
+            self.groove=(C.c_float*size).from_buffer(storage,frames*8)
+            self.program=memoryview(storage)[:frames*8].cast('f')
+        return decoder.read(playlist.tracks[index],first-start,frames,into=self.program)
+
+
 class FileDeck:
     def __init__(self,source,decoder_factory=None):
         self.source=source;self.prefetch=None
@@ -148,7 +171,7 @@ class FileDeck:
         self.queue_job=None;self.queue_serial=time.monotonic_ns();self.retired=[];self.restore_track=0
         self.sequence=0;self.request=None;self.playlist=None;self.selected=0;self.seek_request=None;self.desired=False
         self.policy=('OFF','FORWARD',0,0);self.mode_revision=0
-        self.work={name:dict(phase='idle',jobs=0,decode_ms=0.,encode_ms=0.,publish_ms=0.,started=0.) for name in ('load','cache')}
+        self.work={name:dict(phase='idle',jobs=0,buffered_jobs=0,decode_ms=0.,encode_ms=0.,publish_ms=0.,started=0.) for name in ('load','cache')}
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None
         self.loader=threading.Thread(target=self._load_loop,daemon=True);self.worker=threading.Thread(target=self._cache_loop,daemon=True)
         self.loader.start();self.worker.start()
@@ -348,18 +371,26 @@ class FileDeck:
         self._work('publish');started=time.perf_counter()
         try:return getattr(self.source,'publish_window',self.source.publish)(*args,**kwargs)
         finally:self._work('idle',publish_ms=(time.perf_counter()-started)*1000)
-    def _window(self,playlist,decoder,start,count):
+    def _window(self,playlist,decoder,start,count,buffers=None):
         try:
             first=max(0,start-RATE);end=min(playlist.frames,start+count+CAPTURE_LAG)
             self._work('decode',started=time.monotonic());started=time.perf_counter()
-            program=playlist.read(decoder,first,end-first)
+            program=buffers.read(playlist,decoder,first,end) if buffers else None
+            reused=program is not None
+            if not reused:program=playlist.read(decoder,first,end-first)
             self._work('encode',decode_ms=(time.perf_counter()-started)*1000);started=time.perf_counter()
-            program.extend(array('f',[0])*max(0,start+count+CAPTURE_LAG-end)*2)
-            groove=self.source.encode(program);offset=start-first
+            if reused:groove=self.source.encode(program,into=buffers.groove)
+            else:
+                padding=start+count+CAPTURE_LAG-end
+                if padding:program.extend(array('f',[0])*(padding*2))
+                groove=self.source.encode(program)
+            offset=start-first
             raw=memoryview(program)[offset*2:(offset+count)*2]
             if hasattr(self,'work'):
                 name='load' if threading.current_thread() is self.loader else 'cache'
-                with self.lock:self.work[name]['jobs']+=1
+                with self.lock:
+                    self.work[name]['jobs']+=1
+                    if reused:self.work[name]['buffered_jobs']+=1
             self._work('prepared',encode_ms=(time.perf_counter()-started)*1000)
             # Owned views retain their backing buffers through publication. No
             # preroll is published, and neither backing allocation is resized.
@@ -451,6 +482,10 @@ class FileDeck:
         return playlist.remap(request.previous,position)[1]
     def _cache_loop(self):
         _background_priority();decoder=self.decoder_factory()
+        # Staging, seeks and tempo analysis always own separate storage.
+        # Custom decoders and publishers keep their original interfaces.
+        reusable=(type(decoder) is Decoder and type(self.source) is NativeFileSource and sys.byteorder=='little')
+        buffers=None
         with self.lock:self.cache_decoder=decoder
         try:
             while not self.stop.is_set():
@@ -460,7 +495,9 @@ class FileDeck:
                 except (OSError,ValueError,RuntimeError) as err:
                     with self.lock:self.error=str(err);self._cancel_queue_locked()
                 with self.lock:playlist=self.playlist;seek=self.seek_request
-                if not playlist:self.cache_event.wait(.1);self.cache_event.clear();continue
+                if not playlist:
+                    buffers=None
+                    self.cache_event.wait(.1);self.cache_event.clear();continue
                 try:
                     current=lambda:not self.stop.is_set() and self.playlist is playlist
                     if seek and seek[0] is playlist:
@@ -509,10 +546,12 @@ class FileDeck:
                     if optional and not budget.acquire(time.monotonic()):
                         self.cache_event.wait(.04);self.cache_event.clear();continue
                     try:
-                        raw,groove=self._window(playlist,decoder,start,count)
+                        if reusable and buffers is None:buffers=RefillBuffers()
+                        raw,groove=self._window(playlist,decoder,start,count,buffers)
                         with self.operation:
                             if current():self._publish(start,raw,groove,epoch=s.epoch,current=current)
                     finally:
+                        raw=groove=None
                         if optional:budget.slot.release()
                     if optional:
                         # Give the other deck a turn. A seek wakes this wait.

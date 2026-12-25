@@ -7,7 +7,9 @@ import sys
 import unittest
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from file_deck import FileDeck,CAPTURE_LAG
+from file_deck import FileDeck,CAPTURE_LAG,CHUNK,RefillBuffers
+from playlist import Track,Decoder,DecodeError,DecodeCancelled,RATE,identity
+from file_timeline import FileTimeline
 
 class Tests(unittest.TestCase):
     def test_window_views_keep_correct_offset_and_both_backing_buffers_alive(self):
@@ -24,3 +26,57 @@ class Tests(unittest.TestCase):
         self.assertEqual(raw[0],123.5);self.assertEqual(encoded[0],456.25)
         del source.program,source.encoded;gc.collect()
         self.assertEqual(raw[-1],29);self.assertEqual(encoded[-1],529)
+
+    def test_refill_buffers_are_worker_local_and_never_cross_tracks(self):
+        class Reader:
+            def read(self,track,start,count,*,into):
+                self.last=(track,start,count)
+                into[0]=start
+                return into
+        reader=Reader();a,b=RefillBuffers(),RefillBuffers()
+        frames=RATE+CHUNK+CAPTURE_LAG
+        tracks=[Track(Path(str(i)),RATE,frames*2,2,frames*2,()) for i in range(3)]
+        for repeat in ('OFF','SINGLE','ALL'):
+            for order in ('FORWARD','REVERSE','RANDOM'):
+                p=FileTimeline(tracks,repeat,order,seed=1,single=1)
+                for index in ([1] if repeat=='SINGLE' else range(3)):
+                    origin=p.initial_position(index)
+                    for offset in (frames,0,17):
+                        window=a.read(p,reader,origin+offset,origin+offset+frames)
+                        self.assertIs(window,a.program)
+                        self.assertEqual(reader.last,(p.tracks[index],offset,frames))
+                        self.assertEqual(window[0],offset)
+                        self.assertEqual(len(window),frames*2)
+                    self.assertIsNone(a.read(p,reader,origin+frames+1,origin+frames*2+1))
+                    self.assertIsNone(a.read(p,reader,origin,origin+frames-1))
+        self.assertIsNot(a.program,b.read(p,reader,p.origin,p.origin+frames))
+        self.assertEqual(a.program[0],17)
+        self.assertEqual(C.addressof(a.groove),C.addressof(C.c_float.from_buffer(a.program))+frames*8)
+        self.assertEqual(C.sizeof(a.groove),(CHUNK+RATE)*8)
+
+    @unittest.skipUnless(sys.byteorder=='little','native stereo floats')
+    def test_refill_rejects_bad_buffers_mutation_short_reads_and_cancellation(self):
+        from io import BytesIO
+        from unittest.mock import Mock
+        path=Path(__file__)
+        track=Track(path,RATE,4,2,4,identity(path))
+        decoder=Decoder()
+        samples=memoryview(array('f',range(8)))
+        decoder._start=Mock()
+        for bad in (samples[:6],samples.toreadonly(),samples.cast('B'),samples[::2]):
+            with self.assertRaises(DecodeError):decoder.read(track,0,4,into=bad)
+        decoder._start.assert_not_called()
+        for payload in (bytes(28),bytes(36),array('f',[float('nan')]*8).tobytes()):
+            child=Mock(stdout=BytesIO(payload))
+            child.wait.return_value=0
+            decoder._start.return_value=child
+            with self.assertRaises(DecodeError):decoder.read(track,0,4,into=samples)
+        child=Mock(stdout=BytesIO(array('f',range(8)).tobytes()))
+        child.wait.return_value=0
+        decoder._start.return_value=child
+        self.assertIs(decoder.read(track,0,4,into=samples),samples)
+        self.assertEqual(list(samples),list(range(8)))
+        decoder=Decoder();decoder.cancel()
+        with self.assertRaises(DecodeCancelled):decoder.read(track,0,4,into=samples)
+        with self.assertRaisesRegex(DecodeError,'changed'):
+            decoder.read(Track(path,RATE,4,2,4,()),0,4,into=samples)
