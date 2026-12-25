@@ -8,21 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and file browsing on c1d3b0a — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** The internal 512-file scan took about 21 ms versus 174–177 ms previously. Dual playback ran at 59.94 FPS for 45 seconds and four scripted scratch windows averaged 59.78–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Measurements](VALIDATION.md#physical-playback-and-file-browsing-on-c1d3b0a).
+
+**Open regression.** Moderate-speed FILE reconstruction improved. The isolated PHONO III dual 31.71× probe missed more CPU deadlines. Investigate this before further deployment. Dual 63.83× remains over budget. Physical touch feel, listening, removable media and concurrent browsing still need separate checks.
+
 ## Shared speed calculation for scratching — 2026-12-25
 
-**Implemented and software validated.** The renderer reuses the fractional filter band for FILE cache bounds, edge fades and single-ring reconstruction. Existing filter lengths, speed transitions and travel remain intact. [Tests and limits](VALIDATION.md#shared-speed-calculation-for-scratching). Group with autosave and Files for physical tests. Sustained extreme dual scratch rates remain an open deadline risk.
+**Implemented and software validated.** The renderer reuses the fractional filter band for FILE cache bounds, edge fades and single-ring reconstruction. Existing filter lengths, speed transitions and travel remain intact. [Tests and limits](VALIDATION.md#shared-speed-calculation-for-scratching). Tested with autosave and Files on c1d3b0a. Sustained extreme dual scratch rates remain an open deadline risk.
 
 ## Faster large-folder scans — 2026-12-25
 
-**Implemented and software validated.** Files opens a canonical folder once per scan, resolves aliases individually and yields during long listings. Record and Operator presses share the highlighted row with their feedback. The existing controls and selection order are unchanged. Autosave reads just the folder path. [Results](VALIDATION.md#faster-large-folder-scans). Physical storage and simultaneous playback checks remain open.
+**Implemented and software validated.** Files opens a canonical folder once per scan, resolves aliases individually and yields during long listings. Record and Operator presses share the highlighted row with their feedback. The existing controls and selection order are unchanged. Autosave reads just the folder path. [Results](VALIDATION.md#faster-large-folder-scans). Internal storage timing checked on c1d3b0a. Removable storage and simultaneous browsing during playback remain open.
 
 ## Lower autosave cost — 2026-12-25
 
-**Implemented and software validated.** Autosave now builds a detached settings snapshot once. At 12 tracks per deck this reduced median preparation time from about 207 to 95 µs in the ARM64 builder. [Evidence](VALIDATION.md#lower-autosave-cost). Bundle with the next physical test. The cause of the earlier long frame remains open.
+**Implemented and software validated.** Autosave now builds a detached settings snapshot once. At 12 tracks per deck this reduced median preparation time from about 207 to 95 µs in the ARM64 builder. [Evidence](VALIDATION.md#lower-autosave-cost). Included in c1d3b0a. The cause of the earlier long frame remains open.
 
 ## Extended playback on 01a32df — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** The tuned
+**Previously installed and partially validated on the physical GR-2.** The tuned
 engine, scratch filter, monitor and playlist changes ran together. The
 settled 150 seconds and four minutes with both motors averaged 59.94 FPS.
 Scripted scratching averaged 59.86–59.94 FPS. No output xruns, recoveries

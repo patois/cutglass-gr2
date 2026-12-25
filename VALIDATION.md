@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and file browsing on c1d3b0a
+
+2026-12-25, ARM64 macOS host. Built c1d3b0a on pinned Debian 12 ARM64 with verified cached source-built tempo components. All 1,072 unit tests and the native, pixel and pipeline suites passed. Repacking was byte reproducible. Verified runtime 62a09af6376b086f855c325642b7b08bf036de2a56f1336c86bcbd1e7312c6a9 and all 513 installed files. All 16 protected files and launcher metadata matched at the installer boundary.
+
+Physical GR-2 with Cutglass closed, comparing 01a32df and c1d3b0a in old/new/new/old order. Warm synthetic internal storage listings of 512 empty WAV placeholders in a nested temporary folder took 173.50, 21.01, 21.26 and 176.51 ms respectively, median of five scans after one warmup, polling every 0.2 ms. Verified every sorted listing. No decoder or audio device involved.
+
+On CPU 3, 400 blocks of 128 frames per rate with one synthetic held FILE deck gave 1019–1023 → 863–890 ns per frame at 1.0004×, 1608–1610 → 1444–1465 at 3.83× and 3337–3339 → 3173–3214 at −11.73×. All seven PCM checksums matched. The independent shared session benchmark used eight warmups and 84 measured blocks per speed pair. All seven checksums matched for each cartridge. Dual opposite 31.71× PHONO III cost 2.6268/2.6273 ms before and 2.6453/2.6622 ms after. Blocks over the 2.667 ms thread CPU budget rose from 2/1 to 9/16. Unity also rose from 0.8480/0.8568 to 0.8674/0.8691 ms. At paired 63.83× every block exceeded budget with PHONO III and DIGITAL on both builds. These were isolated compute probes with synthetic inputs.
+
+Physical application playback used the saved EMBER FULL combined view, VERTICAL LEFT, PHONO III FILE decks and 72/288 output. Temporary diagnostics were active during these scripted windows.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Early playback | 60.07 | 3599 | 59.91 | 9 |
+| Settled playback | 91.10 | 5461 | 59.94 | 0 |
+| Both motors | 45.04 | 2700 | 59.94 | 0 |
+| Scripted dual scratch | 24 each | 1443 / 1439 / 1441 / 1443 | 59.94 / 59.78 / 59.94 / 59.94 | 3 / 10 / 4 / 1 |
+| 100 focus changes | 16.03 | 961 | 59.94 | 0 |
+
+No frame over 33⅓ ms in these windows. No output xruns, recoveries or clips. Mean thread CPU per render block was 647 µs settled and 1,015 µs with both motors. No isolated claim about autosave or early stalls. Both grip orders and signed hold returns reached zero displacement. All four RPM changes showed 118.4 or 87.7 BPM as expected. Restored focus, speed and left-only motor operation. Cleared probes, staging and diagnostic request. Reports and screenshot timestamps stayed unchanged through a capture signal with PCM advancing in the same process. Scripted checks cannot establish listening quality or manual response.
+
 ## Shared speed calculation for scratching
 
 2026-12-25, ARM64 macOS host. All 1,072 host tests passed. Address and undefined behavior sanitizers passed the resampler test with signed adjacent floating-point values at every speed boundary. Debian 12 ARM64 passed the resampler, 3,780 exact pair cases, dual reconstruction, pickup transition, scratch quality, session core, file engine/cache/boundary and live edge checks. Both bandwidth suites passed 732 passband and 312 alias cases apiece, worst alias −89.71 dB. The existing dual-ring transition against separate filtering changed 13 of 98,304 samples by at most one PCM unit.
