@@ -737,11 +737,13 @@ no more than 0.08 BPM/s. Larger genuine changes require at least five seconds of
 consistent evidence; half/double-time replacements require sixteen seconds.
 A known tempo can survive missing/weak evidence for up to thirty seconds, then
 expires. Input/mode changes reset the live lock; a stalled capture cannot keep
-it fresh forever. FILE analysis checks up to three 16-second regions and
-caches their consensus rather than relying solely on the intro. Other-deck input
-follows that deck's original source and nominal pitch/RPM. Initial estimates
-remain provisional and ambiguous/nonperiodic material can remain unknown.
-The counter is informational, not a synchronization clock. The selected-deck
+it fresh forever.
+
+In FILE, Cutglass scans the track in 16-second sections. An early BPM can
+change as more sections contribute. Cutglass saves the final estimate for
+next time. If the beat stays unclear, the reading can remain blank.
+Other-deck input follows that deck's original source and nominal pitch/RPM.
+The counter does not synchronize the decks. The selected-deck
 field also offers the explicit manual override described in
 [Tap Tempo](#tap-tempo-and-readable-bpm-field).
 

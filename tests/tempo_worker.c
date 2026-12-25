@@ -11,6 +11,10 @@ void test_capture_reset(Engine *e){memset(&e->live_beats,0,sizeof(e->live_beats)
 void test_capture_close(Engine *e){pthread_mutex_destroy(&e->lock);free(e->ring);free(e);}
 /* Per-bin log magnitude before positive flux, for direct DFT comparisons. */
 double test_spectral_bin(const SpectralTempo *s,int bin){return s->previous[bin];}
+/* With the model disabled the whole analyzer lives in the struct. */
+int test_same_spectral_state(const SpectralTempo *a,const SpectralTempo *b){
+ return !a->model_pcm && !b->model_pcm && !memcmp(a,b,sizeof(*a));
+}
 int test_model_buffer(const SpectralTempo *s){return s->model_pcm!=NULL;}
 
 /* Original scalar lag calculation, including both independent energies. */

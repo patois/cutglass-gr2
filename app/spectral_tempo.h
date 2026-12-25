@@ -64,7 +64,7 @@ static void spectral_fft_middle(const SpectralTempo *restrict s,double *restrict
  }
 }
 static void spectral_hop(SpectralTempo *s){
- double power[TEMPO_FFT/2+1]={0},re[TEMPO_FFT],im[TEMPO_FFT];
+ double power[TEMPO_FFT/2+1],re[TEMPO_FFT],im[TEMPO_FFT];
  /* Compare the complete overlapping window, including the previous
   * chunk. Equal channels have identical power at every frequency. */
  int mono=!memcmp(s->pcm[0],s->pcm[1],sizeof(s->pcm[0]));
@@ -95,10 +95,10 @@ static void spectral_hop(SpectralTempo *s){
    double ar=s->real[half-1+i],ai=s->imag[half-1+i];
    double r=re[half+i]*ar-im[half+i]*ai,q=re[half+i]*ai+im[half+i]*ar;
    double x=re[i]+r,y=im[i]+q;
-   power[i]+=(mono?1.:.5)*(x*x+y*y);
+   power[i]=(ch?power[i]:0.)+(mono?1.:.5)*(x*x+y*y);
   }
   double x=re[0]-re[half],y=im[0]-im[half];
-  power[half]+=(mono?1.:.5)*(x*x+y*y);
+  power[half]=(ch?power[half]:0.)+(mono?1.:.5)*(x*x+y*y);
  }
  /* Integer boundaries are the first bin at or above each frequency
   * on the 48 kHz source clock. */
@@ -106,7 +106,12 @@ static void spectral_hop(SpectralTempo *s){
        noise_start=(600*TEMPO_FFT+47999)/48000,noise_end=(5000*TEMPO_FFT+47999)/48000};
  double flux[3]={0};
  const int bins[3]={bass_end-1,mid_end-bass_end,TEMPO_FFT/2+1-mid_end};
- for(int i=1;i<=TEMPO_FFT/2;i++){
+ if(!transforms){
+  /* Power is zero throughout the window. A fall to zero adds no
+   * positive flux, but the whitening floor still decays every hop. */
+  for(int i=1;i<=TEMPO_FFT/2;i++)s->floor[i]+=.02*(0.-s->floor[i]);
+  memset(s->previous+1,0,sizeof(s->previous)-sizeof(s->previous[0]));
+ }else for(int i=1;i<=TEMPO_FFT/2;i++){
   double magnitude=sqrt(power[i])/TEMPO_FFT;
   s->floor[i]+=.02*(magnitude-s->floor[i]);
   int band=i<bass_end?0:i<mid_end?1:2;
@@ -119,7 +124,7 @@ static void spectral_hop(SpectralTempo *s){
   * backbeat; other instruments must corroborate the implied beat level. */
  double logs=0;
  for(int i=noise_start;i<noise_end;i++){
-  logs+=log(1e-12+power[i]/(TEMPO_FFT*(double)TEMPO_FFT));
+  logs+=log(1e-12+(transforms?power[i]:0.)/(TEMPO_FFT*(double)TEMPO_FFT));
  }
  double noise=exp(logs/(noise_end-noise_start)),attack=fmax(0,noise-s->noise_previous);
  s->noise_previous=noise;s->noise_level+=.02*(attack-s->noise_level);

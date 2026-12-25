@@ -94,6 +94,24 @@ class Tests(unittest.TestCase):
         count=self.lib.candidates(buf,len(data),out)
         for bpm in (128,64):self.assertTrue(any(abs(row.bpm-bpm)<.6 for row in out[:count]))
         self.assertTrue(all(0<=row.strength<=1 and row.sequence>0 for row in out[:count]))
+    def test_digital_silence_matches_full_transform_after_sound_returns(self):
+        same=self.lib.test_same_spectral_state
+        same.argtypes=[C.c_void_p,C.c_void_p]
+        frames=48000
+        music=array('f',[0.])*(2*frames)
+        self.lib.fixture((C.c_float*len(music)).from_buffer(music),frames,128,3)
+        # Negative zero forces the full transform on a silent window.
+        # Flush those signed samples from the ring before comparing state.
+        for whiten in (False,True):
+            with Analyzer(self.lib,whiten=whiten) as fast, Analyzer(self.lib,whiten=whiten) as full:
+                for gap in (2049,7919,48000):
+                    for worker,zero in ((fast,0.),(full,-0.)):
+                        worker.push(music)
+                        worker.push(array('f',[zero])*(gap*2))
+                        worker.push(music[:2*4096])
+                    self.assertTrue(same(fast.handle,full.handle),(whiten,gap))
+                self.assertEqual(fast.native_result(),full.native_result())
+
     def test_spectral_streaming_across_decoder_chunks(self):
         for bpm,mode in ((b,m) for m in (0,1,2,3) for b in (40,50,60,70,83.33,90,100,112,123.45,128,140,150,160,174,180,200,210,239)):
             with self.subTest(bpm=bpm,mode=mode):

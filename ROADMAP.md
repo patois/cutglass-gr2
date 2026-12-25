@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce BPM analysis work during digital silence — 2026-12-25
+
+**Implemented and validated in isolation.** Silent windows skip per-bin logarithms while the noise estimate, whitening floor and source history keep advancing. Updated the illustrated BPM caption and [control reference](CONTROLS.md) to explain why an early FILE reading can change. [Measurements](VALIDATION.md#reduce-bpm-analysis-work-during-digital-silence) include separate first-estimate timings on installed 8b69498. The new silence path awaits the next grouped build.
+
 ## Physical playback and scratch checks on 8b69498 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Includes decoder launch and tempo sample reuse. Both motors averaged 59.94 FPS with two intervals above 20 ms in 14,462. Four scripted dual scratch trials peaked at 23.26 ms. No output xruns, recoveries or clips in the measured windows. Restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-playback-and-scratch-checks-on-8b69498).

@@ -284,7 +284,7 @@ is unavailable.
 Shift+ENV switches between 33⅓ and 45 RPM. BPM follows pitch and RPM.
 For example, +5% pitch takes 120 BPM to 126. A brief bend leaves the reading alone.
 
-![SCANNING means Cutglass is checking the file. The motor can stay off. Tap this card to enter the tempo yourself.](assets/tempo-scan.png)
+![SCANNING works with the motor off. The first BPM reading can change as Cutglass checks more of the track.](assets/tempo-scan.png)
 
 **Correct a missing, half-time or double-time BPM reading**
 
