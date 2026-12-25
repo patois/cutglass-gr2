@@ -97,7 +97,7 @@ int main(void){
  assert(s->core->diagnostics_off);session_diagnostics(s,1);
  assert(session_timing_size()==sizeof(measured));
  s->a=(Alsa){.open=fake_open,.params=fake_params,.read=fake_read,.write=fake_write,.recover=fake_recover,.start=fake_start,.close=fake_close,.get_params=fake_sizes,.avail_delay=fake_timing};
- assert(session_start(s));assert(session_start(s));assert(wait_for(s,0));
+ assert(session_start(s));assert(!s->core->helper);assert(session_start(s));assert(wait_for(s,0));
  SessionStatus v;session_status(s,&v);
  assert(v.started && v.stream[0].xruns==1 && v.stream[1].xruns==1 && v.stream[2].xruns==1);
  for(int i=1;i<3;i++)assert(v.stream[i].recoveries==1);

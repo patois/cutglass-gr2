@@ -53,8 +53,71 @@ static void check_diagnostics(void){
  }
  assert(audible);session_close(plain);session_close(test);
 }
+static void check_stem_worker(void){
+ SessionIO *serial=session_allocate(65536,"analog","usb"),*split=session_allocate(65536,"analog","usb");
+ assert(serial && split);
+ DeckSession *a=serial->core,*b=split->core;
+ assert(!stem_worker_start(b,INT_MAX,0) && !b->helper);
+ for(int n=0;n<450;n++){input_block(a,n);input_block(b,n);}
+ for(int j=0;j<2;j++){
+  DeckSession *s=j?b:a;
+  steady(s);session_core_mix(s,.45,1,.6);
+  s->cue_enabled=1;s->cue_source=2;
+  for(int d=0;d<2;d++){
+   session_core_eq(s,d,d,.35);deck_set(s->deck[d],20,3);
+  }
+ }
+ /* No waiter: force synchronous reclaim on the first block. */
+ StemWorker idle={.session=b};
+ assert(!audio_mutex_init(&idle.lock) && !pthread_cond_init(&idle.ready,NULL));
+ b->helper=&idle;
+ int assisted=0;
+ for(int n=0;n<160;n++){
+  if(n==1){
+   assert(!idle.frames);b->helper=NULL;
+   pthread_cond_destroy(&idle.ready);pthread_mutex_destroy(&idle.lock);
+   assert(stem_worker_start(b,-1,0));assert(!stem_worker_start(b,-1,0));
+  }
+  if(n==1 || n==112){
+   session_diagnostics(serial,n==1);session_diagnostics(split,n==1);
+  }
+  int frames=n%5==1?37:BLOCK;
+  int16_t pcm[2][BLOCK*2];
+  for(int j=0;j<2;j++){
+   DeckSession *s=j?b:a;
+   if(n==60 || n==80 || n==100){
+    DeckRouting routing={{DECK_INPUT_ANALOG,DECK_INPUT_USB},{0,0}};
+    if(n!=100)routing.capture[n==80]=DECK_INPUT_OTHER;
+    assert(session_core_restore(s,&routing));
+   }
+   for(int d=0;d<2;d++){
+    Engine *e=s->deck[d];e->held=1;
+    double rate=((n/6+d)%2?-1:1)*(n%3==0?63.83:3.83);
+    e->position=27500+.125*d;e->target=e->position+rate*frames;e->remaining=frames;
+    if(n==120)deck_set(e,20,0);
+   }
+   assert(session_core_render(s,pcm[j],frames)==frames);
+   assert(session_core_commit(s,0,frames/2) && session_core_commit(s,frames/2,frames-frames/2));
+  }
+  if((n>=60 && n<100) || n>=112 || n==0)assert(!b->helper_cpu_ns);
+  assisted+=b->helper_cpu_ns!=0;
+  assert(!memcmp(pcm[0],pcm[1],frames*2*sizeof(int16_t)));
+  assert(!memcmp(a->cue_audio,b->cue_audio,frames*2*sizeof(float)));
+  for(int d=0;d<2;d++){
+   Engine *x=a->deck[d],*y=b->deck[d];
+   assert(!memcmp(a->stem[d],b->stem[d],frames*2*sizeof(float)));
+   assert(!memcmp(x->rendered_vinyl,y->rendered_vinyl,frames*2*sizeof(float)));
+   assert(x->position==y->position && x->written==y->written && x->played==y->played);
+   assert(x->render_clock==y->render_clock && x->diagnostics_written==y->diagnostics_written);
+  }
+ }
+ assert(assisted>0);
+ stem_worker_close(b);assert(!b->helper);
+ assert(stem_worker_start(b,-1,0));session_close(split);session_close(serial);
+ puts("PASS: serial and assisted PCM, EQ, cue, taps, route changes, partial commits and synchronous reclaim");
+}
 int main(void){
- check_diagnostics();
+ check_stem_worker();check_diagnostics();
  DeckSession *s=session_core_open(65536);assert(s);
  assert(deck_panel_bits(s->deck[0])==1 && !deck_panel_bits(s->deck[1]));
  DeckRouting initial,observed;session_core_routes(s,&initial);

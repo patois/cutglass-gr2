@@ -26,7 +26,7 @@ class SessionStatus(C.Structure):
 
 class SessionTiming(C.Structure):
     _fields_=[(key,C.c_uint64) for key in ('blocks','wall_ns','cpu_ns','lock_ns','max_wall_ns','max_cpu_ns','max_lock_ns','max_write_gap_ns',
-        'last_wall_ns','last_cpu_ns','last_lock_ns','last_write_gap_ns','xrun_wall_ns','xrun_cpu_ns','xrun_lock_ns','xrun_write_gap_ns','xrun_at_ns')]
+        'last_wall_ns','last_cpu_ns','last_lock_ns','last_write_gap_ns','xrun_wall_ns','xrun_cpu_ns','xrun_lock_ns','xrun_write_gap_ns','xrun_at_ns','helper_enabled','helper_blocks','helper_cpu_ns')]
 
 class CueStatus(C.Structure):
     _fields_=[(key,C.c_uint64) for key in ('frames','xruns','drops','starves')]+[(key,C.c_double) for key in ('queued','ratio','gain')]+[(key,C.c_int) for key in ('active','error','buffer','period','delay','valid','profile','target','requested_us','block_frames','scheduler_error')]

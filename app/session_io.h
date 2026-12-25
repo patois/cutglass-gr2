@@ -20,6 +20,7 @@ typedef struct {
  uint64_t blocks,wall_ns,cpu_ns,lock_ns,max_wall_ns,max_cpu_ns,max_lock_ns,max_write_gap_ns;
  uint64_t last_wall_ns,last_cpu_ns,last_lock_ns,last_write_gap_ns;
  uint64_t xrun_wall_ns,xrun_cpu_ns,xrun_lock_ns,xrun_write_gap_ns,xrun_at_ns;
+ uint64_t helper_enabled,helper_blocks,helper_cpu_ns;
 } SessionTiming;
 typedef struct {SessionIO *session;int index;} SessionWorker;
 struct SessionIO {
@@ -161,6 +162,8 @@ static void *session_output_worker(void *arg){
    if(profile){
     cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-cpu;wall=audio_clock_ns(CLOCK_MONOTONIC)-wall;
     pthread_mutex_lock(&s->lock);SessionTiming *t=&s->timing;
+    t->helper_enabled=s->core->helper!=NULL;
+    if(s->core->helper_cpu_ns){t->helper_blocks++;t->helper_cpu_ns+=s->core->helper_cpu_ns;}
     t->blocks++;t->wall_ns+=wall;t->cpu_ns+=cpu;t->lock_ns+=s->core->render_lock_ns;
     t->last_wall_ns=wall;t->last_cpu_ns=cpu;t->last_lock_ns=s->core->render_lock_ns;
     if(wall>t->max_wall_ns)t->max_wall_ns=wall;
@@ -234,14 +237,32 @@ void *session_open(int capacity,const char *analog,const char *usb){
  bad:if(s->a.lib)dlclose(s->a.lib);session_core_close(s->core);pthread_mutex_destroy(&s->cue.lock);pthread_mutex_destroy(&s->lock);free(s);return NULL;
 }
 #include "cue_io.h"
+/* ProcessingLayout reserves the first allowed CPU for background work
+ * and the fourth for output. Only use the former when a FIFO helper
+ * can preempt analysis. Preserve serial fallback on constrained hosts. */
+static void session_prepare_helper(SessionIO *s){
+#ifdef __linux__
+ const char *layout=getenv("GR2_CPU_SEPARATION"),*rt=getenv("GR2_AUDIO_REALTIME");
+ if((layout && !strcmp(layout,"0")) || (rt && !strcmp(rt,"0")))return;
+ cpu_set_t allowed;
+ if(sched_getaffinity(0,sizeof(allowed),&allowed) || CPU_COUNT(&allowed)<4)return;
+ for(int cpu=0;cpu<CPU_SETSIZE;cpu++)if(CPU_ISSET(cpu,&allowed)){
+  stem_worker_start(s->core,cpu,1);break;
+ }
+#else
+ (void)s;
+#endif
+}
 int session_start(SessionIO *s){
  if(s->started)return 1;
+ session_prepare_helper(s);
  __atomic_store_n(&s->stop,0,__ATOMIC_RELAXED);
  for(int i=0;i<4;i++){
   s->live[i]=pthread_create(&s->threads[i],NULL,i==3?session_cue_worker:i?session_capture_worker:session_output_worker,i==3?(void*)s:(void*)&s->worker[i])==0;
   if(!s->live[i]){
    __atomic_store_n(&s->stop,1,__ATOMIC_RELAXED);
    for(int j=0;j<i;j++){pthread_join(s->threads[j],NULL);s->live[j]=0;}
+   stem_worker_close(s->core);
    return 0;
   }
  }

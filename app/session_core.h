@@ -7,13 +7,111 @@
 #define CUTGLASS_SESSION_CORE_H
 #include "deck_routing.h"
 #include "dj_eq.h"
+typedef struct StemWorker StemWorker;
 typedef struct {
  pthread_mutex_t lock;Engine *deck[2];DeckRouting routing;unsigned routing_word;DJEQ eq[2];
  PeakGuard guard;HFLimiter hf_limiter;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
  float cue_audio[BLOCK*2];PeakGuard cue_guard;double cue_weights[3];int cue_enabled,cue_source;
  double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
  int diagnostics_off;uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
+ StemWorker *helper;uint64_t helper_cpu_ns;
 } DeckSession;
+/* A single outstanding stem under the session and both deck locks.
+ * The output owner keeps those locks through the join. The helper owns
+ * only the second deck's render state, EQ and stem until it releases
+ * the handoff mutex. It never opens a device or waits on an engine lock. */
+struct StemWorker {
+ pthread_t thread;
+ pthread_mutex_t lock;
+ pthread_cond_t ready;
+ DeckSession *session;
+ int frames,stop,profile;
+ uint64_t cpu_ns;
+};
+static void session_stem(DeckSession *s,int deck,int frames){
+ deck_render_stem(s->deck[deck],s->stem[deck],frames);
+ dj_eq_process(&s->eq[deck],s->stem[deck],frames);
+}
+static void *stem_worker_run(void *arg){
+ StemWorker *w=arg;
+#ifdef __linux__
+ pthread_setname_np(pthread_self(),"cutglass-stem");
+#endif
+ pthread_mutex_lock(&w->lock);
+ while(!w->stop){
+  if(!w->frames){pthread_cond_wait(&w->ready,&w->lock);continue;}
+  uint64_t start=w->profile?audio_clock_ns(CLOCK_THREAD_CPUTIME_ID):0;
+  session_stem(w->session,1,w->frames);
+  if(w->profile)w->cpu_ns=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-start;
+  w->frames=0;
+ }
+ pthread_mutex_unlock(&w->lock);
+ return NULL;
+}
+/* Only before rendering starts. A failed launch leaves serial rendering. */
+static inline int stem_worker_start(DeckSession *s,int cpu,int realtime){
+ if(s->helper)return 0;
+ StemWorker *w=calloc(1,sizeof(*w));if(!w)return 0;
+ w->session=s;
+ if(audio_mutex_init(&w->lock))goto failed;
+ if(pthread_cond_init(&w->ready,NULL))goto mutex;
+ pthread_attr_t attr;
+ if(pthread_attr_init(&attr))goto cond;
+#ifdef __linux__
+ if(cpu>=0){
+  if(cpu>=CPU_SETSIZE)goto attr;
+  cpu_set_t set;CPU_ZERO(&set);CPU_SET(cpu,&set);
+  if(pthread_attr_setaffinity_np(&attr,sizeof(set),&set))goto attr;
+ }
+ if(realtime){
+  struct sched_param param={.sched_priority=10};
+  if(pthread_attr_setinheritsched(&attr,PTHREAD_EXPLICIT_SCHED) ||
+     pthread_attr_setschedpolicy(&attr,SCHED_FIFO) ||
+     pthread_attr_setschedparam(&attr,&param))goto attr;
+ }
+#else
+ if(cpu>=0 || realtime)goto attr;
+#endif
+ if(pthread_create(&w->thread,&attr,stem_worker_run,w))goto attr;
+ pthread_attr_destroy(&attr);
+ s->helper=w;return 1;
+ attr:pthread_attr_destroy(&attr);
+ cond:pthread_cond_destroy(&w->ready);
+ mutex:pthread_mutex_destroy(&w->lock);
+ failed:free(w);return 0;
+}
+static void stem_worker_close(DeckSession *s){
+ StemWorker *w=s->helper;if(!w)return;
+ pthread_mutex_lock(&w->lock);
+ w->stop=1;pthread_cond_signal(&w->ready);
+ pthread_mutex_unlock(&w->lock);
+ pthread_join(w->thread,NULL);
+ pthread_cond_destroy(&w->ready);pthread_mutex_destroy(&w->lock);
+ free(w);s->helper=NULL;
+}
+static int split_stems(DeckSession *s,int frames,int profile){
+ StemWorker *w=s->helper;
+ if(!w || s->routing.capture[0]==DECK_INPUT_OTHER || s->routing.capture[1]==DECK_INPUT_OTHER)return 0;
+ Engine *a=s->deck[0],*b=s->deck[1];
+ /* Keep normal motor playback serial. A second hand can accelerate
+  * immediately, before the previous block's end speed reflects it. */
+ if(!(a->held && b->held) && fabs(a->velocity)<12 && fabs(b->velocity)<12)return 0;
+ if(pthread_mutex_trylock(&w->lock))return 0;
+ w->frames=frames;w->profile=profile;
+ pthread_cond_signal(&w->ready);
+ pthread_mutex_unlock(&w->lock);
+ session_stem(s,0,frames);
+ /* If the helper never claimed the request, reclaim it here. Otherwise
+  * the priority-inheriting mutex synchronizes the finished samples. */
+ pthread_mutex_lock(&w->lock);
+ int pending=w->frames;
+ w->frames=0;
+ if(profile && !pending)s->helper_cpu_ns=w->cpu_ns;
+ pthread_mutex_unlock(&w->lock);
+ if(pending)session_stem(s,1,frames);
+ return 1;
+}
+
 void *session_core_open(int capacity){
  DeckSession *s=calloc(1,sizeof(*s));if(!s)return NULL;
  audio_mutex_init(&s->lock);s->deck[0]=deck_core_open(capacity,1,0);s->deck[1]=deck_core_open(capacity,0,0);
@@ -25,7 +123,7 @@ void *session_core_open(int capacity){
  s->lag=1;hf_init(&s->hf_limiter);
  s->guard.lookahead=PEAK_LOOKAHEAD-PHONO_PHASE_DELAY;return s;
 }
-void session_core_close(DeckSession *s){if(!s)return;deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);}
+void session_core_close(DeckSession *s){if(!s)return;stem_worker_close(s);deck_close(s->deck[0]);deck_close(s->deck[1]);pthread_mutex_destroy(&s->lock);free(s);}
 /* Borrowed handle; its owning session must outlive all deck/file controllers. */
 void *session_core_deck(DeckSession *s,int deck){return deck==0?s->deck[0]:deck==1?s->deck[1]:NULL;}
 /* Restore both routes as one transaction, including inactive FILE captures.
@@ -125,14 +223,16 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
   for(int i=1;i>=0;i--)pthread_mutex_unlock(&s->deck[i]->lock);
   pthread_mutex_unlock(&s->lock);return 0;
  }
+ s->helper_cpu_ns=0;
+ int split=split_stems(s,frames,profile);
  unsigned rendered=0,deferred=0;
- for(int k=0;k<2;k++){
+ for(int k=0;!split && k<2;k++){
   int deck=order[k];Engine *e=s->deck[deck];
   if(s->routing.capture[deck]==DECK_INPUT_OTHER){
    if(rendered&(1U<<(1-deck))){deck_append_float(e,s->stem[1-deck],frames);e->recording=1;}
    else deferred|=1U<<deck;
   }
-  deck_render_stem(e,s->stem[deck],frames);dj_eq_process(&s->eq[deck],s->stem[deck],frames);rendered|=1U<<deck;
+  session_stem(s,deck,frames);rendered|=1U<<deck;
  }
  /* A FILE source can be rendered before the deck it records in the
   * background. Append that current block after both independent stems exist. */

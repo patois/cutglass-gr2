@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Independent scratch rendering on two CPUs — 2026-12-25
+
+**Implemented and partially validated.** When both records are held or either enters a block at 12× or faster, independent decks can render concurrently. The original output thread owns the clock, mix and playback. Cross-deck capture stays serial. Startup failures and unclaimed tasks fall back to serial rendering. [Evidence](VALIDATION.md#independent-scratch-rendering-on-two-cpus).
+
+In an isolated physical prototype, opposite 63.83× PHONO III fell from 3.93–3.95 to 2.24–2.26 ms elapsed per 128 frames with matching PCM checksums. Sustained pickup crossfades at that speed still missed deadlines. The instrument runs 2bbc017 with diagnostics off. Validate helper scheduling and output counters in the packaged application next.
+
 ## Grouped playback and cache timing on 2bbc017 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Median cache copy lock time fell from about 6.3 to 3.0 µs. Four minutes of dual playback averaged 59.94 FPS. Six Files cycles and four scripted scratching windows ran at 59.86–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#grouped-playback-and-cache-timing-on-2bbc017).

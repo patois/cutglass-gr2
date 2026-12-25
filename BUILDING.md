@@ -233,6 +233,23 @@ int16 clipping, interpolation, gain and rectangle rounding; it reuses bounded
 per-deck buffers. It still takes a coherent source snapshot under the existing
 short lock and reduces peaks after releasing that lock.
 
+On Linux with at least four allowed CPUs, the application prepares a
+FIFO priority 10 worker on the first allowed CPU before opening audio.
+It can process Deck 2 and its EQ while the output thread processes Deck 1
+when both records are held or either deck enters a block at 12× speed
+or faster in either direction. A route recording the other deck keeps
+both decks in dependency order on the output thread. Mixing, limiting,
+cue generation and playback stay on the original output thread.
+Setting `GR2_AUDIO_REALTIME=0` or `GR2_CPU_SEPARATION=0` disables the helper.
+If thread creation, affinity or real-time scheduling fails, playback
+continues with serial rendering.
+
+With temporary diagnostics active, `audio_timing.helper_enabled` reports
+worker availability. `helper_blocks` and `helper_cpu_ns` count completed
+helper blocks and the CPU time spent on them. Add this time to `cpu_ns`
+for both render threads. Use `wall_ns` for elapsed time including the join.
+These measurements remain disabled during normal use.
+
 During a [development test](#physical-diagnostic-storage), `status.json` retains rolling 240-frame FPS, draw/present
 means and p95/max intervals, and adds p99, frame counts above 20 / 33⅓ ms and
 per-stage mean/p95/p99/max milliseconds. The state writer computes these
@@ -372,6 +389,8 @@ cc -std=c11 -O2 -mtune=cortex-a72 -Wall -Wextra -Werror tests/session_benchmark.
 ./session-benchmark --cpu 3
 ./session-benchmark --cpu 3 --phono
 ./session-benchmark --cpu 3 --transition
+./session-benchmark --cpu 3 --phono-iii
+./session-benchmark --cpu 3 --phono-iii --helper 0
 ```
 
 This compute-only probe uses the production session renderer, two synthetic
@@ -405,6 +424,14 @@ The probe retains the invoking thread's scheduling policy; a normal-policy run
 sharing the output CPU with the running FIFO application is not the application's
 own render-thread timing. Earlier CPU-0 results describe that system-work CPU,
 not the configured CPU-3 output worker.
+
+Add `--helper N` to compare independent deck rendering on Linux. Choose
+a different allowed CPU from the one selected with `--cpu`. Without this
+option the benchmark stays serial. Both simulated records are held for
+these tests. Compare PCM checksums and **elapsed** deadline misses.
+The CPU column covers only the output thread. The helper line gives the
+number of blocks it completed and its CPU time averaged over all measured
+blocks. An unclaimed block falls back to the output thread.
 
 The required native suite includes `tests/resampler_pair.c`. It compares the
 ARM64 shared-traversal reconstruction against the original separate-bank path

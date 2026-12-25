@@ -30,6 +30,22 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Independent scratch rendering on two CPUs
+
+2026-12-25, ARM64 macOS host. Host address, undefined behavior and thread sanitizers passed session_core and file_deck_routing. All 1,072 host tests passed. Debian 12 ARM64 passed the native core, I/O, recovery, USB cue, cross-deck boundary, DJ EQ, pickup transition, FILE deck routing and session pipeline suites. Tests compare serial and assisted stems, mixed PCM, cue, EQ, partial commits, signed motion, FILE queue handoff, diagnostic gating, blocked or absent helpers and causal routing. A single-CPU software run of session_core also passed. All seven PCM checksums matched for each of DIGITAL, PHONO, PHONO II, PHONO III and sustained cartridge midpoint in the final builder comparison at 90 blocks per speed pair.
+
+Physical GR-2, application closed, synthetic session_benchmark prototype with normal scheduling and CPU 3 as output owner. Timed elapsed render cost after eight warmups, 100 blocks per rate per pass. Tested serial, then helpers on CPUs 0, 1 and 2 for PHONO III or 0 and 1 for the other modes, then reversed. PCM checksums matched for each pair and mode. Results for CPU 0, the intended helper CPU, at simultaneous +63.83× and −63.83× follow.
+
+| Mode | Mean elapsed ms per block, two passes | Over 2.667 ms per 200 |
+| --- | --- | ---: |
+| DIGITAL | 1.8986 / 1.8640 | 0 |
+| PHONO II | 2.1799 / 2.1550 | 0 |
+| PHONO III | 2.2595 / 2.2358 | 0 |
+| PHONO III serial | 3.9459 / 3.9306 | 200 |
+| Continuous DIGITAL/PHONO midpoint | 2.9044 / 2.8865 | 200 |
+
+PHONO III opposite 31.71× elapsed misses fell from 46 to zero across 200 blocks. The sustained midpoint also missed 7 of 200 asymmetric 63.83×/1× deadlines. Earlier single-thread CPU times measure a different quantity. No device I/O inside this probe. Production scheduling and timing fields were integrated after the prototype comparison. Restored 2bbc017, original motor and focus state. Temporary probes and diagnostic request removed. No status or screenshot changes through a capture signal with PCM advancing in the same process.
+
 ## Grouped playback and cache timing on 2bbc017
 
 2026-12-25, ARM64 macOS host. The pinned Debian 12 ARM64 build passed 1,072 unit tests and native, pixel and pipeline suites. Reused the verified source-built model components. Only engine and build provenance changed from c1d3b0a. Repacking was byte reproducible. Verified runtime c254d4536aae1f9d0269768a580e11aef432afa65e967cb227fe8ade3e5e8c5a and all 513 installed files. The 16 protected files and launcher metadata matched at the installer boundary.

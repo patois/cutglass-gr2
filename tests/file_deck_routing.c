@@ -85,7 +85,37 @@ static void race(DeckSession *s,int captures){
   for(int i=0;i<2;i++)assert(r.file[i]==s->deck[i]->file_mode);
  }
 }
+static void assisted_queue(void){
+ DeckSession *s[2]={session_core_open(65536),session_core_open(65536)};
+ assert(s[0] && s[1] && stem_worker_start(s[1],-1,0));
+ for(int v=0;v<2;v++){
+  load(s[v]->deck[0],.035);load(s[v]->deck[1],.047);
+  Engine *b=s[v]->deck[1];
+  assert(!deck_file_queue_request(b,8192,31));
+  assert(deck_file_queue_arm(b,program(.057),12000,31,b->files.epoch,1));
+ }
+ for(int n=0;n<40;n++){
+  int16_t out[2][BLOCK*2];
+  for(int v=0;v<2;v++){
+   Engine *a=s[v]->deck[0],*b=s[v]->deck[1];
+   a->held=1;a->position=13000;a->velocity=n%2?31.71:-31.71;
+   a->remaining=BLOCK;a->target=a->position+BLOCK*a->velocity;
+   b->held=n<5;
+   if(n==5){b->position=8192;b->velocity=1;}
+   assert(session_core_render(s[v],out[v],BLOCK)==BLOCK);
+   assert(b->file_queue_consumed==(n<5?0:31));
+   FileCache *retired=deck_file_queue_retired(b);
+   assert((retired!=NULL)==(n==5));if(retired)deck_file_discard(retired);
+  }
+  assert(!memcmp(out[0],out[1],sizeof(out[0])));
+  assert(!memcmp(s[0]->stem,s[1]->stem,sizeof(s[0]->stem)));
+  assert(s[0]->deck[1]->position==s[1]->deck[1]->position);
+ }
+ session_core_close(s[0]);session_core_close(s[1]);
+ puts("PASS: serial and assisted FILE queue handoff during opposite high-speed motion");
+}
 int main(void){
+ assisted_queue();
  paired_file_capture(0);paired_file_capture(1);
  DeckSession *s=session_core_open(65536);assert(s);load(s->deck[0],.043);load(s->deck[1],.071);
  race(s,0);race(s,1);session_core_close(s);

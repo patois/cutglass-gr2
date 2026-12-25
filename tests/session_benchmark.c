@@ -30,20 +30,29 @@ static int placement(int cpu){
  return 1;
 }
 int main(int argc,char **argv){
- int phono=0,transition=0,cpu=-1,loops=160;
+ int phono=0,transition=0,cpu=-1,helper=-1,loops=160;
  for(int i=1;i<argc;i++){
   if(!strcmp(argv[i],"--phono"))phono=1;
   else if(!strcmp(argv[i],"--phono-ii"))phono=2;
   else if(!strcmp(argv[i],"--phono-iii"))phono=3;
   else if(!strcmp(argv[i],"--transition"))transition=1;
   else if(!strcmp(argv[i],"--cpu") && i+1<argc){if(!integer_option(argv[++i],0,INT_MAX,&cpu))return 2;}
+  else if(!strcmp(argv[i],"--helper") && i+1<argc){if(!integer_option(argv[++i],0,INT_MAX,&helper))return 2;}
   else if(!strcmp(argv[i],"--blocks") && i+1<argc){if(!integer_option(argv[++i],1,100000,&loops))return 2;}
-  else{fprintf(stderr,"Usage: %s [--phono|--phono-ii|--phono-iii] [--transition] [--cpu N] [--blocks 1..100000]\n",argv[0]);return 2;}
+  else{fprintf(stderr,"Usage: %s [--phono|--phono-ii|--phono-iii] [--transition] [--cpu N] [--helper N] [--blocks 1..100000]\n",argv[0]);return 2;}
  }
  if(transition && !phono)phono=1;
+ if(helper>=0){
+  if(cpu<0 || helper==cpu)return 2;
+ #ifdef __linux__
+  cpu_set_t allowed;
+  if(sched_getaffinity(0,sizeof(allowed),&allowed) || helper>=CPU_SETSIZE || !CPU_ISSET(helper,&allowed))return 2;
+ #endif
+ }
  if(!placement(cpu))return 2;
  const int capacity=RATE*8;
  DeckSession *s=session_core_open(capacity);if(!s)return 2;
+ if(helper>=0 && !stem_worker_start(s,helper,0)){session_core_close(s);return 2;}
  int16_t input[BLOCK*2],out[BLOCK*2];
  for(int n=0;n<capacity;n+=BLOCK){
   for(int j=0;j<BLOCK;j++)input[j*2]=input[j*2+1]=(int16_t)(9000*sin((n+j)*.13));
@@ -61,7 +70,7 @@ int main(int argc,char **argv){
  printf("Shared two-deck %s%s; %d frames; budget %.3f ms; %d blocks/case\n",
         transition?"DIGITAL midpoint / ":"",((const char *[]){"DIGITAL","PHONO","PHONO II","PHONO III"})[phono],BLOCK,BLOCK*1000./RATE,loops);
  for(unsigned r=0;r<sizeof(rates)/sizeof(rates[0]);r++){
-  double sum=0,cpu_sum=0,maximum=0,cpu_maximum=0;int over=0,cpu_over=0;uint64_t checksum=1469598103934665603ULL;
+  double sum=0,helper_sum=0,cpu_sum=0,maximum=0,cpu_maximum=0;int over=0,cpu_over=0,assisted=0;uint64_t checksum=1469598103934665603ULL;
   for(int n=-8;n<loops;n++){
    for(int i=0;i<2;i++){
     Engine *e=s->deck[i];double rate=rates[r][i];
@@ -81,11 +90,13 @@ int main(int argc,char **argv){
    }
    session_core_commit(s,0,BLOCK);
    if(n>=0){
+    assisted+=s->helper_cpu_ns!=0;helper_sum+=s->helper_cpu_ns/1e9;
     sum+=elapsed;cpu_sum+=cpu;maximum=fmax(maximum,elapsed);over+=elapsed>BLOCK/(double)RATE;
     cpu_maximum=fmax(cpu_maximum,cpu);cpu_over+=cpu>BLOCK/(double)RATE;
     for(int j=0;j<BLOCK*2;j++){checksum^=(uint16_t)out[j];checksum*=1099511628211ULL;}
    }
   }
+  if(helper>=0)printf("Helper %d blocks %d/%d mean %.4f ms\n",helper,assisted,loops,helper_sum*1000/loops);
   printf("%+6.2fx / %+6.2fx: wall mean %.4f ms; CPU mean %.4f ms; sampled wall max %.4f ms; over budget %d/%d; PCM %016llx; sampled CPU max %.4f ms; CPU over budget %d/%d\n",
          rates[r][0],rates[r][1],sum/loops*1000,cpu_sum/loops*1000,maximum*1000,over,loops,(unsigned long long)checksum,cpu_maximum*1000,cpu_over,loops);
  }
