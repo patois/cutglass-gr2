@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Updating individual Guide controls — 2026-12-25
+
+**Implemented and software validated.** Guide inspection reuses unchanged controls and knob faces on the existing texture. The Shift layer now keeps CLEAR CUE inside Record. [Validation](VALIDATION.md#updating-individual-guide-controls) covers software and GLES pixels, and measured redraw cost. Compare first opening, WIN / PLAY / WIN and device frame tails in the next grouped run. No mapping change. The installed build is 9b9ba86.
+
 ## Reusing buffered audio across repeating track joins — 2026-12-25
 
 **Implemented and software validated.** Full FILE refills can reuse the same playlist phase from retained stereo samples, including joins, backward fills and ring wrap. No extra sample pool. Recheck source identity and epoch, then encode the groove as before. [Validation](VALIDATION.md#reusing-buffered-audio-across-repeating-track-joins) covers byte comparisons and timing. The GR-2 still runs 9b9ba86. Compare early playback, repeat job counts and audio counters during the next grouped run.

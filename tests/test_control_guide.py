@@ -189,6 +189,19 @@ class Tests(unittest.TestCase):
         self.r.current.guide_shift=False
         self.tap(self.item('SETTINGS').rect);self.tap(NAVIGATE)
         self.assertEqual(self.r.current.view,2);self.assertFalse(self.r.current.help)
+    def test_button_legends_stay_inside_their_own_keys(self):
+        class Panel(Drawing):
+            def text(self,x,y,text,color,scale=2):
+                super().text(x,y,text,color,scale)
+                for left,top,width,height in keys:
+                    if top<=y<top+height and left<=x+len(text)*3*scale<left+width:
+                        assert left<=x and x+len(text)*6*scale<=left+width,text
+        c=self.r.current
+        for file in (False,True):
+            c.file_info['mode']=file
+            keys=[item.rect for item in controls(c) if item.kind=='button']
+            for c.guide_shift in (False,True):draw(Panel(),c)
+
     def test_every_control_and_modifier_detail_fits_the_display(self):
         class Detail(Drawing):
             def __init__(self):

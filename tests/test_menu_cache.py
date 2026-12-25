@@ -177,6 +177,36 @@ class Tests(unittest.TestCase):
             self.assertEqual(self.frame(True),plain,theme)
             self.assertEqual(self.d.renderer_info['guide_transition_cache_hits'],1)
 
+    def test_guide_changes_match_full_redraw_without_repainting_every_knob(self):
+        from menu_transition import MenuMotion,MenuPresentation,GUIDE
+        from session_controls import SessionControls
+        from control_guide import controls,knob
+        c=self.c;SessionControls((c,Controls(Audio(),lambda _:None)))
+        c.view=0;c.help=True;c.theme='SUGAR'
+        presenter=MenuPresentation(self.d,MenuMotion(GUIDE))
+        def compare():
+            self.d.menu_presentation=None
+            expected=self.frame()
+            self.d.menu_presentation=presenter
+            with patch('control_guide.knob',wraps=knob) as paint:
+                self.assertTrue(self.frame()==expected,(c.guide_selected,c.shift,c.values['mix']))
+                return paint.call_count
+        self.assertEqual(compare(),16)
+        c.guide_selected='PLAY'
+        self.assertEqual(compare(),0)
+        for item in controls(c):
+            c.guide_selected=item.ident
+            self.assertLessEqual(compare(),2)
+        for i,mix in enumerate((0,.0001,.735,1,.5)):
+            c.values.update(mix=mix,pitch=.012*i)
+            c.shift=bool(i%2);c.guide_live=bool(i%3)
+            c.encoder_bank='UTILITY' if i%2 else 'DJ EQ'
+            c.file_info.update(mode=bool(i%2),selected=i)
+            c.beat_values=((120+i,.88),(None,0))
+            compare()
+        c.theme='SILVER'
+        self.assertEqual(compare(),16)
+
     def test_prepared_guide_is_invisible_and_rechecked_on_open(self):
         from menu_transition import MenuMotion,MenuPresentation,GUIDE,guide_signature
         from session_controls import SessionControls

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Bounded menu motion and SDL composition; settled performance stays direct."""
 import ctypes as C
+from collections import namedtuple
 import threading
 from types import MappingProxyType
 import time
@@ -180,6 +181,21 @@ class MenuPresentation:
         else:
             paint(c)
             if shade>0:self.d.alpha_rect(0,0,1024,600,(0,0,0),round(shade*255))
+    def _guide_update(self,c,key,paint,window):
+        previous=self.guide_key
+        if (GUIDE not in self.ready or self.window_guide!=window or
+            not isinstance(previous,GuideFrame) or not isinstance(key,GuideFrame) or
+            previous.theme!=key.theme or previous.deck!=key.deck or
+            len(previous.items)!=len(key.items) or getattr(c,'settings_migration',None) is not None):
+            return lambda:paint(c)
+        from control_guide import draw
+        def update():
+            # A texture target retains its pixels. The window back buffer
+            # does not, so seed it from the last successful capture.
+            if window and not self._copy(GUIDE):return paint(c)
+            draw(self.d,c,previous_frame=previous)
+        return update
+
     def draw(self,c,paint,performance,freeze=copy,guide_key=None):
         if not self.available:
             self.frame_panel=panel(c);self.frame_transition=False
@@ -201,8 +217,11 @@ class MenuPresentation:
                 if not self._copy(GUIDE):return self._fail()
                 self.d.renderer_info['guide_transition_cache_hits']+=1
                 return True
-            self.ready.discard(GUIDE);self.window_guide=False
-            paint(c);self.saved[view]=c
+            update=self._guide_update(c,key,paint,True)
+            self.ready.discard(GUIDE)
+            try:update()
+            finally:self.window_guide=False
+            self.saved[view]=c
             self.d.renderer_info['guide_transition_cache_misses']+=1
             if self.capture(self.textures[GUIDE]):
                 self.ready.add(GUIDE);self.window_guide=True;self.guide_key=key
@@ -216,7 +235,8 @@ class MenuPresentation:
             if moving:self._backdrop(c,performance,shade)
             key=guide_key(c) if view==GUIDE and guide_key is not None else None
             if view!=GUIDE or view not in self.ready or key is None or key!=self.guide_key:
-                if not self._paint(view,lambda:paint(c)):return self._fail()
+                update=self._guide_update(c,key,paint,False) if view==GUIDE else lambda:paint(c)
+                if not self._paint(view,update):return self._fail()
                 if view==GUIDE:
                     self.guide_key=key;self.d.renderer_info['guide_transition_cache_misses']+=1
             elif view==GUIDE:self.d.renderer_info['guide_transition_cache_hits']+=1
@@ -258,6 +278,8 @@ def menu_snapshot(c):
     return result
 
 
+GuideFrame=namedtuple('GuideFrame','theme deck selected live shifted mix context items')
+
 def guide_signature(c):
     from control_guide import controls,context
-    return (c.theme,c.deck_index,c.guide_selected,c.guide_live,bool(c.shift or c.guide_shift),c.values['mix'],context(c),tuple(controls(c)))
+    return GuideFrame(c.theme,c.deck_index,c.guide_selected,c.guide_live,bool(c.shift or c.guide_shift),c.values['mix'],context(c),tuple(controls(c)))

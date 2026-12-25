@@ -45,7 +45,8 @@ def check_guide_pixels(d):
     from types import SimpleNamespace
     from controls import Controls
     from cutglass import draw
-    from menu_transition import MenuMotion,MenuPresentation,GUIDE
+    from menu_transition import MenuMotion,MenuPresentation,GUIDE,guide_signature
+    from control_guide import draw as draw_guide
     from palette import RETAINED_THEMES
     from session_controls import SessionControls
     audio=SimpleNamespace(set=lambda *args:None)
@@ -62,6 +63,17 @@ def check_guide_pixels(d):
         draw(d,c,SimpleNamespace(),0);d.flush()
         assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096)==0
         return bytes(pixels)
+    def slide(c,partial):
+        key=guide_signature(c)
+        paint=lambda target:draw_guide(d,target)
+        update=presentation._guide_update(c,key,paint,False) if partial else lambda:paint(c)
+        assert presentation._paint(GUIDE,update)
+        presentation.guide_key=key
+        d.clear()
+        assert presentation._copy(GUIDE)
+        d.flush()
+        assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096)==0
+        return bytes(pixels)
     try:
         for i,theme in enumerate(RETAINED_THEMES):
             for side,c in enumerate(pair):
@@ -70,8 +82,18 @@ def check_guide_pixels(d):
                 plain=frame(c,None)
                 assert frame(c,presentation)==plain,(theme,side,'paint')
                 assert frame(c,presentation)==plain,(theme,side,'reuse')
-        assert d.renderer_info['guide_transition_cache_hits']==len(RETAINED_THEMES)*2
-        assert d.renderer_info['guide_transition_cache_misses']==len(RETAINED_THEMES)*2
+                for selection,mix in (('REC',0.),('OP',1.),('FADER',.5)):
+                    c.guide_selected=selection;c.shift=not c.shift;c.values['mix']=mix
+                    plain=frame(c,None)
+                    assert frame(c,presentation)==plain,(theme,side,selection,'update')
+                    assert frame(c,presentation)==plain,(theme,side,selection,'reuse')
+        assert d.renderer_info['guide_transition_cache_hits']==len(RETAINED_THEMES)*8
+        assert d.renderer_info['guide_transition_cache_misses']==len(RETAINED_THEMES)*8
+        for side,c in enumerate(pair):
+            presentation.prepare_guide(c)
+            for selection in ('TOP2','OP','BPM','RIGHT5','WIN'):
+                c.guide_selected=selection;c.shift=not c.shift
+                assert slide(c,True)==slide(c,False),(side,selection,'slide')
         print('PASS: GLES guide window and reused RGB on both decks across all palettes')
     finally:d.menu_presentation=None
 

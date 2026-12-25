@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Updating individual Guide controls
+
+2026-12-25, ARM64 macOS host. All 1,013 tests and manual layout checks passed. In SDL software, selection changes across the complete panel matched fresh frames. Switching WIN to PLAY redrew no knobs. In 150 alternating WIN/PLAY iterations, median draw plus flush fell from 2.65 to 0.98 ms. Repeated unchanged frames following the alternating pass remained about 0.17 ms.
+
+Debian 12 ARM64 passed 63 focused checks. Across 19 palettes and both sides, 152 GLES window states including Shift, endpoint fader values and changing selections matched independent full redraws on both the update and the following reuse. Ten texture-target updates matched full target paints. All 218 record comparisons passed. Initial tests exposed a Shift legend crossing the REC key and a stale row below right-bank values on GLES. Both were fixed before this run. Physical performance and readability still need checking.
+
 ## Reusing buffered audio across repeating track joins
 
 2026-12-25, ARM64 macOS host. All 1,011 host tests and manual layout checks passed. Debian 12 ARM64 passed 20 focused tests, format decoding, native publication, prefetch, pipeline, replacement and queue checks. The threaded reversed two-track test reused 4 of 8 refills. Native reads revalidate epoch, unit and retention under locks of at most 512 frames and check cancellation between groups of at most 8,192. Tested ring wrap, stale epochs, wrong units, eviction, cancellation and changes to files inside and outside the requested window. Repeats up to two seconds retain the existing decoder memo.

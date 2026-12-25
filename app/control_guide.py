@@ -231,19 +231,20 @@ def centered(d,x,y,width,text,color,scale=1.5):
     d.text(x+(width-len(text)*6*scale)/2,y,text,color,scale)
 
 
-def draw(d,c):
+def draw(d,c,*,previous_frame=None):
     previous=getattr(d,'deck_colors',None)
-    try:draw_panel(d,c)
+    try:draw_panel(d,c,previous_frame)
     finally:d.deck_colors=previous
 
 
-def draw_panel(d,c):
+def draw_panel(d,c,previous_frame=None):
     p=colors(c.theme,getattr(c,'deck_index',0))
     d.deck_colors=tuple(colors(c.theme,i)['accent'] for i in (0,1))
     BG,PANEL,EDGE=p['background'],p['panel'],p['edge']
     INK,DIM,ACCENT=p['text'],p['dim'],p['accent']
-    d.rect(0,0,1024,600,BG)
-    d.text(28,16,'CONTROL GUIDE',INK,2)
+    if previous_frame is None:
+        d.rect(0,0,1024,600,BG)
+        d.text(28,16,'CONTROL GUIDE',INK,2)
     shifted=bool(c.shift or c.guide_shift)
     d.rect(*SHIFT_LAYER,ACCENT if shifted else p['button'])
     centered(d,SHIFT_LAYER[0],17,SHIFT_LAYER[2],'SHIFT SHOWN' if shifted else 'SHOW SHIFT',BG if shifted else INK)
@@ -252,15 +253,31 @@ def draw_panel(d,c):
     d.rect(*CLOSE,p['button']);centered(d,CLOSE[0],17,CLOSE[2],'CLOSE',INK)
     items=controls(c)
     selected=next((item for item in items if item.ident==c.guide_selected),items[0])
-    for item in items:
+    for i,item in enumerate(items):
         x,y,w,h=item.rect;active=item.ident==selected.ident
+        paint_knob=True
+        if previous_frame is not None:
+            paint_knob=active!=(item.ident==previous_frame.selected)
+            changed=(item!=previous_frame.items[i] or
+                     paint_knob or
+                     shifted!=previous_frame.shifted or
+                     item.kind=='touch' and context(c)!=previous_frame.context or
+                     item.kind=='fader' and c.values['mix']!=previous_frame.mix)
+            if not changed:continue
+            # Keep unchanged knobs when only their labels or values move.
+            if item.kind=='encoder':
+                top=0 if paint_knob else 48
+                # Fractional text can cover row 77 on GLES.
+                d.rect(x,y+top,w,max(h,78)-top,BG)
+            # At either end the thumb extends outside the touch box.
+            elif item.kind=='fader':d.rect(x-2,y,w+5,h,BG)
         if item.kind=='button':
             d.rect(x,y+3,w,h-3,p['shadow']);d.rect(x,y,w,h-4,p['active'] if active else p['button'])
             outline(d,(x,y,w,h-4),ACCENT if active else EDGE)
             printed={'EFX':'FX','PEQ':'EQ','SETTINGS':'MENU'}.get(item.ident,item.ident)
             centered(d,x,y+5,w,printed,INK if active else DIM,1)
             label=item.shifted if shifted else item.label
-            centered(d,x,y+20,w,label,INK,1.5 if len(label)<=9 else 1)
+            centered(d,x,y+20,w,label,INK,1.5 if len(label)*9<=w-2 else 1)
             centered(d,x,y+41,w,'S:'+item.shifted,INK if active else ACCENT,1)
         elif item.kind=='touch':
             d.rect(x,y,w,h,p['active'] if active else p['button']);outline(d,item.rect,ACCENT if active else EDGE)
@@ -269,11 +286,11 @@ def draw_panel(d,c):
             tempo=item.label+' / '+item.value
             d.text(x+w-9-len(tempo)*9,y+6,tempo,INK,1.5)
         elif item.kind=='encoder':
-            knob(d,x+w/2,y+23,active,p)
+            if paint_knob:knob(d,x+w/2,y+23,active,p)
             centered(d,x,y+49,w,item.shifted if shifted and (item.ident=='OP' or c.encoder_bank=='UTILITY' and item.ident in ('RIGHT1','RIGHT3','RIGHT4')) else item.label,INK,1.5 if len(item.label)<=10 else 1)
             value=(item.shifted+' '+item.value) if shifted and item.ident.startswith(('TOP','RIGHT')) and (item.ident!='RIGHT2' or c.encoder_bank=='DJ EQ') else item.value
             if len(value)>14:value=value[:13]+'>'
-            centered(d,x,y+67,w,value,ACCENT,1 if len(value)>11 else 1.5)
+            centered(d,x,y+67,w,value,ACCENT,1 if len(value)>11 or len(value)*9>w-2 else 1.5)
         else:
             d.text(x,y+3,'DECK 1',INK,1.5);d.text(x+w-54,y+3,'DECK 2',INK,1.5)
             d.rect(x+8,y+32,w-16,9,p['track'])
