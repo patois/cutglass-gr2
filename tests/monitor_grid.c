@@ -89,6 +89,20 @@ int main(void){
   }
   geometry(g);
  }
+ /* A cold fractional grid copies the union, even if adjacent bins
+  * share a sample, the ring wraps, or only part is retained. */
+ fill(e,290121);
+ double centers[]={262144.125,159050.25,290120.75,1000,400000};
+ for(unsigned i=0;i<sizeof(centers)/sizeof(*centers);i++){
+  uint64_t copied=g->copied_frames;
+  check(e,g,8191+i,497,centers[i]);
+  int64_t first=g->window_first,end=g->window_end;
+  if(first<g->retained_first)first=g->retained_first;
+  if(end>g->retained_end)end=g->retained_end;
+  assert(g->copied_frames-copied==(end>first?(uint64_t)(end-first):0));
+  check(e,g,8191+i,497,centers[i]+91.5);
+ }
+ fill(e,262144);
  /* Scrolling in both directions keeps existing bin values and translations;
   * fractional movement inside a bin requires no new PCM scan. */
  for(int direction=-1;direction<=1;direction+=2){

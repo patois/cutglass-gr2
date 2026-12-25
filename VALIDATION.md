@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Shorter audio locks during waveform zoom
+
+2026-12-25, ARM64 macOS host. The native grid test passed under AddressSanitizer and UndefinedBehaviorSanitizer, including cold snapshots across the ring seam and partially or entirely unavailable windows. Compared against a005f70 on 12,000 synthetic configurations with three head positions each. The serialized bar counts, offsets, widths and peak arrays matched byte for byte. All 1,061 host tests passed.
+
+On Debian 12 ARM64 the native grid and waveform tests passed, with 704 reference cases and no changed translated pixels across 60 offscreen SDL checks. Session I/O, core, recovery and pipeline checks passed including null PCM and decoded file cells.
+
+In two paired ARM64 builder runs, 10,000 calls per setting used a 496-column synthetic monitor and an uncontended mutex. Timing from call entry until just before unlock includes setup. Alternating 65,535 and 65,536 frames lowered median time from 21.96–22.08 to 16.79–16.96 µs. Alternating 2,047 and 2,048 lowered it from 1.58 to 0.71 µs. Fixed 2,048-frame scrolling stayed around 0.71 µs and mean whole-call cost increased slightly from 1.75–1.76 to 1.78–1.81 µs. These are isolated software measurements. Physical frame tails and audio stability during repeated zoom changes remain unverified.
+
 ## Physical playback and BPM visibility on a005f70
 
 2026-12-25, ARM64 macOS host. Source a005f70 passed the Debian 12 ARM64 build with 1,061 tests, native and rendering checks. Verified reproducible repacking and runtime 6076772099813559a8b4700cddc1f193432dbedaddf18f07099170e37a8ce42e. The installer preserved all 16 protected files and launcher metadata at the installation boundary. Verified 513 installed files on the physical GR-2.

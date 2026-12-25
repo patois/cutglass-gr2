@@ -45,6 +45,13 @@ static int monitor_peak(const float *samples,int count){
  }
  return peak;
 }
+/* Called with the engine locked. Retained data spans at most one ring. */
+static void monitor_copy(float *dest,const float *source,int capacity,int64_t first,int n){
+ size_t at=(uint64_t)first%(uint64_t)capacity,part=(size_t)n;
+ if(part>(size_t)capacity-at)part=(size_t)capacity-at;
+ memcpy(dest,source+at*2,part*2*sizeof(float));
+ if(part<(size_t)n)memcpy(dest+part*2,source,((size_t)n-part)*2*sizeof(float));
+}
 int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo *info){
  if(!e || !g || !info || frames<2 || frames>HIST || columns<8 || columns>1024)return 0;
  /* Four display pixels per fixed rational bin, or one sample per bin at
@@ -79,9 +86,30 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
     (retained_end==g->retained_end || (retained_end>=g->window_end && g->retained_end>=g->window_end));
  g->written=e->written;
  if(reusable){pthread_mutex_unlock(&e->lock);return g->count;}
- if(changed)memset(g->cache,0,sizeof(g->cache));
  g->frames=frames;g->columns=columns;g->mode=e->file_mode;g->epoch=epoch;g->source=source;
  g->count=0;g->head=head;g->retained_first=retained_first;g->retained_end=retained_end;
+ /* After a zoom, layout or source change every bin needs rebuilding.
+  * Snapshot their union once. Match the fractional edge walk below so
+  * the last subpixel bin is present even at a rounding boundary. */
+ int64_t snapshot=0;
+ if(changed){
+  int64_t last=id;
+  for(double x=offset;x<columns && last-id<MONITOR_BINS;x+=width)last++;
+  snapshot=monitor_floor_div(id*unit,columns);
+  int64_t stop=-monitor_floor_div(-last*unit,columns);
+  if(snapshot<retained_first)snapshot=retained_first;
+  if(stop>retained_end)stop=retained_end;
+  if(stop>snapshot){
+   if(!source || capacity<=0 || stop-snapshot>MONITOR_COPY || stop-snapshot>capacity){
+    g->frames=0;
+    pthread_mutex_unlock(&e->lock);return 0;
+   }
+   used=(int)(stop-snapshot);
+   monitor_copy(g->samples,source,capacity,snapshot,used);
+  }
+  pthread_mutex_unlock(&e->lock);
+  memset(g->cache,0,sizeof(g->cache));
+ }
  int64_t initial=id;double origin=offset;
  for(;offset<columns && count<MONITOR_BINS;count++,id++,offset+=width){
   /* A complete cached bin remains valid while both of its raw
@@ -98,17 +126,18 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
   if(hit && cached->first==first && cached->end==end)continue;
   int n=(int)(end-first);
   next[dirty]=(MonitorBin){.id=id,.first=first,.end=end,.valid=1,.complete=complete};
+  if(changed){
+   offsets[dirty++]=n?(int)(first-snapshot):0;
+   continue;
+  }
   offsets[dirty++]=used;
   if(n){
    if(!source || capacity<=0 || n>MONITOR_COPY-used){pthread_mutex_unlock(&e->lock);return 0;}
-   size_t at=(uint64_t)first%(uint64_t)capacity,part=(size_t)n;
-   if(part>(size_t)capacity-at)part=(size_t)capacity-at;
-   memcpy(g->samples+used*2,source+at*2,part*2*sizeof(float));
-   if(part<(size_t)n)memcpy(g->samples+(used+part)*2,source,((size_t)n-part)*2*sizeof(float));
+   monitor_copy(g->samples+used*2,source,capacity,first,n);
    used+=n;
   }
  }
- pthread_mutex_unlock(&e->lock);
+ if(!changed)pthread_mutex_unlock(&e->lock);
  g->window_first=monitor_floor_div(initial*unit,columns);
  g->window_end=-monitor_floor_div(-id*unit,columns);
  for(int i=0;i<dirty;i++){

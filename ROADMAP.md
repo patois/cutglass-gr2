@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shorter audio locks during waveform zoom — 2026-12-25
+
+**Implemented and software validated.** After a zoom, layout or source
+change, the display copies the visible audio once and rebuilds the waveform
+after releasing the audio lock. Scrolling still reuses cached peaks.
+[Tests and timings](VALIDATION.md#shorter-audio-locks-during-waveform-zoom).
+The GR-2 remains on a005f70 with diagnostics off. Include repeated monitor
+zoom and layout changes in a future grouped hardware run.
+
 ## Physical playback and BPM visibility on a005f70 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** EMBER FULL
