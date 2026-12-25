@@ -41,6 +41,12 @@ class PerformanceDisplay(Display):
             combined.argtypes=[p,p,p,p,p,C.c_int,p,C.c_int];combined.restype=C.c_int
             self._ui_and_color=combined
 
+    def alpha_rect(self,x,y,w,h,color,alpha):
+        # Popup backing and trim are opaque within the composited layer.
+        if alpha==255 and isinstance(self.ui_batch,PerformanceBatch):
+            return self.rect(x,y,w,h,color)
+        return super().alpha_rect(x,y,w,h,color,alpha)
+
     def _submit_guide(self,guard,arc,center,x,y,color):
         self.flush()
         self.color(color)

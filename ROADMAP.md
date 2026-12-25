@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep performance popups legible and limit translucent copies — 2026-12-25
+
+**Implemented and software-validated.** Long track names retain their number and ending. Queued titles and input errors can wrap inside the card. Button and encoder popups now copy their own bounds and batch opaque backing with labels. All 1,127 host tests passed. [Pixel comparisons and copy areas](VALIDATION.md#keep-performance-popups-legible-and-limit-translucent-copies) cover nine popup types. Check feedback during the next physical batch. Installed build remains 4bdb479.
+
 ## Group one-finger scratch guide lines per deck — 2026-12-25
 
 **Implemented and software-validated.** A moving finger on either deck can submit its center guard, arc and spoke to SDL in one native call. Suspended and multi-contact grips retain their previous drawing path. No touch mapping or audio changes. All 1,124 host tests and 456 assembly cases per ARM64 graphics backend passed. [Timing variation](VALIDATION.md#group-one-finger-scratch-guide-lines-per-deck) warrants grouped physical testing with bae722c. Installed build remains 4bdb479.

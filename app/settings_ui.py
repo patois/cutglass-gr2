@@ -7,6 +7,7 @@ import math
 import textwrap
 from file_timeline import track_mode
 from popup_time import duration as popup_duration
+from button_feedback import popup_opacity
 from session import INPUT_CHOICES
 from vinyl_colors import VINYL_COLORS
 from controls import RANGES,DEFAULTS
@@ -431,10 +432,44 @@ def draw_palette_preview(d,c,t,x,y,size=54):
             d.blit(texture,px+(size-label_size)/2,y+13+(size-label_size)/2,label_size,label_size)
 
 
-def draw_track_preview(d,c,t):
+def middle_fit(text,columns):
+    """Keep both track numbers and distinguishing mix names or suffixes."""
+    if len(text)<=columns:return text
+    tail=(columns-2)//3
+    return text[:columns-tail-2]+'..'+text[-tail:]
+
+def popup_value(d,x,y,width,label,color,*,lines=2,scale=3):
+    columns=int(width//6)
+    if len(label)<=columns//2 and scale>=2:
+        d.text(x,y,label,color,min(scale,columns//max(1,len(label))))
+        return
+    # Prefer two legible rows over one row of tiny lettering.
+    if scale>=1.5 and len(label)<=2*int(width//9):
+        columns=int(width//9);lines=2;scale=1.5;step=16
+    else:scale=1;step=11
+    label=middle_fit(label,lines*columns)
+    for row in range(lines):
+        if len(label)<=columns:
+            d.text(x,y+row*step,label,color,scale)
+            break
+        # Prefer word boundaries without pushing the tail past the last row.
+        first=max(1,len(label)-(lines-row-1)*columns)
+        cut=label.rfind(' ',first,columns+1)
+        if cut<0:cut=columns
+        d.text(x,y+row*step,label[:cut],color,scale)
+        label=label[cut:].lstrip()
+
+def popup_bounds(c,key):
+    left,right=c.content_bounds
+    if key=='track':w=min(560,right-left-24);y,h=150,264
+    elif key=='quick':w=min(460,right-left-24);y,h=180,132
+    else:w=420;y,h=190,214 if key in ('source','route_error','fader_curve') else 114
+    return (left+right-w)/2,y,w,h
+
+def draw_track_preview(d,c,t,bounds=None):
     """Five fixed rows keep the press-owned candidate centered; no touch capture."""
     info=c.file_info;names=info.get('names',());selected=info.get('selected',0)
-    left,right=c.content_bounds;w=min(560,right-left-24);x=(left+right-w)/2;y=150;h=264
+    x,y,w,h=bounds or popup_bounds(c,'track')
     d.alpha_rect(x,y,w,h,t['ink'],255)
     d.alpha_rect(x,y,3,h,t['accent'],255)
     d.text(x+20,y+16,'FILE TRACKS / DECK '+str(getattr(c,'deck_index',0)+1),t['dim'],2)
@@ -448,7 +483,7 @@ def draw_track_preview(d,c,t):
         badge='PLAY' if index==info.get('current') else ''
         if index==info.get('queued_track'):badge+=' NEXT' if badge else 'NEXT'
         text=str(index+1)+': '+names[index];scale=2 if offset==0 else 1.5
-        columns=int((w-114)/(6*scale));text=text if len(text)<=columns else text[:columns-2]+'..'
+        columns=int((w-114)/(6*scale));text=middle_fit(text,columns)
         d.text(x+24,ry+4,text,color,scale)
         if badge:d.text(x+w-82,ry+8,badge,t['accent'] if offset==0 else color,1)
     d.text(x+20,y+222,'OP: SELECT / PUSH: '+c.track_action,t['accent'],1)
@@ -475,17 +510,17 @@ def draw_compensation_feedback(d,c,t,until):
     fade=max(0,min(1,(until-now)/.25))
     opacity=fade*c.values['scope_opacity']
     if opacity<=0:return
-    with d.opacity(opacity):
+    with popup_opacity(d,opacity,(x,y,width,30)):
         d.alpha_rect(x,y,width,30,t['ink'],255)
         d.text(x+12,y+9,label,t['accent'],scale)
 
-def draw_last_setting_popup(d,c,t,popup):
+def draw_last_setting_popup(d,c,t,popup,bounds):
     from last_setting import popup_content
     name,label,detail=popup_content(c,popup)
-    left,right=c.content_bounds;w=min(460,right-left-24);x=(left+right-w)/2;y=180
+    x,y,w,_=bounds
     d.alpha_rect(x,y,w,132,t['ink'],255);d.alpha_rect(x,y,3,132,t['accent'],255)
     d.text(x+20,y+18,name,t['dim'],max(1,min(2,int((w-40)/(max(1,len(name))*6)))))
-    d.text(x+20,y+53,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
+    popup_value(d,x+20,y+53,w-40,label,t['text'],lines=3)
     d.text(x+20,y+108,detail,t['accent'],1)
 
 
@@ -495,7 +530,8 @@ def draw_encoder_popup(d,c,t):
     if quick and time.monotonic()<quick['deadline']:
         if c.view==2:return
         if c.values['scope_opacity']>0:
-            with d.opacity(c.values['scope_opacity']):draw_last_setting_popup(d,c,t,quick)
+            bounds=popup_bounds(c,'quick')
+            with popup_opacity(d,c.values['scope_opacity'],bounds):draw_last_setting_popup(d,c,t,quick,bounds)
         return
     popup=c.encoder_popup
     if not popup or time.monotonic()>=popup[2]:return
@@ -503,15 +539,16 @@ def draw_encoder_popup(d,c,t):
     if popup[1]=='zoom_compensation':draw_compensation_feedback(d,c,t,popup[2]);return
     opacity=c.values['scope_opacity']
     if opacity<=0:return
-    with d.opacity(opacity):_draw_encoder_popup(d,c,t)
+    # The input thread may switch from a knob to a track while SDL
+    # changes targets. Keep the chosen popup and its copy bounds together.
+    bounds=popup_bounds(c,popup[1])
+    with popup_opacity(d,opacity,bounds):_draw_encoder_popup(d,c,t,popup,bounds)
 
 
-def _draw_encoder_popup(d,c,t):
-    popup=c.encoder_popup
-    if not popup or time.monotonic()>=popup[2]:return
+def _draw_encoder_popup(d,c,t,popup,bounds):
     hardware,key,_=popup
-    if key=='track':draw_track_preview(d,c,t);return
-    left,right=c.content_bounds;w=420;h=214 if key in ('source','route_error','fader_curve') else 114;x=(left+right-w)/2;y=190
+    if key=='track':draw_track_preview(d,c,t,bounds);return
+    x,y,w,h=bounds
     d.alpha_rect(x,y,w,h,t['ink'],255)
     d.alpha_rect(x,y,3,h,t['accent'],255)
     d.text(x+20,y+18,'INPUT ROUTE BLOCKED' if key=='route_error' else NAMES.get(key,key.upper()),t['dim'],2)
@@ -520,15 +557,17 @@ def _draw_encoder_popup(d,c,t):
         target=getattr(c,'theme_decks',(c,c))[int(hardware[-1])-1]
         d.text(x+w-45,y+22,hardware[:1]+hardware[-1],t['accent'],1)
     label=value(target,key)
-    d.text(x+20,y+55,label,t['text'],max(1,min(3,int((w-40)/(max(1,len(label))*6)))))
+    popup_value(d,x+20,y+55,w-40,label,t['text'],lines=3)
 
     if key in ('source','route_error','fader_curve'):
         draw_choice_cards(d,target,t,key,x+20,y+91,w-40,89)
         if key=='fader_curve':hint='ACTIVE CURVE / APPLIED IMMEDIATELY'
+        elif key=='route_error':hint='INPUT UNCHANGED / CHOOSE ANOTHER SOURCE'
         elif target.source_preview_error:hint=target.source_preview_error+' / KEEP TURNING'
         elif target.source_pending is not None:hint='OP SELECT / PUSH TO APPLY' if target.source_manual else 'PREVIEW / APPLIES WHEN POPUP CLOSES'
         else:hint='ACTIVE INPUT'
-        d.text(x+20,y+194,hint,t['accent'] if not target.source_preview_error else (232,90,70),1)
+        popup_value(d,x+20,y+(194 if len(hint)<=63 else 186),w-40,hint,
+                    t['accent'] if not target.source_preview_error else (232,90,70),scale=1)
 
 
 def popup_choices(c,key):

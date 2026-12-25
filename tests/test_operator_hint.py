@@ -68,6 +68,53 @@ class Tests(unittest.TestCase):
         c.tempo_popup=True
         self.check('PUSH: TAP')
 
+    def test_encoder_popup_keeps_the_chosen_bounds_during_input(self):
+        from contextlib import contextmanager
+        from types import SimpleNamespace
+        from settings_ui import draw_encoder_popup
+        c=self.c;c.encoder_popup=('OP','track',float('inf'));c.values['scope_opacity']=.5
+        rects=[];bounds=[]
+        @contextmanager
+        def region(amount,box):
+            bounds.append(box)
+            c.encoder_popup=('OP','pitch',float('inf'))
+            yield
+        d=SimpleNamespace(opacity_region=region,alpha_rect=lambda *a:rects.append(a[:4]),text=lambda *a:None)
+        draw_encoder_popup(d,c,deck_palette(c.theme))
+        self.assertEqual(rects[0],bounds[0])
+        self.assertEqual(bounds[0][3],264)
+        draw_encoder_popup(d,c,deck_palette(c.theme))
+        self.assertEqual(rects[2],bounds[1])
+        self.assertEqual(bounds[1][3],114)
+
+    def test_long_track_mix_suffix_and_input_errors_fit_their_cards(self):
+        from settings_ui import draw_encoder_popup,popup_bounds
+        from types import SimpleNamespace
+        from contextlib import nullcontext
+        c=self.c
+        c.route_error='INPUT ERROR '+'X'*68
+        c.source_preview_error=c.route_error
+        c.file_info.update(names=('A'*210+' - NIGHT MIX.wav',),selected=0,queued_track=0)
+        words=[]
+        d=SimpleNamespace(opacity=lambda _:nullcontext(),alpha_rect=lambda *a:None,rect=lambda *a:None,
+                          text=lambda *args:words.append(args))
+        for key in ('track','queued_track','route_error','source'):
+            c.encoder_popup=('OP',key,float('inf'))
+            words.clear()
+            draw_encoder_popup(d,c,deck_palette(c.theme))
+            x,y,w,h=popup_bounds(c,key)
+            for left,top,text,_,scale in words:
+                self.assertGreaterEqual(left,x)
+                self.assertLessEqual(left+6*len(text)*scale,x+w)
+                self.assertLessEqual(top+7*scale,y+h)
+            labels=''.join(row[2] for row in words)
+            if key in ('route_error','source'):
+                self.assertEqual(labels.count('X'*68),1)
+                self.assertIn('KEEP TURNING' if key=='source' else 'INPUT UNCHANGED',labels)
+            else:
+                self.assertIn('1: A',labels)
+                self.assertIn('MIX.wav',labels)
+
     def test_preview_uses_actual_timeout(self):
         for setting,seconds in [('SHORT',3),('MEDIUM',5),('LONG',8)]:
             self.c.popup_time=setting

@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep performance popups legible and limit translucent copies
+
+2026-12-25, ARM64 macOS host. Host passed 1,127 tests. Reviewed synthetic track, queue and blocked input screens. Covered an input change between selecting a popup and changing render targets, an 80-character routing error and a queued filename exceeding 200 characters. Debian 12 ARM64 passed 88 tests per software and GLES backend, including comparison against full-layer pixels for nine popup types at 44.5% and full opacity, plus 60 stable monitor cases.
+
+Instrumented offscreen GLES at 55% opacity. A pitch popup copied 47,880 pixels, a source popup 89,880 and a track preview 147,840, previously 614,400 each. Pitch and source used one geometry submission and one copy, skipping two direct rectangle fills and four blend calls apiece. The underlying transparent target still clears in full. These counts do not measure display throughput. Hardware checks remain pending.
+
 ## Group one-finger scratch guide lines per deck
 
 2026-12-25, ARM64 macOS host. Host tests passed 1,124 checks. On Debian 12 ARM64, 55 focused tests passed plus 456 assembly comparisons per offscreen GLES and software backend. Compared single contact pixels with and without radius lock, multi-contact fallback, window and texture targets and all sizes. Simulated each rejected polyline and verified retry starts at the failed line. The native call preserves three separate lines.

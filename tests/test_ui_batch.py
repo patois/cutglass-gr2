@@ -28,8 +28,8 @@ class Tests(unittest.TestCase):
         cls.environment.start()
     @classmethod
     def tearDownClass(cls):cls.environment.stop()
-    def image(self,paint,batch=True,capacity=CAPACITY,fail=False):
-        d=Display()
+    def image(self,paint,batch=True,capacity=CAPACITY,fail=False,display_type=Display):
+        d=display_type()
         d.ui_batch=None
         if batch:
             if not d.geometry_text:d.close();self.skipTest('SDL geometry unavailable')
@@ -296,6 +296,35 @@ class Tests(unittest.TestCase):
             d.text(30,40,'AFTER SOLID RUN',(245,250,230),1);d.flush()
             self.assertEqual(calls,[('rectangles',9600),('triangles',len('AFTER SOLID RUN')*6)])
         finally:d.close()
+    def test_popup_bounds_and_opaque_batches_match_full_layer(self):
+        from controls import Controls
+        from settings_ui import draw_encoder_popup
+        from button_feedback import draw as draw_button
+        from palette import deck_palette
+        from test_controls import Audio
+        from performance_batch import PerformanceDisplay
+        c=Controls(Audio(),lambda _:None)
+        c.deck_index=1;c.scene_view=2;c.monitor_layout='VERTICAL LEFT';c.beats=True
+        c.file_info.update(names=('A','B','C'*100,'D','E'),selected=2,current=0,queued_track=4)
+        c.button_popup=('ENV / SPEED / DECK 2','33.33 RPM',float('inf'))
+        c.button_popups=True;c.route_error='BLOCKED '*10
+        t=deck_palette('EMBER',1)
+        for key in ('button','pitch','source','route_error','fader_curve','zoom_compensation','track','queued_track','quick'):
+            c.source_preview_error=c.route_error if key=='route_error' else ''
+            c.file_info['queued_track']=2 if key=='queued_track' else 4
+            c.quick_setting_popup=dict(key='black_vinyl',deadline=float('inf')) if key=='quick' else None
+            c.encoder_popup=('OP',key,float('inf'))
+            paint=draw_button if key=='button' else draw_encoder_popup
+            for opacity in (.445,1.):
+                c.values['scope_opacity']=opacity
+                def reference(d):
+                    d.opacity_region=lambda amount,bounds:d.opacity(amount)
+                    paint(d,c,t)
+                with self.subTest(key=key,opacity=opacity):
+                    expected=self.image(reference,False)
+                    actual=self.image(lambda d:paint(d,c,t),display_type=PerformanceDisplay)
+                    self.assertTrue(expected==actual)
+
     def test_bounded_panel_opacity_matches_full_canvas_compositing(self):
         from controls import Controls
         from session_controls import SessionControls
