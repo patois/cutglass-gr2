@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Finding gaps for file tempo previews — 2026-12-25
+
+**Implemented and software validated.** FILE workers vary retry timing
+to avoid repeatedly missing quiet preview frames. All admission checks
+and inference cooldowns remain. See [timings](TEMPO_ANALYSIS.md#retrying-a-deferred-preview)
+and [tests](VALIDATION.md#finding-gaps-for-file-tempo-previews).
+Updated the technical references for travel, crossfading and fixed DSP
+delay. The GR-2 runs 6e318cd without the retry change. Time to a reliable
+reading on uncached physical files remains unverified.
+
 ## Fresh FILE snapshots and separate poll timings — 2026-12-25
 
 **Implemented and software validated.** A FILE status read first tries
@@ -15,19 +25,17 @@ the deck mutex without yielding Python. If busy, wait with Python
 released and read fresh state in the same playlist epoch. Added three
 [poll timings](BUILDING.md) to separate slow source, file and shared
 state reads. [Software checks](VALIDATION.md#fresh-file-snapshots-and-separate-poll-timings)
-cover contention and cache changes. Check the stage breakdown on hardware
-alongside Guide opening and scratch holds. The GR-2 runs 491a33f.
+cover contention and cache changes. Installed as 6e318cd on the GR-2.
 
 ## Physical playback and Guide opening on 491a33f — 2026-12-25
 
-**Installed and measured.** The GR-2 runs 491a33f (64377d1854ae).
+**Previously measured.** The GR-2 ran 491a33f (64377d1854ae).
 Playback averaged 59.79 FPS early and 59.93 settled, dual playback
 59.94 and scripted dual scratches 59.74 and 59.69. No new output
 underruns, recoveries or clips. The first Guide slide fell from 54.76
 to 33.54 ms with a separate 32.15 ms settle frame. See
 [comparison](VALIDATION.md#physical-playback-and-guide-opening-on-491a33f).
-Next investigate polling stalls. Queued holds and packed labels remain
-local. Physical feel and listening are open.
+Physical feel and listening are open.
 
 ## Preparing the Shift layer and packing Guide labels — 2026-12-25
 
@@ -35,9 +43,7 @@ local. Physical feel and listening are open.
 layer shown on the opening Shift+MIX press and rechecks the signature
 on release. A bounded cache reuses the four font corners for each ink.
 [Checks](VALIDATION.md#preparing-the-shift-layer-and-packing-guide-labels)
-cover exact vertices, pixels, fallback and chord handling. Next compare
-physical first entry and settle together with queued-hold recovery.
-The GR-2 still runs 491a33f.
+cover exact vertices, pixels, fallback and chord handling. Installed as 6e318cd.
 
 ## Recover scratch timing during queued holds — 2026-12-25
 
@@ -45,8 +51,7 @@ The GR-2 still runs 491a33f.
 of stationary reports can reclaim extra delay even when the movement
 queue stays busy. Preserve the 28 ms reserve. [Synthetic tests](VALIDATION.md#recover-scratch-timing-during-queued-holds)
 show recovery before the next stroke. Continuous turns remain open.
-The GR-2 runs 491a33f without this change. Check physical performance
-in a later batch and assess hold/release by hand separately.
+Installed as 6e318cd. Assess hold and release by hand separately.
 
 ## Clearer tempo feedback and lighter Guide updates — 2026-12-25
 
@@ -56,7 +61,7 @@ capture. See [Tap Tempo](CONTROLS.md#tap-tempo-and-readable-bpm-field)
 and the illustrated procedure on manual page 10. Restored texture-based
 Guide entry after the measured hitch and skip unchanged labels and
 explanations during partial updates. [Checks](VALIDATION.md#clearer-tempo-feedback-and-lighter-guide-updates)
-cover rendering and manual overrides. Installed as 491a33f on the GR-2.
+cover rendering and manual overrides. First installed as 491a33f on the GR-2.
 
 ## GR-2 decoder and Guide comparison — 2026-12-25
 

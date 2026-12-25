@@ -524,3 +524,18 @@ checks, so a bounded read already started can overlap new file activity.
 Only provisional publication and scheduling change. Completed v5 results
 remain valid and are never replaced with an early estimate. Short clips
 without a reliable train of attacks can still show no tempo.
+
+### Retrying a deferred preview
+
+At 60 Hz a 50 ms retry can land on every third frame. During repeated file
+work this can miss the same short gap each time. The worker now checks the
+remaining cooldown and waits 20–50 ms, with a 43 ms minimum for previews
+during file cooldown. It then checks admission and track ownership again.
+A shorter wait never grants permission to decode or run inference.
+
+In a simulated 60 Hz schedule with one quiet frame in three, the previous
+worker found a gap within one second for 9 of 50 starting offsets. The new
+worker found a gap for all 50. This measures the first opportunity to work.
+A BPM reading still depends on decoding, available headroom and the beat
+evidence. The full model keeps the same cooldown. A fully buffered finite
+ending can use a preview with less than 12 seconds ahead when repeat is off.

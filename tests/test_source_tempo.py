@@ -62,6 +62,63 @@ class Tests(unittest.TestCase):
         self.assertIsNone(resolve_opening(first,first))
         self.assertIsNone(resolve_opening(first,dict(candidates=[(120,.8,2)])))
 
+    def test_preview_retries_find_quiet_gaps_without_admitting_inference(self):
+        from tempo_model import AnalysisBudget
+        track=self.files[0].track=self.track()
+        track.frames=RATE*48
+        self.files[0].mode=True
+        key=self.counter.file_key(track,False)
+        for controller in self.controllers:
+            controller.file_info=dict(mode=True,phase='READY',loading=False,
+                                      position=0,first=0,end=RATE*32)
+        # One quiet frame in three. A 50 ms retry at 60 Hz always
+        # lands at the same phase, even when both heads are buffered.
+        for hz in (58,59.94,60,61):
+            for start in range(50):
+                budget=self.counter.budget=AnalysisBudget(2)
+                now=start/1000
+                frame=0
+                def present():
+                    nonlocal frame
+                    while frame/hz<=now:
+                        budget.frame(frame/hz,1/hz,.01,False,frame%3!=1,0)
+                        frame+=1
+                def advance(delay):
+                    nonlocal now
+                    self.assertGreaterEqual(delay,.02)
+                    self.assertLessEqual(delay,.05)
+                    now+=delay
+                    present()
+                    return now>=1
+                present()
+                with patch('tempo_model.time.monotonic',side_effect=lambda:now),patch.object(self.counter.stop,'wait',side_effect=advance):
+                    self.assertTrue(self.counter.wait_for_budget(0,key,preview=True),(hz,start))
+                    self.assertTrue(budget.preview_available())
+                    self.assertFalse(budget.available())
+
+    def test_retry_rechecks_new_gesture_and_audio_deadlines(self):
+        from tempo_model import AnalysisBudget
+        budget=self.counter.budget=AnalysisBudget(2)
+        track=self.files[0].track=self.track()
+        self.files[0].mode=True
+        key=self.counter.file_key(track,False)
+        for controller in self.controllers:
+            controller.file_info=dict(mode=False,phase='READY',loading=False)
+        now=1.
+        budget.frame(now,.017,.01,False,True,0)
+        waits=[]
+        def advance(delay):
+            nonlocal now
+            waits.append(delay);now+=delay
+            budget.frame(now,.017,.01,len(waits)==1,False,int(len(waits)>1))
+            return len(waits)==4
+        with patch('tempo_model.time.monotonic',side_effect=lambda:now),patch.object(self.counter.stop,'wait',side_effect=advance):
+            self.assertFalse(self.counter.wait_for_budget(0,key,preview=True))
+            self.assertEqual(len(waits),4)
+            self.assertFalse(budget.preview_available())
+            self.assertFalse(budget.available())
+            self.assertEqual(budget.reason,'audio')
+
     def test_preview_gap_is_not_permission_for_inference(self):
         from tempo_model import AnalysisBudget
         budget=self.counter.budget=AnalysisBudget(2)

@@ -194,7 +194,8 @@ class SourceBeatCounters:
     def wait_for_budget(self,index,key,preview=False):
         while self.budget is not None and not self.budget.available():
             if preview and self.preview_ready():break
-            if self.stop.wait(.05) or self.scan_cancelled(index,key):return False
+            retry=getattr(self.budget,'retry_delay',None)
+            if self.stop.wait(retry(preview) if retry else .05) or self.scan_cancelled(index,key):return False
         return not self.scan_cancelled(index,key)
     def analyze_file(self,index,key,track,looped):
         source=self.session.files[index].source

@@ -30,6 +30,18 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Finding gaps for file tempo previews
+
+2026-12-25, ARM64 macOS host. 1021 tests passed. Simulated one quiet frame per three for
+50 starting offsets each at 58, 59.94, 60 and 61 Hz. All found a permitted
+preview within a second while inference remained paused. At 60 Hz median
+admission time from schedule start fell from 1029 ms to 132 ms with a
+one-second prefetch burst. For continuous loading the average number of
+wakeups rose from 20.18 to 23.4. Subsequent gesture and audio holds
+blocked admission as expected. No inference speed or accuracy claim.
+Checked calibration, retired preferences, Shift controls and curve laws
+against the code and tests. The 40-page manual passed text bounds.
+
 ## Fresh FILE snapshots and separate poll timings
 
 2026-12-25, ARM64 macOS host. Regenerated the manual screen provenance after splitting the poll timings.

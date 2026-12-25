@@ -9,10 +9,10 @@ and the [roadmap](ROADMAP.md#remaining-work-index) for acceptance status.
 
 ## Scratch response and compensation
 
-Settings → DECK 1/2 → VINYL separates SCRATCH RESPONSE from ZOOM
-COMPENSATION. STANDARD uses calibrated angles; SPINDLE GUARD adds safe center
-handling. LEGACY ANGLE retains screen-pixel angles for compatibility. Default
-is STANDARD with compensation ON, preserving FIXED 100% behavior.
+Open Settings → DECK 1/2 → VINYL. SCRATCH RESPONSE defaults to
+STANDARD. SPINDLE GUARD adds protection for touches near or across the
+center. Both use calibrated angles. ZOOM-INDEPENDENT TRAVEL defaults
+to ON. MOD toggles it for the focused deck.
 
 For STANDARD/SPINDLE GUARD, a circular screen arc of `s` calibrated millimetres
 at record radius `r` millimetres and zoom `z` gives `s / (z × r)` radians when
@@ -21,10 +21,11 @@ Equal strokes nearer the spindle traverse more source audio. Pure radial motion
 adds none. Use STANDARD with compensation OFF at 100% for a literal physical
 distance comparison; 100% can show only part of a large record on this screen.
 
-Legacy saved FIXED 100% becomes STANDARD/ON; REAL MM becomes STANDARD/OFF;
-ANGLE becomes LEGACY ANGLE/OFF; RECORD ANGLE becomes SPINDLE GUARD/OFF. Existing
-preferences retain their original numerical law. Changing response keeps the
-compensation choice. See [controls](CONTROLS.md#scratch-response-and-zoom-compensation).
+Old FIXED 100% and REAL MM settings become STANDARD with compensation
+on and off respectively. RECORD ANGLE becomes SPINDLE GUARD. Retired
+ANGLE and LEGACY ANGLE use STANDARD, preserving the compensation setting.
+Travel can change for these old pixel-based angles when the X and Y scales
+differ. See [controls](CONTROLS.md#scratch-response-and-zoom-compensation).
 
 The controller converts mapped radians to source frames using
 `48,000 × 1.8 / (2π)` frames per radian. Its release rate uses the same units.

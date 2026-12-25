@@ -119,6 +119,19 @@ class AnalysisBudget:
         now=time.monotonic()
         return self.last_frame is not None and self.preview_at<=now<self.last_frame+.1
 
+    def retry_delay(self,preview):
+        # A wake only rechecks admission. Frames can extend either deadline
+        # while a worker sleeps. Avoid spinning on stale frames or low cache
+        # headroom after a preview deadline has already passed.
+        now=time.monotonic()
+        if self.last_frame is None or now>=self.last_frame+.1:return .05
+        deadline=self.preview_at if preview and self.preview_at>now else self.resume_at
+        # A fixed 50 ms retry can land on every third 60 Hz frame and
+        # repeatedly miss the same quiet gap. During file work keep the
+        # retry near 20 Hz with a different phase on each attempt.
+        minimum=.043 if preview and self.reason=='file' else .020
+        return min(.05,max(minimum,deadline-now)) if deadline>now else .05
+
     def available(self):
         now=time.monotonic()
         return self.last_frame is not None and self.resume_at<=now<self.last_frame+.1
