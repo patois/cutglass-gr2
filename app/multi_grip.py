@@ -4,7 +4,6 @@
 Radius-squared weights fit tangential displacement; they are not pressure or
 measured skin/friction forces. Membership changes never add source travel.
 """
-from copy import deepcopy
 import math
 import time
 from motion import Motion
@@ -27,8 +26,13 @@ class GripMotion(Motion):
 class MultiGrip:
     def __init__(self,seed,members,stamp):
         self.motion=GripMotion.__new__(GripMotion)
-        self.motion.__dict__=deepcopy(seed.__dict__);self.motion.fit_path=True
-        self.motion.angle=self.motion.travel;self.frame_stamp=None;self.weights={};self.noises={}
+        # Samples and cell widths are the only mutable motion history.
+        # Their entries are numbers and immutable (time, travel) pairs.
+        self.motion.__dict__=seed.__dict__.copy()
+        self.motion.samples=seed.samples.copy()
+        self.motion.halves=seed.halves.copy()
+        self.motion.fit_path=True
+        self.motion.angle=self.motion.travel;self.frame_stamp=None
         self.pending=None;self.due=0;self.flushed_stamp=seed.samples[-1][0]
         self.frame(members,stamp)
     @staticmethod
@@ -41,9 +45,13 @@ class MultiGrip:
         self.turns={};self.report_turn=0.
         # A finger arriving at this timestamp has no preceding movement in
         # this report. A departing finger still contributes until it ends.
-        self.weights={c[1].grip_id:self.weight(c[1]) if c[1].grip_joined_stamp<t else 0 for c in members}
-        self.noises={c[1].grip_id:getattr(c[1],'grip_noise',(0,0)) for c in members}
-        self.seen={c[1].grip_id for c in members if c[1].samples[-1][0]==t}
+        weights={};noises={};seen=set()
+        for contact in members:
+            motion=contact[1];ident=motion.grip_id
+            weights[ident]=self.weight(motion) if motion.grip_joined_stamp<t else 0
+            noises[ident]=getattr(motion,'grip_noise',(0,0))
+            if motion.samples[-1][0]==t:seen.add(ident)
+        self.weights=weights;self.noises=noises;self.seen=seen
     def move(self,contact,members,delta,stamp):
         self.frame(members,stamp);ident=contact[1].grip_id;self.seen.add(ident)
         # Every moving finger updates its own lever arm. A later finger

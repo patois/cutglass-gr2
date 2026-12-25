@@ -24,6 +24,30 @@ class Tests(unittest.TestCase):
         return c,c.audio,touch,g,r
     def travel(self,a):
         a.grip_controls.flush_grip();return sum(v for k,v in a.calls if k==11)
+    def test_join_copies_bounded_motion_history_without_sharing_edits(self):
+        c,a,t,_,_=self.setup_grip()
+        for n in range(40):
+            t('move' if n else 'down',1,.01*n,10+n*.002,quantum=(1,1))
+        seed=c.contacts[1][1]
+        before=list(a.calls)
+        t('down',2,2,10.079)
+        shared=c.grip.motion
+        self.assertEqual(a.calls,before)
+        self.assertTrue(shared.fit_path)
+        self.assertFalse(seed.fit_path)
+        for key in ('samples','halves'):
+            left,right=getattr(seed,key),getattr(shared,key)
+            self.assertIsNot(left,right)
+            self.assertEqual(left,right)
+            self.assertEqual(left.maxlen,right.maxlen)
+            self.assertEqual(len(left),32)
+        saved=tuple(shared.samples),tuple(shared.halves)
+        seed.suspend(1.,10.08)
+        self.assertEqual((tuple(shared.samples),tuple(shared.halves)),saved)
+        shared.move(.5,10.081)
+        self.assertEqual(len(seed.samples),1)
+        self.assertEqual(len(seed.halves),1)
+
     def test_coherent_two_to_five_finger_rotation_does_not_multiply_travel(self):
         for count in range(2,6):
             for mode in TRAVEL_MODES:

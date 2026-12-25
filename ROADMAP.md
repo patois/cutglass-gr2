@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster multi-finger record joins — 2026-12-25
+
+**Implemented and software validated.** Adding another finger copies the two bounded motion histories without recursively copying immutable samples. Each report now collects membership, weights and uncertainty in one pass. [Comparison](VALIDATION.md#faster-multi-finger-record-joins).
+
+**Awaiting grouped instrument testing.** Check independent movement, lift and frame timing under input load. No change to grip weighting, timing thresholds or the installed ba89232.
+
 ## Consistent scratch feedback within a frame — 2026-12-25
 
 **Implemented and software validated.** Record arcs, spindle holds, finger markers, rim and nudge highlights now share one visual sample from both decks. The input thread can advance while SDL paints. Contact ownership, scratch travel and audio submission stay unchanged. [Evidence](VALIDATION.md#consistent-scratch-feedback-within-a-frame).

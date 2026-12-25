@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Faster multi-finger record joins
+
+2026-12-25, ARM64 macOS host. All 1,077 host tests and 117 focused Debian ARM64 tests passed. The new full-history regression confirms the first finger and aggregate retain separate deques, capacity and prior samples after a join without new travel. Both platforms matched the preceding implementation for 3,000 randomized reports each at two, three, four and five contacts. Checked weighted changes, noise, completion flags, aggregate samples, cell widths and path velocity.
+
+Median of four 2,500-iteration means for isolated construction with one, eight and 32 previous samples in the Debian builder fell from 25.07, 33.21 and 66.35 µs to 1.61, 1.74 and 2.04 µs. The benchmark excludes audio submission, hardware timing and rendering. Physical touch response and feel remain unverified.
+
 ## Consistent scratch feedback within a frame
 
 2026-12-25, ARM64 macOS host. All 1,076 host tests passed. An injected change during painting clears contacts, changes a motion object's suspension and guard radius, releases radius lock and removes one of two nudge owners. The captured frame retains the correct marker, arc, spindle radius, rim and pad flags. The following frame shows the release while preserving the other owner.
