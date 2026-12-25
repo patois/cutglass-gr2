@@ -8,13 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## GR-2 playback, refills and Guide startup — 2026-12-25
+
+**Installed and measured.** The GR-2 runs 9b9ba86 (af5c4d15b641).
+Settled playback averaged 59.93 FPS, both motors 59.92 and scripted dual
+scratching 59.61–59.78. No new output underruns, recoveries or clips.
+The first Guide transition fell from 87.16 to 40.51 ms. The WIN screen
+showed the full explanation and focus. [Results](VALIDATION.md#gr-2-playback-refills-and-guide-startup)
+include frame tails and limitations. Next address repeated decoding across
+short tracks, Guide redraws and delay after late motion reports. Manual
+touch, listening and owner acceptance remain open.
+
 ## BPM previews at buffered file endings — 2026-12-25
 
-Implemented and software validated. A short FILE deck or a track near the end of a nonrepeating playlist can allow an early reading during quiet gaps once all remaining audio is buffered. The reverse reserve, playback protection and full analysis budget remain in force. [Validation](VALIDATION.md#bpm-previews-at-buffered-file-endings) covers scheduling. Measure playback with Guide preparation and refill reuse together. The installed revision remains a11dfb7.
+Implemented and software validated. A short FILE deck or a track near the end of a nonrepeating playlist can allow an early reading during quiet gaps once all remaining audio is buffered. The reverse reserve, playback protection and full analysis budget remain in force. [Validation](VALIDATION.md#bpm-previews-at-buffered-file-endings) covers scheduling. Installed in 9b9ba86. Both physical decks used repeat, so the end condition remains software tested.
 
 ## Reusing file cache buffers — 2026-12-25
 
-Implemented and validated in software. Each production FILE cache worker can fill the same private stereo and groove buffers on successive contiguous four-second refills. Short reads, joins and explicit loads retain independent storage. The physical decoder comparison was byte exact. Group the installed playback and frame checks with Guide startup and BPM preview work. See [validation](VALIDATION.md).
+Implemented and validated in software. Each production FILE cache worker can fill the same private stereo and groove buffers on successive contiguous four-second refills. Short reads, joins and explicit loads retain independent storage. The physical decoder comparison was byte exact. Installed and measured in 9b9ba86. See [validation](VALIDATION.md).
 
 ## Readable Control Guide and first opening — 2026-12-25
 
@@ -24,19 +35,17 @@ mode and encoder bank. Updated the manual illustration and [controls](CONTROLS.m
 Prepare the existing Guide target before audio starts, rechecking live
 values on entry. [Validation](VALIDATION.md#readable-control-guide-and-first-opening)
 covers 1,007 tests and exact GPU reuse. No control mapping change.
-Measure startup cost, first opening and actual text on the next grouped
-GR-2 run. The instrument still runs a11dfb7.
+First opening and the WIN explanation were checked on the GR-2 in 9b9ba86.
 
 ## GR-2 Guide caching and repeated returns — 2026-12-25
 
-**Installed and measured.** The GR-2 runs a11dfb7 (47593f139cc7).
+**Previous measurement.** The GR-2 ran a11dfb7 (47593f139cc7).
 Ten scripted re-grabs returned to their exact starting position. Guide
 drawing fell from 8.84 to 1.81 ms on average, with matching WIN and PLAY
 screen checksums. [Instrument results](VALIDATION.md#gr-2-guide-caching-and-repeated-returns)
 show 59.94 FPS during settled playback and 59.65 FPS in both dual scratch
 trials with zero output errors. First Guide entry still reached 87.16 ms
-and the worst early playback frame was 33.58 ms. Next address first-use
-cost and clipped Guide text. Physical touch feel, listening and owner
+and the worst early playback frame was 33.58 ms. Physical touch feel, listening and owner
 visual acceptance remain open.
 
 ## Reusing the settled Control Guide — 2026-12-25

@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## GR-2 playback, refills and Guide startup
+
+2026-12-25, ARM64 macOS host. Verified 9b9ba86 from a clean source export. The Debian 12 ARM64 build passed 1,010 tests and the native suite. Package verification, byte-identical repacking and reinstall checks passed. Verified all 513 installed files on the physical GR-2 plus unchanged hashes of 16 protected files and unchanged launcher metadata at the installation boundary. Reopened through the launcher with the original motor states, SUGAR FULL in MIX, Deck 2 focused, VERTICAL LEFT, PHONO III, both decks in FILE with repeat ALL. Output period/buffer was 72/288 frames.
+
+| Physical run | Seconds | Frames | FPS | Above 20 / 33⅓ ms | Largest reported ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early playback and prefetch | 60.12 | 3,582 | 59.58 | 79 / 0 | 30.66 |
+| Settled playback | 91.10 | 5,460 | 59.93 | 6 / 0 | 28.08 |
+| Both motors | 45.04 | 2,699 | 59.92 | 9 / 0 | 25.69 |
+| Two scripted scratches, first run | 24.04 | 1,433 | 59.61 | 26 / 0 | 26.54 |
+| Two scripted scratches, second run | 24.07 | 1,439 | 59.78 | 20 / 0 | 25.20 |
+| Settled Guide | 20.04 | 1,200 | 59.89 | 1 / 0 | 31.68 |
+
+Audio CPU averaged 638, 624 and 992 µs per block in the first three runs. No new output underruns, recoveries or clips through final checks. Four longest playback frames overlapped decoding. Deck 2 used worker buffers on 84 of 88 preparations. Deck 1 used them on zero of 87 as its repeating short tracks split the reads. The early count above 20 ms was also 79 on a11dfb7. These runs do not establish an overall FPS improvement.
+
+Guide preparation took 74.59 ms before audio. First transition reached 40.51 ms against 87.16 ms previously. Settled drawing averaged 1.79 ms with 1,200 hits and no misses. The 31.68 ms frame included 29.27 ms of garbage collection. Excluded three separate diagnostic screen reads from that window. The physical WIN screen showed the complete explanation, mode, focus, bank and BPM. PLAY changed the pixels and WIN restored the exact checksum.
+
+Launcher protocol checks covered dual arcs at 2, 4 and 7 Hz with separate releases, Guide inspection, Settings, Files and contact ID reuse. Both report orders moved the stopped deck 407.224155 frames and returned exactly. All four RPM changes displayed the expected 125.5 or 93.0 BPM in captures requested about 95 ms after release. Restored RPM, settings selection and motors and removed staging. This verifies display scaling only. The new nonrepeating preview condition was inactive. Sensor feel, latency, listening and absolute tempo accuracy remain unverified.
+
 ## BPM previews at buffered file endings
 
 2026-12-25, ARM64 macOS host. All 1,010 tests and manual layout checks passed. The 73 source tempo and model checks passed here and on Debian 12 ARM64. Coverage includes both decks, the exact 8 s and 12 s reserve boundaries, incomplete, repeated, empty and loading records, contact pressure and separation from full analysis.
