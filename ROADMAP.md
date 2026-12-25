@@ -8,13 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Extended playback on 01a32df — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** The tuned
+engine, scratch filter, monitor and playlist changes ran together. The
+settled 150 seconds and four minutes with both motors averaged 59.94 FPS.
+Scripted scratching averaged 59.86–59.94 FPS. No output xruns, recoveries
+or clips. One early frame took 37.66 ms. Diagnostics are off.
+[Measurements](VALIDATION.md#extended-playback-on-01a32df). Investigate
+startup contention separately. Longer sessions, listening, physical
+scratch response and sustained high-rate playback still need attention.
+
 ## Illustrated tap countdown — 2026-12-25
 
 **Implemented and reviewed.** The 41-page manual now contains 29
-illustrations. Page 11 shows two taps, the first estimate and a ready
+illustrations. Page 11 shows the two-tap countdown and a ready
 six-tap correction. Page 24 explains when to keep tapping. [Checks](VALIDATION.md#illustrated-tap-countdown).
 The PDF uses synthetic examples. Physical walkthrough remains open.
-The GR-2 stays on 1e40b71 with diagnostics off.
 
 ## Reuse playlist track bounds during playback — 2026-12-25
 
@@ -22,8 +32,7 @@ The GR-2 stays on 1e40b71 with diagnostics off.
 the last track interval while the head remains inside it. A new SINGLE
 loop has its own bounds. Each display read still samples the native head
 and returns a fresh dictionary. [Checks](VALIDATION.md#reuse-playlist-track-bounds-during-playback).
-The GR-2 remains on 1e40b71 with diagnostics off. Include the playlist
-change in the next grouped playback run.
+Included in the grouped 01a32df playback run.
 
 ## Faster shared scratch filtering and bounded zoom copies — 2026-12-25
 
@@ -31,13 +40,12 @@ change in the next grouped playback run.
 Fast strokes use full vectors inside both overlapping filters and preserve
 the exact edges. Waveform rebuilds use a single snapshot up to 8,192
 frames and per-bin reads above that. [Results](VALIDATION.md#faster-shared-scratch-filtering-and-bounded-zoom-copies).
-The GR-2 remains on 1e40b71 with diagnostics off. Group the integrated
-playback check with later changes. Sustained extreme speeds remain over
-budget.
+Included in the grouped 01a32df playback run. Sustained extreme speeds
+remain over budget.
 
 ## Tuned release playback on 1e40b71 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** EMBER FULL
+**Previous installation, superseded by 01a32df.** EMBER FULL
 averaged 59.94 FPS in settled playback, with both motors and across four
 scripted scratch runs. Mean audio CPU fell from 1.050 to 1.012 ms per
 block with both motors. No output xruns, recoveries or clips. Diagnostics

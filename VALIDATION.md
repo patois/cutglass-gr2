@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Extended playback on 01a32df
+
+2026-12-25, ARM64 macOS host. Verified 01a32df through the pinned Debian ARM64 build with 1,068 tests, native and pixel checks and reuse of the unchanged source-built model components. Verified reproducible repacking and runtime 9b4ff9b8857bbcfa2c3aa07b276443452d27c8aaec6d1bd2bb5767633f17d16e. All 513 files verified on the physical GR-2. The 16 protected file hashes and launcher entry matched across installation.
+
+EMBER FULL, combined view, VERTICAL LEFT, two FILE PHONO III decks, 72/288 output. These timed windows exclude the later screenshot checks and used temporary diagnostics.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms | Over 33⅓ ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early playback | 61.09 | 3660 | 59.91 | 9 | 1 |
+| Settled playback | 150.16 | 9001 | 59.94 | 0 | 0 |
+| Both motors | 240.28 | 14402 | 59.94 | 9 | 0 |
+| Four scripted dual scratches | 24 each | 1442 / 1443 / 1440 / 1441 | 59.94 / 59.94 / 59.86 / 59.94 | 3 / 5 / 9 / 4 | 0 |
+| 100 focus changes | 16.03 | 961 | 59.94 | 0 | 0 |
+
+Mean audio thread CPU per render block was 654 µs settled and 986 µs with both motors. No output underruns, recoveries or clips were reported. The longest early frame took 37.66 ms with 10.42 ms draw, 4.26 ms report stage and 22.68 ms presentation. Preferences were being written and diagnostics were active. The trace cannot isolate a single cause or predict the same stall in ordinary use. Settled maximum was 19.64 ms and the two-motor maximum was 26.50 ms. The latter run checked Play and cue lights against the session state in 241 reports.
+
+Both grip orders and signed returns reached zero displacement. All four speed switches yielded the expected 118.4 and 87.7 BPM. Restored focus, speed and left-only motor operation. Cleared staging and the diagnostic request. Status, frame trace and screenshot timestamps remained unchanged through a capture signal with PCM advancing in the same process. Scripted operation does not verify physical finger response, listening quality or all-day stability.
+
 ## Illustrated tap countdown
 
 2026-12-25, ARM64 macOS host. Recaptured the new countdown from the application renderer. The previous figures were unchanged. Reviewed all five contact sheets and pages 11 and 24 at readable size. The final PDF for app revision a682e32 has 41 pages, 29 figures, 52 outline entries and SHA-256 29d2891fa76854f6c50709fedc3920952cdf1c23ab879a0c09effd27998aa453. The manual builder passed source, embedded image, text bounds, caption, navigation and bookmark checks. All 48 tap tempo and control guide tests passed. No app behavior changed and no hardware validation was performed for this documentation change.
