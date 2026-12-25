@@ -30,6 +30,16 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and scratch checks on 8b69498
+
+2026-12-25, ARM64 macOS host. The committed source archive matched HEAD. Native Debian 12 ARM64 passed 1,140 unit tests and the required native and packaging checks. The runtime package reproduced byte for byte and passed a local reinstall. Physical installation verified all 513 files against identity `0b578959a0ea54e5886a73362b9ddc45a0b725e5706545f339eac11745beca3d`. All 16 protected files and launcher metadata matched at the installer boundary.
+
+Physical GR-2 with saved EMBER FULL, VERTICAL LEFT, PHONO III and 72/288 output. Four of the initial 239 intervals already exceeded 20 ms when sampling began. The next 60.07 seconds averaged 59.927 FPS with eight more over 20 ms and a sampled maximum of 25.61 ms. That frame included 11.2 ms of monitor drawing during Deck 2 publication. The next 90.08 seconds averaged 59.943 FPS with none of 5,400 intervals over 20 ms. Automatic tempo pairs can contain a missing BPM. Presence of both pairs cannot establish readiness or a cold analysis time.
+
+Launcher-driven checks on the physical instrument ran both motors for 241.26 seconds at 59.943 FPS with two intervals over 20 ms, sampled peak 21.56 ms and mean main audio CPU 845 µs per block. Six Files cycles averaged 59.864 FPS. Four dual scratch runs of about 24 seconds each averaged 59.944, 59.943, 59.943 and 59.943 FPS with 0, 2, 2 and 3 intervals above 20 ms. Peak 23.26 ms. No intervals over 33⅓ ms in these windows. No reported output xruns, recoveries or clips. These trials cannot attribute differences between builds to either optimization.
+
+Scripted focus changes, independent releases, pitch and speed checks passed. Deck 2 alternated between 87.7 and 118.4 BPM while Deck 1 showed NO BPM during the speed test. The four tap prompts matched expected pixels. Applied 120 BPM and restored AUTO. Removed staging and the diagnostic request. Reports stopped, screenshot signal was ignored and the same playback stream advanced. Hand feel, listening and end-to-end cold BPM timing remain open.
+
 ## Reuse retained audio for BPM analysis
 
 2026-12-25, ARM64 macOS host. All 1,140 unit tests passed. Debian 12 ARM64 passed 193 focused tests plus file engine, retention, boundary, routing, publication, pipeline, prefetch, queue and replacement checks. Cached stereo WAV and FLAC matched the separate scan byte for byte across 17 seconds at 44.1 kHz, including a simulated miss after eight seconds. Tests also cover repeat policies, cancellation, stale epochs and file replacement during a copy. The native worker rechecks retention and epoch every 512 frames and touches fresh destination pages outside the lock.
