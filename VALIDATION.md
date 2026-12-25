@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback, scratch and tap checks on c613da8
+
+2026-12-25, ARM64 macOS host. The verified Debian 12 ARM64 build passed 1,139 tests and native validation. Installed runtime 366fb8593ae158bd86ac34ac0c2a8c3902b864c6d899534f5fec9f5ec6ab643e on the physical GR-2. All 513 files verified, 16 protected files and launcher metadata unchanged across installation. Used scripted launcher inputs with combined EMBER FULL, VERTICAL LEFT, both FILE decks, PHONO III and 72/288 output.
+
+| Protocol workload | Seconds | FPS | Intervals over 20 ms | Sampled peak ms |
+| --- | ---: | ---: | ---: | ---: |
+| Left motor early | 60.06 | 59.911 | 12 / 3,598 | 30.02 |
+| Left motor settled | 90.09 | 59.943 | 0 / 5,400 | 18.50 |
+| Both motors | 240.28 | 59.943 | 4 / 14,403 | 21.46 |
+| Six Files cycles | 12.01 | 59.865 | 2 / 719 | — |
+| Dual scratch 1 | 24.07 | 59.944 | 0 / 1,443 | 19.94 |
+| Dual scratch 2 | 24.07 | 59.942 | 4 / 1,443 | 22.12 |
+| Dual scratch 3 | 24.06 | 59.943 | 1 / 1,442 | 21.32 |
+| Dual scratch 4 | 24.04 | 59.944 | 0 / 1,441 | 19.54 |
+| Focus switching | 16.02 | 59.944 | 0 / 960 | 19.44 |
+
+No interval above 33⅓ ms in these windows. Main audio CPU per block averaged 567 µs in settled single-motor playback and 870 µs with both motors, versus 594 and 926 µs in the previous run. Comparisons include run variation. Zero output xruns, recoveries or clips. Signed dual gestures, independent release, grip, focus and pitch checks passed. The badge and lane followed both RPM cycles between 87.7 and 118.4 BPM.
+
+Deck 2 read five taps at 180 ms as too fast and four at 2.1 s as too slow. Seven taps at 200 ms gave a 300 BPM draft. Eight at 500 ms gave 120 BPM. All four prompts matched every sampled glyph cell. Applied 120 BPM and restored AUTO. Verified the former motor states, removed staging and disabled diagnostics. The request was absent, reports unchanged, screenshot ignored and playback advanced in the same process. Scripted inputs do not establish human gesture feel, specific restart speed under a finger, listening quality or accuracy on music.
+
 ## Run both PHONO pickup channels together on ARM64
 
 2026-12-25, ARM64 macOS host. All 1,139 host tests passed. The host pickup suite passed at O2 and with address and undefined behavior sanitizers. The existing chronological test failed on the unchanged host baseline because Clang fused only the scalar reference multiply and add. Separate statements now retain exact equality against the chronological reference at O2. Added an independent scalar circuit comparison across 8,192 input frames, all eight phases and both channels with overload, partial wet mixes, quiet tails and one-sided input. Debian 12 ARM64 passed the pickup, transition, phase, scratch, session core and recovery checks, waveforms, monitor pixels and eight controller scripts. A separate generated stereo probe matched all 393,216 frames byte for byte within each build across wet values 0, 0.5 and 1.

@@ -8,21 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback, scratch and tap checks on c613da8 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Includes paired PHONO calculations, release momentum after a stop and the revised tap estimator. Both motors averaged 59.94 FPS for four minutes. Main audio CPU averaged 870 µs per block, down from 926 µs on f6c442c. Four scripted dual scratch trials peaked at 22.12 ms. No output xruns, recoveries or clips. All four tap pad prompts matched the expected glyphs. Restored AUTO and verified diagnostics off. [Results](VALIDATION.md#physical-playback-scratch-and-tap-checks-on-c613da8).
+
+**Open.** Early frames still reached 30 ms. Investigate startup work, cold BPM analysis and large folders under storage contention. Direct listening, actual finger lifts, tap feel and manual walkthrough remain open.
+
 ## Run both PHONO pickup channels together on ARM64 — 2026-12-25
 
-**Implemented and tested in isolation.** The stereo coil, coupling, arm and stylus calculations share vector instructions. Each channel retains its own double-precision state and overload curve through all eight phases. The [GR-2 compute probe](VALIDATION.md#run-both-phono-pickup-channels-together-on-arm64) matched 35 PCM checksums. PHONO III at unity took 0.786 ms versus 0.871 ms per serial 128-frame block. Extreme serial rates can still exceed budget. Test normal assisted playback on the next build alongside tap tempo and restart momentum.
+**Implemented and tested in isolation.** The stereo coil, coupling, arm and stylus calculations share vector instructions. Each channel retains its own double-precision state and overload curve through all eight phases. The [GR-2 compute probe](VALIDATION.md#run-both-phono-pickup-channels-together-on-arm64) matched 35 PCM checksums. PHONO III at unity took 0.786 ms versus 0.871 ms per serial 128-frame block. Extreme serial rates can still exceed budget. See c613da8 above for the combined run.
 
 ## Steadier tapped BPM and clearer range feedback — 2026-12-25
 
-**Implemented and validated in software.** Estimate steady runs from all tap times, retain the missed-beat and outlier handling and keep valid 30 and 300 BPM taps at clock boundaries. Consistently out-of-range taps now receive advice on the pad. Updated [controls](CONTROLS.md), the Guide and illustrated manual. [Measurements](VALIDATION.md#steadier-tapped-bpm-and-clearer-range-feedback) cover simulated taps. Still to check on the next grouped build are actual tapping, Operator feel and popup readability. Installed f6c442c remains unchanged.
+**Implemented and validated in software.** Estimate steady runs from all tap times, retain the missed-beat and outlier handling and keep valid 30 and 300 BPM taps at clock boundaries. Consistently out-of-range taps now receive advice on the pad. Updated [controls](CONTROLS.md), the Guide and illustrated manual. [Measurements](VALIDATION.md#steadier-tapped-bpm-and-clearer-range-feedback) cover simulated taps. See c613da8 above for prompt pixels. Actual tapping, Operator feel and readability remain open.
 
 ## Fit release momentum from the latest restart — 2026-12-25
 
-**Implemented and validated in software.** A stop now ends the release fit in either direction. A new stroke in the same direction no longer inherits the previous speed. With zoom compensation off, a guarded fast lift needs fresh support after the stop. [Synthetic comparisons](VALIDATION.md#fit-release-momentum-from-the-latest-restart) cover signed restarts, contact rounding and native handoff. The GR-2 still runs f6c442c. Include this change in the next grouped deployment for real touch and listening evaluation.
+**Implemented and validated in software.** A stop now ends the release fit in either direction. A new stroke in the same direction no longer inherits the previous speed. With zoom compensation off, a guarded fast lift needs fresh support after the stop. [Synthetic comparisons](VALIDATION.md#fit-release-momentum-from-the-latest-restart) cover signed restarts, contact rounding and native handoff. Installed in c613da8. Real touch and listening evaluation remain open.
 
 ## Physical playback and scratch checks on f6c442c — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Includes the audio block, folder sort and FFT changes below. Dual playback averaged 59.94 FPS over four minutes. Main audio CPU averaged 926 µs per block, down from 985 µs on ef7fe33 in the previous run. Four scripted dual scratch trials peaked at 22.04 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-scratch-checks-on-f6c442c).
+**Previously measured on the physical GR-2.** Includes the audio block, folder sort and FFT changes below. Dual playback averaged 59.94 FPS over four minutes. Main audio CPU averaged 926 µs per block, down from 985 µs on ef7fe33 in the previous run. Four scripted dual scratch trials peaked at 22.04 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-scratch-checks-on-f6c442c).
 
 **Open.** Investigate early frame delays, test storage contention with large folders and measure cold analysis. See the subsequent local release momentum work above. Listening, physical touch, musical tempo and manual acceptance remain open.
 
