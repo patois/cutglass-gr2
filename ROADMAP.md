@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce tempo spectrum work — 2026-12-25
+
+**Implemented and software validated.** Combine the first two transform stages, stop the final stage after the positive frequencies and Nyquist, and use fixed frequency boundaries. Existing 48 kHz stereo power, overlapping windows, FFT precision and beat decisions remain in place. [Checks](VALIDATION.md#reduce-tempo-spectrum-work).
+
+**Pending.** Compare native worker CPU on the instrument. Real track detection time also depends on file and inference work.
+
 ## Compute four BPM correlation lags together — 2026-12-25
 
 **Implemented and software validated.** The tempo worker reuses the onset buffer for cumulative energy and evaluates four adjacent delays together without reordering the individual sums. No changes to beat selection, confidence thresholds or cached readings. [Checks](VALIDATION.md#compute-four-bpm-correlation-lags-together).

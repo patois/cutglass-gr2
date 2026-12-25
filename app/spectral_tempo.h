@@ -37,8 +37,8 @@ static void spectral_reset(SpectralTempo *s){
  float *pcm=s->model_pcm;uint64_t generation=s->generation+1;int whiten=s->whiten;
  spectral_init(s,whiten);s->model_pcm=pcm;s->generation=generation;
 }
-static void spectral_fft_remaining(const SpectralTempo *s,double *re,double *im){
- for(int length=4;length<=TEMPO_FFT;length*=2){
+static void spectral_fft_middle(const SpectralTempo *restrict s,double *restrict re,double *restrict im){
+ for(int length=8;length<TEMPO_FFT;length*=2){
   for(int start=0;start<TEMPO_FFT;start+=length){
    for(int j=0;j<length/2;j++){
     int lo=start+j,hi=lo+length/2,at=length/2-1+j;
@@ -59,37 +59,55 @@ static void spectral_hop(SpectralTempo *s){
  int transforms=mono?1:2;
  if(mono && !memcmp(s->pcm[0],silence,sizeof(silence)))transforms=0;
  for(int ch=0;ch<transforms;ch++){
-  /* The first butterflies pair the two halves of the real input.
-   * Their rotation is one and all imaginary inputs are zero. */
-  for(int i=0;i<TEMPO_FFT/2;i++){
+  /* Pair the two halves, then combine the quarter-window pair
+   * with the same plan rotation as the length-four butterfly. */
+  for(int i=0;i<TEMPO_FFT/4;i++){
    int slot=(int)((s->frames+i)%TEMPO_FFT),at=s->reversed[i];
+   int next=(slot+TEMPO_FFT/4)%TEMPO_FFT;
    double a=s->pcm[ch][slot]*s->window[i];
    double b=s->pcm[ch][slot^(TEMPO_FFT/2)]*s->window[i+TEMPO_FFT/2];
-   re[at]=a+b;re[at+1]=a-b;
+   double c=s->pcm[ch][next]*s->window[i+TEMPO_FFT/4];
+   double d=s->pcm[ch][next^(TEMPO_FFT/2)]*s->window[i+3*TEMPO_FFT/4];
+   double r=(c-d)*s->real[2],q=(c-d)*s->imag[2];
+   re[at]=(a+b)+(c+d);re[at+2]=(a+b)-(c+d);
+   re[at+1]=(a-b)+r;re[at+3]=(a-b)-r;
+   im[at]=im[at+2]=0;im[at+1]=q;im[at+3]=-q;
   }
-  memset(im,0,sizeof(im));
-  spectral_fft_remaining(s,re,im);
-  if(mono){
-   for(int i=1;i<=TEMPO_FFT/2;i++)power[i]=re[i]*re[i]+im[i]*im[i];
-  }else for(int i=1;i<=TEMPO_FFT/2;i++)power[i]+=.5*(re[i]*re[i]+im[i]*im[i]);
+  spectral_fft_middle(s,re,im);
+  /* Only bins 1..N/2 contribute to flux. Form the final positive
+   * frequencies directly. The first butterfly supplies Nyquist. */
+  int half=TEMPO_FFT/2;
+  for(int i=1;i<half;i++){
+   double ar=s->real[half-1+i],ai=s->imag[half-1+i];
+   double r=re[half+i]*ar-im[half+i]*ai,q=re[half+i]*ai+im[half+i]*ar;
+   double x=re[i]+r,y=im[i]+q;
+   power[i]+=(mono?1.:.5)*(x*x+y*y);
+  }
+  double x=re[0]-re[half],y=im[0]-im[half];
+  power[half]+=(mono?1.:.5)*(x*x+y*y);
  }
- double flux[3]={0};int bins[3]={0};
+ /* Integer boundaries are the first bin at or above each frequency
+  * on the 48 kHz source clock. */
+ enum {bass_end=(180*TEMPO_FFT+47999)/48000,mid_end=(1800*TEMPO_FFT+47999)/48000,
+       noise_start=(600*TEMPO_FFT+47999)/48000,noise_end=(5000*TEMPO_FFT+47999)/48000};
+ double flux[3]={0};
+ const int bins[3]={bass_end-1,mid_end-bass_end,TEMPO_FFT/2+1-mid_end};
  for(int i=1;i<=TEMPO_FFT/2;i++){
   double magnitude=sqrt(power[i])/TEMPO_FFT;
   s->floor[i]+=.02*(magnitude-s->floor[i]);
-  int band=i*48000.0/TEMPO_FFT<180?0:i*48000.0/TEMPO_FFT<1800?1:2;
+  int band=i<bass_end?0:i<mid_end?1:2;
   double scaled=magnitude*(s->whiten?1/fmax(.001,s->floor[i]):100);
   double value=log1p(band==0?scaled*scaled:scaled);
-  flux[band]+=fmax(0,value-s->previous[i]);bins[band]++;s->previous[i]=value;
+  flux[band]+=fmax(0,value-s->previous[i]);s->previous[i]=value;
  }
  /* Geometric midrange power suppresses isolated tonal bins while retaining
   * broadband percussion. Its positive energy change supplies a possible
   * backbeat; other instruments must corroborate the implied beat level. */
- double logs=0;int noise_bins=0;
- for(int i=1;i<=TEMPO_FFT/2;i++)if(i*48000.0/TEMPO_FFT>=600 && i*48000.0/TEMPO_FFT<5000){
-  logs+=log(1e-12+power[i]/(TEMPO_FFT*(double)TEMPO_FFT));noise_bins++;
+ double logs=0;
+ for(int i=noise_start;i<noise_end;i++){
+  logs+=log(1e-12+power[i]/(TEMPO_FFT*(double)TEMPO_FFT));
  }
- double noise=exp(logs/noise_bins),attack=fmax(0,noise-s->noise_previous);
+ double noise=exp(logs/(noise_end-noise_start)),attack=fmax(0,noise-s->noise_previous);
  s->noise_previous=noise;s->noise_level+=.02*(attack-s->noise_level);
  int slot=s->ticks%TEMPO_HISTORY,energy_slot=(s->energy.ticks-1)%BEAT_HISTORY;
  s->features[0][slot]=0;

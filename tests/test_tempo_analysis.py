@@ -146,7 +146,7 @@ class Tests(unittest.TestCase):
         n=2048
         history=array('f',[0.]*(2*n))
         weights={k:[(.5-.5*math.cos(math.tau*j/(n-1)))*cmath.exp(-1j*math.tau*k*j/n)
-                    for j in range(n)] for k in (3,17,257,1024)}
+                    for j in range(n)] for k in (1,3,7,8,17,25,26,76,77,213,214,257,1023,1024)}
         # One unmatched sample must survive matching hops until it has
         # actually left the window. Exercise wrap, polarity and silence.
         with Analyzer(self.lib) as analyzer:
