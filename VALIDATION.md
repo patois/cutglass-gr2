@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Tuned release playback on 1e40b71
+
+2026-12-25, ARM64 macOS host. The pinned Debian ARM64 build passed 1,066 tests plus native, pixel and pipeline checks. Reused the verified source-built model components. Only engine and build provenance changed from 7ccd12c. The packaged engine matched the separately compiled Cortex-A72 library byte for byte and provenance recorded -O2 -mtune=cortex-a72. Verified runtime 24c163221e11211ca532f27fc8bbb64bda75b80612d47d95139002b08143de9e, reproducible repacking and all 513 installed files. Protected file hashes (16) and launcher metadata matched at the installer boundary.
+
+Physical GR-2, EMBER FULL, VERTICAL LEFT, PHONO III on both FILE decks, combined view and 72/288 output. Temporary diagnostics enabled for these timed windows.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Early playback | 60.11 | 3599 | 59.88 | 15 |
+| Settled playback | 90.12 | 5402 | 59.94 | 2 |
+| Both motors | 45.04 | 2700 | 59.94 | 1 |
+| Scripted dual scratch | 24 each | 1441 / 1442 / 1440 / 1443 | 59.94 each | 4 / 7 / 5 / 2 |
+| 100 focus changes | 16.02 | 960 | 59.94 | 0 |
+
+No frame over 33⅓ ms in these windows. No output xruns, recoveries or clips. Mean thread CPU per render block compared with the previous generic 7ccd12c run fell from 699 to 663 µs settled and 1,050 to 1,012 µs with both motors. The workloads used the same saved setup at different times. This does not isolate a universal speedup or establish a reduction in late frames. The early and settled late counts increased from 11 and 1.
+
+Both contact orders and signed hold returns reached zero displacement. All four RPM changes yielded the expected 118.4 or 87.7 BPM. Restored focus, speed and left-only motor operation. Cleared all temporary probes, staging and diagnostic request. Status, trace and screenshot timestamps remained unchanged through a capture signal with PCM advancing in the same process. This was scripted operation. Listening and physical touch acceptance remain open.
+
 ## Cortex-A72 release tuning
 
 2026-12-25, ARM64 macOS host. Built the session benchmark from 7ccd12c in the Debian 12 ARM64 builder with GCC 12.2.0. On the physical GR-2, lscpu identified four Cortex-A72 CPUs. With Cutglass closed, ran on CPU 3 in normal scheduling, five variants in order then reversed for each cartridge, 88 measured 128-frame blocks per speed pair after eight warmups. Each cell below averages the two runs and seven speed pairs equally, in ms of thread CPU per render.

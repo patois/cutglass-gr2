@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Tuned release playback on 1e40b71 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** EMBER FULL
+averaged 59.94 FPS in settled playback, with both motors and across four
+scripted scratch runs. Mean audio CPU fell from 1.050 to 1.012 ms per
+block with both motors. No output xruns, recoveries or clips. Diagnostics
+are off. [Results](VALIDATION.md#tuned-release-playback-on-1e40b71).
+The independent probes for wider waveforms and faster scratching are
+excluded from this installation. Long sessions, listening and physical
+scratch feel remain open.
+
 ## Cortex-A72 release tuning — 2026-12-25
 
 **Implemented and benchmarked.** [The release build](BUILDING.md#release-optimization)
@@ -15,17 +26,16 @@ uses `-O2 -mtune=cortex-a72` for the native engine. The generic profile
 remains selectable. The physical two-deck probe averaged 2.5% less CPU for
 PHONO III and 2.2% less for DIGITAL. Very fast sustained dual scratches
 still exceeded the 128-frame budget. [Comparison](VALIDATION.md#cortex-a72-release-tuning).
-The GR-2 is on generic 7ccd12c with diagnostics off. Validate the full
-tuned package and compare playback in the next grouped run.
+Installed and checked in the 1e40b71 physical run.
 
 ## Physical playback and native timing on 7ccd12c — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** EMBER FULL
+**Previous installation, superseded by 1e40b71.** EMBER FULL
 averaged 59.94 FPS over 90 settled seconds and 59.78–59.94 FPS across
 four scripted scratch runs. No output underruns, recoveries or new clips.
 Diagnostics are off. Synthetic tempo analysis was faster. Wide zoom took
 longer overall in one comparison. [Evidence](VALIDATION.md#physical-playback-and-native-timing-on-7ccd12c).
-Measure the widest zoom again and compare compiler tuning separately.
+The subsequent 1e40b71 run includes separate zoom and compiler checks.
 Listening, finger response and sustained capture remain open.
 
 ## Readable PAPER tempo and tap progress — 2026-12-25
