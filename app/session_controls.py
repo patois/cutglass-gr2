@@ -239,9 +239,10 @@ class SessionControls:
     def release_nudge(self,ident):
         owner,_,_=self.nudge_contacts.pop(ident)
         self.controllers[owner].contacts.pop(ident,None);self.update_nudge(owner)
-    def refresh_nudges(self):
+    def refresh_nudges(self,scene=None):
         if not self.nudge_contacts:return
-        c=self.current;scene=geometries(self.controllers,self.selected)
+        c=self.current
+        if scene is None:scene=geometries(self.controllers,self.selected)
         changed=set()
         for ident,(owner,pad,point) in self.nudge_contacts.items():
             target=self.controllers[owner]
@@ -250,9 +251,9 @@ class SessionControls:
             if c.view!=0 or c.help or c.calibrating or not rect or not inside(rect,*point):
                 target.contacts[ident]=('blocked',);changed.add(owner)
         for owner in changed:self.update_nudge(owner)
-    def refresh_rims(self):
+    def refresh_rims(self,scene):
         if not self.rim_contacts:return
-        c=self.current;scene=geometries(self.controllers,self.selected);reset=set()
+        c=self.current;reset=set()
         for ident,(owner,motion,point,prior) in tuple(self.rim_contacts.items()):
             target=self.controllers[owner]
             if target.contacts.get(ident,('blocked',))[0]!='rim':continue
@@ -286,9 +287,8 @@ class SessionControls:
             elif active and leader==ident:
                 successor=others[0];o,m,p,g=self.rim_contacts[successor]
                 self.rim_contacts[successor]=(o,Motion(m.angle,timestamp,m.halves[-1]),p,g);c.audio.set(30,1)
-    def refresh_pitch_contacts(self):
+    def refresh_pitch_contacts(self,scene):
         if not self.pitch_contacts:return
-        scene=geometries(self.controllers,self.selected)
         for ident,(owner,g,limit) in self.pitch_contacts.items():
             if self.current.view!=0 or self.current.help or self.current.calibrating or scene[owner].cache_key!=g.cache_key or self.controllers[owner].pitch_range!=limit:
                 self.controllers[owner].contacts[ident]=('blocked',)
@@ -301,10 +301,15 @@ class SessionControls:
         if phase in ('up','cancel'):
             self.pitch_contacts.pop(ident,None);c.contacts.pop(ident,None)
     def refresh_scene_contacts(self,force=False):
-        self.refresh_nudges();self.refresh_rims();self.refresh_pitch_contacts()
-        if not self.scene_contacts:return
-        if not force and (self.current.view!=0 or self.current.help or self.current.calibrating):return
-        scene=geometries(self.controllers,self.selected);changed=set()
+        # All held controls see the same camera at this instant. Avoid
+        # projecting either deck when no visible contact needs it.
+        records=self.scene_contacts and (force or (self.current.view==0 and not self.current.help and not self.current.calibrating))
+        scene=None
+        if records or self.nudge_contacts or self.rim_contacts or self.pitch_contacts:
+            scene=geometries(self.controllers,self.selected)
+        self.refresh_nudges(scene);self.refresh_rims(scene);self.refresh_pitch_contacts(scene)
+        if not records:return
+        changed=set()
         for ident,prior in tuple(self.scene_contacts.items()):
             owner=self.contact_owners.get(ident)
             if owner is None:continue
@@ -495,7 +500,9 @@ class SessionControls:
                 if phase=='up':phase='cancel';msg=dict(msg,event=[phase,ident,x,y])
             if ident in self.pitch_contacts:
                 self.pitch_touch('cancel' if phase=='down' else phase,ident,x,y)
-                if phase!='down':self.sync_shared(self.selected);return
+                # Pitch is local to the captured deck. Leave the other
+                # deck’s camera, linked settings and fader pickup alone.
+                if phase!='down':return
             if ident in self.rim_contacts:
                 point=msg.get('precise')
                 if not (isinstance(point,(tuple,list)) and len(point)==2 and all(type(v) in (float,int) and math.isfinite(v) for v in point) and 0<=point[0]<1024 and 0<=point[1]<600):point=(x,y)
@@ -535,7 +542,7 @@ class SessionControls:
                         if rect and inside(rect,x,y):
                             self.pitch_contacts[ident]=(target,scene[target],self.controllers[target].pitch_range)
                             self.controllers[target].contacts[ident]=('pitch_touch',)
-                            self.pitch_touch('down',ident,x,y);self.sync_shared(target);return
+                            self.pitch_touch('down',ident,x,y);return
                     for target in (index,1-index):
                         for pad,rect in pad_rects(scene[target],c):
                             if inside(rect,x,y):

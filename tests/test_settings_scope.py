@@ -30,6 +30,22 @@ class Tests(unittest.TestCase):
         return session
     def button(self,r,name):
         for down in (True,False):r.message(dict(type='panel',event=['button',name,down],timestamp=10))
+    def test_global_snapshot_keeps_scalar_fields_and_independent_bindings(self):
+        session=self.make();a,b=session.controllers
+        a.last_setting=dict(key='pitch_range',deck=1,camera_family='TWO DECKS')
+        session.router.sync_shared(0)
+        data=session.router.globals.data
+        scalars=(str,int,float,bool,type(None))
+        for key,value in data.items():
+            if key in ('last_setting','values','geometry'):
+                for name,item in value.items():self.assertIsInstance(item,scalars,(key,name))
+            else:self.assertIsInstance(value,scalars,key)
+        self.assertEqual(data['last_setting'],b.last_setting)
+        a.last_setting['deck']=0;b.last_setting['key']='theme'
+        self.assertEqual(data['last_setting'],dict(key='pitch_range',deck=1,camera_family='TWO DECKS'))
+        self.assertEqual(a.last_setting['key'],'pitch_range')
+        self.assertEqual(b.last_setting['deck'],1)
+
     def test_fader_cut_cue_touch_operator_global_save_restore(self):
         from geometry import settings_rows
         from settings_ui import value,help_default,help_limits

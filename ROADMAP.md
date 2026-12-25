@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Lighter pitch drags and panel turns — 2026-12-25
+
+**Implemented and software validated.** Touch pitch edits stay on their captured deck. Record, rim, push pad and pitch captures now use one pair of projections per camera refresh. Shared settings copy the flat last-setting binding independently and reuse scalar values. [Checks and timings](VALIDATION.md#lighter-pitch-drags-and-panel-turns).
+
+**Awaiting grouped instrument testing.** Verify simultaneous pitch and record movement, focus and camera changes under load. Installed build remains d1d3218.
+
 ## Grip and playback on d1d3218 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS for 241 seconds. Scripted dual scratching averaged 59.86–59.94 FPS with no output xruns, recoveries or clips. A shared grip moved the stopped deck the same distance in both event orders, including when a finger lifted inside the center hold. Diagnostics disabled and playback verified. [Results](VALIDATION.md#grip-and-playback-on-d1d3218).

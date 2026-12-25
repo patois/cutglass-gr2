@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Lighter pitch drags and panel turns
+
+2026-12-25, ARM64 macOS host. All 1,083 host and 252 focused Debian 12 ARM64 tests passed. A four-contact fixture held a record, rim and push pad on Deck 1 and pitch on Deck 2. Ten pitch moves kept focus and physical fader pickup intact with no extra projection. A camera edit refreshed both decks once, reanchored without a drag and blocked the obsolete pitch target. Verified the last-setting binding stays independent in both controllers and the global snapshot.
+
+Debian builder median thread CPU over five batches of 2,000 reports, input history off, with test audio and the same new settings snapshot on both routes. Pitch dispatch went from 56.1 to 6.5 µs and refreshing four held controls from 37.6 to 16.3 µs. Separately, seven batches of 2,500 operations comparing the settings implementations gave 12.9 to 2.8 µs per snapshot and 33.6 to 22.1 µs per alternating TOP5 event. No physical latency or FPS claim. An experimental longer-lived projection cache increased single-deck pan work and was excluded.
+
 ## Grip and playback on d1d3218
 
 2026-12-25, ARM64 macOS host. Checked committed source d1d3218 and the 513-file package from the Debian 12 ARM64 build with 1,081 Python tests and native validation. Package SHA-256 `34f2ed53fa6fba9e4f7cd3330189b229bca7fa45ae374b3ae4bf697933301052`. Physical GR-2 runtime `c78ef92ad601fe3cd8eb1240a3c41cbe8245bbbf8845db22170a498ab0aaf959`. Verified all installed files, unchanged launcher metadata and hashes of 16 protected files across installation. Native audio binary matched ba89232.

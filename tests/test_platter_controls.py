@@ -50,6 +50,37 @@ class Tests(unittest.TestCase):
         self.assertIn((10,0),self.a[1].calls)
         self.assertFalse(any(k in (11,13) for a in self.a for k,v in a.calls))
 
+    def test_pitch_drag_is_local_and_camera_refresh_projects_all_holds_once(self):
+        from unittest.mock import patch
+        self.r.choose_view(2)
+        left,right=self.scene()
+        points=(self.point(0,radius=70),self.point(0,1.3),self.pad(0,4))
+        for ident,point in enumerate(points):self.touch('down',ident,point,10)
+        before=list(self.a[0].calls)
+        self.c[0].pickup=True;self.c[0].previous=12000
+        with patch('session_controls.geometries',wraps=geometries) as project:
+            self.touch('down',3,right.overview_project(221,108),10)
+            self.assertEqual(project.call_count,1)
+            for i in range(10):self.touch('move',3,right.overview_project(221,100-i*2),10.01+i*.01)
+            self.assertEqual(project.call_count,1)
+            self.assertEqual(self.r.selected,0)
+            self.assertEqual(self.a[0].calls,before)
+            self.assertEqual((self.c[0].pickup,self.c[0].previous),(True,12000))
+            self.assertAlmostEqual(self.c[1].values['pitch'],.08)
+            self.assertEqual([self.r.contacts[i][0] for i in range(4)],['disk','rim','nudge','pitch_touch'])
+            self.c[0].combined_pan_x+=3
+            self.c[1].combined_pan_x+=3
+            self.r.refresh_scene_contacts()
+            self.assertEqual(project.call_count,2)
+            self.assertIs(self.r.scene_contacts[0],self.r.rim_contacts[1][3])
+            self.assertNotEqual(self.r.scene_contacts[0].cache_key,left.cache_key)
+            self.assertEqual(self.r.contacts[3][0],'blocked')
+            self.assertFalse(any(key==11 for key,value in self.a[0].calls))
+            self.touch('up',3,right.overview_project(221,108),10.12)
+            self.assertAlmostEqual(self.c[1].values['pitch'],.08)
+            self.assertEqual(set(self.r.contacts),{0,1,2})
+            self.assertEqual(project.call_count,2)
+
     def test_push_pad_directions_combine_without_multiplying_force(self):
         fwd,rev=self.pad(0,4),self.pad(0,5)
         self.touch('down',1,fwd,10);self.assertIn((29,1),self.a[0].calls)

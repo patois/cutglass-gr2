@@ -25,8 +25,13 @@ def scope(key,controller=None):
     return 'GLOBAL' if key in keys else 'DECK '+str(getattr(controller,'deck_index',0)+1)
 
 def snapshot(c):
-    return dict(**{name:deepcopy(getattr(c,name)) for name in ATTRIBUTES.values()},
-        values={k:c.values[k] for k in VALUES},geometry={k:getattr(c.geometry,k) for k in GEOMETRY})
+    # Shared fields are scalars except the flat last-setting binding.
+    # This runs on the input thread for every panel turn.
+    data={name:getattr(c,name) for name in ATTRIBUTES.values()}
+    data['last_setting']=dict(data['last_setting'])
+    data['values']={k:c.values[k] for k in VALUES}
+    data['geometry']={k:getattr(c.geometry,k) for k in GEOMETRY}
+    return data
 
 def hydrate(deck,settings):
     """Feed the existing validated readers; global values always own their fields."""
@@ -68,7 +73,7 @@ class GlobalSettings:
             if name=='monitor_layout':target.set_monitor_layout(value)
             else:
                 if name=='encoder_bank':target.acceleration.history.clear()
-                setattr(target,name,value)
+                setattr(target,name,dict(value) if name=='last_setting' else value)
                 code=dict(eq_type=36,hf_limiter=39,scratch_prediction=40).get(name)
                 if code is not None:target.audio.set(code,value if name in ('hf_limiter','scratch_prediction') else value=='ISOLATOR')
         for key,value in data['values'].items():
