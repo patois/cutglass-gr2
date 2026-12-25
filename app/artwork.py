@@ -5,7 +5,7 @@ import math
 import struct
 from functools import lru_cache
 import time
-from display import glyph_rectangles,Vertex,VERTEX_BYTES
+from display import glyph_rectangles,Vertex,clipped_texture_polygon
 from deck_scene import BASE
 from geometry import Geometry,overview_transform
 from labels import PRESSINGS,label_key,label_pixels,pressing_colors,paper_radius
@@ -72,18 +72,48 @@ def record_quad(project,extent,angle=0):
     co,si=math.cos(angle),math.sin(angle)
     return [project(x*co-y*si,x*si+y*co) for x,y in ((-extent,-extent),(extent,-extent),(extent,extent),(-extent,extent))]
 
+def overview_paper(transform,extent,angle):
+    # Rotate the two half-axes once. Opposite corners share the same
+    # distances about the spindle, even with separate calibrated X/Y scales.
+    cx,cy,sx,sy=transform
+    co,si=extent*math.cos(angle),extent*math.sin(angle)
+    a=co-si;b=co+si
+    return ((cx-a*sx,cy-b*sy),(cx+b*sx,cy-a*sy),
+            (cx+a*sx,cy+b*sy),(cx-b*sx,cy+a*sy))
+
+
+# Every paper vertex is opaque white. Pack a whole triangle or quad using
+# the same 20-byte SDL layout as Vertex, including all four color bytes.
+_PAPER_QUAD=struct.Struct('='+'ffIff'*6)
+_PAPER_TRIANGLE=struct.Struct('='+'ffIff'*3)
+_WHITE=0xffffffff
+
 def draw_paper(display,texture,points):
-    # Leave axis-aligned copies and polygon clipping to the SDL adapter.
-    # A rotating paper label inside its viewport needs only six positions.
     buffer=getattr(display,'paper_vertices',None)
-    if buffer is not None and points[0][1]!=points[1][1]:
-        x,y,w,h=getattr(display,'clip_region',None) or (0,0,1024,600)
-        if all(x<=px<=x+w and y<=py<=y+h for px,py in points):
-            for i,(j,u,v) in enumerate(((0,0,0),(1,1,0),(2,1,1),(0,0,0),(2,1,1),(3,0,1))):
-                px,py=points[j]
-                VERTEX_BYTES.pack_into(buffer,i*VERTEX_BYTES.size,px,py,255,255,255,255,u,v)
-            return display.textured_vertices(texture,buffer,6)
-    return display.textured_quad(texture,points)
+    if buffer is None or points[0][1]==points[1][1]:
+        return display.textured_quad(texture,points)
+    bounds=getattr(display,'clip_region',None) or (0,0,1024,600)
+    x,y,w,h=bounds;right=x+w;bottom=y+h
+    (ax,ay),(bx,by),(cx,cy),(dx,dy)=points
+    if (x<=ax<=right and y<=ay<=bottom and x<=bx<=right and y<=by<=bottom and
+        x<=cx<=right and y<=cy<=bottom and x<=dx<=right and y<=dy<=bottom):
+        _PAPER_QUAD.pack_into(buffer,0,ax,ay,_WHITE,0,0,bx,by,_WHITE,1,0,cx,cy,_WHITE,1,1,
+                                     ax,ay,_WHITE,0,0,cx,cy,_WHITE,1,1,dx,dy,_WHITE,0,1)
+        return display.textured_vertices(texture,buffer,6)
+    # A clipped convex quad has at most eight corners. Keep the adapter's
+    # clipping and triangle order without allocating a new SDL array.
+    polygon=clipped_texture_polygon(points,bounds)
+    if len(polygon)<3:return True
+    count=(len(polygon)-2)*3
+    if count>len(buffer):return display.textured_quad(texture,points)
+    ax,ay,au,av=polygon[0];bx,by,bu,bv=polygon[1]
+    for i in range(2,len(polygon)):
+        cx,cy,cu,cv=polygon[i]
+        _PAPER_TRIANGLE.pack_into(buffer,(i-2)*_PAPER_TRIANGLE.size,
+            ax,ay,_WHITE,au,av,bx,by,_WHITE,bu,bv,cx,cy,_WHITE,cu,cv)
+        bx,by,bu,bv=cx,cy,cu,cv
+    return display.textured_vertices(texture,buffer,count)
+
 
 def chassis_letters(pixels,theme):
     """Stamp fixed lettering once, using readable ink for each chassis."""
@@ -134,7 +164,7 @@ class PhysicalArtwork:
         from marker_assets import prepare as prepare_markers
         prepare_markers(display)
         if getattr(display,'geometry_text',None) and not hasattr(display,'paper_vertices'):
-            display.paper_vertices=(Vertex*6)()
+            display.paper_vertices=(Vertex*18)()
         self.key=geometry.size
         if not hasattr(display,'chassis_textures'):
             from startup_cache import pixels as cached_pixels
@@ -278,20 +308,22 @@ class PhysicalArtwork:
             vertices,count=strobes(display,g,platter_angle,bottom,label,pixel,overview)
         else:vertices,count=(display.audio.pixel_strobe_vertices if pixel else display.audio.strobe_vertices)(g,platter_angle,bottom,overview)
         display.colored_vertices(vertices,count)
+        transform=None
+        if overview and type(g) is Geometry:
+            transform=overview_transform(g.width_mm,g.height_mm,g.size,g.overview_zoom,g.pan_x,g.pan_y)
         r=paper_radius(g.radius)*108/104
         # TECHNO's full-record photograph already has a 50 mm label at 12in.
         # On smaller discs, overlay its existing cached paper artwork to retain
         # the same NOIR sizing rule without stretching the surrounding vinyl.
         if theme!='TECHNO' or paper_radius(g.radius)>50*g.radius/150.8+1e-6:
             texture=display.record_labels.get(label,display.record_labels['CLUB/1'])
-            corners=record_quad(project,r,angle)
+            corners=overview_paper(transform,r,angle) if transform else record_quad(project,r,angle)
             if not draw_paper(display,texture,corners):
                 x,y=project(-r,-r);right,lower=project(r,r)
                 display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
         draw_scratch_markers(display,g,angle if marker_angle is None else marker_angle,record_lines,marker_style,overview,pixel=pixel,position=marker_position,label_radius=r*104/108)
         thumbs=getattr(display,'fader_thumbs',{});thumb=thumbs.get(label,thumbs.get(theme))
-        if overview and type(g) is Geometry:
-            transform=overview_transform(g.width_mm,g.height_mm,g.size,g.overview_zoom,g.pan_x,g.pan_y)
+        if transform:
             # Preserve signed zero in the percentage. Never cache textures.
             commands=overview_pitch(transform,label,struct.pack('=d',pitch),pitch_range,pixel,thumb is not None)
         else:

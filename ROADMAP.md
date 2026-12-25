@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse label geometry at deck edges — 2026-12-25
+
+**Implemented and software validated.** Rotating labels share the existing pitch display transform and a bounded 18-vertex buffer for clipped or complete quads. Axis-aligned labels retain their SDL copy path. Artwork, sizes, controls and touch geometry are unchanged. [Checks](VALIDATION.md#reuse-label-geometry-at-deck-edges).
+
+**Pending.** Bundle with preview scheduling for a physical check. Installed b83c135 predates both. Measure zoomed and combined views separately.
+
 ## Leave a quiet gap for waiting tempo previews — 2026-12-25
 
 **Implemented and software validated.** When both decks have adequate reserves, a waiting BPM preview can request a brief gap between speculative file refills. Existing audio, frame and gesture gates still apply. [Checks](VALIDATION.md#leave-a-quiet-gap-for-waiting-tempo-previews).

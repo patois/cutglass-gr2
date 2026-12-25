@@ -5,10 +5,10 @@ import sys
 import unittest
 from unittest.mock import Mock,patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from artwork import draw_paper,record_quad
+from artwork import draw_paper,record_quad,overview_paper
 from audio import Audio,WaveInfo
 from display import Display,Vertex
-from geometry import Geometry
+from geometry import Geometry,overview_transform
 
 
 class RenderReuse(unittest.TestCase):
@@ -43,7 +43,7 @@ class RenderReuse(unittest.TestCase):
 
     def test_paper_matches_display_vertex_bytes_and_keeps_copy_path(self):
         d=Display.__new__(Display)
-        d.paper_vertices=(Vertex*6)()
+        d.paper_vertices=(Vertex*18)()
         d.renderer=None
         d.flush=Mock()
         calls=[]
@@ -56,13 +56,16 @@ class RenderReuse(unittest.TestCase):
                 for pan in (-110,0,85):
                     g=Geometry(size=size,overview_zoom=zoom,pan_x=pan)
                     for d.clip_region in (None,(0,0,512,600),(512,0,512,600)):
-                        for angle in (-2.47,.37,1.57,3.8):
+                        for angle in (-2.47,.37,.7853981633974483,1.57,3.8):
                             points=record_quad(g.overview_project,min(50,g.radius/2)*108/104,angle)
+                            transform=overview_transform(g.width_mm,g.height_mm,size,zoom,pan,g.pan_y)
+                            fast=overview_paper(transform,min(50,g.radius/2)*108/104,angle)
+                            self.assertEqual(fast,tuple(points))
                             calls.clear()
                             self.assertTrue(d.textured_quad(1,points))
                             reference=calls[:]
                             calls.clear()
-                            self.assertTrue(draw_paper(d,1,points))
+                            self.assertTrue(draw_paper(d,1,fast))
                             self.assertEqual(calls,reference)
         d.s=Mock()
         d.s.SDL_RenderCopyF.return_value=0

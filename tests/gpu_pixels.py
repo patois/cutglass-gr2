@@ -41,6 +41,40 @@ def compare(d,cases=None,*,target_texture=True):
     return rows
 
 
+def check_paper_pixels(d):
+    from artwork import draw_paper,record_quad
+    from display import clipped_texture_polygon
+    old=d.s.SDL_GetRenderTarget(d.renderer)
+    target=d.s.SDL_CreateTexture(d.renderer,0x16362004,2,1024,600)
+    assert target
+    assert len(d.paper_vertices)==18
+    cases=0
+    try:
+        for destination in (None,target):
+            assert d.s.SDL_SetRenderTarget(d.renderer,destination)==0
+            for side,x in ((1,0),(2,512)):
+                clip=(x,0,512,600)
+                texture=d.record_labels['SILVER/'+str(side)]
+                for radius,dx,angle in ((84,0,.91),(120,230,-.6),(170,-210,2.4),(216,120,0.),(249,0,.7853981633974483)):
+                    points=record_quad(lambda u,v:(x+256+dx+u,300+v),radius,angle)
+                    if radius==249:assert len(clipped_texture_polygon(points,clip))==8
+                    images=[]
+                    for fast in (False,True):
+                        d.clear()
+                        with d.clip(clip):
+                            ok=draw_paper(d,texture,points) if fast else d.textured_quad(texture,points)
+                            assert ok
+                        d.flush()
+                        raw=(C.c_uint32*(1024*600))()
+                        assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16362004,raw,4096)==0
+                        images.append(bytes(raw))
+                    assert images[0]==images[1],(side,radius,dx,angle)
+                    cases+=1
+        print('PASS: GLES paper label pixels',cases)
+    finally:
+        d.flush();d.s.SDL_SetRenderTarget(d.renderer,old);d.s.SDL_DestroyTexture(target)
+
+
 def check_guide_pixels(d):
     from types import SimpleNamespace
     from controls import Controls
@@ -175,6 +209,7 @@ def main(runtime):
         PhysicalArtwork(d,Geometry())
         print(json.dumps(d.renderer_info),flush=True)
         check_guide_pixels(d)
+        check_paper_pixels(d)
         rows=compare(d)
         rows+=compare(d,[('ORBITAL',1,True,12,.713,False),('PAPER',2,False,7,-1.426,True)],target_texture=False)
         assert max(r['mean_channel_error'] for r in rows)<.02 and max(r['large_pixels'] for r in rows)<=64,rows

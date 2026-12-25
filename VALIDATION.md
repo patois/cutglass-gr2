@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse label geometry at deck edges
+
+2026-12-25, ARM64 macOS host. The host passed all 1,101 tests. Debian ARM64 passed 110 focused tests, the GLES Guide checks, 218 material comparisons and 20 new paper-label pixel cases. Both window and texture targets matched the reference exactly for the labels, including an eight-corner clipped polygon. Compared vertex bytes or culling in 31,185 sampled combinations and projected coordinates for another 20,000 angles. The paper buffer grows by 240 bytes per display.
+
+Debian ARM64 median CPU cost per call over five batches with a stub SDL submission changed from 2.98 to 1.95 µs for 3,846 visible quads, 14.58 to 7.27 µs for 20,245 clipped quads and 2.72 to 1.63 µs for 7,094 culled quads. Projection with a transform already needed for pitch went from 1.80 to 0.39 µs per angle over seven batches. These exclude GPU time. No instrument frame rate or owner visual acceptance inferred.
+
 ## Leave a quiet gap for waiting tempo previews
 
 2026-12-25, ARM64 macOS host. All 1,101 host tests passed. Debian ARM64 passed focused controller, budget, state and tempo tests, native session I/O and recovery, decoded session tests, file caching, queue, replacement and prefetch checks. Covered stale requests, the half-second rate limit, reserve checks and gestures. Urgent work bypasses speculative scheduling. A brief gap never grants full inference permission.
