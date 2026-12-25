@@ -8,15 +8,26 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Guide and file refill timing on bc9fc79 — 2026-12-25
+
+**Installed and measured on the physical GR-2.** Four seconds of
+silent WAV cache preparation fell from 73.3 to 60.0 ms with the direct
+reader. Settled playback averaged 59.94 FPS. Four scripted dual
+scratch runs averaged 59.44–59.78 FPS with no new output incidents.
+First Guide entry and settle stayed below the 25 ms trace threshold.
+[Measurements](VALIDATION.md#guide-and-file-refill-timing-on-bc9fc79)
+include extra startup work and later Guide spikes. Investigate
+retaining fast redraws after Files. Listening, scratch feel and
+universal frame stability remain open.
+
 ## Skip unpublished groove output during FILE preroll — 2026-12-25
 
 **Implemented and software validated.** Keep every sample needed
 to warm the filter. Skip convolution for complete discarded blocks
 and trim the temporary stereo output by 384,000 bytes for a full
 refill. [Checks](VALIDATION.md#skip-unpublished-groove-output-during-file-preroll)
-cover all small offsets, wraparound and invalid data. The instrument
-still runs 8174b6a. Compare physical window timings and Guide startup
-in the next grouped run.
+cover all small offsets, wraparound and invalid data. Included in
+bc9fc79. Physical comparison above.
 
 ## Reuse the settled Guide image across slides — 2026-12-25
 
@@ -24,12 +35,12 @@ in the next grouped run.
 and settled Guide pixels until Files needs its target. The three
 transition textures retain their original total size. [Checks](VALIDATION.md#reuse-the-settled-guide-image-across-slides)
 cover repeated openings, Shift release and Files reclaiming the
-target. The GR-2 still runs 8174b6a. Compare preparation, first
-slide and settle in the next group. Check the fallback after Files.
+target. Included in bc9fc79. Recheck repeated opening timings after
+Files takes back its texture.
 
 ## Playback and About on 8174b6a — 2026-12-25
 
-**Installed and measured on the GR-2.** Four seconds of silent WAV
+**Previously measured on the GR-2.** Four seconds of silent WAV
 cache preparation fell from 107 to 73 ms. Playback held 59.94 FPS
 in the settled and two-motor tests. Four scripted dual scratch runs
 saw 118 intervals over 20 ms compared with 115 previously. No new

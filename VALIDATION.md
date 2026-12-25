@@ -30,6 +30,47 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Guide and file refill timing on bc9fc79
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1031 tests and native validation.
+Source archive SHA-256
+`ffc019463cb59332583d872a3312b216b4d455c035a21994c4a9980ea47ea530`.
+Runtime archive SHA-256
+`61641ea81f1c879a007b9981f9bf223b3c08f35d521225277b1352e4d2987346`
+repacked byte identically. Verified runtime 920ec1c24aa2 and all
+513 installed files on the physical GR-2 with 16 protected files and
+launcher entry unchanged across installation. Reopened in 6.09 s
+with original motors. Same combined SUGAR FULL setup as 8174b6a.
+
+| Workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.089 | 3597 | 59.86 | 24 / 0 | 638 |
+| Settled | 90.085 | 5400 | 59.94 | 5 / 0 | 634 |
+| Both motors | 45.042 | 2700 | 59.94 | 6 / 0 | 988 |
+| Focus changes | 16.015 | 960 | 59.94 | 9 / 0 | — |
+
+The first sample at 294 frames already included a 36.83 ms frame.
+Four 24 s scripted dual scratch runs gave 1434/1435/1436/1429 frames,
+29/24/22/33 over 20 ms, none over 33⅓ ms. Grip order, delayed
+motion, independent contact release, reused ID, menus, RPM and radial
+cue tests passed. No new output xruns, recoveries or clips.
+
+Guide preparation took 93.61 ms before audio vs 62.76 previously.
+First opening produced no traced Guide intervals above 25 ms except
+diagnostic captures. Settled 1200 frames in 20.019 seconds with none
+over 20 ms. WIN and PLAY checksums matched the prior build. WIN
+also matched after Files. The later trace included 29.37 ms moving
+and 26.67 ms settled without screenshots. Several openings intervened,
+so attribution needs separate tests.
+
+Repeated silent WAV measurements on the GR-2 gave FFmpeg/direct read
+62.962/7.223 ms and four-second cache preparation 101.961/60.035 ms,
+matching raw and groove hashes. On CPU 0, twelve alternating pairs
+after two warmup pairs of deterministic stereo floats in a separate
+process produced identical retained bytes. Median thread CPU was
+69.827 ms full and 57.882 ms trimmed. No audio devices opened by the
+benchmark. Staging cleared. No physical listening or touch claims.
+
 ## Skip unpublished groove output during FILE preroll
 
 2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.
