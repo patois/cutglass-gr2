@@ -8,29 +8,35 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and input timing on ad916ec — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Dual playback averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS and peaked at 24.59 ms per frame. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-input-timing-on-ad916ec).
+
+**Next.** Investigate interpreter waits around nonblocking input. The earlier scratch outlier remains unexplained. Touch response and sound need manual assessment.
+
 ## Sleep empty file workers until signalled — 2026-12-25
 
 **Implemented and software validated.** Empty decks stop polling the native file queue. Adoption, cancellation and shutdown wake the worker. Active file decks retain their normal refill deadlines. The worker now frees each retired native window before taking another. [Checks](VALIDATION.md#sleep-empty-file-workers-until-signalled).
 
-**Pending.** Exercise first adoption and clearance on the physical instrument.
+**Validated on ad916ec.** Four isolated synthetic load and clear cycles passed on the instrument. Real browsing remains open.
 
 ## Queue monitor panels and peaks together — 2026-12-25
 
 **Implemented and software validated.** A pending geometry batch and the following translucent layer now cross into SDL together. The same draws run in the same order. Partial failure retries only the missing layer. Long solid runs and software rendering retain their direct paths. [Checks](VALIDATION.md#queue-monitor-panels-and-peaks-together).
 
-**Pending.** Measure frame tails during two-deck scratching on the next physical build.
+**Measured on ad916ec.** Four protocol runs peaked at 24.59 ms. No isolated GPU speedup established.
 
 ## Separate input waits from message handling — 2026-12-25
 
 **Implemented and software validated.** Bounded test sessions now show socket read, decoding and handler wall times alongside lock wait and LED time. Slow frames include completed poll and message counts. Diagnostics remain off by default. [Checks](VALIDATION.md#separate-input-waits-from-message-handling).
 
-**Pending.** Compare these intervals during simultaneous scratch gestures on the next instrument build.
+**Partially validated on ad916ec.** No simultaneous gesture crossed the slow-frame threshold. The three recorded intervals were contact-free.
 
 ## File and tempo checks on 89be99d — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Synthetic file checks passed before reopening. Four minutes of dual playback averaged 59.94 FPS. The first scripted scratch run reached 59.36 FPS with one 41.41 ms frame. The next three reached 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#file-and-tempo-checks-on-89be99d).
+**Superseded by ad916ec on the physical GR-2.** Synthetic file checks passed before reopening. Four minutes of dual playback averaged 59.94 FPS. The first scripted scratch run reached 59.36 FPS with one 41.41 ms frame. The next three reached 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#file-and-tempo-checks-on-89be99d).
 
-**Open.** Investigate the cluster of input and draw delays during the first scratch pass. Keep real touch, listening and end-to-end browsing separate from scripted checks.
+**Open.** The first-pass cluster did not recur on ad916ec. Investigate slow socket reads separately. Keep real touch, listening and end-to-end browsing separate from scripted checks.
 
 ## Recover file preparation after allocation errors — 2026-12-25
 
