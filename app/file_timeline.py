@@ -68,15 +68,20 @@ class FileTimeline:
     def for_single(self,index,*,capacity):
         """Share immutable ordering while the previous loop is still playing."""
         if self.repeat!='SINGLE':raise DecodeError('Expected single-track repeat')
-        result=copy(self)
-        result._set_unit(index,capacity)
+        return self.for_repeat('SINGLE',index,capacity=capacity)
+    def for_repeat(self,repeat,single=0,*,capacity):
+        """Keep verified tracks in the same order, but reset time coordinates."""
+        if repeat not in REPEATS:raise DecodeError('Invalid playlist policy')
+        result=copy(self);result.repeat=repeat
+        unit=self.unit if self.repeat!='SINGLE' and repeat!='SINGLE' else None
+        result._set_unit(single,capacity,unit)
         return result
-    def _set_unit(self,single,capacity):
+    def _set_unit(self,single,capacity,unit=None):
         if type(single) is not int or not 0<=single<len(self.tracks):raise DecodeError('Invalid repeated track')
         self._span=None
         self.single=single
         repeat=self.repeat
-        self.unit=Playlist((self.tracks[single],) if repeat=='SINGLE' else self.tracks)
+        self.unit=unit if unit is not None else Playlist((self.tracks[single],) if repeat=='SINGLE' else self.tracks)
         self.logical_frames=self.unit.frames;self.origin=0
         if repeat=='OFF':self.frames=self.unit.frames
         else:

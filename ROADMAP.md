@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse playlist ordering across repeat changes — 2026-12-25
+
+**Implemented and software validated.** A repeat-only change keeps the immutable order and track metadata after checking every file identity. OFF and ALL also share track offsets. SINGLE rebuilds loop coordinates. A replacement, append, new seed or new order takes the full preparation path. [Checks and timings](VALIDATION.md#reuse-playlist-ordering-across-repeat-changes).
+
+**Pending.** Measure end-to-end policy changes separately from metadata preparation. af6e135 remains installed.
+
 ## Recover tempo workers after resource failures — 2026-12-25
 
 **Implemented and software validated.** A failed FILE scan backs off by track identity while another track can start immediately. LIVE snapshot failures keep spectral analysis available. An analyzer startup failure on one deck leaves the other deck's sampler running. No change to PCM, confidence thresholds or the persisted tempo cache format. [Tests](VALIDATION.md#recover-tempo-workers-after-resource-failures).

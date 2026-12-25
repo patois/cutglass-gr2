@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse playlist ordering across repeat changes
+
+2026-12-25, ARM64 macOS host. 1,112 host tests passed. Debian 12 ARM64 passed 90 focused tests plus file engine, cache, scratch boundary, routing, publication, pipeline, prefetch, queue and replacement checks. Tested all 27 combinations of source repeat, destination repeat and ordering with duplicate entries. The native-backed pipeline retained the audible track and shared shuffled order through SINGLE to OFF to ALL. A changed inaudible track blocked adoption and preserved the old playlist and position.
+
+For 8,192 synthetic tracks and a fixed shuffle, median builder thread CPU across 25 isolated constructions fell from 12,574 to 3 µs for OFF to ALL, 9,534 to 4 µs for ALL to SINGLE and 12,463 to 2,696 µs for SINGLE to OFF. At 32 tracks the same steps fell from 42.6 to 3.0, 38.7 to 4.0 and 41.5 to 11.5 µs. Timings exclude file checks, audio preparation and adoption. No physical timing claim.
+
 ## Recover tempo workers after resource failures
 
 2026-12-25, ARM64 macOS host. 1,111 host tests and 437 focused Debian 12 ARM64 tests passed. A synthetic broken track shared by both decks started seven attempts across 60 half-second polls, spaced 0.5, 1, 2, 4 and then 8 seconds apart. A new track ran immediately and a successful retry cleared the delay. Cancellation and source retirement clear or bypass retries. An actual background analysis thread survived an injected allocation failure, analyzed a replacement and joined on shutdown. Covered LIVE startup isolation, five-second model snapshot retry, preserved provisional confidence and native handle ownership on failed initialization.

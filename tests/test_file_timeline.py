@@ -122,6 +122,31 @@ class Tests(unittest.TestCase):
                 with self.assertRaises(DecodeError):old.for_single(i,capacity=RATE)
             self.assertEqual(old.position_for_identity(99),0)
 
+    def test_repeat_changes_reuse_order_and_reset_interval_without_touching_playback(self):
+        from unittest.mock import patch
+        from file_timeline import ORDERS,REPEATS
+        tracks=(*self.tracks,self.tracks[0])
+        for order in ORDERS:
+            for source in REPEATS:
+                old=FileTimeline(tracks,source,order,99,1)
+                span=old.instance(old.origin)
+                for target in REPEATS:
+                    single=2 if target=='SINGLE' else 0
+                    expected=FileTimeline(tracks,target,order,99,single,capacity=RATE*3600)
+                    with patch('file_timeline.ordered_indices',side_effect=AssertionError('reordered')):
+                        new=old.for_repeat(target,single,capacity=RATE*3600)
+                    self.assertIsNot(old,new)
+                    for key in ('canonical','tracks','names','paths','positions','indices'):
+                        self.assertIs(getattr(new,key),getattr(old,key))
+                    self.assertEqual(new.unit is old.unit,'SINGLE' not in (source,target))
+                    for key in ('frames','origin','logical_frames','starts','single','boundary_layout'):
+                        self.assertEqual(getattr(new,key),getattr(expected,key))
+                    for pos in (0,old.origin,new.origin,new.origin+1,new.frames-1):
+                        self.assertEqual(new.instance(pos),expected.instance(pos))
+                    self.assertIs(old.instance(old.origin),span)
+                    self.assertEqual(old.repeat,source)
+        with self.assertRaises(DecodeError):old.for_repeat('unknown',capacity=RATE)
+
     def test_consumed_single_queue_before_tempo_read_or_cancel(self):
         from types import SimpleNamespace
         from file_deck import FileDeck,FileStatus

@@ -278,10 +278,23 @@ def main(library,decoder_dir):
             order=deck.playlist.indices
             deck.configure(repeat='OFF')
             wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.repeat=='OFF')
-            assert deck.playlist.indices==order and deck.playlist.tracks[deck.snapshot()['current']].path==repeated_track
+            assert deck.playlist.indices is order and deck.playlist.tracks[deck.snapshot()['current']].path==repeated_track
+            unit=deck.playlist.unit
+            deck.configure(repeat='ALL')
+            wait(lambda:deck.snapshot()['phase']=='READY' and deck.playlist.repeat=='ALL')
+            assert deck.playlist.unit is unit and deck.playlist.indices is order
+            assert deck.playlist.tracks[deck.snapshot()['current']].path==repeated_track
             deck.configure(repeat='SINGLE',order='REVERSE');wait(lambda:deck.snapshot()['phase']=='READY')
             deck.load(paths[:2]);wait(lambda:deck.snapshot()['phase']=='READY' and deck.snapshot()['paths']==tuple(str(p) for p in paths[:2]))
             assert deck.snapshot()['current']==0 and deck.playlist.tracks[0].path==paths[1]
+            # Even an inaudible member must pass the fingerprint check
+            # before a repeat edit reuses the active ordering.
+            old=deck.playlist;before=source.status().position
+            with paths[0].open('ab') as changed:changed.write(b'changed')
+            deck.configure(repeat='ALL')
+            wait(lambda:deck.snapshot()['phase']=='ERROR')
+            assert 'changed' in deck.snapshot()['error']
+            assert deck.playlist is old and source.status().position==before
             decoder.cancel()
         print('PASS: asynchronous staged file adoption, held load/capture, raw/groove track joins, failed-load preservation, selected-track seek, source resume and latest replacement')
     finally:deck.close();lib.pipeline_close(handle)

@@ -551,11 +551,20 @@ class FileDeck:
                     else:tracks.append(decoder.probe(path))
                     with self.lock:
                         if self.sequence==sequence:self.progress=(len(tracks),len(paths))
-                playlist=FileTimeline(tracks,request.repeat,request.order,request.seed,capacity=self.source.capacity)
-                chosen=playlist.position_for_identity(request.identity)
-                if request.previous is None and not request.cue and not request.restore:chosen=0
-                if request.repeat=='SINGLE' and chosen:
-                    playlist=playlist.for_single(chosen,capacity=self.source.capacity)
+                # Every fingerprint has been rechecked, including for a
+                # repeat-only edit. Keep the audible timeline immutable.
+                previous=request.previous
+                if (previous is not None and paths==previous.paths and
+                        request.order==previous.order and request.seed==previous.seed):
+                    chosen=previous.position_for_identity(request.identity)
+                    single=chosen if request.repeat=='SINGLE' else 0
+                    playlist=previous.for_repeat(request.repeat,single,capacity=self.source.capacity)
+                else:
+                    playlist=FileTimeline(tracks,request.repeat,request.order,request.seed,capacity=self.source.capacity)
+                    chosen=playlist.position_for_identity(request.identity)
+                    if previous is None and not request.cue and not request.restore:chosen=0
+                    if request.repeat=='SINGLE' and chosen:
+                        playlist=playlist.for_single(chosen,capacity=self.source.capacity)
                 while self._current(sequence):
                     with self.lock:target=self._adoption_target(playlist,request)
                     if stage is None or not self._prepared_at(stage,target,playlist.frames):
