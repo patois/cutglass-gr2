@@ -8,6 +8,19 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Direct reading of Cutglass WAV exports — 2026-12-25
+
+**Implemented and software validated.** FILE refills and tempo scans
+can read [the export format](BUILDING.md#file-decoder-source-build)
+without starting a decoder process for every window. The existing
+probe, other formats and DSP remain unchanged. [Builder measurements](VALIDATION.md#direct-reading-of-cutglass-wav-exports)
+show lower decoding and staging times with exact samples. Physical
+improvement and time to a usable BPM reading remain unverified.
+
+The GR-2 now runs c199d92, before this WAV change. Verified 513
+installed files and unchanged hashes for 16 protected files and the
+launcher entry. Playback and interaction comparison in progress.
+
 ## GR-2 comparison of 6e318cd and 491a33f — 2026-12-25
 
 **Physically measured, partially complete.** Reinstalled 491a33f on
@@ -16,16 +29,14 @@ and none above 33⅓ ms versus 164 and three on 6e318cd. Output counters
 stayed clear. [Comparison](VALIDATION.md#gr-2-comparison-of-6e318cd-and-491a33f)
 includes the improved Guide opening and limits. Restored the original
 FILE status read locally, retaining detailed timings, Guide and hold
-changes. Next compare rapid focus switches and frame tails with the
-platter and BPM updates. Listening and physical feel remain open.
+changes. Listening and physical feel remain open.
 
 ## Reusing the platter when focus changes — 2026-12-25
 
 **Implemented and software validated.** Both decks reuse the same
 native platter renderer when focus changes. Camera movement rebuilds
 the support and lamp vertices in C. See [measurements](VALIDATION.md#reusing-the-platter-when-focus-changes).
-The physical GR-2 is back on 491a33f after comparison with 6e318cd.
-Check switching and playback with the next grouped build.
+Included in the c199d92 physical comparison.
 
 ## Finding gaps for file tempo previews — 2026-12-25
 
@@ -34,7 +45,7 @@ to avoid repeatedly missing quiet preview frames. All admission checks
 and inference cooldowns remain. See [timings](TEMPO_ANALYSIS.md#retrying-a-deferred-preview)
 and [tests](VALIDATION.md#finding-gaps-for-file-tempo-previews).
 Updated the technical references for travel, crossfading and fixed DSP
-delay. The retry change remains local. Time to a reliable
+delay. Included in c199d92. Time to a reliable
 reading on uncached physical files remains unverified.
 
 ## Fresh FILE snapshots and separate poll timings — 2026-12-25

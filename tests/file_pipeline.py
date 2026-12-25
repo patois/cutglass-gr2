@@ -3,6 +3,7 @@
 from array import array
 import ctypes as C
 import math
+import wave
 from pathlib import Path
 import sys
 import tempfile
@@ -11,7 +12,7 @@ import time
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from file_deck import FileDeck,NativeFileSource,CAPTURE_LAG,CHUNK,RefillBuffers,FileTimeline
-from playlist import Decoder,DecodeCancelled,DecodeError,RATE
+from playlist import Decoder,DecodeCancelled,DecodeError,RATE,MAX_READ
 from playlist_decode import tone
 
 def wait(test,timeout=15):
@@ -55,6 +56,49 @@ def check_pipe(source,track,decoder_dir):
         assert cancelled.is_set() and not thread.is_alive() and not reader.processes
     finally:reader.cancel();baseline.cancel()
 
+def check_pcm(source,path,decoder_dir):
+    base=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo)
+    reader=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo,pcm_reader=source.read_pcm16)
+    data=array('h',range(-32768,32768))
+    with wave.open(str(path),'wb') as w:
+        w.setparams((2,2,RATE,0,'NONE','not compressed'))
+        w.writeframes((data*24).tobytes())
+    track=base.probe(path)
+    def unexpected(*args,**kwargs):raise AssertionError('unexpected decoder launch')
+    reader._start=unexpected
+    for start,count in ((0,1),(1023,2049),(48001,MAX_READ),(track.frames-1,1),(track.frames-55555,55555)):
+        expected=base.read(track,start,count)
+        into=memoryview(array('f',[0])*(count*2))
+        assert reader.read(track,start,count,into=into) is into
+        assert bytes(into)==bytes(expected)
+    for expected,actual in zip(base.tempo_chunks(track),reader.tempo_chunks(track),strict=True):
+        assert bytes(actual)==bytes(expected)
+    worker=FileDeck.__new__(FileDeck)
+    worker.source=source
+    timeline=FileTimeline((track,))
+    buffers=RefillBuffers()
+    expected=worker._window(timeline,base,2*RATE,CHUNK,buffers)
+    saved=tuple(map(bytes,expected))
+    actual=worker._window(timeline,reader,2*RATE,CHUNK,buffers)
+    assert saved==tuple(map(bytes,actual))
+    # Cancellation between slices and short reads cannot publish a prefix.
+    with path.open('rb') as stream:
+        stream.seek(-2,2)
+        assert not source.read_pcm16(stream,memoryview(array('f',[0.,0.])))
+    def interrupted(stream,program):
+        assert source.read_pcm16(stream,program)
+        reader.cancel()
+        return True
+    reader.pcm_reader=interrupted
+    try:reader.read(track,0,MAX_READ)
+    except DecodeCancelled:pass
+    else:raise AssertionError
+    reader.cancel()
+    try:reader.read(track,0,1)
+    except DecodeCancelled:pass
+    else:raise AssertionError
+    print('PASS: PCM16 export reads, seeks, tempo chunks, cancellation, short reads')
+
 def main(library,decoder_dir):
     lib=C.CDLL(str(Path(library).resolve()));p=C.c_void_p
     for name,args,result in (('pipeline_open',[],p),('pipeline_playing',[p],C.c_int),('pipeline_close',[p],None),('pipeline_tick',[p,C.c_int],None),('pipeline_cached',[p,C.c_uint64,p],C.c_int),('deck_set',[p,C.c_int,C.c_double],None)):
@@ -67,6 +111,7 @@ def main(library,decoder_dir):
     factory=lambda:CountingDecoder(decoder_dir,sample_validator=source.samples_finite);deck=FileDeck(source,factory)
     try:
         with tempfile.TemporaryDirectory(prefix='cutglass-pipeline-') as td:
+            check_pcm(source,Path(td)/'direct.wav',decoder_dir)
             # Compare entire raw and groove windows before and after overwriting
             # one worker's decode storage. Include reverse order and a wrap.
             long_path=Path(td)/'refill.wav';tone(long_path,44100,44100*17)

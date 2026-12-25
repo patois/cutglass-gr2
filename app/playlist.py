@@ -12,6 +12,7 @@ import json
 import math
 import os
 from pathlib import Path
+import struct
 import subprocess
 import sys
 import threading
@@ -23,8 +24,10 @@ MAX_READ=RATE*8
 class DecodeError(ValueError):pass
 class DecodeCancelled(DecodeError):pass
 
-def identity(path):
-    s=path.stat();return s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns
+def identity(path):return _fingerprint(path.stat())
+
+def _fingerprint(s):
+    return s.st_dev,s.st_ino,s.st_size,s.st_mtime_ns
 
 @dataclass(frozen=True)
 class Track:
@@ -34,16 +37,17 @@ class Track:
     channels:int
     frames:int
     fingerprint:tuple
+    pcm16_wave:bool=False
     @property
     def name(self):return self.path.name
 
 class Decoder:
-    def __init__(self,directory=None,*,sample_validator=None,pipe_reader=None):
+    def __init__(self,directory=None,*,sample_validator=None,pipe_reader=None,pcm_reader=None):
         root=Path(directory) if directory is not None else Path(__file__).with_name('decoder')
         self.ffmpeg=root/'ffmpeg';self.ffprobe=root/'ffprobe'
         self.cancelled=threading.Event();self.lock=threading.Lock();self.processes=set()
         self.sample_validator=sample_validator
-        self.pipe_reader=pipe_reader
+        self.pipe_reader=pipe_reader;self.pcm_reader=pcm_reader
     def cancel(self):
         self.cancelled.set()
         with self.lock:
@@ -121,7 +125,7 @@ class Decoder:
             if frames>2**52:raise DecodeError('Audio timeline is too long')
         except (KeyError,IndexError,TypeError,ZeroDivisionError) as err:raise DecodeError('Audio sample duration is unavailable') from err
         if identity(path)!=before:raise DecodeError('Audio file changed while loading')
-        return Track(path,rate,count,channels,frames,before)
+        return Track(path,rate,count,channels,frames,before,kind=='wav' and stream.get('codec_name')=='pcm_s16le')
     def read(self,track,start,count,*,into=None):
         if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>track.frames:
             raise DecodeError('Invalid file window')
@@ -133,13 +137,41 @@ class Decoder:
             if sys.byteorder!='little':raise DecodeError('Native decode buffer requires little endian')
         if not count:return array('f') if into is None else into
         return next(self._chunks(track,start,count,into))
+    def _pcm16(self,track,start,count,into):
+        # Accept only the complete fixed header written by Cutglass. All
+        # alternate layouts and sample rates still use the probed decoder.
+        size=track.frames*4
+        if (track.channels!=2 or track.source_rate!=RATE or track.source_frames!=track.frames
+                or size>0xffffffff-36 or track.fingerprint[2]!=44+size):return None
+        header=struct.pack('<4sI8sIHHIIHH4sI',b'RIFF',36+size,b'WAVEfmt ',16,1,2,RATE,RATE*4,4,16,b'data',size)
+        if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+        with track.path.open('rb',buffering=0) as stream:
+            if _fingerprint(os.fstat(stream.fileno()))!=track.fingerprint:
+                raise DecodeError('Audio file changed; reload the playlist')
+            if stream.read(44)!=header:return None
+            stream.seek(44+start*4)
+            result=into if into is not None else array('f',[0.])*(count*2)
+            with memoryview(result) as samples:
+                for i in range(0,count*2,RATE*2):
+                    if not self.pcm_reader(stream,samples[i:i+RATE*2]):
+                        raise DecodeError('Decoded audio length differs from the playlist')
+                    if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+        if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+        return result
     def tempo_chunks(self,track):
-        # One decoder process per analysis window. The caller advances it
+        # At most one process per analysis window. The caller advances
         # only after the next eight-second block has been admitted.
         for start in range(0,track.frames,2*MAX_READ):
             if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
             yield from self._chunks(track,start,min(2*MAX_READ,track.frames-start))
     def _chunks(self,track,start,count,into=None):
+        if self.pcm_reader and sys.byteorder=='little' and track.pcm16_wave:
+            first=self._pcm16(track,start,min(MAX_READ,count),into)
+            if first is not None:
+                yield first
+                del first
+                if count>MAX_READ:yield self.read(track,start+MAX_READ,count-MAX_READ)
+                return
         # Seeking from an integer second retains the global resampling phase.
         # A full second of preroll settles decoder/resampler state before trim.
         seek=max(0,start//RATE-1);offset=start-seek*RATE

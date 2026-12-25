@@ -30,6 +30,35 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Direct reading of Cutglass WAV exports
+
+2026-12-25, ARM64 macOS host. 1,024 tests passed, including rejection of each
+single-byte header change, trailing bytes, incompatible probe results
+and a replacement during the read. Debian 12 ARM64 passed file engine,
+publication, pipeline, prefetch, queue and multi-format decoder tests.
+Compared the direct path to the packaged decoder on synthetic PCM16
+covering every signed value. Seeks, the last frame, reusable windows,
+tempo blocks and raw and encoded grooves agreed byte for byte. Tested
+short reads and cancellation before and between slices. The fast path
+runs only on little-endian hosts with a matching WAV probe and header.
+
+Median elapsed ms for 18 paired, alternating trials after two warmups
+on the ARM64 builder with a synthetic stereo 48 kHz WAV. No physical
+output or model inference was involved.
+
+| Worker operation | FFmpeg | Direct PCM16 |
+| --- | ---: | ---: |
+| Decode eight seconds | 7.36 | 0.66 |
+| Prepare four seconds including preroll and groove encoding | 21.67 | 15.22 |
+| Prepare and publish a staged window in a five-second cache | 17.71 | 11.34 |
+
+Separately, c199d92 passed 1,022 tests in the Debian 12 ARM64 build,
+native checks and byte-reproducible packaging. Bundle SHA-256
+a9ade768a2282423312a2a190a070645ab47335d110d5b1d4157a79b4c76f910.
+Physical install verified all files, runtime d7ffb7036c5a, with protected
+file and launcher metadata hashes unchanged. The launcher reopened
+Cutglass in 6.22 s with original motor states.
+
 ## GR-2 comparison of 6e318cd and 491a33f
 
 2026-12-25, ARM64 macOS host. Grouped physical GR-2 comparison using launcher events with

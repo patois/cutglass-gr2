@@ -1014,15 +1014,29 @@ FileCache *deck_file_queue_retired(Engine *e){
 /* Only the decoder worker owns this blocking pipe. Keep the interpreter
  * released across short kernel reads. Terminating the writer still wakes
  * a cancelled read, and a short result never reaches publication. */
-int deck_file_read_stereo(int fd,float *out,int frames){
- if(fd<0 || !out || frames<1 || frames>RATE*8)return 0;
- size_t remaining=(size_t)frames*2*sizeof(float);
- unsigned char *dst=(unsigned char *)out;
+static int file_read_exact(int fd,unsigned char *dst,size_t remaining){
  while(remaining){
   ssize_t n=read(fd,dst,remaining);
   if(n<0 && errno==EINTR)continue;
   if(n<=0)return 0;
   remaining-=(size_t)n;dst+=n;
+ }
+ return 1;
+}
+int deck_file_read_stereo(int fd,float *out,int frames){
+ if(fd<0 || !out || frames<1 || frames>RATE*8)return 0;
+ return file_read_exact(fd,(unsigned char *)out,(size_t)frames*2*sizeof(float));
+}
+/* Cutglass exports interleaved little-endian PCM16. Worker only, up
+ * to one second on a little-endian host between cancellation checks. */
+int deck_file_read_pcm16(int fd,float *out,int frames){
+ if(fd<0 || !out || frames<1 || frames>RATE)return 0;
+ int16_t block[4096];
+ while(frames){
+  int take=frames>2048?2048:frames;
+  if(!file_read_exact(fd,(unsigned char *)block,(size_t)take*4))return 0;
+  for(int j=0;j<take*2;j++)*out++=block[j]*(1.f/32768.f);
+  frames-=take;
  }
  return 1;
 }

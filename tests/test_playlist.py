@@ -12,6 +12,50 @@ class Decoder:
         return array('f',(float(int(track.name)*100+i) for i in range(start*2,(start+count)*2)))
 class Tests(unittest.TestCase):
     def track(self,n,frames):return Track(Path(str(n)),48000,frames,2,frames,())
+    @unittest.skipUnless(sys.byteorder=='little','Direct export reads require little endian')
+    def test_export_requires_matching_probe_header_and_length(self):
+        import tempfile,wave
+        from dataclasses import replace
+        from unittest.mock import Mock
+        from playlist import Decoder as Reader,identity
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'export.wav'
+            with wave.open(str(path),'wb') as out:
+                out.setparams((2,2,48000,0,'NONE','not compressed'))
+                out.writeframes(bytes(8))
+            original=path.read_bytes()
+            reader=Reader(pcm_reader=Mock(return_value=True))
+            reader._start=Mock(side_effect=DecodeError('fallback'))
+            track=Track(path,48000,2,2,2,identity(path),True)
+            reader.read(track,0,2)
+            reader.pcm_reader.assert_called_once()
+            for other in (replace(track,pcm16_wave=False),replace(track,channels=1),
+                          replace(track,source_rate=44100),replace(track,source_frames=3)):
+                with self.assertRaisesRegex(DecodeError,'fallback'):reader.read(other,0,2)
+            for i in range(45):
+                changed=bytearray(original)
+                if i==44:changed.append(0)
+                else:changed[i]^=1
+                path.write_bytes(changed)
+                with self.assertRaisesRegex(DecodeError,'fallback'):
+                    reader.read(replace(track,fingerprint=identity(path)),0,2)
+            reader.pcm_reader.assert_called_once()
+    @unittest.skipUnless(sys.byteorder=='little','Direct export reads require little endian')
+    def test_export_changed_during_read_is_rejected(self):
+        import tempfile,wave
+        from playlist import Decoder as Reader,identity
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'export.wav'
+            with wave.open(str(path),'wb') as out:
+                out.setparams((2,2,48000,0,'NONE','not compressed'))
+                out.writeframes(bytes(8))
+            def replace_file(stream,program):
+                path.unlink()
+                path.write_bytes(bytes(52))
+                return True
+            reader=Reader(pcm_reader=replace_file)
+            track=Track(path,48000,2,2,2,identity(path),True)
+            with self.assertRaisesRegex(DecodeError,'changed'):reader.read(track,0,2)
     def test_repeated_mp3_headers_retain_duration_changes_and_gapless_trim(self):
         from fractions import Fraction
         from io import StringIO
