@@ -76,6 +76,23 @@ class Tests(unittest.TestCase):
             path=self.root/f'{i+1}.wav';path.write_bytes(b'fixture')
             self.tracks.append(Track(path,48000,frames,2,frames,identity(path)))
     def tearDown(self):self.temp.cleanup()
+    def test_stage_owns_zero_tail_and_can_cancel_between_tracks(self):
+        from file_deck import RefillBuffers,CAPTURE_LAG
+        timeline=FileTimeline(self.tracks)
+        reader=Decoder()
+        cancelled=RefillBuffers(lead=0,count=timeline.frames,stage_current=lambda:reader.calls==0)
+        with self.assertRaises(DecodeCancelled):
+            cancelled.read(timeline,reader,0,timeline.frames)
+        self.assertEqual(reader.calls,1)
+        fresh=RefillBuffers(lead=0,count=timeline.frames,stage_current=lambda:True)
+        actual=fresh.read(timeline,reader,0,timeline.frames)
+        expected=timeline.read(Decoder(),0,timeline.frames)
+        self.assertEqual(actual,expected+array('f',[0])*(2*CAPTURE_LAG))
+        self.assertEqual(len(fresh.groove),2*timeline.frames)
+        self.assertIsNot(actual.obj,cancelled.program.obj)
+        actual[-1]=1.
+        self.assertIsNone(fresh.read(timeline,reader,0,timeline.frames))
+
     def test_refill_across_tracks_validates_the_whole_unpublished_join(self):
         from dataclasses import replace
         from file_deck import RefillBuffers,CHUNK,CAPTURE_LAG

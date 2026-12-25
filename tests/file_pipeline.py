@@ -216,6 +216,19 @@ def main(library,decoder_dir):
                 ref=deck._window(timeline,reader,start,CHUNK)
                 candidate=deck._window(lossless,reader,start,CHUNK,scratch)
                 assert all(bytes(a)==bytes(b) for a,b in zip(ref,candidate)),seconds
+            # Compare exactly sized staging with independent reads, including
+            # no preroll, partial preroll, joined tracks and zero lookahead.
+            for record in (FileTimeline(timeline.tracks),FileTimeline(lossless.tracks),
+                           FileTimeline(timeline.tracks+lossless.tracks),timeline,lossless):
+                for start in (record.origin,record.origin+RATE//2,record.origin+15*RATE,
+                              record.origin+17*RATE-7):
+                    count=min(CHUNK,record.frames-start)
+                    buffers=RefillBuffers(lead=min(start,RATE),count=count,stage_current=lambda:True)
+                    ref=deck._window(record,reader,start,count)
+                    staged=deck._window(record,reader,start,count,buffers)
+                    assert staged[0].obj is buffers.program.obj
+                    assert all(bytes(a)==bytes(b) for a,b in zip(ref,staged)),(record.repeat,start,count)
+            print('PASS: staged WAV and FLAC windows across joins, wraps, partial preroll and zero tails')
             reader.cancel()
             del ref,candidate,scratch
             # Run the production cache loop with native synchronous publication.
@@ -228,7 +241,7 @@ def main(library,decoder_dir):
                 worker.load([long_path])
                 wait(lambda:large.status().end==RATE*17)
                 work=worker.snapshot()['work']
-                assert work['load']['buffered_jobs']==0 and work['cache']['buffered_jobs']==3,work
+                assert work['load']['buffered_jobs']==1 and work['cache']['buffered_jobs']==3,work
                 plain=FileTimeline(timeline.tracks)
                 for seconds in (4,8,12,16):
                     begin=seconds*RATE

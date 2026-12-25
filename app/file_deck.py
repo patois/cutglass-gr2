@@ -221,8 +221,11 @@ def _background_priority():
     background_file_cpu()
 
 class RefillBuffers:
-    """One cache worker owns these until synchronous publication returns."""
-    def __init__(self):
+    """Private staging or refill storage, owned through synchronous publication."""
+    def __init__(self,*,lead=RATE,count=CHUNK,stage_current=None):
+        self.frames=lead+count+CAPTURE_LAG
+        self.count=count
+        self.stage_current=stage_current
         self.program=self.groove=self.workspace=None
         self.previous=None
         self.repeated=False
@@ -231,7 +234,16 @@ class RefillBuffers:
         previous,self.previous=self.previous,None
         self.repeated=False
         frames=end-first
-        if frames!=RATE+CHUNK+CAPTURE_LAG or first<0 or end>playlist.frames:return None
+        if first<0 or end>playlist.frames or frames<=0:return None
+        # A freshly staged window may need a zero tail beyond the final
+        # sample. Only a new mapping can supply that padding implicitly.
+        if frames!=self.frames:
+            if self.stage_current is None or self.program is not None:return None
+            if playlist.repeat!='OFF' or end!=playlist.frames:return None
+            if not 0<self.frames-frames<=CAPTURE_LAG:return None
+        # The shorter side of a rotated loop must fit in the groove workspace.
+        if playlist.repeat!='OFF' and frames>=playlist.logical_frames>2*self.count:return None
+        current=self.stage_current
         # Match the entire preroll, program and lookahead at the same
         # playlist phase. Re-encode normally, never copy filter history.
         if cache:source,status,current=cache
@@ -240,18 +252,18 @@ class RefillBuffers:
             origin=status.first+(first-status.first)%unit
             self.repeated=origin+frames<=status.end
         if self.program is None:
-            size=CHUNK*2
-            storage=mmap.mmap(-1,frames*8+size*4)
-            self.groove=(C.c_float*size).from_buffer(storage,frames*8)
+            size=self.count*2
+            storage=mmap.mmap(-1,self.frames*8+size*4,flags=mmap.MAP_PRIVATE)
+            self.groove=(C.c_float*size).from_buffer(storage,self.frames*8)
             self.workspace=memoryview(self.groove).cast('B').cast('f')
-            self.program=memoryview(storage)[:frames*8].cast('f')
+            self.program=memoryview(storage)[:self.frames*8].cast('f')
         if self.repeated:
             playlist.check_retained(decoder,first,end)
             source.repeat_read(status.epoch,unit,origin,self.program,current)
             return self.program
         if playlist.repeat!='OFF' and frames>=playlist.logical_frames:
-            if cache and not current():raise DecodeCancelled('File loading cancelled')
-            playlist.fill_repeat(decoder,first,self.program,self.workspace,current if cache else None)
+            if current and not current():raise DecodeCancelled('File loading cancelled')
+            playlist.fill_repeat(decoder,first,self.program,self.workspace,current)
             return self.program
         index,start,stop,_=playlist.instance(first)
         if end>stop:
@@ -259,7 +271,7 @@ class RefillBuffers:
             # the unpublished buffer. Keep one continuous filter preroll.
             cursor=first
             while True:
-                if cache and not current():raise DecodeCancelled('File loading cancelled')
+                if current and not current():raise DecodeCancelled('File loading cancelled')
                 following=min(stop,end)
                 decoder.read(playlist.tracks[index],cursor-start,following-cursor,
                              into=self.program[2*(cursor-first):2*(following-first)])
@@ -271,7 +283,10 @@ class RefillBuffers:
             return self.program
         track=playlist.tracks[index]
         offset=first-start
-        if not track.flac:return decoder.read(track,offset,frames,into=self.program)
+        if not track.flac or frames!=RATE+CHUNK+CAPTURE_LAG:
+            target=self.program if frames==self.frames else self.program[:2*frames]
+            decoder.read(track,offset,frames,into=target)
+            return self.program
         # Consecutive windows share the filter history and lookahead. Move
         # only those raw samples after publication, then encode from scratch.
         # Every read still checks file identity. A failed or partial write
@@ -598,12 +613,20 @@ class FileDeck:
             return raw,groove
         except BaseException:
             self._work('error');raise
+    def _direct_buffers(self,decoder):
+        # Custom decoders and publishers keep their original interfaces.
+        return type(decoder) is Decoder and type(self.source) is NativeFileSource and sys.byteorder=='little'
     def _stage(self,playlist,decoder,position,current):
         lead=min(RATE*2,self.source.capacity//4);first=max(0,int(position)-lead)
         count=min(CHUNK,self.source.capacity//2,playlist.frames-first)
         stage=self.source.stage(playlist.frames,first,playlist.boundary_layout)
         try:
-            raw,groove=self._window(playlist,decoder,first,count)
+            # Staging never borrows a cache worker's live decode buffers.
+            # Decode straight into anonymous storage, including across joins.
+            buffers=None
+            if self._direct_buffers(decoder):
+                buffers=RefillBuffers(lead=min(first,RATE),count=count,stage_current=current)
+            raw,groove=self._window(playlist,decoder,first,count,buffers)
             self._publish(first,raw,groove,stage=stage,current=current)
             return Prepared(stage,first,first+count)
         except BaseException:self.source.discard(stage);raise
@@ -708,8 +731,7 @@ class FileDeck:
                 if self.stop.wait(.25):return
         else:return
         # Staging, seeks and tempo analysis always own separate storage.
-        # Custom decoders and publishers keep their original interfaces.
-        reusable=(type(decoder) is Decoder and type(self.source) is NativeFileSource and sys.byteorder=='little')
+        reusable=self._direct_buffers(decoder)
         buffers=None
         with self.lock:self.cache_decoder=decoder
         try:

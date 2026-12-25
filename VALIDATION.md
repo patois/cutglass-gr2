@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Decode staged playback windows directly
+
+2026-12-25, ARM64 macOS host. 1,145 tests passed. Debian 12 ARM64 passed the native file, cache, scratch boundary, publication, routing, pipeline, prefetch, queue and replacement checks plus 195 unit tests. Twenty staged WAV and FLAC windows matched every raw and encoded byte of independent reads, including partial preroll, joined tracks, repeat and seven remaining frames. Verified cancellation between tracks, fresh tail padding and actual buffered publication.
+
+A development pass on the physical GR-2 used anonymous synthetic stereo PCM16 at 48 kHz, warm pages and ten interleaved trials per path, including encoding. Median milliseconds for independent reads and direct staging were 74.38 and 74.31 at the start, 81.48 and 74.47 at a join, 37.88 and 37.54 near the end, 78.66 and 77.97 in a loop. All bytes matched. These are isolated window timings before the final guard refactor. They exclude adoption, real storage latency and output playback.
+
 ## Identify simultaneous vinyl and rim holds
 
 2026-12-25, ARM64 macOS host. 1,144 tests passed. Checked all four running and contact combinations against the next source label. Debian 12 ARM64 passed 108 checks per SDL backend and 60 waveform pixel comparisons. No new drawing pass or change to touch routing. Rebuilt 41 pages with 35 illustrations and 52 outline entries. Inspected the new source-rendered transport bar and page 6 after shortening the exercise to keep the waveform explanation on the same page. Text bounds passed. No new hardware run.

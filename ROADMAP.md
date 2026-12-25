@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Decode staged playback windows directly — 2026-12-25
+
+**Implemented and validated in software.** Initial loads, replacements and distant seeks can decode directly into private storage across track boundaries, with a fresh zero tail at the end. [Checks and isolated measurements](VALIDATION.md#decode-staged-playback-windows-directly) show the largest benefit at a track join. Bundle this with the two preceding changes for physical playback and scratch tests.
+
 ## Identify simultaneous vinyl and rim holds — 2026-12-25
 
 **Implemented and validated in software.** The focused deck’s existing transport label distinguishes vinyl, rim and both together. The [manual exercise](docs/manual/MANUAL.md#scratch-set-a-cue-and-return-to-it) includes an example of the combined readout. [Checks](VALIDATION.md#identify-simultaneous-vinyl-and-rim-holds). Verify the three labels in the next physical run with the transport bar visible. Installed 3c289e4 is unchanged.
