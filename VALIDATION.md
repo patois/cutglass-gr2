@@ -30,6 +30,51 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Monitor and sticker playback on 67b0bb1
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1038 tests and native validation,
+including 456 shared-vinyl cases per renderer and 218 graphics
+comparisons. Source archive SHA-256
+`a2e4c4c5c9db8c2f14a9af8902393ad2462587241bd6514fe67a66f296027be1`.
+Runtime archive SHA-256
+`57a434e2a4c60efa86473ca49a0628f05a8b193ce1f9bb6145eedee7eb4b98b3`
+repacked byte identically. Verified runtime 03f442042d44 and all
+513 files after installing on the GR-2. All 16 protected files and
+launcher metadata matched. Reopened in 6.22 s with original motor
+states. Same combined SUGAR FULL setup as 0221582.
+
+| Workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.071 | 3592 | 59.80 | 26 / 1 | 634 |
+| Settled | 90.085 | 5400 | 59.94 | 7 / 0 | 621 |
+| Both motors | 45.059 | 2700 | 59.92 | 10 / 1 | 974 |
+| Focus changes | 16.015 | 956 | 59.69 | 14 / 0 | — |
+| Guide | 20.019 | 1200 | 59.94 | 0 / 0 | — |
+
+The first sample covered 296 frames with none over 33⅓ ms.
+Early worst 38.33 ms, 36.47 drawing and 11.39 display CPU.
+The second deck was encoding. Scope drawing occupied 13.32 ms
+of wall time. Settled maximum 23.06 ms. Both motors peaked at
+34.80 ms with file work idle, 33.38 drawing and 12.18 display CPU.
+These intervals include waits. The measurements do not identify
+the cause. At event 40, the last 32 events and archived event 6
+retained all three peaks. Later Guide screenshots took 38–45 ms
+and did not replace them. The initial and restored WIN images
+matched the reference and the PLAY image differed.
+
+Four roughly 24 s scripted 100 Hz dual scratch runs yielded
+1436/1435/1434/1435 frames with 23/25/24/26 above 20 ms, none
+above 33⅓ ms. Contact peak 31.46 ms with 12.35 ms display CPU.
+Independent releases, Guide, Settings, Files, reused contact ID
+and focus changes passed. Grip order and late motion checks
+returned to the same head after 407.224 frames of travel.
+Stopped cue showed 32 samples at 75 mm and zero at 110 mm.
+Clearing restored both to zero without head movement. Two RPM
+cycles showed 93.0 and 125.5 BPM. Output counts ended at zero
+underruns, recoveries and clips. These protocol checks do not
+establish an overall FPS improvement, dense-loop performance on
+hardware, listening quality, physical finger feel or LED appearance.
+
 ## Consistent monitor zoom and faster loop boundaries
 
 2026-12-25, ARM64 macOS host. All 1038 host tests and manual layout checks passed.

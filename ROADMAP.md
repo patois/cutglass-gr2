@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Monitor and sticker playback on 67b0bb1 — 2026-12-25
+
+**Installed and measured on the GR-2.** Settled playback averaged
+59.94 FPS. Four scripted dual scratch runs averaged 59.61–59.74 FPS
+with no intervals above 33⅓ ms. No output underruns, recoveries
+or clips. Early playback and dual motors each had one longer
+interval. The trace preserved the early peak beyond rollover.
+[Results](VALIDATION.md#monitor-and-sticker-playback-on-67b0bb1)
+show substantial wall time outside display CPU work on both peaks.
+Investigate display waits and scheduling with file work active and
+idle. Real finger response and listening remain open.
+
 ## Consistent monitor zoom and faster loop boundaries — 2026-12-25
 
 **Implemented and software validated.** Snapshot both monitor
@@ -15,8 +27,7 @@ scales before reading either waveform so a linked zoom or gain edit
 during extraction applies to the next frame. Reuse up to 1024
 packed boundary shapes across both decks. The current color, cue and
 labels still follow the frame. [Checks](VALIDATION.md#consistent-monitor-zoom-and-faster-loop-boundaries)
-cover mid-read edits and dense timelines. The GR-2 runs 0221582.
-Bundle with the marker and peak trace changes for physical testing.
+cover mid-read edits and dense timelines. Installed in 67b0bb1.
 
 ## Project marker stickers in one native call — 2026-12-25
 
@@ -26,8 +37,7 @@ vertices also stay on the drawing thread without yielding between
 layers during geometry calculation. Keep scalar preview and fallback
 paths. [Checks](VALIDATION.md#project-marker-stickers-in-one-native-call)
 cover identical vertex bytes, SDL pixels and isolated CPU cost.
-The GR-2 still runs 0221582. Measure the next group with peak
-frame tracing and dual scratch playback.
+Installed in 67b0bb1. See the grouped run above.
 
 ## Keep peak deck frames for diagnosis — 2026-12-25
 
@@ -36,18 +46,18 @@ frame during the first minute, later use and contact separately.
 Exclude captures, menus, transitions and the saver. Split setup
 and housekeeping from the other poll stages.
 [Checks](VALIDATION.md#keep-peak-deck-frames-for-diagnosis)
-cover bounded retention and asynchronous output. The GR-2 remains
-on 0221582. Inspect these peaks after the next grouped run.
+cover bounded retention and asynchronous output. Installed in 67b0bb1.
+See the grouped run above.
 
 ## Short track preview and playback on 0221582 — 2026-12-25
 
-**Installed and measured on the GR-2.** Settled playback averaged
+**Previously measured on the GR-2.** Settled playback averaged
 59.94 FPS. Four dual scratch runs averaged 59.57–59.74 FPS.
 No output underruns, recoveries or new clips. Short track preview
 saved about a second on a controlled pulse with full analysis
 delayed. FILE polling changed little. [Measurements](VALIDATION.md#short-track-preview-and-playback-on-0221582)
-include two early frames over 33⅓ ms. Preserve the worst of these
-for diagnosis after long runs. Listening, finger feel and real
+include two early frames over 33⅓ ms. Peak retention followed in
+67b0bb1. Listening, finger feel and real
 music tempo accuracy remain open.
 
 ## Earlier BPM for short tracks played once — 2026-12-25
