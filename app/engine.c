@@ -380,6 +380,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
  if(!e->live_ready && e->written>=LIVE_DELAY){e->live_read=capture_position(e);e->live_rate=1;e->live_ready=1;}
  if(!e->file_mode && !e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
  int fader_settled=0;
+ uint64_t track_epoch=0;double track_lo=0,track_hi=-1;
  for(int i=0;i<frames;i++){
   file_queue_tick(e);
   AlignedFrame aligned=e->alignment[e->align_cursor];
@@ -503,11 +504,18 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    else if(!e->held)next=e->position;
   }
   double read_position=e->position,read_velocity=e->velocity,old_offset=e->prediction.offset;
-  if(e->scratch_prediction || old_offset!=0){
-   double lower=fmax(lo,(double)record_cached_first(e)),upper=fmin(hi,(double)record_cached_end(e)-2),track_lo,track_hi;
-   int active=e->scratch_prediction && e->held && !e->pending_release && e->streamed && !e->active_late;
+  /* Idle playback cannot request lead. A correction passing through zero
+   * can still carry velocity and must finish withdrawing normally. */
+  int active=e->scratch_prediction && e->held && e->prediction.run>=3 && !e->pending_release && e->streamed && !e->active_late;
+  if(active || old_offset!=0 || e->prediction.offset_rate!=0){
+   double lower=fmax(lo,(double)record_cached_first(e)),upper=fmin(hi,(double)record_cached_end(e)-2);
    if(e->file_mode){
-    if(file_cache_track(&e->files,e->position,&track_lo,&track_hi)){lower=fmax(lower,track_lo);upper=fmin(upper,track_hi);}
+    /* Reuse this track instance only within the block. The last sample
+     * owns its fractional tail up to the next integer boundary. */
+    if((track_epoch==e->files.epoch && e->position>=track_lo && e->position<track_hi+1) ||
+       file_cache_track(&e->files,e->position,&track_lo,&track_hi)){
+     track_epoch=e->files.epoch;lower=fmax(lower,track_lo);upper=fmin(upper,track_hi);
+    }
     else{lower=upper=e->position;active=0;} /* Unknown layout: no FILE prediction. */
    }
    double support=filter_support(fmin(64,fabs(e->velocity)+8))+2;

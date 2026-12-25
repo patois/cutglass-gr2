@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Skip idle prediction and reuse track bounds — 2026-12-25
+
+**Implemented and software validated.** Prediction skips idle audio samples while preserving withdrawal velocity even at zero offset. Active prediction reuses the current track instance within an audio block until the epoch or boundary changes. Corrected the existing 0.5× threshold in [MODEL.md](MODEL.md). [Checks](VALIDATION.md#skip-idle-prediction-and-reuse-track-bounds).
+
+**Pending.** Compare compute cost on the physical GR-2. This changes neither requested lead nor gesture settings.
+
 ## Reduce tempo spectrum work — 2026-12-25
 
 **Implemented and software validated.** Combine the first two transform stages, stop the final stage after the positive frequencies and Nyquist, and use fixed frequency boundaries. Existing 48 kHz stereo power, overlapping windows, FFT precision and beat decisions remain in place. [Checks](VALIDATION.md#reduce-tempo-spectrum-work).

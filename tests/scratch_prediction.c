@@ -134,6 +134,44 @@ static void boundaries_and_latching(void){
  Engine *e=fixture(1);deck_set(e,40,0);assert(e->scratch_prediction && !e->pending_scratch_prediction);
  deck_set(e,10,0);deck_set(e,10,1);assert(!e->scratch_prediction);deck_close(e);
 }
+static void prediction_blocks(void){
+ /* A single-sample renderer must look up each track again. Compare to
+  * blocks crossing repeated boundaries in both directions. */
+ for(int sign=-1;sign<=1;sign+=2){
+  Engine *block=fixture(1),*single=fixture(1);
+  for(int k=0;k<2;k++){
+   Engine *e=k?single:block;
+   assert(file_cache_init(&e->files,96000));
+   assert(file_cache_reset(&e->files,1,96000,0));
+   assert(file_cache_layout(&e->files,(uint64_t[]){0,2017,4953},3,8000));
+   for(int i=0;i<96000*2;i++)e->files.raw[i]=e->ring[i];
+   e->files.end=96000;e->file_mode=1;e->position=e->target=49000.75;
+   e->prediction.offset_rate=.1;
+   render(e,1);assert(e->prediction.offset>0);
+  }
+  int led=0;
+  for(int n=0;n<40;n++){
+   double rate=sign*(n<20?1.125:-1.125);
+   deck_stream_motion_delivery(block,rate*480,.01,rate,0,0,.001);
+   deck_stream_motion_delivery(single,rate*480,.01,rate,0,0,.001);
+   for(int left=480;left>0;){
+    int count=left>BLOCK?BLOCK:left;
+    int16_t pcm[BLOCK*2],one[2];
+    deck_render(block,pcm,count);
+    for(int i=0;i<count;i++){
+     deck_render(single,one,1);
+     assert(!memcmp(one,pcm+2*i,sizeof(one)));
+     assert(single->rendered[0].position==block->rendered[i].position);
+     assert(single->rendered[0].velocity==block->rendered[i].velocity);
+    }
+    assert(single->prediction.offset==block->prediction.offset);
+    if(fabs(block->prediction.offset)>100)led++;
+    left-=count;
+   }
+  }
+  assert(led);deck_close(single);deck_close(block);
+ }
+}
 static void native_file_edges(void){
  for(int repeated=0;repeated<2;repeated++)for(int track=0;track<3;track++)for(int sign=-1;sign<=1;sign+=2){
   Engine *e=fixture(1);int total=repeated?288000:96000;
@@ -182,4 +220,4 @@ static void independent_decks(void){
  assert(s->deck[1]->held && s->deck[1]->prediction.offset< -200);
  session_core_close(s);
 }
-int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();contracting_target();smooth_correction_velocity();predicted_position_velocity_agree();boundaries_and_latching();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}
+int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();contracting_target();smooth_correction_velocity();predicted_position_velocity_agree();boundaries_and_latching();prediction_blocks();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}

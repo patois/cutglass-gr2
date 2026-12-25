@@ -505,10 +505,14 @@ supply one combined measured trajectory.
 
 The native predictor observes signed source displacement/duration without
 modifying those measurements. It requires three same-direction reports with
-successive rate ratios within 0.5..2, durations 2..25 ms, magnitude above 0.02x,
+successive rate ratios within 0.5..2, durations 2..25 ms, magnitude above 0.5x,
 no detected late delivery and at most 35 ms delivery age. Report confidence
 expires after the larger of 30 ms or two recent source intervals. Stops,
 reversals, ambiguous/reanchored contacts and stale data withdraw/reset confidence.
+
+When no lead is eligible and both correction position and velocity are zero,
+the renderer skips prediction. During active FILE prediction it reuses track
+bounds within one audio block while the source epoch and track instance match.
 
 During established motion, the desired read offset is rendered velocity times
 288 output samples (6 ms at 48 kHz), capped at ±960 source frames (20 ms of
