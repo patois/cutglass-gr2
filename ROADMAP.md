@@ -8,27 +8,39 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## GR-2 repeat playback and Guide updates — 2026-12-25
+
+**Installed and measured.** The GR-2 runs 3e0a1bc (441e8d673a11).
+Deck 1 reused 83 of 87 windows. Early frames over 20 ms fell from 79
+to 38 and the 100-change Guide test went from 95 to zero. Settled and
+dual playback averaged 59.94 FPS. Two scripted scratch runs reached
+59.78 and 59.69. No new output underruns, recoveries or clips.
+[Measurements](VALIDATION.md#gr-2-repeat-playback-and-guide-updates)
+include one 34.88 ms early frame. Next investigate decoding on the
+other deck, first Guide opening and garbage collection pauses. Physical
+touch latency, delayed-stop behavior by hand, listening and owner
+acceptance remain open.
+
 ## Updating individual Guide controls — 2026-12-25
 
-**Implemented and software validated.** Guide inspection reuses unchanged controls and knob faces on the existing texture. The Shift layer now keeps CLEAR CUE inside Record. [Validation](VALIDATION.md#updating-individual-guide-controls) covers software and GLES pixels, and measured redraw cost. Compare first opening, WIN / PLAY / WIN and device frame tails in the next grouped run. No mapping change. The installed build is 9b9ba86.
+**Implemented and software validated.** Guide inspection reuses unchanged controls and knob faces on the existing texture. The Shift layer now keeps CLEAR CUE inside Record. [Validation](VALIDATION.md#updating-individual-guide-controls) covers software and GLES pixels, and measured redraw cost. Installed and measured in 3e0a1bc. No mapping change.
 
 ## Reusing buffered audio across repeating track joins — 2026-12-25
 
-**Implemented and software validated.** Full FILE refills can reuse the same playlist phase from retained stereo samples, including joins, backward fills and ring wrap. No extra sample pool. Recheck source identity and epoch, then encode the groove as before. [Validation](VALIDATION.md#reusing-buffered-audio-across-repeating-track-joins) covers byte comparisons and timing. The GR-2 still runs 9b9ba86. Compare early playback, repeat job counts and audio counters during the next grouped run.
+**Implemented and software validated.** Full FILE refills can reuse the same playlist phase from retained stereo samples, including joins, backward fills and ring wrap. No extra sample pool. Recheck source identity and epoch, then encode the groove as before. [Validation](VALIDATION.md#reusing-buffered-audio-across-repeating-track-joins) covers byte comparisons and timing. Installed and measured in 3e0a1bc.
 
 ## Recovering scratch timing at a confirmed stop — 2026-12-25
 
-**Implemented and software validated.** After late input, reclaim added recovery time on an exact stationary report when the movement queue has drained. Preserve the 28 ms reserve and the immediate fader. The [delivery probe](SCRATCH_REFERENCE_BENCHMARK.md#late-reports-and-release) shows why coordination during continuous motion remains unresolved. [Checks](VALIDATION.md#recovering-scratch-timing-at-a-confirmed-stop) cover stops, moving counterexamples, releases and delayed turns. The GR-2 still runs 9b9ba86. Include the stop change in the next grouped instrument run.
+**Implemented and software validated.** After late input, reclaim added recovery time on an exact stationary report when the movement queue has drained. Preserve the 28 ms reserve and the immediate fader. The [delivery probe](SCRATCH_REFERENCE_BENCHMARK.md#late-reports-and-release) shows why coordination during continuous motion remains unresolved. [Checks](VALIDATION.md#recovering-scratch-timing-at-a-confirmed-stop) cover stops, moving counterexamples, releases and delayed turns. Installed in 3e0a1bc. Exact stall timing is software tested only.
 
 ## GR-2 playback, refills and Guide startup — 2026-12-25
 
-**Installed and measured.** The GR-2 runs 9b9ba86 (af5c4d15b641).
+**Previous measurement.** The GR-2 ran 9b9ba86 (af5c4d15b641).
 Settled playback averaged 59.93 FPS, both motors 59.92 and scripted dual
 scratching 59.61–59.78. No new output underruns, recoveries or clips.
 The first Guide transition fell from 87.16 to 40.51 ms. The WIN screen
 showed the full explanation and focus. [Results](VALIDATION.md#gr-2-playback-refills-and-guide-startup)
-include frame tails and limitations. Next address repeated decoding across
-short tracks, Guide redraws and delay after late motion reports. Manual
+include frame tails and limitations. Manual
 touch, listening and owner acceptance remain open.
 
 ## BPM previews at buffered file endings — 2026-12-25

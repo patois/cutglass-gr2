@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## GR-2 repeat playback and Guide updates
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,013 tests and native validation including 40 signed stop and restart cases. Verified package, byte-identical repack and reinstall, then all 513 installed files on the physical GR-2. Hashes of the 16 protected files and launcher metadata matched at installation. Same SUGAR FULL, MIX focused on Deck 2, VERTICAL LEFT, PHONO III, FILE repeat ALL and 72/288-frame output as 9b9ba86.
+
+| Physical run | Seconds | Frames | FPS | Above 20 / 33⅓ ms | Largest reported ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early playback and prefetch | 60.09 | 3,592 | 59.78 | 38 / 1 | 34.88 |
+| Settled playback | 90.08 | 5,400 | 59.94 | 7 / 0 | 22.32 |
+| Both motors | 45.04 | 2,700 | 59.94 | 5 / 0 | 21.08 |
+| Scripted dual scratch 1 | 24.06 | 1,438 | 59.78 | 24 / 0 | 28.47 |
+| Scripted dual scratch 2 | 24.04 | 1,435 | 59.69 | 24 / 0 | 28.51 |
+| Settled Guide | 20.02 | 1,200 | 59.94 | 1 / 0 | 29.00 |
+
+Mean audio CPU per block was 646, 629 and 987 µs for the first three runs. No new output underruns, recoveries or clips through final checks. Deck 1 used repeat reads on 83 of 87 preparations. Deck 2 used contiguous buffers on 84 of 88 with no repeat reads. Against 9b9ba86 the initial 20 ms count fell from 79 to 38, but the worst reported frame rose from 30.66 to 34.88 ms. Nine of the ten slowest playback frames overlapped Deck 2 decoding. These are individual runs and coincidence alone cannot identify a cause.
+
+With LIVE CONTROLS OFF, alternated WIN and PLAY 100 times at five selections per second via the launcher protocol. Both builds reported 100 changed frames over 21.02 s. On 9b9ba86, 95 of 1,259 frames exceeded 20 ms. On 3e0a1bc none of 1,260 did. Separate WIN / PLAY / WIN screen checksums matched the earlier build. Guide preparation took 72.39 ms before audio. First transition reached 34.91 ms, down from 40.51. The first settled redraw reached 30.85 ms. During the 1,200-hit window drawing averaged 1.81 ms and the slowest frame included 26.27 ms of garbage collection. Diagnostic screenshot reads were separate.
+
+Protocol checks passed for independent releases at 2, 4 and 7 Hz, contact ID reuse, Settings, Files, Guide and both grip orders with 407.224155 frames of travel and zero return error. The four RPM changes displayed the expected 125.5 and 93.0 BPM in captures requested about 95 ms after release. Restored RPM, last setting and motors, removed temporary staging. These checks do not isolate the delayed stationary branch or establish physical hand feel, tempo accuracy or listening quality.
+
 ## Updating individual Guide controls
 
 2026-12-25, ARM64 macOS host. All 1,013 tests and manual layout checks passed. In SDL software, selection changes across the complete panel matched fresh frames. Switching WIN to PLAY redrew no knobs. In 150 alternating WIN/PLAY iterations, median draw plus flush fell from 2.65 to 0.98 ms. Repeated unchanged frames following the alternating pass remained about 0.17 ms.
