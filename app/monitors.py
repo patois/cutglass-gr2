@@ -57,7 +57,9 @@ def draw_monitors(d,c,t):
     scales=[(int(deck.values['scope_time']),deck.values['scope_gain']) for deck in decks]
     windows=[]
     for deck,(count,_) in zip(decks,scales):
-        if stable:window=deck.audio.stable_scopes(count,columns)
+        if stable:
+            info=deck.file_info
+            window=deck.audio.stable_scopes(count,columns,info) if info['mode'] else deck.audio.stable_scopes(count,columns)
         elif mono:window=deck.audio.mono_scopes(count,columns)
         else:window=deck.audio.scopes(count,columns,include_live=False)[1:]
         windows.append(window)
@@ -69,10 +71,15 @@ def draw_monitors(d,c,t):
         compact=not vertical and h<60
         selected=i==getattr(c,'deck_index',0)
         source=monitor_source(deck);waiting=bool(waiting_source(deck))
-        end=deck.file_info['end'] if deck.file_info['mode'] else wave.written
+        info=deck.file_info
+        # A replacement can land after the pose poll. Its peaks must not
+        # be masked by the previous file's end or show its countdown.
+        file_mode=getattr(wave,'file_mode',info['mode'])
+        matched=file_mode==info['mode'] and (not file_mode or info.get('epoch')==getattr(wave,'file_epoch',None))
+        end=(info['end'] if file_mode else wave.written) if matched else None
         state=states[i] if i<len(states) else None
-        cue=track_warning(deck.file_info,deck.end_warning,deck.values['warning_lead'],
-            playing=bool(state and state.playing),held=bool(state and state.held),velocity=state.velocity if state else 0,now=now)
+        cue=track_warning(info,deck.end_warning,deck.values['warning_lead'],
+            playing=bool(state and state.playing),held=bool(state and state.held),velocity=state.velocity if state else 0,now=now) if matched else None
         d.rect(x,y,w,h,t['panel']);d.rect(x,y,w,3 if selected else 1,accent if selected else color)
         if waiting and not cue:
             d.text(x+4,y+6,'WAIT',color,1) if vertical else d.text(x+(360 if compact else 140),y+5,'WAIT',color,1)
@@ -89,8 +96,9 @@ def draw_monitors(d,c,t):
             if cue:
                 d.text(left,y+6,cue['tag'],color if cue['warning'] else dim,1)
                 d.text(left,y+19,cue['text'],color if cue['warning'] else dim,1)
-            future=max(top,min(bottom,head+(end-wave.vinyl_head)/count*(bottom-top)))
-            if future<bottom:d.rect(left,future,right-left,bottom-future,t['panel'])
+            if end is not None:
+                future=max(top,min(bottom,head+(end-wave.vinyl_head)/count*(bottom-top)))
+                if future<bottom:d.rect(left,future,right-left,bottom-future,t['panel'])
             draw_marks(d,deck,wave,count,left,top,right,bottom,t,True)
             labels=((left+2,head+5,'0',color,1),(left,bottom+3,f'{count/48:.1f}MS',dim,1),
                     (left,bottom+13,f'{gain:.2f}X',dim,1))
@@ -109,9 +117,10 @@ def draw_monitors(d,c,t):
             d.text(left,y+5,'DECK'+str(i+1)+' / '+source,color,1)
             d.text(left+96 if compact else left,y+5 if compact else y+16,f'{count/48:.1f} MS / {gain:.2f} X',dim,1)
             if cue:d.text(left+(344 if compact else 132),y+5,cue['tag']+' '+cue['text'],color if cue['warning'] else dim,1)
-            future=max(left,min(right,head+(end-wave.vinyl_head)/count*(right-left)))
-            if future<right:
-                d.rect(future,top,right-future,bottom-top,t['panel'])
+            if end is not None:
+                future=max(left,min(right,head+(end-wave.vinyl_head)/count*(right-left)))
+                if future<right:
+                    d.rect(future,top,right-future,bottom-top,t['panel'])
             draw_marks(d,deck,wave,count,left,top,right,bottom,t)
             label=f'+{count/96:.1f} MS'
             labels=((left,y+h-8,f'-{count/96:.1f} MS',dim,1),(right-len(label)*6,y+h-8,label,dim,1))

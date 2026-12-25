@@ -34,6 +34,28 @@ class Tests(unittest.TestCase):
             self.assertEqual([r[0] for r in draws],[deck.audio for deck in decks])
             self.assertEqual([r[-1] for r in draws],[True,True] if layout.startswith('VERTICAL') else [deck_palette(c.theme)['live'],deck_palette(c.theme)['vinyl']])
 
+    def test_new_file_peaks_never_inherit_previous_end_mask_or_countdown(self):
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        reads=[];words=[];fills=[]
+        def window(frames,columns,info):
+            reads.append((info['epoch'],info['position']))
+            return None,SimpleNamespace(written=0,vinyl_head=70000,file_epoch=20,file_mode=True)
+        for i,deck in enumerate(decks):
+            deck.audio.stable_waveforms_ready=True;deck.audio.stable_scopes=window
+            deck.file_info.update(mode=True,epoch=10+i,position=100+i,end=200,track_end=200)
+            deck.beats=False
+        c=decks[0];c.monitor_decks=decks
+        d=SimpleNamespace(profile={},rect=lambda *args:fills.append(args),line=lambda *a:None,
+                          text=lambda x,y,word,*a:words.append(word),fast_stable_scope=lambda *a:None)
+        for layout in ('HORIZONTAL L/R','VERTICAL LEFT'):
+            c.monitor_layout=layout;reads.clear();fills.clear()
+            with patch('monitors.waiting_source',return_value=False),patch('monitors.track_warning') as warning:
+                draw_monitors(d,c,deck_palette(c.theme))
+            self.assertEqual(reads,[(10,100),(11,101)])
+            warning.assert_not_called()
+            # Only the two panel backgrounds and their top strips.
+            self.assertEqual(len(fills),4)
+
     def test_linked_edit_during_first_peak_read_applies_to_both_lanes_next_frame(self):
         decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
         reads=[];gains=[];words=[]

@@ -81,6 +81,10 @@ def main(library,decoder):
                     assert state.position==heads[i]['position']==reference[i].position
                     assert state.rotation==reference[i].rotation
                     assert state.position!=source[i].status().position
+                    _,wave=audio.decks[i].stable_scopes(1024,480,heads[i])
+                    assert wave.vinyl_head==state.position
+                    _,wave=audio.decks[i].stable_scopes(1024,480)
+                    assert wave.vinyl_head==source[i].status().position
             audio.restore_routes(('other','other'),(True,True))
             assert list(audio.routes().capture)==[2,2]
             files[0].set_mode(False)

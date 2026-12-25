@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Align FILE waveforms with the sampled record
+
+2026-12-25, ARM64 macOS host. The 1,092 host tests passed. Debian ARM64 passed 704 grid cases, waveform checks, 60 pixel comparisons, session, routing and recovery tests, 120 focused tests and a further 20 monitor, landmark and reuse tests. New coverage checks retained fractional heads, unchanged revisions, stale epochs, out-of-range and nonfinite positions, forced audio advancement and replacement during a frame.
+
+Two synthetic FILE decks on the ARM64 builder advanced independently of display polling. With a deliberate 2 ms pause after sampling the poses, the later native waveform heads differed from the sampled positions in 2,700 of 2,700 polls. With the frame position supplied, zero of 2,700 differed. Median batch mean wall time to obtain both windows increased from 8.57 to 9.60 µs at 2,048 frames and 480 columns. This controlled timing gap illustrates the race and does not measure typical visual offset or hardware frame pacing. LIVE, source changes and discarded FILE history use fresh native heads.
+
 ## Sample each deck pose with its file position
 
 2026-12-25, ARM64 macOS host. All 1,091 host tests passed. Debian ARM64 passed 120 focused tests, native session I/O, core and recovery, decoded session and file tests including queue handoff, replacement, prefetch and scratch boundaries. New regressions held individual locks, forced fallback and advanced native audio three blocks between the per-deck read and mixer decoration. The sampled positions and rotations survived both paths.

@@ -52,7 +52,7 @@ static void monitor_copy(float *dest,const float *source,int capacity,int64_t fi
  memcpy(dest,source+at*2,part*2*sizeof(float));
  if(part<(size_t)n)memcpy(dest+part*2,source,((size_t)n-part)*2*sizeof(float));
 }
-int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo *info){
+static int monitor_grid_read(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo *info,uint64_t file_epoch,double position){
  if(!e || !g || !info || frames<2 || frames>HIST || columns<8 || columns>1024)return 0;
  /* Four display pixels per fixed rational bin, or one sample per bin at
   * close zoom. Integer arithmetic preserves source phase on long timelines. */
@@ -61,6 +61,11 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  MonitorBin next[MONITOR_BINS];
  pthread_mutex_lock(&e->lock);
  copy_wave_info(e,info);
+ /* Playback can advance several blocks while drawing the records. Use
+  * the frame head only if its source and samples are still available.
+  * Retention, cue and cache metadata always come from this locked read. */
+ if(file_epoch && info->file_mode && file_epoch==info->file_epoch &&
+    position>=e->files.first && position<e->files.end)info->vinyl_head=position;
  double head=info->vinyl_head;
  if(!isfinite(head) || head<0 || head>(double)(UINT64_C(1)<<52)){
   pthread_mutex_unlock(&e->lock);return 0;
@@ -153,6 +158,12 @@ int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo 
  g->copied_frames+=(uint64_t)used;g->count=count;
  if(++g->revision==0)g->revision=1;
  return count;
+}
+int deck_waveform_grid(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo *info){
+ return monitor_grid_read(e,frames,columns,g,info,0,0);
+}
+uint64_t deck_waveform_frame(Engine *e,int frames,int columns,MonitorGrid *g,WaveInfo *info,uint64_t epoch,double position){
+ return monitor_grid_read(e,frames,columns,g,info,epoch,position)>0?g->revision:0;
 }
 /* UI-owned revision includes fractional translation even if no peaks changed.
  * Always refresh WaveInfo, including on a stationary window. */

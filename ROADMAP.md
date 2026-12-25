@@ -8,11 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Align FILE waveforms with the sampled record — 2026-12-25
+
+**Implemented and software validated.** The FILE monitor uses the record position sampled for the frame. Native code checks the file generation and retained range before using it. A replacement no longer inherits the previous file’s countdown or end mask. LIVE continues to sample capture at waveform time. [Checks](VALIDATION.md#align-file-waveforms-with-the-sampled-record).
+
+**Pending.** Test together with the paired pose read on the physical instrument, currently on 37b8007. Check scratch motion, monitor drawing time and frame tails.
+
 ## Sample each deck pose with its file position — 2026-12-25
 
 **Implemented and software validated.** The performance display samples a deck’s FILE position and rotation together under one native deck lock. Mixer and route decoration keep their own shared read. [Checks](VALIDATION.md#sample-each-deck-pose-with-its-file-position).
 
-**Pending.** Waveforms still sample their own head later in the frame. Investigate aligning these while retaining source and cache checks. Physical installation remains 37b8007.
+**Follow-up.** The FILE waveform now shares this position when available. Physical installation remains 37b8007.
 
 ## Playback and tempo on 37b8007 — 2026-12-25
 

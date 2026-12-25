@@ -55,6 +55,10 @@ class Audio:
             if self._update_grid:
                 self._update_grid.argtypes=self.lib.deck_waveform_grid.argtypes
                 self._update_grid.restype=C.c_uint64
+            self._frame_grid=getattr(self.lib,'deck_waveform_frame',None)
+            if self._frame_grid:
+                self._frame_grid.argtypes=[*self.lib.deck_waveform_grid.argtypes,C.c_uint64,C.c_double]
+                self._frame_grid.restype=C.c_uint64
             self.scope_grid=self.lib.deck_scope_grid
             self.software_grid=getattr(self.lib,'deck_scope_grid_software',self.lib.deck_scope_grid)
             self.software_grid.argtypes=self.lib.deck_scope_grid.argtypes;self.software_grid.restype=C.c_int
@@ -170,10 +174,15 @@ class Audio:
         if not self.lib.deck_waveform_mono(self.handle,int(frames),int(columns),self._mono_peaks,C.byref(self._mono_info)):
             raise ValueError('Invalid mono waveform window')
         return self._mono_peaks,self._mono_info
-    def stable_scopes(self,frames,columns):
-        update=self._update_grid or self.lib.deck_waveform_grid
-        result=update(self.handle,int(frames),int(columns),self._monitor_grid,C.byref(self._monitor_info))
-        self._monitor_revision=result if self._update_grid else None
+    def stable_scopes(self,frames,columns,file=None):
+        if file and self._frame_grid:
+            result=self._frame_grid(self.handle,int(frames),int(columns),self._monitor_grid,
+                                    C.byref(self._monitor_info),file['epoch'],file['position'])
+            self._monitor_revision=result
+        else:
+            update=self._update_grid or self.lib.deck_waveform_grid
+            result=update(self.handle,int(frames),int(columns),self._monitor_grid,C.byref(self._monitor_info))
+            self._monitor_revision=result if self._update_grid else None
         if not result:raise ValueError('Invalid source-aligned waveform window')
         return self._monitor_grid,self._monitor_info
     def stable_scope_vertices(self,grid,left,top,width,height,gain,color,vertical=False):

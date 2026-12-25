@@ -169,6 +169,20 @@ int main(void){
  }
  assert(deck_file_mode(e,1));
  for(int p=0;p<17;p++){check(e,g,8192,480,(double)anchor+16000+p*.17);geometry(g);}
+ /* FILE moves between the pose read and waveform pass. A retained
+  * frame head preserves both fractional phase and the geometry revision. */
+ double sampled=e->position;revision=g->revision;
+ WaveInfo wave;
+ e->position+=128;
+ assert(deck_waveform_frame(e,8192,480,g,&wave,epoch,sampled)==revision);
+ assert(wave.vinyl_head==sampled && g->head==sampled && e->position==sampled+128);
+ for(int i=0;i<4;i++){
+  double heads[]={sampled,(double)e->files.first-1,(double)e->files.end,NAN};
+  assert(deck_waveform_frame(e,8192,480,g,&wave,i?epoch:epoch+1,heads[i]));
+  assert(wave.vinyl_head==e->position && g->head==e->position);
+ }
+ assert(deck_waveform_frame(e,8192,480,g,&wave,epoch,sampled));
+ assert(wave.vinyl_head==sampled && g->revision!=revision);
  before=g->reductions;e->files.epoch++;check(e,g,8192,480,(double)anchor+16000);assert(g->reductions>=before+(unsigned)g->count);
  check(e,g,HIST,480,(double)anchor+.5);geometry(g);
  assert(!deck_waveform_grid(e,1,480,g,&(WaveInfo){0}));assert(!deck_waveform_grid(e,512,7,g,&(WaveInfo){0}));
