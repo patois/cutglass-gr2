@@ -30,6 +30,55 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## GR-2 comparison of 6e318cd and 491a33f
+
+2026-12-25, ARM64 macOS host. Grouped physical GR-2 comparison using launcher events with
+SUGAR FULL, MIX, vertical left monitors and both FILE decks. Both
+installations verified all 513 files. Hashes of the 16 protected files
+and launcher metadata matched across each install. Launcher reopen took
+6.23 and 6.24 seconds respectively and motor states were restored.
+The Debian 12 ARM64 build of 6e318cd passed 1,019 tests and native
+and package checks. Runtime prefixes were 7047293fded2 and 64377d1854ae.
+
+| Workload | 6e318cd FPS | >20 / >33⅓ ms | 491a33f FPS | >20 / >33⅓ ms |
+| --- | ---: | ---: | ---: | ---: |
+| First 60 s sample | 59.69 | 43 / 1 | 59.78 | 34 / 0 |
+| Following 90 s | 59.93 | 12 / 0 | 59.94 | 1 / 0 |
+| Both motors 45 s | 59.88 | 13 / 0 | 59.94 | 7 / 0 |
+| Dual scratch 24 s, first | 58.99 | 59 / 2 | 59.74 | 25 / 0 |
+| Second | 59.53 | 36 / 0 | 59.57 | 28 / 0 |
+| Third | 59.24 | 47 / 1 | 59.78 | 19 / 0 |
+| Fourth | 59.74 | 22 / 0 | 59.74 | 24 / 0 |
+
+No new output underruns, recoveries or clips. The 100 Hz injected arcs
+at 2, 4 and 7 Hz released independently. The longest two held frames
+in the first run on 6e318cd took 56.47 and 36.11 ms with both cache
+workers idle. During playback 12 of 14 traced long frames overlapped
+Deck 2 cache work. The 35.42 ms early frame included 7.57 ms polling
+(4.22 FILE, 3.09 shared state, 0.04 sources). Multiple changes and
+variable load prevent attribution. Retired the unproven FILE fast path,
+keeping the stage timings.
+
+On 6e318cd Guide preparation took 60.06 ms versus 73.67 previously.
+The first slide stayed below the 25 ms trace threshold and the settle
+frame took 30.86 ms. WIN, PLAY and WIN matched prior pixels. Separate
+diagnostic captures cost 41–48 ms. Settled Guide had 1,200 hits, no
+misses at 59.94 FPS, maximum 19.73 ms. Five repeat openings had two
+frames over 20 ms, none over 33⅓. Alternating selections 100 times had
+none over 20 ms in 1,260 frames. Settings, Guide, Files, contact reuse
+and both grip orders passed. Four Shift+ENV checks matched 93.0 and
+125.5 BPM and restored RPM. A delayed stationary report sequence on
+both builds returned the stopped deck exactly after 407.224155 frames
+of travel. These checks do not measure sensor or output latency, hand
+feel, capture reliability or delivered sound.
+
+On restored 491a33f, 100 alternating MIX focus chords in 16.015 s
+produced 960 frames (59.94 FPS), five over 20 ms, none over 33⅓,
+maximum sampled 22.36 ms. Both focus states were observed and deck
+and motor selection restored. Local rollback passed 1,022 host tests
+and ARM64 Debian file engine, publication, pipeline, prefetch and
+queue tests.
+
 ## Reusing the platter when focus changes
 
 2026-12-25, ARM64 macOS host. 1,022 tests passed. Debian 12 ARM64 passed 912 moving strobe

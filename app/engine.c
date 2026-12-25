@@ -982,20 +982,9 @@ int deck_file_seek(Engine *e,double position){
 }
 typedef struct {uint64_t epoch,total,first,end;double position,last_position;int mode,loading,capacity;uint64_t queued,queue_consumed;int queue_ready;} FileStatus;
 unsigned deck_file_status_size(void){return sizeof(FileStatus);}
-static void file_status_locked(Engine *e,FileStatus *status){
- *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->files.total>1?(double)e->files.total-2:0,e->file_mode,(e->vinyl_pending || e->file_queue_wait || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity,e->file_queue_id,e->file_queue_consumed,e->file_queued!=NULL};
-}
-/* The interpreter stays locked only for an uncontended fixed-size read.
- * Leave the caller's result untouched when the deck is busy. */
-int deck_try_file_status(Engine *e,FileStatus *status){
- if(pthread_mutex_trylock(&e->lock))return 0;
- file_status_locked(e,status);
- pthread_mutex_unlock(&e->lock);
- return 1;
-}
 void deck_file_status(Engine *e,FileStatus *status){
  pthread_mutex_lock(&e->lock);
- file_status_locked(e,status);
+ *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->files.total>1?(double)e->files.total-2:0,e->file_mode,(e->vinyl_pending || e->file_queue_wait || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity,e->file_queue_id,e->file_queue_consumed,e->file_queued!=NULL};
  pthread_mutex_unlock(&e->lock);
 }
 /* Request/cancel is a bounded control operation; the returned pending cache

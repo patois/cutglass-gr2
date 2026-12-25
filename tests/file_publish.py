@@ -29,13 +29,6 @@ def main(library):
     stage=None
     def verify(first,end):
         status=source.status();assert (status.first,status.end)==(first,end),(status.first,status.end,first,end)
-        # A contended first attempt must return a fresh blocking read.
-        original=source._try_status
-        try:
-            source._try_status=lambda *_:False
-            fallback=source.status()
-        finally:source._try_status=original
-        assert all(getattr(status,k)==getattr(fallback,k) for k,_ in status._fields_)
         for frame in range(first,end):
             out=(C.c_float*4)();assert lib.pipeline_cached(handle,frame,out)
             assert tuple(out)==tuple(value(frame,ch,g) for g in (False,True) for ch in range(2)),frame

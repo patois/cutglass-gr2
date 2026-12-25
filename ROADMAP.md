@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## GR-2 comparison of 6e318cd and 491a33f — 2026-12-25
+
+**Physically measured, partially complete.** Reinstalled 491a33f on
+the GR-2. Four dual scratch runs accumulated 96 frames above 20 ms
+and none above 33⅓ ms versus 164 and three on 6e318cd. Output counters
+stayed clear. [Comparison](VALIDATION.md#gr-2-comparison-of-6e318cd-and-491a33f)
+includes the improved Guide opening and limits. Restored the original
+FILE status read locally, retaining detailed timings, Guide and hold
+changes. Next compare rapid focus switches and frame tails with the
+platter and BPM updates. Listening and physical feel remain open.
+
 ## Reusing the platter when focus changes — 2026-12-25
 
 **Implemented and software validated.** Both decks reuse the same
@@ -28,7 +39,7 @@ reading on uncached physical files remains unverified.
 
 ## Fresh FILE snapshots and separate poll timings — 2026-12-25
 
-**Implemented and software validated.** A FILE status read first tries
+**Trial retired after comparison.** A FILE status read first tried
 the deck mutex without yielding Python. If busy, wait with Python
 released and read fresh state in the same playlist epoch. Added three
 [poll timings](BUILDING.md) to separate slow source, file and shared
