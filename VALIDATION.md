@@ -30,6 +30,22 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Cortex-A72 release tuning
+
+2026-12-25, ARM64 macOS host. Built the session benchmark from 7ccd12c in the Debian 12 ARM64 builder with GCC 12.2.0. On the physical GR-2, lscpu identified four Cortex-A72 CPUs. With Cutglass closed, ran on CPU 3 in normal scheduling, five variants in order then reversed for each cartridge, 88 measured 128-frame blocks per speed pair after eight warmups. Each cell below averages the two runs and seven speed pairs equally, in ms of thread CPU per render.
+
+| Engine flags | PHONO III | DIGITAL |
+| --- | ---: | ---: |
+| -O2 | 2.086 | 1.316 |
+| -O3 | 2.121 | 1.377 |
+| -O2 -mtune=cortex-a72 | 2.034 | 1.287 |
+| -O3 -mtune=cortex-a72 | 2.065 | 1.360 |
+| -O3 -mtune=cortex-a72 -fno-math-errno | 2.102 | 1.365 |
+
+All seven PCM checksums matched the generic reference in every run of each cartridge. Tuned -O2 reduced average CPU in both orders. It still exceeded 2.667 ms on 176 of 616 PHONO III blocks per run and 88 of 616 DIGITAL blocks. Both PHONO III decks at opposite 31.71× and 63.83× exceeded budget on average. The fastest DIGITAL pair also exceeded it. The benchmark opens no devices. It cannot establish delivered audio, actual xruns or frame pacing.
+
+The Debian builder matched all 35 PCM checksums at 180 blocks per case across DIGITAL, PHONO, PHONO II, PHONO III and midpoint transition. Generic recompilation matched the installed build library byte for byte. Tuned dual resampling, session core, monitor grid, scratch quality, session I/O, phono phase and release trajectory probes passed. All 1,066 host tests passed including explicit target forwarding, legacy defaults and invalid target rejection. The profile keeps runtime numerical guards. The GPU helper and model worker retain their existing optimization levels.
+
 ## Physical playback and native timing on 7ccd12c
 
 2026-12-25, ARM64 macOS host. Verified 7ccd12c in the pinned Debian ARM64 build, including 1,064 tests, native and rendering checks. The unchanged source-built model components were reused. Verified reproducible repacking and runtime 93604152e80c403781f1d0813e76f119de366d080e0b521a498997184bc46fb9. All 513 files verified on the physical instrument. The installer preserved 16 protected files and launcher metadata.

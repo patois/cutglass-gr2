@@ -19,6 +19,25 @@ python3 install.py verify dist/cutglass-gr2.tar.gz
 
 The build checks source hashes, compiles the original C audio engine, runs Python control/motion tests and the native motor/read-head and resampler checks, and creates a checksummed local bundle. Runtime uses the instrument's Python 3, ALSA and SDL2. No downloaded application binary is repackaged. Build outputs, caches and user data remain untracked.
 
+### Release optimization
+
+`bash build.sh` builds an optimized release. The native engine and its
+directly compiled C checks use `-O2 -mtune=cortex-a72` for the GR-2. This
+tunes instruction scheduling while retaining the compiler's standard ARM64
+instruction set and floating-point checks. The GPU helper keeps `-O2` and the
+C++ tempo worker keeps `-O3`. Runtime diagnostics stay off by default.
+
+To compare the engine with the original generic ARM64 build, run
+`bash build.sh --cpu-tune generic`. Use `bash build.sh --cpu-tune cortex-a72`
+to select the instrument profile explicitly. Each build replaces the local
+output bundle. The bundle records the engine flags in the
+`engine_optimization` field of `build-provenance.json`. A selected source
+archive or Git ref uses its own defaults unless you pass the option. Older
+revisions may lack the option.
+
+[Physical compiler comparison](VALIDATION.md#cortex-a72-release-tuning)
+describes the synthetic workloads and remaining limits.
+
 For identical runtime file contents and executable flags, packaging produces
 byte-identical archives: gzip timestamps/filenames are omitted, and file modes
 are normalized to 0644 (data/modules) or 0755 (executable inputs). This also
@@ -344,7 +363,7 @@ status JSON; the standard four-CPU layout reports 3. Replace 3 below when the
 reported layout differs.
 
 ```sh
-cc -std=c11 -O2 -Wall -Wextra -Werror tests/session_benchmark.c -o build/session-benchmark -lm -ldl -pthread
+cc -std=c11 -O2 -mtune=cortex-a72 -Wall -Wextra -Werror tests/session_benchmark.c -o build/session-benchmark -lm -ldl -pthread
 # On the physical target, after copying the executable:
 ./session-benchmark --cpu 3
 ./session-benchmark --cpu 3 --phono

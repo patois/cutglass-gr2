@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Cortex-A72 release tuning — 2026-12-25
+
+**Implemented and benchmarked.** [The release build](BUILDING.md#release-optimization)
+uses `-O2 -mtune=cortex-a72` for the native engine. The generic profile
+remains selectable. The physical two-deck probe averaged 2.5% less CPU for
+PHONO III and 2.2% less for DIGITAL. Very fast sustained dual scratches
+still exceeded the 128-frame budget. [Comparison](VALIDATION.md#cortex-a72-release-tuning).
+The GR-2 is on generic 7ccd12c with diagnostics off. Validate the full
+tuned package and compare playback in the next grouped run.
+
 ## Physical playback and native timing on 7ccd12c — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** EMBER FULL
