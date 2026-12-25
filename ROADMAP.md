@@ -8,21 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Grouped playback and cache timing on 2bbc017 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Median cache copy lock time fell from about 6.3 to 3.0 µs. Four minutes of dual playback averaged 59.94 FPS. Six Files cycles and four scripted scratching windows ran at 59.86–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#grouped-playback-and-cache-timing-on-2bbc017).
+
+**Open.** Dual PHONO III at opposite 31.71× still missed 7 of 200 CPU deadlines in isolation. All three tested cartridges exceed budget at paired 63.83×. Improve sustained high-speed reconstruction without sacrificing PCM accuracy. PHONO II application timing, listening, manual scratch feel and physical touch latency remain unverified.
+
 ## Shorter audio locks during file refills — 2026-12-25
 
-**Implemented and software validated.** The worker checks its raw and encoded buffers for invalid samples before locking the deck. Epoch, bounds, join direction and eviction stay inside each copy lock. ARM64 checks eight samples per iteration. Median lock time in isolated builder trials fell from 1.04–1.13 µs to 0.33–0.42 µs for 512 frames. [Evidence](VALIDATION.md#shorter-audio-locks-during-file-refills). Bundle with pickup history for physical timing and playback.
+**Implemented and software validated.** The worker checks its raw and encoded buffers for invalid samples before locking the deck. Epoch, bounds, join direction and eviction stay inside each copy lock. ARM64 checks eight samples per iteration. Median lock time in isolated builder trials fell from 1.04–1.13 µs to 0.33–0.42 µs for 512 frames. [Evidence](VALIDATION.md#shorter-audio-locks-during-file-refills). Included with pickup history in 2bbc017.
 
 ## Pickup history and high-speed deadline trial — 2026-12-25
 
 **Implemented and partially validated.** PHONO II and III read one contiguous history window per output frame. The ARM64 interpolator applies its 8× gain once per stereo input. The physical dual PHONO III 31.71× compute trial missed 3 of 200 CPU deadlines versus 17 with c1d3b0a and 14 with 01a32df. PCM checksums matched. [Checks and tradeoffs](VALIDATION.md#pickup-history-and-high-speed-deadline-trial).
 
-**Awaiting grouped deployment.** The instrument still runs c1d3b0a with diagnostics off. PHONO II at unity cost more in the probe. Verify normal-speed cost in the full application. Both decks at 63.83× still exceed the CPU budget.
+**Deployed in 2bbc017.** PHONO II at unity cost more in the initial probe. Verify PHONO II in the full application. Both decks at 63.83× still exceed the CPU budget.
 
 ## Physical playback and file browsing on c1d3b0a — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** The internal 512-file scan took about 21 ms versus 174–177 ms previously. Dual playback ran at 59.94 FPS for 45 seconds and four scripted scratch windows averaged 59.78–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Measurements](VALIDATION.md#physical-playback-and-file-browsing-on-c1d3b0a).
+**Previously installed and partially validated on the physical GR-2.** The internal 512-file scan took about 21 ms versus 174–177 ms previously. Dual playback ran at 59.94 FPS for 45 seconds and four scripted scratch windows averaged 59.78–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Measurements](VALIDATION.md#physical-playback-and-file-browsing-on-c1d3b0a).
 
-**Open regression.** Moderate-speed FILE reconstruction improved. The isolated PHONO III dual 31.71× probe missed more CPU deadlines. The mirrored history trial above reduced misses in isolation. Recheck packaged playback before closing this issue. Dual 63.83× remains over budget. Physical touch feel, listening, removable media and concurrent browsing still need separate checks.
+**Open regression.** Moderate-speed FILE reconstruction improved. The isolated PHONO III dual 31.71× probe missed more CPU deadlines. The mirrored history trial above reduced misses in isolation. Extreme-speed CPU misses remain open after 2bbc017. Dual 63.83× remains over budget. Physical touch feel, listening and removable media still need separate checks.
 
 ## Shared speed calculation for scratching — 2026-12-25
 
@@ -30,7 +36,7 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Faster large-folder scans — 2026-12-25
 
-**Implemented and software validated.** Files opens a canonical folder once per scan, resolves aliases individually and yields during long listings. Record and Operator presses share the highlighted row with their feedback. The existing controls and selection order are unchanged. Autosave reads just the folder path. [Results](VALIDATION.md#faster-large-folder-scans). Internal storage timing checked on c1d3b0a. Removable storage and simultaneous browsing during playback remain open.
+**Implemented and software validated.** Files opens a canonical folder once per scan, resolves aliases individually and yields during long listings. Record and Operator presses share the highlighted row with their feedback. The existing controls and selection order are unchanged. Autosave reads just the folder path. [Results](VALIDATION.md#faster-large-folder-scans). Internal storage timing checked on c1d3b0a. Repeated Files opening during playback checked on 2bbc017. Removable storage and deeper navigation remain open.
 
 ## Lower autosave cost — 2026-12-25
 

@@ -30,6 +30,27 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Grouped playback and cache timing on 2bbc017
+
+2026-12-25, ARM64 macOS host. The pinned Debian 12 ARM64 build passed 1,072 unit tests and native, pixel and pipeline suites. Reused the verified source-built model components. Only engine and build provenance changed from c1d3b0a. Repacking was byte reproducible. Verified runtime c254d4536aae1f9d0269768a580e11aef432afa65e967cb227fe8ade3e5e8c5a and all 513 installed files. The 16 protected files and launcher metadata matched at the installer boundary.
+
+Physical GR-2, normal scheduling on CPU 3, Cutglass closed. Repeated the 20,000-cell synthetic [refill test](#shorter-audio-locks-during-file-refills) comparing 97afb1e with 2bbc017. Median lock time in µs fell from 6.20–6.28 to 3.00–3.11 for appends and 6.22–6.30 to 2.95–3.08 for prepends. The corresponding 99th percentiles fell from 14.89–15.54 to 10.83–10.95 and 7.74–8.04 to 4.20–4.44. No competing audio worker in this comparison.
+
+For each cartridge the shared session probe ran c1d3b0a, 97afb1e and 2bbc017 then reversed the order, eight warmups and 100 measured blocks per speed pair. All seven PCM checksums matched across builds for DIGITAL, PHONO II and PHONO III. Opposite 31.71× PHONO III exceeded 2.667 ms thread CPU in 12, 0 and 7 of 200 blocks respectively. On 2bbc017 the two mean times were 2.6320 and 2.6213 ms. All three cartridges still exceeded budget on every paired 63.83× block. At unity PHONO II measured 0.6726/0.6815 ms versus 0.6824/0.6492 ms on c1d3b0a. PHONO III measured 0.8941/0.8625 versus 0.8550/0.8731 ms. The probes did no device I/O. Results vary between runs.
+
+Physical application playback used the saved EMBER FULL combined view, VERTICAL LEFT, PHONO III FILE decks and 72/288 output. Temporary diagnostics were active during these scripted windows.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Early playback | 60.09 | 3599 | 59.89 | 9 |
+| Settled playback | 91.14 | 5463 | 59.94 | 2 |
+| Both motors | 240.26 | 14401 | 59.94 | 7 |
+| Six Files open/close cycles, both motors | 12.01 | 719 | 59.86 | 3 |
+| Scripted dual scratch | 24 each | 1442 / 1440 / 1440 / 1442 | 59.94 / 59.86 / 59.94 / 59.94 | 0 / 7 / 6 / 3 |
+| 100 focus changes | 16.01 | 960 | 59.94 | 0 |
+
+No frame over 33⅓ ms in these windows. No output xruns, recoveries or clips. Mean thread CPU per render block was 661 µs settled and 1,018 µs with both motors. The previous run measured 647 and 1,015 µs over different windows. No general playback speedup established. Files reported loading finished and no selection in all six cycles. Grip and signed hold returns reached zero displacement. All four RPM changes displayed 118.4 or 87.7 BPM as expected. Restored focus, speed and left-only motor operation. Cleared probes, staging and diagnostic request. Report and screenshot timestamps stayed unchanged after a capture signal with PCM advancing in the same process. No manual or listening acceptance inferred.
+
 ## Shorter audio locks during file refills
 
 2026-12-25, ARM64 macOS host. All 1,072 host tests passed. Address and undefined behavior sanitizers passed file_cache and file_engine. Native tests cover both signs and every binary32 exponent, infinities, quiet and signaling NaNs, finite extremes, unaligned vector starts and tails. A mutex wrapper verified zero acquisitions on 2,048 invalid cells. A simulated seek under the second acquisition invalidated a matching join by epoch alone. Three acquisitions then published a valid 1,025-frame request. Debian 12 ARM64 passed file_engine, file_cache, file_scratch_boundary, file_deck_routing, file_publish, file_pipeline, file_prefetch, file_queue and file_replacement.
