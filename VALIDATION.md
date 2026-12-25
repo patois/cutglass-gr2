@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reading decoder output without repeated interpreter handoffs
+
+2026-12-25, ARM64 macOS host. All 1,014 tests and manual layout checks passed. Debian 12 ARM64 passed 74 tempo checks and 20 file checks, format decoding, native publication, prefetch, pipeline, replacement and queue tests. A real blocked writer was cancelled during a partial read. Short, oversized and non-finite results were rejected. Paired 8 s blocks plus the last second matched the original reader byte for byte. The existing fallback continues to use buffered Python reads. No audio callback or output buffering change.
+
+Using the pinned decoder in Debian 12 ARM64, 24 alternating pairs of contiguous 240,123-frame reads of a synthetic 44.1 kHz stereo WAV matched in each condition. Without competing work, median wall time went from 13.61 to 13.64 ms. With a second Python thread working 8 ms then sleeping 8 ms and a 1 ms interpreter switch interval, the median fell from 19.20 to 13.66 ms, p95 from 19.87 to 14.78 and maximum from 22.38 to 17.37 ms. This isolates decoder reads. Instrument frame pacing and BPM detection speed remain unmeasured for this change.
+
 ## GR-2 repeat playback and Guide updates
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,013 tests and native validation including 40 signed stop and restart cases. Verified package, byte-identical repack and reinstall, then all 513 installed files on the physical GR-2. Hashes of the 16 protected files and launcher metadata matched at installation. Same SUGAR FULL, MIX focused on Deck 2, VERTICAL LEFT, PHONO III, FILE repeat ALL and 72/288-frame output as 9b9ba86.

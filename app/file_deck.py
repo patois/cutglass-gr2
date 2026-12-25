@@ -65,6 +65,7 @@ class NativeFileSource:
             ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),('deck_file_exchange',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
             ('deck_file_repeat_read',[p,u,u,u,i,p],i),
+            ('deck_file_read_stereo',[i,p,i],i),
             ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
@@ -106,6 +107,9 @@ class NativeFileSource:
     def queue_request(self,boundary,ident):return self.lib.deck_file_queue_request(self.handle,boundary,ident)
     def queue_arm(self,stage,target,ident,epoch,replace=False):return bool(self.lib.deck_file_queue_arm(self.handle,stage,target,ident,epoch,replace))
     def queue_retired(self):return self.lib.deck_file_queue_retired(self.handle)
+    def read_stereo(self,pipe,program):
+        samples=(C.c_float*len(program)).from_buffer(program)
+        return bool(self.lib.deck_file_read_stereo(pipe.fileno(),samples,len(program)//2))
     def samples_finite(self,program):
         samples=(C.c_float*len(program)).from_buffer(program)
         return bool(self.lib.deck_file_samples_finite(samples,len(program)))
@@ -186,7 +190,8 @@ class FileDeck:
         self.source=source;self.prefetch=None
         # CDLL releases Python execution during the full-buffer scan. Keeping
         # that scan native avoids competing with UI/input on every sample.
-        self.decoder_factory=decoder_factory if decoder_factory is not None else lambda:Decoder(sample_validator=source.samples_finite)
+        self.decoder_factory=decoder_factory if decoder_factory is not None else lambda:Decoder(
+            sample_validator=source.samples_finite,pipe_reader=getattr(source,'read_stereo',None))
         self.lock=threading.Lock();self.operation=threading.Lock()
         self.stop=threading.Event();self.load_event=threading.Event();self.cache_event=threading.Event()
         self.queue_job=None;self.queue_serial=time.monotonic_ns();self.retired=[];self.restore_track=0

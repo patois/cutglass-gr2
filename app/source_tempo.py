@@ -180,7 +180,9 @@ class SourceBeatCounters:
             if self.stop.wait(.05) or self.scan_cancelled(index,key):return False
         return not self.scan_cancelled(index,key)
     def analyze_file(self,index,key,track,looped):
-        decoder=self.decoder_factory(sample_validator=self.session.files[index].source.samples_finite)
+        source=self.session.files[index].source
+        decoder=self.decoder_factory(sample_validator=source.samples_finite)
+        if self.decoder_factory is Decoder:decoder.pipe_reader=getattr(source,'read_stereo',None)
         if isinstance(decoder,Decoder):decoder.decoder_nice=15
         with self.lock:
             if self.scan_cancelled(index,key):decoder.cancel();return None,0

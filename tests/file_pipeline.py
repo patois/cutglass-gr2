@@ -6,11 +6,12 @@ import math
 from pathlib import Path
 import sys
 import tempfile
+import threading
 import time
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from file_deck import FileDeck,NativeFileSource,CAPTURE_LAG,CHUNK,RefillBuffers,FileTimeline
-from playlist import Decoder,RATE
+from playlist import Decoder,DecodeCancelled,DecodeError,RATE
 from playlist_decode import tone
 
 def wait(test,timeout=15):
@@ -20,6 +21,39 @@ def wait(test,timeout=15):
         if value:return value
         time.sleep(.01)
     raise AssertionError('File worker transition timed out')
+
+def check_pipe(source,track,decoder_dir):
+    baseline=Decoder(decoder_dir,sample_validator=source.samples_finite)
+    reader=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo)
+    try:
+        for expected,actual in zip(baseline.tempo_chunks(track),reader.tempo_chunks(track),strict=True):
+            assert bytes(actual)==bytes(expected)
+        launch=reader._start
+        for payload in (b'\0'*31,b'\0'*33,array('f',[float('inf')]*8).tobytes()):
+            reader._start=lambda args,**kw:launch([sys.executable,'-c',
+                f'import os;os.write(1,{payload!r})'],**kw)
+            try:reader.read(track,0,4)
+            except DecodeError:pass
+            else:raise AssertionError('Invalid native decoder output accepted')
+            assert not reader.processes
+        # A writer holding an incomplete frame must not prevent the owner
+        # from taking the interpreter lock and cancelling the decoder.
+        started=threading.Event();cancelled=threading.Event()
+        def partial(pipe,program):
+            started.set()
+            return source.read_stereo(pipe,program)
+        reader.pipe_reader=partial
+        reader._start=lambda args,**kw:launch([sys.executable,'-c',
+            'import os,time;os.write(1,b"x");time.sleep(10)'],**kw)
+        def blocked():
+            try:reader.read(track,0,4)
+            except DecodeCancelled:cancelled.set()
+        thread=threading.Thread(target=blocked);thread.start()
+        assert started.wait(3)
+        time.sleep(.1)
+        reader.cancel();thread.join(3)
+        assert cancelled.is_set() and not thread.is_alive() and not reader.processes
+    finally:reader.cancel();baseline.cancel()
 
 def main(library,decoder_dir):
     lib=C.CDLL(str(Path(library).resolve()));p=C.c_void_p
@@ -38,6 +72,7 @@ def main(library,decoder_dir):
             long_path=Path(td)/'refill.wav';tone(long_path,44100,44100*17)
             reader=Decoder(decoder_dir,sample_validator=source.samples_finite)
             timeline=FileTimeline((reader.probe(long_path),),repeat='ALL')
+            check_pipe(source,timeline.tracks[0],decoder_dir)
             scratch=RefillBuffers()
             for seconds in (6,2,15,3):
                 start=timeline.origin+seconds*RATE
@@ -52,7 +87,7 @@ def main(library,decoder_dir):
             # the last partial second uses the ordinary padded path.
             h=lib.pipeline_open();assert h
             large=NativeFileSource(SimpleNamespace(lib=lib,handle=h,policy={}),cache_frames=RATE*18)
-            worker=FileDeck(large,lambda:Decoder(decoder_dir,sample_validator=large.samples_finite))
+            worker=FileDeck(large,lambda:Decoder(decoder_dir,sample_validator=large.samples_finite,pipe_reader=large.read_stereo))
             try:
                 worker.load([long_path])
                 wait(lambda:large.status().end==RATE*17)
@@ -78,7 +113,7 @@ def main(library,decoder_dir):
                 pair.append(path)
             h=lib.pipeline_open();assert h
             cache=NativeFileSource(SimpleNamespace(lib=lib,handle=h,policy={}),cache_frames=RATE*32)
-            worker=FileDeck(cache,lambda:Decoder(decoder_dir,sample_validator=cache.samples_finite))
+            worker=FileDeck(cache,lambda:Decoder(decoder_dir,sample_validator=cache.samples_finite,pipe_reader=cache.read_stereo))
             try:
                 worker.configure(repeat='ALL',order='REVERSE')
                 worker.load(pair)

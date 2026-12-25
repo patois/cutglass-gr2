@@ -38,11 +38,12 @@ class Track:
     def name(self):return self.path.name
 
 class Decoder:
-    def __init__(self,directory=None,*,sample_validator=None):
+    def __init__(self,directory=None,*,sample_validator=None,pipe_reader=None):
         root=Path(directory) if directory is not None else Path(__file__).with_name('decoder')
         self.ffmpeg=root/'ffmpeg';self.ffprobe=root/'ffprobe'
         self.cancelled=threading.Event();self.lock=threading.Lock();self.processes=set()
         self.sample_validator=sample_validator
+        self.pipe_reader=pipe_reader
     def cancel(self):
         self.cancelled.set()
         with self.lock:
@@ -150,14 +151,16 @@ class Decoder:
         if seek:args+=['-ss',str(seek)]
         args+=['-i',str(track.path),'-map','0:a:0','-vn','-sn','-dn','-af',filters,
                '-ac','2','-ar',str(RATE),'-c:a','pcm_f32le','-f','f32le','pipe:1']
-        p=self._start(args)
+        p=self._start(args,bufsize=0) if self.pipe_reader else self._start(args)
         try:
             while count:
                 # The pipe backpressures FFmpeg while the analyzer is paused.
                 # Never allocate an entire 16-second region in Python.
                 frames=min(count,MAX_READ)
                 result=array('f',[0.])*(frames*2) if into is None else into
-                if p.stdout.readinto(result)!=frames*8:
+                complete=(self.pipe_reader(p.stdout,result) if self.pipe_reader else
+                          p.stdout.readinto(result)==frames*8)
+                if not complete:
                     raise DecodeError('Decoded audio length differs from the playlist')
                 if sys.byteorder!='little':result.byteswap()
                 valid=self.sample_validator(result) if self.sample_validator is not None else all(math.isfinite(value) for value in result)

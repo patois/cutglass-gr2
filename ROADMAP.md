@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reading decoder output without repeated interpreter handoffs — 2026-12-25
+
+**Implemented and software validated.** The FILE worker and source BPM decoder can fill one bounded stereo block without reacquiring Python’s interpreter lock between short reads. Each BPM block still needs its own budget check. [Validation](VALIDATION.md#reading-decoder-output-without-repeated-interpreter-handoffs) covers cancellation, byte comparisons and simulated contention. Group playback and timing checks with the next frame changes. The GR-2 still runs 3e0a1bc.
+
 ## GR-2 repeat playback and Guide updates — 2026-12-25
 
 **Installed and measured.** The GR-2 runs 3e0a1bc (441e8d673a11).

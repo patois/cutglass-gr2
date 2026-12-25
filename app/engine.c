@@ -1011,6 +1011,21 @@ FileCache *deck_file_queue_retired(Engine *e){
  }
  pthread_mutex_unlock(&e->lock);return old;
 }
+/* Only the decoder worker owns this blocking pipe. Keep the interpreter
+ * released across short kernel reads. Terminating the writer still wakes
+ * a cancelled read, and a short result never reaches publication. */
+int deck_file_read_stereo(int fd,float *out,int frames){
+ if(fd<0 || !out || frames<1 || frames>RATE*8)return 0;
+ size_t remaining=(size_t)frames*2*sizeof(float);
+ unsigned char *dst=(unsigned char *)out;
+ while(remaining){
+  ssize_t n=read(fd,dst,remaining);
+  if(n<0 && errno==EINTR)continue;
+  if(n<=0)return 0;
+  remaining-=(size_t)n;dst+=n;
+ }
+ return 1;
+}
 int deck_file_samples_finite(const float *raw,int samples){
  if(samples<0 || samples>RATE*20 || (!raw && samples))return 0;
  for(int i=0;i<samples;i++)if(!isfinite(raw[i]))return 0;
