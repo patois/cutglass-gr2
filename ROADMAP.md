@@ -8,39 +8,45 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Startup and autosave on b83c135 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS. Output xruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#startup-and-autosave-on-b83c135).
+
+**Open.** One early frame took 42.44 ms with ample forward buffers and decoding active. Investigate optional prefetch pacing. No first-frame pixel confirmation, manual touch or listening acceptance yet.
+
 ## Reuse active track ordering during saves — 2026-12-25
 
 **Implemented and software validated.** Pending policy changes reuse the active timeline’s immutable order. Forward and reverse mappings need no sort. Matching random targets share one permutation within a save. [Checks](VALIDATION.md#reuse-active-track-ordering-during-saves).
 
-**Pending.** Include this with the startup and writer changes in a physical run. The instrument is on ee57845.
+**Installed in b83c135.** Synthetic remaps passed on the physical instrument.
 
 ## Keep shuffle sorting outside the input lock — 2026-12-25
 
 **Implemented and software validated.** Autosave captures order, seeds and three track positions while input is locked. The state writer resolves their saved positions off the UI thread and releases the detached data after publication. [Checks](VALIDATION.md#keep-shuffle-sorting-outside-the-input-lock).
 
-**Follow-up.** The worker reuses active orderings as described above. Installed ee57845 predates these changes.
+**Follow-up.** The worker reuses active orderings as described above. Installed in b83c135.
 
 ## Bound playlist serialization in autosave — 2026-12-25
 
 **Implemented and software validated.** The state writer encodes paths in groups of 32 and yields during long saves. Existing atomic replacement, key order and JSON representation remain intact. [Checks](VALIDATION.md#bound-playlist-serialization-in-autosave).
 
-**Follow-up.** Pending shuffle mapping moved to the state worker. Physical ee57845 predates both changes.
+**Follow-up.** Pending shuffle mapping moved to the state worker. Both changes are installed in b83c135.
 
 ## Show cached BPM on the first deck frame — 2026-12-25
 
 **Implemented and software validated.** Restored FILE tracks can show completed BPM estimates before the first scene appears, with pitch and RPM applied. Background analysis starts after this draw. [Checks](VALIDATION.md#show-cached-bpm-on-the-first-deck-frame).
 
-**Pending.** Bundle the startup changes for instrument testing. Physical ee57845 predates both. Uncached tracks still need normal analysis.
+**Installed in b83c135.** The first sampled report showed a reading on Deck 2. Uncached tracks still need normal analysis.
 
 ## Refresh restored tracks before first draw — 2026-12-25
 
 **Implemented and software validated.** The first performance frame refreshes FILE metadata and the paired poses after artwork preparation. A track that finished loading during setup now shows its actual source and position immediately. The display never waits for a decode to finish. [Checks](VALIDATION.md#refresh-restored-tracks-before-first-draw).
 
-**Pending.** Physical ee57845 predates this change. Check the first displayed source and opening frame times in a later grouped run.
+**Installed in b83c135.** Both FILE decks were ready in the first sampled report. The initial visible frame still needs direct confirmation.
 
 ## Physical waveform and playback checks on ee57845 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** FILE position, record pose and waveform now share the sampled head for each retained file. Both motors and all four scripted scratch runs averaged 59.94 FPS with no output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-waveform-and-playback-checks-on-ee57845).
+**Superseded by b83c135.** FILE position, record pose and waveform now share the sampled head for each retained file. Both motors and all four scripted scratch runs averaged 59.94 FPS with no output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-waveform-and-playback-checks-on-ee57845).
 
 **Open.** Early frames still vary more than settled playback. The previous long cluster did not recur in this run. Check startup work, longer playback, listening and real touch separately.
 

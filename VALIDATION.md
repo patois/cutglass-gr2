@@ -30,6 +30,16 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Startup and autosave on b83c135
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,099 tests, native and pipeline checks and reproducible repacking. Verified all 513 installed files against runtime 28b68e822798f38b856d63a870a2ebb6b69462425891814a9c3d6ebc92421485 from b83c135. Installation preserved 16 protected files and launcher metadata. No change to the audio library from ee57845.
+
+Isolated tests of the installed code while the app was closed used temporary synthetic data. A cached 120 BPM value yielded 122.4 at +2% pitch and 165.24 on a peer running at 45 RPM. Five runs per size compared the old independent source and target sorts with active order reuse for two decks requesting the same new shuffle. Median mapping CPU at 512 and 8,192 entries per deck changed from 10.34 to 2.72 ms and 187.31 to 46.50 ms respectively. Saved files matched standard JSON bytes. This was separate from live playback.
+
+Within 6.23 s of launcher selection the first sampled report had both FILE decks ready, no writer errors and a reading on Deck 2 only. The first draw was not captured. EMBER FULL combined view used vertical left monitors, PHONO III and 72/288 audio. Over 60.09 s, 59.91 FPS with 7 of 3,600 frames over 20 ms, one over 33⅓ ms. The 42.44 ms frame had 39.54 ms draw, 2.63 ms present and 10.59 ms display thread CPU. The state writer was idle and Deck 2 was decoding with 82 s ahead. Deck 1 had 89 s ahead. This identifies overlap only. Settled playback over 91.12 s averaged 59.94 FPS with 1 of 5,462 above 20 ms, maximum 20.23 ms.
+
+Both motors averaged 59.94 FPS for 240.28 s with 3 of 14,403 above 20 ms, maximum 21.50 ms and mean main audio CPU 1,003 µs per block. Six Files cycles, focus changes, independent release, pitch and RPM checks passed. Four simultaneous scripted scratch runs of about 24 s each averaged 59.94, 59.86, 59.94 and 59.94 FPS with 0, 9, 0 and 5 frames over 20 ms respectively, maximum 26.33 ms. Zero observed output xruns, recoveries or clips. Restored left motor running and right stopped, removed staging and diagnostics request, verified reports unchanged and screenshot signal ignored with playback advancing. Manual listening, touch and longer loads remain open.
+
 ## Reuse active track ordering during saves
 
 2026-12-25, ARM64 macOS host. The host passed 1,099 tests and Debian ARM64 passed 210 focused tests plus native session, recovery and decoded pipeline checks. Compared every track identity in a 93-entry playlist across all nine source and target order pairs, equal and differing seeds, missing indices and invalid cursor sentinels. Verified matching shuffle work is shared for only one save and no ordering array enters preferences.
