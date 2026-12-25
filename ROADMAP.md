@@ -8,17 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Parallel scratch playback on d006c23 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** In isolated opposite-direction 63.83× tests, DIGITAL, PHONO II and PHONO III each went from 216 elapsed deadline misses to zero across 216 blocks. PCM checksums matched. During four scripted scratch runs the installed helper rendered 27,440 blocks. Dual motor playback averaged 59.94 FPS, scripted scratching 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#parallel-scratch-playback-on-d006c23).
+
+**Open.** The deliberately sustained cartridge midpoint still missed every deadline at paired 63.83×. One asymmetric PHONO III block also missed. Investigate these and the increased early frame tail. Actual extreme-speed delivered playback, cross-deck capture under load, concurrent analysis, listening and manual feel remain separate checks.
+
 ## Independent scratch rendering on two CPUs — 2026-12-25
 
 **Implemented and partially validated.** When both records are held or either enters a block at 12× or faster, independent decks can render concurrently. The original output thread owns the clock, mix and playback. Cross-deck capture stays serial. Startup failures and unclaimed tasks fall back to serial rendering. [Evidence](VALIDATION.md#independent-scratch-rendering-on-two-cpus).
 
-In an isolated physical prototype, opposite 63.83× PHONO III fell from 3.93–3.95 to 2.24–2.26 ms elapsed per 128 frames with matching PCM checksums. Sustained pickup crossfades at that speed still missed deadlines. The instrument runs 2bbc017 with diagnostics off. Validate helper scheduling and output counters in the packaged application next.
+In an isolated physical prototype, opposite 63.83× PHONO III fell from 3.93–3.95 to 2.24–2.26 ms elapsed per 128 frames with matching PCM checksums. Sustained pickup crossfades at that speed still missed deadlines. Helper scheduling and output counters checked on d006c23.
 
 ## Grouped playback and cache timing on 2bbc017 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Median cache copy lock time fell from about 6.3 to 3.0 µs. Four minutes of dual playback averaged 59.94 FPS. Six Files cycles and four scripted scratching windows ran at 59.86–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#grouped-playback-and-cache-timing-on-2bbc017).
+**Previously installed and partially validated on the physical GR-2.** Median cache copy lock time fell from about 6.3 to 3.0 µs. Four minutes of dual playback averaged 59.94 FPS. Six Files cycles and four scripted scratching windows ran at 59.86–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#grouped-playback-and-cache-timing-on-2bbc017).
 
-**Open.** Dual PHONO III at opposite 31.71× still missed 7 of 200 CPU deadlines in isolation. All three tested cartridges exceed budget at paired 63.83×. Improve sustained high-speed reconstruction without sacrificing PCM accuracy. PHONO II application timing, listening, manual scratch feel and physical touch latency remain unverified.
+**Serial baseline.** Dual PHONO III at opposite 31.71× missed 7 of 200 CPU deadlines in isolation. All three tested cartridges exceeded budget at paired 63.83×. See the d006c23 parallel comparison above. PHONO II application timing, listening, manual scratch feel and physical touch latency remain unverified.
 
 ## Shorter audio locks during file refills — 2026-12-25
 

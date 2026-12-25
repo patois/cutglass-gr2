@@ -30,6 +30,34 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Parallel scratch playback on d006c23
+
+2026-12-25, ARM64 macOS host. Built d006c23 on pinned Debian 12 ARM64 with verified cached tempo components. All 1,072 unit tests and native, pixel and pipeline checks passed. Verified reproducible repacking, runtime a5645efd86e708b0966deba193d0f061db636d2e382b86b55bbc58a8331f45c4 and all 513 installed files. Protected file hashes (16) and launcher metadata matched at installation.
+
+Physical GR-2 with application closed. The final session benchmark used CPU 3 plus an optional helper on CPU 0 with normal scheduling and synthetic inputs. Each cartridge ran serial/assisted/assisted/serial with eight warmups and 108 timed 128-frame blocks for each of seven speed pairs per pass. PCM checksums matched in all cases. Elapsed render cost at paired +63.83× and −63.83× follows. Each deadline is 2.667 ms.
+
+| Mode | Serial mean ms | Assisted mean ms | Serial / assisted misses per 216 |
+| --- | --- | --- | --- |
+| DIGITAL | 3.1557 / 3.1699 | 1.9236 / 1.8990 | 216 / 0 |
+| PHONO II | 3.7358 / 3.7168 | 2.1522 / 2.1309 | 216 / 0 |
+| PHONO III | 3.8974 / 3.9431 | 2.2207 / 2.2625 | 216 / 0 |
+| Sustained DIGITAL/PHONO midpoint | 5.0019 / 5.0228 | 2.8784 / 2.8556 | 216 / 216 |
+
+At opposite 31.71× PHONO III went from 30 elapsed misses to zero and the midpoint from 216 to zero. At 63.83× alongside 1× PHONO III, serial had zero misses and assisted had one. The benchmark holds both records even at nominal rates. It does not exercise ALSA or measure audible playback at extreme speeds.
+
+Installed application with temporary diagnostics, EMBER FULL combined view, VERTICAL LEFT, two PHONO III FILE decks and 72/288 output. Verified FIFO priority 10 on CPU 3 for output and CPU 0 for the helper. Ordinary dual playback completed zero helper blocks over four minutes. The scripted contact windows included independent releases and idle time. The helper completed 6,859 / 6,861 / 6,860 / 6,860 blocks out of 36,059 total blocks. These movements were not sustained extreme-speed inputs.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Early playback | 61.06 | 3653 | 59.83 | 21 |
+| Settled playback | 90.10 | 5401 | 59.94 | 0 |
+| Both motors | 240.23 | 14400 | 59.94 | 6 |
+| Six Files open/close cycles | 12.01 | 719 | 59.86 | 1 |
+| Scripted dual scratch | 24 each | 1441 / 1440 / 1441 / 1441 | 59.94 / 59.90 / 59.94 / 59.94 | 3 / 6 / 2 / 2 |
+| 100 focus changes | 16.02 | 960 | 59.94 | 0 |
+
+No frame over 33⅓ ms in these windows. Early frames over 20 ms increased from nine in the previous 60-second run. Cause unverified. No output xruns, recoveries or clips. Mean output CPU was 642 µs settled and 984 µs with both motors. Both contact orders and signed hold returns reached zero displacement. All four RPM changes displayed 118.4 or 87.7 BPM as expected. Restored focus, speed and left-only motor operation. Cleared probes, staging and diagnostic request. Status, trace and screenshot timestamps stayed unchanged after a capture signal with PCM advancing in the same process.
+
 ## Independent scratch rendering on two CPUs
 
 2026-12-25, ARM64 macOS host. Host address, undefined behavior and thread sanitizers passed session_core and file_deck_routing. All 1,072 host tests passed. Debian 12 ARM64 passed the native core, I/O, recovery, USB cue, cross-deck boundary, DJ EQ, pickup transition, FILE deck routing and session pipeline suites. Tests compare serial and assisted stems, mixed PCM, cue, EQ, partial commits, signed motion, FILE queue handoff, diagnostic gating, blocked or absent helpers and causal routing. A single-CPU software run of session_core also passed. All seven PCM checksums matched for each of DIGITAL, PHONO, PHONO II, PHONO III and sustained cartridge midpoint in the final builder comparison at 90 blocks per speed pair.
