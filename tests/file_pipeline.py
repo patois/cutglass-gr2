@@ -3,6 +3,8 @@
 from array import array
 import ctypes as C
 import math
+import os
+import subprocess
 import wave
 from pathlib import Path
 import sys
@@ -25,8 +27,9 @@ def wait(test,timeout=15):
 
 def check_pipe(source,track,decoder_dir):
     baseline=Decoder(decoder_dir,sample_validator=source.samples_finite)
-    reader=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo)
+    reader=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo,spawn=source.spawn)
     try:
+        assert reader.probe(track.path)==track
         for expected,actual in zip(baseline.tempo_chunks(track),reader.tempo_chunks(track),strict=True):
             assert bytes(actual)==bytes(expected)
         launch=reader._start
@@ -55,6 +58,52 @@ def check_pipe(source,track,decoder_dir):
         reader.cancel();thread.join(3)
         assert cancelled.is_set() and not thread.is_alive() and not reader.processes
     finally:reader.cancel();baseline.cancel()
+
+def check_launch(source):
+    if source.spawn is None:return
+    before=len(os.listdir('/proc/self/fd'))
+    decoder=Decoder(spawn=source.spawn)
+    read,write=os.pipe()
+    try:
+        os.set_inheritable(write,True)
+        name='folder with spaces / ü;*.wav'
+        script=('import os,sys; assert not os.read(0,1); '
+                'assert not os.path.exists("/proc/self/fd/"+sys.argv[1]); '
+                'os.write(1,os.fsencode(sys.argv[2]))')
+        child=decoder._start([sys.executable,'-c',script,str(write),name])
+        try:
+            assert child.stdout.read()==os.fsencode(name)
+            assert child.wait()==0
+        finally:decoder._finish(child)
+    finally:os.close(read);os.close(write)
+    for _ in range(5):
+        try:decoder._start(['/nonexistent/cutglass-decoder'])
+        except DecodeError:pass
+        else:raise AssertionError('Missing decoder started')
+    child=decoder._start([sys.executable,'-c','import time;time.sleep(10)'])
+    try:
+        try:child.wait(timeout=.005)
+        except subprocess.TimeoutExpired:pass
+        else:raise AssertionError('Missing decoder timeout')
+    finally:decoder._finish(child)
+    assert child.wait()<0
+    entered=threading.Event();resume=threading.Event();done=threading.Event()
+    def blocked(fd,args):
+        entered.set()
+        assert resume.wait(3)
+        return source.spawn(fd,args)
+    decoder.spawn=blocked
+    def start():
+        try:decoder._start([sys.executable,'-c','import time;time.sleep(10)'])
+        except DecodeCancelled:done.set()
+    worker=threading.Thread(target=start);worker.start()
+    try:
+        assert entered.wait(3)
+        decoder.cancel()
+    finally:resume.set();worker.join(3)
+    assert done.is_set() and not decoder.processes
+    assert len(os.listdir('/proc/self/fd'))==before
+    print('PASS: native launch, descriptor isolation, timeout, cancellation during launch and cleanup')
 
 def check_pcm(source,path,decoder_dir):
     base=Decoder(decoder_dir,sample_validator=source.samples_finite,pipe_reader=source.read_stereo)
@@ -105,6 +154,7 @@ def main(library,decoder_dir):
         fn=getattr(lib,name);fn.argtypes=args;fn.restype=result
     handle=lib.pipeline_open();assert handle
     source=NativeFileSource(SimpleNamespace(lib=lib,handle=handle,policy={'total_bytes':2*1024**3}),cache_frames=RATE*5)
+    check_launch(source)
     counts=[0]
     class CountingDecoder(Decoder):
         def read(self,*args):counts[0]+=1;return super().read(*args)

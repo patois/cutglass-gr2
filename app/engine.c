@@ -16,6 +16,14 @@
 #include <float.h>
 #include <time.h>
 #include <sched.h>
+#if defined(__linux__) && defined(__GLIBC__)
+#if __GLIBC_PREREQ(2,34)
+#define CUTGLASS_SPAWN_DECODER 1
+#include <spawn.h>
+#include <fcntl.h>
+#include <signal.h>
+#endif
+#endif
 #if defined(__aarch64__)
 #include <arm_neon.h>
 #endif
@@ -1075,6 +1083,40 @@ FileCache *deck_file_queue_retired(Engine *e){
  }
  pthread_mutex_unlock(&e->lock);return old;
 }
+#if defined(CUTGLASS_SPAWN_DECODER)
+/* Worker only. CDLL drops the interpreter lock across process creation.
+ * Keep just the stdout pipe and null stdin/stderr, including when the
+ * launcher or a library left a descriptor inheritable. No shell involved. */
+int deck_spawn_decoder(int output,char *const argv[]){
+ if(output<0 || !argv || !argv[0])return -EINVAL;
+ /* A caller with closed standard streams can get a pipe in fd 1 or 2. */
+ if(output<=2){
+  int copy=fcntl(output,F_DUPFD_CLOEXEC,3);
+  if(copy<0)return -errno;
+  int status=deck_spawn_decoder(copy,argv);
+  close(copy);return status;
+ }
+ posix_spawn_file_actions_t io;posix_spawnattr_t attr;pid_t pid;
+ int status=posix_spawn_file_actions_init(&io);
+ if(status)return -status;
+ status=posix_spawnattr_init(&attr);
+ if(!status){
+  sigset_t defaults;
+  sigemptyset(&defaults);sigaddset(&defaults,SIGPIPE);sigaddset(&defaults,SIGXFSZ);
+  status=posix_spawnattr_setsigdefault(&attr,&defaults);
+  if(!status)status=posix_spawnattr_setflags(&attr,POSIX_SPAWN_SETSIGDEF);
+  if(!status)status=posix_spawn_file_actions_addopen(&io,0,"/dev/null",O_RDONLY,0);
+  if(!status)status=posix_spawn_file_actions_adddup2(&io,output,1);
+  if(!status)status=posix_spawn_file_actions_addopen(&io,2,"/dev/null",O_WRONLY,0);
+  if(!status)status=posix_spawn_file_actions_addclosefrom_np(&io,3);
+  if(!status)status=posix_spawn(&pid,argv[0],&io,&attr,argv,environ);
+  posix_spawnattr_destroy(&attr);
+ }
+ posix_spawn_file_actions_destroy(&io);
+ return status?-status:pid;
+}
+#endif
+
 /* Only the decoder worker owns this blocking pipe. Keep the interpreter
  * released across short kernel reads. Terminating the writer still wakes
  * a cancelled read, and a short result never reaches publication. */

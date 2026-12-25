@@ -4,6 +4,8 @@ from array import array
 import ctypes as C
 import errno
 import mmap
+import os
+import signal
 import sys
 import threading
 import time
@@ -89,6 +91,15 @@ class NativeFileSource:
             ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode_window',[p,i,p,i],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
+        self.spawn=None
+        if hasattr(os,'pidfd_open') and hasattr(signal,'pidfd_send_signal') and hasattr(self.lib,'deck_spawn_decoder'):
+            # A recent Python can still be running on an older kernel.
+            try:os.close(os.pidfd_open(os.getpid()))
+            except OSError:pass
+            else:
+                self.spawn=self.lib.deck_spawn_decoder
+                self.spawn.argtypes=[C.c_int,C.POINTER(C.c_char_p)]
+                self.spawn.restype=C.c_int
         self.batch_frames=8192
         self.publish_batches=0
         self.batch_ready=hasattr(self.lib,'deck_file_publish_batch') and hasattr(self.lib,'deck_file_stage_publish_batch')
@@ -273,7 +284,8 @@ class FileDeck:
         # CDLL releases Python execution during the full-buffer scan. Keeping
         # that scan native avoids competing with UI/input on every sample.
         self.decoder_factory=decoder_factory if decoder_factory is not None else lambda:Decoder(
-            sample_validator=source.samples_finite,pipe_reader=getattr(source,'read_stereo',None),pcm_reader=getattr(source,'read_pcm16',None))
+            sample_validator=source.samples_finite,spawn=getattr(source,'spawn',None),
+            pipe_reader=getattr(source,'read_stereo',None),pcm_reader=getattr(source,'read_pcm16',None))
         self.lock=threading.Lock();self.operation=threading.Lock()
         self.stop=threading.Event();self.load_event=threading.Event();self.cache_event=threading.Event()
         self.queue_job=None;self.queue_serial=time.monotonic_ns();self.retired=[];self.restore_track=0

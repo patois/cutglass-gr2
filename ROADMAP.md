@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Let input and drawing continue during decoder launch — 2026-12-25
+
+**Implemented and tested in isolation.** File loads, refills and tempo scans use a native process launch on supported Linux systems. Workers keep the existing command arguments and pipe formats. Cancellation can arrive before launch returns. Other systems retain the Python subprocess path. The [isolated GR-2 test](VALIDATION.md#let-input-and-drawing-continue-during-decoder-launch) reduced waits for a competing Python thread with slightly longer launch time. Installed c613da8 remains unchanged. Compare first-minute frame tails and refill times in the next grouped run.
+
 ## Physical playback, scratch and tap checks on c613da8 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Includes paired PHONO calculations, release momentum after a stop and the revised tap estimator. Both motors averaged 59.94 FPS for four minutes. Main audio CPU averaged 870 µs per block, down from 926 µs on f6c442c. Four scripted dual scratch trials peaked at 22.12 ms. No output xruns, recoveries or clips. All four tap pad prompts matched the expected glyphs. Restored AUTO and verified diagnostics off. [Results](VALIDATION.md#physical-playback-scratch-and-tap-checks-on-c613da8).

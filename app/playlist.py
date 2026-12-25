@@ -8,10 +8,13 @@ from array import array
 from bisect import bisect_right
 from dataclasses import dataclass
 from fractions import Fraction
+import ctypes as C
 import json
 import math
 import os
 from pathlib import Path
+import select
+import signal
 import struct
 import subprocess
 import sys
@@ -51,30 +54,86 @@ class Track:
     @property
     def name(self):return self.path.name
 
+class _DecoderChild:
+    """One reader owns wait/reap. Cancellation only signals a pinned child."""
+    def __init__(self,spawn,args,bufsize):
+        if any('\0' in arg for arg in args):raise ValueError('Embedded null byte')
+        argv=(C.c_char_p*(len(args)+1))(*map(os.fsencode,args))
+        self.lock=threading.Lock()
+        self.result=None
+        reader,writer=os.pipe()
+        try:
+            self.stdout=os.fdopen(reader,'rb',buffering=bufsize)
+            try:
+                self.pid=spawn(writer,argv)
+                if self.pid<0:raise OSError(-self.pid,os.strerror(-self.pid))
+                try:self.fd=os.pidfd_open(self.pid)
+                except BaseException:
+                    # No waiter has access to this child yet.
+                    try:os.kill(self.pid,signal.SIGKILL)
+                    except ProcessLookupError:pass
+                    os.waitpid(self.pid,0)
+                    raise
+            except BaseException:
+                self.stdout.close()
+                raise
+        finally:os.close(writer)
+    def _signal(self,sig):
+        with self.lock:
+            if self.fd is not None:
+                try:signal.pidfd_send_signal(self.fd,sig)
+                except ProcessLookupError:pass
+    def terminate(self):self._signal(signal.SIGTERM)
+    def kill(self):self._signal(signal.SIGKILL)
+    def wait(self,timeout=None):
+        if self.result is not None:return self.result
+        if timeout is not None:
+            poll=select.poll()
+            poll.register(self.fd,select.POLLIN)
+            if not poll.poll(math.ceil(timeout*1000)):
+                raise subprocess.TimeoutExpired('decoder',timeout)
+        _,status=os.waitpid(self.pid,0)
+        self.result=os.waitstatus_to_exitcode(status)
+        with self.lock:
+            os.close(self.fd)
+            self.fd=None
+        return self.result
+
 class Decoder:
-    def __init__(self,directory=None,*,sample_validator=None,pipe_reader=None,pcm_reader=None):
+    def __init__(self,directory=None,*,sample_validator=None,pipe_reader=None,pcm_reader=None,spawn=None):
         root=Path(directory) if directory is not None else Path(__file__).with_name('decoder')
         self.ffmpeg=root/'ffmpeg';self.ffprobe=root/'ffprobe'
         self.cancelled=threading.Event();self.lock=threading.Lock();self.processes=set()
+        self.spawn=spawn
         self.sample_validator=sample_validator
         self.pipe_reader=pipe_reader;self.pcm_reader=pcm_reader
     def cancel(self):
         self.cancelled.set()
         with self.lock:
-            for p in self.processes:
-                if p.poll() is None:p.terminate()
+            for p in self.processes:p.terminate()
     def _start(self,args,**kwargs):
-        with self.lock:
-            if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
-            try:p=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**kwargs)
-            except OSError as err:raise DecodeError('Audio decoder is unavailable') from err
-            # Deprioritize the child, never a Python thread while it owns
-            # the interpreter lock. Playback refills outrank optional analysis.
+        if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+        try:
+            if self.spawn is None:
+                p=subprocess.Popen(args,stdin=subprocess.DEVNULL,stdout=subprocess.PIPE,stderr=subprocess.DEVNULL,**kwargs)
+            else:p=_DecoderChild(self.spawn,args,kwargs.get('bufsize',-1))
+        except OSError as err:
+            if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled') from err
+            raise DecodeError('Audio decoder is unavailable') from err
+        # A newer request must be able to cancel while exec is still waiting
+        # for storage. Register or retire the new child under the same policy.
+        try:
             try:os.setpriority(os.PRIO_PROCESS,p.pid,getattr(self,'decoder_nice',10))
             except (AttributeError,OSError):pass
-            self.processes.add(p);return p
+            with self.lock:
+                if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+                self.processes.add(p)
+        except BaseException:
+            self._finish(p)
+            raise
+        return p
     def _finish(self,p):
-        if p.poll() is None:p.terminate()
+        p.terminate()
         try:p.wait(timeout=3)
         except subprocess.TimeoutExpired:p.kill();p.wait()
         if p.stdout:p.stdout.close()

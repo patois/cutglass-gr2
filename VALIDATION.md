@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Let input and drawing continue during decoder launch
+
+2026-12-25, ARM64 macOS host. All 1,139 host tests passed. Debian 12 ARM64 passed the native file, cache, seek, queue, prefetch, replacement, routing, transition, session, I/O and recovery checks, plus 192 and 222 focused tests with overlap. Added checks for descriptor closure, literal arguments, missing executables, timeout, cancellation during launch and while reading an incomplete sample, descriptor counts and exact decoded output. The native path requires glibc close-from spawn actions and Python and kernel process descriptor support. Each decoder reader owns its child through reap. Cancellation signals only its pinned process descriptor.
+
+Two c613da8 frames above 25 ms in the early window coincided with Deck 2 decode. They had 9.6 and 9.9 ms display CPU against 30.02 and 26.24 ms elapsed between presentations. The trace cannot identify a sole cause.
+
+On the physical GR-2 a separate low-priority probe started the packaged decoder with the version flag 72 times per method in alternating pairs. A second thread on another core waited 0.65 ms between samples. During launches, median longest gap was 2.611 ms with the Python subprocess path versus 0.999 ms with the new worker path. The largest observed gaps were 4.802 and 1.612 ms. Median launch duration rose from 2.495 to 2.774 ms. No audio devices or app diagnostics were opened by the probe. It does not measure video frames or decoding under storage pressure.
+
 ## Physical playback, scratch and tap checks on c613da8
 
 2026-12-25, ARM64 macOS host. The verified Debian 12 ARM64 build passed 1,139 tests and native validation. Installed runtime 366fb8593ae158bd86ac34ac0c2a8c3902b864c6d899534f5fec9f5ec6ab643e on the physical GR-2. All 513 files verified, 16 protected files and launcher metadata unchanged across installation. Used scripted launcher inputs with combined EMBER FULL, VERTICAL LEFT, both FILE decks, PHONO III and 72/288 output.
