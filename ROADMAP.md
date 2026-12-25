@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Ease predicted scratch speed into fast turns — 2026-12-25
+
+**Implemented and software validated.** Optional prediction builds correction velocity more gradually and keeps the quicker brake when the requested correction reverses. The steady 6 ms lead request, measured anchors, release speed and default OFF remain unchanged. [Model](MODEL.md#prediction-correction-continuity--2026-12-25) and [tradeoffs](VALIDATION.md#ease-predicted-scratch-speed-into-fast-turns).
+
+**Awaiting acceptance.** Nine very short 8 Hz cases still exceed the fixed unpredicted trajectory comparison budget. Physical listening and finger response are open.
+
 ## Skip idle prediction and reuse track bounds — 2026-12-25
 
 **Implemented and software validated.** Prediction skips idle audio samples while preserving withdrawal velocity even at zero offset. Active prediction reuses the current track instance within an audio block until the epoch or boundary changes. Corrected the existing 0.5× threshold in [MODEL.md](MODEL.md). [Checks](VALIDATION.md#skip-idle-prediction-and-reuse-track-bounds).

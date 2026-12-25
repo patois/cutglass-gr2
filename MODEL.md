@@ -567,17 +567,21 @@ state around the existing cue command, without an additional seek, contact
 release, motor change or audio interpolation change.
 
 
-## Prediction correction continuity — 2026-12-16
+## Prediction correction continuity — 2026-12-25
 
-Prediction now retains correction velocity as well as correction position. Its
-requested velocity is the bounded target error divided by 96 audio samples; a
-24-sample response and an acceleration bound of the current speed-slew allowance
-divided by 96 approach that request. In the unsaturated case this is a critically
-damped response with a nominal 48-sample pole. These are engineering constants,
-not measured touchscreen dynamics. The requested 6 ms lead and 960-source-frame
-cap remain; target withdrawal can briefly coast to preserve velocity before
-retiring. Actual cache/track support and the 64x reconstruction range remain hard
-limits.
+Prediction retains correction velocity as well as correction position.
+The target error divided by 192 audio samples gives the requested correction
+velocity, bounded by the current slew allowance. The velocity follows that
+request with a 48-sample response. Normal acceleration is limited to the slew
+allowance divided by 192. When the request opposes the existing correction
+velocity, the brake retains the previous limit of one part in 96. This lets
+the predictor slow the outgoing correction promptly on a turn.
+
+The unsaturated response has a nominal 96-sample pole. These engineering
+constants describe the software response. Physical touchscreen latency remains
+unmeasured. The requested 6 ms lead and 960-source-frame cap remain. Withdrawal
+can briefly coast to preserve velocity before retiring. Actual cache and track
+support and the 64× reconstruction range remain hard limits.
 
 A predictor tick computes the next correction state. Rendering uses the current
 state for source position and the change to the next state for signed pickup

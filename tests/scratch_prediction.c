@@ -94,6 +94,26 @@ static void smooth_correction_velocity(void){
  }
  puts("PASS: prediction onset/target contraction/retirement/reversal correction velocity has bounded per-sample acceleration");
 }
+static void prediction_ramp_and_brake(void){
+ for(int sign=-1;sign<=1;sign+=2){
+  ScratchPrediction p={0};
+  for(int n=0;n<3;n++)scratch_prediction_report(&p,sign*480,480,n*480,0);
+  for(int n=0;n<390;n++){
+   double prior=p.offset_rate;
+   scratch_prediction_tick(&p,1,1,10000,sign,10000+sign*3000,0,20000,1000+n);
+   assert(fabs(p.offset_rate-prior)<=.5/192+1e-10);
+  }
+  /* A turn at full slew must still retire the outgoing velocity within
+   * 96 samples, coasting at most 24 more frames at this speed. */
+  assert(sign*p.offset_rate>.499);
+  double start=p.offset;
+  for(int n=0;n<96;n++){
+   scratch_prediction_tick(&p,0,1,10000,sign,10000,0,20000,1390+n);
+   assert(sign*(p.offset-start)<=24);
+  }
+  assert(sign*p.offset_rate<1e-9);
+ }
+}
 static void predicted_position_velocity_agree(void){
  Engine *e=fixture(1);DiagnosticFrame previous={0};int have=0;double worst=0,pcm_error=0;
  for(int n=0;n<60;n++){
@@ -220,4 +240,4 @@ static void independent_decks(void){
  assert(s->deck[1]->held && s->deck[1]->prediction.offset< -200);
  session_core_close(s);
 }
-int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();contracting_target();smooth_correction_velocity();predicted_position_velocity_agree();boundaries_and_latching();prediction_blocks();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}
+int main(void){assert(filters_prepare());steady_and_release();reversal_stop_and_stale();contracting_target();smooth_correction_velocity();prediction_ramp_and_brake();predicted_position_velocity_agree();boundaries_and_latching();prediction_blocks();native_file_edges();independent_decks();puts("PASS: bounded signed prediction, unchanged anchors/release, no first-touch seek, stop/reversal/stale safety, track instances and next-grab latching");}

@@ -36,11 +36,12 @@ static double scratch_prediction_tick(ScratchPrediction *p,int active,int held,d
  double step=fmin(fmax(0,64-fabs(rate)),fmax(.25,fabs(rate)*.5));
  /* Slewing position alone gives a discontinuous correction velocity every
   * time its target changes or its ramp ends. Smooth that velocity as well:
-  * a critically damped two-state response (48-sample nominal pole), with
-  * acceleration bounded over 96 samples. Source time/anchors stay untouched. */
- double requested=fmax(-step,fmin(step,(wanted-p->offset)/96));
- double acceleration=(requested-p->offset_rate)/24;
- double acceleration_limit=step/96;
+  * a critically damped response (96-sample nominal pole). When a closer
+  * anchor or turn commands the opposite correction, retain the faster
+  * brake until the old correction velocity reaches zero. */
+ double requested=fmax(-step,fmin(step,(wanted-p->offset)/192));
+ double acceleration=(requested-p->offset_rate)/48;
+ double acceleration_limit=step/(requested*p->offset_rate<0?96:192);
  p->offset_rate+=fmax(-acceleration_limit,fmin(acceleration_limit,acceleration));
  double headroom=fmax(0,64-fabs(rate));
  p->offset_rate=fmax(-headroom,fmin(headroom,p->offset_rate));
