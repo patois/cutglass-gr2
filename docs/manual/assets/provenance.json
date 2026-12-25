@@ -319,7 +319,7 @@
     "app/screen_saver.py": "a07311f78c7e0333929cd1cf749355bc309a2b4cb8eafdac9750527a02206ff2",
     "app/screen_saver_visuals.py": "0c8303b437ec8da3c5c539cd22b42576f9cf793033be977554e5ec83ee9a7d2d",
     "app/session.py": "c3d45d466894874b225fa607814e44d6e38accae5849fa921d657cc147ecfd15",
-    "app/session_app.py": "300546c771d69dad4b765431f96659891d9f41e31657d5a6557f5e48fcc9b244",
+    "app/session_app.py": "01184c20c197e834b1c11e06dfd19cbfdc7d51df8bc54a66b3b52537c5eff71d",
     "app/session_controls.py": "219407503b74c5617308d0f30c90cb862ece8c897f5b26a7bcdbe8b3123236ab",
     "app/session_core.h": "3dacb78383cc8eed67c71151ff276ccf6f0629d8ab55801f0ee2e45a23e38682",
     "app/session_io.h": "ba4d9af91cf797be2afb699c74775744550c25a879f35ca1463f60e57f2388e5",

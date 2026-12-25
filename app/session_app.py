@@ -349,6 +349,21 @@ class PerformanceSession:
             feedback('SAVING WAV')
             return True
 
+    def frame_states(self,beats=None,profile=None):
+        # The restored playlist may have finished while preparing artwork.
+        # Sample it for the first visible frame just as for every later one.
+        if profile is not None:start=time.perf_counter()
+        frame=Status(),Status()
+        self.poll_files(beats,frame)
+        if profile is not None:split=time.perf_counter()
+        states=self.audio.frame_states(frame)
+        if profile is not None:
+            profile.update(poll_files_ms=(split-start)*1000,
+                           poll_states_ms=(time.perf_counter()-split)*1000)
+        for controller in self.controllers:
+            controller.monitor_decks=self.controllers;controller.deck_states=states
+        return states
+
     def poll_files(self,beats=None,frame=None):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             previous=c.file_info
@@ -598,9 +613,7 @@ def main(display=None):
         # Prepare the first complete scene, including renderer resources,
         # before audio starts. Subsequent label choices reuse cached textures.
         boot_progress(.95,'READYING THE SOUND')
-        states=session.audio.frame_states()
-        for controller in session.controllers:
-            controller.monitor_decks=session.controllers;controller.deck_states=states
+        states=session.frame_states()
         index=session.router.selected;d.audio=session.audio.decks[index]
         d.menu_presentation.prepare_guide(session.controllers[index],unpublished=True)
         draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
@@ -666,14 +679,10 @@ def main(display=None):
             if reporting:source_start=time.perf_counter()
             session.poll_sources(now)
             if reporting:files_start=time.perf_counter()
-            frame=(Status(),Status())
-            session.poll_files(beats,frame)
-            if reporting:files_done=time.perf_counter()
-            index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
-            if reporting:states_start=time.perf_counter()
-            states=session.audio.frame_states(frame);s=states[index]
+            states=session.frame_states(beats,d.profile if reporting else None)
             if reporting:states_done=time.perf_counter()
-            for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
+            index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
+            s=states[index]
             # A burst of contact events must not block drawing. Only refresh
             # housekeeping when the router is between input batches.
             sleeping=session.router.saver.active
@@ -689,8 +698,6 @@ def main(display=None):
                 poll_done=time.perf_counter()
                 d.profile.update(poll_setup_ms=(source_start-frame_start)*1000,
                                  poll_sources_ms=(files_start-source_start)*1000,
-                                 poll_files_ms=(files_done-files_start)*1000,
-                                 poll_states_ms=(states_done-states_start)*1000,
                                  poll_housekeeping_ms=(poll_done-states_done)*1000,
                                  poll_ms=(poll_done-frame_start)*1000)
             if sleeping:visuals.draw(d,c,now,session.router.saver.last_activity)

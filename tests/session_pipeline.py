@@ -120,7 +120,7 @@ def application(library,decoder):
     import ctypes.util
     from session_app import PerformanceSession
     from display import Display
-    from cutglass import draw
+    from cutglass import draw,active_source
     from geometry import Geometry,TOP_CENTERS
     policy=dual_deck_policy(2*1024**3)
     policy.update(history_frames_per_deck=65536,history_seconds_per_deck=65536/RATE,total_history_bytes=65536*32,
@@ -139,9 +139,17 @@ def application(library,decoder):
             assert session.bookmarks.value()==['/media/Cutglass Bookmark Test']
             assert all(b.bookmarks is session.bookmarks for b in session.browsers)
             wait(lambda:session.files[0].snapshot()['phase']=='READY')
-            frame=Status(),Status()
-            session.poll_files(frame=frame)
-            assert session.controllers[0].file_info['position']==session.audio.frame_states(frame)[0].position
+            # Simulate the cached startup state before artwork preparation.
+            c=session.controllers[0];c.file_info=dict(c.file_info,mode=False,phase='LOADING')
+            assert active_source(c)=='USB'
+            states=session.frame_states()
+            assert active_source(c)=='FILE' and c.file_info['phase']=='READY'
+            assert c.file_info['position']==states[0].position
+            assert not session.audio.status().started
+            assert all(d.deck_states is states and d.monitor_decks is session.controllers for d in session.controllers)
+            profile={}
+            session.frame_states(profile=profile)
+            assert profile['poll_files_ms']>=0 and profile['poll_states_ms']>=0
             assert session.controllers[0].values['pitch']==.02 and session.controllers[0].values['input_gain']==1.5
             assert session.controllers[0].audio.status().playing and not session.controllers[1].audio.status().playing and session.audio.mix==0
             assert [c.source for c in session.controllers]==['usb','analog']

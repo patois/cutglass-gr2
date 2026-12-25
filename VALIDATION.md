@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Refresh restored tracks before first draw
+
+2026-12-25, ARM64 macOS host. The host passed all 1,092 tests. Debian ARM64 passed 120 focused tests and native session I/O, core, recovery and decoded session checks. The application regression verifies a stale USB source becomes FILE with the sampled position before audio starts, both controllers share the correct states and the optional timing fields remain available.
+
+In 12 isolated application restores on Debian ARM64, a synthetic WAV finished loading between session construction and the first scene. Sampling native status alone left the source label at USB all 12 times. Refreshing the paired states returned FILE and the correct head all 12 times. Median thread CPU was 30 µs for the native-only poll and 50 µs with the file refresh. These isolated measurements exclude asset preparation, drawing and output startup. No instrument test in this pass.
+
 ## Physical waveform and playback checks on ee57845
 
 2026-12-25, ARM64 macOS host. The Debian 12 ARM64 optimized build passed 1,092 tests and native, pipeline and rendering checks. Verified reproducible repacking, the source match and all 513 installed files for runtime fbb1a7d725294ada7885a1b04f6342ba3bbdaf6d25dd33fcd660d729f7c9926d on the GR-2. All 16 protected files and launcher metadata matched across installation.

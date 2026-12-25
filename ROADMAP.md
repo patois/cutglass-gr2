@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Refresh restored tracks before first draw — 2026-12-25
+
+**Implemented and software validated.** The first performance frame refreshes FILE metadata and the paired poses after artwork preparation. A track that finished loading during setup now shows its actual source and position immediately. The display never waits for a decode to finish. [Checks](VALIDATION.md#refresh-restored-tracks-before-first-draw).
+
+**Pending.** Physical ee57845 predates this change. Check the first displayed source and opening frame times in a later grouped run.
+
 ## Physical waveform and playback checks on ee57845 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** FILE position, record pose and waveform now share the sampled head for each retained file. Both motors and all four scripted scratch runs averaged 59.94 FPS with no output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-waveform-and-playback-checks-on-ee57845).
