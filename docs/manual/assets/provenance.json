@@ -247,7 +247,7 @@
     "waveform.png": "73ae4c1211d432b0ca6d5b6af786b7760bbf3c6bdb068a3b3939cadd3a8b7814"
   },
   "sources": {
-    "app/accurate.h": "b139175735625c3ecaca85171ea3be3fcaa880d5a7b9031c639095b6c64f0095",
+    "app/accurate.h": "c6f5945d9e43a628741b1593c4a3b4493b59180848159a93bcc057973076a5be",
     "app/accurate_coefficients.h": "76c9947d47a4e0c28969dedc37b934733dd3bb3a31092f2109bd17623e10c80f",
     "app/artwork.py": "308d7ef78a4b66ad88e6117fb1287585511e447e0c3930eca6b8ee1735392431",
     "app/audio.py": "ce0bb59a19f33caaaf5d11a47abb2902d663fd8c0030bbd0b8466970171d8756",

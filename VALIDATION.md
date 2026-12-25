@@ -30,6 +30,22 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Run both PHONO pickup channels together on ARM64
+
+2026-12-25, ARM64 macOS host. All 1,139 host tests passed. The host pickup suite passed at O2 and with address and undefined behavior sanitizers. The existing chronological test failed on the unchanged host baseline because Clang fused only the scalar reference multiply and add. Separate statements now retain exact equality against the chronological reference at O2. Added an independent scalar circuit comparison across 8,192 input frames, all eight phases and both channels with overload, partial wet mixes, quiet tails and one-sided input. Debian 12 ARM64 passed the pickup, transition, phase, scratch, session core and recovery checks, waveforms, monitor pixels and eight controller scripts. A separate generated stereo probe matched all 393,216 frames byte for byte within each build across wet values 0, 0.5 and 1.
+
+Physical GR-2, low-priority isolated serial session probe pinned to CPU 0, without audio device access or application diagnostics. Four runs per build alternating in pairs. Each case measured 64 blocks of 128 frames after warmup. The median of mean thread CPU times in milliseconds is shown below. The final source reproduced the candidate session probe binary byte for byte. All seven stereo speed pairs matched PCM checksums for DIGITAL, PHONO II, PHONO III and switching one or both pickups between DIGITAL and PHONO III.
+
+| Serial workload | 1× both before / after | ±11.73× before / after | ±63.83× before / after |
+| --- | ---: | ---: | ---: |
+| DIGITAL | 0.218 / 0.218 | 0.929 / 0.917 | 3.348 / 3.345 |
+| PHONO II | 0.678 / 0.641 | 1.514 / 1.477 | 3.963 / 3.942 |
+| PHONO III | 0.871 / 0.786 | 1.816 / 1.724 | 4.182 / 4.096 |
+| Switch one | 0.814 / 0.738 | 1.792 / 1.706 | 4.661 / 4.547 |
+| Switch both | 0.756 / 0.697 | 1.774 / 1.717 | 5.199 / 5.085 |
+
+The 2.667 ms serial CPU budget was also exceeded at ±31.71× in PHONO III and both switching tests. This excludes live scheduling, device delivery and the parallel helper. Listening and physical touch remain separate.
+
 ## Steadier tapped BPM and clearer range feedback
 
 2026-12-25, ARM64 macOS host. All 1,139 host tests and 225 focused Debian 12 ARM64 tests passed. Added synthetic checks for timestamps up to 1 billion seconds, debounce and reset limits, both BPM endpoints, an isolated late final tap, an interior outlier and the pad prompts. Regenerated the 41-page manual with 34 illustrations and 52 outline entries. Text bounds passed and page 11 was visually checked after shortening the instruction to keep all steps together.

@@ -118,8 +118,12 @@ static void output_history_test(void){
      assert(s.output[slot+ACCURATE_TAPS][ch]==history[cursor][ch]);
      if(!phase){
       double expected=0;
-      for(int k=0;k<ACCURATE_TAPS;k++)
-       expected+=accurate_fir[k]*history[(cursor+ACCURATE_TAPS-k)%ACCURATE_TAPS][ch];
+      /* Keep Clang from fusing only the scalar reference while the
+       * stereo loop uses separate products. Retain exact equality. */
+      for(int k=0;k<ACCURATE_TAPS;k++){
+       double product=accurate_fir[k]*history[(cursor+ACCURATE_TAPS-k)%ACCURATE_TAPS][ch];
+       expected+=product;
+      }
       assert(out[ch]==expected);
      }
     }
@@ -129,6 +133,29 @@ static void output_history_test(void){
   }
  }
  puts("PASS: chronological stereo decimation at every mirrored history cursor");
+}
+static void stereo_circuit_test(void){
+ /* Compare each intermediate phase with the scalar circuit, including
+  * quiet-channel decay, overload and partial pickup transitions. */
+ AccuratePickup s={0},reference={0};
+ for(int n=0;n<8192;n++){
+  double input[2]={n<3072?1.7*sin(.29*n):0,n>=2048?.52*cos(.117*n):0},out[2];
+  reference.scratch_wet=s.scratch_wet=n<512?0:n<2912?(n-512)/2400.:1;
+  int cursor=s.output_cursor;
+  double phases[ACCURATE_OVERSAMPLE][2]={{0}};
+  reference.input_cursor=s.input_cursor;
+  for(int ch=0;ch<2;ch++)reference.input[s.input_cursor][ch]=input[ch];
+  pickup_interpolate(&reference,phases);
+  accurate_process(&s,input,out);
+  for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
+   for(int ch=0;ch<2;ch++){
+    double expected=pickup_channel(&reference,ch,phases[phase][ch]);
+    assert(fabs(s.output[ACCURATE_TAPS-1-cursor][ch]-expected)<1e-10);
+   }
+   if(++cursor==ACCURATE_TAPS)cursor=0;
+  }
+ }
+ puts("PASS: stereo pickup phases match scalar coil, coupling, arm and tip");
 }
 static void interpolation_test(void){
  AccuratePickup s={0};
@@ -149,7 +176,7 @@ static void interpolation_test(void){
  }
 }
 int main(void){
- interpolation_test();output_history_test();
+ interpolation_test();output_history_test();stereo_circuit_test();
  assert(filters_prepare());exact_restart();scratch_pickup_test();double worst=0,worst_gain=0;
  double frequencies[]={5,20,50,100,1000,4000,8000,12000,15000,18000,20000};
  for(unsigned k=0;k<sizeof(frequencies)/sizeof(*frequencies);k++){
