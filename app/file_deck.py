@@ -405,14 +405,20 @@ class FileDeck:
             self.queue_job=dict(id=ident,sequence=self.sequence,playlist=playlist,timeline=timeline,index=selected,target=target,epoch=state.epoch,ready=False)
         self.cache_event.set();return True
     def _collect_retired(self):
-        with self.lock:old=self.retired;self.retired=[]
+        with self.lock:
+            old=self.retired
+            if old:self.retired=[]
+            else:old=None
+        if old:
+            for stage in old:self.source.discard(stage)
         take=getattr(self.source,'queue_retired',None)
         if take:
+            # Each successful take transfers ownership. Free it before
+            # another call or list growth could fail and lose the handle.
             while True:
                 retired=take()
                 if not retired:break
-                old.append(retired)
-        for stage in old:self.source.discard(stage)
+                self.source.discard(retired)
     def _queue_consumed_locked(self,state):
         job=self.queue_job
         if job is not None and getattr(state,'queue_consumed',0)==job['id']:
@@ -642,9 +648,10 @@ class FileDeck:
         with self.lock:self.cache_decoder=decoder
         try:
             while not self.stop.is_set():
-                job=None
+                job=None;cleanup_failed=True
                 try:
                     self._collect_retired()
+                    cleanup_failed=False
                     with self.lock:job=self.queue_job
                     if job is not None:self._service_queue(decoder,job)
                 except DecodeCancelled:continue
@@ -658,7 +665,11 @@ class FileDeck:
                 with self.lock:playlist=self.playlist;seek=self.seek_request
                 if not playlist:
                     buffers=None
-                    self.cache_event.wait(.1);self.cache_event.clear();continue
+                    # No head to track. Adoption, queue cancellation and
+                    # shutdown all signal this event, including while we
+                    # release buffers. Retry a failed cleanup on a timer.
+                    self.cache_event.wait(.25 if cleanup_failed else None)
+                    self.cache_event.clear();continue
                 try:
                     current=lambda:not self.stop.is_set() and self.playlist is playlist
                     if seek and seek[0] is playlist:

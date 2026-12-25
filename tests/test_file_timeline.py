@@ -166,6 +166,33 @@ class Tests(unittest.TestCase):
         self.assertEqual(src.stage(100,0,((0,),100)),17)
         src.lib.deck_file_discard.assert_not_called()
 
+    def test_empty_worker_sleeps_until_signalled_and_retries_failed_cleanup(self):
+        from unittest.mock import Mock,patch
+        from file_deck import FileDeck
+        deck=FileDeck.__new__(FileDeck)
+        deck.lock=threading.Lock();deck.stop=threading.Event()
+        deck.playlist=deck.queue_job=deck.seek_request=None
+        deck.retired=[10];deck.source=Mock();deck.decoder_factory=Mock()
+        deck.source.queue_retired.side_effect=[11,MemoryError,12,None,None]
+        released=[];waits=[]
+        def release(handle):
+            self.assertFalse(deck.lock.locked())
+            released.append(handle)
+        def wait(timeout):
+            waits.append(timeout)
+            if len(waits)==1:self.assertEqual(released,[10,11])
+            elif len(waits)==2:
+                # Cancellation hands the worker another retired window.
+                deck.retired.append(13)
+            else:deck.stop.set()
+        deck.source.discard.side_effect=release
+        deck.cache_event=Mock();deck.cache_event.wait.side_effect=wait
+        with patch('file_deck._background_priority'):deck._cache_loop()
+        self.assertEqual(waits,[.25,None,None])
+        self.assertEqual(released,[10,11,12,13])
+        deck.source.status.assert_not_called()
+        deck.decoder_factory.return_value.cancel.assert_called_once()
+
     def test_consumed_single_queue_before_tempo_read_or_cancel(self):
         from types import SimpleNamespace
         from file_deck import FileDeck,FileStatus

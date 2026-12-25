@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Sleep empty file workers until signalled
+
+2026-12-25, ARM64 macOS host. 1,115 host tests passed. Two empty decks with synthetic sources each made 30 retirement checks in 3.05 seconds before and one initial check after. Both variants completed 100 immediate startup and shutdown cycles, alternating a signalled cache event. A scripted allocation error during retirement verified unlocked disposal of the first native window, a timed retry and subsequent event-only waits. Debian 12 ARM64 passed 85 focused tests plus file engine, retention, boundary, routing, publication, pipeline, prefetch, replacement and four queue runs. This does not measure power savings.
+
 ## Queue monitor panels and peaks together
 
 2026-12-25, ARM64 macOS host. 1,114 host tests passed after fixing an assumption about the presence of a UI batch in the fallback test. Debian 12 ARM64 passed 36 focused tests on each of software SDL and offscreen GLES2. The 60 scrolling cases showed zero changed stable pixels. Both orientations at five zoom levels matched split submission pixel for pixel on panels with and without text, including second-layer failure. First-draw failure matched direct fallback in ten cases. A no-op native draw harness isolated dispatch and packing only. Median thread CPU over 12 × 5,000 calls per variant dropped from 2.64 to 2.15 µs for the two-rectangle panel and 3.93 to 3.22 µs with a label compared with the same code disabling the combined call. This excludes real SDL and GPU time and cannot predict instrument FPS.

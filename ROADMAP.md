@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Sleep empty file workers until signalled — 2026-12-25
+
+**Implemented and software validated.** Empty decks stop polling the native file queue. Adoption, cancellation and shutdown wake the worker. Active file decks retain their normal refill deadlines. The worker now frees each retired native window before taking another. [Checks](VALIDATION.md#sleep-empty-file-workers-until-signalled).
+
+**Pending.** Exercise first adoption and clearance on the physical instrument.
+
 ## Queue monitor panels and peaks together — 2026-12-25
 
 **Implemented and software validated.** A pending geometry batch and the following translucent layer now cross into SDL together. The same draws run in the same order. Partial failure retries only the missing layer. Long solid runs and software rendering retain their direct paths. [Checks](VALIDATION.md#queue-monitor-panels-and-peaks-together).
