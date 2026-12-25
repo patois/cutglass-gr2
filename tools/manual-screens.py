@@ -120,7 +120,10 @@ def example_screens(d,c,router,capture):
     draw(d,c,states[0],0);capture('tempo-scan',badge_rect(c))
     states[0].playing=1;c.tempo_hint='';c.beat_values=saved
     c.tempo_popup=True;c.automatic_beat_values=((60.,1.),(124.,1.))
-    for n in range(6):c.tap_tempo.tap(1+n*.5)
+    for n in range(6):
+        c.tap_tempo.tap(1+n*.5)
+        if n==1:
+            draw(d,c,states[0],0);capture('tempo-progress',(350,319,324,28))
     draw(d,c,states[0],0);capture('tempo',PANEL)
     c.tempo_popup=False;c.file_info.update(mode=False,desired=False);c.source='analog'
     c.source_manual=True;c.source_pending='usb';c.encoder_popup=('OP','source',float('inf'))

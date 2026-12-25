@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Illustrated tap countdown — 2026-12-25
+
+**Implemented and reviewed.** The 41-page manual now contains 29
+illustrations. Page 11 shows two taps, the first estimate and a ready
+six-tap correction. Page 24 explains when to keep tapping. [Checks](VALIDATION.md#illustrated-tap-countdown).
+The PDF uses synthetic examples. Physical walkthrough remains open.
+The GR-2 stays on 1e40b71 with diagnostics off.
+
 ## Reuse playlist track bounds during playback — 2026-12-25
 
 **Implemented and software validated.** Display and tempo queries reuse

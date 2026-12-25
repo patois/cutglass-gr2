@@ -279,15 +279,17 @@ For example, +5% pitch takes 120 BPM to 126. A brief bend leaves the reading alo
 
 ![SCANNING means Cutglass is checking the file. The motor can stay off. Tap this card to enter the tempo yourself.](assets/tempo-scan.png)
 
-**If the reading is missing, half or double what you hear**
+**Correct a missing, half-time or double-time BPM reading**
 
-1. Enable GLOBAL / MONITORS / BEAT COUNTERS. Tap the BPM card on the deck.
-2. Tap **TAP** or push Operator on at least four steady beats. RESTART clears your taps.
+1. Enable GLOBAL / MONITORS / BEAT COUNTERS. Tap the focused deck’s BPM card.
+2. Tap the pad or push Operator on at least four steady beats. **RESTART** clears your taps.
 
-![The automatic reading is 60 BPM. Six steady taps give 120 BPM. The active reading stays at 60 until you accept the taps.](assets/tempo.png)
+![The second tap gives a first estimate. Keep tapping steadily until you see READY TO USE.](assets/tempo-progress.png)
 
-3. **USE TAPPED BPM** changes only this deck's reading. CLOSE discards the draft.
-4. Choose **USE AUTO** to restore detection. Changing tracks or sources also restores it.
+![Six taps give 120 BPM. Accepting them changes the reading from 60 to 120. Playback speed stays the same.](assets/tempo.png)
+
+3. Choose **USE TAPPED BPM** to accept the reading or **CLOSE** to discard it.
+4. Reopen the card for **USE AUTO**. Changing tracks or inputs also restores AUTO.
 
 ## Line up two beats by ear
 

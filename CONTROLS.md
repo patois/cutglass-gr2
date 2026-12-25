@@ -262,7 +262,9 @@ and scratches leave it alone.
 Tap and release inside the card for that deck. Opening cancels input and
 track previews and pending non-performance touches. The panel compares
 the active tempo, automatic estimate and draft. Start tapping after opening.
-The second tap shows an estimate. Four steady taps enable USE TAPPED BPM.
+The second tap shows an estimate. The pad counts down to four taps.
+If it says KEEP A STEADY BEAT, keep tapping until you see READY TO USE.
+Choose USE TAPPED BPM to change the reading without changing playback speed.
 Cutglass averages up to 12 intervals, rejecting isolated bad taps and
 correcting single missed beats. It ignores taps within 160 ms of each
 other and starts over after a gap longer than three seconds. Range 30–300 BPM.

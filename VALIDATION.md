@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Illustrated tap countdown
+
+2026-12-25, ARM64 macOS host. Recaptured the new countdown from the application renderer. The previous figures were unchanged. Reviewed all five contact sheets and pages 11 and 24 at readable size. The final PDF for app revision a682e32 has 41 pages, 29 figures, 52 outline entries and SHA-256 29d2891fa76854f6c50709fedc3920952cdf1c23ab879a0c09effd27998aa453. The manual builder passed source, embedded image, text bounds, caption, navigation and bookmark checks. All 48 tap tempo and control guide tests passed. No app behavior changed and no hardware validation was performed for this documentation change.
+
 ## Reuse playlist track bounds during playback
 
 2026-12-25, ARM64 macOS host. All 1,068 host tests passed. Compared 1,080 serialized snapshots with 5ffeb2c across nine playback policies, forward and reverse boundary crossings, queued tracks, loading and both diagnostic states. All matched. Added regression checks for half-open intervals in both directions and a queued SINGLE switch between equal-duration duplicate entries.
