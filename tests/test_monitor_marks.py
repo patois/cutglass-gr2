@@ -42,6 +42,38 @@ class Tests(unittest.TestCase):
             wave=SimpleNamespace(vinyl_head=200,cue_position=200,cue_valid=0,file_mode=1,file_epoch=10)
             d=Drawing(bounds);draw_marks(d,deck,wave,200,*bounds,colors,vertical)
             self.assertEqual(d.words,[]);self.assertEqual(d.rects,[])
+    def test_packed_boundaries_keep_dash_order_clipping_and_current_color(self):
+        from monitor_marks import packed_boundary
+        from ctypes import POINTER,cast
+        from display import Rect
+        packed_boundary.cache_clear()
+        deck=SimpleNamespace(file_info=dict(mode=True,epoch=9,boundary_layout=((0,),1,1<<48,True,0)))
+        for vertical,bounds in ((True,(4,98,56,536)),(False,(16,456,496,491)),(False,(272,505,752,519))):
+            left,top,right,bottom=bounds
+            for step,head in enumerate((120000.25,120000.25,120003.75)):
+                wave=SimpleNamespace(vinyl_head=head,cue_valid=False,file_mode=1,file_epoch=9)
+                d=Drawing(bounds);calls=[]
+                def native(rects,count,color):
+                    batch=cast(rects,POINTER(Rect))[:count]
+                    calls.append(([(r.x,r.y,r.w,r.h) for r in batch],color))
+                d.native_rects=native
+                color=(step,int(head)%255,32)
+                draw_marks(d,deck,wave,65536,*bounds,dict(dim=color),vertical)
+                length=bottom-top if vertical else right-left
+                first=head-32768
+                expected=[]
+                for pos,_ in track_marks(deck.file_info['boundary_layout'],first,first+65536,length):
+                    offset=(pos-first)/65536*length
+                    if vertical:
+                        axis=min(bottom-1,int(top+offset))
+                        expected.extend((x,axis,min(2,right-x),1) for x in range(left,right,5))
+                    else:
+                        axis=min(right-1,int(left+offset))
+                        expected.extend((axis,y,1,min(2,bottom-y)) for y in range(top,bottom,5))
+                self.assertEqual(calls,[(expected,color)])
+        self.assertGreater(packed_boundary.cache_info().hits,0)
+        self.assertEqual(packed_boundary.cache_info().maxsize,1024)
+
     def test_marker_tracks_head_direction_and_window_zoom(self):
         deck=SimpleNamespace(file_info=dict(mode=False));colors=dict(dim=(60,70,80),accent=(250,200,30))
         for head,frames,expected in ((1000,1000,600),(1100,1000,500),(900,1000,700),(1000,2000,550)):

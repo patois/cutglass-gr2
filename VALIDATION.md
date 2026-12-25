@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Consistent monitor zoom and faster loop boundaries
+
+2026-12-25, ARM64 macOS host. All 1038 host tests and manual layout checks passed.
+Debian 12 ARM64 passed 15 monitor and landmark checks. A simulated
+linked edit during the first native read kept both lanes at the old
+window and gain, then applied the change to both on the next frame.
+Compared 2000 seeded host draw streams with 592c68f across five
+layouts, both lanes, four bar configurations, varied zoom, loop
+periods and cues. Packed rectangle bytes, colors, labels and cue
+commands matched exactly. The cache stayed within 1024 entries.
+
+ARM64 builder timings per lane in µs, best of three runs of 350
+moving heads after 32 warmups. Window 65536 frames, vertical 438
+pixels or horizontal 480 pixels, stub SDL output. For one-frame
+loops, vertical went from 1090.5 to 114.7 and horizontal from
+810.4 to 120.4. At 4096 frames per loop the values were 164.6 to
+21.7 and 112.0 to 20.2. These stress cases isolate the cost of
+preparing boundary draws. Physical frame and audio results pending.
+
 ## Project marker stickers in one native call
 
 2026-12-25, ARM64 macOS host. All 1036 host tests and manual layout checks passed.

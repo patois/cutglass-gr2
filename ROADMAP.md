@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Consistent monitor zoom and faster loop boundaries — 2026-12-25
+
+**Implemented and software validated.** Snapshot both monitor
+scales before reading either waveform so a linked zoom or gain edit
+during extraction applies to the next frame. Reuse up to 1024
+packed boundary shapes across both decks. The current color, cue and
+labels still follow the frame. [Checks](VALIDATION.md#consistent-monitor-zoom-and-faster-loop-boundaries)
+cover mid-read edits and dense timelines. The GR-2 runs 0221582.
+Bundle with the marker and peak trace changes for physical testing.
+
 ## Project marker stickers in one native call — 2026-12-25
 
 **Implemented and software validated.** Rotate up to eight atlas

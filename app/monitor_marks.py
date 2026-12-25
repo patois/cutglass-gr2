@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Read-only cue and playlist landmarks in the waveform's source coordinates."""
 from bisect import bisect_left
+from functools import lru_cache
 import math
+import struct
+import ctypes
 
 
 def track_marks(layout,first,last,pixels):
@@ -27,15 +30,29 @@ def track_marks(layout,first,last,pixels):
     return tuple(marks)
 
 
-def rectangles(d,rects,color):
-    if not rects:return
+def dashes(axis,start,end,vertical):
+    for cross in range(start,end,5):
+        size=min(2,end-cross)
+        yield (cross,axis,size,1) if vertical else (axis,cross,1,size)
+
+
+@lru_cache(maxsize=1024)
+def packed_boundary(axis,start,end,vertical):
+    # A boundary only moves along the time axis. Share its SDL_Rect
+    # bytes across frames, independent of track identity and color.
+    return b''.join(struct.pack('@4i',*rect) for rect in dashes(axis,start,end,vertical))
+
+
+def draw_boundaries(d,axes,start,end,vertical,color):
+    if not axes:return
     if hasattr(d,'native_rects'):
-        import ctypes as C
         from display import Rect
-        values=(Rect*len(rects))(*(Rect(*map(int,rect)) for rect in rects))
-        d.native_rects(values,len(values),color)
+        raw=b''.join(packed_boundary(axis,start,end,vertical) for axis in axes)
+        count=len(raw)//ctypes.sizeof(Rect)
+        d.native_rects((Rect*count).from_buffer_copy(raw),count,color)
     else:
-        for rect in rects:d.rect(*rect,color)
+        for axis in axes:
+            for rect in dashes(axis,start,end,vertical):d.rect(*rect,color)
 
 
 def draw_marks(d,deck,wave,frames,left,top,right,bottom,t,vertical=False):
@@ -50,17 +67,14 @@ def draw_marks(d,deck,wave,frames,left,top,right,bottom,t,vertical=False):
     info=deck.file_info;marks=()
     if getattr(wave,'file_mode',False) and info['mode'] and info.get('epoch')==getattr(wave,'file_epoch',None):
         marks=track_marks(info.get('boundary_layout'),first,last,int(length))
-    rects=[];labels=[];next_label=-math.inf
+    axes=[];labels=[];next_label=-math.inf
     for position,label in marks:
         axis=(top if vertical else left)+(position-first)/frames*length
         axis=max(top if vertical else left,min((bottom if vertical else right)-1,int(axis)))
-        if vertical:
-            rects.extend((x,axis,min(2,right-x),1) for x in range(int(left),int(right),5))
-        else:
-            rects.extend((axis,y,1,min(2,bottom-y)) for y in range(int(top),int(bottom),5))
+        axes.append(axis)
         if axis>=next_label and len(labels)<8 and (cue_label_axis is None or abs(axis-cue_label_axis)>28):
             labels.append((axis,label));next_label=axis+(18 if vertical else 64)
-    rectangles(d,rects,t['dim'])
+    if axes:draw_boundaries(d,axes,int(left if vertical else top),int(right if vertical else bottom),vertical,t['dim'])
     for axis,label in labels:
         if vertical:d.text(left+2,min(bottom-7,axis+2),label[:max(1,int((right-left-4)//6))],t['dim'],1)
         else:d.text(max(left,min(right-len(label)*6,axis+2)),top+1,label,t['dim'],1)

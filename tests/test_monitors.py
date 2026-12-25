@@ -34,6 +34,28 @@ class Tests(unittest.TestCase):
             self.assertEqual([r[0] for r in draws],[deck.audio for deck in decks])
             self.assertEqual([r[-1] for r in draws],[True,True] if layout.startswith('VERTICAL') else [deck_palette(c.theme)['live'],deck_palette(c.theme)['vinyl']])
 
+    def test_linked_edit_during_first_peak_read_applies_to_both_lanes_next_frame(self):
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        reads=[];gains=[];words=[]
+        def window(frames,columns):
+            reads.append(frames)
+            for deck in decks:deck.values.update(scope_time=9600,scope_gain=2.)
+            return None,SimpleNamespace(written=50000,vinyl_head=20000)
+        for deck in decks:
+            deck.values.update(scope_time=4800,scope_gain=.5)
+            deck.audio.stable_waveforms_ready=True;deck.audio.stable_scopes=window
+            deck.beats=False
+        c=decks[0];c.monitor_decks=decks;c.monitor_layout='VERTICAL LEFT'
+        d=SimpleNamespace(profile={},rect=lambda *a:None,line=lambda *a:None,
+                          text=lambda x,y,word,*a:words.append(word),
+                          fast_stable_scope=lambda *a:gains.append(a[6]))
+        with patch('monitors.draw_marks') as marks,patch('monitors.waiting_source',return_value=False):
+            for _ in range(2):draw_monitors(d,c,deck_palette(c.theme))
+        self.assertEqual(reads,[4800,4800,9600,9600])
+        self.assertEqual([call.args[3] for call in marks.call_args_list],reads)
+        self.assertEqual(gains,[.5,.5,2.,2.])
+        for word in ('100.0MS','200.0MS','0.50X','2.00X'):self.assertEqual(words.count(word),2)
+
     def test_compact_stacked_content_fits_each_lane_with_all_feedback(self):
         class Drawing:
             def __init__(self):self.profile={};self.lane=None;self.headers=[];self.words=[];self.scopes=0
