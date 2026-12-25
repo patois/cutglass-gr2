@@ -227,7 +227,7 @@ class PhysicalArtwork:
             material=display.theme_materials[label]
             from theme_art import LIGHTING_SLOTS
             moving=label in LIGHTING_SLOTS and hasattr(display,'reference_lighting') and not black
-            started=time.perf_counter()
+            started=time.perf_counter() if getattr(display,'profile',None) is not None else None
             if moving and visual_quality=='PERFORMANCE' and hasattr(display.audio,'reference_fast_native'):
                 vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label],performance=True)
             elif moving and visual_quality=='FULL' and theme in ('RISOGRAPH','ORBITAL','SUGAR','8BIT'):
@@ -235,7 +235,7 @@ class PhysicalArtwork:
             else:vertices,count=display.audio.reference_surface_vertices(g,black,overview,angle,LIGHTING_SLOTS[label]) if moving else display.audio.reference_surface_vertices(g,black,overview)
             profile=getattr(display,'profile',None)
             if profile is not None:profile['surface_prepare_ms']=profile.get('surface_prepare_ms',0)+(time.perf_counter()-started)*1000
-            started=time.perf_counter()
+            started=time.perf_counter() if getattr(display,'profile',None) is not None else None
             drawn=display.textured_vertices(material,vertices,count)
             if profile is not None:profile['surface_submit_ms']=profile.get('surface_submit_ms',0)+(time.perf_counter()-started)*1000
             if not drawn:

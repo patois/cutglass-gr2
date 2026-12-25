@@ -43,7 +43,7 @@ class DualAudio:
         ptr=C.c_void_p;i=C.c_int;d=C.c_double
         for name,args,result in (
             ('session_cue_profile',[ptr,i],i),('session_cue_config',[ptr,C.c_char_p,i,d],i),('session_cue_status',[ptr,C.POINTER(CueStatus)],None),('session_cue_status_size',[],C.c_uint),
-            ('session_open',[i,C.c_char_p,C.c_char_p],ptr),('session_close',[ptr],None),('session_start',[ptr],i),
+            ('session_open',[i,C.c_char_p,C.c_char_p],ptr),('session_close',[ptr],None),('session_start',[ptr],i),('session_diagnostics',[ptr,i],None),
             ('session_deck',[ptr,i],ptr),('session_capture_source',[ptr,i,i],i),('session_route',[ptr,i,i,i],i),
             ('session_capture_source_flags',[ptr,i,i,i],i),
             ('session_restore',[ptr,C.POINTER(Routes)],i),('session_routes',[ptr,C.POINTER(Routes)],i),
@@ -62,6 +62,8 @@ class DualAudio:
         self.mix=0.;self.sharp=False;self.lag=1.;self.decks=()
         try:self.decks=(Audio('analog',_session=self,_deck=0),Audio('usb',_session=self,_deck=1))
         except BaseException:self.close();raise
+    def set_diagnostics(self,enabled):
+        self.lib.session_diagnostics(self.handle,int(enabled))
     def set_cue_profile(self,profile):
         if not self.lib.session_cue_profile(self.handle,profile):raise ValueError('Invalid headphone buffering profile')
     def set_cue(self,device,source,gain):

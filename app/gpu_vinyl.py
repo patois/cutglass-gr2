@@ -54,7 +54,7 @@ class GpuVinyl:
             value=self.cache.pop(identity);self.cache[identity]=value;return value
         if len(self.cache)<6:slot=len(self.cache)
         else:_,(slot,_,_)=self.cache.popitem(last=False)
-        started=time.perf_counter();count=self.mesh(self.vertices,1625,radius,theme,side,int(black))
+        started=time.perf_counter() if self.d.profile is not None else None;count=self.mesh(self.vertices,1625,radius,theme,side,int(black))
         if count!=1625:raise RuntimeError('Cannot prepare resident vinyl mesh')
         relief=bool(self.relief and self.relief(theme,side))
         normals=self.normals(radius,theme,side) if relief and self.normals else None
@@ -64,10 +64,10 @@ class GpuVinyl:
         from pressing_light import CELLS
         tile=CELLS[(theme*2+side)*2+int(black)]
         value=(slot,tile,relief);self.cache[identity]=value
-        self.d.profile['gpu_upload_ms']=self.d.profile.get('gpu_upload_ms',0)+(time.perf_counter()-started)*1000
+        if self.d.profile is not None:self.d.profile['gpu_upload_ms']=self.d.profile.get('gpu_upload_ms',0)+(time.perf_counter()-started)*1000
         return value
     def draw(self,g,key,angle,black,full,overview):
-        d=self.d;started=time.perf_counter();project=g.overview_project if overview else g.project
+        d=self.d;started=time.perf_counter() if getattr(d,'profile',None) is not None else None;project=g.overview_project if overview else g.project
         cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1);sx=g.px*zoom;sy=g.py*zoom
         theme,side=key.split('/');index=int(side)-1;theme_index=RETAINED_THEMES.index(theme)
         base_key=struct.pack('=5d',cx,cy,sx,sy,g.radius)+key.encode()+bytes((bool(black),))
@@ -80,13 +80,13 @@ class GpuVinyl:
                 n=d.append_lamp_native(buffer,1182,n,cx,cy,sx,sy,theme_index*2+index)
             cached=(base_key,buffer,n);self.bases[index]=cached
         slot,tile,relief=self.slot(key,g.radius,black)
-        d.profile['surface_prepare_ms']+=(time.perf_counter()-started)*1000;started=time.perf_counter()
+        if d.profile is not None:d.profile['surface_prepare_ms']+=(time.perf_counter()-started)*1000;started=time.perf_counter()
         if not d.textured_vertices(self.pressings.texture,cached[1],cached[2]):raise RuntimeError('Cannot draw GPU platter')
         d.flush()
         if not self.lib.cg_gpu_draw(self.handle,slot,cx,cy,sx,sy,g.radius,float(angle),tile[0],tile[1],int(black),int(full),int(relief)):
             raise RuntimeError(self.lib.cg_gpu_error(self.handle).decode(errors='replace'))
-        d.profile['surface_submit_ms']+=(time.perf_counter()-started)*1000
-        d.renderer_info.update(gpu_vinyl_uploads=self.lib.cg_gpu_uploads(self.handle),gpu_vinyl_draws=self.lib.cg_gpu_draws(self.handle))
+        if d.profile is not None:d.profile['surface_submit_ms']+=(time.perf_counter()-started)*1000
+        if d.profile is not None:d.renderer_info.update(gpu_vinyl_uploads=self.lib.cg_gpu_uploads(self.handle),gpu_vinyl_draws=self.lib.cg_gpu_draws(self.handle))
     def close(self):
         if self.handle:self.d.flush();self.lib.cg_gpu_close(self.handle);self.handle=None
 

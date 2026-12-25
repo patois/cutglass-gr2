@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Diagnostics off during normal use
+
+2026-12-25, ARM64 macOS host. All 1,051 host tests passed. The manual rebuilt with 41 pages, 28 illustrations and 52 outline entries. On Debian 12 ARM64, 49 focused Python tests and the native-backed session pipeline passed. Coverage includes request freshness and removal, a dormant writer after removal, preference saving, Settings reset, contact preservation, every monitor layout and cached Settings pixels. The reduced recovery fixture exposed a missing core guard on output errors. After correction the native recovery matrix, ALSA null, fake I/O and shared core passed. Two synthetic stereo sessions returned identical PCM and vinyl beat state over 180 blocks including a seek, scratch, release and disarming one session. The default session recorded zero diagnostic frames and no render lock timings. No physical listening or frame-rate result follows from this comparison.
+
 ## Shorter status writer work intervals
 
 2026-12-25, ARM64 macOS host. 1,049 host tests and manual layout passed. Debian

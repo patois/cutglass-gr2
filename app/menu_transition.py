@@ -146,7 +146,7 @@ class MenuPresentation:
     def prepare_guide(self,c,*,unpublished=False):
         """Prime the existing left slide target before audio and input start."""
         if not self.available:return
-        start=time.perf_counter()
+        start=time.perf_counter() if getattr(self.d,'profile',{}) is not None else None
         from control_guide import draw
         preview=copy(c)
         preview.view=0;preview.help=True;preview.guide_live=False
@@ -164,7 +164,7 @@ class MenuPresentation:
                 self.spare_key=None
                 draw(self.d,preview)
                 if self.capture(self.textures[self.spare_slot]):self.spare_key=guide_signature(preview)
-            self.d.renderer_info['guide_prepare_ms']=(time.perf_counter()-start)*1000
+            if start is not None:self.d.renderer_info['guide_prepare_ms']=(time.perf_counter()-start)*1000
 
     def _paint(self,key,paint):
         d=self.d;d.flush();previous=d.s.SDL_GetRenderTarget(d.renderer)
@@ -260,14 +260,14 @@ class MenuPresentation:
             if not self.window_guide:self._swap_guide()
             if self.window_guide and key is not None and key==self.guide_key:
                 if not self._copy(GUIDE):return self._fail()
-                self.d.renderer_info['guide_transition_cache_hits']+=1
+                if getattr(self.d,'profile',{}) is not None:self.d.renderer_info['guide_transition_cache_hits']+=1
                 return True
             update=self._guide_update(c,key,paint,True)
             self.ready.discard(GUIDE)
             try:update()
             finally:self.window_guide=False
             self.saved[view]=c
-            self.d.renderer_info['guide_transition_cache_misses']+=1
+            if getattr(self.d,'profile',{}) is not None:self.d.renderer_info['guide_transition_cache_misses']+=1
             if self.capture(self.textures[GUIDE]):
                 self.ready.add(GUIDE);self.window_guide=True;self.guide_key=key
             else:self.capture=None;self.spare_key=None
@@ -284,8 +284,10 @@ class MenuPresentation:
                 update=self._guide_update(c,key,paint,False) if view==GUIDE else lambda:paint(c)
                 if not self._paint(view,update):return self._fail()
                 if view==GUIDE:
-                    self.guide_key=key;self.d.renderer_info['guide_transition_cache_misses']+=1
-            elif view==GUIDE:self.d.renderer_info['guide_transition_cache_hits']+=1
+                    self.guide_key=key
+                    if getattr(self.d,'profile',{}) is not None:self.d.renderer_info['guide_transition_cache_misses']+=1
+            elif view==GUIDE:
+                if getattr(self.d,'profile',{}) is not None:self.d.renderer_info['guide_transition_cache_hits']+=1
             self.saved[view]=c
         else:self._backdrop(c,paint,shade)
         for layer,fraction in positions:
@@ -295,7 +297,7 @@ class MenuPresentation:
                 if not self._paint(layer,lambda layer=layer:paint(self.saved[layer])):return self._fail()
                 if layer==GUIDE:
                     self.guide_key=guide_key(self.saved[layer]) if guide_key is not None else None
-                    self.d.renderer_info['guide_transition_cache_misses']+=1
+                    if getattr(self.d,'profile',{}) is not None:self.d.renderer_info['guide_transition_cache_misses']+=1
             x,y=SIZE[layer]
             if not self._copy(layer,round(x*fraction),round(y*fraction)):return self._fail()
         return True

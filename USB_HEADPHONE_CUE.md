@@ -102,7 +102,7 @@ numeric card assignments are never saved. A missing route is not substituted.
 The existing Linux USB audio driver is used; stock OS filesystems stay read-only.
 No additional panel/ADC reader or hardware mixer writer is introduced.
 
-`status.json` adds `usb_cue`, with detected devices, connection state and native
+During [temporary testing](BUILDING.md#physical-diagnostic-storage), `status.json` adds `usb_cue`, with detected devices, connection state and native
 frames/xruns/drops/starves/queue-fill/ratio/gain/PCM-buffer/period/delay, buffering profile/target/request/block size and
 scheduling-error counters.
 Counters distinguish bounded queue resets from ALSA underruns. `active` means

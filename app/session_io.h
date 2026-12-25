@@ -76,7 +76,7 @@ static int session_stream_recover(SessionIO *s,int index,void *pcm,int error){
  #endif
  if(xrun){
   s->status[index].xruns++;
-  if(!index){
+  if(!index && s->core && !__atomic_load_n(&s->core->diagnostics_off,__ATOMIC_RELAXED)){
    SessionTiming *t=&s->timing;t->xrun_wall_ns=t->last_wall_ns;t->xrun_cpu_ns=t->last_cpu_ns;
    t->xrun_lock_ns=t->last_lock_ns;t->xrun_write_gap_ns=t->last_write_gap_ns;t->xrun_at_ns=audio_clock_ns(CLOCK_MONOTONIC);
   }
@@ -152,26 +152,34 @@ static void *session_output_worker(void *arg){
    if(n<0){session_stream_error(s,0,n);s->a.close(pcm);pcm=NULL;session_retry(s);continue;}
    session_stream_opened(s,0,pcm);timing=0;last_write=0;
   }
+  int profile=!__atomic_load_n(&s->core->diagnostics_off,__ATOMIC_RELAXED);
   if(!pending){
-   uint64_t wall=audio_clock_ns(CLOCK_MONOTONIC),cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID);
+   uint64_t wall=profile?audio_clock_ns(CLOCK_MONOTONIC):0,cpu=profile?audio_clock_ns(CLOCK_THREAD_CPUTIME_ID):0;
    unsigned generation=cue_publication(&s->cue);
    session_core_render(s->core,data,BLOCK);
    cue_publish(s,generation);
-   cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-cpu;wall=audio_clock_ns(CLOCK_MONOTONIC)-wall;
-   pthread_mutex_lock(&s->lock);SessionTiming *t=&s->timing;
-   t->blocks++;t->wall_ns+=wall;t->cpu_ns+=cpu;t->lock_ns+=s->core->render_lock_ns;
-   t->last_wall_ns=wall;t->last_cpu_ns=cpu;t->last_lock_ns=s->core->render_lock_ns;
-   if(wall>t->max_wall_ns)t->max_wall_ns=wall;
-   if(cpu>t->max_cpu_ns)t->max_cpu_ns=cpu;
-   if(t->last_lock_ns>t->max_lock_ns)t->max_lock_ns=t->last_lock_ns;
-   pthread_mutex_unlock(&s->lock);pending=BLOCK;offset=0;
+   if(profile){
+    cpu=audio_clock_ns(CLOCK_THREAD_CPUTIME_ID)-cpu;wall=audio_clock_ns(CLOCK_MONOTONIC)-wall;
+    pthread_mutex_lock(&s->lock);SessionTiming *t=&s->timing;
+    t->blocks++;t->wall_ns+=wall;t->cpu_ns+=cpu;t->lock_ns+=s->core->render_lock_ns;
+    t->last_wall_ns=wall;t->last_cpu_ns=cpu;t->last_lock_ns=s->core->render_lock_ns;
+    if(wall>t->max_wall_ns)t->max_wall_ns=wall;
+    if(cpu>t->max_cpu_ns)t->max_cpu_ns=cpu;
+    if(t->last_lock_ns>t->max_lock_ns)t->max_lock_ns=t->last_lock_ns;
+    pthread_mutex_unlock(&s->lock);
+   }
+   pending=BLOCK;offset=0;
   }
-  uint64_t attempt=audio_clock_ns(CLOCK_MONOTONIC);
-  pthread_mutex_lock(&s->lock);s->timing.last_write_gap_ns=last_write?attempt-last_write:0;pthread_mutex_unlock(&s->lock);
+  if(profile){
+   uint64_t attempt=audio_clock_ns(CLOCK_MONOTONIC);
+   pthread_mutex_lock(&s->lock);s->timing.last_write_gap_ns=last_write?attempt-last_write:0;pthread_mutex_unlock(&s->lock);
+  }else last_write=0;
   long got=s->a.write(pcm,data+offset*2,(unsigned long)pending);
   if(got>0 && got<=pending){
-   uint64_t accepted=audio_clock_ns(CLOCK_MONOTONIC),gap=last_write?accepted-last_write:0;last_write=accepted;
-   pthread_mutex_lock(&s->lock);if(gap>s->timing.max_write_gap_ns)s->timing.max_write_gap_ns=gap;pthread_mutex_unlock(&s->lock);
+   if(profile){
+    uint64_t accepted=audio_clock_ns(CLOCK_MONOTONIC),gap=last_write?accepted-last_write:0;last_write=accepted;
+    pthread_mutex_lock(&s->lock);if(gap>s->timing.max_write_gap_ns)s->timing.max_write_gap_ns=gap;pthread_mutex_unlock(&s->lock);
+   }
    session_core_commit(s->core,offset,(int)got);session_stream_frames(s,0,(int)got);
    offset+=(int)got;pending-=(int)got;timing+=(unsigned)got;
    if(timing>=2048){session_stream_timing(s,0,pcm);timing=0;}
@@ -183,10 +191,30 @@ static void *session_output_worker(void *arg){
  if(pcm)s->a.close(pcm);
  session_stream_clear(s,0);return NULL;
 }
+/* Keep DSP, tempo input and the stream health counters live in both modes.
+ * Never clear a multi-second sample ring under an audio lock. Reset its
+ * visible range and the small in-flight tags at the session boundary. */
+void session_diagnostics(SessionIO *s,int enabled){
+ DeckSession *core=s->core;
+ pthread_mutex_lock(&core->lock);
+ if(__atomic_load_n(&core->diagnostics_off,__ATOMIC_RELAXED)!=!enabled){
+  __atomic_store_n(&core->diagnostics_off,!enabled,__ATOMIC_RELAXED);
+  memset(core->tags,0,sizeof(core->tags));
+  for(int d=0;d<2;d++){
+   Engine *e=core->deck[d];pthread_mutex_lock(&e->lock);
+   e->diagnostics_off=!enabled;e->diagnostics_written=0;e->playback_hpos=0;
+   memset(e->rendered,0,sizeof(e->rendered));
+   for(int i=0;i<PHONO_PHASE_DELAY;i++)e->alignment[i].tag=(DiagnosticFrame){0};
+   pthread_mutex_unlock(&e->lock);
+  }
+ }
+ pthread_mutex_unlock(&core->lock);
+}
 static SessionIO *session_allocate(int capacity,const char *analog,const char *usb){
  if(!analog || !usb || strlen(analog)>=128 || strlen(usb)>=128)return NULL;
  SessionIO *s=calloc(1,sizeof(*s));if(!s)return NULL;
  s->core=session_core_open(capacity);if(!s->core){free(s);return NULL;}
+ session_diagnostics(s,0);
  audio_mutex_init(&s->lock);audio_mutex_init(&s->cue.lock);s->cue.source=0;s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
  snprintf(s->device[0],128,"%s",analog);snprintf(s->device[1],128,"%s",usb);
  for(int i=0;i<2;i++)s->core->deck[i]->output_latency_us=s->latency;

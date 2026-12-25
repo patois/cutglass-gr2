@@ -214,7 +214,7 @@ int16 clipping, interpolation, gain and rectangle rounding; it reuses bounded
 per-deck buffers. It still takes a coherent source snapshot under the existing
 short lock and reduces peaks after releasing that lock.
 
-`status.json` rendering telemetry retains rolling 240-frame FPS, draw/present
+During a [development test](#physical-diagnostic-storage), `status.json` retains rolling 240-frame FPS, draw/present
 means and p95/max intervals, and adds p99, frame counts above 20 / 33⅓ ms and
 per-stage mean/p95/p99/max milliseconds. The state writer computes these
 distributions from a detached window. Subtract the cumulative
@@ -287,7 +287,7 @@ reverse scratches once playback has eight seconds ahead, where the source and
 cache size allow. The full cache target stays unchanged. Decoder output goes
 straight into the PCM array and the encoder populates anonymous pages natively.
 
-Slow frames over 25 ms retain a 32-event ring with work stages, writer state,
+During a development test, slow frames over 25 ms retain a 32-event ring with work stages, writer state,
 file-worker phases and numeric cache headroom. There are no names or paths in
 this trace. The existing background state writer publishes changed rings at
 most every five seconds to `data/work/runtime/diagnostics/slow-frames.json`.
@@ -425,7 +425,7 @@ The cache is derived application data, never a source/build input or export.
 
 On Linux, the shared session requests FIFO priority 10 for playback and 9 for its two capture workers. Once audio and input have started, the SDL thread requests nice −8 under normal scheduling when CPU separation is active. Check `processing_layout.display_nice` for the applied value. The application limits the Python thread switch interval to 1 ms during the display loop. Audio/session mutexes request priority inheritance to reduce inversion when a lower-priority thread owns a lock needed by an audio worker. Scheduling permission failure leaves playback available under the existing policy; `audio_io` in the status JSON reports each worker's actual policy, priority and scheduling error. The application does not change system scheduling limits or install capabilities. Set `GR2_AUDIO_REALTIME=0` when launching for a normal-policy comparison. Linux scheduling semantics and permissions are described in [sched(7)](https://man7.org/linux/man-pages/man7/sched.7.html).
 
-The status JSON's `audio_timing` contains cumulative block counts, render wall/CPU/lock-wait nanoseconds, their maxima, maximum successful-write gap, and the most recent output-underrun context. Lock time covers acquisition of the session and both deck locks during rendering; wall time also includes descheduling and rendering. The underrun context retains the preceding render's measurements and the elapsed time since the last successful output write. It does not prove which thread or kernel activity caused a delay. Reopening/recovering output resets the write-gap baseline, and no diagnostic audio dump is required to read these counters. Timings describe the application's output path, not physical sensor or analog-output latency.
+During a [development test](#physical-diagnostic-storage), `audio_timing` in the status JSON contains cumulative block counts, render wall/CPU/lock-wait nanoseconds, their maxima, maximum successful-write gap, and the most recent output-underrun context. Lock time covers acquisition of the session and both deck locks during rendering; wall time also includes descheduling and rendering. The underrun context retains the preceding render's measurements and the elapsed time since the last successful output write. It does not prove which thread or kernel activity caused a delay. Reopening/recovering output resets the write-gap baseline, and no diagnostic audio dump is required to read these counters. Timings describe the application's output path, not physical sensor or analog-output latency.
 
 
 Reproduce the optional phono equalizer design with `python3 tools/design-phono.py` (standard library only). Checked coefficients live in `app/phono.h`; the ordinary source build does not rerun an optimizer. `tests/phono.c` independently checks the analog magnitude target, stable inverse, signed-rate transfer through the actual render path, stop decay, crossfade bounds and unchanged raw export. The compute-only render benchmark accepts `--phono` to measure the settled pickup path on the target CPU; it opens no audio or input devices.
@@ -863,6 +863,21 @@ No new runtime or builder dependency is required.
 
 
 ## Physical diagnostic storage
+
+Keep diagnostics off in normal use. For an authorized test only, create an
+empty regular file at `data/work/runtime/diagnostics/status.request` under the
+application root immediately before starting Cutglass. A normal launch checks
+once and never polls for new requests. A test launch enables local status and
+frame reports, input history, render and audio timing, a rolling audio history
+and the screenshot and diagnostic signals. Treat these files as private.
+
+Remove the request as soon as the test finishes, including on failure. The
+worker checks for removal about once a second during the test. Allow queued
+writes to finish and verify that `data/status.json` and any `slow-frames.json`
+stop changing while the app runs. Removing the request ends collection for
+that run. The request also expires after 15 minutes. A missing, future-dated,
+expired or symlinked request leaves diagnostics off. Existing reports remain
+on disk and can be stale. Use a fresh launch for the next test.
 
 Use the application's writable `data/work/<task>/` directory for all physical
 staging, captures and diagnostics, with separate subfolders. Clean up completed

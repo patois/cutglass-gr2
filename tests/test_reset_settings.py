@@ -45,11 +45,13 @@ class Tests(unittest.TestCase):
         session.router.lights.values=dict(screen_brightness=.3,led_brightness=.2)
         session.save_preferences=lambda:None
         for c in session.controllers:
+            c.diagnostics_enabled=False
             c.theme='EMBER';c.values['pitch']=.07;c.geometry=Geometry(size=7,width_mm=180);c.visuals_linked=True
         identities=list(session.controllers);session.reset_settings()
         self.assertEqual(session.controllers,identities);self.assertEqual(session.files,files)
         self.assertEqual((session.router.selected,session.router.scene_view),(0,0))
         for i,c in enumerate(session.controllers):
+            self.assertFalse(c.diagnostics_enabled)
             self.assertEqual(c.theme,'SILVER');self.assertEqual(c.geometry,Geometry())
             self.assertEqual(c.values['pitch'],0);self.assertEqual(c.encoder_bank,'DJ EQ')
             self.assertEqual(c.source,('analog','usb')[i]);self.assertEqual(c.output_latency_us,6000)

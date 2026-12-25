@@ -12,7 +12,7 @@ typedef struct {
  PeakGuard guard;HFLimiter hf_limiter;DiagnosticFrame tags[2][PEAK_SLOTS];float delayed[2][PEAK_SLOTS][2],stem[2][BLOCK*2];
  float cue_audio[BLOCK*2];PeakGuard cue_guard;double cue_weights[3];int cue_enabled,cue_source;
  double mix,mix_current,lag;CrossfaderGains gains;int sharp,transition;
- uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
+ int diagnostics_off;uint64_t rendered,played,clipped,limited,render_lock_ns;int clip_hold,limit_hold;
 } DeckSession;
 void *session_core_open(int capacity){
  DeckSession *s=calloc(1,sizeof(*s));if(!s)return NULL;
@@ -112,11 +112,13 @@ int session_core_append(DeckSession *s,int input,const int16_t *samples,int fram
 }
 int session_core_render(DeckSession *s,int16_t *out,int frames){
  if(!out || frames<1 || frames>BLOCK)return 0;
- uint64_t wait_start=audio_clock_ns(CLOCK_MONOTONIC);
- pthread_mutex_lock(&s->lock);s->render_lock_ns=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;int order[2];
+ int profile=!__atomic_load_n(&s->diagnostics_off,__ATOMIC_RELAXED);
+ uint64_t wait_start=profile?audio_clock_ns(CLOCK_MONOTONIC):0;
+ pthread_mutex_lock(&s->lock);s->render_lock_ns=profile?audio_clock_ns(CLOCK_MONOTONIC)-wait_start:0;int order[2];
  for(int i=0;i<2;i++){
-  wait_start=audio_clock_ns(CLOCK_MONOTONIC);pthread_mutex_lock(&s->deck[i]->lock);
-  s->render_lock_ns+=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;
+  if(profile)wait_start=audio_clock_ns(CLOCK_MONOTONIC);
+  pthread_mutex_lock(&s->deck[i]->lock);
+  if(profile)s->render_lock_ns+=audio_clock_ns(CLOCK_MONOTONIC)-wait_start;
  }
  s->routing=deck_routing_load(&s->routing_word);
  if(!deck_routing_order(&s->routing,order)){
@@ -141,7 +143,7 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
                                                   &s->gains,&s->transition);
   int write=s->guard.cursor;
   for(int deck=0;deck<2;deck++){
-   s->tags[deck][write]=s->deck[deck]->rendered[i];
+   if(!s->deck[deck]->diagnostics_off)s->tags[deck][write]=s->deck[deck]->rendered[i];
    for(int ch=0;ch<2;ch++)s->delayed[deck][write][ch]=s->stem[deck][i*2+ch];
   }
   double mixed[2],protected[2];for(int ch=0;ch<2;ch++)mixed[ch]=s->stem[0][i*2+ch]*s->gains.live+s->stem[1][i*2+ch]*s->gains.vinyl;
@@ -163,7 +165,8 @@ int session_core_render(DeckSession *s,int16_t *out,int frames){
   if(s->guard.gain<.99999){s->limited++;s->limit_hold=RATE/2;}else if(s->limit_hold)s->limit_hold--;
   if(clipping){s->clipped++;s->clip_hold=RATE/2;}else if(s->clip_hold)s->clip_hold--;
   for(int deck=0;deck<2;deck++){
-   Engine *e=s->deck[deck];e->rendered[i]=s->tags[deck][delivered];e->rendered[i].left=out[i*2];e->rendered[i].right=out[i*2+1];
+   Engine *e=s->deck[deck];
+   if(!e->diagnostics_off){e->rendered[i]=s->tags[deck][delivered];e->rendered[i].left=out[i*2];e->rendered[i].right=out[i*2+1];}
    for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=s->delayed[deck][delivered][ch];
   }
  }

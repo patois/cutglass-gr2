@@ -51,7 +51,7 @@ def draw_monitors(d,c,t):
     if stable and hasattr(d,'renderer_info'):
         d.renderer_info.update(monitor_waveform='source-aligned peak grid',monitor_cache_bytes=sum(getattr(deck.audio,'monitor_cache_bytes',0) for deck in decks))
     mono=hasattr(d,'fast_mono_scope') and all(getattr(deck.audio,'mono_waveforms_ready',False) for deck in decks)
-    started=time.perf_counter()
+    started=time.perf_counter() if getattr(d,'profile',None) is not None else None
     # A native peak read can release the interpreter while an encoder
     # changes zoom. Keep both lanes, their marks and their labels in sync.
     scales=[(int(deck.values['scope_time']),deck.values['scope_gain']) for deck in decks]
@@ -61,7 +61,7 @@ def draw_monitors(d,c,t):
         elif mono:window=deck.audio.mono_scopes(count,columns)
         else:window=deck.audio.scopes(count,columns,include_live=False)[1:]
         windows.append(window)
-    d.profile['waveform_ms']=(time.perf_counter()-started)*1000;started=time.perf_counter()
+    if d.profile is not None:d.profile['waveform_ms']=(time.perf_counter()-started)*1000;started=time.perf_counter()
     dim,accent=t['dim'],t['accent']
     states=getattr(c,'deck_states',());now=time.monotonic()
     for i,((x,y,w,h),(peaks,wave),deck,color) in enumerate(zip(rects,windows,decks,(t['live'],t['vinyl']))):
@@ -119,4 +119,4 @@ def draw_monitors(d,c,t):
                 bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM'
                 labels+=((right-len(label)*6,y+5,label,color if bpm else dim,1),)
             labeled_line(d,head,top,head,bottom if compact else bottom+10,color,labels)
-    d.profile['scope_draw_ms']=(time.perf_counter()-started)*1000
+    if d.profile is not None:d.profile['scope_draw_ms']=(time.perf_counter()-started)*1000

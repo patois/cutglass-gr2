@@ -617,6 +617,15 @@ Startup graphics are generated during the source build and packaged as lossless 
 
 ## Runtime diagnostics
 
+**Diagnostics are off during normal use.** Cutglass does not log touch events,
+keep a diagnostic audio history, profile rendering stages or write periodic
+status files. Preferences still autosave. The About screen and input warnings
+use the live playback counters. Old files can remain from a previous test.
+Check their modification times before interpreting any values.
+
+The following status fields apply only during a [temporary development
+test](BUILDING.md#physical-diagnostic-storage).
+
 USB capture stays open after first use when changing deck sources, with unused samples drained rather than recorded into another source. **USB WAITING FOR AUDIO** and the monitor's **USB WAIT** label indicate missing received frames, independently of RAM capacity. Normal silent USB samples still count as received input. History remains cyclic. An absent USB stream cannot supply new recorded samples.
 
 In `data/status.json`, `input_health.usb` reports `stalled` when an active stream
@@ -632,7 +641,7 @@ On supported four-CPU Linux systems, display and audio workers use separate CPUs
 
 ## Menu rendering and state publication
 
-Routine preference autosaves and diagnostic status publication use one background
+Routine preference autosaves and optional diagnostic reports use one background
 JSON writer. It retains one active job and only the latest pending snapshot for
 each file, publishes through an atomic replacement, retries failed preference
 saves and drains queued work on shutdown. Snapshot capture still runs on the

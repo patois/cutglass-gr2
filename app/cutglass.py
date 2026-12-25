@@ -87,21 +87,21 @@ def draw(d,c,s,angle):
                       menu_snapshot,guide_signature,direct=True)
 
 def draw_scene(d,c,s,angle):
-    d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)
+    if d.profile is not None:d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)
     t=deck_palette(c.theme,getattr(c,'deck_index',0));d.deck_colors=(t['live'],t['vinyl'])
     VINYL,INK,WHITE,DIM,TEAL=t['vinyl'],t['ink'],t['text'],t['dim'],t['accent']
     content_left,content_right=c.content_bounds
     legend_left=content_right-274
-    v=c.values;d.palette['background']=INK;d.clear();draw_start=time.perf_counter()
+    v=c.values;d.palette['background']=INK;d.clear();draw_start=time.perf_counter() if getattr(d,'profile',None) is not None else None
     if getattr(c,'settings_migration',None) is not None:
-        d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
+        if d.profile is not None:d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
         c.settings_migration.draw(d,t);return
     if c.help and c.view==0:
         from control_guide import draw as draw_control_guide
-        d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
+        if d.profile is not None:d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
         draw_control_guide(d,c);return
     if c.view==3 and c.browser:
-        d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
+        if d.profile is not None:d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
         cache=getattr(d,'menu_cache',None);policy=parameter_value(c,'playback_policy')
         if cache is None:draw_browser(d,c.browser,t,shift=c.shift,order_label=policy)
         else:
@@ -110,7 +110,7 @@ def draw_scene(d,c,s,angle):
             cache.draw(browser_key(state,t,c.shift,policy),lambda:draw_browser(d,c.browser,t,shift=c.shift,order_label=policy,state=state))
         draw_overlays(d,c,t);return
     if c.view==2:
-        d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
+        if d.profile is not None:d.profile.update(artwork_ms=0,waveform_ms=0,scope_draw_ms=0)
         cache=getattr(d,'menu_cache',None)
         if cache is None:draw_settings(d,c,t)
         else:
@@ -131,7 +131,7 @@ def draw_scene(d,c,s,angle):
         states=getattr(c,'deck_states',None) or tuple(deck.audio.status() for deck in controllers)
         for index in (1-selected,selected):
             if not visible(scene[index]):continue
-            deck_start=time.perf_counter()
+            deck_start=time.perf_counter() if getattr(d,'profile',None) is not None else None
             alpha=neighbor_opacity(scene[index]) if index!=selected and getattr(c,'scene_view',selected)!=2 else 1
             with d.opacity(alpha),d.clip(getattr(scene[index],'scene_clip',None)):
                 size=controllers[index].geometry.size
@@ -170,7 +170,7 @@ def draw_scene(d,c,s,angle):
                         labeled_line(d,x,y+h,x+w,y+h,color,((int(x+7),int(y+9),text,color,1),))
                 if index==selected:
                     d.line(scene[index].overview_outline(167,128),t['live'] if index==0 else t['vinyl'])
-            d.profile[f'deck{index+1}_ms']=(time.perf_counter()-deck_start)*1000
+            if d.profile is not None:d.profile[f'deck{index+1}_ms']=(time.perf_counter()-deck_start)*1000
         if getattr(c,'scene_view',selected)==2:
             d.alpha_rect(COMBINED_SPLIT,OVERVIEW_TOP,1,bottom-OVERVIEW_TOP,t['dim'],90)
             mix_focus(d,selected,content_left,content_right,bottom,t)
@@ -184,11 +184,11 @@ def draw_scene(d,c,s,angle):
         draw_cue_marker(d,camera,cue_marker,t['vinyl'])
         draw_record_angle_guide(d,c,camera,t['accent'])
     draw_bank(d,c,t)
-    d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
+    if d.profile is not None:d.profile['artwork_ms']=(time.perf_counter()-draw_start)*1000
     # Opaque borders keep every performance control in the 1024x600 canvas.
     d.rect(0,0,1024,TOP_HEIGHT,INK)
     d.rect(0,TOP_HEIGHT,1024,OVERVIEW_TOP-TOP_HEIGHT,INK)
-    d.profile.update(waveform_ms=0,scope_draw_ms=0)
+    if d.profile is not None:d.profile.update(waveform_ms=0,scope_draw_ms=0)
     if v['scope_opacity']>0:
         # Latch the layout flags for both painting and copying. Input can
         # change the live controller while SDL switches render targets.
@@ -280,7 +280,7 @@ def draw_readouts(d,c,s,t):
             d.text(content_left+192,status_y+11,'D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c),TEAL,1)
             d.text(legend_left,status_y,f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else ''),DIM,1)
         from monitors import draw_monitors
-        d.profile.update(waveform_ms=0,scope_draw_ms=0)
+        if d.profile is not None:d.profile.update(waveform_ms=0,scope_draw_ms=0)
         if v['scope_opacity']>0:draw_monitors(d,c,t)
     if c.fader_bar:
         message=s.error.decode(errors='replace') or ('EXTREME SCRATCH RATE / AUDIO MUTED' if abs(s.velocity)>64 else 'HISTORY LIMIT / OLDEST AUDIO IS BEING REPLACED' if s.boundary==1 else 'LIVE EDGE / SCRATCH BACK INTO HISTORY' if s.boundary==2 else c.notice)

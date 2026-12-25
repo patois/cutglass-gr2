@@ -136,6 +136,7 @@ class Controls:
         self.settings_help=None
         self.source_cursor=None;self.source_pending=None;self.source_preview_error='';self.source_manual=False;self.op_source_press=None
         self.op_track_pending=None;self.op_track_press=None
+        self.diagnostics_enabled=True
         self.operator_events=0;self.operator_steps=0;self.operator_travel=0
         self.source='analog';self.source_to_live=False;self.live_guard=True;self.visuals_linked=False;self.notice='CONTINUOUS RAM CAPTURE / TOUCH TO SCRATCH';self.running=True;self.encoder_popup=None
     @property
@@ -718,6 +719,7 @@ class Controls:
             self.help=not self.help;self.guide_shift=False;self.set_guide_live(False)
         elif name=='SAVE':self.action('save')
     def cue_diagnostic(self,action):
+        if not self.diagnostics_enabled:return
         from cue_marker import snapshot
         wave=snapshot(self.audio)
         self.last_cue_action=dict(action=action,timestamp=time.monotonic(),position=wave.vinyl_head,cue=wave.cue_position,valid=bool(wave.cue_valid),file=bool(wave.file_mode))
@@ -897,7 +899,7 @@ class Controls:
     def _turn(self,name,delta,timestamp,*,key_override=None):
         self.expire_track_preview()
         if type(delta) not in (int,float) or not math.isfinite(delta) or not delta:return
-        if name=='OP':self.operator_events+=1;self.operator_steps-=delta;self.operator_travel+=abs(delta)
+        if self.diagnostics_enabled and name=='OP':self.operator_events+=1;self.operator_steps-=delta;self.operator_travel+=abs(delta)
         if name!='OP':self.cancel_track_preview()
         if self.guide_preview(('turn',name,delta)):return
         self.settings_help_interaction()
@@ -1401,6 +1403,7 @@ class Feed:
         # The input thread alone owns the stream. Never keep a frame waiting
         # on recv or JSON decoding. Dispatch each read before polling again.
         lock=event_lock if event_lock is not None else nullcontext()
+        profile=getattr(self.controls,'input_trace',None) is not None
         self.lock_seconds=self.lights_seconds=0.
         # The session releases its frame lock between bounded batches.
         # Drain buffered lines before reading again, even if the socket
@@ -1423,9 +1426,9 @@ class Feed:
                                 if phase not in ('move','down','up','cancel') or not (math.isfinite(x) and math.isfinite(y)):msg=None
                         lines[i]=msg
                     except (ValueError,TypeError,KeyError,OverflowError,RecursionError):lines[i]=None
-                start=time.perf_counter()
+                if profile:start=time.perf_counter()
                 with lock:
-                    self.lock_seconds+=time.perf_counter()-start
+                    if profile:self.lock_seconds+=time.perf_counter()-start
                     for message in lines:
                         if not isinstance(message,dict):
                             self.controls.reset_input()
@@ -1446,15 +1449,16 @@ class Feed:
                 with lock:self.controls.reset_input()
                 raise RuntimeError('Input feed overflow' if data else 'Launcher input disconnected')
             reads+=1;self.buffer+=data
-        start=time.perf_counter()
+        if profile:start=time.perf_counter()
         with lock:
-            self.lock_seconds+=time.perf_counter()-start
+            if profile:self.lock_seconds+=time.perf_counter()-start
             self.finish_poll()
     def finish_poll(self):
         flush=getattr(self.controls,'flush_grips',None)
         if flush is not None:flush()
         elif hasattr(self.controls,'flush_grip'):self.controls.flush_grip(force=False)
         # Finish due motion before sending the resulting lights once per drain.
-        started=time.perf_counter()
+        profile=getattr(self.controls,"input_trace",None) is not None
+        if profile:started=time.perf_counter()
         self.update_leds()
-        self.lights_seconds=time.perf_counter()-started
+        if profile:self.lights_seconds=time.perf_counter()-started

@@ -12,6 +12,60 @@ import test_settings_scope
 
 
 class Tests(unittest.TestCase):
+    def test_diagnostics_require_fresh_regular_request_at_startup(self):
+        import os,time
+        from state_writer import REPORT_REQUEST,REPORT_SECONDS,reporting_requested
+        with tempfile.TemporaryDirectory() as name:
+            root=Path(name);request=root/REPORT_REQUEST
+            request.parent.mkdir(parents=True)
+            idle=JsonStateWriter(root)
+            try:
+                request.symlink_to(root)
+                self.assertFalse(reporting_requested(root))
+                request.unlink();request.touch()
+                for offset in (-REPORT_SECONDS-1,60):
+                    stamp=time.time()+offset
+                    os.utime(request,(stamp,stamp))
+                    self.assertFalse(reporting_requested(root))
+                request.touch()
+                active=JsonStateWriter(root)
+                try:
+                    self.assertTrue(active.reporting)
+                    request.unlink()
+                    deadline=time.monotonic()+3
+                    while active.reporting and time.monotonic()<deadline:time.sleep(.02)
+                    self.assertFalse(active.reporting)
+                    request.touch()
+                    for writer in (idle,active):
+                        writer.submit('preferences',{'theme':'SUGAR'})
+                        writer.flush(timeout=2)
+                        self.assertFalse(writer.reporting)
+                    self.assertFalse((root/'status.json').exists())
+                finally:active.close()
+            finally:idle.close()
+
+    def test_disarm_discards_trace_without_changing_contact_or_autosave(self):
+        from types import SimpleNamespace as NS
+        from unittest.mock import Mock
+        from session_app import configure_diagnostics,service_session
+        ctrl=NS(preferences_dirty=True)
+        session=NS(router=NS(contacts={5:1}),event_lock=threading.Lock(),audio=Mock(),
+                   files=[NS(source=NS())],controllers=[ctrl],poll_persistence=Mock(),save_preferences=Mock())
+        display=NS()
+        configure_diagnostics(session,display,True)
+        session.router.input_trace.append(dict(type='panel'))
+        configure_diagnostics(session,display,False)
+        self.assertIsNone(session.router.input_trace)
+        self.assertIsNone(display.profile)
+        self.assertFalse(session.files[0].diagnostics_enabled or ctrl.diagnostics_enabled)
+        session.audio.set_diagnostics.assert_called_with(False)
+        self.assertEqual(session.router.contacts,{5:1})
+        stream=NS(_fields_=(),active=True,buffer=288,xruns=2)
+        session.audio.status.return_value=NS(stream=[stream]*3)
+        service_session(session,Mock(),10)
+        session.save_preferences.assert_called_once_with(background=True)
+        self.assertEqual(ctrl.main_stats,(True,288,2))
+
     def test_diagnostics_preserve_exact_json_and_yield_between_events(self):
         from unittest.mock import patch
         from itertools import count

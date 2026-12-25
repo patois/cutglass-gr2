@@ -51,9 +51,9 @@ class SharedVinyl:
             gpu_vinyl='SDL textured quads',curvature_review=False)
     def draw(self,g,key,angle,black=False,full=False,overview=True):
         from techno_art import record
-        d=self.display;started=time.perf_counter()
+        d=self.display;started=time.perf_counter() if getattr(d,'profile',None) is not None else None
         record(d,g,key,angle,overview,performance=not full,tint=vinyl_tint(key,black))
-        if hasattr(d,'profile'):d.profile['surface_submit_ms']=d.profile.get('surface_submit_ms',0)+(time.perf_counter()-started)*1000
+        if started is not None:d.profile['surface_submit_ms']=d.profile.get('surface_submit_ms',0)+(time.perf_counter()-started)*1000
     def preview(self,key,x,y,size,elapsed,black=False):
         from saver_art import SIZE,light_angle
         d=self.display;index=(0,2)[int(key[-1])-1]

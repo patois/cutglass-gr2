@@ -8,11 +8,22 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Diagnostics off during normal use — 2026-12-25
+
+**Implemented and software validated.** Normal launches skip status files,
+slow-frame traces, touch and diagnostic audio history, profiling and signal
+captures. Autosave, display pacing, About, tempo and input warnings stay active.
+A [temporary development request](BUILDING.md#physical-diagnostic-storage)
+must be present at startup. Remove it immediately after testing and verify
+that publication stops. A 15-minute timeout covers interrupted tests.
+[Checks](VALIDATION.md#diagnostics-off-during-normal-use). Physical installation
+and shutdown verification pending. The GR-2 still runs 5e94f45.
+
 ## Shorter status writer work intervals — 2026-12-25
 
 **Implemented and software validated.** Batch small fields and yield
 between frame-statistic columns on the writer thread. The local status
-file remains enabled on the existing schedule. Playback and the launcher
+file now requires an explicit development test. Playback and the launcher
 do not read it. Keep input health, About and preference autosave independent
 of diagnostic reporting. [Evidence](VALIDATION.md#shorter-status-writer-work-intervals).
 The GR-2 still runs 5e94f45. Check frame tails in a grouped physical run.

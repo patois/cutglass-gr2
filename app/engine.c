@@ -102,7 +102,7 @@ typedef struct {
 typedef struct {
  pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;unsigned panel_bits;
  PeakGuard guard;HFLimiter hf_limiter;DiagnosticFrame delayed[PEAK_SLOTS];float delayed_vinyl[PEAK_SLOTS][2];
- DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
+ int diagnostics_off;DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
  unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
  FileCache files;uint64_t file_epoch;int file_mode,vinyl_pending;
  FileCache *file_queued,*file_retired;uint64_t file_queue_id,file_queue_consumed;
@@ -605,16 +605,17 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    e->delayed_vinyl[write][ch]=(float)vinyl;
   }
   if(transition>=0){
-   aligned.tag.reserved=((uint32_t)e->transition_id&SOURCE_TRANSITION_ID_MASK)<<7|(uint32_t)(transition+1);
+   if(!e->diagnostics_off)aligned.tag.reserved=((uint32_t)e->transition_id&SOURCE_TRANSITION_ID_MASK)<<7|(uint32_t)(transition+1);
    e->transition_remaining--;
   }
   uint64_t index=(uint64_t)read_position;double fraction=read_position-index;float raw[2]={0,0};
-  if(e->head_ready && record_end(e)>2 && available)for(int ch=0;ch<2;ch++){
+  if(!e->diagnostics_off && e->head_ready && record_end(e)>2 && available)for(int ch=0;ch<2;ch++){
    float *source=record_raw(e);uint64_t capacity=(uint64_t)record_capacity(e);
    float a=source[(index%capacity)*2+ch],b=source[((index+1)%capacity)*2+ch];raw[ch]=(float)(a+(b-a)*fraction);
   }
   AlignedFrame *fresh=&e->alignment[e->align_cursor];
-  *fresh=(AlignedFrame){.tag={.position=read_position,.velocity=(float)read_velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1]},.phono_gain=e->phono_gain,.wet=e->phono_wet,.fader=e->fader_gains};
+  fresh->phono_gain=e->phono_gain;fresh->wet=e->phono_wet;fresh->fader=e->fader_gains;
+  if(!e->diagnostics_off)fresh->tag=(DiagnosticFrame){.position=read_position,.velocity=(float)read_velocity,.gain=(float)e->gain,.raw_left=raw[0],.raw_right=raw[1]};
   for(int ch=0;ch<2;ch++){
    fresh->digital[ch]=e->head_ready && record_end(e)>2?filtered[ch]*e->gain:0;
    fresh->live[ch]=e->live_filtered[ch]*e->live_gain*e->live_level;
@@ -622,7 +623,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   e->align_cursor=(e->align_cursor+1)%PHONO_PHASE_DELAY;
   if(stem){
    for(int ch=0;ch<2;ch++)stem[i*2+ch]=(float)vinyl_sample[ch];
-   if(i<BLOCK){e->rendered[i]=aligned.tag;for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=stem[i*2+ch];}
+   if(i<BLOCK && !e->diagnostics_off){e->rendered[i]=aligned.tag;for(int ch=0;ch<2;ch++)e->rendered_vinyl[i*2+ch]=stem[i*2+ch];}
   }else{
   e->delayed[write]=aligned.tag;
   hf_process(&e->hf_limiter,mixed);
@@ -658,7 +659,7 @@ static void prepare_source_transition(Engine *e){
   * state and mutexes are unrelated to this reader and may have other owners. */
  size_t offset=offsetof(Engine,capacity);
  memcpy((char*)old+offset,(const char*)e+offset,sizeof(*e)-offset);
- old->ring=e->ring;old->groove=e->groove;old->written=e->written;old->groove_written=e->groove_written;
+ old->diagnostics_off=e->diagnostics_off;old->ring=e->ring;old->groove=e->groove;old->written=e->written;old->groove_written=e->groove_written;
  old->file_mode=e->file_mode;old->vinyl_pending=e->vinyl_pending;
  old->mechanics=e->mechanics;old->platter=e->platter;
  old->accurate=e->accurate;old->accurate_wet=e->accurate_wet;old->accurate_ready=e->accurate_ready;
@@ -671,8 +672,10 @@ static void prepare_source_transition(Engine *e){
  old->files=e->files;old->file_queued=old->file_retired=NULL;old->file_queue_id=0;old->file_queue_wait=0;
  old->source_jump_pending=0;old->transition_snapshot=NULL;
  deck_render_internal(old,NULL,e->transition_audio,SOURCE_TRANSITION_FRAMES);
- e->transition_id++;SourceTransition *record=&e->transitions[e->transition_id%SOURCE_TRANSITION_HISTORY];
- record->id=e->transition_id;memcpy(record->old,old->rendered,sizeof(record->old));
+ if(!e->diagnostics_off){
+  e->transition_id++;SourceTransition *record=&e->transitions[e->transition_id%SOURCE_TRANSITION_HISTORY];
+  record->id=e->transition_id;memcpy(record->old,old->rendered,sizeof(record->old));
+ }
  e->transition_remaining=SOURCE_TRANSITION_FRAMES;e->transition_clock=e->render_clock;
 }
 /* A queued cache is prepared off-thread. The sample loop only exchanges
@@ -806,9 +809,10 @@ static void *capture(void *v){
 }
 static void output_diagnostics(Engine *e,int offset,int count){
  for(int i=0;i<count;i++){
+  beat_sample(&e->vinyl_beats,e->rendered_vinyl[(offset+i)*2],e->rendered_vinyl[(offset+i)*2+1]);
+  if(e->diagnostics_off)continue;
   DiagnosticFrame frame=e->rendered[offset+i];
   e->playback_history[e->playback_hpos*2]=frame.left;e->playback_history[e->playback_hpos*2+1]=frame.right;
-  beat_sample(&e->vinyl_beats,e->rendered_vinyl[(offset+i)*2],e->rendered_vinyl[(offset+i)*2+1]);
   e->playback_hpos=(e->playback_hpos+1)%HIST;
   if(e->diagnostics)e->diagnostics[(e->diagnostics_written++)%DIAGNOSTIC_STORAGE_FRAMES]=frame;
  }

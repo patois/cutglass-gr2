@@ -166,6 +166,8 @@ def application(library,decoder):
             d=Display();d.audio=session.audio.decks[1]
             from menu_cache import MenuCache
             d.menu_cache=MenuCache(d,session.event_lock)
+            from session_app import configure_diagnostics
+            configure_diagnostics(session,d,False)
             texts=[];original=d.text
             def text(x,y,value,*args):texts.append((x,y,value));return original(x,y,value,*args)
             d.text=text
@@ -258,6 +260,8 @@ def application(library,decoder):
                 c.settings_category(page);direct=settings_pixels(False)
                 assert settings_pixels(True)==direct,('native Settings cache',page)
                 assert settings_pixels(True)==direct,('native Settings cache reuse',page)
+            assert d.profile is None and d.menu_cache.hits==d.menu_cache.misses==0
+            configure_diagnostics(session,d,True)
             previous_theme=c.theme
             try:
                 c.settings_category(3)

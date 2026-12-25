@@ -81,7 +81,8 @@ class MenuCache:
         if not self.texture or key is None or d.clip_region is not None:
             self.key=None;paint();return
         if key!=self.key:
-            self.key=None;self.misses+=1;d.flush()
+            self.key=None;d.flush()
+            if d.profile is not None:self.misses+=1
             previous=d.s.SDL_GetRenderTarget(d.renderer)
             old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)
             d.s.SDL_RenderGetClipRect(d.renderer,C.byref(old_clip))
@@ -96,11 +97,11 @@ class MenuCache:
                 d.s.SDL_SetRenderTarget(d.renderer,previous)
                 d.s.SDL_RenderSetClipRect(d.renderer,C.byref(old_clip) if clipped else None)
             self.key=key
-        else:self.hits+=1
+        elif d.profile is not None:self.hits+=1
         d.flush()
         if d.s.SDL_RenderCopy(d.renderer,self.texture,None,None):
             self.key=None;self.texture=None;paint()
-        d.profile.update(menu_cache_hits=self.hits,menu_cache_misses=self.misses)
+        if d.profile is not None:d.profile.update(menu_cache_hits=self.hits,menu_cache_misses=self.misses)
 
 
 class OverlayCache:
@@ -128,7 +129,8 @@ class OverlayCache:
             return
         key=(key,bounds)
         if key!=self.key:
-            self.key=None;self.misses+=1;d.flush()
+            self.key=None;d.flush()
+            if d.profile is not None:self.misses+=1
             previous=d.s.SDL_GetRenderTarget(d.renderer)
             if d.s.SDL_SetRenderTarget(d.renderer,self.texture):
                 self.texture=None
@@ -141,11 +143,11 @@ class OverlayCache:
                 d.discard_pending();raise
             finally:d.s.SDL_SetRenderTarget(d.renderer,previous)
             self.key=key
-        else:self.hits+=1
+        elif d.profile is not None:self.hits+=1
         d.flush()
         d.s.SDL_SetTextureAlphaMod(self.texture,round(max(0,min(1,opacity))*255))
         area=Rect(*bounds)
         if d.s.SDL_RenderCopy(d.renderer,self.texture,C.byref(area),C.byref(area)):
             self.key=None;self.texture=None
             with d.opacity_region(opacity,bounds):paint()
-        d.profile.update({self.name+'_cache_hits':self.hits,self.name+'_cache_misses':self.misses})
+        if d.profile is not None:d.profile.update({self.name+'_cache_hits':self.hits,self.name+'_cache_misses':self.misses})

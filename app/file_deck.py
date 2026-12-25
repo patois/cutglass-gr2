@@ -147,7 +147,7 @@ class NativeFileSource:
             if batch_frames>512:
                 ok=self.lib.deck_file_stage_publish_batch(stage,start+offset,n,a,b) if stage else self.lib.deck_file_publish_batch(self.handle,epoch,start+offset,n,a,b,int(prepend))
             else:ok=self.lib.deck_file_stage_publish(stage,start+offset,n,a,b) if stage else self.lib.deck_file_publish(self.handle,epoch,start+offset,n,a,b)
-            self.publish_batches+=1
+            if getattr(self,'diagnostics_enabled',True):self.publish_batches+=1
             if not ok:raise DecodeCancelled('File source changed')
     def publish_window(self,*args,**kwargs):
         return self.publish(*args,**kwargs,batch_frames=self.batch_frames)
@@ -238,7 +238,10 @@ class FileDeck:
             # holding this lock; keep the boundary snapshot in that epoch.
             s=self.source.status();self._queue_consumed_locked(s)
             playlist=self.playlist;selected=self.selected;queued=self.queue_job
-            policy=self.policy;work={key:dict(value) for key,value in getattr(self,'work',{}).items()}
+            policy=self.policy
+            jobs=getattr(self,'work',{})
+            if getattr(self,'diagnostics_enabled',True):work={key:dict(value) for key,value in jobs.items()}
+            else:work={key:{'phase':value['phase']} for key,value in jobs.items()}
         current,track_start,track_end,has_next=playlist.instance(s.position) if playlist else (0,0,0,False)
         return dict(work=work,publication_batch_frames=getattr(self.source,'batch_frames',512),publish_batches=getattr(self.source,'publish_batches',0),queued_track=queued['index'] if queued else None,queued_ready=bool(queued and getattr(s,'queue_ready',False)),queued_name=queued['timeline'].names[queued['index']] if queued else '',phase=phase,error=error,desired=desired,progress=progress,epoch=s.epoch,boundary_layout=playlist.boundary_layout if playlist else None,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
                     names=playlist.names if playlist else (),selected=selected,
@@ -424,30 +427,37 @@ class FileDeck:
         name='load' if threading.current_thread() is self.loader else 'cache'
         with self.lock:self.work[name].update(phase=phase,**values)
     def _publish(self,*args,**kwargs):
-        self._work('publish');started=time.perf_counter()
+        profile=getattr(self,'diagnostics_enabled',True)
+        self._work('publish');started=time.perf_counter() if profile else None
         try:return getattr(self.source,'publish_window',self.source.publish)(*args,**kwargs)
-        finally:self._work('idle',publish_ms=(time.perf_counter()-started)*1000)
+        finally:
+            if started is None:self._work('idle')
+            else:self._work('idle',publish_ms=(time.perf_counter()-started)*1000)
     def _window(self,playlist,decoder,start,count,buffers=None,cache=None):
         try:
             first=max(0,start-RATE);end=min(playlist.frames,start+count+CAPTURE_LAG)
-            self._work('decode',started=time.monotonic());started=time.perf_counter()
+            profile=getattr(self,'diagnostics_enabled',True)
+            if profile:self._work('decode',started=time.monotonic());started=time.perf_counter()
+            else:self._work('decode')
             program=buffers.read(playlist,decoder,first,end,cache) if buffers else None
             reused=program is not None
             if not reused:program=playlist.read(decoder,first,end-first)
-            self._work('encode',decode_ms=(time.perf_counter()-started)*1000);started=time.perf_counter()
+            if profile:self._work('encode',decode_ms=(time.perf_counter()-started)*1000);started=time.perf_counter()
+            else:self._work('encode')
             if not reused:
                 padding=start+count+CAPTURE_LAG-end
                 if padding:program.extend(array('f',[0])*(padding*2))
             offset=start-first
             groove=self.source.encode(program,skip=offset,into=buffers.groove if reused else None)
             raw=memoryview(program)[offset*2:(offset+count)*2]
-            if hasattr(self,'work'):
+            if profile and hasattr(self,'work'):
                 name='load' if threading.current_thread() is self.loader else 'cache'
                 with self.lock:
                     self.work[name]['jobs']+=1
                     if reused:self.work[name]['buffered_jobs']+=1
                     if reused and buffers.repeated:self.work[name]['repeat_jobs']+=1
-            self._work('prepared',encode_ms=(time.perf_counter()-started)*1000)
+            if profile:self._work('prepared',encode_ms=(time.perf_counter()-started)*1000)
+            else:self._work('prepared')
             # Owned views retain their backing buffers through publication. No
             # preroll is published, and neither backing allocation is resized.
             return raw,groove

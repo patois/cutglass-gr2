@@ -131,17 +131,17 @@ class Pressings:
           # Keep the instrument usable if allocation/drawing fails later.
           gpu.enabled=False
           self.display.renderer_info['gpu_vinyl']='CPU fallback: '+str(error)
-  d=self.display;started=time.perf_counter()
+  d=self.display;started=time.perf_counter() if getattr(d,'profile',None) is not None else None
   indexed=bool(getattr(self,'indexed_fn',None) and getattr(d,'indexed_vertices',None))
   project=g.overview_project if overview else g.project;cx,cy=project(0,0);zoom=g.actual_zoom(0 if overview else 1)
   vertices,count=self.vertices(cx,cy,g.px*zoom,g.py*zoom,g.radius,float(angle),key,black,full,indexed=indexed)
-  d.profile['surface_prepare_ms']+=(time.perf_counter()-started)*1000
-  started=time.perf_counter()
+  if d.profile is not None:d.profile['surface_prepare_ms']+=(time.perf_counter()-started)*1000
+  started=time.perf_counter() if getattr(d,'profile',None) is not None else None
   if indexed:
    indices,n=self.surface_indices[bool(full)]
    drawn=d.indexed_vertices(self.texture,vertices,count,indices,n)
   else:drawn=d.textured_vertices(self.texture,vertices,count)
-  d.profile['surface_submit_ms']+=(time.perf_counter()-started)*1000
+  if d.profile is not None:d.profile['surface_submit_ms']+=(time.perf_counter()-started)*1000
   if not drawn:raise RuntimeError('Cannot draw pressing surface')
  def preview(self,x,y,size,key,black,full):
   return self.vertices(x+size/2,y+size/2,size/360,size/360,150.8,0.,key,black,full)

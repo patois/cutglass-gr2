@@ -168,6 +168,7 @@ class PerformanceSession:
         for index,(c,a,file,browser) in enumerate(zip(self.controllers,self.audio.decks,self.files,self.browsers)):
             file.set_mode(False)
             fresh=Controls(a,c.action,Geometry())
+            fresh.diagnostics_enabled=c.diagnostics_enabled
             c.__dict__.clear();c.__dict__.update(fresh.__dict__)
             c.deck_index=index;c.file_deck=file;c.browser=browser;c.theme_decks=self.controllers
             c.guide_navigate=self.router.guide_navigate;c.lights=self.router.lights;c.beat_values=((None,0),(None,0))
@@ -490,6 +491,37 @@ def deck_state(c,s):
         control_guide=dict(open=bool(c.help and c.view==0),live=bool(c.help and c.view==0 and c.guide_live),selection=c.guide_selected,shift=bool(c.shift or c.guide_shift)),
         pitch_range=c.pitch_range,pending_zoom_compensation=c.pending_zoom_compensation,camera_family=c.camera_family,combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),geometry=dict(c.geometry.__dict__,zoom=c.zoom_value,physical_zoom=c.geometry.zoom))
 
+def service_session(session,capture_health,now):
+    """Maintain autosave, input warnings and About even without reports."""
+    session.poll_persistence()
+    if any(c.preferences_dirty for c in session.controllers):session.save_preferences(background=True)
+    shared=session.audio.status()
+    streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
+    health=capture_health.update(streams,now)
+    output=shared.stream[0]
+    main_stats=(bool(output.active),output.buffer,output.xruns)
+    for controller in session.controllers:
+        controller.capture_health=health
+        controller.main_stats=main_stats
+    return shared,streams,health
+
+
+def configure_diagnostics(session,display,enabled):
+    """Stop recording without disturbing the current input or transport."""
+    from input_trace import InputTrace
+    with session.event_lock:
+        session.router.input_trace=InputTrace() if enabled else None
+        for controller in session.controllers:
+            controller.diagnostics_enabled=enabled
+            controller.last_cue_action=None
+            controller.operator_events=controller.operator_steps=controller.operator_travel=0
+        for file in session.files:
+            file.diagnostics_enabled=enabled
+            file.source.diagnostics_enabled=enabled
+    session.audio.set_diagnostics(enabled)
+    display.profile={} if enabled else None
+
+
 def main(display=None):
     from loading import report as boot_progress,complete as boot_complete
     boot_progress(.08,'READING THE SAVE GAME')
@@ -504,13 +536,16 @@ def main(display=None):
     session=PerformanceSession(preferences,root);d=display;beats=None;worker=None;diagnostic_worker=None
     capture=[False];diagnostic=[False];diagnostic_path=[''];previous_present=None
     from frame_profile import FrameProfile,SlowFrameTrace,FramePacer,InputProfile,RuntimeProfile
-    runtime_profile=RuntimeProfile()
-    pacer=FramePacer();frames=FrameProfile();slow_frames=SlowFrameTrace();trace_report=0
+    runtime_profile=input_profile=None
+    pacer=FramePacer();frames=FrameProfile();slow_frames=None;trace_report=0
     try:
         placement=ProcessingLayout()
         session.start_persistence()
         visuals=SaverVisuals()
         if d is None:d=PerformanceDisplay()
+        reporting=session.state_writer.reporting
+        configure_diagnostics(session,d,reporting)
+        if reporting:runtime_profile=RuntimeProfile();input_profile=InputProfile();slow_frames=SlowFrameTrace()
         from performance_batch import prepare as prepare_batch
         prepare_batch(d)
         from menu_cache import MenuCache,OverlayCache
@@ -557,16 +592,16 @@ def main(display=None):
         budget=AnalysisBudget(placement.display)
         beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget);session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
-        input_profile=InputProfile()
         def input_loop():
             import select
             buffered=False
             try:
                 while session.running:
                     ready=buffered or bool(select.select([feed.socket],[],[],session.router.grip_wait())[0])
-                    started=time.perf_counter();cpu=time.thread_time()
+                    profile=input_profile
+                    if profile:started=time.perf_counter();cpu=time.thread_time()
                     buffered=feed.poll(limit=32,event_lock=session.event_lock,readable=ready)
-                    input_profile.add(time.perf_counter()-started,time.thread_time()-cpu,
+                    if profile:profile.add(time.perf_counter()-started,time.thread_time()-cpu,
                                       feed.lock_seconds,feed.lights_seconds)
             except (OSError,RuntimeError) as error:
                 with session.event_lock:
@@ -574,17 +609,17 @@ def main(display=None):
         worker=threading.Thread(target=input_loop,daemon=True) if feed else None
         if worker:worker.start()
         signal.signal(signal.SIGTERM,lambda *_:setattr(session,'running',False))
-        signal.signal(signal.SIGUSR1,lambda *_:capture.__setitem__(0,True))
+        signal.signal(signal.SIGUSR1,lambda *_:capture.__setitem__(0,reporting))
         processing_layout=placement.finish()
         budget.display_cpu=placement.display
         boot_complete()
-        signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,True))
-        def save_diagnostics(index):
+        signal.signal(signal.SIGUSR2,lambda *_:diagnostic.__setitem__(0,reporting))
+        def save_diagnostics(index,trace):
             try:
                 directory=root/'work'/'runtime'/'diagnostics'/str(time.monotonic_ns());c=session.controllers[index]
                 meta=session.audio.decks[index].diagnostics(directory)
                 meta.update(selected_deck=index+1,geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values))
-                write_metadata(directory/'metadata.json',meta,session.router.input_trace);diagnostic_path[0]=str(directory)
+                write_metadata(directory/'metadata.json',meta,trace);diagnostic_path[0]=str(directory)
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
         report=0;capture_health=CaptureHealth();deck_run=0
         placement.prioritize_display()
@@ -593,24 +628,31 @@ def main(display=None):
         import sys
         switch_interval=sys.getswitchinterval()
         sys.setswitchinterval(min(switch_interval,.001))
-        runtime_profile.start()
+        if reporting:runtime_profile.start()
         first_minute_end=time.monotonic()+60
         while session.running:
             frame_start=time.perf_counter()
             if not d.events():break
-            d.profile.update(report_ms=0,screenshot_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
+            if reporting and not session.state_writer.reporting:
+                reporting=False
+                capture[0]=diagnostic[0]=False
+                runtime_profile.close()
+                runtime_profile=input_profile=slow_frames=None
+                configure_diagnostics(session,d,False)
+                frames=FrameProfile();deck_run=0
+            if reporting:d.profile.update(report_ms=0,screenshot_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
             now=time.monotonic();session.router.advance_view_slide(now)
-            source_start=time.perf_counter()
+            if reporting:source_start=time.perf_counter()
             session.poll_sources(now)
-            files_start=time.perf_counter()
+            if reporting:files_start=time.perf_counter()
             session.poll_files(beats)
-            files_done=time.perf_counter()
+            if reporting:files_done=time.perf_counter()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
-            states_start=time.perf_counter()
+            if reporting:states_start=time.perf_counter()
             states=session.audio.frame_states();s=states[index]
-            states_done=time.perf_counter()
+            if reporting:states_done=time.perf_counter()
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
             # A burst of contact events must not block drawing. Only refresh
             # housekeeping when the router is between input batches.
@@ -622,53 +664,48 @@ def main(display=None):
                     session.router.update_tempos(values,hints=hints)
                     sleeping=session.router.saver.update(c.screen_saver,now)
                 finally:session.event_lock.release()
-            # Subsets of poll_ms. Wall time includes waits for workers.
-            poll_done=time.perf_counter()
-            d.profile.update(poll_setup_ms=(source_start-frame_start)*1000,
-                             poll_sources_ms=(files_start-source_start)*1000,
-                             poll_files_ms=(files_done-files_start)*1000,
-                             poll_states_ms=(states_done-states_start)*1000,
-                             poll_housekeeping_ms=(poll_done-states_done)*1000,
-                             poll_ms=(poll_done-frame_start)*1000)
+            if reporting:
+                # Subsets of poll_ms. Wall time includes waits for workers.
+                poll_done=time.perf_counter()
+                d.profile.update(poll_setup_ms=(source_start-frame_start)*1000,
+                                 poll_sources_ms=(files_start-source_start)*1000,
+                                 poll_files_ms=(files_done-files_start)*1000,
+                                 poll_states_ms=(states_done-states_start)*1000,
+                                 poll_housekeeping_ms=(poll_done-states_done)*1000,
+                                 poll_ms=(poll_done-frame_start)*1000)
             if sleeping:visuals.draw(d,c,now,session.router.saver.last_activity)
             else:
                 visuals.reset();draw(d,c,s,(s.rotation*math.tau)%math.tau)
-            draw_finished=time.perf_counter()
+            if reporting:draw_finished=time.perf_counter()
             if capture[0]:
                 target=root/'work'/'runtime'/'captures'/'screen.ppm';target.parent.mkdir(parents=True,exist_ok=True)
                 d.screenshot(target);capture[0]=False
                 d.profile['screenshot_ms']=(time.perf_counter()-draw_finished)*1000
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
-                diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,args=(index,),daemon=True);diagnostic_worker.start()
+                diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,args=(index,session.router.input_trace),daemon=True);diagnostic_worker.start()
             if now-report>1:
-                report_start=time.perf_counter()
-                session.poll_persistence()
-                if any(c.preferences_dirty for c in session.controllers):session.save_preferences(background=True)
-                rendering=dict(d.renderer_info,stages=dict(d.profile))
-                shared=session.audio.status();deck_snapshots=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)]
-                state=dict(deck_snapshots[index])
-                streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
-                health=capture_health.update(streams,now)
-                output=shared.stream[0]
-                main_stats=(bool(output.active),output.buffer,output.xruns)
-                for controller in session.controllers:
-                    controller.capture_health=health
-                    controller.main_stats=main_stats
-                state.update(usb_cue=session.cue_control.snapshot if session.cue_control else {},screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=deck_snapshots,contacts=len(session.router.contacts),
-                    session_schema=4 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
-                    audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
-                    crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
-                    reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
-                    transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
-                    output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),tempo_model=getattr(beats,'model_status',[]),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
-                state.update(tempo_deferred=budget.reason,snapshot_monotonic=now,state_writer=session.state_writer.snapshot())
-                session.state_writer.submit_status(state,frames);report=now
-                if now-trace_report>=5:
-                    trace=slow_frames.take();trace_report=now
-                    if trace is not None:session.state_writer.submit_trace(trace)
-                d.profile['report_ms']=(time.perf_counter()-report_start)*1000
+                if reporting:report_start=time.perf_counter()
+                report=now
+                shared,streams,health=service_session(session,capture_health,now)
+                if reporting:
+                    rendering=dict(d.renderer_info,stages=dict(d.profile))
+                    deck_snapshots=[deck_state(ctrl,status) for ctrl,status in zip(session.controllers,states)]
+                    state=dict(deck_snapshots[index])
+                    state.update(usb_cue=session.cue_control.snapshot if session.cue_control else {},screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=deck_snapshots,contacts=len(session.router.contacts),
+                        session_schema=4 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
+                        audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
+                        crossfader=dict(physical_position=c.previous,pickup=c.pickup,target=c.values['mix'],curve=c.fader_curve,cut_lag_mm=session.audio.lag,deck1_gain=shared.deck1_gain,deck2_gain=shared.deck2_gain),
+                        reduction_db=s.reduction_db,clipped=shared.clipped,clipping=bool(shared.clipping),limited=shared.limited,limiting=bool(shared.limiting),
+                        transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,theme=c.theme,cartridge=c.cartridge,
+                        output_latency_us=c.output_latency_us,beat_values=c.beat_values,automatic_beat_values=beats.values,tempo_tracking=getattr(beats,'tracking',()),tempo_model=getattr(beats,'model_status',[]),beats_enabled=c.beats,rendering=rendering,diagnostic_path=diagnostic_path[0])
+                    state.update(tempo_deferred=budget.reason,snapshot_monotonic=now,state_writer=session.state_writer.snapshot())
+                    session.state_writer.submit_status(state,frames)
+                    if now-trace_report>=5:
+                        trace=slow_frames.take();trace_report=now
+                        if trace is not None:session.state_writer.submit_trace(trace)
+                    d.profile['report_ms']=(time.perf_counter()-report_start)*1000
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
-            runtime_profile.sample(d.profile)
+            if reporting:runtime_profile.sample(d.profile)
             if not sleeping and d.menu_presentation.frame_panel==0 and not d.menu_presentation.frame_transition:
                 deck_run+=1
             elif deck_run:
@@ -682,23 +719,27 @@ def main(display=None):
                 stamp=time.monotonic()
                 session.prefetch.frame(stamp,contact,interval>.025)
                 budget.frame(stamp,interval,present_start-frame_start,contact,busy,sum(st.xruns for st in states))
-                if feed:input_profile.sample(d.profile)
-                frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
-                slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
-                    lambda:dict(early=now<first_minute_end,file_busy=busy,theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
-                        panel=None if sleeping else d.menu_presentation.frame_panel,
-                        transition=not sleeping and d.menu_presentation.frame_transition,saver=sleeping,
-                        contacts=len(session.router.contacts),xruns=[int(st.xruns) for st in states],
-                        writer={key:value for key,value in session.state_writer.snapshot().items() if key!='errors'},
-                        files=[dict(work=ctrl.file_info.get('work',{}),batch_frames=ctrl.file_info.get('publication_batch_frames'),
-                                    publish_batches=ctrl.file_info.get('publish_batches'),loading=ctrl.file_info['loading'],
-                                    lookahead_seconds=(ctrl.file_info['end']-ctrl.file_info['position'])/48000) for ctrl in session.controllers]),time.monotonic())
+                if not reporting:
+                    # About only needs the intervals from the last deck view.
+                    frames.frames.append((interval,))
+                else:
+                    if feed:input_profile.sample(d.profile)
+                    frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
+                    slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
+                        lambda:dict(early=now<first_minute_end,file_busy=busy,theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
+                            panel=None if sleeping else d.menu_presentation.frame_panel,
+                            transition=not sleeping and d.menu_presentation.frame_transition,saver=sleeping,
+                            contacts=len(session.router.contacts),xruns=[int(st.xruns) for st in states],
+                            writer={key:value for key,value in session.state_writer.snapshot().items() if key!='errors'},
+                            files=[dict(work=ctrl.file_info.get('work',{}),batch_frames=ctrl.file_info.get('publication_batch_frames'),
+                                        publish_batches=ctrl.file_info.get('publish_batches'),loading=ctrl.file_info['loading'],
+                                        lookahead_seconds=(ctrl.file_info['end']-ctrl.file_info['position'])/48000) for ctrl in session.controllers]),time.monotonic())
             previous_present=present_done
             if not d.renderer_info['flags']&4:
                 delay=pacer.delay(frame_start,time.perf_counter())
                 if delay>0:time.sleep(delay)
     finally:
-        runtime_profile.close()
+        if runtime_profile:runtime_profile.close()
         if 'switch_interval' in locals():sys.setswitchinterval(switch_interval)
         session.running=False
         if worker:worker.join()

@@ -10,8 +10,17 @@ import threading
 import time
 
 
+REPORT_REQUEST='work/runtime/diagnostics/status.request'
+REPORT_SECONDS=900
 DIAGNOSTIC_SLICE=.0005
 SCALARS=frozenset((bool,int,float,str,type(None)))
+
+
+def reporting_requested(root):
+    """Only a recent, intentional marker enables periodic local reports."""
+    try:info=(root/REPORT_REQUEST).lstat()
+    except OSError:return False
+    return stat.S_ISREG(info.st_mode) and 0<=time.time()-info.st_mtime<REPORT_SECONDS
 
 
 def _diagnostic_blocks(value):
@@ -85,6 +94,7 @@ class JsonStateWriter:
         self.root=Path(root);self.write=write;self.condition=threading.Condition()
         self.pending={};self.latest={};self.finished={};self.errors={};self.notifications={}
         self.sequence=0;self.coalesced=0;self.published=0;self.active=None;self.closing=False
+        self.reporting=reporting_requested(self.root)
         self.thread=threading.Thread(target=self._run,name='cutglass-state',daemon=True)
         self.thread.start()
     def submit(self,name,value,*,before=None):
@@ -117,9 +127,18 @@ class JsonStateWriter:
             self.condition.notify_all()
             return generation
     def _run(self):
+        # Poll off the display thread, including when no writes are queued.
+        # An interrupted diagnostic session expires without touching user data.
+        next_check=time.monotonic()+1
+        deadline=time.monotonic()+REPORT_SECONDS
         while True:
+            if self.reporting and time.monotonic()>=next_check:
+                self.reporting=time.monotonic()<deadline and reporting_requested(self.root)
+                next_check=time.monotonic()+1
             with self.condition:
-                self.condition.wait_for(lambda:self.pending or self.closing)
+                ready=self.condition.wait_for(lambda:self.pending or self.closing,
+                                              timeout=max(0,next_check-time.monotonic()) if self.reporting else None)
+                if not ready:continue
                 if not self.pending:return
                 name=next(iter(self.pending));generation,value,before=self.pending.pop(name)
                 self.active=name

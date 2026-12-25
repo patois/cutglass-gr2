@@ -377,7 +377,7 @@ The model reads native snapshots through a read-only view. A single pipe
 reader checks the gate while waiting for inference, normally every 20 ms,
 and stops and resumes only its own child process. Both the model reader and FILE caller exclude deferrals from their
 timeouts. The caller still checks source ownership during each wait and
-discards cancelled results. `status.json` reports `tempo_deferred` and per-pool `paused`, `pauses`,
+discards cancelled results. During [temporary testing](BUILDING.md#physical-diagnostic-storage), `status.json` reports `tempo_deferred` and per-pool `paused`, `pauses`,
 `idle_cpu`, completed and failed request counts in `tempo_model`.
 
 On four CPUs the FILE and LIVE coordinators and decoder children use the first

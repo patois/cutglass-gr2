@@ -444,7 +444,7 @@ class SessionControls:
         if self.saver.message(msg):return
         if self.migration is not None:
             self.migration.message(msg);return
-        if not replacement and kind in ('panel','touch_contact'):
+        if self.input_trace is not None and not replacement and kind in ('panel','touch_contact'):
             self.input_trace.append(dict(arrived=time.monotonic(),timestamp=msg.get('timestamp'),type=kind,event=msg.get('event'),precise=msg.get('precise'),quantum=msg.get('quantum')))
         index=self.selected
         if kind=='panel' and self.current.guide_preview(msg['event']):

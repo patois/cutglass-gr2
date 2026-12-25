@@ -27,7 +27,34 @@ static void check_mix(DeckSession *s,double position){
   for(int ch=0;ch<2;ch++)assert(out[i*2+ch]==(int16_t)lrint(clamp(protected[ch]*32768,-32768,32767)));
  }
 }
+static void check_diagnostics(void){
+ SessionIO *plain=session_allocate(65536,"analog","usb"),*test=session_allocate(65536,"analog","usb");
+ assert(plain && test);session_diagnostics(test,1);
+ DeckSession *a=plain->core,*b=test->core;
+ for(int n=0;n<600;n++){input_block(a,n);input_block(b,n);}
+ steady(a);steady(b);
+ int16_t left[BLOCK*2],right[BLOCK*2];int audible=0;
+ for(int n=0;n<180;n++){
+  if(n==40){deck_set(a->deck[0],12,.3);deck_set(b->deck[0],12,.3);}
+  if(n==70){deck_set(a->deck[1],10,1);deck_set(b->deck[1],10,1);}
+  if(n==71){deck_set(a->deck[1],13,-2);deck_set(b->deck[1],13,-2);}
+  if(n==90){deck_set(a->deck[1],10,0);deck_set(b->deck[1],10,0);}
+  if(n==110)session_diagnostics(test,0);
+  assert(session_core_render(a,left,BLOCK)==BLOCK && session_core_render(b,right,BLOCK)==BLOCK);
+  assert(!memcmp(left,right,sizeof(left)));
+  for(int i=0;i<2*BLOCK;i++)audible|=left[i]!=0;
+  assert(session_core_commit(a,0,BLOCK) && session_core_commit(b,0,BLOCK));
+  for(int i=0;i<2;i++){
+   Engine *x=a->deck[i],*y=b->deck[i];
+   assert(!x->diagnostics_written && !x->playback_hpos && !a->render_lock_ns);
+   assert(y->diagnostics_written==(n<110?(uint64_t)(n+1)*BLOCK:0));
+   assert(x->position==y->position && !memcmp(&x->vinyl_beats,&y->vinyl_beats,sizeof(x->vinyl_beats)));
+  }
+ }
+ assert(audible);session_close(plain);session_close(test);
+}
 int main(void){
+ check_diagnostics();
  DeckSession *s=session_core_open(65536);assert(s);
  assert(deck_panel_bits(s->deck[0])==1 && !deck_panel_bits(s->deck[1]));
  DeckRouting initial,observed;session_core_routes(s,&initial);
