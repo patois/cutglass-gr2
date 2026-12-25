@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and scratch checks on f6c442c
+
+2026-12-25, ARM64 macOS host. Verified the Debian 12 ARM64 build after 1,134 tests and native validation. The source and runtime passed the release audits. Runtime identity d70c5f9b9ca6de27cff55c6cb12c972f1db8a1c76d7ebc3d5a91c350123c2c63. The installer verified 513 files on the physical GR-2 and preserved the hashes of 16 protected files and launcher metadata. Reopened through the launcher with EMBER FULL, VERTICAL LEFT, combined view, PHONO III, 72-frame period and 288-frame output buffer.
+
+| Physical protocol workload | Seconds | FPS | Intervals over 20 ms | Sampled peak ms |
+| --- | ---: | ---: | ---: | ---: |
+| Left motor early | 60.06 | 59.894 | 8 / 3,597 | 30.41 |
+| Left motor settled | 90.08 | 59.943 | 0 / 5,400 | 19.48 |
+| Both motors | 240.23 | 59.943 | 6 / 14,400 | 21.53 |
+| Six Files cycles | 12.01 | 59.864 | 3 / 719 | — |
+| Dual scratch 1 | 24.04 | 59.941 | 2 / 1,441 | 22.04 |
+| Dual scratch 2 | 24.09 | 59.942 | 1 / 1,444 | 20.20 |
+| Dual scratch 3 | 24.02 | 59.944 | 0 / 1,440 | 19.34 |
+| Dual scratch 4 | 24.07 | 59.943 | 2 / 1,443 | 21.09 |
+| Focus switching | 16.02 | 59.944 | 0 / 960 | 19.28 |
+
+No interval above 33⅓ ms in these windows. Zero output xruns, recoveries or clips. Main audio CPU during dual playback averaged 926 µs per block versus 985 µs previously. This comparison includes run variation. Scripted contacts moved both decks in both directions and released independently. Grip, pitch and focus checks passed. The lane and badge followed two 33⅓ to 45 RPM cycles between 87.7 and 118.4 BPM. Restored the original motor states, cleared staging and disabled diagnostics. Verified the request was absent, reports unchanged, screenshot ignored and playback advancing in the same process. This run does not establish sustained frame guarantees, physical finger behavior, listening quality or accuracy on annotated music.
+
 ## Process adjacent FFT bins together in the BPM worker
 
 2026-12-25, ARM64 macOS host. All 1,134 host and 442 focused Debian 12 ARM64 tests passed. A new analytic check covers all 1,024 positive frequency bins with asymmetric impulses on a wrapped window. In the native synthetic sweep the 168 cases from 4 to 15 seconds were within 2.5% of the generated rates. All 144 shorter cases returned no estimate as intended.

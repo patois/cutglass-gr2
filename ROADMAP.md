@@ -8,9 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and scratch checks on f6c442c — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Includes the audio block, folder sort and FFT changes below. Dual playback averaged 59.94 FPS over four minutes. Main audio CPU averaged 926 µs per block, down from 985 µs on ef7fe33 in the previous run. Four scripted dual scratch trials peaked at 22.04 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-scratch-checks-on-f6c442c).
+
+**Open.** Investigate early frame delays, test storage contention with large folders and measure cold analysis. Check release momentum when restarting after a stop. Listening, physical touch, musical tempo and manual acceptance remain open.
+
 ## Process adjacent FFT bins together in the BPM worker — 2026-12-25
 
-**Implemented and validated with synthetic signals.** ARM64 now processes two adjacent bins per butterfly iteration in the middle FFT stages, retaining double precision, the same analysis window and the scalar fallback elsewhere. The [isolated comparison](VALIDATION.md#process-adjacent-fft-bins-together-in-the-bpm-worker) saved about 4% of feature extraction CPU on stereo noise. Check concurrent analysis and playback on the next combined build. Musical tempo accuracy still needs listening and reference annotations.
+**Implemented and validated with synthetic signals.** ARM64 now processes two adjacent bins per butterfly iteration in the middle FFT stages, retaining double precision, the same analysis window and the scalar fallback elsewhere. The [isolated comparison](VALIDATION.md#process-adjacent-fft-bins-together-in-the-bpm-worker) saved about 4% of feature extraction CPU on stereo noise. See f6c442c above for playback counters. Separate cold analysis timing remains open. Musical tempo accuracy still needs listening and reference annotations.
 
 ## Keep large folder sorting interruptible — 2026-12-25
 
@@ -18,11 +24,11 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Reduce repeated motor and pickup work during playback — 2026-12-25
 
-**Implemented and tested in isolation.** Reuse the pressing and torque limits of each locked audio block. Continue to update the hand, bend, slip, nudge and brake every sample. Skip saturated fade divisions and redundant DIGITAL decoder resets. The [synthetic GR-2 comparison](VALIDATION.md#reduce-repeated-motor-and-pickup-work-during-playback) saved CPU in all eight cases with matching stereo checksums. The installed app remains ef7fe33. Check counters during the next combined deployment and leave listening and physical touch acceptance open.
+**Implemented and tested in isolation.** Reuse the pressing and torque limits of each locked audio block. Continue to update the hand, bend, slip, nudge and brake every sample. Skip saturated fade divisions and redundant DIGITAL decoder resets. The [synthetic GR-2 comparison](VALIDATION.md#reduce-repeated-motor-and-pickup-work-during-playback) saved CPU in all eight cases with matching stereo checksums. See f6c442c above for combined playback counters. Listening and physical touch acceptance remain open.
 
 ## Physical playback and popup checks on ef7fe33 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Includes [loader checks](VALIDATION.md#move-playlist-path-resolution-off-the-input-thread), [fader titles](VALIDATION.md#separate-file-titles-and-track-numbers-in-the-fader-strip), [bounded popup copies](VALIDATION.md#keep-performance-popups-legible-and-limit-translucent-copies), [scratch guide rendering](VALIDATION.md#group-one-finger-scratch-guide-lines-per-deck) and [repeat buffer reuse](VALIDATION.md#decode-complete-repeat-periods-without-allocating-another-track-buffer). Both motors averaged 59.94 FPS over four minutes. Four scripted dual scratch trials peaked at 24.30 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-popup-checks-on-ef7fe33).
+**Previously measured on the physical GR-2.** Includes [loader checks](VALIDATION.md#move-playlist-path-resolution-off-the-input-thread), [fader titles](VALIDATION.md#separate-file-titles-and-track-numbers-in-the-fader-strip), [bounded popup copies](VALIDATION.md#keep-performance-popups-legible-and-limit-translucent-copies), [scratch guide rendering](VALIDATION.md#group-one-finger-scratch-guide-lines-per-deck) and [repeat buffer reuse](VALIDATION.md#decode-complete-repeat-periods-without-allocating-another-track-buffer). Both motors averaged 59.94 FPS over four minutes. Four scripted dual scratch trials peaked at 24.30 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-popup-checks-on-ef7fe33).
 
 **Open.** Investigate contact-free frame delays around startup and panel changes. Test larger libraries under storage contention. Direct listening, touch feel, musical tempo accuracy and manual review remain separate acceptance tasks.
 
