@@ -30,6 +30,16 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Platter and WAV performance on 629e9bf
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 build passed required validation including 1,073 Python tests. Verified source and reproducible repackaging. Physical installation verified all 513 files against runtime 4133e164e410cfb9e05768eb1ce4d0e9803e001ac49947668a98f9d34ee03666 from bundle SHA-256 424eeb27114735f25631efa95116db5ef7b0c81e899fb08c1901a06b0bc15c17. All 16 protected file hashes and launcher entry matched across the installer.
+
+Physical GR-2 application closed, normal scheduling CPU 2. Compared d006c23 and 629e9bf shipped libraries in both orders. At horizontal scales 0.8, 1, 1.3 and 1.75, vertical 98% of horizontal, mean CPU microseconds per strobe batch over 1,200 angles fell from 311–312 to 158–159, 288 to 129, 297 to 130 and 250 to 110. Full vertex batch hashes agreed every ninth angle at each scale. Median elapsed probe time for 12 synthetic WAV exports over five repetitions fell from 74.42/74.12 to 4.16/4.02 ms. All Track fields matched.
+
+Physical GR-2 running EMBER FULL combined, VERTICAL LEFT, both FILE PHONO III. Early cumulative count at frame 4,073 was 16 intervals over 20 ms versus 27 at 4,072 on d006c23 and 10 at 4,078 on 2bbc017. The first sampled 60.06 s started at frame 475, averaged 59.91 FPS with ten new intervals over 20 ms. The next 90.10 s averaged 59.94 with none. Differences across launches cannot establish causation.
+
+Protocol-driven dual motors over 240.31 s averaged 59.94 FPS, zero new intervals over 20 ms in 14,405 frames. The rolling maximum including pre-window frames reached 20.80 ms. Mean audio CPU about 1,000 µs per block. Six Files cycles averaged 59.86 FPS with three over 20 ms. Four 24 s scripted dual scratches each averaged 59.94 FPS with 3/4/6/3 over 20 ms, helper active for 27,439 of 36,085 blocks. Focus changes averaged 59.94 FPS with none over 20 ms. No intervals over 33⅓ ms in these windows. Grip, hold and return checks passed. Two RPM cycles showed 87.7 and 118.4 on the captured badge. Zero output xruns, recoveries or clips. Restored left motor playing and right stopped, cleared staging and diagnostic request, confirmed unchanged report and screenshot timestamps after screenshot signal while playback advanced. These scripts do not verify extreme-speed timing, physical finger response, listening or owner acceptance.
+
 ## Faster metadata for exported recordings
 
 2026-12-25, ARM64 macOS host. All 1,073 host Python tests passed and the manual rebuilt. Direct probe tests cover every header byte, extra and missing bytes, empty files, uppercase extension, file identity mismatch on open and after reading, and cancellation.

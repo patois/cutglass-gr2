@@ -8,27 +8,33 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Platter and WAV performance on 629e9bf — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Strobe generation used 49–56% less CPU time, with matching sampled vertices. Identifying 12 synthetic WAV exports took about 4 ms versus 74 ms. Dual playback and all four scripted scratch runs averaged 59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#platter-and-wav-performance-on-629e9bf).
+
+**Open.** Early frames and scratching still had intervals over 20 ms. Inspect the remaining spikes and extreme pickup switches. Direct visual comparison, real touch response and listening remain unverified.
+
 ## Faster metadata for exported recordings — 2026-12-25
 
 **Implemented and software validated.** When opening WAV files matching the complete Cutglass export header and exact byte count, the worker gets the frame count directly. Other layouts keep the existing probe. Twelve synthetic exports took about 0.26 ms to identify in the builder, previously 10.66 ms. [Validation](VALIDATION.md#faster-metadata-for-exported-recordings).
 
-**Awaiting grouped instrument testing.** Measure startup and frame timing alongside the platter changes. The metadata result excludes decoding, staging and BPM detection. d006c23 is still installed.
+**Physical component timing checked on 629e9bf.** The metadata result excludes decoding, staging and BPM detection.
 
 ## Lower platter light calculation cost — 2026-12-25
 
 **Implemented and software validated.** Metal strobe dots reuse their known position for lighting when the screen coordinates cannot round to a different color. Pixel dots and uncertain positions keep the screen-space calculation. The ARM64 builder spent about 35–42% less CPU time producing moving metal dots. [Comparisons](VALIDATION.md#lower-platter-light-calculation-cost).
 
-**Awaiting grouped instrument testing.** Compare early and settled frame tails, audio counters, lamp alignment and actual display pixels. The instrument still runs d006c23.
+**Grouped instrument test completed on 629e9bf.** Native vertices matched. Direct display pixel comparison and owner lamp alignment review remain open.
 
 ## Finite pickup switch timing — 2026-12-25
 
 **Implemented and validated as a compute probe.** The new `--switch 1` and `--switch 2` modes exercise complete pickup changes and track accumulated render delay. All 11,520 physical compute blocks through paired 31.71× stayed within budget. At 63.83× a change on the fast deck alone can exceed the available margin. Six matching-output filter variants failed to resolve the extreme case and were discarded. [Measurements](VALIDATION.md#finite-pickup-switch-timing).
 
-**Open.** Investigate reducing memory traffic at high speed while retaining the full filter. Check realistic peak gesture durations separately. d006c23 remains installed, diagnostics off.
+**Open.** Investigate reducing memory traffic at high speed while retaining the full filter. Check realistic peak gesture durations separately. The isolated probe used d006c23.
 
 ## Parallel scratch playback on d006c23 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** In isolated opposite-direction 63.83× tests, DIGITAL, PHONO II and PHONO III each went from 216 elapsed deadline misses to zero across 216 blocks. PCM checksums matched. During four scripted scratch runs the installed helper rendered 27,440 blocks. Dual motor playback averaged 59.94 FPS, scripted scratching 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#parallel-scratch-playback-on-d006c23).
+**Previously installed and partially validated on the physical GR-2.** In isolated opposite-direction 63.83× tests, DIGITAL, PHONO II and PHONO III each went from 216 elapsed deadline misses to zero across 216 blocks. PCM checksums matched. During four scripted scratch runs the installed helper rendered 27,440 blocks. Dual motor playback averaged 59.94 FPS, scripted scratching 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#parallel-scratch-playback-on-d006c23).
 
 **Open.** The deliberately sustained cartridge midpoint still missed every deadline at paired 63.83×. One asymmetric PHONO III block also missed. Investigate these and the increased early frame tail. Actual extreme-speed delivered playback, cross-deck capture under load, concurrent analysis, listening and manual feel remain separate checks.
 
