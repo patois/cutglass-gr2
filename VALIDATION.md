@@ -30,6 +30,33 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse stereo samples in the ARM64 phase filter
+
+2026-12-25, ARM64 macOS host. All 1031 host tests passed and the 41-page manual rebuilt.
+Debian 12 ARM64 passed file_engine, phono, phono_phase, phase_alignment,
+live_edge, file_scratch_boundary, session_core and source_transition,
+plus file_publish, file_pipeline, file_prefetch and file_queue.
+The scalar reference now checks LIVE capture for each block length
+1–128 and mixed lengths, including the publication frontier after
+each append. FILE checks every input length 124–1025.
+
+Separate low-priority processes on physical GR-2 CPU 0 ran without
+opening audio devices while be06c91 played. A 32-array filter study
+compared six variants with identical double outputs. Full encoder
+comparisons used 96,123 deterministic pseudorandom stereo frames
+and checked all 96,000 resulting stereo samples byte for byte against
+scalar phono advance. Median thread CPU time across ten repetitions
+in the final sequential comparison fell from 42.61 to 29.73 ms for
+FILE and 52.71 to 40.08 ms for 72-frame capture calls. Widening alone
+had taken about 34 and 44 ms. Output counters remained at zero for
+xruns, recoveries and clips when staging was cleared.
+
+The input still rounds to float after phono_step. Only the short
+phase history changes representation, adding 2,040 bytes per deck
+and the same on the FILE encoding stack. Tap order, PCM storage,
+lookahead and delay are unchanged. These isolated timings exclude
+device I/O and do not predict end-to-end playback deadlines.
+
 ## Physical playback and cue placement on be06c91
 
 2026-12-25, ARM64 macOS host. The following tests ran on the physical

@@ -37,13 +37,28 @@ static void compare_file_encoder(void){
   phono_advance(&phase,velocity,frame);
   if(i>=PHONO_CAPTURE_LAG)memcpy(expected+2*(i-PHONO_CAPTURE_LAG),frame,sizeof(frame));
  }
- // Compare every partial block and odd/even tail with live capture.
+ // Compare every partial file block and odd/even tail with the scalar reference.
  for(int size=PHONO_CAPTURE_LAG+1;size<=N;size++){
   int count=size-PHONO_CAPTURE_LAG;
   out[2*count]=42;
   assert(deck_file_encode(raw,size,out)==count);
   assert(!memcmp(expected,out,2*count*sizeof(float)));
   assert(out[2*count]==42);
+ }
+ // Check every capture size, then vary it across calls. No incomplete
+ // output may become readable while the phase filter waits for lookahead.
+ for(int size=0;size<=BLOCK;size++){
+  Engine *e=fixture();
+  e->groove=calloc((size_t)e->capacity*2,sizeof(float));assert(e->groove);
+  for(int i=0;i<N;){
+   int n=size?size:1+(i*31+17)%BLOCK;
+   if(n>N-i)n=N-i;
+   deck_append_float(e,raw+i*2,n);i+=n;
+   int ready=i>PHONO_CAPTURE_LAG?i-PHONO_CAPTURE_LAG:0;
+   assert(e->groove_written==(uint64_t)ready);
+  }
+  assert(!memcmp(expected,e->groove,2*(N-PHONO_CAPTURE_LAG)*sizeof(float)));
+  destroy(e);
  }
  raw[0]=NAN;assert(!deck_file_encode(raw,N,out));
  raw[0]=3e38f;assert(!deck_file_encode(raw,N,out));

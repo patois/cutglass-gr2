@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse stereo samples in the ARM64 phase filter — 2026-12-25
+
+**Implemented and validated in isolation.** ARM64 widens rounded
+float samples once before the groove filter and unrolls eight taps.
+[GR-2 measurements](VALIDATION.md#reuse-stereo-samples-in-the-arm64-phase-filter)
+show lower isolated CPU cost for FILE and capture with exact results.
+The installed app remains be06c91. Compare block CPU, frame tails,
+output incidents and About on the next grouped build.
+
 ## Physical playback and cue placement on be06c91 — 2026-12-25
 
 **Validated on the GR-2 with scripted input.** The installed build

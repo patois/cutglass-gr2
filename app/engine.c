@@ -58,6 +58,14 @@ static int audio_mutex_init(pthread_mutex_t *mutex){
 }
 #define RATE 48000
 #define BLOCK 128
+/* Keep the original float rounding at phono_step. On ARM64 widen once
+ * before storage, so every overlapping FIR tap can load a stereo pair
+ * at accumulator precision without repeating the conversion. */
+#if defined(__aarch64__)
+typedef double PhaseSample;
+#else
+typedef float PhaseSample;
+#endif
 #define HIST 65536
 #define LIVE_DELAY 1024
 #define MAX_FRAMES (RATE*84*60)
@@ -107,7 +115,7 @@ typedef struct {
  float wave_snapshot[2][(HIST+2)*2];
  float *groove;PhonoFilter encoder,decoder;int cartridge;double phono_wet,phono_gain;
  AccuratePickup accurate;double accurate_wet;int accurate_ready;
- float phase_history[PHONO_PHASE_TAPS-1+BLOCK][2];PhonoPhase phase_decoder;uint64_t groove_written;
+ PhaseSample phase_history[PHONO_PHASE_TAPS-1+BLOCK][2];PhonoPhase phase_decoder;uint64_t groove_written;
  AlignedFrame alignment[PHONO_PHASE_DELAY];int align_cursor;
  float *ring,last_filtered[2]; int16_t history[HIST*2],playback_history[HIST*2];int playback_hpos; uint64_t written,played,xruns,clipped,limited;int clip_hold,limit_hold;
  HandObserver hand;int hand_follow,hand_follow_pending;
@@ -675,7 +683,7 @@ void deck_render_stem(Engine *e,float *out,int frames){deck_render_internal(e,NU
  * parallel, retaining tap order within each output. Each partial group
  * fits its block. Only completed samples advance the published frontier. */
 enum { PHASE_GROUP=8 };
-static inline void phase_sums(const float velocity[][2],int remaining,double sums[PHASE_GROUP][2]){
+static inline void phase_sums(const PhaseSample velocity[][2],int remaining,double sums[PHASE_GROUP][2]){
  // A one-frame capture or tail needs no parallel partners.
  if(remaining==1){
   for(int k=0;k<PHONO_PHASE_TAPS;k++)for(int ch=0;ch<2;ch++)
@@ -684,11 +692,13 @@ static inline void phase_sums(const float velocity[][2],int remaining,double sum
  }
  #if defined(__aarch64__)
  float64x2_t pairs[PHASE_GROUP]={0};
+ // Adjacent taps share seven input pairs. Unroll so GCC can reuse loads.
+ #pragma GCC unroll 8
  for(int k=0;k<PHONO_PHASE_TAPS;k++){
   double weight=phono_phase_impulse[k];
   #pragma GCC unroll 8
   for(int j=0;j<PHASE_GROUP;j++){
-   float64x2_t frame=vcvt_f64_f32(vld1_f32(velocity[k+j]));
+   float64x2_t frame=vld1q_f64(velocity[k+j]);
    pairs[j]=vaddq_f64(pairs[j],vmulq_n_f64(frame,weight));
   }
  }
@@ -1051,7 +1061,7 @@ int deck_file_encode(const float *raw,int frames,float *groove){
   * and its history contiguous for the same phase calculation as capture. */
  enum { HISTORY=PHONO_PHASE_TAPS-1, BLOCK_SIZE=128 };
  _Static_assert(BLOCK_SIZE%PHASE_GROUP==0,"File history must fit a complete group");
- float velocity[HISTORY+BLOCK_SIZE][2]={{0}};
+ PhaseSample velocity[HISTORY+BLOCK_SIZE][2]={{0}};
  PhonoFilter encoder={0};
  for(int base=0;base<frames;base+=BLOCK_SIZE){
   int count=frames-base<BLOCK_SIZE?frames-base:BLOCK_SIZE;
