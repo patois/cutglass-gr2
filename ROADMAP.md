@@ -8,21 +8,31 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## GR-2 decoder and Guide comparison — 2026-12-25
+
+**Installed and measured.** The GR-2 runs e3f5ecf (b4ff872f1009).
+Settled playback averaged 59.94 FPS with one frame over 20 ms in 90 s.
+Two scripted dual scratches averaged 59.57 FPS. Output counters stayed
+clean. The first Guide slide worsened to 54.76 ms. Revise that opening
+path and remeasure alongside the BPM feedback changes. See the
+[physical comparison](VALIDATION.md#gr-2-decoder-and-guide-comparison).
+Listening, hand feel and owner acceptance remain open.
+
 ## Reusing the opening Guide frame — 2026-12-25
 
-**Implemented and software validated.** On supported GLES displays, prepare the Guide using the unpublished window before drawing the initial scene. Capture updates before painting the backdrop. Reuse those pixels during the slide and after it settles. Keep the existing texture target fallback. [Checks](VALIDATION.md#reusing-the-opening-guide-frame) cover partial slides and capture failure. Measure startup and the first Guide entry alongside decoder reads and menu lifetime on the GR-2, currently on 3e0a1bc.
+**Implemented and software validated.** On supported GLES displays, prepare the Guide using the unpublished window before drawing the initial scene. Capture updates before painting the backdrop. Reuse those pixels during the slide and after it settles. Keep the existing texture target fallback. [Checks](VALIDATION.md#reusing-the-opening-guide-frame) cover partial slides and capture failure.
 
 ## Releasing discarded menu frames — 2026-12-25
 
-**Implemented and software validated.** Guide, Settings and Files snapshots release their deck copies as soon as the frame is discarded. Both decks now retain the parameter values observed under the input lock. No change to garbage collection policy. See [measurements](VALIDATION.md#releasing-discarded-menu-frames). Check collection pauses in the next grouped physical run. The instrument remains on 3e0a1bc.
+**Implemented and software validated.** Guide, Settings and Files snapshots release their deck copies as soon as the frame is discarded. Both decks now retain the parameter values observed under the input lock. No change to garbage collection policy. See [measurements](VALIDATION.md#releasing-discarded-menu-frames).
 
 ## Reading decoder output without repeated interpreter handoffs — 2026-12-25
 
-**Implemented and software validated.** The FILE worker and source BPM decoder can fill one bounded stereo block without reacquiring Python’s interpreter lock between short reads. Each BPM block still needs its own budget check. [Validation](VALIDATION.md#reading-decoder-output-without-repeated-interpreter-handoffs) covers cancellation, byte comparisons and simulated contention. Group playback and timing checks with the next frame changes. The GR-2 still runs 3e0a1bc.
+**Implemented and software validated.** The FILE worker and source BPM decoder can fill one bounded stereo block without reacquiring Python’s interpreter lock between short reads. Each BPM block still needs its own budget check. [Validation](VALIDATION.md#reading-decoder-output-without-repeated-interpreter-handoffs) covers cancellation, byte comparisons and simulated contention.
 
 ## GR-2 repeat playback and Guide updates — 2026-12-25
 
-**Installed and measured.** The GR-2 runs 3e0a1bc (441e8d673a11).
+**Previously measured.** The GR-2 ran 3e0a1bc (441e8d673a11).
 Deck 1 reused 83 of 87 windows. Early frames over 20 ms fell from 79
 to 38 and the 100-change Guide test went from 95 to zero. Settled and
 dual playback averaged 59.94 FPS. Two scripted scratch runs reached

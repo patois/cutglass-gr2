@@ -30,6 +30,35 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## GR-2 decoder and Guide comparison
+
+2026-12-25, ARM64 macOS host. The Debian 12 ARM64 build passed 1016 tests, native and bundle checks.
+Physical GR-2 installation verified 513 files and unchanged hashes for
+16 protected files and launcher metadata. Reopened in 6.24 s. Same saved
+SUGAR FULL MIX, vertical left, both FILE and 72/288 output as 3e0a1bc.
+
+- Early 3594 frames / 60.056 s, 27 over 20 ms and none over 33.33 ms
+  (previously 38 and one). A separate 39.09 ms frame coincided with
+  publication before sampling. Settled 5401 / 90.102 s, one over 20 ms
+  (20.21), mean audio CPU 658 µs/block. Deck 1 reused 147/151 windows.
+  Deck 2 sampled 34 decode jobs, median 180.01 ms vs 191.06 previously,
+  maximum 276.49 vs 243.86. Workload varies across jobs.
+- Guide preparation 97.76 ms vs 72.39. First slide 54.76 ms including
+  45.02 ms display CPU vs previous 34.91 and 30.85 on settling.
+  No separate settle spike. Three diagnostic captures took 42–48 ms.
+  WIN / PLAY / WIN pixel hashes matched prior results. 1200 settled
+  hits in 20.019 s and 100 selection changes in 1260 frames each saw
+  two frames over 20 ms. No collection identified in traced long frames.
+- Protocol on instrument. Both motors 2700 / 45.042 s, four over 20 ms.
+  Two independent 100 Hz scratch paths at 2, 4 and 7 Hz, 1431 frames
+  each / 24.023 s, 29 and 32 over 20 ms, none over 33.33. Independent
+  releases, reused contact ID, Guide, Settings and Files passed. Both
+  grip orders returned to origin. Four stopped-deck speed changes gave
+  expected alternating 125.5 and 93.0 screen readings in captures
+  requested around 95 ms later. Original speed and motors restored.
+  Zero output underruns, recoveries or clips. No inference of exact
+  latency, beat accuracy, touch feel, input supply or audible fidelity.
+
 ## Reusing the opening Guide frame
 
 2026-12-25, ARM64 macOS host. All 1,016 tests passed and the manual passed layout checks. Debian 12 ARM64 passed 65 focused tests. On both deck sides, changed selection and tempo after preparing the window. Compared all 600 rows at offsets of 768, 512 and 73 pixels with a full independent GLES draw, including the uncovered black backdrop. The settled frame matched with one changed draw across the entire sequence. The prior 152 Guide states, ten target updates and 218 record cases also passed. Software SDL tests forced a failed window capture during entry and confirmed that the translated panel and shaded performance background remained visible. No additional target, audio or control mapping change. First-entry time on hardware still needs measurement.
