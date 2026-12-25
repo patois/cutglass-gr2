@@ -103,22 +103,38 @@ class Tests(unittest.TestCase):
             with self.assertRaises(DecodeCancelled):reader.probe(path)
     def test_repeated_mp3_headers_retain_duration_changes_and_gapless_trim(self):
         from fractions import Fraction
-        from io import StringIO
+        from io import BytesIO
         from unittest.mock import Mock
         from playlist import Decoder as Probe
         probe=Probe()
         child=Mock()
         child.wait.return_value=0
         probe._start=Mock(return_value=child)
-        def scan(lines):
-            child.stdout=StringIO(lines)
+        def scan(lines,stream=BytesIO):
+            child.stdout=stream(lines.encode())
             return probe._mp3_frames(Path("fixture.mp3"),Fraction(1,48000),48000)
         regular="packet|duration=1152\n"
         lines=("packet|duration=1152|side_data|skip_samples=529\n"+regular*1000+
                "packet|duration=576\n"*2+"side_data|discard_padding=62\n"*2+regular)
         self.assertEqual(scan(lines),1003*1152-529-124)
+        class Partial(BytesIO):
+            def read1(self,limit):return super().read1(min(limit,317))
+        self.assertEqual(scan(lines,Partial),1003*1152-529-124)
+        # Run through several complete batches and change packet timing,
+        # gapless metadata and the final newline at the boundaries.
+        trim="packet|duration=576|skip_samples=10|discard_padding=2\n"
+        for n in (819,820,1638,1639,10000):
+            lines=regular*n+trim*n+regular.rstrip()
+            self.assertEqual(scan(lines),1152*(n+1)+564*n)
+        self.assertEqual(scan(regular*2000+"\n"*40000+regular),2001*1152)
+        with self.assertRaises(DecodeError):scan(regular*2000+"packet|size=900\n")
+        with self.assertRaises(DecodeError):scan(regular*2000+"x"*65536)
         with self.assertRaises(DecodeError):scan(regular*10+"packet|size=900\n")
         with self.assertRaises(DecodeError):scan(regular*10+"x"*16385)
+        from playlist import DecodeCancelled
+        probe.cancel()
+        with self.assertRaises(DecodeCancelled):scan(regular)
+        self.assertTrue(child.stdout.closed)
     def test_virtual_record_crosses_multiple_tracks_without_inserted_samples(self):
         p=Playlist((self.track(1,3),self.track(2,2),self.track(3,5)));d=Decoder()
         self.assertEqual(p.starts,(0,3,5));self.assertEqual(p.frames,10)

@@ -93,22 +93,36 @@ class Decoder:
         # priming/padding; the side data gives the samples the decoder removes.
         p=self._start([str(self.ffprobe),'-v','error','-select_streams','a:0',
             '-show_packets','-show_entries','packet=duration:packet_side_data=skip_samples,discard_padding',
-            '-of','compact=p=1:nk=0',str(path)],text=True)
+            '-of','compact=p=1:nk=0',str(path)])
         ticks=skip=padding=0;previous=None
         try:
-            for line in p.stdout:
-                if len(line)>16384:raise DecodeError('Invalid MP3 packet metadata')
-                # Consecutive packets usually have identical duration metadata.
-                # Cache only the last exact line, including any gapless trim.
-                if line!=previous:
-                    values={key.rsplit(':',1)[-1]:value for item in line.strip().split('|') if '=' in item for key,value in (item.split('=',1),)}
-                    duration=0
-                    if line.startswith('packet|'):
-                        if 'duration' not in values:raise DecodeError('MP3 packet duration is unavailable')
-                        duration=int(values['duration'])
-                    leading=int(values.get('skip_samples',0));trailing=int(values.get('discard_padding',0))
-                    previous=line
-                ticks+=duration;skip+=leading;padding+=trailing
+            # Read bounded groups of complete packet reports. A long MP3
+            # usually has one exact repeated line between its trim records.
+            # Fold only identical groups, preserving all three sample counts.
+            while block:=p.stdout.read1(8192):
+                # ffprobe flushes packet reports individually. After a
+                # partial read, let it fill more of the pipe instead of
+                # waking Python for every compressed frame.
+                if len(block)<8192 and self.cancelled.wait(.0003):
+                    raise DecodeCancelled('File loading cancelled')
+                if not block.endswith(b'\n'):block+=p.stdout.readline(16385)
+                block=block.decode('ascii')
+                if previous is not None:
+                    copies=len(block)//len(previous)
+                    if block==previous*copies:
+                        ticks+=duration*copies;skip+=leading*copies;padding+=trailing*copies
+                        continue
+                for line in block.splitlines(keepends=True):
+                    if len(line)>16384:raise DecodeError('Invalid MP3 packet metadata')
+                    if line!=previous:
+                        values={key.rsplit(':',1)[-1]:value for item in line.strip().split('|') if '=' in item for key,value in (item.split('=',1),)}
+                        duration=0
+                        if line.startswith('packet|'):
+                            if 'duration' not in values:raise DecodeError('MP3 packet duration is unavailable')
+                            duration=int(values['duration'])
+                        leading=int(values.get('skip_samples',0));trailing=int(values.get('discard_padding',0))
+                        previous=line
+                    ticks+=duration;skip+=leading;padding+=trailing
             if p.wait():raise DecodeError('Cannot scan MP3 frames')
             count=ticks*time_base*rate-skip-padding
             if count.denominator!=1:raise DecodeError('MP3 sample duration is inconsistent')

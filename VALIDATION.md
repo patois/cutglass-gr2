@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Batch MP3 duration reports
+
+2026-12-25, ARM64 macOS host. 1,074 host tests passed. Debian 12 ARM64 tests passed for segmented reads, MP3 duration and gapless trim changes, bounds, cancellation, pinned decoding of CBR/VBR/untagged MP3 and WAV, FLAC and AIFF with zero reported seek error. The FILE pipeline passed staged replacement, held adoption and cache reuse checks.
+
+Generated silent 48 kHz stereo WAVs, encoded to 96 kb/s MP3 with the builder's LAME. Pinned the reader and inherited ffprobe process to one CPU. Two passes in opposite order, five measurements per median, frame count exact in every run. Six seconds of audio took 2.64–2.70 ms before and 2.54–2.55 ms after, three minutes took 31.52–31.90 and 15.07–15.22 ms, ten minutes took 100.24–101.56 and 44.72–44.99 ms. Reader process CPU for ten minutes fell from 38.57–39.29 to 0.97–1.01 ms excluding child CPU. These timings isolate metadata work and exclude subsequent decoding, audio delivery and hardware I/O.
+
 ## Earlier BPM previews for short single-pass tracks
 
 2026-12-25, ARM64 macOS host. The regression failed before the change at 4 s and one frame below 16 s. It now reaches a supported preview at both lengths, leaves a clip one frame below 4 s waiting and prevents inference or cache completion during the preview gap. All 1,074 host tests and 130 Debian ARM64 tempo tests passed.

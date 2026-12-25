@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Batch MP3 duration reports — 2026-12-25
+
+**Implemented and software validated.** The FILE loader reads groups of MP3 packet reports, letting the decoder fill its pipe between partial reads. Identical runs share duration and gapless trim arithmetic. The [builder check](VALIDATION.md#batch-mp3-duration-reports) reduced median time to identify a synthetic ten-minute file from about 101 ms to 45 ms.
+
+**Awaiting grouped instrument testing.** Measure loading with both decks active, including time to first playable audio and first BPM. 629e9bf remains installed with diagnostics off.
+
 ## Earlier BPM previews for short single-pass tracks — 2026-12-25
 
 **Implemented and software validated.** The FILE worker now admits four- to sixteen-second non-looped tracks to the same early analysis path as the detector. Quiet-frame, output, buffer, pulse and competing-tempo checks still apply. In the [synthetic worker comparison](VALIDATION.md#earlier-bpm-previews-for-short-single-pass-tracks), eight- and fifteen-second examples showed a reading earlier. The four-second example still waited for stronger evidence.
