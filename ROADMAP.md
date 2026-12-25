@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Pitch and playback on abb8d12 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS with 2 of 14,401 frames over 20 ms. Four scripted dual scratch runs averaged 59.90–59.94 FPS with no output xruns, recoveries or clips. Pitch returned to zero on the stationary held deck without shifting focus or source position. Diagnostics off, playback advancing. [Results and limits](VALIDATION.md#pitch-and-playback-on-abb8d12).
+
+**Open.** Early frames still vary more than settled playback. Investigate file readiness, tempo preview delays and pressure during startup. Real touch, listening and full-load acceptance remain open.
+
 ## Mixing and touch close-ups — 2026-12-25
 
 **Implemented and reviewed.** The [manual](docs/manual/MANUAL.md) for abb8d12 has 33 illustrations in 41 pages. Page 9 shows all four crossfader curves, page 10 confirms the USB headphone source, page 12 shows pitch adjustment and page 15 shows two fingers on a record. [Checks](VALIDATION.md#mixing-and-touch-close-ups).
@@ -18,19 +24,19 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 **Implemented and component tested on the physical GR-2.** LIVE analysis and recent audio export share a wrap-aware stereo copy. The isolated 128-frame copy took about 363 ns versus 729 ns previously. The audio lock still covers at most 128 frames. [Evidence and limits](VALIDATION.md#shorter-live-tempo-copy).
 
-**Awaiting grouped instrument testing.** Check playback and audio counters after installation. End-to-end LIVE tempo latency and capture reliability remain open. The earlier d1d3218 predates the change.
+**Installed on abb8d12.** The playback and scratch runs used FILE on both decks. End-to-end LIVE tempo latency and capture reliability remain open.
 
 ## Quiet tempo and scratch workers — 2026-12-25
 
 **Implemented and software validated.** Ordinary playback skips inference status polling, tempo lock reports, model statistics and the last-release record. Removing a test request also switches off those paths in the running session. Tempo estimation, release momentum, playback protection and the user-facing About readout stay active. [Checks](VALIDATION.md#quiet-tempo-and-scratch-workers).
 
-**Awaiting grouped instrument testing.** The earlier d1d3218 has reporting off but predates these extra in-memory guards. Check disarming with BPM and scratching active on the next build.
+**Installed on abb8d12.** After the BPM and scratch checks, verified disarm, no report writes, ignored capture and advancing playback. Internal collection guards were checked in software.
 
 ## Lighter pitch drags and panel turns — 2026-12-25
 
 **Implemented and software validated.** Touch pitch edits stay on their captured deck. Record, rim, push pad and pitch captures now use one pair of projections per camera refresh. Shared settings copy the flat last-setting binding independently and reuse scalar values. [Checks and timings](VALIDATION.md#lighter-pitch-drags-and-panel-turns).
 
-**Awaiting grouped instrument testing.** Verify simultaneous pitch and record movement, focus and camera changes under load. Included in the abb8d12 test build.
+**Installed on abb8d12.** Holding a stopped record while adjusting its pitch preserved focus, position and contact ownership. Camera invalidation and simultaneous four-control refresh were checked in software.
 
 ## Grip and playback on d1d3218 — 2026-12-25
 
