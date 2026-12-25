@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Steadier tapped BPM and clearer range feedback — 2026-12-25
+
+**Implemented and validated in software.** Estimate steady runs from all tap times, retain the missed-beat and outlier handling and keep valid 30 and 300 BPM taps at clock boundaries. Consistently out-of-range taps now receive advice on the pad. Updated [controls](CONTROLS.md), the Guide and illustrated manual. [Measurements](VALIDATION.md#steadier-tapped-bpm-and-clearer-range-feedback) cover simulated taps. Still to check on the next grouped build are actual tapping, Operator feel and popup readability. Installed f6c442c remains unchanged.
+
 ## Fit release momentum from the latest restart — 2026-12-25
 
 **Implemented and validated in software.** A stop now ends the release fit in either direction. A new stroke in the same direction no longer inherits the previous speed. With zoom compensation off, a guarded fast lift needs fresh support after the stop. [Synthetic comparisons](VALIDATION.md#fit-release-momentum-from-the-latest-restart) cover signed restarts, contact rounding and native handoff. The GR-2 still runs f6c442c. Include this change in the next grouped deployment for real touch and listening evaluation.

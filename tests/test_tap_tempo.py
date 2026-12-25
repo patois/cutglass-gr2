@@ -36,6 +36,42 @@ class ModelTests(unittest.TestCase):
         m.sync(('live','usb'),1.08);self.assertAlmostEqual(m.value((None,0))[0],123.45*1.08)
         self.assertEqual(m.count,0)
         m.sync(('live','analog'),1.08);self.assertEqual(m.value((90,.8)),(90,.8))
+    def test_clock_rounding_at_tap_and_tempo_boundaries(self):
+        for start in (0.,10.,1000.,36000.,1.e7,1.e9):
+            m=self.model()
+            self.assertTrue(m.tap(start))
+            self.assertFalse(m.tap(start+.15999))
+            self.assertTrue(m.tap(start+.16))
+            self.assertTrue(m.tap(start+3.16))
+            self.assertEqual(m.count,3)
+            for bpm in (30,300):
+                m.restart()
+                for i in range(20):
+                    self.assertTrue(m.tap(start+i*60/bpm))
+                    if i:
+                        tempo,ready,_=m.estimate()
+                        self.assertAlmostEqual(tempo,bpm,delta=.0001)
+                        self.assertEqual(ready,i>=3)
+    def test_clean_run_fits_all_taps_and_rejects_an_isolated_bad_beat(self):
+        m=self.model()
+        for i in range(13):m.tap(100+i*.5+(.024 if i==12 else 0))
+        # Regression slope against beat number, with a late final tap.
+        period=.5+.024*6/sum(i*i for i in range(-6,7))
+        self.assertAlmostEqual(m.estimate()[0],60/period)
+        m.restart()
+        for t in (0,.5,1,1.5,2.2,2.5,3):m.tap(t)
+        self.assertEqual(m.estimate(),(120,True,4))
+    def test_out_of_range_prompt_waits_for_four_consistent_taps(self):
+        from tempo_ui import tap_prompt
+        for period,advice in ((.19,'ABOVE 300 BPM / TAP SLOWER'),(2.1,'BELOW 30 BPM / TAP FASTER')):
+            m=self.model()
+            for i in range(3):m.tap(i*period)
+            self.assertIsNone(m.snapshot()['outside'])
+            m.tap(3*period)
+            self.assertFalse(m.apply())
+            self.assertEqual(tap_prompt(m.snapshot()),'4 TAPS / '+advice)
+            m.restart()
+            self.assertIsNone(m.snapshot()['outside'])
     def test_jitter_rejection_and_bounded_history(self):
         m=self.model()
         for t in (0,.21,1.51,1.85,3.8):m.tap(t)

@@ -273,9 +273,12 @@ the active tempo, automatic estimate and draft. Start tapping after opening.
 The second tap shows an estimate. The pad counts down to four taps.
 If it says KEEP A STEADY BEAT, keep tapping until you see READY TO USE.
 Choose USE TAPPED BPM to change the reading without changing playback speed.
-Cutglass averages up to 12 intervals, rejecting isolated bad taps and
-correcting single missed beats. It ignores taps within 160 ms of each
-other and starts over after a gap longer than three seconds. Range 30–300 BPM.
+Cutglass uses up to 12 intervals. For a steady run it fits the beat to all
+your taps, reducing the effect of an early first tap or a late last one.
+It rejects isolated bad taps and can correct a missed beat. Taps less than
+160 ms apart count once. A gap longer than three seconds starts a new run.
+The range is 30–300 BPM. If all the intervals are outside the same limit
+after four taps, the pad suggests tapping faster or slower.
 
 | Popup action | Behavior and ownership |
 | --- | --- |

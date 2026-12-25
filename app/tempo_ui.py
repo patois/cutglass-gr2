@@ -65,6 +65,8 @@ def tap_prompt(state):
     if not taps:return 'TAP AT LEAST 4 STEADY BEATS'
     count='1 TAP' if taps==1 else f'{taps} TAPS'
     if taps<4:return f'{count} / AT LEAST {4-taps} MORE'
+    if state.get('outside')=='fast':return count+' / ABOVE 300 BPM / TAP SLOWER'
+    if state.get('outside')=='slow':return count+' / BELOW 30 BPM / TAP FASTER'
     return count+(' / READY TO USE' if state['ready'] else ' / KEEP A STEADY BEAT')
 
 

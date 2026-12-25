@@ -164,7 +164,7 @@ def controls(c):
     text=f'{reading:.1f} BPM' if reading else automatic or '--.- BPM'
     result.append(Control('BPM','touch',(28,213,719,22),'TAP TEMPO','POPUP CONTROLS',manual['mode']+' '+text,
                           AUTO_TIPS.get(automatic if not reading else '',
-                          'Tap the focused BPM card to set tempo. Two taps show a draft. After four steady taps choose USE TAPPED BPM. Close cancels the draft. USE AUTO restores detection.'),
+                          'Tap the focused BPM card. Tap 30-300 BPM. Two taps show a draft. After four steady taps choose USE TAPPED BPM. CLOSE cancels. USE AUTO restores detection.'),
                           'In the popup, push Operator to tap. Shift+push or Preset closes it. A new source or track restores AUTO.'))
     return tuple(result)
 

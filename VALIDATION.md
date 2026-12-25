@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Steadier tapped BPM and clearer range feedback
+
+2026-12-25, ARM64 macOS host. All 1,139 host tests and 225 focused Debian 12 ARM64 tests passed. Added synthetic checks for timestamps up to 1 billion seconds, debounce and reset limits, both BPM endpoints, an isolated late final tap, an interior outlier and the pad prompts. Regenerated the 41-page manual with 34 illustrations and 52 outline entries. Text bounds passed and page 11 was visually checked after shortening the instruction to keep all steps together.
+
+Compared with f156ea4 on the host. A seeded simulation used 500 runs each for 75, 90, 120, 150 and 180 BPM, 4, 8 and 13 taps and independent Gaussian timestamp jitter of 5, 10, 15 and 20 ms. All twelve groups had lower RMS error among ready estimates with unchanged ready counts. At 10 ms the RMS error in BPM changed from 1.525 to 1.453 at four taps, 0.688 to 0.541 at eight, and 0.383 to 0.258 at thirteen. These are aggregate results over generated timings. A particular tap series can still be less accurate. No automatic detection, motor or audio behavior changed.
+
 ## Fit release momentum from the latest restart
 
 2026-12-25, ARM64 macOS host. All 1,136 host tests passed. Debian 12 ARM64 passed 69 focused tests, the monitor grid, waveform and 60 pixel cases and eight controller and motion scripts. The host and Debian controller fixtures passed 124 releases, including 48 new restart cases, with exact velocity handoff and worst synthetic PCM RMS error 0.000008607. Twelve unpowered lifts retained zero handoff with independent rim and coast behavior.

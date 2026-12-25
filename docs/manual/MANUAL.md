@@ -289,9 +289,9 @@ For example, +5% pitch takes 120 BPM to 126. A brief bend leaves the reading alo
 **Correct a missing, half-time or double-time BPM reading**
 
 1. Enable GLOBAL / MONITORS / BEAT COUNTERS. Tap the focused deck’s BPM card.
-2. Tap the pad or push Operator on at least four steady beats. **RESTART** clears your taps.
+2. Tap the pad or push Operator for 4 or more beats (30–300 BPM). **RESTART** clears taps.
 
-![The second tap gives a first estimate. Keep tapping steadily until you see READY TO USE.](assets/tempo-progress.png)
+![Two taps give a first estimate. Keep tapping until you see READY TO USE. More taps can steady the reading.](assets/tempo-progress.png)
 
 ![Six taps give 120 BPM. Accepting them changes the reading from 60 to 120. Playback speed stays the same.](assets/tempo.png)
 
