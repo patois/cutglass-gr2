@@ -237,6 +237,34 @@ class Tests(unittest.TestCase):
             self.assertEqual(restarted.sample()[0],(120,.9))
             self.files[0].track.fingerprint=(1,2,4,5)
             self.assertNotIn(restarted.file_key(self.files[0].track,False),restarted.cache)
+    def test_first_frame_reads_only_completed_files_before_workers_start(self):
+        import threading
+        ready=threading.Event()
+        with tempfile.TemporaryDirectory() as folder:
+            self.s.root=Path(folder);self.counter.cache_path=self.s.root/'tempo-cache.json'
+            deck,peer=self.files
+            deck.mode=True;deck.track=self.track()
+            self.counter.sample();self.reads.clear()
+            peer.mode=True;peer.track=self.track('fresh',140)
+            self.controllers[0].values['rpm']=45
+            class Counter(SourceBeatCounters):
+                def refresh_files(self):
+                    super().refresh_files()
+                    if self.values[1]==(140,.9):ready.set()
+            c=Counter(self.s,decoder_factory=self.counter.decoder_factory,autostart=False)
+            try:
+                c.refresh_files()
+                self.assertAlmostEqual(c.display()[0][0][0],162)
+                self.assertEqual(c.values[1],(None,0))
+                self.assertFalse(c.file_workers or c.worker or c.jobs or self.reads)
+                c.start();c.start()
+                self.assertTrue(ready.wait(3))
+                self.assertEqual(len(c.file_workers),2)
+                self.assertEqual(self.reads,[peer.track.path])
+            finally:c.close()
+            c.start()
+            self.assertFalse(c.worker.is_alive() or any(t.is_alive() for t in c.file_workers))
+
     def test_persistent_cache_rejects_old_versions_and_malformed_results(self):
         with tempfile.TemporaryDirectory() as folder:
             self.s.root=Path(folder);self.counter.cache_path=self.s.root/'tempo-cache.json'

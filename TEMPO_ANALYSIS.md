@@ -116,6 +116,12 @@ older algorithm results cannot be reused. Provisional state is source-scoped;
 playback RPM/pitch scaling still happens exactly once outside analysis. The
 manual Tap Tempo override and all performance controls retain their behavior.
 
+When a restored track is ready before the first scene, the BPM card can
+already show its saved estimate at the current pitch and RPM. The first
+draw only uses completed cache entries. A miss leaves analysis to the
+background workers after the scene appears, with the usual output and
+frame budget checks.
+
 ## Validation and music benchmark
 
 `tests/test_tempo_analysis.py` compiles the native engine and standalone

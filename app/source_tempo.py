@@ -89,12 +89,17 @@ class SourceBeatCounters:
         root=getattr(session,'root',None)
         self.cache_path=Path(root)/'tempo-cache.json' if root is not None else None
         self.load_cache()
-        if autostart:
-            for index in range(2):
-                thread=threading.Thread(target=self.run_files,args=(index,),daemon=True)
-                self.file_workers.append(thread);thread.start()
-        self.worker=threading.Thread(target=self.run,daemon=True) if autostart else None
-        if self.worker:self.worker.start()
+        self.worker=None
+        if autostart:self.start()
+    def start(self):
+        # The first scene can read completed FILE estimates before the
+        # analysis threads inherit their normal worker CPU placement.
+        if self.worker or self.stop.is_set():return
+        for index in range(2):
+            thread=threading.Thread(target=self.run_files,args=(index,),daemon=True)
+            thread.start();self.file_workers.append(thread)
+        worker=threading.Thread(target=self.run,daemon=True)
+        worker.start();self.worker=worker
     @property
     def values(self):
         # The sampler publishes both raw readings and their source decks

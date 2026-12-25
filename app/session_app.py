@@ -613,15 +613,20 @@ def main(display=None):
         # Prepare the first complete scene, including renderer resources,
         # before audio starts. Subsequent label choices reuse cached textures.
         boot_progress(.95,'READYING THE SOUND')
+        from tempo_model import AnalysisBudget
+        budget=AnalysisBudget(placement.display,diagnostics=reporting)
+        beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget,autostart=False)
         states=session.frame_states()
+        # Cache-only. No arrivals or worker threads exist before first draw.
+        beats.refresh_files()
+        values,hints=beats.display()
+        session.router.update_tempos(values,hints=hints)
         index=session.router.selected;d.audio=session.audio.decks[index]
         d.menu_presentation.prepare_guide(session.controllers[index],unpublished=True)
         draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
         d.present()
         placement.start_workers()
-        from tempo_model import AnalysisBudget
-        budget=AnalysisBudget(placement.display,diagnostics=reporting)
-        beats=DeckBeatCounters(session,analysis_cpu=placement.analysis,budget=budget);session.audio.start()
+        beats.start();session.audio.start()
         feed=Feed(session.router) if 'GR2_LAUNCHER_INPUT_FD' in os.environ else None
         def input_loop():
             import select

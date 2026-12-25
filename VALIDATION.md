@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Show cached BPM on the first deck frame
+
+2026-12-25, ARM64 macOS host. All 1,093 host tests and 179 focused Debian ARM64 tests passed, plus the native session, recovery and decoded application checks. The new regression covers the cached deck at 45 RPM, no decode or queued work before startup, the other deck scanning after worker startup and safe repeated start and close calls.
+
+In 12 isolated application restores on Debian ARM64, a matching synthetic file with a saved 120 BPM reading at +2% pitch showed 122.4 BPM in all 12 first-frame updates. Before the cache lookup the display value was empty in all 12. Median thread CPU was 34 µs for the in-memory refresh and controller update, excluding reading the cache file. This tests display of a known value, not analysis accuracy. No instrument test in this pass.
+
 ## Refresh restored tracks before first draw
 
 2026-12-25, ARM64 macOS host. The host passed all 1,092 tests. Debian ARM64 passed 120 focused tests and native session I/O, core, recovery and decoded session checks. The application regression verifies a stale USB source becomes FILE with the sampled position before audio starts, both controllers share the correct states and the optional timing fields remain available.

@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Show cached BPM on the first deck frame — 2026-12-25
+
+**Implemented and software validated.** Restored FILE tracks can show completed BPM estimates before the first scene appears, with pitch and RPM applied. Background analysis starts after this draw. [Checks](VALIDATION.md#show-cached-bpm-on-the-first-deck-frame).
+
+**Pending.** Bundle the startup changes for instrument testing. Physical ee57845 predates both. Uncached tracks still need normal analysis.
+
 ## Refresh restored tracks before first draw — 2026-12-25
 
 **Implemented and software validated.** The first performance frame refreshes FILE metadata and the paired poses after artwork preparation. A track that finished loading during setup now shows its actual source and position immediately. The display never waits for a decode to finish. [Checks](VALIDATION.md#refresh-restored-tracks-before-first-draw).
