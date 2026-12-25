@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reusing the opening Guide frame
+
+2026-12-25, ARM64 macOS host. All 1,016 tests passed and the manual passed layout checks. Debian 12 ARM64 passed 65 focused tests. On both deck sides, changed selection and tempo after preparing the window. Compared all 600 rows at offsets of 768, 512 and 73 pixels with a full independent GLES draw, including the uncovered black backdrop. The settled frame matched with one changed draw across the entire sequence. The prior 152 Guide states, ten target updates and 218 record cases also passed. Software SDL tests forced a failed window capture during entry and confirmed that the translated panel and shaded performance background remained visible. No additional target, audio or control mapping change. First-entry time on hardware still needs measurement.
+
 ## Releasing discarded menu frames
 
 2026-12-25, ARM64 macOS host. All 1,015 host tests passed with manual layout checks. Debian 12 ARM64 passed 64 focused tests and GLES checks for 152 Guide states, 10 slide updates and 218 record cases. New checks discard both decks in three panel modes with cyclic collection temporarily paused and verify peer EQ edits leave the captured Guide unchanged.

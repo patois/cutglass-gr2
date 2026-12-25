@@ -138,7 +138,7 @@ class MenuPresentation:
         display.renderer_info.update(guide_transition_cache_hits=0,guide_transition_cache_misses=0)
         if self.available:motion.enabled=True
         else:motion.disable()
-    def prepare_guide(self,c):
+    def prepare_guide(self,c,*,replace_back_buffer=False):
         """Prime the existing left slide target before audio and input start."""
         if not self.available:return
         start=time.perf_counter()
@@ -147,7 +147,11 @@ class MenuPresentation:
         preview.view=0;preview.help=True;preview.guide_live=False
         preview.shift=preview.guide_shift=False
         key=guide_signature(preview)
-        if self._paint(GUIDE,lambda:draw(self.d,preview)):
+        paint=lambda:draw(self.d,preview)
+        # Only startup can lend us the unpublished window. Its next step
+        # replaces the entire back buffer with the performance scene.
+        captured=replace_back_buffer and self.capture and self._capture_guide(key,paint)
+        if captured or self._paint(GUIDE,paint):
             self.guide_key=key
             self.d.renderer_info['guide_prepare_ms']=(time.perf_counter()-start)*1000
 
@@ -196,6 +200,16 @@ class MenuPresentation:
             draw(self.d,c,previous_frame=previous)
         return update
 
+    def _capture_guide(self,key,update):
+        self.ready.discard(GUIDE)
+        try:update()
+        finally:self.window_guide=False
+        if self.capture(self.textures[GUIDE]):
+            self.ready.add(GUIDE);self.window_guide=True;self.guide_key=key
+            return True
+        self.capture=None
+        return False
+
     def draw(self,c,paint,performance,freeze=copy,guide_key=None):
         if not self.available:
             self.frame_panel=panel(c);self.frame_transition=False
@@ -209,31 +223,28 @@ class MenuPresentation:
             c=freeze(c) if view in MENUS else copy(c)
         # The guide is opaque and its signature includes all visible values.
         # Keep the existing slide target valid through inspection and exit.
-        if view==GUIDE and not moving and guide_key and self.capture:
+        key=guide_key(c) if view==GUIDE and guide_key is not None else None
+        window_path=view==GUIDE and guide_key is not None and self.capture is not None
+        if window_path:
             # GLES fractional glyphs can round differently on a target.
-            # Paint changes directly, then reuse the exact window pixels.
-            key=guide_key(c)
-            if self.window_guide and key is not None and key==self.guide_key:
-                if not self._copy(GUIDE):return self._fail()
+            # Capture before drawing the backdrop, then slide the same
+            # window pixels that will be reused once the panel settles.
+            if not self.window_guide or key is None or key!=self.guide_key:
+                self._capture_guide(key,self._guide_update(c,key,paint,True))
+                self.saved[view]=c
+                self.d.renderer_info['guide_transition_cache_misses']+=1
+            else:
+                if not moving and not self._copy(GUIDE):return self._fail()
                 self.d.renderer_info['guide_transition_cache_hits']+=1
-                return True
-            update=self._guide_update(c,key,paint,True)
-            self.ready.discard(GUIDE)
-            try:update()
-            finally:self.window_guide=False
-            self.saved[view]=c
-            self.d.renderer_info['guide_transition_cache_misses']+=1
-            if self.capture(self.textures[GUIDE]):
-                self.ready.add(GUIDE);self.window_guide=True;self.guide_key=key
-            else:self.capture=None
-            return True
+            if not moving:return True
         software_guide=view==GUIDE and guide_key and self.d.renderer_info.get('name')=='software'
         if view in MENUS and not moving and not software_guide:
             paint(c);self.saved[view]=c;self.ready.discard(view)
             return True
-        if view in MENUS:
+        if window_path and self.window_guide:
+            self._backdrop(c,performance,shade)
+        elif view in MENUS:
             if moving:self._backdrop(c,performance,shade)
-            key=guide_key(c) if view==GUIDE and guide_key is not None else None
             if view!=GUIDE or view not in self.ready or key is None or key!=self.guide_key:
                 update=self._guide_update(c,key,paint,False) if view==GUIDE else lambda:paint(c)
                 if not self._paint(view,update):return self._fail()

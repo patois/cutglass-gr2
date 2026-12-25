@@ -243,6 +243,20 @@ class PixelTests(unittest.TestCase):
         self.assertEqual(self.d.renderer_info['guide_transition_cache_misses'],3)
         self.assertEqual((self.p.frame_panel,self.p.frame_transition),(0,True))
 
+    def test_failed_window_capture_during_entry_restores_backdrop_and_uses_target(self):
+        self.motion.sync(GUIDE,10);self.c.help=True
+        self.p.capture=lambda texture:False
+        with patch('menu_transition.time.monotonic',return_value=10.1):
+            self.assertTrue(self.p.draw(self.c,lambda _:self.paint((210,30,40)),
+                lambda _:self.paint((20,40,180)),guide_key=lambda _:'A'))
+        self.assertIsNone(self.p.capture)
+        self.assertFalse(self.p.window_guide)
+        self.assertIn(GUIDE,self.p.ready)
+        self.d.flush();pixels=(C.c_uint32*(1024*600))()
+        self.assertEqual(self.d.s.SDL_RenderReadPixels(self.d.renderer,None,0x16362004,pixels,4096),0)
+        self.assertEqual(pixels[1024*300+100]&0xffffff,0xd21e28)
+        self.assertGreater(pixels[1024*300+900]&255,70)
+
     def test_failed_guide_window_copy_keeps_changed_content_and_direct_drawing(self):
         self.motion.sync(GUIDE,10);self.motion.reset();self.c.help=True;self.c.value='A'
         calls=[];self.p.capture=lambda texture:False
