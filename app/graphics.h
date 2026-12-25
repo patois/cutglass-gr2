@@ -305,8 +305,7 @@ static int strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,
   // keeping constant-sized dots as the real-world camera zooms out.
   if(width<1){tx/=width;ty/=width;alpha*=width;}
   if(height<1){rx/=height;ry/=height;alpha*=height;}
-  double corners[4][2]={{x+tx+rx,y+ty+ry},{x-tx+rx,y-ty+ry},{x-tx-rx,y-ty-ry},{x+tx-rx,y+ty-ry}};
-  const int order[6]={0,1,2,0,2,3};const uint8_t *rgb=light[row][(phase+phases[row][i])&2047];
+  const uint8_t *rgb=light[row][(phase+phases[row][i])&2047];
   if(count+6>maximum)return count;
   int resolved=0;
   if(direct){
@@ -314,7 +313,13 @@ static int strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,
    int nearest=(int)(bin+.5);
    if(fabs(bin-nearest)<.46){rgb=colors[row][nearest&2047];resolved=1;}
   }
-  for(int j=0;j<6;j++){int k=order[j];vertices[count++]=(DeckVertex){(float)corners[k][0],(float)corners[k][1],rgb[0],rgb[1],rgb[2],(uint8_t)lrint(alpha*255),0,0};}
+  /* Both triangles share their diagonal and one lamp lookup. */
+  DeckVertex v={0,0,rgb[0],rgb[1],rgb[2],(uint8_t)lrint(alpha*255),0,0};
+  v.x=(float)(x+tx+rx);v.y=(float)(y+ty+ry);vertices[count]=vertices[count+3]=v;
+  v.x=(float)(x-tx+rx);v.y=(float)(y-ty+ry);vertices[count+1]=v;
+  v.x=(float)(x-tx-rx);v.y=(float)(y-ty-ry);vertices[count+2]=vertices[count+4]=v;
+  v.x=(float)(x+tx-rx);v.y=(float)(y+ty-ry);vertices[count+5]=v;
+  count+=6;
   if(colors && !resolved){
    rgb=strobe_color(vertices+count-6,cx,cy,sx,sy,0,colors);
    for(int j=count-6;j<count;j++){vertices[j].r=rgb[0];vertices[j].g=rgb[1];vertices[j].b=rgb[2];}

@@ -23,10 +23,16 @@ static void compare_strobes(DeckVertex *actual){
   double cx=cameras[j][0],cy=cameras[j][1],sx=cameras[j][2],sy=cameras[j][3];
   double angle=step%3==0?(step+.5)*tau/2048:step%3==1?999999+step*.023:step*.713;
   int bottom=step%2?600:423,limit=step%7?5280:785,pixel=step%5==0;
+  actual[limit].x=12345;
   int n=deck_assembly_strobe_vertices(actual,limit,cx,cy,sx,sy,angle,34,bottom,0,pixel);
+  assert(n<=limit && n%6==0 && actual[limit].x==12345);
   assert(n==(pixel?deck_pixel_strobe_vertices:deck_strobe_vertices)(expected,limit,cx,cy,sx,sy,angle,34,bottom));
   for(int i=0;i<n;i+=6){
    DeckVertex *v=expected+i;
+   /* The shared diagonal must be bit-identical in both triangles. */
+   assert(!memcmp(actual+i,actual+i+3,sizeof(*actual)));
+   assert(!memcmp(actual+i+2,actual+i+4,sizeof(*actual)));
+   for(int k=1;k<6;k++)assert(actual[i].a==actual[i+k].a);
    double x=(v[0].x+v[1].x+v[2].x+v[5].x)*.25,y=(v[0].y+v[1].y+v[2].y+v[5].y)*.25;
    double wx=(x-cx)/sx,wy=(y-cy)/sy,r=hypot(wx,wy),a=atan2(wy,wx);
    if(a<0)a+=tau;

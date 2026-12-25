@@ -8,23 +8,29 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical checks on ebbd9a1 and moving platter dots — 2026-12-26
+
+**Installed and partially validated on the physical GR-2.** ebbd9a1 includes partial refills, BPM handoffs, MIX badges and diagnostic gating. Four minutes of dual playback averaged 59.94 FPS with five intervals over 20 ms. Four dual scratch runs averaged 59.90–59.94 FPS with zero output underruns, recoveries or clips. Confirmed diagnostics off and playback advancing. [Measurements](VALIDATION.md#physical-checks-on-ebbd9a1-and-moving-platter-dots).
+
+**Local follow-up, validated in software.** Each moving metal strobe dot now calculates four distinct corners and one opacity. All vertex bytes matched the previous implementation. Check the effect on actual frame times in a later grouped run. Early frame spikes, finger feel and listening remain open.
+
 ## Stop polling PCM queue delays outside test sessions — 2026-12-26
 
-**Implemented and validated in software.** Normal two-deck playback skips periodic ALSA availability and delay queries for the main output, both capture streams and USB cue. Turning off diagnostics clears those readings. Actual frame counters, failure handling and cue clock correction remain active. [Checks](VALIDATION.md#stop-polling-pcm-queue-delays-outside-test-sessions). Verify diagnostic readings during the next physical test and normal playback after disabling collection.
+**Implemented and validated in software.** Normal two-deck playback skips periodic ALSA availability and delay queries for the main output, both capture streams and USB cue. Turning off diagnostics clears those readings. Actual frame counters, failure handling and cue clock correction remain active. [Checks](VALIDATION.md#stop-polling-pcm-queue-delays-outside-test-sessions). Verified main output timing during the ebbd9a1 test and playback progress after disabling collection.
 
 ## Reuse the other deck’s buffered samples during a BPM scan — 2026-12-26
 
-**Implemented and validated in software.** A scan can follow a recording between FILE decks without launching another decoder when the other deck retains the complete requested block. The independent decoder stays available on a miss. [Checks and timings](VALIDATION.md#reuse-the-other-decks-buffered-samples-during-a-bpm-scan) cover cancellation, handoff and fallback. Include with partial refills and MIX changes in the next physical build. Installed eda9d8e and its diagnostics-off state are unchanged.
+**Implemented and validated in software.** A scan can follow a recording between FILE decks without launching another decoder when the other deck retains the complete requested block. The independent decoder stays available on a miss. [Checks and timings](VALIDATION.md#reuse-the-other-decks-buffered-samples-during-a-bpm-scan) cover cancellation, handoff and fallback. Included in ebbd9a1. The specific handoff remains software-tested.
 
 ## Batch MIX badges and separate deck drawing times — 2026-12-26
 
-**Implemented and validated in software.** MIX reuses each badge’s rectangles and text as one group. Opt-in timing separates chassis, pressing, strobe preparation, strobe submission and visible details. Diagnostics stay off during ordinary use. [Checks](VALIDATION.md#batch-mix-badges-and-separate-deck-drawing-times) cover every palette and both rendering backends. Installed eda9d8e remains unchanged. Include the timing breakdown in the next grouped physical run.
+**Implemented and validated in software.** MIX reuses each badge’s rectangles and text as one group. Opt-in timing separates chassis, pressing, strobe preparation, strobe submission and visible details. Diagnostics stay off during ordinary use. [Checks](VALIDATION.md#batch-mix-badges-and-separate-deck-drawing-times) cover every palette and both rendering backends. Measured with ebbd9a1.
 
 ## Physical checks on eda9d8e and partial file refills — 2026-12-26
 
-**Installed and partially validated on the physical GR-2.** eda9d8e averaged 59.94 FPS with both motors. Eight of 14,401 intervals exceeded 20 ms, up from two on the preceding run. No reported output xruns, recoveries or clips. All 12 paused releases with the rim held stopped at zero speed. Verified the three hold labels on screen, restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-checks-on-eda9d8e-and-partial-file-refills).
+**Previously tested on the physical GR-2.** eda9d8e averaged 59.94 FPS with both motors. Eight of 14,401 intervals exceeded 20 ms, up from two on the preceding run. No reported output xruns, recoveries or clips. All 12 paused releases with the rim held stopped at zero speed. Verified the three hold labels on screen, restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-checks-on-eda9d8e-and-partial-file-refills).
 
-**Local follow-up, validated in software.** Partial cache refills decode directly with fresh padding at the end. Short loops retain their original phase even with an unusually small output buffer. Include these changes in the next bundle. Investigate artwork time on long frames and keep physical listening and real touch acceptance open.
+**Local follow-up, validated in software.** Partial cache refills decode directly with fresh padding at the end. Short loops retain their original phase even with an unusually small output buffer. Included in ebbd9a1. Listening and real touch acceptance remain open.
 
 ## Decode staged playback windows directly — 2026-12-25
 
