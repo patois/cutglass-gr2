@@ -38,11 +38,13 @@ class Tests(unittest.TestCase):
         from types import SimpleNamespace
         c=self.c;c.transport_bar=True;c.fader_bar=False;c.values['scope_opacity']=0
         c.source='other'
-        for held,platter in ((False,False),(False,True),(True,False)):
+        for held,platter,mode in ((False,False,'MOTOR ON'),(False,True,'HAND ON RIM'),
+                                  (True,False,'HAND ON VINYL'),(True,True,'VINYL + RIM')):
             state=SimpleNamespace(held=held,platter_held=platter,playing=True,lag_seconds=2.,velocity=-64.)
             labels=[]
             d=SimpleNamespace(profile=None,rect=lambda *args:None,text=lambda *args:labels.append(args))
             draw_readouts(d,c,state,deck_palette(c.theme))
+            self.assertEqual(labels[0][:3],(16,578,mode))
             self.assertIn('D1 / DECK 2',[label[2] for label in labels])
             row=sorted(label for label in labels if label[1]>=578)
             for (x,y,label,_,scale),following in zip(row,row[1:]):

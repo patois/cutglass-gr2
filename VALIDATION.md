@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Identify simultaneous vinyl and rim holds
+
+2026-12-25, ARM64 macOS host. 1,144 tests passed. Checked all four running and contact combinations against the next source label. Debian 12 ARM64 passed 108 checks per SDL backend and 60 waveform pixel comparisons. No new drawing pass or change to touch routing. Rebuilt 41 pages with 35 illustrations and 52 outline entries. Inspected the new source-rendered transport bar and page 6 after shortening the exercise to keep the waveform explanation on the same page. Text bounds passed. No new hardware run.
+
 ## Physical checks on 3c289e4 and paused lifts near the label
 
 2026-12-25, ARM64 macOS host. Verified the 3c289e4 source archive, native Debian 12 ARM64 validation with 1,144 tests and native suites, reproducible package and local reinstall. Physical installation matched all 513 runtime files against identity `d6f95e1981b03ec34e3e1abffeb2c5ddb3d72ac1a0534f2e40cceeb14bfa56d8`. All 16 protected files and launcher metadata matched at installation.

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Identify simultaneous vinyl and rim holds — 2026-12-25
+
+**Implemented and validated in software.** The focused deck’s existing transport label distinguishes vinyl, rim and both together. The [manual exercise](docs/manual/MANUAL.md#scratch-set-a-cue-and-return-to-it) includes an example of the combined readout. [Checks](VALIDATION.md#identify-simultaneous-vinyl-and-rim-holds). Verify the three labels in the next physical run with the transport bar visible. Installed 3c289e4 is unchanged.
+
 ## Physical checks on 3c289e4 and paused lifts near the label — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** 3c289e4 includes monitor geometry, silent passage analysis and paused lifts. Both motors averaged 59.94 FPS with two of 14,408 frames over 20 ms. Four scratch runs peaked at 21.80 ms with zero reported output underruns, recoveries or clips. All four paused releases at 75 mm with the rim held settled at zero speed. Verified diagnostics off and playback advancing. [Measurements](VALIDATION.md#physical-checks-on-3c289e4-and-paused-lifts-near-the-label).

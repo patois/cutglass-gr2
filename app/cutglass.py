@@ -269,12 +269,14 @@ def draw_readouts(d,c,s,t):
     v=c.values;legend_left=750
     if c.view!=2:
         if c.transport_bar:
-            mode='HAND ON VINYL' if s.held else 'HAND ON PLATTER' if getattr(s,'platter_held',False) else 'MOTOR ON' if s.playing else 'MOTOR OFF'
+            rim=getattr(s,'platter_held',False)
+            if rim:mode='VINYL + RIM' if s.held else 'HAND ON RIM'
+            elif s.held:mode='HAND ON VINYL'
+            else:mode='MOTOR ON' if s.playing else 'MOTOR OFF'
             clock=(file_clock(c.file_info) if c.file_info['mode'] else f'-{s.lag_seconds:.2f} S')
             source='D'+str(getattr(c,'deck_index',0)+1)+' / '+active_source(c)
             mix=f'D1 {(1-v["mix"])*100:.0f} / D2 {v["mix"]*100:.0f}'+(' PICKUP' if c.pickup else '')
-            # The longest mode needs 180 pixels before the source at x=192.
-            labels=((8 if mode=='HAND ON PLATTER' else 16,578,mode,TEAL,2),
+            labels=((16,578,mode,TEAL,2),
                     (192,580,source,TEAL,1),(legend_left,569,mix,DIM,1))
             bar=(0,569,1024,31,INK)
             batch=getattr(d,'ui_batch',None)

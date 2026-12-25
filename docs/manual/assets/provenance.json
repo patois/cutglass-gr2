@@ -131,6 +131,12 @@
       192,
       95
     ],
+    "rim-hold.png": [
+      0,
+      569,
+      638,
+      31
+    ],
     "scratch.png": [
       48,
       121,
@@ -232,6 +238,7 @@
     "phones-source.png": "d00d5fca63ccafc31ad49cdd9ecb622794fe12efaf118057f5e6054642876c52",
     "pickup.png": "157f90446a8997785101ab93a60b20f64e610793c64fa31f19ec1f3f1bcd1e18",
     "pitch-slider.png": "24a50c6c3f32ad6b215e20c35acc77d1036b2630ab08abb5577f2fec07a0cc7e",
+    "rim-hold.png": "b915943848c8d4bc69ed787bbeaa6973ed9a4bca6937a5a80613fa267b097983",
     "scratch.png": "e52e3e11a76ec5da17ccbf0050d82a54b2ca3c308e663ee5c8d967b4d1125e7c",
     "source.png": "64cf27286b25292b6ab3873ad30c0306e011d8d95949772a59a6866d67de3ca8",
     "tempo-lane.png": "df30d1f915511ceb7b1860e5bf293718d94eaa61e72e079b51d9b424add07259",
@@ -264,7 +271,7 @@
     "app/cue_marker.py": "552aa4dfafcce9a850dd79da09139461aa3c0f7642564a81153067afe342e8e0",
     "app/cue_output.h": "12a38599fc5e2894dfc61dd6d61bfd6b3385a436d5892b8f96dc506674be72df",
     "app/curvature_review.py": "ce7b5ef2675d812b586061c5b748fcf1bbcfbf1619c61a684cc1cf0e3eabf283",
-    "app/cutglass.py": "7c1036fbe6280defde497981b6f4f5391baea1cb66e921544d1855690afef5e8",
+    "app/cutglass.py": "eeada5ccb5b430da75e8d928279a8f5556ec2292b9b1aab7e79e8874d6fc9142",
     "app/deck_labels.py": "bfb11f1ab0e8d855957ed751a73aa65531ec1fcd1984c9bd43e5ba7ab3ff504a",
     "app/deck_routing.h": "ba5d2400bef44a0b5c7ebd37105668f01f0be20fd13a3f44bda37cd9c2661204",
     "app/deck_scene.py": "5c15b6f2b5e2dbef727069ce738cd46e6c29613697d22653c5d8a11976b4ef0e",
@@ -569,7 +576,7 @@
     "app/vinyl_material.h": "37d938d64ca6bf315181fcad7247138e6e9e1f717e229ed1b0c6bd4798e44967",
     "app/visual_review.py": "135a62cb921a54a1eff5f46de9152f0f707e66ee280ddc594b224b4721f43339",
     "tools/lamp_layout_build.py": "0a06b74e89238cbb249dee3ae14e720eb3929b2ecf72692d9c1de4265a6722cb",
-    "tools/manual-screens.py": "7fca19e809e6f6af65121f2bd3b9f53ff84fbf0338522d18c91e2cf605408eab",
+    "tools/manual-screens.py": "7aa0de2243772647fdc801d3947f5d76391d037210e6236ed052d9988ee8a79c",
     "tools/marker_art_build.py": "96d7474534e12308f0cfee65cf2b899eb8c6c4d3fa48d921c45abfb8d0ee7548",
     "tools/prepare-saver-art.py": "37fe85bbb8a71f1f7e2b408baa4fc0b65bfc0e903153021452074a15f8975fd1",
     "tools/prepare-theme-art.c": "04228e4f672c0e81e4b07ddb48200e0b02dfe17e4af477c159b72cad4718779d",

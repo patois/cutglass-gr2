@@ -107,6 +107,9 @@ def example_screens(d,c,router,capture):
     c.contacts[1]=('disk',SimpleNamespace(suspended=False,guard_radius_mm=4),130,171)
     draw(d,c,states[0],0);capture('scratch',(48,121,420,154))
     c.contacts.clear()
+    states[0].playing=0;states[0].held=states[0].platter_held=1;states[0].velocity=0
+    draw(d,c,states[0],0);capture('rim-hold',(0,569,638,31))
+    states[0].playing=1;states[0].held=states[0].platter_held=0;states[0].velocity=1
     # On recall the head is at the cue. Show the real ring on the
     # same radial line as the first scratch marker.
     old_count,old_style=c.values['record_lines'],c.marker_style

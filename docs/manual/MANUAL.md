@@ -100,33 +100,30 @@ and OPEN. DELETE BOOKMARK asks first and removes only the shortcut.
 
 ## Scratch, set a cue and return to it
 
-**Move around the spindle.** Drag along the grooves. Moving straight toward the center adds no rotation. For the same sideways movement,
-a finger closer to the center turns the record farther. Start near the outer
-grooves for finer control.
+**Follow the grooves.** The same sideways movement turns the record farther near
+the center. Start near the outer grooves for finer control.
 
 ![The small square marks your finger. Follow the short curved line back and forth. The straight line points to the spindle.](assets/scratch.png)
 
-**Try two releases.** Pull the sound back, stop your finger, then lift.
-Repeat and lift while still moving. Listen as the record returns to speed.
+**Compare two releases.** Pull back and stop before lifting. Repeat, lifting mid-stroke.
 
-**Try it with the motor off.** Scratching can turn the platter underneath the
-record. Hold the metal rim still with a second finger, stop the vinyl and
-lift the first finger. Compare that with letting the platter coast.
+**With the motor off**, scratching can still turn the platter underneath.
+Hold the metal rim with a second finger, stop the vinyl and lift the first finger.
+
+![VINYL + RIM confirms both touches on Deck 1. Lift the vinyl finger first to see HAND ON RIM.](assets/rim-hold.png)
 
 Two fingers can share a record. Lift one or slide it onto the spindle and
 the other keeps control. Crossing the divider keeps you on the same deck.
 
 | Goal | Action |
 | --- | --- |
-| Mark a sound | Press Record. If you are touching the vinyl, the visual cue appears under the first finger still on it. |
-| Start from the cue | Press Preset. A running deck continues from the cue. A stopped deck waits there for Play. Lift any fingers that were on the record before grabbing it again. |
-| Clear the cue | Shift+Record clears the focused deck's cue for the current mode. Playback continues. LIVE and FILE have separate cues. |
-| Return to the beginning | In FILE, Shift+Play returns to the start of the virtual record. It keeps the cue and motor state. |
+| Mark a sound | Press Record. On the vinyl, a cue ring marks your first finger. |
+| Start from the cue | Press Preset. A running deck continues. A stopped deck waits for Play. Lift before grabbing the record again. |
+| Clear the cue | Shift+Record clears only this deck’s LIVE or FILE cue. Playback continues. |
+| Return to the beginning | In FILE, Shift+Play keeps the cue and motor state. |
 
-**Read the waveform.** The line in the middle is the sound under the stylus.
-CUE marks the saved point. An arrow points toward a cue outside the visible
-window. Dashed lines mark track boundaries. LOOP marks a repeat and END marks
-the end of the record.
+**Read the waveform.** The middle line is the stylus. An arrow points to an offscreen cue.
+Dashed lines mark track boundaries. LOOP marks a repeat and END marks the end.
 
 ![Here CUE is left of the center line. Pull the record back until CUE reaches the center, or press Preset to jump there.](assets/waveform.png)
 

@@ -168,7 +168,8 @@ Touch the vinyl to hold or scratch it. Lift the last finger to release it.
 If the touchscreen reuses a contact ID during a menu slide, only the old
 touch with that ID is cancelled. Drag the metal rim to influence the platter
 separately. Even with the motor off, scratching can set the platter turning.
-Hold the rim still with a second finger to prevent that coast.
+Hold the rim still with a second finger to prevent that coast. The focused
+deck’s transport bar shows HAND ON VINYL, HAND ON RIM or VINYL + RIM.
 Hold FWD/REV to push the platter forward or back. Drag the chassis pitch fader to set pitch directly. The global
 fader readout and waveform lanes are read-only: contacts pass through to the
 underlying deck. Use Settings → CAMERA → RESET VIEW to restore framing. Drag a top parameter
