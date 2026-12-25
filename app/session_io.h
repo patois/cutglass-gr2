@@ -311,14 +311,15 @@ void session_status(SessionIO *s,SessionStatus *v){session_read_status(s,v,NULL,
  * deck locks separate, releasing each before sampling the next. */
 void session_frame_states(SessionIO *s,SessionStatus *v,DeckRouting *routes,Status *left,Status *right){
  session_read_status(s,v,routes,0);
- deck_status(s->core->deck[0],left,NULL);
- deck_status(s->core->deck[1],right,NULL);
+ /* The file poll may already have sampled each deck with its file head. */
+ if(left)deck_status(s->core->deck[0],left,NULL);
+ if(right)deck_status(s->core->deck[1],right,NULL);
 }
 /* This path must never wait for a mutex while Python holds the GIL.
  * A miss invalidates all four outputs, including earlier partial reads. */
 int session_try_frame_states(SessionIO *s,SessionStatus *v,DeckRouting *routes,Status *left,Status *right){
  return session_read_status(s,v,routes,1) &&
-        deck_read_status(s->core->deck[0],left,NULL,1) &&
-        deck_read_status(s->core->deck[1],right,NULL,1);
+        (!left || deck_read_status(s->core->deck[0],left,NULL,NULL,1)) &&
+        (!right || deck_read_status(s->core->deck[1],right,NULL,NULL,1));
 }
 #endif

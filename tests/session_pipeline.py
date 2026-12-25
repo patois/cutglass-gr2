@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Actual two-deck bindings/cache/decoder calls; no PCM devices are opened."""
 import ctypes as C
+from contextlib import nullcontext
 from pathlib import Path
 import sys
 import tempfile
@@ -8,6 +9,7 @@ import time
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from session import DualAudio
+from audio import Status
 from memory import dual_deck_policy
 from file_deck import FileDeck,NativeFileSource
 from playlist import Decoder,RATE
@@ -64,6 +66,21 @@ def main(library,decoder):
                 values=(C.c_float*2)();assert lib.session_fixture_cached(audio.decks[i].handle,1000,values)
                 truth=Decoder(decoder).read(files[i].playlist.tracks[0],1000,1)
                 for ch in range(2):assert abs(values[ch]-truth[ch])<1e-7
+            # Force an audio advance between the FILE and mixer polls.
+            # Even a busy-lock retry must preserve the pose of each file head.
+            lib.session_fixture_tick(audio.handle,16)
+            for busy in (False,True):
+                paired=Status(),Status()
+                with patch.object(source[0],'_try_frame',return_value=0) if busy else nullcontext():
+                    heads=[file.snapshot(state) for file,state in zip(files,paired)]
+                reference=audio.frame_states()
+                lib.session_fixture_tick(audio.handle,3)
+                with patch.object(audio,'_try_frame',return_value=0) if busy else nullcontext():
+                    states=audio.frame_states(paired)
+                for i,state in enumerate(states):
+                    assert state.position==heads[i]['position']==reference[i].position
+                    assert state.rotation==reference[i].rotation
+                    assert state.position!=source[i].status().position
             audio.restore_routes(('other','other'),(True,True))
             assert list(audio.routes().capture)==[2,2]
             files[0].set_mode(False)
@@ -117,7 +134,10 @@ def application(library,decoder):
         try:
             assert session.bookmarks.value()==['/media/Cutglass Bookmark Test']
             assert all(b.bookmarks is session.bookmarks for b in session.browsers)
-            wait(lambda:session.files[0].snapshot()['phase']=='READY');session.poll_files()
+            wait(lambda:session.files[0].snapshot()['phase']=='READY')
+            frame=Status(),Status()
+            session.poll_files(frame=frame)
+            assert session.controllers[0].file_info['position']==session.audio.frame_states(frame)[0].position
             assert session.controllers[0].values['pitch']==.02 and session.controllers[0].values['input_gain']==1.5
             assert session.controllers[0].audio.status().playing and not session.controllers[1].audio.status().playing and session.audio.mix==0
             assert [c.source for c in session.controllers]==['usb','analog']

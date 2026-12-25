@@ -1473,16 +1473,21 @@ void deck_playback_history(Engine *e,int16_t *history){
 static int status_lock(pthread_mutex_t *lock,int immediate){
  return (immediate?pthread_mutex_trylock(lock):pthread_mutex_lock(lock))==0;
 }
-static int deck_read_status(Engine *e,Status *s,int16_t *history,int immediate){
+static int deck_read_status(Engine *e,Status *s,int16_t *history,FileStatus *file,int immediate){
  if(!status_lock(&e->lock,immediate))return 0;
  *s=(Status){.live_requested_rate=e->live_edge.requested,.live_effective_rate=e->live_edge.effective,.live_guard_enabled=e->live_edge.enabled,.live_guard_active=e->live_edge.limited,.hand_follow_enabled=e->hand_follow_pending,.hand_follow_active=e->hand_follow,.scratch_prediction_offset=e->prediction.offset,.scratch_prediction_enabled=e->pending_scratch_prediction,.scratch_prediction_active=e->scratch_prediction,.interpolation_previous=0,.interpolation_active_previous=0,.platter_held=e->platter.held,.push_pressure=e->mechanics.push_pressure,.nudge_pressure=e->mechanics.nudge_pressure,.nudge_load=e->mechanics.nudge_load,.flat_holds=e->flat_holds,.motion_extensions=e->motion_extensions,.motion_added_frames=e->motion_added_frames,.motion_max_extension=e->motion_max_extension,.fader_live=e->fader_gains.live,.fader_vinyl=e->fader_gains.vinyl,.fader_lag=e->fader_lag,.fader_curve=e->fader_curve,.terminal_brakes=e->terminal_brakes,.touch_sigma=e->touch_sigma,.tracking_enabled=e->tracking,.tracking_active=e->tracking && e->held && e->tracker.count>0,.tracked_nodes=e->tracked_nodes,.tracking_replans=e->tracking_replans,.tracking_failures=e->tracking_failures,.trajectory_replans=e->trajectory_replans,.trajectory_resumes=e->trajectory_resumes,.phono_wet=e->phono_wet,.output_buffer_frames=(int)e->io_buffer[0],.output_period_frames=(int)e->io_period[0],.capture_buffer_frames=(int)e->io_buffer[1],.capture_period_frames=(int)e->io_period[1],.output_delay_frames=(int)e->io_delay[0],.capture_delay_frames=(int)e->io_delay[1],.output_avail_frames=(int)e->io_avail[0],.capture_avail_frames=(int)e->io_avail[1],.output_delay_valid=e->io_valid[0],.capture_delay_valid=e->io_valid[1],.output_latency_us=e->output_latency_us,.reduction_db=e->guard.ready?-20*log10(fmax(e->guard.gain,1e-12)):0,.limited=e->limited,.limiting=e->limit_hold>0,.clipped=e->clipped,.clipping=e->clip_hold>0,.live_lag_seconds=e->live_ready?fmax(0,((double)e->written-e->live_read)/RATE):0,.live_rate=e->live_rate,.mix=e->mix_current,.platter_rotation=e->platter_rotation,.position=e->position,.velocity=e->velocity,.seconds=fmin((double)e->written,e->capacity)/RATE,.rotation=e->rotation,.motor_velocity=e->motor_velocity,.capacity_seconds=e->capacity/(double)RATE,.lag_seconds=fmax(0,((double)record_end(e)-e->position)/RATE),.captured=e->written,.played=e->played,.xruns=e->xruns,.recording=e->recording,.playing=e->playing,.held=e->held,.boundary=e->boundary,.cue_valid=deck_cue_valid(e)};
  snprintf(s->error,256,"%s",e->error);
+ if(file)file_status_locked(e,file);
  if(history)for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->history[((e->hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);
  return 1;
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
- deck_read_status(e,s,history,0);
+ deck_read_status(e,s,history,NULL,0);
+}
+/* Keep playlist coordinates and turntable pose on the same audio block. */
+int deck_frame_status(Engine *e,Status *s,FileStatus *file,int immediate){
+ return deck_read_status(e,s,NULL,file,immediate);
 }
 void deck_source(Engine *e,const char *input){
  __atomic_store_n(&e->capture_stop,1,__ATOMIC_RELAXED);if(e->ct)pthread_join(e->capture,NULL);

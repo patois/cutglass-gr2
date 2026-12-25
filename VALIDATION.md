@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Sample each deck pose with its file position
+
+2026-12-25, ARM64 macOS host. All 1,091 host tests passed. Debian ARM64 passed 120 focused tests, native session I/O, core and recovery, decoded session and file tests including queue handoff, replacement, prefetch and scratch boundaries. New regressions held individual locks, forced fallback and advanced native audio three blocks between the per-deck read and mixer decoration. The sampled positions and rotations survived both paths.
+
+With concurrent native synthetic rendering, separate FILE and pose reads disagreed on at least one deck in 480 of 36,000 paired display polls. The combined path had zero disagreements in 36,000. Median batch means for wall time were 14.85 and 14.58 µs respectively over six alternating batches per path on the Debian ARM64 builder. This isolated comparison does not imply a hardware frame-rate improvement. Each deck has its own sample instant. Shared levels, capture metadata and waveform reads remain independent.
+
 ## Playback and tempo on 37b8007
 
 2026-12-25, ARM64 macOS host. The Debian 12 ARM64 optimized build passed 1,091 tests and the native, pipeline and rendering checks. Verified the reproducible repack and installed runtime cd1aa124a0178a45e42de5ea7674f6162066bf30801755ea40caba3fdad171d7 from 37b8007 on the physical GR-2. Compared all 513 installed files with the bundle, with 16 protected files and launcher metadata unchanged across installation. While Cutglass was closed, synthetic pulse trains supplied directly to the installed native library produced no candidates at 191,999 frames. At 192,000 frames, targets of 90, 120 and 150 BPM yielded 89.968, 119.957 and 149.950 BPM. The test did not load those clips into the browser.

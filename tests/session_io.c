@@ -93,6 +93,17 @@ int main(void){
   pthread_mutex_unlock(locks[i]);
   assert(session_try_frame_states(s,&before,&routes,&left,&right));
  }
+ /* A paired deck read never waits in immediate mode. The shared
+  * decoration pass must not reacquire either sampled deck lock. */
+ for(int i=0;i<2;i++){
+  Engine *e=s->core->deck[i];FileStatus file;Status pose;
+  pthread_mutex_lock(&e->lock);
+  assert(!deck_frame_status(e,&pose,&file,1));
+  assert(session_try_frame_states(s,&before,&routes,NULL,NULL));
+  pthread_mutex_unlock(&e->lock);
+  assert(deck_frame_status(e,&pose,&file,1));
+  assert(deck_frame_status(e,&pose,&file,0));
+ }
  SessionTiming measured;session_timing(s,&measured);assert(!measured.blocks && !measured.xrun_at_ns);
  assert(s->core->diagnostics_off);session_diagnostics(s,1);
  assert(session_timing_size()==sizeof(measured));

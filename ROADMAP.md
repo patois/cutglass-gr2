@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Sample each deck pose with its file position — 2026-12-25
+
+**Implemented and software validated.** The performance display samples a deck’s FILE position and rotation together under one native deck lock. Mixer and route decoration keep their own shared read. [Checks](VALIDATION.md#sample-each-deck-pose-with-its-file-position).
+
+**Pending.** Waveforms still sample their own head later in the frame. Investigate aligning these while retaining source and cache checks. Physical installation remains 37b8007.
+
 ## Playback and tempo on 37b8007 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.93 FPS for four minutes. Four scripted scratch runs reached 59.86–59.94 FPS. Output underruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#playback-and-tempo-on-37b8007).

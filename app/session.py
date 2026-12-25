@@ -80,9 +80,14 @@ class DualAudio:
                 self.lib.session_close(self.handle);self.handle=None
     def status(self):
         value=SessionStatus();self.lib.session_status(self.handle,C.byref(value));return value
-    def frame_states(self):
-        shared=SessionStatus();routes=Routes();left=Status();right=Status()
-        args=(self.handle,C.byref(shared),C.byref(routes),C.byref(left),C.byref(right))
+    def frame_states(self,sampled=None):
+        shared=SessionStatus();routes=Routes()
+        if sampled is None:
+            left,right=Status(),Status()
+            args=(self.handle,C.byref(shared),C.byref(routes),C.byref(left),C.byref(right))
+        else:
+            left,right=sampled
+            args=(self.handle,C.byref(shared),C.byref(routes),None,None)
         # Release the interpreter before waiting on any busy audio lock.
         if not self._try_frame(*args):self.lib.session_frame_states(*args)
         self.decorate_status(left,0,shared=shared,routes=routes)

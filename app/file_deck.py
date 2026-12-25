@@ -8,6 +8,7 @@ import threading
 import time
 from dataclasses import dataclass
 from memory import file_cache_policy
+from audio import Status
 from playlist import Decoder,DecodeError,DecodeCancelled,RATE,identity
 from file_timeline import FileTimeline,REPEATS,ORDERS,MEMO_FRAMES
 
@@ -78,6 +79,15 @@ class NativeFileSource:
         if not self.batch_ready:self.batch_frames=512
         if self.lib.deck_file_status_size()!=C.sizeof(FileStatus):raise RuntimeError('File source ABI mismatch')
         self._try_status=C.PYFUNCTYPE(i,p,C.POINTER(FileStatus))(('deck_file_try_status',self.lib))
+        args=(p,C.POINTER(Status),C.POINTER(FileStatus),i)
+        self.lib.deck_frame_status.argtypes=args;self.lib.deck_frame_status.restype=i
+        self._try_frame=C.PYFUNCTYPE(i,*args)(('deck_frame_status',self.lib))
+    def frame_status(self,state):
+        s=FileStatus()
+        # Only the immediate read may run while holding the interpreter.
+        if not self._try_frame(self.handle,state,s,1):
+            self.lib.deck_frame_status(self.handle,state,s,0)
+        return s
     def status(self):
         # Keep the interpreter only for an immediate native snapshot. If
         # audio owns the deck, release it while waiting for the same fields.
@@ -232,12 +242,13 @@ class FileDeck:
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None
         self.loader=threading.Thread(target=self._load_loop,daemon=True);self.worker=threading.Thread(target=self._cache_loop,daemon=True)
         self.loader.start();self.worker.start()
-    def snapshot(self):
+    def snapshot(self,state=None):
         with self.lock:
             phase=self.phase;error=self.error;desired=self.desired;progress=self.progress;request=self.request
             # Adoption publishes native source and playlist metadata while
             # holding this lock; keep the boundary snapshot in that epoch.
-            s=self.source.status();self._queue_consumed_locked(s)
+            s=self.source.status() if state is None else self.source.frame_status(state)
+            self._queue_consumed_locked(s)
             playlist=self.playlist;selected=self.selected;queued=self.queue_job
             policy=self.policy
             busy=self.worker_busy

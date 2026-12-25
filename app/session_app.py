@@ -15,6 +15,7 @@ from controls import Controls,Feed
 from file_browser import FileBrowser,Bookmarks
 from file_deck import FileDeck,NativeFileSource,PrefetchBudget
 from geometry import Geometry
+from audio import Status
 from session import DualAudio,SOURCES,INPUT_CHOICES
 from session_controls import SessionControls
 from settings_scope import hydrate,strip
@@ -348,10 +349,11 @@ class PerformanceSession:
             feedback('SAVING WAV')
             return True
 
-    def poll_files(self,beats=None):
+    def poll_files(self,beats=None,frame=None):
         for i,(c,file) in enumerate(zip(self.controllers,self.files)):
             previous=c.file_info
-            c.file_info=file.snapshot();info=c.file_info
+            c.file_info=file.snapshot() if frame is None else file.snapshot(frame[i])
+            info=c.file_info
             if beats is not None and (bool(previous.get('mode'))!=bool(info['mode']) or
                     info['mode'] and (previous.get('epoch')!=info['epoch'] or previous.get('current')!=info['current'])):
                 beats.file_changed(i)
@@ -371,7 +373,7 @@ class PerformanceSession:
                     if type(queued) is int and 0<=queued<len(info['names']):
                         file.select(queued-selected);file.confirm_selected('QUEUE NEXT');file.select(selected-queued)
                     if hasattr(self,'queued_restore'):self.queued_restore[i]=None
-                    c.file_info=file.snapshot()
+                    c.file_info=file.snapshot() if frame is None else file.snapshot(frame[i])
                 self.file_markers[i]=marker;c.preferences_dirty=True
         if self.deferred_routes is not None:
             states=[file.snapshot() for file in self.files]
@@ -664,11 +666,12 @@ def main(display=None):
             if reporting:source_start=time.perf_counter()
             session.poll_sources(now)
             if reporting:files_start=time.perf_counter()
-            session.poll_files(beats)
+            frame=(Status(),Status())
+            session.poll_files(beats,frame)
             if reporting:files_done=time.perf_counter()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
             if reporting:states_start=time.perf_counter()
-            states=session.audio.frame_states();s=states[index]
+            states=session.audio.frame_states(frame);s=states[index]
             if reporting:states_done=time.perf_counter()
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
             # A burst of contact events must not block drawing. Only refresh
