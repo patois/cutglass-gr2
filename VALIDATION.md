@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Mixing and touch close-ups
+
+2026-12-25, ARM64 macOS host. Recaptured the manual from the software renderer using synthetic state. The original 29 image files were unchanged. Reviewed the four new figures, their pages and all five contact sheets. Trimmed the slider close-up and kept the fade explanation with its plot. Checked settings routes and graph directions against the handlers and crossfader laws. PDF generation verified 41 pages, 33 figures with exact pixels and matching captions, 52 bookmarks, 74 contents links, searchable text and text bounds. PDF SHA-256 `05c536cfcc846efc4dbcfb3ef296efbfdc1aeb0dfab3b54f3e3e3a800897702e`. No physical screen or personal audio was used for these examples.
+
 ## Shorter LIVE tempo copy
 
 2026-12-25, ARM64 macOS host. All 1,086 host tests, 397 focused Debian 12 ARM64 tests and the tuned engine capture/export fixture passed. The new regression crosses both 16-second model and 20-second test capture boundaries at irregular offsets, compares complete stereo history and a 119-frame PCM16 export, and checks rejection of a non-finite block without partial writes.

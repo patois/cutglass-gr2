@@ -231,10 +231,15 @@ or boosts a band. ISOLATOR can remove a band completely.
 | Level after EQ | DJ TRIM, bottom row with EQ lit. Start at 100%. |
 | Both decks together | Master for main output, Phones for headphone level. |
 
-**Choose a fade** in GLOBAL / AUDIO / X-FADER CURVE. BLEND leaves both decks
-fully open at center. EQUAL POWER reduces each by 3 dB there and LINEAR by
-6 dB. For quick cuts use SHARP. CUT LAG changes how far you move in from
-either end before that side starts to open.
+**Choose a fade.** With EQ unlit, turn the upper right knob beside the screen.
+Or open GLOBAL / AUDIO / X-FADER CURVE. The choice takes effect immediately.
+
+![Read left to right as you slide the fader. Higher means louder. Here Deck 1 is green and Deck 2 is gold.](assets/fade-curves.png)
+
+At center, BLEND keeps both decks at full level. EQUAL POWER cuts each by 3 dB and LINEAR by 6 dB.
+
+For quick cuts use **SHARP**. Adjust **CUT LAG** to set how far you move
+from either end before the other deck comes in.
 
 ## Listen to one deck in headphones
 
@@ -253,6 +258,8 @@ Start with Phones low.
 4. Set **USB PHONES BUFFER** to FAST for a shorter delay. Try ROBUST if you
    hear interruptions. USB and main run on separate clocks, so monitoring
    both together can sound like an echo.
+
+![PHONES SOURCE shows DECK 2. You can listen to it while the audience hears Deck 1.](assets/phones-source.png)
 
 **Two meanings of cue.** A cue point is a place you mark with Record.
 Headphone cueing lets you hear a deck before bringing it into the mix.
@@ -320,13 +327,14 @@ Look for the same tall peak in each row.
 ![The two kicks now line up vertically. Listen for a single thump. Both records are back at their original speed.](assets/together.png)
 
 **Try the touchscreen.** Swipe up on BEND to catch up or down to fall back.
-Keep your finger on the top strip. Touching the waveform can grab the
-record underneath.
+Stay on the top strip. Touching the waveform can grab the record underneath.
 
 **Next, try two different tracks.** Listen for a few bars. If Deck 2 keeps
 falling behind, raise its PITCH slightly. If it keeps running ahead, lower
 PITCH. Use BEND to line up the next beat, then listen again. Different
 tracks can have very different waveforms. Trust the rhythm you hear.
+
+![Slide up for faster playback or down for slower. This deck is at +4%. Moving its slider leaves focus unchanged.](assets/pitch-slider.png)
 
 ## Navigate Settings and arrange the screen
 
@@ -409,6 +417,8 @@ you to move through the saved fader position.
 - **RECORD MASS** changes the record's resistance to speed changes. **SLIPMAT**
   changes how strongly the platter pulls on the record. Increase grip if
   you want a quicker return to platter speed after release.
+
+![Each square marks a finger. Move the left one up and the right one down to turn clockwise. Hold one still to slow the turn.](assets/two-fingers.png)
 
 ### Recommended starting point
 

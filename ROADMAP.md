@@ -8,27 +8,33 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Mixing and touch close-ups — 2026-12-25
+
+**Implemented and reviewed.** The [manual](docs/manual/MANUAL.md) for abb8d12 has 33 illustrations in 41 pages. Page 9 shows all four crossfader curves, page 10 confirms the USB headphone source, page 12 shows pitch adjustment and page 15 shows two fingers on a record. [Checks](VALIDATION.md#mixing-and-touch-close-ups).
+
+**Awaiting hands-on walkthrough.** The pictures use source-rendered examples. Physical testing of abb8d12 is separate.
+
 ## Shorter LIVE tempo copy — 2026-12-25
 
 **Implemented and component tested on the physical GR-2.** LIVE analysis and recent audio export share a wrap-aware stereo copy. The isolated 128-frame copy took about 363 ns versus 729 ns previously. The audio lock still covers at most 128 frames. [Evidence and limits](VALIDATION.md#shorter-live-tempo-copy).
 
-**Awaiting grouped instrument testing.** Check playback and audio counters after installation. End-to-end LIVE tempo latency and capture reliability remain open. Installed d1d3218 predates the change.
+**Awaiting grouped instrument testing.** Check playback and audio counters after installation. End-to-end LIVE tempo latency and capture reliability remain open. The earlier d1d3218 predates the change.
 
 ## Quiet tempo and scratch workers — 2026-12-25
 
 **Implemented and software validated.** Ordinary playback skips inference status polling, tempo lock reports, model statistics and the last-release record. Removing a test request also switches off those paths in the running session. Tempo estimation, release momentum, playback protection and the user-facing About readout stay active. [Checks](VALIDATION.md#quiet-tempo-and-scratch-workers).
 
-**Awaiting grouped instrument testing.** The installed d1d3218 has reporting off but predates these extra in-memory guards. Check disarming with BPM and scratching active on the next build.
+**Awaiting grouped instrument testing.** The earlier d1d3218 has reporting off but predates these extra in-memory guards. Check disarming with BPM and scratching active on the next build.
 
 ## Lighter pitch drags and panel turns — 2026-12-25
 
 **Implemented and software validated.** Touch pitch edits stay on their captured deck. Record, rim, push pad and pitch captures now use one pair of projections per camera refresh. Shared settings copy the flat last-setting binding independently and reuse scalar values. [Checks and timings](VALIDATION.md#lighter-pitch-drags-and-panel-turns).
 
-**Awaiting grouped instrument testing.** Verify simultaneous pitch and record movement, focus and camera changes under load. Installed build remains d1d3218.
+**Awaiting grouped instrument testing.** Verify simultaneous pitch and record movement, focus and camera changes under load. Included in the abb8d12 test build.
 
 ## Grip and playback on d1d3218 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS for 241 seconds. Scripted dual scratching averaged 59.86–59.94 FPS with no output xruns, recoveries or clips. A shared grip moved the stopped deck the same distance in both event orders, including when a finger lifted inside the center hold. Diagnostics disabled and playback verified. [Results](VALIDATION.md#grip-and-playback-on-d1d3218).
+**Earlier instrument run on d1d3218.** Both motors averaged 59.94 FPS for 241 seconds. Scripted dual scratching averaged 59.86–59.94 FPS with no output xruns, recoveries or clips. A shared grip moved the stopped deck the same distance in both event orders, including when a finger lifted inside the center hold. Diagnostics disabled and playback verified. [Results](VALIDATION.md#grip-and-playback-on-d1d3218).
 
 **Next.** Investigate further frame savings during camera and input changes. Measure file and tempo readiness under load. Listening, hands-on feel and physical touch latency remain open.
 
@@ -169,8 +175,7 @@ scratch response and sustained high-rate playback still need attention.
 
 ## Illustrated tap countdown — 2026-12-25
 
-**Implemented and reviewed.** The 41-page manual now contains 29
-illustrations. Page 11 shows the two-tap countdown and a ready
+**Implemented and reviewed.** The earlier 29-figure edition introduced the tap sequence. Page 11 shows the two-tap countdown and a ready
 six-tap correction. Page 24 explains when to keep tapping. [Checks](VALIDATION.md#illustrated-tap-countdown).
 The PDF uses synthetic examples. Physical walkthrough remains open.
 

@@ -89,7 +89,21 @@ def example_screens(d,c,router,capture):
     capture('eq',bank_rect(c))
     c.encoder_bank='UTILITY'
     draw(d,c,states[0],0);capture('utility',bank_rect(c))
+    c.encoder_popup=('RIGHT1','cue_source',float('inf'))
+    c.cue_source='DECK 2'
+    draw(d,c,states[0],0);capture('phones-source',(302,190,420,114))
+    c.cue_source='MAIN';c.encoder_popup=('RIGHT2','fader_curve',float('inf'))
+    c.fader_curve='SHARP'
+    draw(d,c,states[0],0);capture('fade-curves',(312,271,400,111))
+    c.fader_curve='BLEND';c.encoder_popup=None
     c.encoder_bank='DJ EQ';c.encoder_overlay=False
+    router.controllers[1].values['pitch']=.04
+    draw(d,c,states[0],0);capture('pitch-slider',(787,298,192,95))
+    router.controllers[1].values['pitch']=0.
+    for ident,x in enumerate((119,322)):
+        c.contacts[ident]=('disk',SimpleNamespace(suspended=False,guard_radius_mm=4),x,245)
+    draw(d,c,states[0],0);capture('two-fingers',(71,215,299,60))
+    c.contacts.clear()
     c.contacts[1]=('disk',SimpleNamespace(suspended=False,guard_radius_mm=4),130,171)
     draw(d,c,states[0],0);capture('scratch',(48,121,420,154))
     c.contacts.clear()

@@ -65,6 +65,12 @@
       194,
       72
     ],
+    "fade-curves.png": [
+      312,
+      271,
+      400,
+      111
+    ],
     "files.png": [
       216,
       82,
@@ -107,11 +113,23 @@
       1024,
       600
     ],
+    "phones-source.png": [
+      302,
+      190,
+      420,
+      114
+    ],
     "pickup.png": [
       0,
       530,
       1024,
       39
+    ],
+    "pitch-slider.png": [
+      787,
+      298,
+      192,
+      95
     ],
     "scratch.png": [
       48,
@@ -155,6 +173,12 @@
       560,
       264
     ],
+    "two-fingers.png": [
+      71,
+      215,
+      299,
+      60
+    ],
     "utility.png": [
       822,
       76,
@@ -191,6 +215,7 @@
     "buffer.png": "f16a26f97bfbc881997581018ee75dc5cffe17a518d29f6ecced1cd7fad75c68",
     "cue-ring.png": "bc999b1d3ab22d864a70ba83b50e9f41859b4349a2d8b2302a4a14d6daed8bd5",
     "eq.png": "6f356b81ac123f4b2ee46393e766872f8bab8ec6927ff962f3ecf13fd90b1826",
+    "fade-curves.png": "d7b14a929a418eb573a15fdbeaef5f3904d0803a4118633243e7495f5112a7b2",
     "files.png": "e4219948afddb7f02c5de031f0f380a7f5e9c02f7c87004374a7ffff5ba304e3",
     "live-limit.png": "32021a47816978cb371a1e9439c455fd9ce09a5c5794a10bcbc87fb52c627db3",
     "marker-styles.png": "43f96ce94e20461507217f92bc4a04df0b29df070874042b7a842b8c839d22d1",
@@ -198,7 +223,9 @@
     "monitors.png": "c21748ad45aebac3469a2be7b41359a48b2cd12ecd6dd7794a9555cb0c7d257e",
     "motor.png": "7fd960d01f1a49243dd67fd41cfc856f55e346dd1a7a7f4905fd45a150d3818f",
     "panel.png": "da957463f2534a9c0b30530ec35c380a72209fec351c912b3bc154838b513657",
+    "phones-source.png": "d00d5fca63ccafc31ad49cdd9ecb622794fe12efaf118057f5e6054642876c52",
     "pickup.png": "b9785770181ed9aec6a1fb60ebb33d4205a0579e9102f5e57e5bd49867ee575f",
+    "pitch-slider.png": "24a50c6c3f32ad6b215e20c35acc77d1036b2630ab08abb5577f2fec07a0cc7e",
     "scratch.png": "e52e3e11a76ec5da17ccbf0050d82a54b2ca3c308e663ee5c8d967b4d1125e7c",
     "source.png": "64cf27286b25292b6ab3873ad30c0306e011d8d95949772a59a6866d67de3ca8",
     "tempo-progress.png": "b6be758f6093c661aae1c36d7132b65d9f957ab2741d8589f1f8b84bef883c10",
@@ -206,6 +233,7 @@
     "tempo.png": "b3bcb7666b671526071ba306ddecbb9f7117603774d23df8f5b5a556a71f1d72",
     "together.png": "d0870151e2ec26da39915a5524ea2837dce2be50e98366a12a72a57b034486f5",
     "tracks.png": "b019d77b2b6e142928d36765d53340f82cff1edf8e9f8eecfed0ae48f14471d8",
+    "two-fingers.png": "d1c4abd3a356a3ba5c3b33e9898562bc68422c9ec49117969d74b704a026d156",
     "utility.png": "d0f3f95ddd0c6e607e9e806c64aba3709d50073f5cddd543fa4849735b0999b7",
     "vinyl-advanced.png": "4597f6f09ea537ecf110084c464b0649abda02e4790612ce483e0faa906a511a",
     "vinyl.png": "bf6867802bfec2a176940cb8efaa77c8c4a5173ed99d5ed5a19e9592551844f3",
@@ -534,7 +562,7 @@
     "app/vinyl_material.h": "37d938d64ca6bf315181fcad7247138e6e9e1f717e229ed1b0c6bd4798e44967",
     "app/visual_review.py": "135a62cb921a54a1eff5f46de9152f0f707e66ee280ddc594b224b4721f43339",
     "tools/lamp_layout_build.py": "0a06b74e89238cbb249dee3ae14e720eb3929b2ecf72692d9c1de4265a6722cb",
-    "tools/manual-screens.py": "72fd2bd9420d2a495985cc3f4d9f0f03ad6a9b62b7ed187cce6be50605db1c22",
+    "tools/manual-screens.py": "a103ce3a26ab677c200fd7f6dd514391ca8843515901c3fb112f561132403c33",
     "tools/marker_art_build.py": "96d7474534e12308f0cfee65cf2b899eb8c6c4d3fa48d921c45abfb8d0ee7548",
     "tools/prepare-saver-art.py": "37fe85bbb8a71f1f7e2b408baa4fc0b65bfc0e903153021452074a15f8975fd1",
     "tools/prepare-theme-art.c": "04228e4f672c0e81e4b07ddb48200e0b02dfe17e4af477c159b72cad4718779d",
