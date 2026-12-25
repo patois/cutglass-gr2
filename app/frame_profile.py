@@ -70,17 +70,22 @@ class FrameProfile:
         result.frames.extend(self.frames)
         result.total,result.over20,result.over33=self.total,self.over20,self.over33
         return result
-    def summary(self):
+    def summary(self,*,checkpoint=None):
         if not self.frames:return {}
         frames=self.frames;intervals=sorted(row[0]*1000 for row in frames);count=len(frames)
         # Each frame owns a plain dict. Include zeros for absent stages
         # without running a Python generator for every stage and frame.
         samples=list(map(itemgetter(3),frames))
         stages=set().union(*samples)
+        # A row as wide as the union contains every measured stage.
+        dense=min(map(len,samples))==len(stages)
         distributions={}
+        if checkpoint:checkpoint()
         for key in sorted(stages):
-            values=sorted(map(dict.get,samples,repeat(key),repeat(0)))
+            if dense:values=sorted(map(itemgetter(key),samples))
+            else:values=sorted(map(dict.get,samples,repeat(key),repeat(0)))
             distributions[key]=dict(mean=sum(values)/count,p95=self.percentile(values,.95),p99=self.percentile(values,.99),maximum=values[-1])
+            if checkpoint:checkpoint()
         return dict(total_frames=self.total,total_over_20ms=self.over20,total_over_33ms=self.over33,
                     fps=count*1000/sum(intervals),p95_frame_ms=self.percentile(intervals,.95),
                     p99_frame_ms=self.percentile(intervals,.99),max_frame_ms=intervals[-1],

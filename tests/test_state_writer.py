@@ -30,6 +30,46 @@ class Tests(unittest.TestCase):
             self.assertTrue(all(call.args==(.001,) for call in sleep.call_args_list))
             self.assertEqual(path.read_text(),json.dumps(dict(events=events)))
 
+    def test_grouped_diagnostics_keep_order_and_exact_json_at_batch_edges(self):
+        from state_writer import _diagnostic_blocks
+        for n in (0,1,15,16,17,31,32,33):
+            fields={'title"白'+str(i):[None,True,-0.,i/7] for i in range(n)}
+            sections=dict(decks=[dict(name='a'),dict(name='b')],rendering=dict(samples=n),events=[])
+            for payload in ({**fields,**sections},{**sections,**fields},fields):
+                self.assertEqual(''.join(_diagnostic_blocks(payload)),json.dumps(payload))
+
+    def test_status_yields_between_columns_without_blocking_submission(self):
+        from unittest.mock import patch
+        from frame_profile import FrameProfile
+        entered=threading.Event()
+        resume=threading.Event()
+        def yield_worker(delay):
+            self.assertEqual(delay,.001)
+            self.assertIsNot(threading.current_thread(),threading.main_thread())
+            entered.set()
+            self.assertTrue(resume.wait(3))
+        frames=FrameProfile()
+        for i in range(240):
+            stages={'first_ms':i/7,'second_ms':i}
+            if i<239:stages['sparse_ms']=i*.5
+            frames.add(.016,.01,.006,stages)
+        value=dict(rendering={},decks=[dict(values=[1])])
+        expected=json.dumps(dict(rendering=frames.summary(),decks=value['decks']))
+        with tempfile.TemporaryDirectory() as name,patch('state_writer.DIAGNOSTIC_SLICE',0),patch('state_writer.time.sleep',side_effect=yield_worker):
+            def publish(path,snapshot):
+                self.assertTrue(entered.is_set())
+                atomic_json(path,snapshot)
+            writer=JsonStateWriter(Path(name),write=publish)
+            try:
+                generation=writer.submit_status(value,frames)
+                self.assertTrue(entered.wait(2))
+                frames.add(.055,.05,.005,dict(third_ms=555))
+                value['decks'][0]['values'][0]=2
+                resume.set()
+                writer.flush('status',generation,timeout=3)
+                self.assertEqual((Path(name)/'status.json').read_text(),expected)
+            finally:resume.set();writer.close()
+
     def test_bad_trace_keeps_last_complete_report(self):
         with tempfile.TemporaryDirectory() as name:
             path=Path(name)/'slow-frames.json'

@@ -10,18 +10,33 @@ import threading
 import time
 
 
+DIAGNOSTIC_SLICE=.0005
+SCALARS=frozenset((bool,int,float,str,type(None)))
+
+
 def _diagnostic_blocks(value):
-    """Use the native encoder on one bounded diagnostic section at a time."""
+    """Batch small status fields while keeping large sections separate."""
     encode=json.JSONEncoder().encode
     yield '{'
-    for i,(name,section) in enumerate(value.items()):
-        prefix=(', ' if i else '')+encode(name)+': '
-        if name in ('events','archived_peaks','decks') and isinstance(section,(list,tuple)):
-            yield prefix+'['
+    prefix=''
+    group={}
+    for name,section in value.items():
+        separate=name in ('events','archived_peaks','decks','rendering')
+        if group and (separate or len(group)==16):
+            yield prefix+encode(group)[1:-1]
+            prefix=', '
+            group.clear()
+        if not separate:
+            group[name]=section
+            continue
+        if isinstance(section,(list,tuple)):
+            yield prefix+encode(name)+': ['
             for j,row in enumerate(section):
                 yield (', ' if j else '')+encode(row)
             yield ']'
-        else:yield prefix+encode(section)
+        else:yield prefix+encode(name)+': '+encode(section)
+        prefix=', '
+    if group:yield prefix+encode(group)[1:-1]
     yield '}'
 
 
@@ -41,12 +56,13 @@ def atomic_json(path,value):
             # so diagnostics/status cannot monopolize playback's UI thread.
             blocks=[];yielded=time.perf_counter()
             diagnostic=path.name in ('status.json','slow-frames.json') and isinstance(value,dict) and all(isinstance(k,str) for k in value)
+            budget=DIAGNOSTIC_SLICE if diagnostic else .001
             stream=_diagnostic_blocks(value) if diagnostic else json.JSONEncoder().iterencode(value)
             for block in stream:
                 blocks.append(block)
-                if len(blocks)>=128 or (diagnostic and time.perf_counter()-yielded>=.001):
+                if len(blocks)>=128 or (diagnostic and time.perf_counter()-yielded>=budget):
                     out.write(''.join(blocks));blocks.clear()
-                    if time.perf_counter()-yielded>=.001:
+                    if time.perf_counter()-yielded>=budget:
                         time.sleep(.001);yielded=time.perf_counter()
             if blocks:out.write(''.join(blocks))
             out.flush()
@@ -57,8 +73,8 @@ def atomic_json(path,value):
 
 def detach_status(value):
     """Status is a JSON tree. Copy containers, sharing immutable scalars."""
-    if isinstance(value,dict):return {k:detach_status(v) for k,v in value.items()}
-    if isinstance(value,(tuple,list)):return [detach_status(v) for v in value]
+    if isinstance(value,dict):return {k:v if type(v) in SCALARS else detach_status(v) for k,v in value.items()}
+    if isinstance(value,(tuple,list)):return [v if type(v) in SCALARS else detach_status(v) for v in value]
     return value
 
 
@@ -78,7 +94,15 @@ class JsonStateWriter:
         snapshot=detach_status(value)
         window=frames.snapshot()
         def summarize():
-            snapshot['rendering'].update(window.summary())
+            # Sorting the whole frame history can occupy several input
+            # dispatches. Cooperate between columns on this worker only.
+            start=time.perf_counter()
+            def checkpoint():
+                nonlocal start
+                if time.perf_counter()-start>=DIAGNOSTIC_SLICE:
+                    time.sleep(.001)
+                    start=time.perf_counter()
+            snapshot['rendering'].update(window.summary(checkpoint=checkpoint))
         return self._submit('status',snapshot,summarize)
     def submit_trace(self,value):
         # SlowFrameTrace exclusively creates detached, never-mutated rows.

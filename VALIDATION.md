@@ -30,6 +30,23 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Shorter status writer work intervals
+
+2026-12-25, ARM64 macOS host. 1,049 host tests and manual layout passed. Debian
+12 ARM64 passed 32 focused writer, frame and settings checks. On the
+installed GR-2 a separate low-priority process measured 3.15 ms median
+CPU to summarize a synthetic 240-frame window, 1.07 ms to detach a
+status object and 2.69 ms to format it in memory, over 24 iterations.
+These are baseline component costs. No direct attribution of frame drops.
+
+On the ARM64 builder, 120 alternating pairs of 14,775-byte synthetic
+reports matched byte for byte. Median snapshot CPU dropped from 118 to
+73 µs, worker CPU from 912 to 848 µs. A 24,441-byte sparse variant
+also matched. Median elapsed publication rose from 1.68 to 4.14 ms
+as the worker yielded. Median longest observed 200 µs probe sleep
+per report dropped from 1.35 to 0.76 ms. Synthetic scheduling results
+do not establish physical input response. No new installation.
+
 ## Frame selection and scratch input on 5e94f45
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,047 unit tests and the
