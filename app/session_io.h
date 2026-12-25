@@ -58,11 +58,29 @@ static void session_stream_opened(SessionIO *s,int index,void *pcm){
  pthread_mutex_lock(&s->lock);SessionStreamStatus *v=&s->status[index];
  v->active=1;v->error=0;v->buffer=(int)buffer;v->period=(int)period;pthread_mutex_unlock(&s->lock);
 }
+/* Queue delay is report-only. Cue drift follows the software queue and
+ * capture health follows received frames. Keep driver calls outside locks
+ * and discard a result if the diagnostic request ended during the query. */
 static void session_stream_timing(SessionIO *s,int index,void *pcm){
+ if(__atomic_load_n(&s->core->diagnostics_off,__ATOMIC_RELAXED))return;
  long avail=0,delay=0;int valid=s->a.avail_delay && s->a.avail_delay(pcm,&avail,&delay)==0;
+ if(index==3){
+  CueOutput *q=&s->cue;
+  valid=valid && delay>=0 && delay<INT_MAX;
+  pthread_mutex_lock(&q->lock);
+  if(!__atomic_load_n(&s->core->diagnostics_off,__ATOMIC_RELAXED)){
+   q->valid=valid;q->delay=valid?(int)delay:0;
+  }
+  pthread_mutex_unlock(&q->lock);
+  return;
+ }
  valid=valid && avail>=INT_MIN && avail<=INT_MAX && delay>=INT_MIN && delay<=INT_MAX;
- pthread_mutex_lock(&s->lock);SessionStreamStatus *v=&s->status[index];
- v->valid=valid;v->avail=valid?(int)avail:0;v->delay=valid?(int)delay:0;pthread_mutex_unlock(&s->lock);
+ pthread_mutex_lock(&s->lock);
+ if(!__atomic_load_n(&s->core->diagnostics_off,__ATOMIC_RELAXED)){
+  SessionStreamStatus *v=&s->status[index];
+  v->valid=valid;v->avail=valid?(int)avail:0;v->delay=valid?(int)delay:0;
+ }
+ pthread_mutex_unlock(&s->lock);
 }
 static void session_stream_frames(SessionIO *s,int index,int frames){
  pthread_mutex_lock(&s->lock);s->status[index].frames+=(uint64_t)frames;pthread_mutex_unlock(&s->lock);
@@ -212,13 +230,20 @@ void session_diagnostics(SessionIO *s,int enabled){
   }
  }
  pthread_mutex_unlock(&core->lock);
+ if(!enabled){
+  pthread_mutex_lock(&s->lock);
+  for(int i=0;i<3;i++)s->status[i].valid=s->status[i].avail=s->status[i].delay=0;
+  pthread_mutex_unlock(&s->lock);
+  pthread_mutex_lock(&s->cue.lock);s->cue.valid=s->cue.delay=0;pthread_mutex_unlock(&s->cue.lock);
+ }
 }
 static SessionIO *session_allocate(int capacity,const char *analog,const char *usb){
  if(!analog || !usb || strlen(analog)>=128 || strlen(usb)>=128)return NULL;
  SessionIO *s=calloc(1,sizeof(*s));if(!s)return NULL;
  s->core=session_core_open(capacity);if(!s->core){free(s);return NULL;}
+ audio_mutex_init(&s->lock);audio_mutex_init(&s->cue.lock);
  session_diagnostics(s,0);
- audio_mutex_init(&s->lock);audio_mutex_init(&s->cue.lock);s->cue.source=0;s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
+ s->cue.source=0;s->latency=output_latency_request(getenv("GR2_OUTPUT_LATENCY_US"));
  snprintf(s->device[0],128,"%s",analog);snprintf(s->device[1],128,"%s",usb);
  for(int i=0;i<2;i++)s->core->deck[i]->output_latency_us=s->latency;
  for(int i=0;i<3;i++)s->worker[i]=(SessionWorker){s,i};

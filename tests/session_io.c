@@ -81,6 +81,30 @@ static int wait_for_source_samples(SessionIO *s,const uint64_t before[2],int pos
  }
  return 0;
 }
+typedef struct {SessionIO *session;int calls,disable;} TimingProbe;
+static int query_delay(void *pcm,long *avail,long *delay){
+ TimingProbe *p=pcm;
+ p->calls++;
+ if(p->disable)session_diagnostics(p->session,0);
+ *avail=12;*delay=34;return 0;
+}
+static void check_delay_queries(SessionIO *s){
+ TimingProbe probe={.session=s};s->a.avail_delay=query_delay;
+ for(int index=0;index<4;index++){
+  probe.calls=probe.disable=0;
+  for(int i=0;i<1000;i++)session_stream_timing(s,index,&probe);
+  assert(!probe.calls);
+  session_diagnostics(s,1);
+  for(int i=0;i<4;i++)session_stream_timing(s,i,&probe);
+  assert(probe.calls==4 && s->cue.valid && s->cue.delay==34);
+  for(int i=0;i<3;i++)assert(s->status[i].valid && s->status[i].avail==12 && s->status[i].delay==34);
+  probe.disable=1;
+  session_stream_timing(s,index,&probe);
+  session_stream_timing(s,index,&probe);
+  assert(probe.calls==5 && !s->cue.valid && !s->cue.delay);
+  for(int i=0;i<3;i++)assert(!s->status[i].valid && !s->status[i].avail && !s->status[i].delay);
+ }
+}
 int main(void){
  setenv("GR2_AUDIO_REALTIME","0",1);
  assert(!session_allocate(65536,NULL,"usb"));
@@ -105,7 +129,7 @@ int main(void){
   assert(deck_frame_status(e,&pose,&file,0));
  }
  SessionTiming measured;session_timing(s,&measured);assert(!measured.blocks && !measured.xrun_at_ns);
- assert(s->core->diagnostics_off);session_diagnostics(s,1);
+ assert(s->core->diagnostics_off);check_delay_queries(s);session_diagnostics(s,1);
  assert(session_timing_size()==sizeof(measured));
  s->a=(Alsa){.open=fake_open,.params=fake_params,.read=fake_read,.write=fake_write,.recover=fake_recover,.start=fake_start,.close=fake_close,.get_params=fake_sizes,.avail_delay=fake_timing};
  assert(session_start(s));assert(!s->core->helper);assert(session_start(s));assert(wait_for(s,0));

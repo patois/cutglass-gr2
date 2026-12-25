@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Stop polling PCM queue delays outside test sessions — 2026-12-26
+
+**Implemented and validated in software.** Normal two-deck playback skips periodic ALSA availability and delay queries for the main output, both capture streams and USB cue. Turning off diagnostics clears those readings. Actual frame counters, failure handling and cue clock correction remain active. [Checks](VALIDATION.md#stop-polling-pcm-queue-delays-outside-test-sessions). Verify diagnostic readings during the next physical test and normal playback after disabling collection.
+
 ## Reuse the other deck’s buffered samples during a BPM scan — 2026-12-26
 
 **Implemented and validated in software.** A scan can follow a recording between FILE decks without launching another decoder when the other deck retains the complete requested block. The independent decoder stays available on a miss. [Checks and timings](VALIDATION.md#reuse-the-other-decks-buffered-samples-during-a-bpm-scan) cover cancellation, handoff and fallback. Include with partial refills and MIX changes in the next physical build. Installed eda9d8e and its diagnostics-off state are unchanged.

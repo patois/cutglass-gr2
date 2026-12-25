@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Stop polling PCM queue delays outside test sessions
+
+2026-12-26, ARM64 macOS host. 1,150 tests passed. Debian 12 ARM64 passed 227 focused checks, native session I/O, core, recovery, USB cue, diagnostics, I/O timing and the two-deck application pipeline. The fake driver received no delay calls in 4,000 attempts with collection off. Checked all four delay fields with collection on, disabled collection inside a query on each stream and verified that no stale result survived. Serial and assisted PCM comparisons and cue drift tests passed. The alternate standalone engine test path is unchanged. No physical timing or audio benefit inferred.
+
 ## Reuse the other deck’s buffered samples during a BPM scan
 
 2026-12-26, ARM64 macOS host. 1,150 tests passed. Debian 12 ARM64 passed 175 focused tests plus the native file and queue suite. Simulated a handoff between eight-second blocks and checked local-first lookup, cancellation before peer access, and each worker’s original pipe and priority on a double miss. With two separate native handles, an empty first cache and a populated second cache, every sample matched a separate decode of 17 seconds of synthetic 44.1 kHz stereo WAV and FLAC.

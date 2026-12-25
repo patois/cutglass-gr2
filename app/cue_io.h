@@ -167,10 +167,7 @@ static void *session_cue_worker(void *arg){
    last_progress=audio_clock_ns(CLOCK_MONOTONIC);
    pending-=(int)got;offset+=(int)got;pthread_mutex_lock(&q->lock);q->frames+=(uint64_t)got;pthread_mutex_unlock(&q->lock);
    timing+=(unsigned)got;
-   if(timing>=2048){
-   long avail=0,delay=0;int valid=s->a.avail_delay && s->a.avail_delay(pcm,&avail,&delay)==0 && delay>=0 && delay<INT_MAX;
-   pthread_mutex_lock(&q->lock);q->valid=valid;q->delay=valid?(int)delay:0;pthread_mutex_unlock(&q->lock);timing=0;
-   }
+   if(timing>=2048){session_stream_timing(s,3,pcm);timing=0;}
   }else if(got<0 && got!=-EAGAIN && got!=-EINTR){
    /* Reopen instead of a potentially blocking recovery call. A broken cue
     * cannot stall main/capture or shutdown. Discard stale pending audio. */

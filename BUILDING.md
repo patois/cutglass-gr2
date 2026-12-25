@@ -944,6 +944,9 @@ application root immediately before starting Cutglass. A normal launch checks
 once and never polls for new requests. A test launch enables local status and
 frame reports, input history, render and audio timing, a rolling audio history
 and the screenshot and diagnostic signals. Treat these files as private.
+Only a test session polls ALSA for main, input and cue queue delays. Ordinary
+playback still tracks delivered frames, stream failures and recoveries for
+transport and input health.
 
 Remove the request as soon as the test finishes, including on failure. The
 worker checks for removal about once a second during the test. Allow queued
