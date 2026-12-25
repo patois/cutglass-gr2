@@ -43,6 +43,18 @@ def main(library,decoder_dir):
             # First adoption preserves the running state already present in LIVE.
             deck.load([paths[0]]);wait(lambda:deck.snapshot()['phase']=='READY');assert source.status().mode
             assert lib.pipeline_playing(handle)
+            # Allocation failure before or during a replacement must
+            # preserve the current deck and leave the loader available.
+            from unittest.mock import patch
+            old=deck.playlist;epoch=source.status().epoch
+            wait(lambda:deck.cache_decoder is not None)
+            for target,name in ((deck,'decoder_factory'),(source,'encode')):
+                with patch.object(target,name,side_effect=MemoryError):
+                    deck.load([paths[1]])
+                    wait(lambda:deck.snapshot()['phase']=='ERROR')
+                    assert 'memory' in deck.snapshot()['error']
+                    assert deck.loader.is_alive() and deck.playlist is old
+                    assert source.status().epoch==epoch and source.status().mode and lib.pipeline_playing(handle)
             # Hold reclamation on the loader while readers inspect the new
             # playlist. Neither metadata nor operation access may wait for free.
             retiring=threading.Event();resume=threading.Event()

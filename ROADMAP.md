@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Recover file preparation after allocation errors — 2026-12-25
+
+**Implemented and software validated.** Failed staging frees the new native window. A loader or queue allocation error reports a readable failure while an active playlist stays in place. Refills discard temporary scratch buffers and retry. A successful retry clears its temporary warning. [Checks](VALIDATION.md#recover-file-preparation-after-allocation-errors).
+
+**Pending.** Bundle with tempo recovery, queue ownership and repeat changes for instrument testing. No claim of surviving system-wide memory exhaustion.
+
 ## Keep the latest confirmed track change — 2026-12-25
 
 **Implemented and software validated.** A failed decode can only retire the queue that started it. A newly accepted queue replaces a pending seek, including one blocked by a held record. Cached and staged seeks recheck ownership at the native call. Updated the Operator Guide, [controls](CONTROLS.md), README and [manual](docs/manual/MANUAL.md). [Checks](VALIDATION.md#keep-the-latest-confirmed-track-change).

@@ -147,6 +147,25 @@ class Tests(unittest.TestCase):
                     self.assertEqual(old.repeat,source)
         with self.assertRaises(DecodeError):old.for_repeat('unknown',capacity=RATE)
 
+    def test_failed_boundary_allocation_discards_the_native_stage_once(self):
+        from unittest.mock import Mock
+        from file_deck import NativeFileSource
+        src=NativeFileSource.__new__(NativeFileSource)
+        src.capacity=RATE;src.lib=Mock()
+        src.lib.deck_file_stage.return_value=17
+        for error in (MemoryError,DecodeError):
+            src.lib.deck_file_discard.reset_mock()
+            if error is MemoryError:src.lib.deck_file_stage_layout.side_effect=error
+            else:
+                src.lib.deck_file_stage_layout.side_effect=None
+                src.lib.deck_file_stage_layout.return_value=0
+            with self.assertRaises(error):src.stage(100,0,((0,),100))
+            src.lib.deck_file_discard.assert_called_once_with(17)
+        src.lib.deck_file_stage_layout.return_value=1
+        src.lib.deck_file_discard.reset_mock()
+        self.assertEqual(src.stage(100,0,((0,),100)),17)
+        src.lib.deck_file_discard.assert_not_called()
+
     def test_consumed_single_queue_before_tempo_read_or_cancel(self):
         from types import SimpleNamespace
         from file_deck import FileDeck,FileStatus

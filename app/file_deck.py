@@ -2,6 +2,7 @@
 """Asynchronous virtual-record loading and bounded native-cache publication."""
 from array import array
 import ctypes as C
+import errno
 import mmap
 import sys
 import threading
@@ -14,6 +15,12 @@ from file_timeline import FileTimeline,REPEATS,ORDERS,MEMO_FRAMES
 
 CAPTURE_LAG=123
 CHUNK=RATE*4
+REFILL_RETRY='Low memory. Retrying file read.'
+
+def file_error(error,*,retry=False):
+    if isinstance(error,MemoryError) or isinstance(error,OSError) and error.errno==errno.ENOMEM:
+        return REFILL_RETRY if retry else 'Not enough memory to load audio'
+    return str(error)
 
 
 class PrefetchBudget:
@@ -110,13 +117,17 @@ class NativeFileSource:
     def stage(self,total,anchor,layout=None):
         stage=self.lib.deck_file_stage(self.capacity,total)
         if not stage:raise DecodeError('Cannot allocate the file scratch window')
-        if anchor and not self.lib.deck_file_stage_window(stage,anchor):self.discard(stage);raise DecodeError('Invalid file window')
-        if layout is not None:
-            starts,unit,*_=layout
-            values=(C.c_uint64*len(starts))(*starts)
-            if not self.lib.deck_file_stage_layout(stage,values,len(starts),unit):
-                self.discard(stage);raise DecodeError('Invalid prediction track boundaries')
-        return stage
+        try:
+            if anchor and not self.lib.deck_file_stage_window(stage,anchor):raise DecodeError('Invalid file window')
+            if layout is not None:
+                starts,unit,*_=layout
+                values=(C.c_uint64*len(starts))(*starts)
+                if not self.lib.deck_file_stage_layout(stage,values,len(starts),unit):
+                    raise DecodeError('Invalid prediction track boundaries')
+            return stage
+        except BaseException:
+            self.discard(stage)
+            raise
     def discard(self,stage):self.lib.deck_file_discard(stage)
     def checked_mode(self,result):
         if not result:
@@ -539,9 +550,13 @@ class FileDeck:
                 if request is None:continue
                 sequence,paths=request.sequence,request.paths
                 if sequence==handled:continue
-                handled=sequence;decoder=self.decoder_factory();self.loading_decoder=decoder
-            stage=None
+                handled=sequence
+            stage=decoder=None
             try:
+                decoder=self.decoder_factory()
+                with self.lock:
+                    if self.stop.is_set() or self.sequence!=sequence:continue
+                    self.loading_decoder=decoder
                 tracks=[]
                 cached=request.previous.canonical if request.previous is not None else ()
                 for index,path in enumerate(paths):
@@ -588,16 +603,16 @@ class FileDeck:
                                 self.cache_event.set();break
                     self.stop.wait(.02)
             except DecodeCancelled:pass
-            except (OSError,ValueError,RuntimeError) as err:
+            except (MemoryError,OSError,ValueError,RuntimeError) as err:
                 with self.operation:
                     with self.lock:
                         if not self.stop.is_set() and self.sequence==sequence:
-                            self.phase='ERROR';self.error=str(err)
+                            self.phase='ERROR';self.error=file_error(err)
                             if self.mode_revision==request.mode_revision:
                                 self.desired=request.prior_desired;self.source.mode(self.desired)
             finally:
                 if stage:self.source.discard(stage.handle)
-                decoder.cancel()
+                if decoder is not None:decoder.cancel()
                 with self.lock:
                     if self.loading_decoder is decoder:self.loading_decoder=None
     @staticmethod
@@ -612,7 +627,14 @@ class FileDeck:
         if playlist.repeat=='SINGLE':return playlist.initial_position(playlist.single,(position-request.origin)%playlist.unit.frames)
         return playlist.remap(request.previous,position)[1]
     def _cache_loop(self):
-        _background_priority();decoder=self.decoder_factory()
+        _background_priority()
+        while not self.stop.is_set():
+            try:
+                decoder=self.decoder_factory()
+                break
+            except MemoryError:
+                if self.stop.wait(.25):return
+        else:return
         # Staging, seeks and tempo analysis always own separate storage.
         # Custom decoders and publishers keep their original interfaces.
         reusable=(type(decoder) is Decoder and type(self.source) is NativeFileSource and sys.byteorder=='little')
@@ -626,12 +648,12 @@ class FileDeck:
                     with self.lock:job=self.queue_job
                     if job is not None:self._service_queue(decoder,job)
                 except DecodeCancelled:continue
-                except (OSError,ValueError,RuntimeError) as err:
+                except (MemoryError,OSError,ValueError,RuntimeError) as err:
                     # Decoding runs unlocked. A newer confirmation owns its
                     # own stage and must survive an older request's failure.
                     with self.lock:
                         if self.queue_job is job:
-                            self.error=str(err)
+                            self.error=file_error(err)
                             if job is not None:self._cancel_queue_locked()
                 with self.lock:playlist=self.playlist;seek=self.seek_request
                 if not playlist:
@@ -640,7 +662,10 @@ class FileDeck:
                 try:
                     current=lambda:not self.stop.is_set() and self.playlist is playlist
                     if seek and seek[0] is playlist:
-                        self._seek(playlist,decoder,seek);continue
+                        self._seek(playlist,decoder,seek)
+                        with self.lock:
+                            if self.seek_request is None and self.error==REFILL_RETRY:self.error=''
+                        continue
                     s=self.source.status()
                     with self.lock:job=self.queue_job
                     if job and getattr(s,'queue_consumed',0)==job['id']:
@@ -689,7 +714,10 @@ class FileDeck:
                         if reusable and buffers is None:buffers=RefillBuffers()
                         raw,groove=self._window(playlist,decoder,start,count,buffers,(self.source,s,current))
                         with self.operation:
-                            if current():self._publish(start,raw,groove,epoch=s.epoch,current=current)
+                            if current():
+                                self._publish(start,raw,groove,epoch=s.epoch,current=current)
+                                with self.lock:
+                                    if self.error==REFILL_RETRY:self.error=''
                     finally:
                         raw=groove=None
                         if optional:budget.release(time.monotonic())
@@ -697,11 +725,12 @@ class FileDeck:
                         # Give the other deck a turn. A seek wakes this wait.
                         self.cache_event.wait(.12);self.cache_event.clear()
                 except DecodeCancelled:continue
-                except (OSError,ValueError,RuntimeError) as err:
+                except (MemoryError,OSError,ValueError,RuntimeError) as err:
                     with self.lock:
                         if seek and seek[0] is playlist and self.seek_request is not seek:continue
                         if self.playlist is playlist:
-                            self.error=str(err)
+                            self.error=file_error(err,retry=True)
+                            if self.error==REFILL_RETRY:buffers=None
                             if self.error.startswith('FEEDBACK LOOP'):
                                 self.desired=bool(self.source.status().mode);self.mode_revision+=1
                     self.cache_event.wait(.25);self.cache_event.clear()

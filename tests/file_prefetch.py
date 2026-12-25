@@ -37,7 +37,9 @@ def main(library):
     class CountedSource(NativeFileSource):
         encodes=0
         advance_cache=False
+        low_memory=False
         def encode(self,program,**kwargs):
+            if self.low_memory and threading.current_thread() is deck.worker:raise MemoryError
             self.encodes+=1;result=super().encode(program,**kwargs)
             if self.advance_cache and threading.current_thread() is deck.worker:
                 state=self.status();assert self.seek(state.position+RATE/100)
@@ -59,7 +61,12 @@ def main(library):
             first=origin-source.capacity//2;end=first+source.capacity
             stable(first,end,3)
             margin=source.capacity//4
+            source.low_memory=True
             assert source.seek(first+margin//2)
+            wait(lambda:'memory' in deck.snapshot()['error'])
+            assert deck.worker.is_alive() and not deck.snapshot()['worker_busy']
+            assert source.status().first==first and source.status().end==end
+            source.low_memory=False;deck.cache_event.set()
             stable(first-margin,end-margin,4)
             assert source.seek(end-margin-margin//2)
             stable(first,end,5)
