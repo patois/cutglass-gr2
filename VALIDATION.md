@@ -30,6 +30,22 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Select the frame and panel together
+
+2026-12-25, ARM64 macOS host. 1,047 unit tests and manual layout passed.
+Debian 12 ARM64 passed 87 menu, Guide and batch checks, GLES Guide
+window reuse on both decks across all palettes and 218 vinyl cases
+with zero large pixel differences. Tests inject Settings, Files and
+Guide immediately after releasing the selection lock and verify one
+lock entry with and without target textures. Additional checks verify
+fader pixels during dialog opening and shallow controller field identity.
+
+Two runs per version in ABBA order timed frame selection on the ARM64
+builder with a no-op painter. Median of 13 batches of 10,000 calls
+took 4.96 and 5.05 µs per call before, 1.81 and 2.08 µs after.
+This excludes rendering, input contention and audio. No physical
+frame or latency result yet.
+
 ## Reuse touch geometry on scratch reversals
 
 2026-12-25, ARM64 macOS host. All 1,045 tests passed. Manual layout passed with

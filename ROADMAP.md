@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Select the frame and panel together — 2026-12-25
+
+**Implemented and software validated.** Select the active panel and copy
+its controller under one input lock. Direct painting, slide composition
+and fallback drawing use that same decision after unlock. Settled decks
+skip panel position assembly. [Checks](VALIDATION.md#select-the-frame-and-panel-together)
+include dialog injection and fader pixels. Bundle with scratch geometry
+and status reads for the next physical comparison against 68a1453.
+
 ## Reuse touch geometry on scratch reversals — 2026-12-25
 
 **Implemented and software validated.** Keep up to 1,024 projected sensor

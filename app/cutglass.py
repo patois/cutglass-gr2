@@ -12,6 +12,7 @@ import math
 import time
 import textwrap
 from copy import copy
+from menu_transition import performance_copy,menu_snapshot,guide_signature
 from functools import lru_cache
 from tempo_ui import draw_badge as draw_tempo_badge,draw_popup as draw_tempo_popup
 from file_browser import draw_browser
@@ -78,15 +79,12 @@ def mix_focus(d,selected,left,right,bottom,t):
 
 def draw(d,c,s,angle):
     presentation=getattr(d,'menu_presentation',None)
-    frame=c
-    if presentation is not None:
-        # Input runs independently of painting. Latch the screen/layout even
-        # for the direct performance path: opening a dialog halfway through
-        # that frame must not switch its lower bars to dialog coordinates.
-        with presentation.state_lock:frame=copy(c)
-        from menu_transition import performance_copy,menu_snapshot,guide_signature
-        if presentation.draw(c,lambda target=c:draw_scene(d,target,s,angle),lambda target=c:draw_scene(d,performance_copy(target),s,angle),menu_snapshot,guide_signature):return
-    draw_scene(d,frame,s,angle)
+    if presentation is None:
+        draw_scene(d,c,s,angle)
+        return
+    presentation.draw(c,lambda target:draw_scene(d,target,s,angle),
+                      lambda target:draw_scene(d,performance_copy(target),s,angle),
+                      menu_snapshot,guide_signature,direct=True)
 
 def draw_scene(d,c,s,angle):
     d.profile.update(surface_prepare_ms=0,surface_submit_ms=0)

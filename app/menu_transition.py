@@ -58,8 +58,9 @@ class MenuMotion:
                 if not self.enabled:self.positions[panel]=end;continue
                 if start!=end:self.tweens[panel]=(start,end,now,ENTER_SECONDS if end==0 else EXIT_SECONDS)
             if view in MENUS:self.order.remove(view);self.order.append(view)
-    def snapshot(self,now=None):
+    def snapshot(self,now=None,*,only_moving=False):
         with self.lock:
+            if only_moving and not self.tweens and self.shade_tween is None:return None
             self._sample(time.monotonic() if now is None else now)
             return self.target,tuple((v,self.positions[v]) for v in self.order),bool(self.tweens or self.shade_tween),self.shade
     def gate(self,event,existing=(),now=None):
@@ -228,17 +229,27 @@ class MenuPresentation:
             draw(self.d,c,previous_frame=previous)
         return update
 
-    def draw(self,c,paint,performance,freeze=copy,guide_key=None):
-        if not self.available:
-            self.frame_panel=panel(c);self.frame_transition=False
-            return False
+    def draw(self,c,paint,performance,freeze=copy,guide_key=None,*,direct=False):
+        # Select the panel and latch its layout in the same input critical
+        # section. An event after this point belongs to the next frame.
         with self.state_lock:
-            target,positions,moving,shade=self.motion.snapshot()
             view=panel(c)
-            self.frame_panel=view;self.frame_transition=moving and target==view
-            if target!=view:return False
-            if view not in MENUS and not moving:return False
-            c=freeze(c) if view in MENUS else copy(c)
+            self.frame_panel=view;self.frame_transition=False
+            compose=False
+            layout=self.motion.snapshot(only_moving=view not in MENUS) if self.available else None
+            if layout is not None:
+                target,positions,moving,shade=layout
+                compose=target==view and (moving or view in MENUS)
+                self.frame_transition=compose and moving
+            if not compose and not direct:return False
+            frame=freeze(c) if view in MENUS else copy(c)
+        if compose and self._compose(frame,view,positions,moving,shade,paint,performance,guide_key):
+            return True
+        if not direct:return False
+        paint(frame)
+        return True
+
+    def _compose(self,c,view,positions,moving,shade,paint,performance,guide_key):
         self._reserve_menu(view,positions)
         # The guide is opaque and its signature includes all visible values.
         # Keep the existing slide target valid through inspection and exit.

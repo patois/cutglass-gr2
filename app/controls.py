@@ -94,6 +94,13 @@ class EncoderDetents:
         return current
 
 class Controls:
+    def __copy__(self):
+        # Frame selection copies the layout under the shared input lock.
+        # Nested objects stay shared until a specific view snapshots them.
+        frame=object.__new__(type(self))
+        frame.__dict__=self.__dict__.copy()
+        return frame
+
     @property
     def scope_style(self):
         """Canonical legacy preference; detailed monitors have been retired."""

@@ -274,6 +274,53 @@ class PixelTests(unittest.TestCase):
 if __name__=='__main__':unittest.main()
 
 class FrameLayoutTests(unittest.TestCase):
+    def test_frame_copy_preserves_dynamic_fields_and_ownership(self):
+        from copy import copy
+        from controls import Controls
+        from test_controls import Audio
+        c=Controls(Audio(),lambda _:None)
+        c.deck_states=(object(),object())
+        frame=copy(c)
+        self.assertIsNot(c.__dict__,frame.__dict__)
+        self.assertEqual(frame.__dict__.keys(),c.__dict__.keys())
+        for key,value in vars(c).items():self.assertIs(vars(frame)[key],value)
+        frame.view=2
+        self.assertEqual(c.view,0)
+
+    def test_input_after_selection_changes_only_the_next_frame(self):
+        from cutglass import draw
+        for available in (False,True):
+            for view in MENUS:
+                with self.subTest(available=available,view=view):
+                    c=SimpleNamespace(view=0,help=False)
+                    motion=MenuMotion()
+                    d=SimpleNamespace(renderer_info={'flags':0})
+                    presenter=d.menu_presentation=MenuPresentation(d,motion)
+                    presenter.available=motion.enabled=available
+                    class InputLock:
+                        held=False
+                        entries=0
+                        def __enter__(self):
+                            self.held=True
+                            self.entries+=1
+                        def __exit__(self,*args):
+                            self.held=False
+                            c.help=view==GUIDE
+                            c.view=0 if c.help else view
+                            motion.sync(view)
+                    lock=presenter.state_lock=InputLock()
+                    seen=[]
+                    def paint(display,frame,*args):
+                        self.assertFalse(lock.held)
+                        seen.append((panel(frame),presenter.frame_panel,presenter.frame_transition))
+                    with patch('cutglass.draw_scene',side_effect=paint):draw(d,c,None,0)
+                    self.assertEqual(lock.entries,1)
+                    self.assertEqual(seen,[(0,0,False)])
+                    self.assertEqual(panel(c),view)
+                    motion.reset()
+                    presenter.draw(c,lambda frame:seen.append(panel(frame)),self.fail,direct=True)
+                    self.assertEqual(seen[-1],view)
+
     def test_dialog_input_during_performance_keeps_fader_coordinates(self):
         from controls import Controls
         from cutglass import draw,draw_readouts
