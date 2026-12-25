@@ -241,6 +241,40 @@ class Tests(unittest.TestCase):
                 self.assertEqual(json.loads((session.root/'geometry.json').read_text())['decks'][0]['values']['pitch'],.03)
             finally:release.set();session.state_writer.close()
 
+    def test_autosave_owns_one_detached_snapshot_while_edits_continue(self):
+        from unittest.mock import patch
+        from file_browser import Bookmarks
+        from device_lights import LIGHT_RANGES
+        with tempfile.TemporaryDirectory() as name:
+            session=test_settings_scope.Tests().make();session.root=Path(name)
+            folder=session.root/'collection';folder.mkdir()
+            session.bookmarks=Bookmarks([str(folder)],root=session.root)
+            light=next(iter(LIGHT_RANGES));session.router.lights.saved[light]=.8
+            for c in session.controllers:
+                c.file_info.update(paths=['one.wav','two.wav'],current=1,selected=1)
+                c.pending_zoom_compensation=True
+            expected=json.loads(json.dumps(session.preference_value()))
+            entered=threading.Event();release=threading.Event()
+            def write(path,value):
+                entered.set();release.wait(5);atomic_json(path,value)
+            session.state_writer=JsonStateWriter(session.root,write=write)
+            try:
+                with patch('state_writer.deepcopy',side_effect=AssertionError('second copy')):
+                    self.assertTrue(session.save_preferences(background=True))
+                self.assertTrue(entered.wait(2))
+                session.router.globals.data['values']['scope_opacity']=.12
+                session.router.globals.data['geometry']['width_mm']=219
+                session.router.lights.saved[light]=.4
+                session.bookmarks.add(session.root)
+                for c in session.controllers:
+                    c.file_info['paths'].clear()
+                    c.geometry.zoom=.1;c.pending_zoom_compensation=False
+                    c.values['pitch']=.02;c.combined_pan_x=77;c.preferences_dirty=True
+                release.set();session.state_writer.flush(timeout=2)
+                self.assertEqual(json.loads((session.root/'geometry.json').read_text()),expected)
+                self.assertTrue(all(c.preferences_dirty for c in session.controllers))
+            finally:release.set();session.state_writer.close()
+
     def test_autosave_failure_rearms_retry_without_losing_new_changes(self):
         with tempfile.TemporaryDirectory() as name:
             session=test_settings_scope.Tests().make();session.root=Path(name)

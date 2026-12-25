@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Lower autosave cost — 2026-12-25
+
+**Implemented and software validated.** Autosave now builds a detached settings snapshot once. At 12 tracks per deck this reduced median preparation time from about 207 to 95 µs in the ARM64 builder. [Evidence](VALIDATION.md#lower-autosave-cost). Bundle with the next physical test. The cause of the earlier long frame remains open.
+
 ## Extended playback on 01a32df — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** The tuned

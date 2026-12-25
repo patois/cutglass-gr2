@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Lower autosave cost
+
+2026-12-25, ARM64 macOS host. All 1,069 host tests passed, including a stalled writer test that mutates both playlists and live settings after submission. 68 focused tests passed on Debian 12 ARM64. Serialized preferences matched 4e75be0 for 120 synthetic variants on each platform. The builder timed save_preferences(background=True) up to a queue sink, excluding disk and worker time, five groups of 120 calls per run in baseline/candidate/candidate/baseline order. Baseline and candidate medians in µs for empty lists were 200.84–202.21 and 94.96–95.74. For 12 entries per deck they were 206.07–207.03 and 94.77–95.18, for 512 entries 391.11–394.96 and 98.33–99.12, for 4,096 entries 1668.20–1679.40 and 124.92–126.26. Physical timing remains unverified.
+
 ## Extended playback on 01a32df
 
 2026-12-25, ARM64 macOS host. Verified 01a32df through the pinned Debian ARM64 build with 1,068 tests, native and pixel checks and reuse of the unchanged source-built model components. Verified reproducible repacking and runtime 9b4ff9b8857bbcfa2c3aa07b276443452d27c8aaec6d1bd2bb5767633f17d16e. All 513 files verified on the physical GR-2. The 16 protected file hashes and launcher entry matched across installation.

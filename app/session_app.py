@@ -395,13 +395,23 @@ class PerformanceSession:
                     info.get('seed',c.shuffle_seed),c.order,c.shuffle_seed,positions)
             else:
                 selected,current,queued=self.selected_restore[i],self.current_restore[i],self.queued_restore[i]
-            deck=strip(dict(transport_bar=c.transport_bar,fader_bar=c.fader_bar,encoder_overlay=c.encoder_overlay,button_popups=c.button_popups,popup_time=c.popup_time,screen_saver=c.screen_saver,screen_saver_type=c.screen_saver_type,screen_saver_leds=c.screen_saver_leds,monitor_layout=c.monitor_layout,scope_style=c.scope_style,
-                ask_load=c.ask_load,invert_pan=c.invert_pan,eq_type=c.eq_type,scratch_prediction=c.scratch_prediction,hf_limiter=c.hf_limiter,encoder_bank=c.encoder_bank,camera_family=c.camera_family,track_action=c.track_action,fader_curve=c.fader_curve,hand_follow=c.hand_follow,tracking=c.tracking,cartridge=c.cartridge,settings_page=c.settings_page,source_to_live=c.source_to_live,live_guard=c.live_guard,visuals_linked=c.visuals_linked,link_scope_layout=c.link_scope_layout,link_scope_gain=c.link_scope_gain,link_scope_window=c.link_scope_window,
-                repeat=info['repeat'] if info['mode'] else c.repeat,order=info['order'] if info['mode'] else c.order,shuffle_seed=c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
-                output_latency_us=c.output_latency_us,theme=c.theme,marker_style=c.marker_style,marker_position=c.marker_position,scratch_guide=c.scratch_guide,radius_lock=c.radius_lock,pitch_range=c.pitch_range,black_vinyl=c.black_vinyl,end_warning=c.end_warning,mix_schema=1,source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,beats=c.beats,
-                combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},geometry=dict({k:v for k,v in c.geometry.__dict__.items() if k!='record_angle'},zoom_compensation=c.geometry.zoom_compensation if c.pending_zoom_compensation is None else c.pending_zoom_compensation),record_angle=c.geometry.record_angle,performance_view=0,
+            # Global fields are saved once below. Only project deck-owned
+            # settings here, including values shared with older schemas.
+            geometry={k:v for k,v in c.geometry.__dict__.items() if k!='record_angle'}
+            if c.pending_zoom_compensation is not None:
+                geometry['zoom_compensation']=c.pending_zoom_compensation
+            deck=strip(dict(
+                hand_follow=c.hand_follow,tracking=c.tracking,cartridge=c.cartridge,
+                settings_page=c.settings_page,source_to_live=c.source_to_live,live_guard=c.live_guard,
+                shuffle_seed=c.shuffle_seed,repeat_identity=info.get('repeat_identity',0),
+                radius_lock=c.radius_lock,pitch_range=c.pitch_range,mix_schema=1,
+                source=self.deferred_routes[c.deck_index] if self.deferred_routes else c.source,
+                combined_camera=dict(zoom=c.combined_zoom,pan_x=c.combined_pan_x,pan_y=c.combined_pan_y),
+                fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},
+                geometry=geometry,record_angle=c.geometry.record_angle,performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
-                browser_path=str(browser.snapshot()['path']),selected_track=selected,current_track=current,queued_track=queued))
+                browser_path=str(browser.snapshot()['path']),selected_track=selected,
+                current_track=current,queued_track=queued))
             # The paths are immutable strings. Copy their container once,
             # after projecting the deck settings, while input is locked.
             deck['playlist_paths']=list(info['paths'] or info.get('requested_paths',()))
@@ -455,7 +465,7 @@ class PerformanceSession:
                 from state_writer import atomic_json
                 atomic_json(self.root/'geometry.json',value)
             else:
-                generation=writer.submit('preferences',value,before=self.backup_scope_preferences)
+                generation=writer.submit_preferences(value,before=self.backup_scope_preferences)
                 if not background:writer.flush('preferences',generation)
             return True
         except (OSError,ValueError,TypeError,RuntimeError) as error:

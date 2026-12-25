@@ -100,6 +100,9 @@ class JsonStateWriter:
     def submit(self,name,value,*,before=None):
         if name not in self.FILES:raise ValueError('Unknown state channel')
         return self._submit(name,deepcopy(value),before)
+    def submit_preferences(self,snapshot,*,before=None):
+        """Take ownership of a detached session snapshot, including its playlists."""
+        return self._submit('preferences',snapshot,before)
     def submit_status(self,value,frames):
         snapshot=detach_status(value)
         window=frames.snapshot()
