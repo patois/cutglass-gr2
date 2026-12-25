@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep the latest confirmed track change — 2026-12-25
+
+**Implemented and software validated.** A failed decode can only retire the queue that started it. A newly accepted queue replaces a pending seek, including one blocked by a held record. Cached and staged seeks recheck ownership at the native call. Updated the Operator Guide, [controls](CONTROLS.md), README and [manual](docs/manual/MANUAL.md). [Checks](VALIDATION.md#keep-the-latest-confirmed-track-change).
+
+**Pending.** Exercise queue replacement and held seeks in use. af6e135 remains installed.
+
 ## Reuse playlist ordering across repeat changes — 2026-12-25
 
 **Implemented and software validated.** A repeat-only change keeps the immutable order and track metadata after checking every file identity. OFF and ALL also share track offsets. SINGLE rebuilds loop coordinates. A replacement, append, new seed or new order takes the full preparation path. [Checks and timings](VALIDATION.md#reuse-playlist-ordering-across-repeat-changes).

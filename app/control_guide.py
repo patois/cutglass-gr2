@@ -145,7 +145,7 @@ def controls(c):
                           'Same global crossfade.'))
     result.append(Control('OP','encoder',(537,480,89,91),'INPUT' if c.operator_input_popup else 'TRACK' if file else 'LIVE/FILE','INPUT',str(c.file_info.get('selected',0)+1) if file and not c.operator_input_popup and (not (c.shift or c.guide_shift) or c.op_track_pending is not None) else source_value,
                           ('Turn to preview an input. Push to confirm. A manual preview stays open until you confirm or cancel it.' if c.operator_input_popup else
-                           f'Turn to preview a track silently. Push for {c.track_action}. Preset cancels the preview. With no preview, push to switch between FILE and LIVE.' if file else
+                           f'Turn to preview a track. Push for {c.track_action}. Your latest confirmation replaces a pending track change. Preset cancels the preview. With no preview, push switches LIVE/FILE.' if file else
                            'Push to switch between LIVE and FILE. Turning alone in LIVE has no effect. Hold Menu and turn to edit the last Settings value.'),
                           'Push or turn to choose input. Release Shift, turn to select and push to confirm. Opening the chooser cancels a track preview.'))
     bottom=(('SHIFT','SHIFT','FINE','Hold with another control for its alternate function or fine adjustment.','The on-screen Show Shift button previews labels without holding physical Shift.'),

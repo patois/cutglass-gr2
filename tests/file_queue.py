@@ -4,6 +4,7 @@ import ctypes as C
 from pathlib import Path
 import sys
 import tempfile
+import threading
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from file_deck import FileDeck,NativeFileSource
@@ -25,7 +26,40 @@ def main(library,decoder_dir):
                 path=Path(td)/f'track-{i}.wav';tone(path,RATE,RATE,frequency=613+i*137);paths.append(path)
             deck.load(paths);wait(lambda:deck.snapshot()['phase']=='READY');deck.select(2)
             stale=(deck.sequence,1);assert not deck.confirm_selected('QUEUE NEXT',stale)
-            assert deck.confirm_selected('QUEUE NEXT',(deck.sequence,2))
+            # The first decode fails only after its replacement is confirmed.
+            # Its late error must not cancel the new native queue or appear
+            # as a failure for the new selection.
+            original=deck._stage
+            entered=threading.Event();resume=threading.Event()
+            def fail_old(*args):
+                entered.set()
+                assert resume.wait(5)
+                raise OSError('stale decode')
+            deck._stage=fail_old
+            try:
+                assert deck.confirm_selected('QUEUE NEXT',(deck.sequence,2))
+                assert entered.wait(5)
+                deck.select(-1);assert deck.confirm_selected('QUEUE NEXT')
+            finally:
+                deck._stage=original;resume.set()
+            wait(lambda:deck.snapshot()['queued_ready'] or deck.snapshot()['error'])
+            state=deck.snapshot()
+            assert state['queued_ready'] and state['queued_track']==1 and not state['error'],(state['queued_track'],state['error'])
+            # A genuine failure on the current request must still be
+            # reported and retired. A fresh confirmation clears that error.
+            deck._stage=fail_old
+            try:
+                assert deck.confirm_selected('QUEUE NEXT')
+                wait(lambda:deck.snapshot()['error']=='stale decode')
+                assert deck.snapshot()['queued_track'] is None and not source.status().queued
+            finally:deck._stage=original
+            # A held LOAD NOW is still pending. Its seek must never
+            # clear a newer queue when the record is released.
+            lib.deck_set(handle,10,1)
+            assert deck.confirm_selected('LOAD NOW')
+            deck.select(1);assert deck.confirm_selected('QUEUE NEXT',(deck.sequence,2))
+            assert deck.seek_request is None
+            lib.deck_set(handle,10,0)
             wait(lambda:deck.snapshot()['queued_ready']);assert source.status().position==0
             # Replace a prepared queue: last confirmation wins, with no seek.
             deck.select(-1);assert deck.confirm_selected('QUEUE NEXT')

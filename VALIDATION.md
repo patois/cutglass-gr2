@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep the latest confirmed track change
+
+2026-12-25, ARM64 macOS host. Reproduced a stale decode clearing the newer queued track on the Debian 12 ARM64 native-backed FILE pipeline. A deterministic gate holds the first preparation until the next confirmation, then injects a decoder error. After the fix the replacement arms and the obsolete error stays hidden. A failure on the current job still reports and retires it. Confirming QUEUE NEXT during a hand-blocked LOAD NOW prevents a late seek from dropping the newer queue on release. Four native queue runs passed, along with file engine, cache, boundary, routing, publication, pipeline, prefetch, replacement and 83 focused controller tests. All 1,112 host tests passed. Rebuilt 41-page manual and checked updated text and bounds. Software checks only.
+
 ## Reuse playlist ordering across repeat changes
 
 2026-12-25, ARM64 macOS host. 1,112 host tests passed. Debian 12 ARM64 passed 90 focused tests plus file engine, cache, scratch boundary, routing, publication, pipeline, prefetch, queue and replacement checks. Tested all 27 combinations of source repeat, destination repeat and ordering with duplicate entries. The native-backed pipeline retained the audible track and shared shuffled order through SINGLE to OFF to ALL. A changed inaudible track blocked adoption and preserved the old playlist and position.

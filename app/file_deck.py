@@ -388,6 +388,9 @@ class FileDeck:
             boundary=playlist.instance(state.position)[2]
             old=self.source.queue_request(boundary,ident)
             if old:self.retired.append(old)
+            # A seek still waiting for the hand to lift would otherwise
+            # clear this newer native queue on its first successful retry.
+            self.seek_request=None;self.error=''
             self.queue_job=dict(id=ident,sequence=self.sequence,playlist=playlist,timeline=timeline,index=selected,target=target,epoch=state.epoch,ready=False)
         self.cache_event.set();return True
     def _collect_retired(self):
@@ -405,9 +408,7 @@ class FileDeck:
             self.playlist=job['timeline'];self.queue_job=None
             if self.playlist.repeat=='SINGLE':self.policy=(*self.policy[:3],self.playlist.indices[job['index']])
 
-    def _service_queue(self,decoder):
-        with self.lock:job=self.queue_job
-        if job is None:return
+    def _service_queue(self,decoder,job):
         state=self.source.status()
         if getattr(state,'queue_consumed',0)==job['id']:
             with self.lock:self._queue_consumed_locked(state)
@@ -619,11 +620,19 @@ class FileDeck:
         with self.lock:self.cache_decoder=decoder
         try:
             while not self.stop.is_set():
+                job=None
                 try:
-                    self._collect_retired();self._service_queue(decoder)
+                    self._collect_retired()
+                    with self.lock:job=self.queue_job
+                    if job is not None:self._service_queue(decoder,job)
                 except DecodeCancelled:continue
                 except (OSError,ValueError,RuntimeError) as err:
-                    with self.lock:self.error=str(err);self._cancel_queue_locked()
+                    # Decoding runs unlocked. A newer confirmation owns its
+                    # own stage and must survive an older request's failure.
+                    with self.lock:
+                        if self.queue_job is job:
+                            self.error=str(err)
+                            if job is not None:self._cancel_queue_locked()
                 with self.lock:playlist=self.playlist;seek=self.seek_request
                 if not playlist:
                     buffers=None
@@ -631,11 +640,12 @@ class FileDeck:
                 try:
                     current=lambda:not self.stop.is_set() and self.playlist is playlist
                     if seek and seek[0] is playlist:
-                        self._seek(playlist,decoder,seek,current);continue
+                        self._seek(playlist,decoder,seek);continue
                     s=self.source.status()
                     with self.lock:job=self.queue_job
                     if job and getattr(s,'queue_consumed',0)==job['id']:
-                        self._service_queue(decoder);continue
+                        with self.lock:self._queue_consumed_locked(s)
+                        continue
                     with self.lock:desired=self.desired;preparing=self.phase=='LOADING'
                     if not preparing and desired!=bool(s.mode):
                         with self.operation:
@@ -689,6 +699,7 @@ class FileDeck:
                 except DecodeCancelled:continue
                 except (OSError,ValueError,RuntimeError) as err:
                     with self.lock:
+                        if seek and seek[0] is playlist and self.seek_request is not seek:continue
                         if self.playlist is playlist:
                             self.error=str(err)
                             if self.error.startswith('FEEDBACK LOOP'):
@@ -697,30 +708,30 @@ class FileDeck:
         finally:
             decoder.cancel()
             with self.lock:self.cache_decoder=None
-    def _seek(self,playlist,decoder,request,current):
+    def _seek(self,playlist,decoder,request):
+        def current():
+            return not self.stop.is_set() and self.playlist is playlist and self.seek_request is request
         target=request[1];s=self.source.status()
-        with self.lock:desired=self.desired
-        if not desired:
-            with self.lock:
-                if self.seek_request is request:self.seek_request=None
-            return
+        with self.lock:
+            if not current():return
+            if not self.desired:
+                self.seek_request=None
+                return
         if s.first<=target and target+256<s.end:
             with self.operation:
-                if current() and self.source.seek(target):
-                    with self.lock:
-                        if self.seek_request is request:self.seek_request=None
+                with self.lock:
+                    if current() and self.source.seek(target):self.seek_request=None
             self.stop.wait(.02)
             return
         stage=self._stage(playlist,decoder,target,current)
         try:
             while current():
                 with self.operation:
-                    with self.lock:latest=self.seek_request is request;active=self.desired
-                    if not latest:break
-                    if self.source.exchange(stage.handle,active,target,False):
-                        with self.lock:
-                            if self.seek_request is request:self.seek_request=None
-                        break
+                    with self.lock:
+                        if not current():break
+                        if self.source.exchange(stage.handle,self.desired,target,False):
+                            self.seek_request=None
+                            break
                 self.stop.wait(.02)
         finally:
             if stage:self.source.discard(stage.handle)
