@@ -30,6 +30,51 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Short track preview and playback on 0221582
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1035 tests and native validation.
+Source archive SHA-256
+`4d4670ffce9ea0e9bc4323673946c7e1920fa34020aa2ccaf27913442821c370`.
+Runtime archive SHA-256
+`b97cb93b3c52149a52e6c4f34ef008805917ce73f57c87ca35683dec72a5fc65`
+repacked byte identically. Verified runtime 4909f206e6c9 and 513
+files on the physical GR-2. All 16 protected files and launcher
+metadata matched across installation. Reopened in 6.22 seconds
+with original motor states. Same combined SUGAR FULL setup as 553f86e.
+
+| Workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.073 | 3590 | 59.76 | 24 / 1 | 648 |
+| Settled | 90.085 | 5400 | 59.94 | 4 / 0 | 630 |
+| Both motors | 45.042 | 2700 | 59.94 | 6 / 0 | 990 |
+| Focus changes | 16.015 | 960 | 59.94 | 9 / 0 | — |
+
+The first sample already counted one long frame in 355. The trace
+showed 46.30 ms including 44.92 ms drawing before this window.
+The next was 34.98 ms including 21.16 ms presenting. Neither was
+a screenshot. Settled maximum 22.66 ms. Median rolling settled P95
+FILE polling 0.86 ms versus 0.87 on 553f86e. No clear gain.
+
+Four scripted dual scratch runs of about 24 s yielded 1434/1435/1437/1432
+frames with 26/26/21/29 over 20 ms and none over 33⅓ ms.
+Independent releases, Guide, Settings, Files, tracking ID reuse and
+focus changes passed. Grip order and delayed moves returned to the
+same head after 407.224 frames of travel. PLAY reports stayed on
+for 46 dual motor samples. Stopped REC reports followed cue placement
+and clearing. The 75 mm ring showed 32 samples and the initial 110 mm
+radius zero. Clearing restored both to zero with no head change.
+Two RPM cycles showed 93.0 and 125.5 BPM. Output counters ended
+at zero underruns, recoveries and clips. These are protocol checks,
+without listening, finger feel or physical LED confirmation.
+
+Separately on the instrument, an isolated analysis worker processed a
+12 s synthetic 120 BPM WAV with ready file metadata and full admission
+delayed one second. First publication took 1.399 and 1.382 s without
+preview versus 0.392 and 0.380 s with preview. All read 119.994 BPM,
+confidence 0.922 on completion. Partial results stayed out of cache.
+This excludes loading and display and does not predict speed or
+accuracy on music.
+
 ## Earlier BPM for short tracks played once
 
 2026-12-25, ARM64 macOS host. All 1035 host tests and manual layout checks passed.

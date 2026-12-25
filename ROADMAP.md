@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Short track preview and playback on 0221582 — 2026-12-25
+
+**Installed and measured on the GR-2.** Settled playback averaged
+59.94 FPS. Four dual scratch runs averaged 59.57–59.74 FPS.
+No output underruns, recoveries or new clips. Short track preview
+saved about a second on a controlled pulse with full analysis
+delayed. FILE polling changed little. [Measurements](VALIDATION.md#short-track-preview-and-playback-on-0221582)
+include two early frames over 33⅓ ms. Preserve the worst of these
+for diagnosis after long runs. Listening, finger feel and real
+music tempo accuracy remain open.
+
 ## Earlier BPM for short tracks played once — 2026-12-25
 
 **Implemented and software validated.** A clear pulse in a 4 to
@@ -16,8 +27,7 @@ Analyze the actual audio once, retain the competing tempo check
 and keep the stronger direct pulse requirement for repeated loops.
 [Policy](TEMPO_ANALYSIS.md#short-tracks-played-once) and
 [validation](VALIDATION.md#earlier-bpm-for-short-tracks-played-once)
-describe the limits. The GR-2 runs 553f86e. Compare synthetic
-preview timing and FILE polling on the next grouped build.
+describe the limits. Installed and measured in 0221582.
 Real music accuracy remains open.
 
 ## Read ready file snapshots without yielding — 2026-12-25
@@ -26,12 +36,11 @@ Real music accuracy remains open.
 read FILE status in one nonblocking call. Contended reads still
 release the interpreter while waiting for a fresh snapshot. No
 change to adoption epochs. [Checks](VALIDATION.md#read-ready-file-snapshots-without-yielding)
-cover busy and refilled windows. The GR-2 still runs 553f86e.
-Compare poll time and startup frame tails with the next group.
+cover busy and refilled windows. Installed and measured in 0221582.
 
 ## Transport lights and Guide on 553f86e — 2026-12-25
 
-**Installed and measured on the GR-2.** Settled playback averaged
+**Previously measured on the GR-2.** Settled playback averaged
 59.94 FPS with two frames above 20 ms in 90 seconds. Four scripted
 dual scratch runs averaged 59.36–59.90 FPS without output incidents.
 Light updates took less time, and six quick Guide cycles after Files
