@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Fresh FILE snapshots and separate poll timings — 2026-12-25
+
+**Implemented and software validated.** A FILE status read first tries
+the deck mutex without yielding Python. If busy, wait with Python
+released and read fresh state in the same playlist epoch. Added three
+[poll timings](BUILDING.md) to separate slow source, file and shared
+state reads. [Software checks](VALIDATION.md#fresh-file-snapshots-and-separate-poll-timings)
+cover contention and cache changes. Check the stage breakdown on hardware
+alongside Guide opening and scratch holds. The GR-2 runs 491a33f.
+
 ## Physical playback and Guide opening on 491a33f — 2026-12-25
 
 **Installed and measured.** The GR-2 runs 491a33f (64377d1854ae).

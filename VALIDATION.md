@@ -30,6 +30,19 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Fresh FILE snapshots and separate poll timings
+
+2026-12-25, ARM64 macOS host. Regenerated the manual screen provenance after splitting the poll timings.
+All 1019 tests passed, including 17 targeted tests for session persistence,
+frame profiles and shared frame states. On Debian 12 ARM64 passed
+file engine, publish, pipeline, prefetch and queue checks, including
+a busy mutex with untouched destination and a forced fallback after
+cache publication. In four synthetic runs of 6000 paired status reads
+with a competing Python worker, reads over 100 µs fell from 54/24000
+pairs to 10/24000. Uncontended median went from 1.08 to 1.04 µs/pair.
+Worst competing times still exceeded 260 µs. No hardware frame claim.
+The added wall timers are subsets of the total pre-draw poll.
+
 ## Physical playback and Guide opening on 491a33f
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 build passed 1018 tests, native and packaging checks.

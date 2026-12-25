@@ -586,9 +586,16 @@ def main(display=None):
             d.profile.update(report_ms=0,screenshot_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
-            now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files(beats)
+            now=time.monotonic();session.router.advance_view_slide(now)
+            source_start=time.perf_counter()
+            session.poll_sources(now)
+            files_start=time.perf_counter()
+            session.poll_files(beats)
+            files_done=time.perf_counter()
             index=session.router.selected;c=session.controllers[index];a=session.audio.decks[index];d.audio=a
+            states_start=time.perf_counter()
             states=session.audio.frame_states();s=states[index]
+            states_done=time.perf_counter()
             for controller in session.controllers:controller.monitor_decks=session.controllers;controller.deck_states=states
             # A burst of contact events must not block drawing. Only refresh
             # housekeeping when the router is between input batches.
@@ -600,7 +607,11 @@ def main(display=None):
                     session.router.update_tempos(values,hints=hints)
                     sleeping=session.router.saver.update(c.screen_saver,now)
                 finally:session.event_lock.release()
-            d.profile['poll_ms']=(time.perf_counter()-frame_start)*1000
+            # Subsets of poll_ms. Wall time includes waits for workers.
+            d.profile.update(poll_sources_ms=(files_start-source_start)*1000,
+                             poll_files_ms=(files_done-files_start)*1000,
+                             poll_states_ms=(states_done-states_start)*1000,
+                             poll_ms=(time.perf_counter()-frame_start)*1000)
             if sleeping:visuals.draw(d,c,now,session.router.saver.last_activity)
             else:
                 visuals.reset();draw(d,c,s,(s.rotation*math.tau)%math.tau)

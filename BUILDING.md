@@ -296,9 +296,15 @@ Python execution; status construction also reuses the two deck snapshots.
 Events are sampling context, not proof that the simultaneously active worker
 caused a stall. This trace is temporary diagnostics and may be removed safely.
 
+The display thread reports wall time before drawing as `poll_ms`. Three
+parts are timed separately. `poll_sources_ms` covers source and cue updates,
+`poll_files_ms` covers both playlist snapshots and related changes, and
+`poll_states_ms` covers the shared audio and deck state read. Each includes
+time spent waiting. The total also includes events and UI housekeeping.
+
 Input timing covers batches completed between presents. `input_dispatch_ms`
-measures elapsed time from just before acquiring the event lock through
-dispatch, grip flushing and lighting. `input_lock_ms` and `input_lights_ms`
+measures the input poll including socket reads, decoding, dispatch and any
+grip flushing and lighting. `input_lock_ms` and `input_lights_ms`
 measure the lock acquisition and lighting portions. `input_cpu_ms` counts
 CPU time on the input thread over the same batches. These intervals overlap
 one another and can run alongside drawing. Do not sum them into frame cost
