@@ -30,6 +30,45 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## GR-2 Guide caching and repeated returns
+
+2026-12-25, ARM64 macOS host. Separate Debian 12 ARM64 build passed
+1,005 unit tests, native, offscreen GLES and packaging checks. On the
+physical GR-2 all 513 installed files verified. The installer preserved
+all 16 protected files and launcher entry. Removed staging. Same SUGAR
+FULL MIX focus 2, VERTICAL LEFT, two FILE sources, PHONO III and 72/288
+output as before.
+
+| Window | Frames | FPS | >20 ms | >33⅓ ms | Maximum ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early playback 60.15 s | 3581 | 59.53 | 79 | 1 | 33.58 |
+| Settled playback 90.08 s | 5400 | 59.94 | 2 | 0 | 22.81 |
+| Both motors 45.04 s | 2700 | 59.94 | 9 | 0 | 22.64 |
+| Dual scratch 24.06 s | 1435 | 59.65 | 21 | 0 | 29.76 |
+| Repeat 24.06 s | 1435 | 59.65 | 28 | 0 | 27.42 |
+
+Mean output CPU time per block was 651, 629 and 979 µs in the first
+three windows. No measured output underruns, recoveries or clips. Nine
+of the ten longest early intervals overlapped reported cache decoding.
+This correlation does not identify a cause.
+
+Over matched 20.02 s settled Guide checks on 1bb5a1f and a11dfb7, mean
+of sampled rolling draw times fell from 8.84 to 1.81 ms. FPS went
+from 59.84 to 59.94 and intervals above 20 ms from 11 to one. The
+maximum rose from 26.96 to 28.21 ms. The new build reported 1,200
+hits and zero misses in the interval. Full-screen checksums matched
+at WIN, PLAY and WIN again across builds. The first entry took 87.16 ms
+including 80.59 ms display CPU. Three deliberate screenshots separately
+accounted for 39.24–47.50 ms each, outside performance windows.
+
+Ten launcher-driven two-contact re-grabs on stopped Deck 2 alternated
+report order. Every outward step measured 407.22415462 frames against
+407.22415462 nominal. Every return and cumulative displacement measured
+zero. Dual 100 Hz arcs at 2/4/7 Hz retained independent releases.
+Settings, Files, Guide, contact reuse and four RPM badge changes passed.
+Restored RPM, focus and motor state. Scripted inputs and counters leave
+physical finger motion, listening and absolute latency unverified.
+
 ## Reusing the settled Control Guide
 
 2026-12-25, ARM64 macOS host. Host SDL software draw plus flush median fell from

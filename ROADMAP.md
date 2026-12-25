@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## GR-2 Guide caching and repeated returns — 2026-12-25
+
+**Installed and measured.** The GR-2 runs a11dfb7 (47593f139cc7).
+Ten scripted re-grabs returned to their exact starting position. Guide
+drawing fell from 8.84 to 1.81 ms on average, with matching WIN and PLAY
+screen checksums. [Instrument results](VALIDATION.md#gr-2-guide-caching-and-repeated-returns)
+show 59.94 FPS during settled playback and 59.65 FPS in both dual scratch
+trials with zero output errors. First Guide entry still reached 87.16 ms
+and the worst early playback frame was 33.58 ms. Next address first-use
+cost and clipped Guide text. Physical touch feel, listening and owner
+visual acceptance remain open.
+
 ## Reusing the settled Control Guide — 2026-12-25
 
 **Implemented and software validated.** Keep the existing Guide slide
@@ -16,8 +28,7 @@ on the GPU to preserve exact glyphs. Software SDL uses matching logical
 dimensions on its target. Unsupported renderers retain direct drawing.
 No additional texture or mapping change. Slow frame reports distinguish
 screenshot work, panels, slides and saver activity. [Checks](VALIDATION.md#reusing-the-settled-control-guide)
-cover exact pixels, fallback and reuse. In the next grouped run measure
-Guide updates, exit and playback on the GR-2. Installed build is 1bb5a1f.
+cover exact pixels, fallback and reuse. Measured on the GR-2 in a11dfb7.
 
 ## Held returns and braking continuations — 2026-12-25
 
@@ -26,20 +37,18 @@ an exact resting anchor now stop on the measured position. A continuation
 in the last two braking ramp lengths keeps the stop and starts the next
 span from rest, preventing a one-sample speed spike. [Validation](VALIDATION.md#held-returns-and-braking-continuations)
 covers repeated grabs, early and late continuation, release and audio
-tests. In the next grouped build repeat the two-order return on the
-instrument and check the stop/restart tradeoff. Installed 1bb5a1f
-still has the original small return offset.
+tests. The a11dfb7 run repeated both orders. Stop/restart feel remains open.
 
 ## Grouped GR-2 scratch and playback measurements — 2026-12-25
 
-**Installed and measured.** The physical GR-2 runs 1bb5a1f
+**Previous measurements.** The physical GR-2 ran 1bb5a1f
 (7c4881d1f766), including the selected Corners highlight, shared
 vinyl, spindle guard, grip timing and adaptive tracking. [Grouped
 checks](VALIDATION.md#grouped-gr-2-scratch-and-playback-measurements)
 measured 59.94 FPS in settled playback and 59.69–59.74 during scripted
 dual scratching. No output underruns, recoveries or clips. Two finger
 orders now differ by 0.0213 source frames on return in the scripted
-check. Investigate the remaining roughly 4.8-frame offset and a single
+check. The earlier run showed a roughly 4.8-frame offset and one
 early 49.75 ms frame. Physical touch, listening and visual acceptance
 remain open.
 
