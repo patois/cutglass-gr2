@@ -19,6 +19,11 @@ from state_writer import atomic_json
 FILE_WINDOW=RATE*16
 MIN_PULSE_FRAMES=RATE*4  # 400 feature ticks at 100 Hz
 
+def preview_candidate(track,looped):
+    # The worker must admit the same short clips as the native detector.
+    # Only explicit loops can fill missing feature ticks by repetition.
+    return looped or track.frames>=MIN_PULSE_FRAMES
+
 def short_preview(native,looped):
     # A single pass cannot fill the model window. Tiled clips can, so
     # require a direct pulse for them. Both use the final rival veto.
@@ -234,7 +239,7 @@ class SourceBeatCounters:
                     analyzer.model.cancelled=lambda:self.scan_cancelled(index,key)
                 while processed<track.frames:
                     preview=(getattr(analyzer,'model',None) is not None and
-                             (looped or track.frames>=MIN_PULSE_FRAMES) and (last==0 or deferred is not None))
+                             preview_candidate(track,looped) and (last==0 or deferred is not None))
                     if not self.wait_for_budget(index,key,preview):return None,0
                     count=min(MAX_READ,track.frames-processed)
                     samples=next(chunks,None)
@@ -334,7 +339,7 @@ class SourceBeatCounters:
             try:
                 while not self.scan_cancelled(index,key) and not self.output_ready():
                     if self.stop.wait(.05):return
-                if self.wait_for_budget(index,key,looped or track.frames>=FILE_WINDOW):self.analyze_file(index,key,track,looped)
+                if self.wait_for_budget(index,key,preview_candidate(track,looped)):self.analyze_file(index,key,track,looped)
             finally:
                 with self.lock:
                     if self.jobs.get(index) is job:self.jobs.pop(index)

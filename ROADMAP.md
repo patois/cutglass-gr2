@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Earlier BPM previews for short single-pass tracks — 2026-12-25
+
+**Implemented and software validated.** The FILE worker now admits four- to sixteen-second non-looped tracks to the same early analysis path as the detector. Quiet-frame, output, buffer, pulse and competing-tempo checks still apply. In the [synthetic worker comparison](VALIDATION.md#earlier-bpm-previews-for-short-single-pass-tracks), eight- and fifteen-second examples showed a reading earlier. The four-second example still waited for stronger evidence.
+
+**Awaiting grouped instrument testing.** Check time to first displayed BPM for uncached short tracks under concurrent loading and playback. The installed 629e9bf predates this change.
+
 ## Platter and WAV performance on 629e9bf — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Strobe generation used 49–56% less CPU time, with matching sampled vertices. Identifying 12 synthetic WAV exports took about 4 ms versus 74 ms. Dual playback and all four scripted scratch runs averaged 59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#platter-and-wav-performance-on-629e9bf).

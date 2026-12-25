@@ -754,6 +754,41 @@ class Tests(unittest.TestCase):
                 self.assertEqual(self.counter.cache[key],result)
                 self.assertFalse(self.counter.partial)
 
+    def test_worker_admits_single_pass_preview_before_full_cooldown(self):
+        # Exercise the outer job gate as well as the analyzer. Stop at
+        # the first wait for the full budget and inspect the visible BPM.
+        for frames,eligible in ((4*RATE-1,False),(4*RATE,True),(16*RATE-1,True)):
+            with self.subTest(frames=frames):
+                counter=self.counter
+                counter.stop.clear()
+                self.reads.clear()
+                deck=self.files[0];deck.mode=True;deck.track=self.track()
+                deck.track.frames=frames
+                key=counter.file_key(deck.track,False)
+                counter.jobs[0]=(key,deck.track,False)
+                counter.wake[0].set()
+                self.controllers[0].file_info=dict(mode=True,phase='READY',loading=False,
+                    first=0,position=0,end=frames,frames=frames,repeat='OFF')
+                self.controllers[1].file_info=dict(mode=False,phase='READY',loading=False)
+                counter.budget=SimpleNamespace(available=lambda:False,preview_available=lambda:True)
+                analyzer=self.audio[1].tempo_analyzer()
+                analyzer.model=SimpleNamespace()
+                analyzer.native_result=lambda:dict(bpm=120,confidence=.9,ambiguity=.1,
+                    bass_support=.9,candidates=[(120,.9,1.)],direct_pulse=True)
+                analyzer.result=lambda *_:self.fail('inference during a preview gap')
+                self.audio[0].tempo_analyzer=lambda:analyzer
+                def pause(_):
+                    counter.stop.set()
+                    self.assertEqual(len(analyzer.samples),frames*2 if eligible else 0)
+                    self.assertEqual(counter.partial.get(key),(120,.9) if eligible else None)
+                    self.assertNotIn(key,counter.cache)
+                    return True
+                with patch.object(counter.stop,'wait',side_effect=pause) as wait:
+                    counter.run_files(0)
+                wait.assert_called_once()
+                self.assertFalse(counter.partial or counter.jobs or counter.active)
+                self.assertEqual(bool(self.reads),eligible)
+
     def test_single_pass_below_four_seconds_skips_preview(self):
         deck=self.files[0];deck.mode=True;deck.track=self.track()
         deck.track.frames=RATE*4-1

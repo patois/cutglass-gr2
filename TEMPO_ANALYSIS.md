@@ -557,7 +557,10 @@ still require the full cooldown.
 
 For a track lasting at least four seconds but less than 16 seconds,
 the worker can show a reading during a quiet loading gap after
-checking the entire track once. It uses the actual samples without
+checking the entire track once. Both the job queue and the analyzer
+use the same four-second minimum for a single pass. The audio output
+must already be running, and both decks need adequate buffered audio.
+The worker uses the actual samples without
 extending the recording. The native detector needs at least 400
 feature ticks. The model requires 16 seconds, so it cannot change
 this single-pass reading.

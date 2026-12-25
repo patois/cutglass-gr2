@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Earlier BPM previews for short single-pass tracks
+
+2026-12-25, ARM64 macOS host. The regression failed before the change at 4 s and one frame below 16 s. It now reaches a supported preview at both lengths, leaves a clip one frame below 4 s waiting and prevents inference or cache completion during the preview gap. All 1,074 host tests and 130 Debian ARM64 tempo tests passed.
+
+Software comparison with the native 629e9bf library in the builder, two passes in opposite order. Fed synthetic 120 BPM test fixture PCM from memory to the FILE worker. A simulated 350 ms full cooldown permitted previews throughout. Time to first published estimate for eight seconds of audio fell from 388–437 ms to 32 ms, for fifteen seconds from 415–468 ms to 59 ms. The four-second fixture waited 367–370 ms after the change (369–422 ms before). All readings and confidence values matched, respectively 119.994, 119.996 and 119.938 BPM. This excludes real file I/O, screen refresh and instrument resource contention.
+
 ## Platter and WAV performance on 629e9bf
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 build passed required validation including 1,073 Python tests. Verified source and reproducible repackaging. Physical installation verified all 513 files against runtime 4133e164e410cfb9e05768eb1ce4d0e9803e001ac49947668a98f9d34ee03666 from bundle SHA-256 424eeb27114735f25631efa95116db5ef7b0c81e899fb08c1901a06b0bc15c17. All 16 protected file hashes and launcher entry matched across the installer.
