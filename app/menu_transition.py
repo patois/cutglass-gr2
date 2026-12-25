@@ -137,6 +137,19 @@ class MenuPresentation:
         display.renderer_info.update(guide_transition_cache_hits=0,guide_transition_cache_misses=0)
         if self.available:motion.enabled=True
         else:motion.disable()
+    def prepare_guide(self,c):
+        """Prime the existing left slide target before audio and input start."""
+        if not self.available:return
+        start=time.perf_counter()
+        from control_guide import draw
+        preview=copy(c)
+        preview.view=0;preview.help=True;preview.guide_live=False
+        preview.shift=preview.guide_shift=False
+        key=guide_signature(preview)
+        if self._paint(GUIDE,lambda:draw(self.d,preview)):
+            self.guide_key=key
+            self.d.renderer_info['guide_prepare_ms']=(time.perf_counter()-start)*1000
+
     def _paint(self,key,paint):
         d=self.d;d.flush();previous=d.s.SDL_GetRenderTarget(d.renderer)
         old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)

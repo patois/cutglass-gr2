@@ -2,6 +2,7 @@
 from pathlib import Path
 import sys
 import math
+import textwrap
 import unittest
 from contextlib import nullcontext
 from types import SimpleNamespace
@@ -189,15 +190,33 @@ class Tests(unittest.TestCase):
         self.tap(self.item('SETTINGS').rect);self.tap(NAVIGATE)
         self.assertEqual(self.r.current.view,2);self.assertFalse(self.r.current.help)
     def test_every_control_and_modifier_detail_fits_the_display(self):
+        class Detail(Drawing):
+            def __init__(self):
+                super().__init__();self.body=[];self.preview=[]
+            def text(self,x,y,text,color,scale=2):
+                super().text(x,y,text,color,scale)
+                if x==44 and 282<=y<410:
+                    assert x+len(text)*6*scale<=739,text
+                    (self.preview if y>=369 else self.body).append(text)
+        limit=SimpleNamespace(live_guard_active=True,live_requested_rate=1.485,live_effective_rate=1.)
         for view in (0,1,2):
             self.r.choose_view(view)
-            for file in (False,True):
-                c=self.r.current;c.file_info['mode']=file
-                for item in controls(c):
-                    c.guide_selected=item.ident
+            c=self.r.current
+            for bank in ('DJ EQ','UTILITY'):
+                c.encoder_bank=bank
+                for file,chooser in ((False,False),(True,False),(True,True)):
+                    c.file_info['mode']=file
+                    c.deck_states=() if file else (limit,limit)
+                    c.encoder_popup=('', 'source',float('inf')) if chooser else None
+                    c.track_action='QUEUE NEXT'
                     for shifted in (False,True):
-                        c.guide_shift=shifted;d=Drawing();draw(d,c)
-                        self.assertTrue(d.words)
+                        c.guide_shift=shifted
+                        for item in controls(c):
+                            c.guide_selected=item.ident
+                            d=Detail();draw(d,c)
+                            expected=item.shift_detail if shifted else item.detail
+                            self.assertEqual(d.body,textwrap.wrap(expected,56),item.ident)
+                            self.assertEqual(d.preview,[] if shifted else textwrap.wrap('SHIFT: '+item.shift_detail,73),item.ident)
     def test_inspection_shift_preview_cancel_and_close_never_edit_underlying_deck(self):
         self.open();c=self.r.current
         before=dict(c.values);calls=list(c.audio.calls)
@@ -282,6 +301,27 @@ class Tests(unittest.TestCase):
         c.geometry.pan_x=20;self.tap(NAVIGATE);self.assertEqual(c.geometry.pan_x,20)
         self.tap(LIVE_CONTROLS);self.tap(NAVIGATE);self.assertNotEqual(c.geometry.pan_x,20)
 
+    def test_context_and_tempo_share_the_visible_strip_without_overlap(self):
+        class Strip(Drawing):
+            def rect(self,x,y,w,h,color):
+                if (x,y,w,h)==(28,213,719,22):self.labels=[]
+            def text(self,x,y,text,color,scale=2):
+                super().text(x,y,text,color,scale)
+                if x<747 and 213<=y<235:self.labels.append((text,x,x+len(text)*6*scale))
+        for view in (0,1,2):
+            self.r.choose_view(view)
+            c=self.r.current
+            for bank in ('DJ EQ','UTILITY'):
+                c.encoder_bank=bank
+                for file in (False,True):
+                    c.file_info['mode']=file;c.beat_values=((123.4,1),(234.5,1))
+                    d=Strip();draw(d,c);left,right=d.labels
+                    self.assertEqual(left[0],context(c))
+                    self.assertIn('TAP TEMPO / AUTO',right[0])
+                    self.assertIn('234.5' if c.deck_index else '123.4',right[0])
+                    self.assertLess(left[2]+9,right[1])
+                    self.assertLess(right[2],747)
+
     def test_deck_label_inks_match_light_surround_and_dark_inset_and_restore_display(self):
         c=self.c[0];c.theme='SILVER'
         class Colored(Drawing):
@@ -290,7 +330,7 @@ class Tests(unittest.TestCase):
                 super().text(x,y,text,color,scale)
                 self.inks.append((y,self.deck_colors))
         d=Colored();original=d.deck_colors;draw(d,c)
-        self.assertIn((213,(colors('SILVER',0)['accent'],colors('SILVER',1)['accent'])),d.inks)
+        self.assertIn((219,(colors('SILVER',0)['accent'],colors('SILVER',1)['accent'])),d.inks)
         self.assertIn((253,(colors('SILVER',0)['detail_accent'],colors('SILVER',1)['detail_accent'])),d.inks)
         self.assertEqual(d.deck_colors,original)
 

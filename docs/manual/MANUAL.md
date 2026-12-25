@@ -4,7 +4,7 @@ Play a track, find a sound you want to repeat, then mix in a second deck.
 Start with **First five minutes**. If you already know the decks, use the
 contents to find a task or the control reference to look up a button.
 
-![Open this guide with Shift+MIX. Tap a control to learn what it does. Leave LIVE CONTROLS off while exploring.](assets/panel.png)
+![Press Shift+MIX. Leave LIVE CONTROLS off and tap a control to learn its function. The strip above the explanation shows which deck has focus.](assets/panel.png)
 
 ## First five minutes
 

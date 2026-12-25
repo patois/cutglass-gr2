@@ -177,6 +177,36 @@ class Tests(unittest.TestCase):
             self.assertEqual(self.frame(True),plain,theme)
             self.assertEqual(self.d.renderer_info['guide_transition_cache_hits'],1)
 
+    def test_prepared_guide_is_invisible_and_rechecked_on_open(self):
+        from menu_transition import MenuMotion,MenuPresentation,GUIDE,guide_signature
+        from session_controls import SessionControls
+        SessionControls((self.c,Controls(Audio(),lambda _:None)))
+        c=self.c;c.view=0;c.help=False
+        before=(dict(c.values),list(c.audio.calls),c.guide_live,c.guide_selected)
+        d=self.d;d.menu_cache=self.cache;motion=MenuMotion()
+        d.menu_presentation=p=MenuPresentation(d,motion)
+        d.palette['background']=(32,70,90);d.clear()
+        pixels=(C.c_uint32*(1024*600))()
+        def screen():
+            d.flush()
+            self.assertEqual(d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096),0)
+            return bytes(pixels)
+        window=screen();storage=len(d.textures)
+        p.prepare_guide(c)
+        self.assertEqual(screen(),window)
+        self.assertIn(GUIDE,p.ready)
+        self.assertEqual((motion.target,c.view,c.help),(0,0,False))
+        self.assertEqual((c.values,c.audio.calls,c.guide_live,c.guide_selected),before)
+        self.assertEqual(len(d.textures),storage)
+        c.help=True;motion.sync(GUIDE,1)
+        with patch('menu_transition.time.monotonic',return_value=1.1):
+            p.draw(c,self.fail,lambda _:d.clear(),guide_key=guide_signature)
+        self.assertEqual(d.renderer_info['guide_transition_cache_hits'],1)
+        c.values['pitch']=.05
+        with patch('menu_transition.time.monotonic',return_value=1.14):
+            p.draw(c,lambda _:d.clear(),lambda _:d.clear(),guide_key=guide_signature)
+        self.assertEqual(d.renderer_info['guide_transition_cache_misses'],1)
+
     def test_guide_signature_tracks_visible_content_and_inspection_state(self):
         from menu_transition import guide_signature
         from session_controls import SessionControls

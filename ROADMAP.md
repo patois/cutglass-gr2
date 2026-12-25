@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Readable Control Guide and first opening — 2026-12-25
+
+**Implemented and software validated.** Guide explanations and Shift
+previews now fit in full. The tempo strip also shows view, focus, source
+mode and encoder bank. Updated the manual illustration and [controls](CONTROLS.md).
+Prepare the existing Guide target before audio starts, rechecking live
+values on entry. [Validation](VALIDATION.md#readable-control-guide-and-first-opening)
+covers 1,007 tests and exact GPU reuse. No control mapping change.
+Measure startup cost, first opening and actual text on the next grouped
+GR-2 run. The instrument still runs a11dfb7.
+
 ## GR-2 Guide caching and repeated returns — 2026-12-25
 
 **Installed and measured.** The GR-2 runs a11dfb7 (47593f139cc7).

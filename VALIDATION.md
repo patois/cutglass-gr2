@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Readable Control Guide and first opening
+
+2026-12-25, ARM64 macOS host. Found previously truncated entries including
+Menu, Files, Operator and pitch, and a view label covered by the BPM
+background. Tests now compare each drawn explanation and Shift preview
+to all wrapped lines in three views, two encoder banks and LIVE, FILE
+and chooser contexts. Tested LIVE LIMIT readouts and the occupied width
+of the focus/tempo strip. Passed 1,007 unit tests. Regenerated the
+40-page, 24-figure manual, checked text bounds and inspected page one.
+
+On Debian 12 ARM64, 33 focused tests, 38 offscreen GLES Guide pairs and
+218 vinyl comparisons passed. A separate nine-run per condition study
+before the final label placement compared initial slide drawing with
+a blank backdrop, excluding presentation. Median cold LIVE/FILE draws
+were 21.40/21.48 ms. Preparing the target shifted about 20.4 ms into
+startup. Matching LIVE reuse took 0.38 ms and changed FILE content
+3.35 ms. This isolates software work. Measure the actual first opening,
+startup and frame tails on the instrument separately.
+
 ## GR-2 Guide caching and repeated returns
 
 2026-12-25, ARM64 macOS host. Separate Debian 12 ARM64 build passed

@@ -636,7 +636,9 @@ top encoders, Phones/Master, the right two-column/four-row encoder bank, the
 horizontal fader, Operator and five bottom buttons. Encoders have circular caps
 and pointers; buttons have distinct faces; the fader has a track and movable
 thumb. Functional labels accompany printed button names: WIN is DECK1, FIL is
-DECK2, MIX is BOTH. Encoder readouts reflect the current values/context.
+DECK2, MIX is BOTH. Encoder readouts show current values. Above the
+explanation, check the view, focused deck, LIVE or FILE mode and right
+encoder bank. Tap this strip to read how to set the tempo.
 
 | Guide interaction | Result |
 | --- | --- |

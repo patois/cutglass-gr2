@@ -53,6 +53,8 @@ def check_guide_pixels(d):
     SessionControls(pair,scene_view=2)
     presentation=MenuPresentation(d,MenuMotion(GUIDE))
     assert presentation.available and presentation.capture
+    presentation.prepare_guide(pair[0])
+    assert GUIDE in presentation.ready and not presentation.window_guide
     pixels=(C.c_uint32*(1024*600))()
     def frame(c,presenter):
         d.menu_presentation=presenter
