@@ -15,10 +15,10 @@ from copy import copy
 from menu_transition import performance_copy,menu_snapshot,guide_signature
 from functools import lru_cache
 from tempo_ui import draw_badge as draw_tempo_badge,draw_popup as draw_tempo_popup
-from file_browser import draw_browser
+from file_browser import draw_browser,AUDIO_SUFFIXES
 from controls import TOP,crossfade_gains
 from palette import PALETTES,deck_palette,tint
-from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES
+from settings_ui import draw_load_question,draw_settings,draw_encoder_popup,value as parameter_value,NAMES,middle_fit
 from artwork import PhysicalArtwork
 from performance_batch import PerformanceBatch,transport_text,labeled_line
 from capture_health import waiting_source
@@ -292,11 +292,19 @@ def draw_readouts(d,c,s,t):
         x0,x1=c.fader_track;mix=v['mix'];live_gain,vinyl_gain=crossfade_gains(mix,c.fader_curve,v['cut_lag'])
         if not s.error and (c.file_info['mode'] or c.file_info['loading']):
             info=c.file_info
-            message=info['error'] or ('PREPARING PLAYLIST' if info['phase']=='LOADING' else 'EMPTY PLAYLIST / MAC: ADD FILES' if not info['names'] else 'LOADING FILE WINDOW / LIVE CAPTURE CONTINUES' if info['loading'] else 'START OF VIRTUAL RECORD' if s.boundary==1 else 'END OF VIRTUAL RECORD' if s.boundary==2 else f'FILE {info["current"]+1}/{len(info["names"])} '+(info['names'][info['current']] if info['names'] else ''))
-            if not info['error'] and info.get('queued_track') is not None:message=f'FILE {info["current"]+1}/{len(info["names"])} / NEXT {info["queued_track"]+1}: '+info.get('queued_name','')
+            queued=info.get('queued_track')
+            if info['error']:message=info['error']
+            elif queued is not None and info['mode']:
+                message=(info['current'],len(info['names']),queued,info.get('queued_name',''))
+            elif info['phase']=='LOADING':message='PREPARING PLAYLIST'
+            elif not info['names']:message='EMPTY PLAYLIST / MAC: ADD FILES'
+            elif info['loading']:message='LOADING FILE WINDOW / LIVE CAPTURE CONTINUES'
+            elif s.boundary==1:message='START OF VIRTUAL RECORD'
+            elif s.boundary==2:message='END OF VIRTUAL RECORD'
+            else:message=(info['current'],len(info['names']),None,info['names'][info['current']])
         fader_y=lower_bars_top(c.fader_bar,c.transport_bar)
         side='CLIP' if s.clipping else f'LIMIT {s.reduction_db:.1f} DB' if s.limiting else f'PICKUP {mix*100:.0f}%' if c.pickup else 'A D1 / B D2'
-        message='IN '+active_source(c)+' / '+message
+        if isinstance(message,str):message='IN '+active_source(c)+' / '+message
         cache=getattr(d,'fader_cache',None)
         def paint():
             draw_fader(d,c,t,fader_y,x0,x1,live_gain,vinyl_gain,side,message,bool(s.error))
@@ -313,6 +321,23 @@ def draw_readouts(d,c,s,t):
                 paint()
     if c.view in (0,1) and c.transport_bar:
         d.text(legend_left,579,operator_hint(c),DIM,1)
+
+@lru_cache(maxsize=16)
+def fader_lines(message,columns):
+    if isinstance(message,str):return tuple(textwrap.wrap(message.upper(),width=columns)[:2])
+    current,total,queued,title=message
+    title=title.upper()
+    if len(title)>columns and title.lower().endswith(AUDIO_SUFFIXES):
+        title=title.rsplit('.',1)[0]
+    if queued is None:
+        heading=f'FILE {current+1}/{total}'
+        if len(heading)>columns:heading=f'FILE {current+1}'
+        if len(heading)>columns:heading='FILE';title=f'{current+1}: '+title
+    else:
+        heading=f'FILE {current+1}/{total} / NEXT {queued+1}'
+        if len(heading)>columns:heading=f'FILE NEXT {queued+1}'
+        if len(heading)>columns:heading='FILE NEXT';title=f'{queued+1}: '+title
+    return heading[:columns],middle_fit(title,columns)
 
 def draw_fader(d,c,t,fader_y,x0,x1,live_gain,vinyl_gain,side,message,error):
     VINYL,INK,WHITE,DIM=t['vinyl'],t['ink'],t['text'],t['dim']
@@ -342,7 +367,7 @@ def draw_fader(d,c,t,fader_y,x0,x1,live_gain,vinyl_gain,side,message,error):
     curve_left=content_right-102;side_left=max(x1+16,legend_left);side_chars=max(1,int((curve_left-side_left-8)//6))
     draw_curve(d,c,t,curve_left,fader_y+6,94,27)
     d.text(side_left,fader_y+4,side[:side_chars],(245,70,53) if side=='CLIP' else DIM,1)
-    for i,line in enumerate(textwrap.wrap(message,width=side_chars)[:2]):d.text(side_left,fader_y+16+i*11,line,VINYL if error else DIM,1)
+    for i,line in enumerate(fader_lines(message,side_chars)):d.text(side_left,fader_y+16+i*11,line,VINYL if error else DIM,1)
 
 def active_source(c):
     return 'FILE' if c.file_info['mode'] else 'DECK '+str(2-getattr(c,'deck_index',0)) if c.source=='other' else c.source.upper()

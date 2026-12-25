@@ -86,8 +86,8 @@ If loading fails, the old list stays in place.
 
 **Change tracks in FILE.** Turn Operator to preview a track. Push to LOAD NOW
 or QUEUE NEXT. Your latest confirmation replaces a pending track change on
-that deck. Preset or the timeout cancels a preview. Check the bottom-right
-prompt. A push without a preview switches LIVE/FILE.
+that deck. When the fader bar says NEXT, it names the queued track.
+Preset or the timeout cancels a preview. With no preview, a push switches LIVE/FILE.
 
 ![With QUEUE NEXT selected, INTRO.WAV is still playing. Push to queue BREAK.WAV or press Preset to cancel.](assets/tracks.png)
 

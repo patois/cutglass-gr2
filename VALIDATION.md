@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Separate file titles and track numbers in the fader strip
+
+2026-12-25, ARM64 macOS host. Host passed 1,128 checks including widths of 9–27 characters, distinct long take names, uppercase expansion, queue and error feedback. A host test with a long queued title in VERTICAL LEFT, two visible lower bars, no monitors and drawing calls stubbed, measured 33.01 to 15.87 µs median thread CPU per draw in nine batches of 1,000. The 16-entry line cache avoids repeated text wrapping. Debian 12 ARM64 passed 106 checks per software and GLES test configuration plus 60 stable monitor comparisons. Reviewed synthetic lower bar pixels, both regenerated manual images and the 41-page manual build with 34 illustrations and passing text bounds. No hardware FPS claim.
+
 ## Keep performance popups legible and limit translucent copies
 
 2026-12-25, ARM64 macOS host. Host passed 1,127 tests. Reviewed synthetic track, queue and blocked input screens. Covered an input change between selecting a popup and changing render targets, an 80-character routing error and a queued filename exceeding 200 characters. Debian 12 ARM64 passed 88 tests per software and GLES backend, including comparison against full-layer pixels for nine popup types at 44.5% and full opacity, plus 60 stable monitor cases.

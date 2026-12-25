@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Separate file titles and track numbers in the fader strip — 2026-12-25
+
+**Implemented and software-validated.** The fader strip now names the playing file or the queued NEXT track on a dedicated line and preserves distinguishing endings in narrow docks. Popup fitting accounts for uppercase expansion. Updated the control reference, manual and two app illustrations. Passed 1,128 host tests. [Checks](VALIDATION.md#separate-file-titles-and-track-numbers-in-the-fader-strip) include 106 tests per SDL backend. Instrument review remains open on the next batch. Installed build remains 4bdb479.
+
 ## Keep performance popups legible and limit translucent copies — 2026-12-25
 
 **Implemented and software-validated.** Long track names retain their number and ending. Queued titles and input errors can wrap inside the card. Button and encoder popups now copy their own bounds and batch opaque backing with labels. All 1,127 host tests passed. [Pixel comparisons and copy areas](VALIDATION.md#keep-performance-popups-legible-and-limit-translucent-copies) cover nine popup types. Check feedback during the next physical batch. Installed build remains 4bdb479.

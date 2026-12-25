@@ -64,6 +64,26 @@ class Tests(unittest.TestCase):
         rects.clear();draw_gain_lane(d,10,20,100,(220,180,140),0,False,(11,15,18))
         self.assertEqual(rects,[(10,20,100,2,(88,72,56))])
 
+    def test_fader_track_and_queue_keep_distinct_endings_in_narrow_docks(self):
+        from cutglass import fader_lines
+        common='ß'*40+' SESSION '
+        for columns in range(9,28):
+            for queued in (None,4):
+                first,second=(fader_lines((1,7,queued,common+suffix+'.wav'),columns)
+                              for suffix in ('TAKE 01','TAKE 02'))
+                self.assertNotEqual(first,second)
+                for heading,title in (first,second):
+                    self.assertLessEqual(max(len(heading),len(title)),columns)
+                    self.assertTrue(heading.startswith('FILE'))
+                    if queued is None:self.assertIn('2/7',heading)
+                    else:
+                        self.assertIn('NEXT',heading)
+                        self.assertIn('5',heading+title)
+        self.assertEqual(fader_lines((0,2,None,'one.wav'),26),('FILE 1/2','ONE.WAV'))
+        self.assertEqual(fader_lines((0,2,1,'two.wav'),26),('FILE 1/2 / NEXT 2','TWO.WAV'))
+        self.assertTrue(all(len(line)<=9 for line in fader_lines('IN FILE / '+'ß'*100,9)))
+        self.assertLessEqual(fader_lines.cache_info().currsize,16)
+
     def test_readout_cue_uses_audio_gain_not_unpicked_physical_position(self):
         from types import SimpleNamespace
         from cutglass import draw_readouts

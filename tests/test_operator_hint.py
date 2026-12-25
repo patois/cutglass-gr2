@@ -94,7 +94,7 @@ class Tests(unittest.TestCase):
         c=self.c
         c.route_error='INPUT ERROR '+'X'*68
         c.source_preview_error=c.route_error
-        c.file_info.update(names=('A'*210+' - NIGHT MIX.wav',),selected=0,queued_track=0)
+        c.file_info.update(names=('A'+'ß'*110+' - NIGHT MIX.wav',),selected=0,queued_track=0)
         words=[]
         d=SimpleNamespace(opacity=lambda _:nullcontext(),alpha_rect=lambda *a:None,rect=lambda *a:None,
                           text=lambda *args:words.append(args))
@@ -113,7 +113,7 @@ class Tests(unittest.TestCase):
                 self.assertIn('KEEP TURNING' if key=='source' else 'INPUT UNCHANGED',labels)
             else:
                 self.assertIn('1: A',labels)
-                self.assertIn('MIX.wav',labels)
+                self.assertIn('MIX.WAV',labels)
 
     def test_preview_uses_actual_timeout(self):
         for setting,seconds in [('SHORT',3),('MEDIUM',5),('LONG',8)]:

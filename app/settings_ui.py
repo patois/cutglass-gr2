@@ -435,10 +435,12 @@ def draw_palette_preview(d,c,t,x,y,size=54):
 def middle_fit(text,columns):
     """Keep both track numbers and distinguishing mix names or suffixes."""
     if len(text)<=columns:return text
+    if columns<5:return text[:columns]
     tail=(columns-2)//3
     return text[:columns-tail-2]+'..'+text[-tail:]
 
 def popup_value(d,x,y,width,label,color,*,lines=2,scale=3):
+    label=label.upper()
     columns=int(width//6)
     if len(label)<=columns//2 and scale>=2:
         d.text(x,y,label,color,min(scale,columns//max(1,len(label))))
@@ -483,7 +485,7 @@ def draw_track_preview(d,c,t,bounds=None):
         badge='PLAY' if index==info.get('current') else ''
         if index==info.get('queued_track'):badge+=' NEXT' if badge else 'NEXT'
         text=str(index+1)+': '+names[index];scale=2 if offset==0 else 1.5
-        columns=int((w-114)/(6*scale));text=middle_fit(text,columns)
+        columns=int((w-114)/(6*scale));text=middle_fit(text.upper(),columns)
         d.text(x+24,ry+4,text,color,scale)
         if badge:d.text(x+w-82,ry+8,badge,t['accent'] if offset==0 else color,1)
     d.text(x+20,y+222,'OP: SELECT / PUSH: '+c.track_action,t['accent'],1)
