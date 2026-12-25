@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Copy stream state directly for display frames — 2026-12-26
+
+**Implemented and validated in software.** Display status now copies buffer sizes, periods, availability and delay through explicit fields per deck. [Tests and timing](VALIDATION.md#copy-stream-state-directly-for-display-frames) cover analog, USB and cross-deck routing. Check combined polling time in the next physical run. Installed ebbd9a1 remains unchanged.
+
 ## Physical checks on ebbd9a1 and moving platter dots — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** ebbd9a1 includes partial refills, BPM handoffs, MIX badges and diagnostic gating. Four minutes of dual playback averaged 59.94 FPS with five intervals over 20 ms. Four dual scratch runs averaged 59.90–59.94 FPS with zero output underruns, recoveries or clips. Confirmed diagnostics off and playback advancing. [Measurements](VALIDATION.md#physical-checks-on-ebbd9a1-and-moving-platter-dots).

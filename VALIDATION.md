@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Copy stream state directly for display frames
+
+2026-12-26, ARM64 macOS host. 1,151 tests passed. Debian 12 ARM64 passed 228 focused tests and session I/O, core, recovery and two-deck pipeline checks. Reused a deck state through analog, USB, OTHER, USB and analog routes. Confirmed capture readings clear for OTHER and shared output data, stream activity and error counters remain correct. Six interleaved runs of 10,000 two-deck status copies per route pair took median 8.60–9.21 µs with generated names and 5.48–5.84 µs with explicit fields. Native status bytes matched. This excludes audio lock waits and SDL.
+
 ## Physical checks on ebbd9a1 and moving platter dots
 
 2026-12-26, ARM64 macOS host. 1,150 tests passed. Debian 12 ARM64 passed the native lamp, graphics, light, vinyl and curvature tests, including 912 assembly cases and 4,752 curvature comparisons. Added shared diagonal, opacity and capacity guards. The focused run initially lacked lighting fixtures. Reran native checks with both files and 56 unchanged Python checks with the complete project fixtures.

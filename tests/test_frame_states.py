@@ -53,6 +53,25 @@ class Tests(unittest.TestCase):
         a.position=900
         self.assertEqual(b.position,34)
 
+    def test_stream_fields_follow_routing_even_when_reusing_deck_status(self):
+        session,calls=self.fixture()
+        state=Status();shared=SessionStatus();routes=Routes()
+        shared.gain=shared.hf_gain=1
+        for i,stream in enumerate(shared.stream):
+            stream.buffer=288+i;stream.period=72+i;stream.avail=80-i
+            stream.delay=-2+i;stream.valid=int(i!=1)
+            stream.xruns=2+i;stream.active=int(i!=2)
+        def fields(prefix):
+            return tuple(getattr(state,prefix+'_'+key) for key in
+                         ('buffer_frames','period_frames','avail_frames','delay_frames','delay_valid'))
+        for source in (0,1,2,1,0):
+            routes.capture[1]=source
+            session.decorate_status(state,1,shared=shared,routes=routes)
+            self.assertEqual(fields('output'),(288,72,80,-2,1))
+            self.assertEqual(fields('capture'),((289,73,79,-1,0),(290,74,78,0,1),(0,0,0,0,0))[source])
+            self.assertEqual((state.xruns,state.recording),((5,1),(6,0),(2,1))[source])
+        self.assertEqual(calls,[])
+
     def test_partial_snapshot_is_discarded_and_success_never_retries(self):
         session,calls=self.fixture()
         def busy(handle,shared,routes,left,right):

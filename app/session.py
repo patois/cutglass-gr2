@@ -134,9 +134,22 @@ class DualAudio:
         state.reduction_db=-20*math.log10(max(shared.gain,1e-12))
         state.xruns=output.xruns+(capture.xruns if capture is not None else 0)
         state.recording=(capture.active if capture is not None else output.active)
-        for prefix,stream in (('output',output),('capture',capture)):
-            for suffix,field in (('buffer_frames','buffer'),('period_frames','period'),('avail_frames','avail'),('delay_frames','delay'),('delay_valid','valid')):
-                setattr(state,prefix+'_'+suffix,getattr(stream,field) if stream is not None else 0)
+        # The two status structures have different field names. Keep the
+        # per-frame mapping explicit and clear stale capture data on OTHER.
+        state.output_buffer_frames=output.buffer
+        state.output_period_frames=output.period
+        state.output_avail_frames=output.avail
+        state.output_delay_frames=output.delay
+        state.output_delay_valid=output.valid
+        if capture is None:
+            state.capture_buffer_frames=state.capture_period_frames=0
+            state.capture_avail_frames=state.capture_delay_frames=state.capture_delay_valid=0
+        else:
+            state.capture_buffer_frames=capture.buffer
+            state.capture_period_frames=capture.period
+            state.capture_avail_frames=capture.avail
+            state.capture_delay_frames=capture.delay
+            state.capture_delay_valid=capture.valid
         if not output.error and (capture is None or not capture.error):return
         error=C.create_string_buffer(256)
         if output.error:self.lib.session_error(self.handle,0,error,len(error))

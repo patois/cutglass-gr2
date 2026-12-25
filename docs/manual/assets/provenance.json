@@ -332,7 +332,7 @@
     "app/scratch_prediction.h": "10860e94f549268fef9e0976ada728f3bbaefe6d58dbd8aef83fb81c12e46931",
     "app/screen_saver.py": "a07311f78c7e0333929cd1cf749355bc309a2b4cb8eafdac9750527a02206ff2",
     "app/screen_saver_visuals.py": "0c8303b437ec8da3c5c539cd22b42576f9cf793033be977554e5ec83ee9a7d2d",
-    "app/session.py": "c3d45d466894874b225fa607814e44d6e38accae5849fa921d657cc147ecfd15",
+    "app/session.py": "de44c7867effabfa9671017689176d7e34112918334cb1658e0f9bb9461d3526",
     "app/session_app.py": "3f8a03d45903422288267fc1c5a1911f304a3a99d9d83e87ce677c73b4e2204f",
     "app/session_controls.py": "219407503b74c5617308d0f30c90cb862ece8c897f5b26a7bcdbe8b3123236ab",
     "app/session_core.h": "3dacb78383cc8eed67c71151ff276ccf6f0629d8ab55801f0ee2e45a23e38682",
