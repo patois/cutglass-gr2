@@ -349,9 +349,11 @@ stroke follows the old direction. With zoom compensation off, a spin above
 cannot borrow speed from the previous stroke. This can suppress a deliberate
 short flick that would otherwise inherit evidence from before the pause.
 
-Change-only input may omit stationary reports. After a step outside the
-two endpoint cells, a gap of at least two report intervals exhausts the
-old momentum. If the next displacement stays within the sum of the two
+Change-only input may omit stationary reports. A gap of at least two report
+intervals exhausts the old momentum. Treat it as a pause when the previous
+step exceeded its endpoint cells or the gap also reached twice the previous
+interval. The latter covers steady strokes near the label where successive
+cells can overlap. If the next displacement stays within the sum of the two
 cell half-widths, its endpoint becomes the new reference for release
 velocity and fast-lift support. Use the cadence measured before the gap.
 For multiple fingers, check the combined endpoint after all contacts at

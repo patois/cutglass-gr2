@@ -107,9 +107,11 @@ grooves for finer control.
 ![The small square marks your finger. Follow the short curved line back and forth. The straight line points to the spindle.](assets/scratch.png)
 
 **Try two releases.** Pull the sound back, stop your finger, then lift.
-Repeat and lift while still moving. Listen to the difference as the platter
-draws the record back up to speed. Touch the metal rim to push or slow the
-platter itself. Touch the vinyl to hold the sound in place.
+Repeat and lift while still moving. Listen as the record returns to speed.
+
+**Try it with the motor off.** Scratching can turn the platter underneath the
+record. Hold the metal rim still with a second finger, stop the vinyl and
+lift the first finger. Compare that with letting the platter coast.
 
 Two fingers can share a record. Lift one or slide it onto the spindle and
 the other keeps control. Crossing the divider keeps you on the same deck.
@@ -128,11 +130,9 @@ the end of the record.
 
 ![Here CUE is left of the center line. Pull the record back until CUE reaches the center, or press Preset to jump there.](assets/waveform.png)
 
-The thin bar above a FILE waveform covers the whole current track. The
-square follows the record, even in reverse. A tick marks a cue within that
-track. The transport clock shows elapsed playlist or loop time. A countdown
-labelled NEXT, LOOP or END tells you which boundary is coming. Adjust the
-warning in GLOBAL / WORKFLOW.
+The thin bar above a FILE waveform spans the current track. The square
+follows playback in either direction. A tick marks the cue. The clock measures
+playlist or loop time. Set the NEXT, LOOP or END countdown in GLOBAL / WORKFLOW.
 
 ## Follow a cue on the record
 

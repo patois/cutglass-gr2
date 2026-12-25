@@ -8,13 +8,19 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical checks on 3c289e4 and paused lifts near the label — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** 3c289e4 includes monitor geometry, silent passage analysis and paused lifts. Both motors averaged 59.94 FPS with two of 14,408 frames over 20 ms. Four scratch runs peaked at 21.80 ms with zero reported output underruns, recoveries or clips. All four paused releases at 75 mm with the rim held settled at zero speed. Verified diagnostics off and playback advancing. [Measurements](VALIDATION.md#physical-checks-on-3c289e4-and-paused-lifts-near-the-label).
+
+**Local follow-up, validated in software.** At smaller radii a stroke can stay within overlapping touch cells on every step. A gap that exhausts momentum and doubles the last interval now allows a cell-scale lift to settle there too. Added 24 unpowered release checks and an illustrated manual exercise on holding the rim. Include smaller radii in the next grouped run. Physical listening, actual finger feel and early frame tails remain open.
+
 ## Keep expired scratch momentum from returning at lift — 2026-12-25
 
-**Implemented and validated in software.** A tiny change inside the last coordinate cell after two missing report intervals can no longer revive a preceding stroke. The drag path is preserved. A deliberate restart establishes new signed momentum. [Checks](VALIDATION.md#keep-expired-scratch-momentum-from-returning-at-lift) include sparse travel and combined finger endpoints. Test the paused lift alongside monitor and analysis changes. Physical 8b69498 remains installed. Actual lift feel is open.
+**Implemented and validated in software.** A tiny change inside the last coordinate cell after two missing report intervals can no longer revive a preceding stroke. The drag path is preserved. A deliberate restart establishes new signed momentum. [Checks](VALIDATION.md#keep-expired-scratch-momentum-from-returning-at-lift) include sparse travel and combined finger endpoints. See 3c289e4 above for the 75 mm lift check and the follow-up at smaller radii. Actual lift feel is open.
 
 ## Keep waveform headers and geometry in sync — 2026-12-25
 
-**Implemented and software validated.** When a mode change lands during a peak read, each lane uses the waveform’s FILE or LIVE mode and hides stale input warnings, track metadata and BPM. The short UI-only geometry call keeps the interpreter, while sample extraction and SDL submission can still yield. [Tests and timing](VALIDATION.md#keep-waveform-headers-and-geometry-in-sync). Physical 8b69498 remains installed with diagnostics off. Include the silence and monitor changes in a future grouped run and check input delays alongside frame tails.
+**Implemented and software validated.** When a mode change lands during a peak read, each lane uses the waveform’s FILE or LIVE mode and hides stale input warnings, track metadata and BPM. The short UI-only geometry call keeps the interpreter, while sample extraction and SDL submission can still yield. [Tests and timing](VALIDATION.md#keep-waveform-headers-and-geometry-in-sync). See 3c289e4 above for the combined run.
 
 ## Explain startup motor state before the first load — 2026-12-25
 
@@ -22,11 +28,11 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Reduce BPM analysis work during digital silence — 2026-12-25
 
-**Implemented and validated in isolation.** Silent windows skip per-bin logarithms while the noise estimate, whitening floor and source history keep advancing. Updated the illustrated BPM caption and [control reference](CONTROLS.md) to explain why an early FILE reading can change. [Measurements](VALIDATION.md#reduce-bpm-analysis-work-during-digital-silence) include separate first-estimate timings on installed 8b69498. The new silence path awaits the next grouped build.
+**Implemented and validated in isolation.** Silent windows skip per-bin logarithms while the noise estimate, whitening floor and source history keep advancing. Updated the illustrated BPM caption and [control reference](CONTROLS.md) to explain why an early FILE reading can change. [Measurements](VALIDATION.md#reduce-bpm-analysis-work-during-digital-silence) include separate first-estimate timings on installed 8b69498. Included in 3c289e4.
 
 ## Physical playback and scratch checks on 8b69498 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Includes decoder launch and tempo sample reuse. Both motors averaged 59.94 FPS with two intervals above 20 ms in 14,462. Four scripted dual scratch trials peaked at 23.26 ms. No output xruns, recoveries or clips in the measured windows. Restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-playback-and-scratch-checks-on-8b69498).
+**Previously tested on the physical GR-2.** Includes decoder launch and tempo sample reuse. Both motors averaged 59.94 FPS with two intervals above 20 ms in 14,462. Four scripted dual scratch trials peaked at 23.26 ms. No output xruns, recoveries or clips in the measured windows. Restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-playback-and-scratch-checks-on-8b69498).
 
 **Open.** One early frame reached 25.61 ms while the monitor took 11.2 ms and the cache worker was publishing. Investigate monitor submission during startup and independently measure uncached BPM latency. Direct listening and finger feel remain unverified.
 

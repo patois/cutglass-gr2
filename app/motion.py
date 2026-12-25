@@ -43,8 +43,12 @@ class Motion:
             self.halves.clear();self.halves.append(previous_half);elapsed=self.cadence
         # Record the pause against the cadence *before* this report. A
         # multi-finger report can still revise the endpoint at the same time.
+        # Near the label, even a steady stroke can advance less than
+        # one cell per report. A doubled interval also signals a pause,
+        # without treating an unchanged sparse report rate as a stop.
         if (elapsed+tolerance>=2*self.cadence and len(self.samples)>1 and
-                abs(self.last_step)>self.halves[-2]+self.halves[-1]+1e-10):
+                (elapsed+tolerance>=2*self.interval or
+                 abs(self.last_step)>self.halves[-2]+self.halves[-1]+1e-10)):
             self._quiet_report=t
         elif elapsed<=0:self._quiet_report=None
         if 0<elapsed<=.025+tolerance:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))

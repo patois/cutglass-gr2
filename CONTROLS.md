@@ -167,8 +167,9 @@ An expired/unset cue is a no-op and does not interrupt an active gesture.
 Touch the vinyl to hold or scratch it. Lift the last finger to release it.
 If the touchscreen reuses a contact ID during a menu slide, only the old
 touch with that ID is cancelled. Drag the metal rim to influence the platter
-separately. Hold FWD/REV pads for signed platter pressure; these are custom
-hand controls. Drag the chassis pitch fader to set pitch directly. The global
+separately. Even with the motor off, scratching can set the platter turning.
+Hold the rim still with a second finger to prevent that coast.
+Hold FWD/REV to push the platter forward or back. Drag the chassis pitch fader to set pitch directly. The global
 fader readout and waveform lanes are read-only: contacts pass through to the
 underlying deck. Use Settings → CAMERA → RESET VIEW to restore framing. Drag a top parameter
 vertically to edit it. Swipe up or down on BEND to nudge ahead or back. Each 8 pixels gives one step. Stopping the motor, grabbing the record or rim, or losing input cancels the bend. Tap a deck
