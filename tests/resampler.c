@@ -11,8 +11,28 @@ static double tone(float *ring,int capacity,double speed,double frequency){
  }
  return sqrt(power/512);
 }
+static void check_speed(double velocity){
+ double reference=log(fmax(1,fabs(velocity)))/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
+ int upper=(int)floor(reference)+1;
+ if(upper>=FILTER_BANDS)upper=FILTER_BANDS-1;
+ int expected=filter_banks[upper].taps/2+1;
+ assert(filter_support(velocity)==expected);
+ assert(filter_band_support(filter_band(velocity))==expected);
+ if(fabs(velocity)<=FILTER_MAX_SPEED)assert(filter_band(velocity)==reference);
+}
+static void check_bands(void){
+ for(int sign=-1;sign<=1;sign+=2){
+  check_speed(sign*1.002);check_speed(sign*.998);check_speed(sign*65.);
+  for(int n=0;n<FILTER_BANDS;n++){
+   double edge=exp(log(FILTER_MAX_SPEED)*n/(FILTER_BANDS-1));
+   check_speed(sign*edge);
+   check_speed(sign*nextafter(edge,0));
+   check_speed(sign*nextafter(edge,INFINITY));
+  }
+ }
+}
 int main(void){
- assert(filters_prepare());const int capacity=131072;float *ring=calloc(capacity*2,sizeof(float));assert(ring);
+ assert(filters_prepare());check_bands();const int capacity=131072;float *ring=calloc(capacity*2,sizeof(float));assert(ring);
  double pass=tone(ring,capacity,1,1000);assert(pass>.48 && pass<.51);
  for(int sign=-1;sign<=1;sign+=2)for(int rate=2;rate<=64;rate*=2){
   double speed=sign*rate;

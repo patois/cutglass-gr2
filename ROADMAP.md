@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shared speed calculation for scratching — 2026-12-25
+
+**Implemented and software validated.** The renderer reuses the fractional filter band for FILE cache bounds, edge fades and single-ring reconstruction. Existing filter lengths, speed transitions and travel remain intact. [Tests and limits](VALIDATION.md#shared-speed-calculation-for-scratching). Group with autosave and Files for physical tests. Sustained extreme dual scratch rates remain an open deadline risk.
+
 ## Faster large-folder scans — 2026-12-25
 
 **Implemented and software validated.** Files opens a canonical folder once per scan, resolves aliases individually and yields during long listings. Record and Operator presses share the highlighted row with their feedback. The existing controls and selection order are unchanged. Autosave reads just the folder path. [Results](VALIDATION.md#faster-large-folder-scans). Physical storage and simultaneous playback checks remain open.

@@ -187,9 +187,9 @@ static int record_capacity(const Engine *e){return e->file_mode?e->files.capacit
 static float *record_raw(const Engine *e){return e->file_mode?e->files.raw:e->ring;}
 static float *record_groove(const Engine *e){return e->file_mode?e->files.groove:e->groove;}
 static uint64_t record_groove_end(const Engine *e){return e->file_mode?e->files.end:e->groove_written;}
-static int record_available(const Engine *e,double position,double velocity){
+static int record_available(const Engine *e,double position,int support){
  if(!e->file_mode)return e->written>2;
- int support=filter_support(velocity);double center=floor(position);
+ double center=floor(position);
  uint64_t first=(uint64_t)fmax(0,center-support);
  uint64_t end=(uint64_t)fmin((double)e->files.total,center+support+2);
  return end>first && file_cache_contains(&e->files,first,end-first);
@@ -518,13 +518,16 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    read_position+=old_offset;read_velocity+=offset-old_offset;
    e->rotation+=(offset-old_offset)/(RATE*1.8);
   }
-  int available=record_available(e,read_position,read_velocity);
+  // Cache bounds, edge fades and the pickup share one speed calculation.
+  double read_band=filter_band(read_velocity);
+  int read_support=filter_band_support(read_band);
+  int available=record_available(e,read_position,read_support);
   int valid=e->head_ready && record_end(e)>2 && next>=lo && next<=hi && !e->live_blocked && available;
   if(!valid && e->head_ready)e->boundary=e->file_mode && !available?3:next<lo?1:2;
   if(e->head_ready && read_position<=lo && read_velocity<=0)e->boundary=1;
   if(e->head_ready && read_position>=hi && read_velocity>=0)e->boundary=2;
   int filter_range=fabs(read_velocity)<=FILTER_MAX_SPEED;
-  double guard=fmax(128,filter_range?filter_support(read_velocity):0);
+  double guard=fmax(128,filter_range?read_support:0);
   double fade=fmax(512,fabs(read_velocity)*96);
   double edge=smoothstep((hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
   double speed_gain=smoothstep(fabs(read_velocity)/.002);
@@ -543,7 +546,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    paired=filter_stereo_dual(record_raw(e),record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,read_position,read_velocity,filtered,encoded);
   #endif
   if(digital_active){
-   if(filter_range && available){if(!paired)filter_stereo(record_raw(e),record_capacity(e),record_cached_first(e),record_cached_end(e)-1,read_position,read_velocity,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
+   if(filter_range && available){if(!paired)filter_stereo_band(record_raw(e),record_capacity(e),record_cached_first(e),record_cached_end(e)-1,read_position,read_band,filtered);e->last_filtered[0]=filtered[0];e->last_filtered[1]=filtered[1];}
    else{filtered[0]=e->last_filtered[0];filtered[1]=e->last_filtered[1];}
   }
   // Groove encoding is capture-time pre-emphasis. The signed velocity pickup
@@ -552,7 +555,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   double physical[2]={0,0};
   if(phono_active){
    if(groove_valid && filter_range && read_velocity!=0 && !paired)
-    filter_stereo(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,read_position,read_velocity,encoded);
+    filter_stereo_band(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,read_position,read_band,encoded);
    double groove_edge=smoothstep((groove_hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
    double wanted=groove_valid && filter_range && !e->vinyl_pending?e->level*e->cut*groove_edge:0;
    e->phono_gain+=clamp(wanted-e->phono_gain,-1.0/64,1.0/64);
@@ -1014,7 +1017,7 @@ int deck_file_seek(Engine *e,double position){
 typedef struct {uint64_t epoch,total,first,end;double position,last_position;int mode,loading,capacity;uint64_t queued,queue_consumed;int queue_ready;} FileStatus;
 unsigned deck_file_status_size(void){return sizeof(FileStatus);}
 static void file_status_locked(const Engine *e,FileStatus *status){
- *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->files.total>1?(double)e->files.total-2:0,e->file_mode,(e->vinyl_pending || e->file_queue_wait || (e->file_mode && !record_available(e,e->position,e->velocity))),e->files.capacity,e->file_queue_id,e->file_queue_consumed,e->file_queued!=NULL};
+ *status=(FileStatus){e->files.epoch,e->files.total,e->files.first,e->files.end,e->file_mode?e->position:e->source_position[1],e->files.total>1?(double)e->files.total-2:0,e->file_mode,(e->vinyl_pending || e->file_queue_wait || (e->file_mode && !record_available(e,e->position,filter_support(e->velocity)))),e->files.capacity,e->file_queue_id,e->file_queue_consumed,e->file_queued!=NULL};
 }
 int deck_file_try_status(Engine *e,FileStatus *status){
  if(pthread_mutex_trylock(&e->lock))return 0;

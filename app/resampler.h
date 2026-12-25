@@ -102,11 +102,23 @@ static void filter_bank_stereo(const FilterBank *bank,const float *ring,int capa
  }
  result[0]=(float)left;result[1]=(float)right;
 }
-static inline int filter_support(double velocity){
- if(fabs(velocity)<=1)return filter_banks[1].taps/2+1;
- double band=log(fmax(1,fabs(velocity)))/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
- int upper=(int)floor(band)+1;if(upper>=FILTER_BANDS)upper=FILTER_BANDS-1;
+/* Keep the fractional band for the actual convolution. A rejected
+ * overspeed jump still needs conservative cache support. */
+static inline double filter_band(double velocity){
+ double speed=fabs(velocity);
+ if(speed<=1)return 0;
+ if(!(speed<FILTER_MAX_SPEED))return FILTER_BANDS-1;
+ return log(speed)/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
+}
+static inline int filter_band_support(double band){
+ int upper=(int)band+1;if(upper>=FILTER_BANDS)upper=FILTER_BANDS-1;
  return filter_banks[upper].taps/2+1;
+}
+static inline int filter_support(double velocity){
+ /* The live monitor servo stays within 0.2% of unity. Both sides
+  * use the same second-bank support up to the first band boundary. */
+ if(fabs(velocity)<=1.002)return filter_banks[1].taps/2+1;
+ return filter_band_support(filter_band(velocity));
 }
 #if defined(__aarch64__)
 static inline double filter_sum4(float32x4_t v){
@@ -244,21 +256,16 @@ static inline int filter_stereo_dual(const float *raw,const float *groove,int ca
 
 #endif
 
-static void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t last,
- double position,double velocity,float result[2]){
- double speed=fabs(velocity);
- /* Reject out-of-range/invalid jumps without emitting aliased audio. The
-  * transport still integrates the exact displacement, independent of filtering. */
- if(!isfinite(speed) || speed>FILTER_MAX_SPEED){result[0]=result[1]=0;return;}
+static void filter_stereo_band(const float *ring,int capacity,uint64_t first,uint64_t last,
+ double position,double band,float result[2]){
  /* At unity and below the speed blend is exactly zero. The first bank is
   * the complete reconstruction; evaluating its zero-weight neighbor adds
   * work without changing the signal. Retain the conservative support used
   * by capture-frontier and cache-availability checks. */
- if(speed<=1){
+ if(band==0){
   filter_bank_stereo(&filter_banks[0],ring,capacity,first,last,position,result);
   return;
  }
- double band=log(fmax(1,speed))/log(FILTER_MAX_SPEED)*(FILTER_BANDS-1);
  int low=(int)floor(band);if(low>=FILTER_BANDS-1)low=FILTER_BANDS-2;
  double blend=band-low;
  float a[2],b[2];
@@ -270,5 +277,10 @@ static void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t
  filter_bank_stereo(&filter_banks[low+1],ring,capacity,first,last,position,b);
  }
  result[0]=(float)(a[0]+blend*(b[0]-a[0]));result[1]=(float)(a[1]+blend*(b[1]-a[1]));
+}
+static inline void filter_stereo(const float *ring,int capacity,uint64_t first,uint64_t last,
+ double position,double velocity,float result[2]){
+ if(!(fabs(velocity)<=FILTER_MAX_SPEED)){result[0]=result[1]=0;return;}
+ filter_stereo_band(ring,capacity,first,last,position,filter_band(velocity),result);
 }
 #endif
