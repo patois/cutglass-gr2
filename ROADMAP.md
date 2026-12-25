@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Held returns and braking continuations — 2026-12-25
+
+**Implemented and software validated.** Isolated tracked steps from
+an exact resting anchor now stop on the measured position. A continuation
+in the last two braking ramp lengths keeps the stop and starts the next
+span from rest, preventing a one-sample speed spike. [Validation](VALIDATION.md#held-returns-and-braking-continuations)
+covers repeated grabs, early and late continuation, release and audio
+tests. In the next grouped build repeat the two-order return on the
+instrument and check the stop/restart tradeoff. Installed 1bb5a1f
+still has the original small return offset.
+
 ## Grouped GR-2 scratch and playback measurements — 2026-12-25
 
 **Installed and measured.** The physical GR-2 runs 1bb5a1f

@@ -144,6 +144,26 @@ The complete controller/audio suite now runs 40 scenarios: all 24 prior cases an
 Encoded width and calibrated geometry define the modeled noise scale and correction bound; the model does not treat encoded counts as exact finger position. It cannot remove unmeasured touch centroid jitter or recover arbitrary within-cell movement. Reference-deck recordings, actual physical gestures and listening remain required. Release inference and motor/cartridge assumptions remain separately documented.
 
 
+## Holding a measured position through repeated grabs
+
+A single tracked movement from rest can have no successor in the queue
+when playback begins. If the head is still exactly on the previous raw
+anchor, plan a start and stop at the measured positions. This prevents
+the terminal brake from moving the estimated endpoint a few frames on
+each grab. An earlier continuation can still revise the trajectory.
+
+In the last two braking ramp lengths, at most 32 samples, a new coordinate
+could force a full cell correction into as little as one sample. Keep the
+stop fixed and begin the next span from rest instead. Queued nodes can still
+be refined. This deliberately trades a possible brief stop for avoiding a
+speed spike. Keep the original deadline. Reports classified as delayed by
+the delivery clock retain separate bounded recovery. DIRECT and the hand
+observer keep their existing behavior.
+
+The [software checks](VALIDATION.md#held-returns-and-braking-continuations)
+cover isolated steps and continuation timing. They do not guarantee exact
+returns for multi-report gestures, sparse tracking or real finger motion.
+
 ## Premature braking under late continuation
 
 A steady stroke with 12 ms source intervals and alternating 0/8 ms delivery delay exposed another artifact. A continuation can arrive 4 ms after the preceding interpolation span began. Committing a zero terminal tangent at the beginning of that span made the read head surge and slow before the arriving continuation could replan it.

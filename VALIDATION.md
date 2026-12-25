@@ -30,6 +30,32 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Held returns and braking continuations
+
+2026-12-25, ARM64 macOS host. Compared 1bb5a1f runtime sources with the new
+held stop using the scripted 407.224155-frame step, 20 ms out and
+12.8 ms back. After 64 releases and re-grabs the old error accumulated
+to 306.370 frames in either direction. A continuous grip stayed within
+4.790 frames. Both now return within 0.000001 frames. The peak speed
+ratio to commanded travel dropped from 1.04951 to 1.02743.
+
+Swept 3,840 synthetic continuations with 8/12/16/20 ms reports, zero
+or four prior steps, 0.7× initial rate, then 0.7/0.3/1.1/−0.7/0× with
+1–96 samples remaining. These use the change-only path without a
+delivery-age excess. A previously observed 20.621× peak on an established
+stroke now stays below 1.354× across that sweep. The change can preserve
+a short stop before the successor. This is a finite comparison, with no
+general speed bound implied. The committed tracker fixture tests both
+signs through all 32 final sample offsets, including isolated and moving
+starts, 512 boundary cases. Verified all deadlines and the separate
+delay-aware recovery fixture.
+
+Optimized and ASan/UBSan tracker checks passed, plus 11 further native
+fixtures, release_controller.py, 1,003 Python tests and manual generation.
+All 40 controller reports matched the prior runtime. Of 98 slow reports,
+96 matched exactly and two slightly reduced rate error. No physical
+touch or listening test of this change yet.
+
 ## Grouped GR-2 scratch and playback measurements
 
 2026-12-25, ARM64 macOS host. The separate Debian 12 ARM64 build passed

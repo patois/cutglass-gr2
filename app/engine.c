@@ -388,6 +388,16 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
      e->node_velocity=point.velocity;e->drag_waiting_tangent=!e->drag_count && !e->pending_release;
      int flat_following=0;
      double tangent=e->pending_release?e->release_velocity:provisional;
+     /* A first tracked report from rest can stand alone after a hold.
+      * With no successor by playback time, plan its full stop now.
+      * Deferring the brake shifts the endpoint inside its cell on every
+      * re-grab. Leave drag_waiting_tangent set for a late continuation. */
+     if(!e->prior_valid && e->drag_waiting_tangent && e->tracking && !e->hand_follow &&
+        e->tracker.count && point.sequence==e->tracking_first_sequence &&
+        !point.delivered_late && !e->recovery_span && start_tangent(e)==0 &&
+        e->position==e->active_anchor_raw){
+      point.target=e->tracking_last_target=point.raw_target;tangent=0;
+     }
      if(e->drag_count){
       DragPoint following=e->drag_queue[e->drag_first];
       flat_following=following.target==point.target;
@@ -1130,10 +1140,15 @@ static void observed_velocity(Engine *e,uint64_t sequence,double velocity){
  }
  if(e->curved_drag && e->remaining>0 && e->active_sequence==sequence){e->node_velocity=velocity;e->tracking_replan_needed=1;}
 }
-static int tracking_order(Engine *e,double old_end){
+static int tracking_order(Engine *e,double old_end,int fixed_stop){
  double *target[DRAG_QUEUE+1],raw[DRAG_QUEUE+1],lo[DRAG_QUEUE+1],hi[DRAG_QUEUE+1],value[DRAG_QUEUE+1];int n=0,active=e->curved_drag && e->remaining>0;
  double anchor=active?e->active_anchor_position:e->position,previous_raw=active?e->active_anchor_raw:e->active_raw_target;
- if(active){target[n]=&e->drag_end;raw[n]=e->active_raw_target;lo[n]=raw[n]-e->active_half;hi[n]=raw[n]+e->active_half;n++;}
+ if(active){
+  target[n]=&e->drag_end;raw[n]=e->active_raw_target;
+  lo[n]=raw[n]-e->active_half;hi[n]=raw[n]+e->active_half;
+  if(fixed_stop)lo[n]=hi[n]=old_end;
+  n++;
+ }
  for(int i=0;i<e->drag_count;i++){
   DragPoint *point=&e->drag_queue[(e->drag_first+i)%DRAG_QUEUE];
   target[n]=&point->target;raw[n]=point->raw_target;lo[n]=raw[n]-point->half;hi[n]=raw[n]+point->half;n++;
@@ -1210,6 +1225,15 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
   if(starting){clear_drag_queue(e);e->streamed=1;e->delivery_age_base=delivery_age;}
   else e->delivery_age_base=fmin(e->delivery_age_base,delivery_age);
   int delayed=(delivery_age-e->delivery_age_base)*RATE>source_frames+1;
+  /* Leave room for both a new transition and the final brake.
+   * In the last two ramp lengths (at most 32 samples), squeezing a
+   * cell correction into the remaining time can produce a speed spike.
+   * Keep the stop fixed while refining the queued successor.
+   * Delayed packets retain their separate bounded recovery path. */
+  int fixed_stop=!delayed && !e->active_late && !e->hand_follow && e->tracking &&
+      e->active_half>0 && e->curved_drag && e->remaining>0 && e->drag_v1==0 &&
+      ((e->drag_stop==1 && e->remaining<=2*fmin(16,e->drag_length/6)) ||
+       (e->drag_stop==2 && e->drag_v0==0 && e->remaining<=2*fmin(16,e->drag_length/16)));
   int recovery=!starting && empty && delayed;
   int fresh=starting || (!recovery && empty && e->drag_deadline+source_frames<=(double)e->render_clock);
   double requested=e->target+displacement;
@@ -1232,7 +1256,11 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    double targets[3];int count=touch_tracker_step(&e->tracker,e->target,source_frames,sigma,half,targets);
    if(count){
     e->tracked_nodes++;
-    for(int k=count-1;k>0;k--)if(point.sequence-(uint64_t)k>=e->tracking_first_sequence)tracked_target(e,point.sequence-k,targets[k]);
+    for(int k=count-1;k>0;k--){
+     uint64_t seq=point.sequence-k;
+     if(seq>=e->tracking_first_sequence && !(fixed_stop && seq==e->active_sequence))
+      tracked_target(e,seq,targets[k]);
+    }
     point.target=clamp(targets[0],(double)record_first(e),record_last(e));
    }else e->tracking_failures++;
   }else e->tracker.count=0;
@@ -1270,12 +1298,12 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    e->drag_deadline=e->render_clock+e->remaining+e->drag_wait+point.frames;
    e->drag_first=0;e->drag_count=1;e->drag_queue[0]=point;
   }else{e->drag_queue[(e->drag_first+e->drag_count)%DRAG_QUEUE]=point;e->drag_count++;}
-  if((e->tracking || hand_count) && point.half>0 && !tracking_order(e,old_active_end))e->tracker.count=0;
-  // A continuation can arrive after this span began but before its endpoint.
-  // Rejoin the same endpoint at the SAME deadline from the current position
-  // and velocity. Otherwise a provisional terminal zero tangent audibly
-  // brakes a continuing gesture, even though its next report is now known.
-  if((e->drag_waiting_tangent || e->tracking_replan_needed) && e->remaining>0 && e->curved_drag && e->drag_count){
+  if((e->tracking || hand_count) && point.half>0 && !tracking_order(e,old_active_end,fixed_stop))e->tracker.count=0;
+  /* Once the stop is committed, the successor starts from rest.
+   * Do not extrapolate a moving tangent through that stationary join. */
+  if(fixed_stop)e->prior_valid=0;
+  // Earlier continuations can still revise the tangent at the same deadline.
+  else if((e->drag_waiting_tangent || e->tracking_replan_needed) && e->remaining>0 && e->curved_drag && e->drag_count){
    DragPoint following=e->drag_queue[e->drag_first];
    double tangent=sampled_tangent(e->node_older_delta,e->node_older_frames,e->prior_frames,following.source_frames,
                                  e->prior_delta/e->prior_frames,(following.target-e->prior_target)/following.source_frames,
