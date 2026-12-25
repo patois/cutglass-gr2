@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical tempo, input and scratch checks on 58defb9 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Faster synthetic tempo analysis and lower input wait times. Both decks averaged 59.94 FPS over four minutes. Four scripted dual scratch runs peaked at 23.07 ms with no output xruns, recoveries or clips. Diagnostics are off. [Results and frame tails](VALIDATION.md#physical-tempo-input-and-scratch-checks-on-58defb9).
+
+**Open.** Investigate contact-free frame delays around startup and motor changes. Reduce temporary copies at playlist joins. Physical listening, touch feel and musical accuracy need separate assessment.
+
 ## Ease predicted scratch speed into fast turns — 2026-12-25
 
 **Implemented and software validated.** Optional prediction builds correction velocity more gradually and keeps the quicker brake when the requested correction reverses. The steady 6 ms lead request, measured anchors, release speed and default OFF remain unchanged. [Model](MODEL.md#prediction-correction-continuity--2026-12-25) and [tradeoffs](VALIDATION.md#ease-predicted-scratch-speed-into-fast-turns).
@@ -18,31 +24,31 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 **Implemented and software validated.** Prediction skips idle audio samples while preserving withdrawal velocity even at zero offset. Active prediction reuses the current track instance within an audio block until the epoch or boundary changes. Corrected the existing 0.5× threshold in [MODEL.md](MODEL.md). [Checks](VALIDATION.md#skip-idle-prediction-and-reuse-track-bounds).
 
-**Pending.** Compare compute cost on the physical GR-2. This changes neither requested lead nor gesture settings.
+**Measured on 58defb9.** Isolated playback with prediction enabled used 12% less render CPU. This changes neither requested lead nor gesture settings.
 
 ## Reduce tempo spectrum work — 2026-12-25
 
 **Implemented and software validated.** Combine the first two transform stages, stop the final stage after the positive frequencies and Nyquist, and use fixed frequency boundaries. Existing 48 kHz stereo power, overlapping windows, FFT precision and beat decisions remain in place. [Checks](VALIDATION.md#reduce-tempo-spectrum-work).
 
-**Pending.** Compare native worker CPU on the instrument. Real track detection time also depends on file and inference work.
+**Measured on 58defb9.** Stereo feature preparation took 394 ms versus 437 ms. Real track detection time also depends on file and inference work.
 
 ## Compute four BPM correlation lags together — 2026-12-25
 
 **Implemented and software validated.** The tempo worker reuses the onset buffer for cumulative energy and evaluates four adjacent delays together without reordering the individual sums. No changes to beat selection, confidence thresholds or cached readings. [Checks](VALIDATION.md#compute-four-bpm-correlation-lags-together).
 
-**Pending.** Measure instrument analysis CPU separately from decoding and inference.
+**Measured on 58defb9.** Isolated stereo search took 10.85 ms versus 14.93 ms.
 
 ## Bound interpreter handoffs on local input reads — 2026-12-25
 
 **Implemented and software validated.** On Linux a local launcher stream uses one nonblocking receive at a time with a reusable 64 KiB buffer. Waiting for input still releases Python. The standard socket path remains available. No change to source timestamps, grip grouping or LED flushing. [Checks](VALIDATION.md#bound-interpreter-handoffs-on-local-input-reads).
 
-**Pending.** Compare input CPU, receive wall time, draw tails and playback counters in a bundled instrument test.
+**Measured on 58defb9.** Receive and dispatch times fell in settled playback. Intermittent frame delays remain open.
 
 ## Physical playback and input timing on ad916ec — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Dual playback averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS and peaked at 24.59 ms per frame. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-input-timing-on-ad916ec).
+**Superseded by 58defb9 on the physical GR-2.** Dual playback averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS and peaked at 24.59 ms per frame. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-input-timing-on-ad916ec).
 
-**Next.** Investigate interpreter waits around nonblocking input. The earlier scratch outlier remains unexplained. Touch response and sound need manual assessment.
+**Follow-up.** The new receive path was tested on 58defb9. The earlier scratch outlier remains unexplained. Touch response and sound need manual assessment.
 
 ## Sleep empty file workers until signalled — 2026-12-25
 
