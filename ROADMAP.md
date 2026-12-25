@@ -8,21 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Preview and label checks on 5395246 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS over four minutes. All four simultaneous scripted scratch runs reached 59.94–59.95 FPS with no output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#preview-and-label-checks-on-5395246).
+
+**Open.** Test approval still requires real touch and listening. Measure large zoom separately. Startup and analysis pressure remain variable.
+
 ## Reuse label geometry at deck edges — 2026-12-25
 
 **Implemented and software validated.** Rotating labels share the existing pitch display transform and a bounded 18-vertex buffer for clipped or complete quads. Axis-aligned labels retain their SDL copy path. Artwork, sizes, controls and touch geometry are unchanged. [Checks](VALIDATION.md#reuse-label-geometry-at-deck-edges).
 
-**Pending.** Bundle with preview scheduling for a physical check. Installed b83c135 predates both. Measure zoomed and combined views separately.
+**Installed in 5395246.** Combined playback and isolated geometry checks passed. Zoomed display timing remains open.
 
 ## Leave a quiet gap for waiting tempo previews — 2026-12-25
 
 **Implemented and software validated.** When both decks have adequate reserves, a waiting BPM preview can request a brief gap between speculative file refills. Existing audio, frame and gesture gates still apply. [Checks](VALIDATION.md#leave-a-quiet-gap-for-waiting-tempo-previews).
 
-**Pending.** Compare preview timing and cache fill on the instrument with a waiting scanner. Installed b83c135 predates this adjustment. Frame spikes have multiple possible causes.
+**Installed in 5395246.** Synthetic preview and saved cache timing measured separately. Real uncached music and combined disk pressure remain open.
 
 ## Startup and autosave on b83c135 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS. Output xruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#startup-and-autosave-on-b83c135).
+**Superseded by 5395246.** Both motors averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS. Output xruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#startup-and-autosave-on-b83c135).
 
 **Open.** One early frame took 42.44 ms with ample forward buffers and decoding active. Investigate optional prefetch pacing. No first-frame pixel confirmation, manual touch or listening acceptance yet.
 

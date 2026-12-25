@@ -30,6 +30,16 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Preview and label checks on 5395246
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,101 tests, native and pipeline checks and reproducible repacking. Verified all 513 installed files against runtime a421aa655931d66823e2ce209f4136c850456ebdf76457b00335ba48af90d8aa from 5395246 on the physical GR-2. The 16 protected files and launcher metadata matched across installation.
+
+While Cutglass was closed, compared 500 rotating paper label submissions per full and half-width viewport on the GR-2. All matched the reference vertex bytes or culling with a stub submission. The GLES pixel checks were on the builder. A synthetic eight-second percussion fixture used the installed native analyzer, in-memory decoder, simulated 60 Hz frame notifications and back-to-back 150 ms optional jobs for 1.5 s. Without requesting a gap the first observed estimate took 1,767 ms, with a gap 767 ms. Final values were identical at 119.984 BPM and 0.778 confidence. The simulation admitted 10 and 9 jobs respectively. One trial each, with no PCM output or real storage contention.
+
+Saved EMBER FULL combined playback used vertical left monitors, PHONO III and 72/288 output. The first sampled 60.09 s averaged 59.91 FPS, 8 of 3,600 above 20 ms, maximum 33.09 ms. Both refill counters first reached their final values while idle at 22.02 s of sampling, compared with 22.05 s on b83c135. This separate run does not establish a pending scan. Settled playback over 90.10 s averaged 59.94 FPS, 1 of 5,401 above 20 ms, maximum 21.65 ms. Both motors over 240.28 s averaged 59.94 FPS with 5 of 14,402 above 20 ms, maximum 25.68 ms and mean main audio CPU 987 µs per block.
+
+Six Files cycles, focus changes, independent releases, pitch and RPM checks passed. Four simultaneous scripted scratch runs of about 24 s each averaged 59.94–59.95 FPS with 2, 1, 3 and 1 frames above 20 ms respectively, maximum 22.26 ms. No output xruns, recoveries or clips observed. Restored left motor running and right stopped, removed staging and the diagnostics request, verified reports unchanged and screenshot signal ignored with playback advancing. Real touch, listening and sustained worst-case stability remain unverified.
+
 ## Reuse label geometry at deck edges
 
 2026-12-25, ARM64 macOS host. The host passed all 1,101 tests. Debian ARM64 passed 110 focused tests, the GLES Guide checks, 218 material comparisons and 20 new paper-label pixel cases. Both window and texture targets matched the reference exactly for the labels, including an eight-corner clipped polygon. Compared vertex bytes or culling in 31,185 sampled combinations and projected coordinates for another 20,000 angles. The paper buffer grows by 240 bytes per display.
