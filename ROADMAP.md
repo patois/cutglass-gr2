@@ -8,27 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Avoid texture updates during continuous encoder edits — 2026-12-25
+## Physical playback and scratch checks on 4bdb479 — 2026-12-25
 
-Implemented and software-validated. At full opacity the batched DJ EQ and Utility panels draw changing values directly and reuse a texture after the values settle. Translucent panels retain their blending path. All 1,123 host checks passed, alongside software and GLES pixel tests. Group with the transport and loop changes for the next physical build. Hardware remains on 58defb9.
+**Installed and partially validated on the physical GR-2.** Includes reusable buffers at [playlist joins](VALIDATION.md#reuse-refill-storage-at-playlist-boundaries) and [short repeats](VALIDATION.md#reuse-stereo-and-groove-buffers-for-short-loops), [platter label spacing and transport batching](VALIDATION.md#separate-platter-and-source-text-and-batch-the-transport-strip), and [direct encoder updates](VALIDATION.md#avoid-texture-updates-during-continuous-encoder-edits). Dual playback averaged 59.94 FPS over four minutes. Four scripted dual scratch trials averaged 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Measurements](VALIDATION.md#physical-playback-and-scratch-checks-on-4bdb479).
 
-## Separate platter and source text and batch the transport strip — 2026-12-25
-
-Implemented and software-validated. HAND ON PLATTER now leaves room for the neighboring source. The transport background, motor or hand state, source and mix share cached geometry. Host discovery passed 1,122 tests. Both SDL backends passed transport comparisons. Check the strip on hardware in the next grouped run. Installed build remains 58defb9.
-
-## Reuse stereo and groove buffers for short loops — 2026-12-25
-
-Implemented and software-validated. The FILE worker fills full refills from a single decoded period, reusing the short-loop memo through two seconds. The 1,120 host tests and native Debian 12 ARM64 file checks passed. Include this with f883625 in the next physical playback batch. Hardware still runs 58defb9.
-
-## Reuse refill storage at playlist boundaries — 2026-12-25
-
-Implemented and software-validated. Full FILE refills crossing a track boundary or a wrap within a longer program now decode directly into the worker’s existing buffer. Earlier tracks are checked again before encoding. The 1,119 host tests and Debian 12 ARM64 file checks passed. Still installed on the instrument is 58defb9. Include this change in the next grouped playback and scratch run.
+**Open.** Investigate occasional long draws during two simultaneous scratches. Check short-loop behavior and changing full-opacity EQ values in isolation on hardware. Direct touch, listening and musical accuracy still need assessment.
 
 ## Physical tempo, input and scratch checks on 58defb9 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Faster synthetic tempo analysis and lower input wait times. Both decks averaged 59.94 FPS over four minutes. Four scripted dual scratch runs peaked at 23.07 ms with no output xruns, recoveries or clips. Diagnostics are off. [Results and frame tails](VALIDATION.md#physical-tempo-input-and-scratch-checks-on-58defb9).
+**Previously measured on the physical GR-2.** Faster synthetic tempo analysis and lower input wait times. Both decks averaged 59.94 FPS over four minutes. Four scripted dual scratch runs peaked at 23.07 ms with no output xruns, recoveries or clips. Diagnostics are off. [Results and frame tails](VALIDATION.md#physical-tempo-input-and-scratch-checks-on-58defb9).
 
-**Open.** Investigate contact-free frame delays around startup and motor changes. Reduce temporary copies at playlist joins. Physical listening, touch feel and musical accuracy need separate assessment.
+The playlist copy work shipped locally in 4bdb479. Startup and motor frame delays remain under investigation.
 
 ## Ease predicted scratch speed into fast turns — 2026-12-25
 
