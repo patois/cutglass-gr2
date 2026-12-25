@@ -12,6 +12,8 @@ class Tests(unittest.TestCase):
     def fixture(self):
         calls=[]
         class Native:
+            def deck_panel_bits(self,handle):
+                calls.append(('panel',handle));return int(handle==1)
             def deck_status(self,handle,value,history):
                 calls.append(('deck',handle));s=C.cast(value,C.POINTER(Status)).contents
                 s.position=handle*17;s.playing=handle==1
@@ -32,7 +34,7 @@ class Tests(unittest.TestCase):
         session=DualAudio.__new__(DualAudio);session.lib=Native();session.handle=17;session.sharp=0;session.lag=1
         decks=[]
         for index in range(2):
-            deck=Audio.__new__(Audio);deck.owner=session;deck.deck_index=index;deck.handle=index+1;deck.lib=session.lib;deck._try_panel=lambda *_:False;decks.append(deck)
+            deck=Audio.__new__(Audio);deck.owner=session;deck.deck_index=index;deck.handle=index+1;deck.lib=session.lib;deck._panel_bits=session.lib.deck_panel_bits;decks.append(deck)
         session.decks=tuple(decks)
         return session,calls
 
@@ -54,20 +56,15 @@ class Tests(unittest.TestCase):
         session,calls=self.fixture()
         self.assertTrue(session.decks[0].panel_status().playing)
         self.assertFalse(session.decks[1].panel_status().playing)
-        self.assertEqual(calls,[('deck',1),('deck',2)])
+        self.assertEqual(calls,[('panel',1),('panel',2)])
 
     def test_ready_panel_samples_native_bits_each_time(self):
         session,calls=self.fixture()
-        def ready(handle,out):
-            state=C.cast(out,C.POINTER(Status)).contents
-            state.playing=len(calls)%2;state.cue_valid=1-state.playing
-            calls.append(('panel',handle))
-            return True
-        deck=session.decks[0];deck._try_panel=ready
-        first=deck.panel_status();second=deck.panel_status()
-        self.assertEqual((first.playing,first.cue_valid),(0,1))
-        self.assertEqual((second.playing,second.cue_valid),(1,0))
-        self.assertEqual(calls,[('panel',1),('panel',1)])
+        deck=session.decks[0]
+        words=iter((2,1,3,0))
+        deck._panel_bits=lambda handle:next(words)
+        self.assertEqual([deck.panel_status() for _ in range(4)],[(0,1),(1,0),(1,1),(0,0)])
+        self.assertEqual(calls,[])
 
     def test_standalone_status_still_refreshes_shared_state(self):
         session,calls=self.fixture();session.decks[1].status()

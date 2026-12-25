@@ -100,7 +100,7 @@ typedef struct {
  const char *(*error)(int);
 } Alsa;
 typedef struct {
- pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;
+ pthread_mutex_t lock; pthread_t capture,output; int ct,ot,stop,capture_stop;unsigned panel_bits;
  PeakGuard guard;HFLimiter hf_limiter;DiagnosticFrame delayed[PEAK_SLOTS];float delayed_vinyl[PEAK_SLOTS][2];
  DiagnosticFrame *diagnostics,rendered[BLOCK];float rendered_vinyl[BLOCK*2];uint64_t diagnostics_written;
  unsigned output_latency_us;unsigned long io_buffer[2],io_period[2];long io_delay[2],io_avail[2];int io_valid[2];
@@ -169,6 +169,18 @@ static double live_position(const Engine *e){return e->live_ready?clamp(e->live_
 static uint64_t record_first(const Engine *e){return e->file_mode?0:oldest(e);}
 static uint64_t record_end(const Engine *e){return e->file_mode?e->files.total:e->written;}
 static double record_last(const Engine *e){uint64_t end=record_end(e);return end>1?(double)end-2:(double)record_first(e);}
+static int deck_cue_valid(const Engine *e){
+ return e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e);
+}
+/* LEDs need a coherent transport/cue pair even while audio owns the deck.
+ * Publish from the writer under its deck lock, once per completed change.
+ * No other state travels with this word. */
+_Static_assert(__atomic_always_lock_free(sizeof(unsigned),0),"Panel bits must be lock-free");
+unsigned deck_panel_bits(const Engine *e){return __atomic_load_n(&e->panel_bits,__ATOMIC_RELAXED);}
+static void publish_panel(Engine *e){
+ unsigned bits=(e->playing!=0) | (deck_cue_valid(e)<<1);
+ if(deck_panel_bits(e)!=bits)__atomic_store_n(&e->panel_bits,bits,__ATOMIC_RELAXED);
+}
 static uint64_t record_cached_first(const Engine *e){return e->file_mode?e->files.first:oldest(e);}
 static uint64_t record_cached_end(const Engine *e){return e->file_mode?e->files.end:e->written;}
 static int record_capacity(const Engine *e){return e->file_mode?e->files.capacity:e->capacity;}
@@ -676,6 +688,7 @@ static void file_queue_tick(Engine *e){
  clear_drag_queue(e);e->remaining=0;e->curved_drag=e->pending_release=0;
  e->position=e->target=clamp(e->file_queue_target,0,record_last(e));
  if(e->file_queue_replace)e->cue_set=e->source_cue_set[1]=0;
+ publish_panel(e);
  e->source_position[1]=e->position;e->gain=e->phono_gain=0;
 }
 void deck_render(Engine *e,int16_t *out,int frames){deck_render_internal(e,out,NULL,frames);}
@@ -746,6 +759,8 @@ static void deck_append_internal(Engine *e,const int16_t *data,const float *floa
   e->hpos=(e->hpos+1)%HIST;e->written++;
   if(e->groove && (n+1==BLOCK || i+1==frames))capture_groove(e,n+1);
  }
+ // A LIVE cue may leave the retained ring as capture advances.
+ if(!e->file_mode && e->cue_set)publish_panel(e);
 }
 void deck_append(Engine *e,const int16_t *data,int frames){deck_append_internal(e,data,NULL,frames);}
 void deck_append_float(Engine *e,const float *data,int frames){deck_append_internal(e,NULL,data,frames);}
@@ -826,7 +841,7 @@ void *deck_core_open(int capacity,int playing,int file_pending){
  if(!e->diagnostics || !e->transition_snapshot || !e->transitions){free(e->transitions);free(e->transition_snapshot);free(e->diagnostics);free(e->groove);free(e->ring);free(e);return NULL;}
  hf_init(&e->hf_limiter);
  audio_mutex_init(&e->lock);mechanics_init(&e->mechanics);e->live_edge.enabled=1;e->playing=playing!=0;e->tracking=1;e->fader_lag=1;e->rpm=100.0/3;e->torque=1/.7;e->brake=1/.3;e->level=.8;e->input_gain=1;e->cut=1;e->mix=e->mix_current=1;e->monitor=e->live_level=1;
- return e;
+ publish_panel(e);return e;
 }
 void *deck_open_flags(const char *input,int capacity,int file_pending){
  Engine *e=deck_core_open(capacity,1,file_pending);if(!e)return NULL;
@@ -863,7 +878,7 @@ static void source_mode_apply_locked(Engine *e,int mode){
 }
 static int source_mode_locked(Engine *e,int mode){
  if(!source_mode_authorize_locked(e,mode))return 0;
- source_mode_apply_locked(e,mode);return 1;
+ source_mode_apply_locked(e,mode);publish_panel(e);return 1;
 }
 FileCache *deck_file_stage(int capacity,uint64_t total){
  if(capacity<8192 || !total || total>(UINT64_C(1)<<52))return NULL;
@@ -898,6 +913,7 @@ uint64_t deck_file_exchange(Engine *e,FileCache *cache,int activate,double posit
   e->mechanics.integral=0;e->mechanics.was_playing=0;e->mechanics.braking=0;
  }
  if(activate)source_mode_apply_locked(e,1);
+ publish_panel(e);
  e->vinyl_pending=0;uint64_t epoch=e->files.epoch;pthread_mutex_unlock(&e->lock);
  *cache=previous;return epoch;
 }
@@ -978,7 +994,7 @@ int deck_file_clear(Engine *e){
  if(e->file_mode){prepare_source_transition(e);clear_drag_queue(e);e->head_ready=0;e->position=e->target=0;e->velocity=0;e->remaining=0;e->curved_drag=0;}
  FileCache previous=e->files;e->files=(FileCache){.epoch=++e->file_epoch};
  e->source_position[1]=0;e->source_cue_set[1]=0;e->file_queue_id=0;e->file_queue_wait=0;
- pthread_mutex_unlock(&e->lock);file_cache_free(&previous);return 1;
+ publish_panel(e);pthread_mutex_unlock(&e->lock);file_cache_free(&previous);return 1;
 }
 void deck_file_error(Engine *e,char *error,int maximum){
  if(!error || maximum<1)return;
@@ -1154,8 +1170,7 @@ void deck_set(Engine *e,int key,double value){
  case 28:e->mechanics.nudge_held=value!=0;break;
  case 27:if(value && !e->source_jump_pending){e->source_jump_pending=1;e->source_jump_epoch=0;}break;
  case 18:e->mechanics.record_radius=clamp(value,.08,.16);break;
- case 15:{int valid=e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e);
-  if(!valid)break;
+ case 15:{if(!deck_cue_valid(e))break;
   prepare_source_transition(e);clear_drag_queue(e);e->live_blocked=0;
   e->held=e->pending_release=e->curved_drag=0;e->remaining=0;e->release_velocity=0;
   e->position=e->target=e->cue;e->gain=e->phono_gain=0;
@@ -1166,6 +1181,7 @@ void deck_set(Engine *e,int key,double value){
   e->mechanics.record_omega=e->velocity*MK2_OMEGA;
   break;}
  }
+ if(key==0 || key==1 || key==37)publish_panel(e);
  pthread_mutex_unlock(&e->lock);
 }
 void deck_platter_drag(Engine *e,double radians,double seconds,double velocity){
@@ -1440,17 +1456,6 @@ void deck_playback_history(Engine *e,int16_t *history){
  pthread_mutex_lock(&e->lock);
  for(int i=0;i<HIST;i++)for(int ch=0;ch<2;ch++)history[2*i+ch]=e->playback_history[((e->playback_hpos+i)%HIST)*2+ch];
  pthread_mutex_unlock(&e->lock);
-}
-static int deck_cue_valid(Engine *e){
- return e->cue_set && e->cue>=(double)record_first(e) && e->cue<=record_last(e);
-}
-/* The input thread holds the interpreter lock for this attempt only.
- * A busy audio mutex requests the normal releasing status call. */
-int deck_try_panel(Engine *e,Status *s){
- if(pthread_mutex_trylock(&e->lock))return 0;
- s->playing=e->playing;s->cue_valid=deck_cue_valid(e);
- pthread_mutex_unlock(&e->lock);
- return 1;
 }
 void deck_status(Engine *e,Status *s,int16_t *history){
  pthread_mutex_lock(&e->lock);

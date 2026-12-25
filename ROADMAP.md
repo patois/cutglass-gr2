@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Read transport lights without waiting on the audio lock — 2026-12-25
+
+**Implemented and software validated.** An atomic word per deck
+publishes Play and cue validity together. Each input drain sees the
+latest published pair without entering the audio mutex or reading
+a display snapshot. [Checks](VALIDATION.md#read-transport-lights-without-waiting-on-the-audio-lock)
+include cue expiry, route changes and staged adoption. The GR-2 runs
+bc9fc79. Compare input timing, scratch frames and Play and REC reports
+in the grouped build with the Guide change.
+
 ## Keep Guide images while opening one menu — 2026-12-25
 
 **Implemented and software validated.** When Files or Settings

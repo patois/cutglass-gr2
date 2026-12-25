@@ -58,7 +58,7 @@ int session_core_route(DeckSession *s,int deck,int capture,int file){
   ok=!(e->held && file!=e->file_mode) && (!file || (e->files.capacity && e->files.end>e->files.first)) && deck_routing_change(&s->routing_word,deck,capture,file,&next);
   if(ok){
    if(s->routing.capture[deck]!=capture)e->source_jump_pending=0;
-   s->routing=next;source_mode_apply_locked(e,file);e->vinyl_pending=0;
+   s->routing=next;source_mode_apply_locked(e,file);e->vinyl_pending=0;publish_panel(e);
   }
  }
  pthread_mutex_unlock(&e->lock);

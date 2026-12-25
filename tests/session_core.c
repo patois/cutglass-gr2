@@ -29,6 +29,7 @@ static void check_mix(DeckSession *s,double position){
 }
 int main(void){
  DeckSession *s=session_core_open(65536);assert(s);
+ assert(deck_panel_bits(s->deck[0])==1 && !deck_panel_bits(s->deck[1]));
  DeckRouting initial,observed;session_core_routes(s,&initial);
  DeckRouting unsafe={{DECK_INPUT_OTHER,DECK_INPUT_OTHER},{1,1}};
  assert(!session_core_restore(s,&unsafe));session_core_routes(s,&observed);assert(!memcmp(&observed,&initial,sizeof(initial)));

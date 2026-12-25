@@ -1441,8 +1441,7 @@ class Feed:
         flush=getattr(self.controls,'flush_grips',None)
         if flush is not None:flush()
         elif hasattr(self.controls,'flush_grip'):self.controls.flush_grip(force=False)
-        # A fresh LED read can wait for an audio block. Dispatch input and
-        # any due grip first, then report the resulting state once per drain.
+        # Finish due motion before sending the resulting lights once per drain.
         started=time.perf_counter()
         self.update_leds()
         self.lights_seconds=time.perf_counter()-started

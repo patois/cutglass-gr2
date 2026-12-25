@@ -27,13 +27,13 @@ int main(void){
  assert(!deck_file_queue_request(e,1200,1));FileCache *s=stage();
  assert(!deck_file_queue_arm(e,s,5000,2,e->files.epoch,0));
  assert(!deck_file_queue_arm(e,s,5000,1,e->files.epoch+1,0));
- e->cue_set=e->source_cue_set[1]=1;assert(deck_file_queue_arm(e,s,5000,1,e->files.epoch,1));
+ deck_set(e,1,1);assert(deck_panel_bits(e)==3);e->source_cue_set[1]=1;assert(deck_file_queue_arm(e,s,5000,1,e->files.epoch,1));
  uint64_t epoch=e->files.epoch;float *old=e->files.raw;
  int ticks=0;
  while(e->position<1200){deck_render(e,audio,1);assert(e->files.raw==old);assert(++ticks<205);}
  deck_render(e,audio,1);
  assert(e->file_queue_consumed==1 && !e->file_queue_id && e->files.epoch>epoch);
- assert(!e->cue_set && !e->source_cue_set[1]);
+ assert(!e->cue_set && !e->source_cue_set[1]);assert(deck_panel_bits(e)==1);
  assert(e->files.raw!=old && e->position>5000 && e->position<=5001.01 && e->playing);
  FileCache *retired=deck_file_queue_retired(e);assert(retired && retired->raw==old);
  deck_file_discard(retired);assert(!deck_file_queue_retired(e));dispose(e);

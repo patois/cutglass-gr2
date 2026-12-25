@@ -12,7 +12,7 @@ static FileCache *program(double frequency){
 }
 static void load(Engine *e,double frequency){
  assert(deck_file_adopt(e,program(frequency),1,8192,1));
- e->playing=1;e->level=e->cut=1;e->mechanics.record_omega=e->mechanics.platter_omega=MK2_OMEGA;
+ deck_set(e,0,1);e->level=e->cut=1;e->mechanics.record_omega=e->mechanics.platter_omega=MK2_OMEGA;
 }
 static DeckRouting routes(DeckSession *s){DeckRouting r;assert(session_core_routes(s,&r));return r;}
 static void paired_file_capture(int source){
@@ -31,6 +31,7 @@ static void paired_file_capture(int source){
  }
  assert(power>1);for(int deck=0;deck<2;deck++)assert(s->deck[deck]->written==before[deck]+40*BLOCK);
  Engine *file=s->deck[source];double position=file->position;float *old=file->files.raw;
+ deck_set(file,1,1);assert(deck_panel_bits(file)==3);
  assert(!deck_file_mode(file,0));assert(file->file_mode && file->position==position);
  char error[256];deck_file_error(file,error,sizeof(error));assert(strstr(error,"FEEDBACK LOOP"));
  deck_set(file,14,1);assert(file->file_mode && file->position==position);
@@ -42,16 +43,25 @@ static void paired_file_capture(int source){
  uint64_t epoch=file->files.epoch;
  assert(!deck_file_exchange(file,stage,0,8192,1));
  assert(stage->raw==next && file->files.raw==old && file->files.epoch==epoch);
+ assert(deck_panel_bits(file)==3);
  assert(deck_file_exchange(file,stage,1,8192,1)>epoch);
+ assert(deck_panel_bits(file)==1);
  assert(file->files.raw==next && stage->raw==old && stage->epoch==epoch);
  assert(session_core_render(s,out,BLOCK)==BLOCK);
  deck_file_discard(stage);
  /* Active replacement must not fail on its internal bookmark switch. */
  load(file,.071);assert(file->file_mode && deck_routing_valid(&(DeckRouting){.capture={2,2},.file={1,1}}));
  assert(session_core_render(s,out,BLOCK)==BLOCK);
- assert(session_core_capture(s,source,DECK_INPUT_ANALOG));assert(deck_file_mode(file,0));
+ deck_set(file,1,1);assert(deck_panel_bits(file)==3);
+ assert(session_core_route(s,source,DECK_INPUT_ANALOG,0));assert(deck_panel_bits(file)==1);
+ assert(session_core_route(s,source,DECK_INPUT_ANALOG,1));assert(deck_panel_bits(file)==3);
+ assert(deck_file_mode(file,0));assert(deck_panel_bits(file)==1);
  deck_file_error(file,error,sizeof(error));assert(!error[0]);
  r=routes(s);assert(!r.file[0] && !r.file[1] && deck_routing_valid(&r));
+ r.file[source]=1;assert(session_core_restore(s,&r));assert(deck_panel_bits(file)==3);
+ assert(deck_file_adopt(file,program(.057),1,8192,3));assert(!deck_panel_bits(file));
+ deck_set(file,1,1);assert(deck_panel_bits(file)==2);
+ assert(deck_file_clear(file));assert(!deck_panel_bits(file));
  session_core_close(s);
 }
 typedef struct {DeckSession *session;int deck,capture,result;unsigned *ready,*start;} Job;

@@ -10,13 +10,17 @@ static Engine *fixture(void){
 int main(void){
  assert(filters_prepare());int16_t out[BLOCK*2];
  {
-  Engine *deck=fixture();Status bits={0};
+  Engine *deck=fixture();
   pthread_mutex_lock(&deck->lock);
-  assert(!deck_try_panel(deck,&bits));
+  assert(deck_panel_bits(deck)==2); // Reading lights never waits on the audio owner.
   pthread_mutex_unlock(&deck->lock);
-  assert(deck_try_panel(deck,&bits) && !bits.playing && bits.cue_valid);
-  deck->playing=1;deck->written+=RATE*4;
-  assert(deck_try_panel(deck,&bits) && bits.playing && !bits.cue_valid);
+  deck_set(deck,0,1);assert(deck_panel_bits(deck)==3);
+  deck->written+=RATE*3; // Cue at the oldest retained sample.
+  int16_t silent[2]={0};
+  deck_append(deck,silent,1);assert(deck_panel_bits(deck)==1);
+  deck_set(deck,0,0);assert(!deck_panel_bits(deck));
+  deck->position=RATE*5;deck_set(deck,1,1);assert(deck_panel_bits(deck)==2);
+  deck_set(deck,37,1);assert(!deck_panel_bits(deck));
   deck_close(deck);
  }
  for(int sign=-1;sign<=1;sign+=2){

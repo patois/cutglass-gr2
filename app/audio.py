@@ -3,9 +3,13 @@ import os
 import math
 import time
 import ctypes as C
+from collections import namedtuple
 from pathlib import Path
 from memory import history_policy
 from scratch_markers import MARKER_STYLES
+
+PanelState=namedtuple('PanelState','playing cue_valid')
+PANEL_STATES=tuple(PanelState(bool(i&1),bool(i&2)) for i in range(4))
 
 class Status(C.Structure):
     _fields_=[(k,C.c_double) for k in ('position','velocity','seconds','rotation','motor_velocity','capacity_seconds','lag_seconds','platter_rotation','live_lag_seconds','live_rate','mix','reduction_db','phono_wet','touch_sigma','fader_live','fader_vinyl','fader_lag','nudge_pressure','nudge_load','push_pressure','scratch_prediction_offset')]+[(k,C.c_uint64) for k in ('captured','played','xruns','clipped','limited','trajectory_replans','trajectory_resumes','tracked_nodes','tracking_replans','tracking_failures','terminal_brakes','flat_holds','motion_extensions','motion_added_frames','motion_max_extension')]+[(k,C.c_int) for k in ('recording','playing','held','boundary','cue_valid','clipping','limiting','tracking_enabled','tracking_active','fader_curve','platter_held','scratch_prediction_enabled','scratch_prediction_active','hand_follow_enabled','hand_follow_active','interpolation_previous','interpolation_active_previous','output_buffer_frames','output_period_frames','capture_buffer_frames','capture_period_frames','output_delay_frames','capture_delay_frames','output_avail_frames','capture_avail_frames','output_delay_valid','capture_delay_valid','output_latency_us')]+[('error',C.c_char*256),('live_requested_rate',C.c_double),('live_effective_rate',C.c_double),('live_guard_enabled',C.c_int),('live_guard_active',C.c_int)]
@@ -68,7 +72,7 @@ class Audio:
         self.handle=self.lib.session_deck(_session.handle,_deck) if _session else self.lib.deck_open_flags(self.device(source),self.policy['frames'],int(file_pending))
         if not self.handle:raise RuntimeError('Cannot allocate configured RAM history or open audio engine')
         self._input_motion,self._input_platter=input_motion_functions(self.lib)
-        self._try_panel=C.PYFUNCTYPE(C.c_int,C.c_void_p,C.POINTER(Status))(('deck_try_panel',self.lib))
+        self._panel_bits=C.PYFUNCTYPE(C.c_uint,C.c_void_p)(('deck_panel_bits',self.lib))
         self.history=(C.c_int16*131072)();self.playback_history=(C.c_int16*131072)()
         self.output_latency_us=self.status().output_latency_us
     @staticmethod
@@ -85,14 +89,8 @@ class Audio:
         elif self.owner and key in (19,23,24):self.owner.set_mix_key(key,value)
         else:self.lib.deck_set(self.handle,key,value)
     def panel_status(self):
-        # LEDs only need the deck's own transport/cue fields, without shared
-        # PCM telemetry or route decoration on every input-feed poll.
-        state=Status()
-        # Avoid yielding between input batches if no audio block owns the
-        # deck. On contention release the GIL and still read fresh values.
-        if not self._try_panel(self.handle,C.byref(state)):
-            self.lib.deck_status(self.handle,C.byref(state),None)
-        return state
+        # Read both lamps in one native load, independent of display polling.
+        return PANEL_STATES[self._panel_bits(self.handle)]
     def status(self,history=False,*,_shared=None,_routes=None):
         state=Status();self.lib.deck_status(self.handle,C.byref(state),self.history if history else None)
         if history:self.lib.deck_playback_history(self.handle,self.playback_history)

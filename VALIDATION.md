@@ -30,6 +30,24 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Read transport lights without waiting on the audio lock
+
+2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.
+Debian 12 ARM64 passed cue_recall, file_queue, file_deck_routing,
+file_engine, session_core, session_io, session_recovery and
+source_transition. Checked fresh reads while holding the deck mutex,
+both initial motor states, ring expiry, mode changes, rejected and
+successful file exchange, queue replacement, route restore and clear.
+The intermediate bookmark switch in file exchange stays private.
+
+An isolated ARM64 contention check made 500 native reads per version
+at 333 µs requested sleep intervals with a separate thread requesting
+650 µs inside the mutex and 850 µs outside. P95 elapsed time changed
+from 796 µs for try-lock with blocking status fallback to 0.125 µs
+for a single lock-free read. This deliberately contended comparison
+excludes Python, sockets and actual audio. Panel LED output, real
+frame effects and physical response remain unverified.
+
 ## Keep Guide images while opening one menu
 
 2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.
