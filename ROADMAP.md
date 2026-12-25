@@ -8,27 +8,33 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Playback and tempo on 37b8007 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Both motors averaged 59.93 FPS for four minutes. Four scripted scratch runs reached 59.86–59.94 FPS. Output underruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#playback-and-tempo-on-37b8007).
+
+**Open.** Investigate isolated frame delays, including the 42.2 ms early frame and a cluster in the first minute with both decks running. Real touch, listening, short-track UI and memory under load still need evaluation.
+
 ## Less work at record release — 2026-12-25
 
 **Implemented and software validated.** Stopped and stale releases skip unused trajectory fits. The lift guard avoids computing a median for final intervals at or below twice normal speed. Faster strokes retain the support check. [Checks](VALIDATION.md#less-work-at-record-release).
 
-**Pending.** Combine with the short-track changes for instrument testing. Physical release feel and audible results still require hands-on evaluation.
+**Installed in 37b8007.** Scripted scratch checks passed. Physical release feel and audible results still require hands-on evaluation.
 
 ## Four seconds of source for automatic tempo — 2026-12-25
 
 **Implemented and software validated.** AUTO skips single-pass clips under four seconds and explains TOO SHORT on the BPM card, in the Guide and in the manual. Tap tempo and explicit single-track loops remain available. [Checks](VALIDATION.md#four-seconds-of-source-for-automatic-tempo).
 
-**Pending.** Bundle with the short-track memory change for physical testing. Check real recordings and owner experience separately.
+**Installed in 37b8007.** Synthetic cutoff checks passed on the instrument. Check real recordings and owner experience separately.
 
 ## Less PCM storage for short tempo scans — 2026-12-25
 
 **Implemented and software validated.** Analyzing a single-pass track shorter than 16 seconds no longer allocates the 6,144,000-byte model history. Loops, longer tracks and LIVE retain the full window. [Checks](VALIDATION.md#less-pcm-storage-for-short-tempo-scans).
 
-**Follow-up.** The short-clip guard above addresses the subdivision votes. Installed abb8d12 predates both changes.
+**Follow-up.** The short-clip guard above addresses the subdivision votes. Both changes shipped to the test instrument in 37b8007.
 
 ## Pitch and playback on abb8d12 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS with 2 of 14,401 frames over 20 ms. Four scripted dual scratch runs averaged 59.90–59.94 FPS with no output xruns, recoveries or clips. Pitch returned to zero on the stationary held deck without shifting focus or source position. Diagnostics off, playback advancing. [Results and limits](VALIDATION.md#pitch-and-playback-on-abb8d12).
+**Superseded by 37b8007.** Both motors averaged 59.94 FPS with 2 of 14,401 frames over 20 ms. Four scripted dual scratch runs averaged 59.90–59.94 FPS with no output xruns, recoveries or clips. Pitch returned to zero on the stationary held deck without shifting focus or source position. Diagnostics off, playback advancing. [Results and limits](VALIDATION.md#pitch-and-playback-on-abb8d12).
 
 **Open.** Early frames still vary more than settled playback. Investigate file readiness, tempo preview delays and pressure during startup. Real touch, listening and full-load acceptance remain open.
 
