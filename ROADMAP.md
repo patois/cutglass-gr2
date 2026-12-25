@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce repeated motor and pickup work during playback — 2026-12-25
+
+**Implemented and tested in isolation.** Reuse the pressing and torque limits of each locked audio block. Continue to update the hand, bend, slip, nudge and brake every sample. Skip saturated fade divisions and redundant DIGITAL decoder resets. The [synthetic GR-2 comparison](VALIDATION.md#reduce-repeated-motor-and-pickup-work-during-playback) saved CPU in all eight cases with matching stereo checksums. The installed app remains ef7fe33. Check counters during the next combined deployment and leave listening and physical touch acceptance open.
+
 ## Physical playback and popup checks on ef7fe33 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Includes [loader checks](VALIDATION.md#move-playlist-path-resolution-off-the-input-thread), [fader titles](VALIDATION.md#separate-file-titles-and-track-numbers-in-the-fader-strip), [bounded popup copies](VALIDATION.md#keep-performance-popups-legible-and-limit-translucent-copies), [scratch guide rendering](VALIDATION.md#group-one-finger-scratch-guide-lines-per-deck) and [repeat buffer reuse](VALIDATION.md#decode-complete-repeat-periods-without-allocating-another-track-buffer). Both motors averaged 59.94 FPS over four minutes. Four scripted dual scratch trials peaked at 24.30 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-popup-checks-on-ef7fe33).

@@ -379,7 +379,11 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
  source_jump_ready(e);
  if(!e->live_ready && e->written>=LIVE_DELAY){e->live_read=capture_position(e);e->live_rate=1;e->live_ready=1;}
  if(!e->file_mode && !e->head_ready && e->written>=LIVE_DELAY){e->position=e->target=live_position(e);e->head_ready=1;}
- int fader_settled=0;
+ /* The block owns the deck lock. Motor settings and the pressing stay
+  * fixed even when a queued track crosses its boundary mid-block. */
+ const MechanicsLimits limits=mechanics_limits(&e->mechanics,1/e->torque,1/e->brake);
+ const double motor_speed=(e->rpm/(100.0/3))*(1+e->pitch);
+ int fader_settled=0,decoder_clear=0;
  uint64_t track_epoch=0;double track_lo=0,track_hi=-1;
  for(int i=0;i<frames;i++){
   file_queue_tick(e);
@@ -388,7 +392,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   if(!e->playing || e->held || e->platter.held)e->bend_frames=0;
   double bend=e->bend_frames>0?e->bend:0;
   if(e->bend_frames>0)e->bend_frames--;
-  double desired=e->playing?(e->rpm/(100.0/3))*(1+e->pitch)*(1+bend):0;
+  double desired=e->playing?motor_speed*(1+bend):0;
   if(e->held){
    if(e->sparse.active){
     e->velocity=sparse_scratch_tick(&e->sparse,e->position,e->velocity,(double)record_first(e),record_last(e));
@@ -479,7 +483,7 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
    e->mechanics.platter_hand_speed=speed;
   }
   e->mechanics.platter_held=e->platter.held;
-  mechanics_step(&e->mechanics,e->playing,desired,e->held,e->velocity,1/e->torque,1/e->brake,1.0/RATE);
+  mechanics_tick(&e->mechanics,e->playing,desired,e->held,e->velocity,&limits,1.0/RATE);
   e->motor_velocity=e->mechanics.platter_omega/MK2_OMEGA;
   if(!e->held){e->velocity=e->mechanics.record_omega/MK2_OMEGA;e->drag_boundary=0;}
   /* Keep a deliberate held trajectory exact. The policy acts on free motor
@@ -537,8 +541,10 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   int filter_range=fabs(read_velocity)<=FILTER_MAX_SPEED;
   double guard=fmax(128,filter_range?read_support:0);
   double fade=fmax(512,fabs(read_velocity)*96);
-  double edge=smoothstep((hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
-  double speed_gain=smoothstep(fabs(read_velocity)/.002);
+  double low_margin=read_position-lo-guard,high_margin=hi-read_position-guard;
+  double low_gain=low_margin>=fade?1:smoothstep(low_margin/fade);
+  double edge=high_margin>=fade?low_gain:smoothstep(high_margin/fade)*low_gain;
+  double speed_gain=fabs(read_velocity)>=.002?1:smoothstep(fabs(read_velocity)/.002);
   double amplitude=valid && filter_range && !e->vinyl_pending?e->level*e->cut*edge*speed_gain:0;
   e->gain+=clamp(amplitude-e->gain,-1.0/64,1.0/64);
   // A pickup change briefly needs raw and encoded reconstruction together.
@@ -562,9 +568,11 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   // their decay when the record stops.
   double physical[2]={0,0};
   if(phono_active){
+   decoder_clear=0;
    if(groove_valid && filter_range && read_velocity!=0 && !paired)
     filter_stereo_band(record_groove(e),record_capacity(e),record_cached_first(e),groove_end-1,read_position,read_band,encoded);
-   double groove_edge=smoothstep((groove_hi-read_position-guard)/fade)*smoothstep((read_position-lo-guard)/fade);
+   double margin=groove_hi-read_position-guard;
+   double groove_edge=margin>=fade?low_gain:smoothstep(margin/fade)*low_gain;
    double wanted=groove_valid && filter_range && !e->vinyl_pending?e->level*e->cut*groove_edge:0;
    e->phono_gain+=clamp(wanted-e->phono_gain,-1.0/64,1.0/64);
    for(int ch=0;ch<2;ch++)physical[ch]=phono_phase_step(&e->phase_decoder,ch,phono_step(&e->decoder,ch,encoded[ch]*read_velocity,0));
@@ -585,7 +593,13 @@ static void deck_render_internal(Engine *e,int16_t *out,float *stem,int frames){
   }else if(e->accurate_ready){memset(&e->accurate,0,sizeof(e->accurate));e->accurate_ready=0;}
   for(int ch=0;ch<2;ch++)physical[ch]*=aligned.phono_gain;
   e->phono_wet+=clamp((e->cartridge && record_groove(e)?1:0)-e->phono_wet,-1.0/2400,1.0/2400);
-  if(!phono_active){memset(&e->decoder,0,sizeof(e->decoder));memset(&e->phase_decoder,0,sizeof(e->phase_decoder));e->phono_gain=0;}
+  /* Clear once per inactive stretch in this block. A delayed wet sample
+   * can still restart the decoder during a pickup transition. */
+  if(!phono_active && !decoder_clear){
+   memset(&e->decoder,0,sizeof(e->decoder));
+   memset(&e->phase_decoder,0,sizeof(e->phase_decoder));
+   e->phono_gain=0;decoder_clear=1;
+  }
   // The live monitor has an independent, continuous read clock. Re-reading
   // the newest input block on every render would repeat/skip source samples.
   if(e->live_ready){

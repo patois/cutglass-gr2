@@ -36,7 +36,36 @@ static void check_grip_bound(void){
   }
  }
 }
+static void check_motor_blocks(void){
+ for(int sign=-1;sign<=1;sign+=2){
+  double edge=sign*22.;
+  assert(mechanics_tanh(edge)==tanh(edge));
+  assert(mechanics_tanh(nextafter(edge,0))==tanh(nextafter(edge,0)));
+  assert(mechanics_tanh(sign*480.)==tanh(sign*480.));
+ }
+ Mechanics block;mechanics_init(&block);
+ for(int i=0;i<1200;i++){
+  block.record_mass=i%2?.035:.25;
+  block.record_radius=i%3?.1508:.0873;
+  block.friction=i%5?.16:.01;
+  block.platter_held=i%13==0;block.platter_hand_speed=i%7-3.;
+  block.nudge_held=i%17<3;block.push_request=i%11==0?1:0;
+  double startup=i%2?.7:1.6,brake=i%3?.3:.1;
+  Mechanics reference=block;
+  MechanicsLimits limits=mechanics_limits(&block,startup,brake);
+  for(int j=0;j<72;j++){
+   int playing=i%120<90,hand=i%19<7;
+   double target=playing?(i%2?1.:1.35)*(j<19?1.02:1.):0.;
+   double velocity=hand?(j-36)*.08:reference.record_omega/MK2_OMEGA;
+   mechanics_step(&reference,playing,target,hand,velocity,startup,brake,1.0/RATE);
+   mechanics_tick(&block,playing,target,hand,velocity,&limits,1.0/RATE);
+   assert(block.record_omega==reference.record_omega && block.platter_omega==reference.platter_omega);
+   assert(block.drive_torque==reference.drive_torque && block.slip_torque==reference.slip_torque);
+  }
+ }
+}
 int main(void){
+ check_motor_blocks();
  check_grip_bound();
  Mechanics m;mechanics_init(&m);double reached=0;
  for(int i=0;i<RATE*2;i++){

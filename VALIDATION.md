@@ -30,6 +30,21 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce repeated motor and pickup work during playback
+
+2026-12-25, ARM64 macOS host. All 1,130 host tests passed. Debian 12 ARM64 passed the native mechanics, engine, PHONO fit and phase, scratch quality, monitor grid, waveform and 60 pixel cases, eight controller and delivery scripts, file cache, pipeline, replacement, routing, prefetch and queue checks, session core, I/O, recovery and pipeline plus 88 and 222 focused Python tests (overlapping). On each platform a separate comparison against ef7fe33 matched every output float, platter and record velocity and position at block boundaries across 1,843,200 stereo frames including pickup changes, edge fades, signed strokes, pitch, bend, grip, mass and braking.
+
+On the physical GR-2 an isolated process rendered generated FILE data with a 96-track layout, six 72-frame blocks and one 48-frame block per 10 ms. No audio devices or app diagnostics were opened by the probe. Median thread CPU ns per stereo frame over eight runs per binary, alternating four variants forward and backward, 76,800 frames per case. Columns show ef7fe33 and the retained version, then the same comparison with optional scratch prediction.
+
+| Pickup and motion | Before | After | Before with prediction | After with prediction |
+| --- | ---: | ---: | ---: | ---: |
+| DIGITAL motor | 687.41 | 608.65 | 769.57 | 702.14 |
+| DIGITAL signed strokes | 853.34 | 796.18 | 1056.18 | 998.97 |
+| PHONO III motor | 3043.78 | 2927.59 | 3010.89 | 2896.19 |
+| PHONO III signed strokes | 3375.53 | 3313.66 | 3615.76 | 3577.72 |
+
+Strokes switched between ±1.125× every 160 ms. All eight rolling checksums over stereo float bits matched across variants. A separate shortcut for locked motion increased PHONO III scratch cost in this comparison and was discarded. Generated groove values exercise compute cost only. These measurements do not establish end-to-end playback deadlines, sound quality or scratch feel.
+
 ## Physical playback and popup checks on ef7fe33
 
 2026-12-25, ARM64 macOS host. Host and native Debian 12 ARM64 passed 1,130 tests each and the package audit passed. Both saved lists passed the media-root check before shutdown and reopened. Verified all 513 installed files against runtime 50dfb63c591b04ca41433ffad1b3a861b74b9c2918adc1b6ac81197218f2ba93. The installer preserved all 16 protected files and launcher entry.
