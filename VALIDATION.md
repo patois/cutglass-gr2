@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reusing the settled Control Guide
+
+2026-12-25, ARM64 macOS host. Host SDL software draw plus flush median fell from
+2.46–2.78 ms to 0.17 ms for unchanged Guide content over two 150-frame
+batches. Alternating selections took 2.79 ms versus 2.77 ms before.
+Excludes presentation and physical timing. Passed 1,005 host tests,
+manual generation, partial-paint invalidation and failed capture fallback.
+
+A separate Debian 12 ARM64 offscreen GLES2 check found 1,371 changed
+blue-channel pixels for one direct-versus-target Guide comparison.
+Switched to copying finished window pixels into the same allocation
+on the GPU. All 38 theme/deck combinations now matched direct window
+bytes on both initial and reused frames. Visible translated portions
+matched at x = −1, −23, −512, −999 and 0 for SILVER, SUGAR and PAPER.
+Passed ten focused software SDL cases on both hosts and the ARM64
+218-case GPU record comparison after drawing the Guide, with no large
+pixel errors. Hardware performance, driver behavior, real Guide switching
+and the added diagnostic fields still need instrument checks.
+
 ## Held returns and braking continuations
 
 2026-12-25, ARM64 macOS host. Compared 1bb5a1f runtime sources with the new

@@ -230,11 +230,40 @@ class PixelTests(unittest.TestCase):
     def test_moving_guide_reuses_content_and_redraws_when_its_signature_changes(self):
         self.motion.sync(GUIDE,10);self.c.view=0;self.c.help=True;self.c.value='A';calls=[]
         def paint(target):calls.append(target.value);self.paint((210,30,40))
-        for now,value in ((10.05,'A'),(10.1,'A'),(10.15,'B'),(10.41,'B')):
+        for now,value in ((10.05,'A'),(10.1,'A'),(10.15,'B'),(10.41,'B'),(10.5,'C'),(10.6,'C')):
             self.c.value=value
             with patch('menu_transition.time.monotonic',return_value=now):
                 self.p.draw(self.c,paint,lambda target:self.paint((20,40,180)),guide_key=lambda target:target.value)
-        self.assertEqual(calls,['A','B','B'])
+        self.motion.sync(0,11);self.c.help=False
+        with patch('menu_transition.time.monotonic',return_value=11.05):
+            self.p.draw(self.c,lambda target:self.paint((20,40,180)) if not target.help else paint(target),
+                        lambda target:self.fail('unexpected backdrop'),guide_key=lambda target:target.value)
+        self.assertEqual(calls,['A','B','C'])
+        self.assertEqual(self.d.renderer_info['guide_transition_cache_hits'],3)
+        self.assertEqual(self.d.renderer_info['guide_transition_cache_misses'],3)
+        self.assertEqual((self.p.frame_panel,self.p.frame_transition),(0,True))
+
+    def test_failed_guide_window_copy_keeps_changed_content_and_direct_drawing(self):
+        self.motion.sync(GUIDE,10);self.motion.reset();self.c.help=True;self.c.value='A'
+        calls=[];self.p.capture=lambda texture:False
+        def paint(target):calls.append(target.value);self.paint((210,30,40))
+        with patch.dict(self.d.renderer_info,name='opengles2'):
+            for value in ('A','A','B'):
+                self.c.value=value
+                self.assertTrue(self.p.draw(self.c,paint,self.fail,guide_key=lambda target:target.value))
+                self.assertNotIn(GUIDE,self.p.ready)
+        self.assertEqual(calls,['A','A','B'])
+        self.assertIsNone(self.p.capture)
+        self.assertEqual((self.p.frame_panel,self.p.frame_transition),(GUIDE,False))
+        self.assertTrue(self.p.available)
+
+    def test_guide_repaint_failure_drops_incomplete_target(self):
+        self.motion.sync(GUIDE,10);self.motion.reset();self.c.help=True
+        def fail(target):raise ValueError('paint failure')
+        self.p.draw(self.c,lambda _:self.paint((10,20,30)),self.fail,guide_key=lambda _:'A')
+        with self.assertRaises(ValueError):self.p.draw(self.c,fail,self.fail,guide_key=lambda _:'B')
+        self.assertNotIn(GUIDE,self.p.ready)
+        self.assertFalse(self.d.s.SDL_GetRenderTarget(self.d.renderer))
 
     def test_failed_composition_disables_motion_and_new_touch_gate(self):
         self.motion.sync(2,10);self.c.view=2

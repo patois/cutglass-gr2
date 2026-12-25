@@ -582,7 +582,7 @@ def main(display=None):
         while session.running:
             frame_start=time.perf_counter()
             if not d.events():break
-            d.profile.update(report_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
+            d.profile.update(report_ms=0,screenshot_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
             now=time.monotonic();session.router.advance_view_slide(now);session.poll_sources(now);session.poll_files(beats)
@@ -606,6 +606,7 @@ def main(display=None):
             if capture[0]:
                 target=root/'work'/'runtime'/'captures'/'screen.ppm';target.parent.mkdir(parents=True,exist_ok=True)
                 d.screenshot(target);capture[0]=False
+                d.profile['screenshot_ms']=(time.perf_counter()-draw_finished)*1000
             if diagnostic[0] and (diagnostic_worker is None or not diagnostic_worker.is_alive()):
                 diagnostic[0]=False;diagnostic_worker=threading.Thread(target=save_diagnostics,args=(index,),daemon=True);diagnostic_worker.start()
             if now-report>1:
@@ -644,6 +645,8 @@ def main(display=None):
                 frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
                 slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
                     lambda:dict(theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
+                        panel=None if sleeping else d.menu_presentation.frame_panel,
+                        transition=not sleeping and d.menu_presentation.frame_transition,saver=sleeping,
                         contacts=len(session.router.contacts),xruns=[int(st.xruns) for st in states],
                         writer={key:value for key,value in session.state_writer.snapshot().items() if key!='errors'},
                         files=[dict(work=ctrl.file_info.get('work',{}),batch_frames=ctrl.file_info.get('publication_batch_frames'),

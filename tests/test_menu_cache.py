@@ -173,6 +173,9 @@ class Tests(unittest.TestCase):
             self.d.menu_presentation=None;plain=self.frame(True)
             self.d.menu_presentation=MenuPresentation(self.d,MenuMotion(GUIDE))
             self.assertEqual(self.frame(True),plain,theme)
+            self.d.clear()
+            self.assertEqual(self.frame(True),plain,theme)
+            self.assertEqual(self.d.renderer_info['guide_transition_cache_hits'],1)
 
     def test_guide_signature_tracks_visible_content_and_inspection_state(self):
         from menu_transition import guide_signature

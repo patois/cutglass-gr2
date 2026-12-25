@@ -41,6 +41,39 @@ def compare(d,cases=None,*,target_texture=True):
     return rows
 
 
+def check_guide_pixels(d):
+    from types import SimpleNamespace
+    from controls import Controls
+    from cutglass import draw
+    from menu_transition import MenuMotion,MenuPresentation,GUIDE
+    from palette import RETAINED_THEMES
+    from session_controls import SessionControls
+    audio=SimpleNamespace(set=lambda *args:None)
+    pair=[Controls(audio,lambda _:None) for _ in range(2)]
+    SessionControls(pair,scene_view=2)
+    presentation=MenuPresentation(d,MenuMotion(GUIDE))
+    assert presentation.available and presentation.capture
+    pixels=(C.c_uint32*(1024*600))()
+    def frame(c,presenter):
+        d.menu_presentation=presenter
+        d.palette['background']=(0,0,0);d.clear()
+        draw(d,c,SimpleNamespace(),0);d.flush()
+        assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096)==0
+        return bytes(pixels)
+    try:
+        for i,theme in enumerate(RETAINED_THEMES):
+            for side,c in enumerate(pair):
+                c.view=0;c.help=True;c.theme=theme;c.guide_selected=('WIN','TOP1','RIGHT3','PLAY')[i%4]
+                c.shift=bool(side);c.guide_live=bool(i%2);c.values['mix']=(i+1)/24
+                plain=frame(c,None)
+                assert frame(c,presentation)==plain,(theme,side,'paint')
+                assert frame(c,presentation)==plain,(theme,side,'reuse')
+        assert d.renderer_info['guide_transition_cache_hits']==len(RETAINED_THEMES)*2
+        assert d.renderer_info['guide_transition_cache_misses']==len(RETAINED_THEMES)*2
+        print('PASS: GLES guide window and reused RGB on both decks across all palettes')
+    finally:d.menu_presentation=None
+
+
 def main(runtime):
     sys.path.insert(0,str(runtime))
     os.environ.setdefault('SDL_VIDEODRIVER','offscreen');os.environ.setdefault('SDL_RENDER_DRIVER','opengles2')
@@ -60,6 +93,7 @@ def main(runtime):
         prepare_legacy(d)
         PhysicalArtwork(d,Geometry())
         print(json.dumps(d.renderer_info),flush=True)
+        check_guide_pixels(d)
         rows=compare(d)
         rows+=compare(d,[('ORBITAL',1,True,12,.713,False),('PAPER',2,False,7,-1.426,True)],target_texture=False)
         assert max(r['mean_channel_error'] for r in rows)<.02 and max(r['large_pixels'] for r in rows)<=64,rows

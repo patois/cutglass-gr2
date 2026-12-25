@@ -83,15 +83,52 @@ class MenuMotion:
         with self.lock:self.enabled=False;self.reset()
 
 
+def guide_window_copy(d):
+    """Reuse the SDL-owned GLES context. No readback or extra texture."""
+    if d.renderer_info.get('name')!='opengles2':return None
+    s=d.s;p=C.c_void_p
+    try:
+        s.SDL_GetRendererOutputSize.argtypes=[p,p,p]
+        s.SDL_GL_GetProcAddress.argtypes=[C.c_char_p]
+        s.SDL_GL_GetProcAddress.restype=p
+        s.SDL_RenderFlush.argtypes=[p]
+        s.SDL_GL_BindTexture.argtypes=[p,p,p]
+        width=C.c_int();height=C.c_int()
+        if s.SDL_GetRendererOutputSize(d.renderer,C.byref(width),C.byref(height)):return None
+        if (width.value,height.value)!=(1024,600):return None
+        snapshot=s.SDL_GL_GetProcAddress(b'glCopyTexSubImage2D')
+        error=s.SDL_GL_GetProcAddress(b'glGetError')
+        if not snapshot or not error:return None
+    except AttributeError:return None
+    copy_pixels=C.CFUNCTYPE(None,*([C.c_int]*8))(snapshot)
+    get_error=C.CFUNCTYPE(C.c_uint)(error)
+    def capture(texture):
+        d.flush()
+        if s.SDL_GetRenderTarget(d.renderer) or s.SDL_RenderFlush(d.renderer):return False
+        # SDL owns the texture binding cache. Keep its binding current.
+        if s.SDL_GL_BindTexture(texture,None,None):return False
+        copy_pixels(0x0DE1,0,0,0,0,0,1024,600)
+        return get_error()==0
+    return capture
+
+
 class MenuPresentation:
     BYTES=len(MENUS)*1024*600*4
     def __init__(self,display,motion):
         self.d=display;self.motion=motion;self.textures={}
         self.ready=set();self.saved={};self.guide_key=None
         self.state_lock=getattr(getattr(display,'menu_cache',None),'state_lock',threading.RLock())
+        self.capture=guide_window_copy(display)
+        self.window_guide=False
+        self.frame_panel=0;self.frame_transition=False
         if display.renderer_info['flags']&8:
             for key in MENUS:
-                texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
+                # A GLES window copy writes RGBA bytes (SDL ABGR8888).
+                texture=None
+                if key==GUIDE and self.capture:
+                    texture=display.s.SDL_CreateTexture(display.renderer,0x16762004,2,1024,600)
+                    if not texture:self.capture=None
+                if not texture:texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
                 if not texture:break
                 self.textures[key]=texture;display.textures.append(texture)
                 display.s.SDL_SetTextureBlendMode(texture,0)
@@ -105,7 +142,12 @@ class MenuPresentation:
         old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)
         d.s.SDL_RenderGetClipRect(d.renderer,C.byref(old_clip))
         if d.s.SDL_SetRenderTarget(d.renderer,self.textures[key]):return False
+        self.ready.discard(key)
         try:
+            if key==GUIDE:
+                self.window_guide=False
+                # Match the window's integer line rasterization on software SDL.
+                if d.s.SDL_RenderSetLogicalSize(d.renderer,1024,600):return False
             d.s.SDL_RenderSetClipRect(d.renderer,None);paint();d.flush()
         except BaseException:
             d.discard_pending();raise
@@ -115,6 +157,9 @@ class MenuPresentation:
         self.ready.add(key);return True
     def _copy(self,key,x=0,y=0):
         d=self.d;d.flush();rect=Rect(x,y,1024,600)
+        if key==GUIDE and self.window_guide:
+            # Framebuffer rows are bottom-up. SDL target rows are top-down.
+            return not d.s.SDL_RenderCopyEx(d.renderer,self.textures[key],None,C.byref(rect),0,None,2)
         return not d.s.SDL_RenderCopy(d.renderer,self.textures[key],None,C.byref(rect))
     def _backdrop(self,c,paint,shade):
         if shade>=1:
@@ -123,18 +168,39 @@ class MenuPresentation:
             paint(c)
             if shade>0:self.d.alpha_rect(0,0,1024,600,(0,0,0),round(shade*255))
     def draw(self,c,paint,performance,freeze=copy,guide_key=None):
-        if not self.available:return False
+        if not self.available:
+            self.frame_panel=panel(c);self.frame_transition=False
+            return False
         with self.state_lock:
             target,positions,moving,shade=self.motion.snapshot()
             view=panel(c)
+            self.frame_panel=view;self.frame_transition=moving and target==view
             if target!=view:return False
             if view not in MENUS and not moving:return False
             c=freeze(c) if view in MENUS else copy(c)
-        if view in MENUS and not moving:
+        # The guide is opaque and its signature includes all visible values.
+        # Keep the existing slide target valid through inspection and exit.
+        if view==GUIDE and not moving and guide_key and self.capture:
+            # GLES fractional glyphs can round differently on a target.
+            # Paint changes directly, then reuse the exact window pixels.
+            key=guide_key(c)
+            if self.window_guide and key is not None and key==self.guide_key:
+                if not self._copy(GUIDE):return self._fail()
+                self.d.renderer_info['guide_transition_cache_hits']+=1
+                return True
+            self.ready.discard(GUIDE);self.window_guide=False
+            paint(c);self.saved[view]=c
+            self.d.renderer_info['guide_transition_cache_misses']+=1
+            if self.capture(self.textures[GUIDE]):
+                self.ready.add(GUIDE);self.window_guide=True;self.guide_key=key
+            else:self.capture=None
+            return True
+        software_guide=view==GUIDE and guide_key and self.d.renderer_info.get('name')=='software'
+        if view in MENUS and not moving and not software_guide:
             paint(c);self.saved[view]=c;self.ready.discard(view)
             return True
         if view in MENUS:
-            self._backdrop(c,performance,shade)
+            if moving:self._backdrop(c,performance,shade)
             key=guide_key(c) if view==GUIDE and guide_key is not None else None
             if view!=GUIDE or view not in self.ready or key is None or key!=self.guide_key:
                 if not self._paint(view,lambda:paint(c)):return self._fail()

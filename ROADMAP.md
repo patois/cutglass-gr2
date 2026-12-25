@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reusing the settled Control Guide — 2026-12-25
+
+**Implemented and software validated.** Keep the existing Guide slide
+texture through inspection and exit. On GLES, copy the changed window
+on the GPU to preserve exact glyphs. Software SDL uses matching logical
+dimensions on its target. Unsupported renderers retain direct drawing.
+No additional texture or mapping change. Slow frame reports distinguish
+screenshot work, panels, slides and saver activity. [Checks](VALIDATION.md#reusing-the-settled-control-guide)
+cover exact pixels, fallback and reuse. In the next grouped run measure
+Guide updates, exit and playback on the GR-2. Installed build is 1bb5a1f.
+
 ## Held returns and braking continuations — 2026-12-25
 
 **Implemented and software validated.** Isolated tracked steps from
