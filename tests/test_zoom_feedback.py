@@ -34,6 +34,17 @@ class Tests(unittest.TestCase):
         self.assertAlmostEqual(d.fades[-1],.4)
         with patch('settings_ui.time.monotonic',return_value=102):draw_encoder_popup(d,c,p)
         self.assertEqual(len(d.words),2);self.assertEqual(c.audio.calls,native);self.assertEqual(c.contacts,contacts)
+    def test_combined_travel_stays_below_an_expiring_button_result(self):
+        c,d,p=self.make();c.scene_view=2
+        c.button_popup=('ENV','45 RPM',100.5)
+        with patch('controls.time.monotonic',return_value=100):c.request_zoom_compensation(False)
+        for now in (100.1,100.8):
+            with patch('settings_ui.time.monotonic',return_value=now):draw_encoder_popup(d,c,p)
+        self.assertEqual([r[1] for r in d.rects],[172,172])
+        with patch('controls.time.monotonic',return_value=101):c.request_zoom_compensation(True)
+        with patch('settings_ui.time.monotonic',return_value=101.2):draw_encoder_popup(d,c,p)
+        self.assertEqual(d.rects[-1][1],78)
+
     def test_active_and_pending_feedback_cancellation_and_led_follow_the_current_grip(self):
         cs=[Controls(Audio(),lambda _:None) for _ in range(2)];r=SessionControls(cs);c=cs[0]
         point=c.geometry.overview_project(65,0)

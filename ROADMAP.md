@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep tempo visible during speed changes — 2026-12-25
+
+**Implemented and software validated.** Top button and travel feedback move
+clear of the BPM badge. In combined view, travel messages leave the deck
+selectors clear and keep their position as earlier button messages expire.
+[Checks](VALIDATION.md#keep-tempo-visible-during-speed-changes). The physical
+GR-2 remains on ee627cb with diagnostics off. Repeat the quick RPM pixel check
+in the next grouped physical run.
+
 ## EMBER playback and diagnostics shutdown on ee627cb — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** With EMBER FULL,
@@ -16,8 +25,7 @@ the later 90 seconds of playback averaged 59.89 FPS, both motors averaged
 No output underruns, recoveries or new clips were reported. Diagnostics are
 off. Reports stopped and a screenshot request was ignored while PCM continued.
 [Measurements](VALIDATION.md#ember-playback-and-diagnostics-shutdown-on-ee627cb).
-Next, keep button feedback clear of the tempo badge and repeat the RPM pixel
-check. Long sessions, listening and physical scratch feel remain open.
+Repeat the RPM pixel check with the feedback fix in the next build. Long sessions, listening and physical scratch feel remain open.
 
 ## Reuse track order for queued loops — 2026-12-25
 

@@ -31,6 +31,24 @@ def available(c):
     return c.beats and c.view==0 and not c.help and not c.calibrating and c.load_question is None and c.marker_picker is None
 
 
+def upper_feedback_bounds(c,width):
+    """Center a toast unless it would obscure the active tempo badge."""
+    left,right=c.content_bounds
+    x=(left+right-width)/2
+    if available(c):
+        bx,_,bw,_=badge_rect(c)
+        if x<bx+bw and x+width>bx:
+            # Use the larger free span, with a gutter beside the badge
+            # and any monitor dock. Keep the two toast rows independent.
+            if bx-left>=right-(bx+bw):
+                width=min(width,bx-left-24)
+                x=bx-12-width
+            else:
+                width=min(width,right-bx-bw-24)
+                x=bx+bw+12
+    return x,width
+
+
 def hit(x,y):
     return next(((name,rect) for name,rect in (('CLOSE',CLOSE),('TAP',TAP),('RESTART',RESTART),('AUTO',AUTO),('APPLY',APPLY)) if inside(rect,x,y)),('BLOCK',BACKGROUND))
 

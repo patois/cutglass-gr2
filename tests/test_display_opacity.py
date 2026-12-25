@@ -220,6 +220,38 @@ class Tests(unittest.TestCase):
                 self.assertEqual(pixel(200,200),(70,80,90))
         finally:d.close()
 
+    def test_speed_and_travel_popups_preserve_all_ember_deck_two_badge_pixels(self):
+        from unittest.mock import patch
+        from controls import Controls
+        from test_controls import Audio
+        from palette import deck_palette
+        from tempo_ui import draw_badge,badge_rect
+        from button_feedback import draw
+        from settings_ui import draw_compensation_feedback
+        c=Controls(Audio(),lambda _:None)
+        c.deck_index=1;c.scene_view=2;c.monitor_layout='VERTICAL LEFT';c.beats=True
+        c.pending_zoom_compensation=False;c.values['scope_opacity']=1
+        t=deck_palette('EMBER',1);d=Display()
+        try:
+            with tempfile.TemporaryDirectory() as root,patch('time.monotonic',return_value=100):
+                path=Path(root)/'tempo.ppm'
+                def pixels():
+                    d.screenshot(path)
+                    return path.read_bytes().split(b'\n255\n',1)[1]
+                for bpm,rpm in ((87.7,'33.33'),(118.4,'45.00')):
+                    c.beat_values=((None,0),(bpm,1))
+                    c.button_popup=('ENV / SPEED / DECK 2',rpm+' RPM',200)
+                    d.clear();draw_badge(d,c,t);before=pixels()
+                    draw(d,c,t)
+                    c.button_popup=None
+                    draw_compensation_feedback(d,c,t,200);after=pixels()
+                    self.assertNotEqual(before,after)
+                    x,y,w,h=badge_rect(c)
+                    for row in range(y,y+h):
+                        start=(1024*row+x)*3
+                        self.assertEqual(before[start:start+3*w],after[start:start+3*w])
+        finally:d.close()
+
     def test_performance_popups_composite_every_element_with_shared_opacity(self):
         from controls import Controls
         from test_controls import Audio

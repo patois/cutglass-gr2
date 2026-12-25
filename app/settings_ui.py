@@ -461,13 +461,23 @@ def draw_compensation_feedback(d,c,t,until):
     requested='ON' if c.requested_zoom_compensation else 'OFF'
     label='D'+str(getattr(c,'deck_index',0)+1)+' ZOOM-INDEPENDENT TRAVEL '+active
     if c.pending_zoom_compensation is not None:label+=' > '+requested+' / NEXT GRAB'
-    left,right=c.content_bounds;width=len(label)*9+24;x=(left+right-width)/2
-    fade=max(0,min(1,(until-time.monotonic())/.25))
+    from tempo_ui import upper_feedback_bounds
+    x,width=upper_feedback_bounds(c,len(label)*9+24)
+    scale=min(1.5,(width-24)/(6*len(label)))
+    now=time.monotonic()
+    y=44
+    if getattr(c,'scene_view',0)==2:
+        # Keep both deck selection badges clear even when a button result
+        # is still visible from a previous action.
+        # Anchor to the start so the message stays put as the older one fades.
+        started=until-popup_duration(c,'brief')
+        y=172 if c.button_popups and c.button_popup and started<c.button_popup[2] else 78
+    fade=max(0,min(1,(until-now)/.25))
     opacity=fade*c.values['scope_opacity']
     if opacity<=0:return
     with d.opacity(opacity):
-        d.alpha_rect(x,44,width,30,t['ink'],255)
-        d.text(x+12,53,label,t['accent'],1.5)
+        d.alpha_rect(x,y,width,30,t['ink'],255)
+        d.text(x+12,y+9,label,t['accent'],scale)
 
 def draw_last_setting_popup(d,c,t,popup):
     from last_setting import popup_content

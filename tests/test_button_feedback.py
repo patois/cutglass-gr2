@@ -17,6 +17,39 @@ class Tests(unittest.TestCase):
     def speed(self):
         self.edge('SHIFT',True);self.press('ENV');self.edge('SHIFT',False)
     def popup(self):return self.r.current.button_popup[:2]
+    def test_upper_feedback_fits_beside_tempo_in_every_view_and_dock(self):
+        from geometry import MONITOR_LAYOUTS
+        from button_feedback import draw
+        from tempo_ui import badge_rect
+        from settings_ui import draw_compensation_feedback
+        from palette import deck_palette
+        from test_zoom_feedback import Drawing
+        for layout in MONITOR_LAYOUTS:
+            for i,c in enumerate(self.c):
+                c.monitor_layout=layout
+                for c.scene_view in (i,2):
+                    for c.beats in (False,True):
+                        c.pending_zoom_compensation=False
+                        c.button_popup=('ENV / SPEED / DECK '+str(i+1),'33.33 RPM',200)
+                        t=deck_palette(c.theme,i)
+                        for paint in (draw,lambda d,c,t:draw_compensation_feedback(d,c,t,200)):
+                            d=Drawing();paint(d,c,t)
+                            x,y,w,h=d.rects[0][:4]
+                            if c.scene_view==2:
+                                self.assertGreaterEqual(y,78)
+                                if paint is not draw:self.assertGreaterEqual(y,78+88)
+                            left,right=c.content_bounds
+                            self.assertTrue(left+12<=x<x+w<=right-12)
+                            if c.beats:
+                                bx,by,bw,bh=badge_rect(c)
+                                self.assertTrue(x+w<=bx-12 or x>=bx+bw+12)
+                            if not c.beats or c.scene_view!=2 or i==0:
+                                self.assertEqual(x,(left+right-w)/2)
+                            for tx,ty,word,scale in d.words:
+                                self.assertTrue(x<=tx and tx+len(word)*6*scale<=x+w)
+                                self.assertTrue(y<=ty and ty+7*scale<=y+h)
+                                self.assertGreaterEqual(scale,1.25)
+
     def test_views_speed_pitch_source_and_bank_report_resulting_state(self):
         for name,label in (('FIL','DECK 2'),('MIX','DECK 1+2 / ACTIVE 2'),('WIN','DECK 1')):
             self.press(name);self.assertEqual(self.popup()[1],label)

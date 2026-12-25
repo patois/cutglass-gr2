@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Read-only result messages for committed top-row button actions."""
 import time
+from tempo_ui import upper_feedback_bounds
 
 TOP_BUTTONS=('WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC')
 
@@ -31,7 +32,7 @@ def _draw(d,c,t):
     popup=c.button_popup
     if not c.button_popups or not popup or time.monotonic()>=popup[2]:return
     title,label,_=popup
-    left,right=c.content_bounds;w=min(440,right-left-24);x=(left+right-w)/2;y=78
+    x,w=upper_feedback_bounds(c,440);y=78
     d.alpha_rect(x,y,w,88,t['ink'],255)
     d.alpha_rect(x,y,3,88,t['accent'],255)
     d.text(x+18,y+13,title,t['dim'],2)

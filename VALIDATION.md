@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep tempo visible during speed changes
+
+2026-12-25, ARM64 macOS host. The new SDL software comparison failed against the pre-change source on the EMBER Deck 2 speed and travel overlays. With the fix, pixels in the complete badge matched the unobscured reference at 87.7 and 118.4 BPM with VERTICAL LEFT. Geometry checks cover both deck selections in single and combined views, all six monitor layouts, tempo on and off, pending travel changes, label fit and stable placement during expiry. Host suite passed 1,059 tests. Debian 12 ARM64 passed 130 focused tests plus the GLES guide and 218 existing pixel comparisons. No new physical timing or quick RPM pixel measurement yet.
+
 ## EMBER playback and diagnostics shutdown on ee627cb
 
 2026-12-25, ARM64 macOS host. Verified the committed source export and Debian 12 ARM64 build with 1,056 tests and native gates. Runtime 2fa76c0279882ad17fb4cf8d97fc65f57b34d67fde1f4c721d9f7ed5c41219ad. Verified 513 installed files on the GR-2 and unchanged hashes of 16 protected files and launcher metadata at the installer boundary.
