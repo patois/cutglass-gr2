@@ -391,6 +391,8 @@ cc -std=c11 -O2 -mtune=cortex-a72 -Wall -Wextra -Werror tests/session_benchmark.
 ./session-benchmark --cpu 3 --transition
 ./session-benchmark --cpu 3 --phono-iii
 ./session-benchmark --cpu 3 --phono-iii --helper 0
+./session-benchmark --cpu 3 --phono-iii --helper 0 --switch 1
+./session-benchmark --cpu 3 --phono-iii --helper 0 --switch 2
 ```
 
 This compute-only probe uses the production session renderer, two synthetic
@@ -406,6 +408,19 @@ to underruns; neither nominal block duration nor period alone proves a deadline.
 Each case warms eight blocks before timing 160 blocks. `--transition` resets
 both decks to the pickup crossfade midpoint before each block to measure its
 sustained cost; an ordinary mode change does not stay there indefinitely.
+
+Use `--switch 1` for a normal change on Deck 1 while Deck 2 stays on the
+chosen pickup. Use `--switch 2` to change both together. The probe alternates
+between DIGITAL and the chosen pickup (default PHONO) every 32 blocks and
+checks the 50 ms fade has finished by block 19 in each direction. It runs
+three round trips per speed by default. Choose a multiple of 64 for
+`--blocks` in this mode. Omit `--transition` when using `--switch`.
+
+Peak render deficit estimates how much queued audio would be needed to cover
+consecutive slow renders. Each block consumes elapsed seconds × 48,000 frames
+and supplies 128. A faster block pays back any deficit down to zero. This
+estimate excludes device writes, queue occupancy and time between calls.
+
 Preparation, commit accounting, fixture checks and PCM checksumming are outside
 the timed interval. Each case verifies that its trajectories reach their targets
 with full gain and no reported boundary. The probe opens no devices and has no
@@ -418,7 +433,7 @@ delivered audio quality, physical gesture response or a deadline guarantee. Use 
 that selection cannot be applied. Every run prints its actual affinity and
 current scheduling policy/priority. Without this option, Linux runs can migrate
 within the printed CPU set. `--blocks N` changes the measured block count
-(1–100,000; default 160), retaining eight warmup blocks per case. The printed
+(1–100,000, default 160 or 192 for switching), retaining eight warmup blocks per case. The printed
 PCM checksums allow identical synthetic work to be compared across placements.
 The probe retains the invoking thread's scheduling policy; a normal-policy run
 sharing the output CPU with the running FIFO application is not the application's

@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Finite pickup switch timing
+
+2026-12-25, ARM64 macOS host. Address and undefined behavior sanitizers passed both 64-block PHONO III switch modes. Debian 12 ARM64 tuned build matched serial and parallel PCM checksums for seven modes × seven signed speed pairs, rejected invalid deck counts, incomplete cycles and combined midpoint/switch requests.
+
+Physical GR-2, compute only, application closed, CPU 3 plus helper 0, normal scheduling. Six prototype dual FIR loops (planar vs interleaved accumulation, unroll 1/2/4) each matched 32,256 four-float reference results in the builder. Two 100-block passes in opposite order on hardware matched PCM across seven speeds in DIGITAL, PHONO III and sustained DIGITAL/PHONO midpoint modes. Even the best paired ±63.83× midpoint variant missed 192/200 deadlines (2.786 and 2.802 ms means vs original 2.833 and 2.855). No prototype retained.
+
+Original filter, two passes of PHONO, II and III in reverse order on the second pass. Each tested one or both pickups changing every 32 blocks, 192 measured blocks per speed. Every fade reached its endpoint within 19 blocks. Repeated PCM checksums matched. No misses at the five rates up to paired ±31.71×. At +63.83× against 1×, switching Deck 1 alone incurred peaks of 3.9–4.0 frames of render deficit for PHONO, 150.2–286.2 for II and 210.7–278.8 for III. With both changing at opposite 63.83× the respective ranges were 200.4–302.2, 1304.8–1559.2 and 1118.2–1202.9 frames. These repeated synthetic switches model elapsed render debt without device writes. They do not measure xruns or actual queue depth. Each batch restored the running app and motor states, removed the temporary probes and diagnostic request, confirmed reports and screenshot stayed unchanged and verified playback advanced.
+
 ## Parallel scratch playback on d006c23
 
 2026-12-25, ARM64 macOS host. Built d006c23 on pinned Debian 12 ARM64 with verified cached tempo components. All 1,072 unit tests and native, pixel and pipeline checks passed. Verified reproducible repacking, runtime a5645efd86e708b0966deba193d0f061db636d2e382b86b55bbc58a8331f45c4 and all 513 installed files. Protected file hashes (16) and launcher metadata matched at installation.

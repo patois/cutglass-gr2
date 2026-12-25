@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Finite pickup switch timing — 2026-12-25
+
+**Implemented and validated as a compute probe.** The new `--switch 1` and `--switch 2` modes exercise complete pickup changes and track accumulated render delay. All 11,520 physical compute blocks through paired 31.71× stayed within budget. At 63.83× a change on the fast deck alone can exceed the available margin. Six matching-output filter variants failed to resolve the extreme case and were discarded. [Measurements](VALIDATION.md#finite-pickup-switch-timing).
+
+**Open.** Investigate reducing memory traffic at high speed while retaining the full filter. Check realistic peak gesture durations separately. d006c23 remains installed, diagnostics off.
+
 ## Parallel scratch playback on d006c23 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** In isolated opposite-direction 63.83× tests, DIGITAL, PHONO II and PHONO III each went from 216 elapsed deadline misses to zero across 216 blocks. PCM checksums matched. During four scripted scratch runs the installed helper rendered 27,440 blocks. Dual motor playback averaged 59.94 FPS, scripted scratching 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#parallel-scratch-playback-on-d006c23).
