@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Avoid texture updates during continuous encoder edits — 2026-12-25
+
+Implemented and software-validated. At full opacity the batched DJ EQ and Utility panels draw changing values directly and reuse a texture after the values settle. Translucent panels retain their blending path. All 1,123 host checks passed, alongside software and GLES pixel tests. Group with the transport and loop changes for the next physical build. Hardware remains on 58defb9.
+
 ## Separate platter and source text and batch the transport strip — 2026-12-25
 
 Implemented and software-validated. HAND ON PLATTER now leaves room for the neighboring source. The transport background, motor or hand state, source and mix share cached geometry. Host discovery passed 1,122 tests. Both SDL backends passed transport comparisons. Check the strip on hardware in the next grouped run. Installed build remains 58defb9.

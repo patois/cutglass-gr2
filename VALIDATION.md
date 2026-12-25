@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Avoid texture updates during continuous encoder edits
+
+2026-12-25, ARM64 macOS host. Seven sweeps of 1,000 changing DJ EQ readings, cycling the high band from 0 to −0.99 in 0.01 steps, reduced median host preparation CPU from 24.48 to 18.82 µs per reading. A counting cache recorded 1,000 to zero rebuild requests during each sweep. This excludes real texture costs. The initial test also ran against the independent header cache. Separated the fixtures, then passed all 1,123 host checks. On Debian 12 ARM64, 46 checks per SDL software and GLES backend passed including direct pixel comparisons for both banks, one cache fill after motion stops, stable reuse and fractional opacity. All 60 stable monitor comparisons matched. Physical editing feel and timing remain unverified.
+
 ## Separate platter and source text and batch the transport strip
 
 2026-12-25, ARM64 macOS host. Checked mode, cross-deck source, clock, signed speed and Operator label spacing. Median host CPU for preparing the transport readouts, including Operator text with scopes and fader omitted, fell from 9.44 to 4.58 µs at steady speed and 11.49 to 7.31 µs at varying speed over 11 runs of 3,000 calls. This excludes SDL submission. All 1,122 host tests passed. Debian 12 ARM64 passed 41 checks per software and GLES backend including direct versus grouped pixels, forced failure and small capacity replay. All 60 stable monitor comparisons matched. Physical appearance and frame tails remain open.

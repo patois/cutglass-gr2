@@ -17,7 +17,7 @@ from palette import THEMES,deck_palette
 from test_controls import Audio
 
 
-class Tests(unittest.TestCase):
+class CacheFixture(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         library=ctypes.util.find_library('SDL2-2.0')
@@ -45,6 +45,8 @@ class Tests(unittest.TestCase):
     def equal(self):
         plain=self.frame(False)
         self.assertEqual(plain,self.frame(True));self.assertEqual(plain,self.frame(True))
+
+class Tests(CacheFixture):
     def test_all_palettes_banks_modifiers_and_opacities_preserve_pixels(self):
         c=self.c
         for theme in THEMES:
@@ -89,6 +91,34 @@ class Tests(unittest.TestCase):
         self.assertIsNone(self.cache.key);self.equal()
         with self.d.clip((720,70,260,150)):self.equal()
         self.cache.texture=None;self.equal()
+
+class BatchTests(CacheFixture):
+    def test_opaque_batch_avoids_target_changes_until_detents_settle(self):
+        from performance_batch import PerformanceBatch
+        d=self.d;c=self.c
+        if not d.geometry_text:self.skipTest('SDL geometry unavailable')
+        d.deck_colors=((220,40,60),(30,155,250))
+        c.encoder_overlay=True;c.values['scope_opacity']=1
+        batch=PerformanceBatch(d)
+        for bank in ('DJ EQ','UTILITY'):
+            c.encoder_bank=bank
+            misses=self.cache.misses
+            for i in range(10):
+                c.values.update(eq_high=-i*.05,slip=i*.02)
+                d.ui_batch=None
+                reference=self.frame(False)
+                d.ui_batch=batch
+                self.assertEqual(self.frame(True),reference)
+                self.assertEqual(self.cache.misses,misses)
+            self.assertEqual(self.frame(True),reference)
+            self.assertEqual(self.cache.misses,misses+1)
+            with patch('dj_eq.paint_bank',side_effect=AssertionError('repainted stable legend')):
+                self.assertEqual(self.frame(True),reference)
+            c.values['scope_opacity']=.44
+            c.values.update(eq_high=-.8,slip=.8)
+            self.equal()
+            self.assertEqual(self.cache.misses,misses+2)
+            c.values['scope_opacity']=1
 
 class HeaderTests(Tests):
     def test_full_opacity_legend_uses_cache_without_repainting(self):

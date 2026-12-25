@@ -38,23 +38,42 @@ def draw_bank(d,c,t):
     x,y,w,h=bank_rect(c)
     rows=bank_rows(c);bounds=(x-2,y-2,w+4,h+4)
     cache=getattr(d,'encoder_cache',None)
+    opacity=c.values['scope_opacity']
     if cache is not None:
-        cache.draw((c.encoder_bank,c.eq_type,c.shift,tuple(t.items()),rows),bounds,c.values['scope_opacity'],
-                   lambda:paint_bank(d,c,t,x,y,w,h,rows))
+        key=(c.encoder_bank,c.eq_type,c.shift,tuple(t.items()),rows,getattr(d,'deck_colors',None))
+        # During full-opacity edits, draw the changing panel directly.
+        # Only switch to a texture target once the displayed values settle.
+        if opacity>=1 and getattr(getattr(d,'ui_batch',None),'add_panel',None):
+            previous=getattr(cache,'previous',None)
+            cache.previous=(key,bounds)
+            if previous!=cache.previous:
+                paint_bank(d,c,t,x,y,w,h,rows)
+                return
+        cache.draw(key,bounds,opacity,lambda:paint_bank(d,c,t,x,y,w,h,rows))
         return
     region=getattr(d,'opacity_region',None)
-    with (region(c.values['scope_opacity'],(x-2,y-2,w+4,h+4)) if region else d.opacity(c.values['scope_opacity'])):
+    with (region(opacity,bounds) if region else d.opacity(opacity)):
         paint_bank(d,c,t,x,y,w,h,rows)
 
-def paint_bank(d,c,t,x,y,w,h,rows):
-    d.rect(x,y,w,h,t['ink'])
-    title='DJ EQ / '+c.eq_type+' / DB' if c.encoder_bank=='DJ EQ' else 'UTILITY'
-    if c.shift:title+=' / FINE' if c.encoder_bank=='DJ EQ' else ' / SHIFT'
-    d.text(x+5,y+6,title,t['accent'],1)
+@lru_cache(maxsize=16)
+def bank_labels(x,y,bank,kind,shift,rows,accent,live,vinyl,text):
+    eq=bank=='DJ EQ'
+    title='DJ EQ / '+kind+' / DB' if eq else 'UTILITY'
+    if shift:title+=' / FINE' if eq else ' / SHIFT'
+    labels=[(x+5,y+6,title,accent,1)]
     for row,pair in enumerate(rows):
         for col,(label,value) in enumerate(pair):
-            color=t['live'] if col==0 and c.encoder_bank=='DJ EQ' else t['vinyl'] if c.encoder_bank=='DJ EQ' else t['text']
+            color=(live if col==0 else vinyl) if eq else text
             # One line per physical row leaves the forward pad visible.
             baseline=y+20+row*13
-            d.text(x+5+col*95,baseline,label,color,1)
-            if value:d.text(x+94+col*95-len(value)*6,baseline,value,t['text'],1)
+            labels.append((x+5+col*95,baseline,label,color,1))
+            if value:labels.append((x+94+col*95-len(value)*6,baseline,value,text,1))
+    return tuple(labels)
+
+def paint_bank(d,c,t,x,y,w,h,rows):
+    labels=bank_labels(x,y,c.encoder_bank,c.eq_type,c.shift,rows,t['accent'],t['live'],t['vinyl'],t['text'])
+    panel=(x,y,w,h,t['ink'])
+    add=getattr(getattr(d,'ui_batch',None),'add_panel',None)
+    if add and add((panel,),labels):return
+    d.rect(*panel)
+    for label in labels:d.text(*label)
