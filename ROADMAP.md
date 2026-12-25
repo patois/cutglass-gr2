@@ -8,14 +8,24 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## FLAC cache and playback on 68a1453 — 2026-12-25
+
+**Installed and measured on the physical GR-2.** All three FLAC changes
+are active. A paired synthetic refill took 170.26 ms median versus
+194.86 ms with prior behavior. All raw and encoded bytes matched.
+Settled and dual-motor playback averaged 59.94 FPS. Four scripted dual
+scratch runs averaged 59.69–59.86 FPS. Zero output underruns, recoveries
+or clips. [Run details](VALIDATION.md#flac-cache-and-playback-on-68a1453).
+Investigate the remaining early 31 ms frame during Deck 1 publication and the
+25–26 ms scratch peaks. Listening, finger feel and long runs remain open.
+
 ## Reuse adjacent FLAC window samples — 2026-12-25
 
 **Implemented and software validated.** Forward and reverse four-second
 refills reuse 48,123 raw stereo frames in the existing worker buffer.
 A changed track, nonadjacent window or failed read invalidates reuse.
 The encoder still processes the complete history. [Measurements](VALIDATION.md#reuse-adjacent-flac-window-samples)
-cover isolated reads and synthetic groove equivalence. Compare all three
-decoder changes together against installed 8e46386 on the GR-2.
+cover isolated reads and synthetic groove equivalence. See the grouped physical run above.
 
 ## Seek across large FLAC blocks — 2026-12-25
 
@@ -23,7 +33,7 @@ decoder changes together against installed 8e46386 on the GR-2.
 FLAC seeks. This resolves the reproducible 384 kHz timestamp failure
 from the previous study. Reads from the start and other codecs retain
 the decoder defaults. [Evidence](VALIDATION.md#seek-across-large-flac-blocks).
-Include in the next grouped physical run.
+Included in 68a1453.
 
 ## Shorter FLAC seeks for file and tempo reads — 2026-12-25
 
@@ -31,19 +41,18 @@ Include in the next grouped physical run.
 100–200 ms before the requested samples on a grid aligned to both clocks.
 Keep the full original seek near EOF and for incompatible rates. No change
 to groove history, read limits or other codecs. [Comparisons](VALIDATION.md#shorter-flac-seeks-for-file-and-tempo-reads)
-include the original high-rate failure addressed above. The GR-2 runs 8e46386.
-Measure startup cache timing and frame tails in the next grouped run.
+include the original high-rate failure addressed above. Included in 68a1453.
 
 ## Paired EQ and grouped drawing on 8e46386 — 2026-12-25
 
-**Installed and measured on the GR-2.** Settled playback averaged
+**Previously measured on the GR-2.** Settled playback averaged
 59.94 FPS. Four scripted dual scratch runs averaged 59.57–59.74 FPS.
 No output underruns, recoveries or clips. All 16 isolated synthetic
 renders matched across the two builds. The isolated timing gain did
 not carry over to normal playback in this run.
 [Evidence](VALIDATION.md#paired-eq-and-grouped-drawing-on-8e46386)
 includes two early frames over 33⅓ ms during Deck 2 decoding.
-Investigate repeated decoder work and its overlap with reporting.
+Decoder changes measured above. Reporting overlap remains open.
 Listening and finger feel remain open.
 
 ## Process DJ EQ channels together on ARM64 — 2026-12-25

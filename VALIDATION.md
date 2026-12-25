@@ -30,6 +30,48 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## FLAC cache and playback on 68a1453
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,042 unit tests and the
+native package checks. Source SHA-256
+`4dc841811904b799b87fad5fcc02cb536dff4872e33dbfe8b2d80c38dc4eccf6`.
+Runtime archive SHA-256
+`22b441f861fe424da2301ee4967e4c6ae53ba7b0d383b0ab1abad1516449a155`.
+Repacked byte identically. Verified runtime 2adccedad9b4 and all 513
+files on the GR-2. All 16 protected files and launcher metadata matched
+across installation. Reopened in 6.22 s with original motors and focus.
+Same combined SUGAR FULL setup and vertical left monitors as 8e46386.
+
+| Physical workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.056 | 3596 | 59.88 | 16 / 0 | 622 |
+| Settled | 90.085 | 5400 | 59.94 | 2 / 0 | 607 |
+| Both motors | 45.042 | 2700 | 59.94 | 4 / 0 | 993 |
+| Focus changes | 16.032 | 961 | 59.94 | 5 / 0 | — |
+
+The first sample covered 116 frames with six over 20 ms and none over
+33⅓ ms. One early trace above 25 ms (31.05 ms, Deck 1 publishing, writer idle, 8.81 ms
+input dispatch). Settled peak 21.08 ms. Deck 2 sampled decode median fell
+from 172.78 to 120.93 ms across 25 distinct job counts per run. Both
+reached 88 jobs. Sampling started at job 25 previously and 14 this time.
+Different playlist positions and timing preclude attributing the frame
+difference solely to decoding.
+
+Physical synthetic comparison in a separate worker used seeded stereo
+44.1 kHz FLAC and the native pipe and groove encoder. After one priming
+pair, twelve alternating-order adjacent forward and reverse four-second
+pairs took 194.86 ms median with FLAC optimizations disabled and 170.26 ms
+enabled. Same build, ordinary fixed-second decoder path as control.
+Matched raw and groove hashes in every pair. Excludes cache publication.
+
+Four scripted dual scratch runs of about 24 s each at 100 Hz yielded
+1437/1438/1437/1434 frames, 19/19/23/23 over 20 ms and zero over
+33⅓ ms. Measured peaks 25.44–26.39 ms. Focus changes, modal checks,
+independent release, late hold recovery and two 93.0 to 125.5 BPM badge
+round trips passed via launcher events. Restored original motors and focus.
+Zero output underruns, recoveries or clips. No listening, hand-operated
+gesture or long-duration reliability claim.
+
 ## Reuse adjacent FLAC window samples
 
 2026-12-25, ARM64 macOS host. 1,042 tests passed, including ownership and
