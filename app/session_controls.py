@@ -310,7 +310,7 @@ class SessionControls:
             if owner is None:continue
             geometry=scene[owner];contact=self.controllers[owner].contacts.get(ident)
             if contact and contact[0]=='disk' and geometry.cache_key!=prior.cache_key:
-                contact[1].angle=geometry.contact(contact[2],contact[3],0)[0];changed.add(owner)
+                self.controllers[owner].reproject_record_contact(contact,geometry,0);changed.add(owner)
             self.scene_contacts[ident]=geometry
         for owner in changed:
             self.controllers[owner].reanchor_grip(scene[owner]);self.controllers[owner].audio.set(22,1)

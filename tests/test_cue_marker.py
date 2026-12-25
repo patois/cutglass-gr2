@@ -16,6 +16,34 @@ class Tests(unittest.TestCase):
     def setUp(self):self.a=NativeMetadata();self.c=Controls(self.a,lambda _:None)
     def finger(self,ident,angle=0,radius=65):
         self.c.contacts[ident]=('disk',SimpleNamespace(angle=angle,grip_radius=radius,suspended=False),0,0)
+    def test_locked_grip_places_ring_at_current_finger_after_movement_and_zoom(self):
+        from deck_scene import geometries
+        from session_controls import SessionControls
+        c=self.c;c.radius_lock=True
+        router=SessionControls([c,Controls(NativeMetadata(),lambda _:None)],scene_view=2)
+        def scene():return geometries(router.controllers,0)[0]
+        def touch(phase,ident,radius,stamp):
+            point=scene().overview_project(0,-radius)
+            router.message(dict(type='touch_contact',event=[phase,ident,*map(round,point)],
+                                precise=point,timestamp=stamp))
+        touch('down',1,110,1.)
+        touch('move',1,75,1.01)
+        c.activate('CUE')
+        self.assertAlmostEqual(state(c)[1],75)
+        self.assertAlmostEqual(c.contacts[1][1].grip_radius,110)
+        touch('down',2,90,1.02)
+        touch('up',1,75,1.03)
+        c.activate('CUE')
+        self.assertAlmostEqual(state(c)[1],90)
+        self.assertAlmostEqual(c.contacts[2][1].grip_radius,110)
+        c.combined_zoom=scene().overview_zoom*1.1
+        router.refresh_scene_contacts()
+        c.activate('CUE')
+        angle,radius=state(c)
+        point=scene().overview_project(radius*math.cos(angle),radius*math.sin(angle))
+        for x,y in zip(point,c.contacts[2][2:]):self.assertAlmostEqual(x,y)
+        self.assertAlmostEqual(c.contacts[2][1].grip_radius,110)
+
     def test_old_display_sample_cannot_remove_a_new_anchor(self):
         for mode in (0,1):
             self.a.wave.file_mode=mode

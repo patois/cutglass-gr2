@@ -26,7 +26,7 @@ def place(controller):
     wave=snapshot(controller.audio)
     if not wave.cue_valid:return False
     angle=contact[1].angle
-    radius=contact[1].grip_radius
+    radius=getattr(contact[1],'touch_radius',contact[1].grip_radius)
     controller.cue_markers[int(wave.file_mode)]=(source_key(controller,wave),wave.cue_position,angle,radius)
     return True
 

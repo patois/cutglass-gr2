@@ -30,6 +30,22 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Finger placement with Radius Lock
+
+2026-12-25, ARM64 macOS host. 1,028 tests passed, including Guide layout and
+cue regression coverage. Moved a 110 mm locked contact to 75 mm,
+switched to the remaining finger at 90 mm, then zoomed in MIX.
+The ring followed the projected contact at every step. The grip
+radius stayed at 110 mm. No DSP or touch routing change.
+
+Rendered the 41-page manual with 27 source-rendered illustrations
+and 50 bookmarks. Verified bounds, links, illustration pixels and
+captions. Reviewed contact sheets and the revised contents, cue,
+display, audio and troubleshooting pages. Removed outdated advice
+about changing the quality setting to reduce shading work. The
+current shared record renderer uses the same layers in both modes.
+Manual instrument walkthrough and physical cue placement are open.
+
 ## Earlier BPM readings for repeated clips
 
 2026-12-25, ARM64 macOS host. 1,027 tests passed. Debian 12 ARM64 passed 97

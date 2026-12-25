@@ -946,7 +946,8 @@ repeat/order restaging and track selection retain their existing position rules.
 
 Press Record while touching the focused deck's vinyl to set the playback cue
 and place its visual cue at that finger. A small ring marks the exact touched
-radius; the first scratch marker aligns with its angle. The marker follows the
+radius even with RADIUS LOCK on. The first scratch marker aligns with
+its angle. The marker follows the
 source in both directions and returns to that angle when Preset recalls the cue.
 The selected marker style/count stay unchanged; the cue ring is visible even
 when decorative markers are hidden. With several contacts, the first finger

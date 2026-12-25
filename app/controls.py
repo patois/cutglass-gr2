@@ -429,11 +429,16 @@ class Controls:
     def toggle_settings(self):
         for controller in getattr(self,'theme_decks',(self,)):controller.button_popup=None
         self.change_view(self.performance_view if self.view==2 else 2)
+    @staticmethod
+    def reproject_record_contact(contact,geometry,view):
+        motion=contact[1]
+        motion.angle,radius,_,limit=geometry.contact(contact[2],contact[3],view)
+        motion.touch_radius=radius/limit*geometry.radius
     def reanchor_camera_contacts(self):
         active=False
         for contact in self.contacts.values():
             if contact[0]=='disk':
-                contact[1].angle=self.geometry.contact(contact[2],contact[3],self.view)[0];active=True
+                self.reproject_record_contact(contact,self.geometry,self.view);active=True
         if active:self.reanchor_grip();self.audio.set(22,1)
     def reset_camera(self):
         self.detents.clear()
@@ -1125,6 +1130,7 @@ class Controls:
             hold_contact(geometry,('disk',motion,x,y),x,y,angle,radius,deadzone,view,timestamp,half_width,quantum)
         elif radius<=deadzone:motion.suspend(angle,timestamp,half_width)
         actual=radius/(geometry.contact(x,y,view)[3])*geometry.radius if geometry is not None else radius
+        motion.touch_radius=actual
         if first:self._locked_radius_mm=max(actual,getattr(motion,'guard_radius_mm',4)) if self.radius_lock else None
         motion.grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else actual
         motion.grip_noise=noise;motion.grip_id=ident;motion.grip_joined_stamp=Motion.stamp(timestamp)
@@ -1293,7 +1299,10 @@ class Controls:
             c=self.contacts[ident]
             if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
             elif c[0]=='disk':
-                c[1].grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else radius/limit*geometry.radius
+                # Cue placement follows the finger even when the lever arm
+                # used for travel and multi-contact weighting stays locked.
+                c[1].touch_radius=radius/limit*geometry.radius
+                c[1].grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else c[1].touch_radius
                 c[1].grip_noise=noise
                 prior=None
                 if geometry.record_angle:

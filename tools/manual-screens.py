@@ -93,6 +93,20 @@ def example_screens(d,c,router,capture):
     c.contacts[1]=('disk',SimpleNamespace(suspended=False,guard_radius_mm=4),130,171)
     draw(d,c,states[0],0);capture('scratch',(48,121,420,154))
     c.contacts.clear()
+    # On recall the head is at the cue. Show the real ring on the
+    # same radial line as the first scratch marker.
+    old_count,old_style=c.values['record_lines'],c.marker_style
+    c.values['record_lines']=1;c.marker_style='ARROW'
+    c.audio.wave_info=lambda:SimpleNamespace(cue_valid=True,file_mode=1,file_epoch=5,
+                                              cue_position=3056000,vinyl_head=3056000)
+    c.cue_markers[1]=(5,3056000,-2.36,88.)
+    draw(d,c,states[0],0);capture('cue-ring',(69,116,304,205))
+    del c.audio.wave_info
+    c.cue_markers[1]=None
+    c.view=2;c.settings_category(3);c.marker_picker=4
+    draw(d,c,states[0],0);capture('marker-styles',(34,144,956,288))
+    c.marker_picker=None;c.view=0
+    c.values['record_lines']=old_count;c.marker_style=old_style
     c.pickup=True;c.previous=13107
     draw(d,c,states[0],0);capture('pickup',(0,lower_bars_top(True,True),1024,39))
     c.pickup=False;c.previous=32768

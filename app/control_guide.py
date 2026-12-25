@@ -139,7 +139,7 @@ def controls(c):
                            'Push to switch between LIVE and FILE. Turning alone in LIVE has no effect. Hold Menu and turn to edit the last Settings value.'),
                           'Push or turn to choose input. Release Shift, turn to select and push to confirm. Opening the chooser cancels a track preview.'))
     bottom=(('SHIFT','SHIFT','FINE','Hold with another control for its alternate function or fine adjustment.','The on-screen Show Shift button previews labels without holding physical Shift.'),
-            ('REC','CUE SET','CLEAR CUE','Set a cue for the focused deck. While holding the record, place the visual cue under the first finger still touching it. Recording continues.',
+            ('REC','CUE SET','CLEAR CUE','Set a cue on the focused deck. Hold the vinyl to place the ring at the first finger still on it, even with Radius Lock on.',
              'Clear the audio and visual cue for this deck and mode only. Playback and held contacts continue.'),
             ('PLAY','MOTOR','START' if file else 'LIVE','Toggle the focused deck motor on/off.',
              'Jump to the start of the FILE record. The motor and saved cue stay as they were.' if file else 'Jump to the latest LIVE audio. The motor stays as it was.'),

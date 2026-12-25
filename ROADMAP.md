@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Finger placement with Radius Lock — 2026-12-25
+
+**Implemented and software validated.** The visual cue uses the
+current touch radius while scratch travel and grip weighting keep
+the locked radius. The control reference and Guide describe the
+placement. Manual page 7 illustrates cue placement and marker choice.
+The troubleshooting steps distinguish main and USB phones buffers.
+See [checks](VALIDATION.md#finger-placement-with-radius-lock).
+The GR-2 still runs c199d92. Verify ring position with the next
+grouped build. Hand operation and listening remain open.
+
 ## Earlier BPM readings for repeated clips — 2026-12-25
 
 **Implemented and software validated.** An explicitly repeated clip

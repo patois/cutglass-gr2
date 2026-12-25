@@ -134,6 +134,37 @@ track. The transport clock shows elapsed playlist or loop time. A countdown
 labelled NEXT, LOOP or END tells you which boundary is coming. Adjust the
 warning in GLOBAL / WORKFLOW.
 
+## Follow a cue on the record
+
+A **cue** saves your place in the sound. A **scratch marker** shows how far
+the record turns. This example uses one arrow. Choose it below or follow
+along with your current marker.
+
+1. Stop the motor. Move the vinyl until you hear the start of a sound.
+2. Keep your finger there and press **Record**. Lift your finger to see
+   the small ring. If two fingers are down, the first one still touching
+   the deck sets the position. Avoid the spindle, where the angle is unclear.
+
+![The green ring marks where you pressed Record, even with Radius Lock on. The white arrow lines up with the ring near the edge.](assets/cue-ring.png)
+
+3. Move the record back and forth. Watch the marker turn with the sound.
+   Press **Preset** to return to the cue. A full turn can bring the arrow
+   back to the same angle at a different sound. Check CUE on the waveform
+   to tell which turn you’re on.
+
+### Choose a marker you can see
+
+Open **GLOBAL / DISPLAY / SCRATCH MARKER**. Turn Operator to compare
+styles. Push to apply one or Shift+push to cancel. Tapping a style
+applies it immediately.
+
+![ARROW is the current style. TAPE is highlighted for preview. Push Operator to use the wider mark.](assets/marker-styles.png)
+
+Set **MARKER COUNT** to 1 for a single reference. Try LABEL under
+**MARKER POSITION** if you zoom in until the edge disappears.
+These choices affect both decks. Setting the count to 0 hides the marks
+but leaves the cue ring visible.
+
 ## Scratch a live input
 
 A LIVE deck keeps recording into a rolling memory buffer while you scratch,
@@ -334,7 +365,8 @@ through waveforms and the fader display to the record underneath.
 
 **Change the look.** GLOBAL / DISPLAY contains SCHEME, ALWAYS BLACK VINYL,
 markers, feedback, bar visibility and SCREEN SAVER. Hiding a bar leaves its
-physical controls working. The first gesture wakes the screen saver. Repeat
+physical controls working. PERFORMANCE and FULL use the same record artwork
+and reflections. The first gesture wakes the screen saver. Repeat
 the gesture to perform the action.
 
 Use GLOBAL / TOOLS for brightness or physical display calibration. RESET ALL
@@ -390,15 +422,14 @@ one gesture but hurts another, choose the setting that suits your playing.
 
 ## Balance responsiveness and stability
 
-**If playback breaks up**, first try PERFORMANCE under GLOBAL / DISPLAY /
-VISUAL QUALITY. It uses fewer shading samples than FULL. Both show complete
-records. Changing visual quality leaves the audio settings alone.
+**If playback breaks up**, listen to the main output first. If you hear
+gaps only in USB headphones, try ROBUST under GLOBAL / AUDIO / USB PHONES
+BUFFER. For gaps in the main output, increase **AUDIO BUFFER** instead.
 
-**If you still hear gaps**, try a larger AUDIO BUFFER in GLOBAL / AUDIO.
-Start at 6 ms and compare 12 or 20 ms. Close and reopen Cutglass after a
-buffer change. More buffering gives the processor extra time and can make a
-scratch feel less immediate. The displayed value is a request. It doesn't
-measure total touch-to-sound delay.
+Start at 6 ms and compare 12 or 20 ms. Close and reopen Cutglass after
+each AUDIO BUFFER change. More buffering gives the processor extra time
+and can make a scratch feel less immediate. The displayed value is a
+request. Total touch-to-sound delay also depends on the rest of the system.
 
 ![GLOBAL / AUDIO. AUDIO BUFFER sets the requested output delay. Reopen Cutglass after changing it.](assets/buffer.png)
 
@@ -429,7 +460,7 @@ LIMIT or CLIP, lower the deck trims or reduce EQ boosts before raising Master.
 | BPM card missing | Enable GLOBAL / MONITORS / BEAT COUNTERS. |
 | FILE shows WAITING or SCANNING | Leave the file loaded. Analysis can pause during a scratch. If you see NO ESTIMATE, tap the beat yourself. |
 | LIVE shows LISTENING or CHECK INPUT | Give LISTENING a steady beat. CHECK INPUT means new audio stopped arriving. Check the source and cable. |
-| Sound breaks up | Try DIGITAL, PERFORMANCE and a larger buffer. Reopen for buffer changes. Compare one change at a time. |
+| Sound breaks up | For main output, try a larger AUDIO BUFFER and reopen Cutglass. For USB headphones alone, try ROBUST. |
 
 ![The fader is at 20% and PICKUP shows 50%. Slide right to the center mark to take control without a jump in the mix.](assets/pickup.png)
 
