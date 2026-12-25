@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Consistent scratch feedback within a frame — 2026-12-25
+
+**Implemented and software validated.** Record arcs, spindle holds, finger markers, rim and nudge highlights now share one visual sample from both decks. The input thread can advance while SDL paints. Contact ownership, scratch travel and audio submission stay unchanged. [Evidence](VALIDATION.md#consistent-scratch-feedback-within-a-frame).
+
+**Awaiting grouped instrument testing.** Check overlays and frame timing during simultaneous moves, release and panel transitions. The installed ba89232 predates this change.
+
 ## Playback and worker timing on ba89232 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** In component tests the ten-minute MP3 probe fell from about 696 to 295 ms. With a simulated cooldown, first BPM estimates arrived about 350 ms sooner for supported eight- and fifteen-second synthetic clips. The peak guard used less CPU under dense overload with matching output sums. Dual playback averaged 59.94 FPS, scripted scratches 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics off. [Results and limits](VALIDATION.md#playback-and-worker-timing-on-ba89232).

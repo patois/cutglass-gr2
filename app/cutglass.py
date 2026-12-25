@@ -25,7 +25,7 @@ from capture_health import waiting_source
 from live_edge import feedback as live_edge_feedback
 from crossfader import draw_curve,draw_position,gain_cue,draw_gain_lane,draw_gain_readout
 from dj_eq import draw_bank
-from record_angle import draw_guide as draw_record_angle_guide
+from record_angle import contact_feedback,draw_guide as draw_record_angle_guide
 from cue_marker import state as cue_marker_state,draw as draw_cue_marker
 from deck_scene import geometries,visible,neighbor_opacity,badge_rect,pad_rects,COMBINED_SPLIT
 from geometry import Geometry,TOP_CENTERS,TOP_HEIGHT,OVERVIEW_TOP,performance_bottom,lower_bars_top
@@ -129,6 +129,7 @@ def draw_scene(d,c,s,angle):
     if hasattr(c,'monitor_decks'):
         selected=c.deck_index;controllers=c.monitor_decks;scene=geometries(controllers,selected)
         states=getattr(c,'deck_states',None) or tuple(deck.audio.status() for deck in controllers)
+        feedback=getattr(c,'deck_feedback',None) or tuple(contact_feedback(deck) for deck in controllers)
         for index in (1-selected,selected):
             if not visible(scene[index]):continue
             deck_start=time.perf_counter() if getattr(d,'profile',None) is not None else None
@@ -136,8 +137,8 @@ def draw_scene(d,c,s,angle):
             with d.opacity(alpha),d.clip(getattr(scene[index],'scene_clip',None)):
                 size=controllers[index].geometry.size
                 if size not in d.artwork_cache:d.artwork_cache[size]=PhysicalArtwork(d,controllers[index].geometry)
-                status=states[index];contacts=tuple(controllers[index].contacts.values());cue_marker=cue_marker_state(controllers[index])
-                held_controls=sum(int(any(c[0]=='nudge' and c[1]==pad for c in contacts))<<(pad-4) for pad in (4,5))
+                status=states[index];touch=feedback[index];cue_marker=cue_marker_state(controllers[index])
+                held_controls=(touch.pads>>4)&3
                 with d.opacity(1):
                     d.artwork_cache[size].draw(d,scene[index],status.rotation*math.tau,status.platter_rotation*math.tau,600 if getattr(c,'scene_view',selected)==2 else bottom,overview=True,base=True,label=controllers[index].label,record_lines=controllers[index].values["record_lines"],vinyl_color=controllers[index].vinyl_color,deck_color=PALETTES[controllers[index].theme]['panel'],pitch=controllers[index].values['pitch'],marker_style=controllers[index].marker_style,marker_position=controllers[index].marker_position,pitch_range=controllers[index].pitch_range,held_controls=held_controls,visual_quality=getattr(c,'visual_quality','PERFORMANCE'),marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)
                     draw_cue_marker(d,scene[index],cue_marker,t['live'] if index==0 else t['vinyl'])
@@ -146,7 +147,7 @@ def draw_scene(d,c,s,angle):
                     with d.opacity(1):
                         pressure=getattr(status,'nudge_pressure',0)
                         for pad,(x,y,w,h) in pad_rects(scene[index],c):
-                            held=any(contact[0]=='nudge' and contact[1]==pad for contact in contacts)
+                            held=bool(touch.pads&(1<<pad))
                             deck_color=t['live'] if index==0 else t['vinyl']
                             if held:
                                 d.alpha_rect(x,y,w,h,deck_color if held else INK,155 if held else 140)
@@ -155,7 +156,7 @@ def draw_scene(d,c,s,angle):
                                 d.text(x+(w-len(word)*6*scale)/2,y+(h-7*scale)/2,word,INK if held else DIM,scale)
                             amount=pressure if pad<4 else abs(getattr(status,'push_pressure',0))
                             if amount>0:d.rect(x+2,y+h-5,max(0,w-4)*amount,3,deck_color)
-                if any(contact[0]=='rim' for contact in contacts):
+                if touch.rim:
                     with d.opacity(1):
                         d.line(scene[index].overview_outline(165,96),t['live'] if index==0 else t['vinyl'])
                 badge=badge_rect(scene[index],c)
@@ -177,7 +178,7 @@ def draw_scene(d,c,s,angle):
         # Captured fingers keep their deck even beyond the rim or scene split.
         # Draw feedback after both decks so the neighboring chassis cannot hide it.
         for index in (1-selected,selected):
-            draw_record_angle_guide(d,controllers[index],scene[index],t['live'] if index==0 else t['vinyl'])
+            draw_record_angle_guide(d,controllers[index],scene[index],t['live'] if index==0 else t['vinyl'],feedback[index])
     else:
         camera=Geometry(**c.geometry.__dict__);cue_marker=cue_marker_state(c)
         d.physical_artwork.draw(d,camera,angle,s.platter_rotation*math.tau,bottom,overview=True,label=c.label,record_lines=c.values["record_lines"],vinyl_color=c.vinyl_color,deck_color=t['panel'],pitch=c.values['pitch'],marker_style=c.marker_style,marker_position=c.marker_position,pitch_range=c.pitch_range,visual_quality=getattr(c,'visual_quality','PERFORMANCE'),marker_angle=cue_marker[0]+math.pi/2 if cue_marker else None)

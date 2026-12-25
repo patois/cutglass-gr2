@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Opt-in angular grip protection and shared, read-only scratch feedback."""
 import math
+from collections import namedtuple
 from functools import lru_cache
 
 from geometry import WIDTH,HEIGHT,overview_transform
@@ -75,13 +76,27 @@ def prepare_guide(display):
     display.contact_arc=arc
 
 
-def draw_guide(display,controller,geometry,color):
-    if not controller.scratch_guide:return
-    contacts=[c for c in controller.contacts.values() if c[0]=='disk']
-    if not contacts:return
+Feedback=namedtuple('Feedback','pads rim points locked')
+NO_FEEDBACK=Feedback(0,False,(),None)
+
+def contact_feedback(controller):
+    """Keep live Motion objects out of the paint pass."""
+    if not controller.contacts:return NO_FEEDBACK
+    pads=0;rim=False;points=[]
+    for c in tuple(controller.contacts.values()):
+        if c[0]=='nudge':pads|=1<<c[1]
+        elif c[0]=='rim':rim=True
+        elif c[0]=='disk' and controller.scratch_guide:
+            points.append((c[2],c[3],c[1].suspended,getattr(c[1],'guard_radius_mm',4)))
+    locked=getattr(controller,'locked_radius_mm',None) if points else None
+    return Feedback(pads,rim,tuple(points),locked)
+
+def draw_guide(display,controller,geometry,color,feedback=None):
+    if feedback is None:feedback=contact_feedback(controller)
+    if not feedback.points:return
     cx,cy,sx,sy=overview_transform(geometry.width_mm,geometry.height_mm,geometry.size,
                                    geometry.overview_zoom,geometry.pan_x,geometry.pan_y)
-    radius=max(getattr(c[1],'guard_radius_mm',4)*(1.25 if geometry.record_angle and c[1].suspended else 1) for c in contacts)
+    radius=max(guard*(1.25 if geometry.record_angle and suspended else 1) for _,_,suspended,guard in feedback.points)
     quiet=tuple(round(v*.65) for v in color)
     display.line(geometry.overview_outline(radius,24),quiet)
     center=(cx,cy)
@@ -89,13 +104,13 @@ def draw_guide(display,controller,geometry,color):
     # the same pixels. Batch equal-color contact squares after the lines.
     spokes=[center]
     project_arc=getattr(display,'contact_arc',None)
-    locked=getattr(controller,'locked_radius_mm',None)
-    for contact in contacts:
-        if not contact[1].suspended:
-            spokes.extend((contact[2:4],center))
+    locked=feedback.locked
+    for x,y,suspended,_ in feedback.points:
+        if not suspended:
+            spokes.extend(((x,y),center))
             # Use the same circular guide in both compensation modes,
             # including beyond the rim. It never captures or changes input.
-            angle,radius,_,limit=geometry.contact(*contact[2:4],0)
+            angle,radius,_,limit=geometry.contact(x,y,0)
             radius=radius/limit*geometry.radius if locked is None else locked
             native=getattr(display,'native_line',None)
             points=(project_arc(cx,cy,sx,sy,radius,angle) if project_arc else
@@ -104,6 +119,5 @@ def draw_guide(display,controller,geometry,color):
             else:display.line(points,quiet)
     if len(spokes)>1:display.line(spokes,quiet)
     for suspended,ink in ((True,quiet),(False,color)):
-        for contact in contacts:
-            if contact[1].suspended==suspended:
-                x,y=contact[2:4];display.rect(x-2,y-2,4,4,ink)
+        for x,y,held,_ in feedback.points:
+            if held==suspended:display.rect(x-2,y-2,4,4,ink)

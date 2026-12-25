@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Consistent scratch feedback within a frame
+
+2026-12-25, ARM64 macOS host. All 1,076 host tests passed. An injected change during painting clears contacts, changes a motion object's suspension and guard radius, releases radius lock and removes one of two nudge owners. The captured frame retains the correct marker, arc, spindle radius, rim and pad flags. The following frame shows the release while preserving the other owner.
+
+Debian ARM64 passed 138 focused tests. Offscreen GLES guide reuse checks across palettes and 218 graphics comparisons passed against ba89232 native code, with zero large pixel differences. A separate software comparison of old and new contact processing with drawing calls recorded matched positions, colors and flags. Using empty drawing functions, minimum of four 12,000-iteration means per deck fell from 1.11 to 0.22 µs idle, 4.79 to 3.95 µs with one contact and 7.93 to 5.97 µs with five. This excludes real painting, lock contention and physical gesture timing.
+
 ## Playback and worker timing on ba89232
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 build passed required validation including 1,075 Python tests. Verified source and reproducible repackaging. Physical installation verified 513 files against runtime fd31f8bbc8bb31450f282455c60ed554dd4ae0a2177cef072405c769d6e2bf87, bundle SHA-256 d6e11a773c4c1f4437169e83b3cfb671719e77165cad621fd320a13a392d4c45. All 16 protected file hashes and launcher entry matched across the installer.

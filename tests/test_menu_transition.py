@@ -287,6 +287,37 @@ class FrameLayoutTests(unittest.TestCase):
         frame.view=2
         self.assertEqual(c.view,0)
 
+    def test_grip_and_nudge_feedback_survive_input_during_paint(self):
+        from geometry import Geometry
+        from record_angle import draw_guide
+        g=Geometry(record_angle=True,overview_zoom=.3)
+        motion=SimpleNamespace(suspended=False,guard_radius_mm=6.)
+        x,y=g.overview_project(50,0)
+        left=SimpleNamespace(contacts={1:('disk',motion,x,y),2:('nudge',4),3:('rim',)},
+                             scratch_guide=True,locked_radius_mm=64.)
+        right=SimpleNamespace(contacts={4:('nudge',5),5:('nudge',5)},scratch_guide=True)
+        c=SimpleNamespace(view=0,help=False,monitor_decks=(left,right))
+        calls=[]
+        d=SimpleNamespace(renderer_info={'flags':0},
+            line=lambda pts,color:calls.append(('line',tuple(pts))),
+            rect=lambda *args:calls.append(('rect',args)))
+        presenter=MenuPresentation(d,MenuMotion())
+        def paint(frame):
+            motion.suspended=True;motion.guard_radius_mm=10.
+            left.locked_radius_mm=None;left.contacts.clear();right.contacts.pop(4)
+            first,second=frame.deck_feedback
+            self.assertEqual((first.pads,first.rim,second.pads),(16,True,32))
+            draw_guide(d,left,g,(180,150,90),first)
+        presenter.draw(c,paint,None,direct=True)
+        self.assertEqual([kind for kind,_ in calls],['line','line','line','rect'])
+        self.assertEqual(calls[0][1],tuple(g.overview_outline(6.,24)))
+        self.assertAlmostEqual(calls[1][1][8][0],g.overview_project(64,0)[0])
+        self.assertEqual(calls[3][1],(x-2,y-2,4,4,(180,150,90)))
+        def following(frame):
+            first,second=frame.deck_feedback
+            self.assertEqual((first.pads,first.rim,first.points,second.pads),(0,False,(),32))
+        presenter.draw(c,following,None,direct=True)
+
     def test_input_after_selection_changes_only_the_next_frame(self):
         from cutglass import draw
         for available in (False,True):

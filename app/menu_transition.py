@@ -7,6 +7,7 @@ from types import MappingProxyType
 import time
 from copy import copy
 from display import Rect
+from record_angle import contact_feedback
 
 SETTINGS=2
 FILES=3
@@ -243,6 +244,11 @@ class MenuPresentation:
                 self.frame_transition=compose and moving
             if not compose and not direct:return False
             frame=freeze(c) if view in MENUS else copy(c)
+            if (view not in MENUS or self.frame_transition) and hasattr(frame,'monitor_decks'):
+                # Both deck faces and their guides use the same contact
+                # sample even when input advances during an SDL call.
+                left,right=frame.monitor_decks
+                frame.deck_feedback=contact_feedback(left),contact_feedback(right)
         if compose and self._compose(frame,view,positions,moving,shade,paint,performance,guide_key):
             return True
         if not direct:return False
