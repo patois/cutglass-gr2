@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reduce interpreter handoffs during frame status reads
+
+2026-12-25, ARM64 macOS host. All 1,043 unit tests passed and the manual rebuilt
+with 41 pages and 28 figures. Debian 12 ARM64 passed session I/O, core,
+recovery and two-deck pipeline checks. Forced contention separately on
+each mutex returned a miss and left the next complete read usable.
+The Python fallback replaced partial output, and native frame fields
+matched independent status reads.
+
+In five ARM64 builder trials with a synthetic render thread and a
+competing Python worker, 440 of 125,000 original frame reads and 153
+of 125,000 new reads took over 100 µs. Alternated order, 25,000 pairs
+per trial, 1 ms interpreter switch interval. Median per trial went from
+12.1–12.6 to 8.5–8.6 µs. The 99.9th percentile was worse in two trials.
+Separate immediate probes missed 2,138 times in 125,000 attempts.
+Without the competing Python worker, medians were within 0.3 µs.
+This isolates the status call. Hardware frame timing, audio continuity
+and user input latency require a grouped physical comparison.
+
 ## FLAC cache and playback on 68a1453
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,042 unit tests and the

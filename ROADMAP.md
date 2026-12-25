@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reduce interpreter handoffs during frame status reads — 2026-12-25
+
+**Implemented and software validated.** Read the stream, mixer and decks
+under separate nonblocking locks. If a lock is busy, discard the partial
+snapshot and repeat the complete read with the interpreter released.
+[Contention checks](VALIDATION.md#reduce-interpreter-handoffs-during-frame-status-reads)
+show fewer slow reads under synthetic load. Physical 68a1453 remains
+installed. Bundle this with further input work and compare poll time,
+input dispatch and scratch frame tails on the next instrument pass.
+
 ## FLAC cache and playback on 68a1453 — 2026-12-25
 
 **Installed and measured on the physical GR-2.** All three FLAC changes

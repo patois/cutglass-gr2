@@ -32,6 +32,7 @@ class Tests(unittest.TestCase):
             def session_routes(self,handle,value):
                 calls.append(('routes',handle));r=C.cast(value,C.POINTER(Routes)).contents;r.capture[0]=0;r.capture[1]=1
         session=DualAudio.__new__(DualAudio);session.lib=Native();session.handle=17;session.sharp=0;session.lag=1
+        session._try_frame=lambda *args:False
         decks=[]
         for index in range(2):
             deck=Audio.__new__(Audio);deck.owner=session;deck.deck_index=index;deck.handle=index+1;deck.lib=session.lib;deck._panel_bits=session.lib.deck_panel_bits;decks.append(deck)
@@ -51,6 +52,21 @@ class Tests(unittest.TestCase):
         self.assertEqual(a.mix,b.mix)
         a.position=900
         self.assertEqual(b.position,34)
+
+    def test_partial_snapshot_is_discarded_and_success_never_retries(self):
+        session,calls=self.fixture()
+        def busy(handle,shared,routes,left,right):
+            C.cast(left,C.POINTER(Status)).contents.position=999
+            return False
+        session._try_frame=busy
+        self.assertEqual(session.frame_states()[0].position,17)
+        calls.clear()
+        def ready(*args):
+            session.lib.session_frame_states(*args)
+            return True
+        session._try_frame=ready
+        self.assertEqual(session.frame_states()[1].position,34)
+        self.assertEqual(calls.count(('frame',17)),1)
 
     def test_panel_status_reads_fresh_transport_without_shared_pcm_queries(self):
         session,calls=self.fixture()

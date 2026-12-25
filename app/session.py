@@ -52,6 +52,8 @@ class DualAudio:
             ('session_frame_states',[ptr,C.POINTER(SessionStatus),C.POINTER(Routes),C.POINTER(Status),C.POINTER(Status)],None),
             ('session_status',[ptr,C.POINTER(SessionStatus)],None),('session_error',[ptr,i,ptr,i],None)):
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
+        self._try_frame=C.PYFUNCTYPE(i,*self.lib.session_frame_states.argtypes)(
+            ('session_try_frame_states',self.lib))
         if self.lib.session_cue_status_size()!=C.sizeof(CueStatus):raise RuntimeError('Cue status ABI mismatch')
         if self.lib.session_status_size()!=C.sizeof(SessionStatus):raise RuntimeError('Session status ABI mismatch')
         if self.lib.session_timing_size()!=C.sizeof(SessionTiming):raise RuntimeError('Session timing ABI mismatch')
@@ -78,7 +80,9 @@ class DualAudio:
         value=SessionStatus();self.lib.session_status(self.handle,C.byref(value));return value
     def frame_states(self):
         shared=SessionStatus();routes=Routes();left=Status();right=Status()
-        self.lib.session_frame_states(self.handle,C.byref(shared),C.byref(routes),C.byref(left),C.byref(right))
+        args=(self.handle,C.byref(shared),C.byref(routes),C.byref(left),C.byref(right))
+        # Release the interpreter before waiting on any busy audio lock.
+        if not self._try_frame(*args):self.lib.session_frame_states(*args)
         self.decorate_status(left,0,shared=shared,routes=routes)
         self.decorate_status(right,1,shared=shared,routes=routes)
         return left,right

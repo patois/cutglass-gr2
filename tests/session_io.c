@@ -85,6 +85,14 @@ int main(void){
  setenv("GR2_AUDIO_REALTIME","0",1);
  assert(!session_allocate(65536,NULL,"usb"));
  SessionIO *s=session_allocate(65536,"analog","usb");assert(s);SessionStatus before;session_status(s,&before);assert(!before.started && !before.played);
+ DeckRouting routes;Status left,right;
+ pthread_mutex_t *locks[]={&s->lock,&s->core->lock,&s->core->deck[0]->lock,&s->core->deck[1]->lock};
+ for(int i=0;i<4;i++){
+  pthread_mutex_lock(locks[i]);
+  assert(!session_try_frame_states(s,&before,&routes,&left,&right));
+  pthread_mutex_unlock(locks[i]);
+  assert(session_try_frame_states(s,&before,&routes,&left,&right));
+ }
  SessionTiming measured;session_timing(s,&measured);assert(!measured.blocks && !measured.xrun_at_ns);
  assert(session_timing_size()==sizeof(measured));
  s->a=(Alsa){.open=fake_open,.params=fake_params,.read=fake_read,.write=fake_write,.recover=fake_recover,.start=fake_start,.close=fake_close,.get_params=fake_sizes,.avail_delay=fake_timing};
