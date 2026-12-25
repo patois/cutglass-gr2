@@ -129,7 +129,7 @@ class PerformanceSession:
                 c=Controls(a,lambda name,index=i:self.action(index,name),g);c.deck_index=i
                 self.controllers.append(c);c.apply_record_model();c.restore(prefs)
                 c.view=2 if prefs.get('view')==2 else 0
-                file=FileDeck(NativeFileSource(a));file.prefetch=self.prefetch;self.files.append(file);c.file_deck=file
+                file=FileDeck(NativeFileSource(a),media_root=self.bookmarks.root);file.prefetch=self.prefetch;self.files.append(file);c.file_deck=file
                 repeat_identity=prefs.get('repeat_identity',0)
                 file.configure(c.repeat,c.order,c.shuffle_seed,repeat_identity if type(repeat_identity) is int and repeat_identity>=0 else 0)
                 paths=paths_from(prefs);folder=prefs.get('browser_path')
@@ -292,7 +292,6 @@ class PerformanceSession:
             elif name=='file_load':
                 self.cancel_source_preview(index)
                 paths=c.load_paths if c.load_paths is not None else self.browsers[index].snapshot()['selected']
-                if any(self.browsers[index].safe_path(path) is None for path in paths):raise ValueError('Choose files inside /media')
                 if c.load_append:self.files[index].append(paths)
                 else:self.files[index].load(paths)
                 c.notice='PREPARING DECK '+str(index+1)+' PLAYLIST'

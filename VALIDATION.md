@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Move playlist path resolution off the input thread
+
+2026-12-25, ARM64 macOS host. All 1,130 host tests passed. Compared 657b3a4 and this handler on a temporary folder with 1,024 empty files, no decoder running and an idle request queue. Median elapsed time from 15 calls for 16, 128 and 1,024 paths fell from 0.372 / 3.025 / 30.653 ms to 0.004 / 0.010 / 0.054 ms. This measures request submission only. Verification, decoding and cancellation of an existing decoder can still take time.
+
+Blocked path resolution in a worker test and verified the input call returned and the metadata lock remained available. Redirecting the confirmed path outside the allowed tree failed before decoding. A cached track moved outside with a link back and unchanged inode was also rejected on append. This is path validation at probe time, without a claim of continuing filesystem isolation after that point. Debian 12 ARM64 passed native session IO, core, recovery and end-to-end session checks, 269 focused tests, file engine, cache, routing, pipeline, publication, prefetch, queue and replacement checks plus 93 focused tests. Physical large-library performance remains open.
+
 ## Separate file titles and track numbers in the fader strip
 
 2026-12-25, ARM64 macOS host. Host passed 1,128 checks including widths of 9–27 characters, distinct long take names, uppercase expansion, queue and error feedback. A host test with a long queued title in VERTICAL LEFT, two visible lower bars, no monitors and drawing calls stubbed, measured 33.01 to 15.87 µs median thread CPU per draw in nine batches of 1,000. The 16-entry line cache avoids repeated text wrapping. Debian 12 ARM64 passed 106 checks per software and GLES test configuration plus 60 stable monitor comparisons. Reviewed synthetic lower bar pixels, both regenerated manual images and the 41-page manual build with 34 illustrations and passing text bounds. No hardware FPS claim.

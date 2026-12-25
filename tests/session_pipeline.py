@@ -132,7 +132,10 @@ def application(library,decoder):
                    geometry=dict(width_mm=153.6,height_mm=90,overview_scale=False),playlist_paths=[str(path)],vinyl_source='FILE')
         def make(value):
             with patch('session.dual_deck_policy',return_value=policy):audio=DualAudio(library=Path(library).resolve())
-            with patch('session_app.FileDeck',lambda source:FileDeck(source,lambda:Decoder(decoder))):result=PerformanceSession(value,root,audio=audio)
+            def test_deck(source,*,media_root):
+                assert media_root==Path('/media').resolve()
+                return FileDeck(source,lambda:Decoder(decoder),media_root=root.resolve())
+            with patch('session_app.FileDeck',test_deck):result=PerformanceSession(value,root,audio=audio)
             result.start_persistence();return result
         session=make(prefs);d=None
         try:

@@ -23,6 +23,69 @@ class Tests(unittest.TestCase):
             if name=='file_load':self.loads.append(self.c.load_paths)
         self.c=Controls(Audio(),action);self.c.browser=self.browser;self.c.view=3;self.c.deck_index=1
     def tearDown(self):self.temp.cleanup()
+    def test_confirm_never_resolves_paths_on_input_and_rechecks_swapped_links(self):
+        import threading
+        from unittest.mock import patch
+        from file_deck import FileDeck
+        from session_app import PerformanceSession
+        from playlist import Decoder
+        media=self.root/'media';media.mkdir()
+        choice=media/'one.wav';choice.touch()
+        self.paths[0].touch()
+        gate=threading.Event();resume=threading.Event();failed=threading.Event()
+        threads=[]
+        source=SimpleNamespace(mode=lambda active:failed.set())
+        deck=FileDeck(source,Decoder,media_root=media)
+        session=PerformanceSession.__new__(PerformanceSession)
+        session.controllers=[self.c];session.audio=SimpleNamespace(decks=[Audio()])
+        session.files=[deck];session.browsers=[self.browser]
+        session.cancel_source_preview=lambda index:None
+        self.c.load_paths=(choice,)
+        resolve=Path.resolve
+        def delayed(path,*args,**kwargs):
+            if path==choice:
+                threads.append(threading.current_thread())
+                gate.set()
+                if not resume.wait(3):raise OSError('blocked drive')
+            return resolve(path,*args,**kwargs)
+        try:
+            with patch.object(Path,'resolve',delayed),patch.object(self.browser,'safe_path',side_effect=AssertionError('input resolved a path')):
+                session.action(0,'file_load')
+                self.assertTrue(gate.wait(1))
+                self.assertEqual(threads,[deck.loader])
+                self.assertTrue(deck.lock.acquire(timeout=.5))
+                deck.lock.release()
+                choice.unlink();choice.symlink_to(self.paths[0]);resume.set()
+                self.assertTrue(failed.wait(2))
+                self.assertEqual(deck.error,'Choose files inside /media')
+                self.assertIsNone(deck.playlist)
+                self.assertFalse(deck.desired)
+        finally:resume.set();deck.close()
+
+    def test_worker_rechecks_cached_path_with_same_inode_on_append(self):
+        import threading
+        from file_deck import FileDeck
+        from file_timeline import FileTimeline
+        from playlist import Decoder,_export_header
+        media=self.root/'media';media.mkdir()
+        choice=media/'one.wav'
+        choice.write_bytes(_export_header(16)+bytes(16))
+        alias=media/'local.wav';alias.symlink_to(choice)
+        track=Decoder().probe(alias,media_root=media)
+        self.assertEqual(track.path,choice)
+        timeline=FileTimeline((track,))
+        choice.rename(self.paths[0]);choice.symlink_to(self.paths[0])
+        failed=threading.Event()
+        source=SimpleNamespace(mode=lambda active:failed.set(),capacity=4,status=lambda:SimpleNamespace(position=0,mode=False,first=0,end=4))
+        deck=FileDeck(source,Decoder,media_root=media)
+        try:
+            with deck.lock:deck.playlist=timeline
+            deck.append(self.paths[1:])
+            self.assertTrue(failed.wait(2))
+            self.assertEqual(deck.error,'Choose files inside /media')
+            self.assertIs(deck.playlist,timeline)
+        finally:deck.close()
+
     def push(self,shift=False):
         if shift:self.c.button('SHIFT',True)
         self.c.button('OP_PUSH',True)

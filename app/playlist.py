@@ -24,6 +24,12 @@ MAX_READ=RATE*8
 class DecodeError(ValueError):pass
 class DecodeCancelled(DecodeError):pass
 
+def audio_path(filename,media_root=None):
+    path=Path(filename).expanduser().resolve(strict=True)
+    if media_root is not None and not path.is_relative_to(media_root):
+        raise DecodeError('Choose files inside /media')
+    return path
+
 def identity(path):return _fingerprint(path.stat())
 
 def _fingerprint(s):
@@ -128,8 +134,9 @@ class Decoder:
             if count.denominator!=1:raise DecodeError('MP3 sample duration is inconsistent')
             return int(count)
         finally:self._finish(p)
-    def probe(self,filename):
-        path=Path(filename).expanduser().resolve(strict=True)
+    def probe(self,filename,*,media_root=None):
+        path=audio_path(filename,media_root)
+        if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         if not path.is_file() or path.suffix.lower() not in EXTENSIONS:raise DecodeError('Choose WAV, FLAC, AIFF or MP3 audio')
         before=identity(path)
         # Exact fixed-layout exports contain all timing data in the first

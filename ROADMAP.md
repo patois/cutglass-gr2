@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Move playlist path resolution off the input thread — 2026-12-25
+
+**Implemented and software-validated.** LOAD and APPEND send the ordered draft to the existing loader. It checks each canonical path against the shared media root before probing, including restored playlists and rechecked cached tracks. A changed link fails through normal asynchronous file error handling. The previous playlist remains available. Passed 1,130 host tests plus native session and file checks. [Timing and boundaries](VALIDATION.md#move-playlist-path-resolution-off-the-input-thread). Hardware remains on 4bdb479 until the next grouped install.
+
 ## Separate file titles and track numbers in the fader strip — 2026-12-25
 
 **Implemented and software-validated.** The fader strip now names the playing file or the queued NEXT track on a dedicated line and preserves distinguishing endings in narrow docks. Popup fitting accounts for uppercase expansion. Updated the control reference, manual and two app illustrations. Passed 1,128 host tests. [Checks](VALIDATION.md#separate-file-titles-and-track-numbers-in-the-fader-strip) include 106 tests per SDL backend. Instrument review remains open on the next batch. Installed build remains 4bdb479.

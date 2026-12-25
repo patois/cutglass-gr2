@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass
 from memory import file_cache_policy
 from audio import Status
-from playlist import Decoder,DecodeError,DecodeCancelled,RATE,identity
+from playlist import Decoder,DecodeError,DecodeCancelled,RATE,identity,audio_path
 from file_timeline import FileTimeline,REPEATS,ORDERS,MEMO_FRAMES
 
 CAPTURE_LAG=123
@@ -267,7 +267,8 @@ class RefillBuffers:
 
 
 class FileDeck:
-    def __init__(self,source,decoder_factory=None):
+    def __init__(self,source,decoder_factory=None,*,media_root=None):
+        self.media_root=media_root
         self.source=source;self.prefetch=None
         # CDLL releases Python execution during the full-buffer scan. Keeping
         # that scan native avoids competing with UI/input on every sample.
@@ -586,8 +587,13 @@ class FileDeck:
                 for index,path in enumerate(paths):
                     if not self._current(sequence):raise DecodeCancelled('File loading cancelled')
                     if index<len(cached) and str(cached[index].path)==path:
+                        # A moved file can retain its inode through a new link.
+                        if self.media_root is not None:audio_path(path,self.media_root)
                         if identity(cached[index].path)!=cached[index].fingerprint:raise DecodeError('Audio file changed; reload the playlist')
                         tracks.append(cached[index])
+                    elif self.media_root is not None:
+                        # Resolve once on the worker, immediately before probing.
+                        tracks.append(decoder.probe(path,media_root=self.media_root))
                     else:tracks.append(decoder.probe(path))
                     with self.lock:
                         if self.sequence==sequence:self.progress=(len(tracks),len(paths))
