@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep a scratch restart independent of the preceding stroke — 2026-12-26
+
+**Implemented and validated in software.** A delayed movement after a pause could bring the earlier stroke back into the estimated release speed. The release fit now respects the latest confirmed stop even when a later timestamp contains movement from several fingers. Held travel stays unchanged. [Evidence](VALIDATION.md#keep-a-scratch-restart-independent-of-the-preceding-stroke). Next, check timestamped release speeds with the rim held on the instrument. Installed ebbd9a1 remains unchanged.
+
 ## Copy stream state directly for display frames — 2026-12-26
 
 **Implemented and validated in software.** Display status now copies buffer sizes, periods, availability and delay through explicit fields per deck. [Tests and timing](VALIDATION.md#copy-stream-state-directly-for-display-frames) cover analog, USB and cross-deck routing. Check combined polling time in the next physical run. Installed ebbd9a1 remains unchanged.

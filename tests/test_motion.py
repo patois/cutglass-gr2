@@ -113,6 +113,27 @@ class Tests(unittest.TestCase):
         for i in range(1,6):slow.move(i*.003,10+i*.025,half_width=.002)
         self.assertAlmostEqual(slow.release(10.125),.003/.025/NOMINAL_OMEGA)
 
+    def test_delayed_restart_keeps_the_last_confirmed_pause(self):
+        from multi_grip import GripMotion
+        for origin in (10.,1e6):
+            for old in (-6.,6.):
+                for new in (-1.,-.25,.25,1.):
+                    m=GripMotion(0,origin,.002)
+                    for i in range(1,9):
+                        m.move(i*.008*NOMINAL_OMEGA*old,origin+i*.008,half_width=.002)
+                    m.move(m.angle+.001,origin+.085,half_width=.002)
+                    m.move(m.angle+.008*NOMINAL_OMEGA*new,origin+.093,half_width=.002)
+                    # First finger suggests a second pause. Its peer
+                    # completes the moving endpoint at the same timestamp.
+                    stamp=origin+.117
+                    m.move(m.angle+.001,stamp,half_width=.002)
+                    self.assertEqual(m.release(stamp),0)
+                    m.move(m.angle-.001+.024*NOMINAL_OMEGA*new,stamp,half_width=.002)
+                    for guard in (True,False):
+                        self.assertAlmostEqual(m.release(stamp,guard_lift=guard),new,places=7)
+                    m.suspend(m.angle,stamp)
+                    self.assertEqual(m.release(stamp),0)
+
     def test_pixel_jitter_has_bounded_release(self):
         m=Motion(0,10)
         for i in range(1,7):m.move((1 if i%2 else -1)*.001,10+i*.01)

@@ -202,7 +202,7 @@ def application(library,decoder):
             d=Display();d.audio=session.audio.decks[1]
             from menu_cache import MenuCache
             d.menu_cache=MenuCache(d,session.event_lock)
-            from session_app import configure_diagnostics
+            from session_app import configure_diagnostics,deck_state
             configure_diagnostics(session,d,False)
             texts=[];original=d.text
             def text(x,y,value,*args):texts.append((x,y,value));return original(x,y,value,*args)
@@ -297,6 +297,14 @@ def application(library,decoder):
                 assert settings_pixels(True)==direct,('native Settings cache',page)
                 assert settings_pixels(True)==direct,('native Settings cache reuse',page)
             assert d.profile is None and d.menu_cache.hits==d.menu_cache.misses==0
+            assert deck_state(c,c.audio.status())['last_release'] is None
+            configure_diagnostics(session,d,True)
+            c.last_release=dict(speed=-.5,timestamp=10.,motion_age=.002,cadence=.008)
+            release=deck_state(c,c.audio.status())['last_release']
+            assert release==c.last_release and release is not c.last_release
+            configure_diagnostics(session,d,False)
+            assert c.last_release is None and deck_state(c,c.audio.status())['last_release'] is None
+            assert release['speed']==-.5
             configure_diagnostics(session,d,True)
             previous_theme=c.theme
             try:

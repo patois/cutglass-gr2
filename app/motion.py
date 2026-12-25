@@ -9,7 +9,7 @@ NOMINAL_OMEGA=math.tau/1.8
 
 class Motion:
     def __init__(self,angle,stamp=None,half_width=0):
-        self.projection_key=None;self.projection=None;self._quiet_report=None
+        self.projection_key=None;self.projection=None;self._quiet_reports=()
         self.angle=angle;self.travel=0;self.samples=deque(maxlen=32);self.fit_path=True
         # Bounds share the mapped angular units of the travel samples.
         self.halves=deque([self.bound(half_width)],maxlen=32)
@@ -49,8 +49,12 @@ class Motion:
         if (elapsed+tolerance>=2*self.cadence and len(self.samples)>1 and
                 (elapsed+tolerance>=2*self.interval or
                  abs(self.last_step)>self.halves[-2]+self.halves[-1]+1e-10)):
-            self._quiet_report=t
-        elif elapsed<=0:self._quiet_report=None
+            # A later long interval can contain real movement. Keep earlier
+            # pause candidates until their endpoints leave the fit window.
+            # Immutable timestamps also survive copying into a shared grip.
+            oldest=self.samples[0][0]
+            self._quiet_reports=(t,)+tuple(q for q in self._quiet_reports if q>oldest)
+        elif elapsed<=0:self._quiet_reports=()
         if 0<elapsed<=.025+tolerance:self.cadence=max(.004,min(.02,self.cadence*.9+elapsed*.1))
         if elapsed>0:self.interval=max(.002,min(1.,elapsed))
         self.angle=angle;self.travel+=delta;self.last_step=delta
@@ -63,7 +67,7 @@ class Motion:
         self.estimate()
         return delta
     def suspend(self,angle,stamp=None,half_width=0):
-        self._quiet_report=None
+        self._quiet_reports=()
         self.angle=angle;self.samples.clear();self.samples.append((self.stamp(stamp),self.travel))
         self.halves.clear();self.halves.append(self.bound(half_width))
         self._full_estimate=(0,0);self.path_velocity=0;self.suspended=True;self.last_step=0;self.last_motion=self.samples[-1][0]
@@ -167,12 +171,12 @@ class Motion:
     def _release_start(self):
         # A report within the last coordinate cell after momentum expired
         # cannot revive the old stroke. Preserve the actual drag history.
-        stamp=self._quiet_report
-        if stamp is not None and stamp>self.samples[0][0]:
+        quiet=self._quiet_reports
+        if quiet and quiet[0]>self.samples[0][0]:
             for i in range(len(self.samples)-1,0,-1):
-                if self.samples[i][0]==stamp:
-                    if abs(self.samples[i][1]-self.samples[i-1][1])<=self.halves[i]+self.halves[i-1]+1e-10:return i
-                    break
+                if (self.samples[i][0] in quiet and
+                        abs(self.samples[i][1]-self.samples[i-1][1])<=self.halves[i]+self.halves[i-1]+1e-10):
+                    return i
         return 0
     def accepts_lift(self,delta,stamp):
         points=list(self.samples)

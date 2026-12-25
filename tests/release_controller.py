@@ -24,7 +24,7 @@ class Audio:
         self.commands.append(f'{self.arrival} D {delta:.17g} {seconds:.17g} {velocity:.17g} {sigma:.17g} {half:.17g} {max(0,self.arrival/RATE-(source_time-10)) if source_time is not None else 0:.17g}')
     def status(self):return SimpleNamespace(playing=True,recording=True,cue_valid=True)
 
-def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0,restart=None):
+def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=False,final_on_up=False,orientation='VERTICAL',size=12,hold=0,restart=None,delayed=False):
     g=Geometry(size=size,focus='INNER',orientation=orientation);audio=Audio();c=Controls(audio,lambda _:None,g);c.view=0;c.apply_record_model()
     # Position the sole Overview camera at life size on the same world region
     # as the independent calibrated projection, retaining comparable fixtures.
@@ -38,15 +38,19 @@ def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=Fal
         assert 0<=x<=1023 and 0<=y<=599,(x,y,orientation,size)
         half=g.touch_noise(x,y,0,[1023/799,599/479])[1] if quantized else 0;halves.append(half)
         audio.arrival=round((stamp-10)*RATE)
-        c.touch([phase,1,round(x),round(y)],stamp,[x,y],[1023/799,599/479] if quantized else None)
+        c.touch([phase,1,round(x),round(y)],stamp,[x,y],[1023/799,599/479] if quantized else [1,1] if delayed else None)
     contact('down');assert c.contacts[1][0]=='disk'
     for i in range(6):
         angle+=sign*speed*period*math.tau/1.8;stamp+=period;contact('move')
     if restart is not None:
-        stamp+=period;contact('move')
+        if delayed:
+            angle+=sign*.001;stamp+=.021
+        else:stamp+=period
+        contact('move')
     next_speed=-sign*speed if restart is None else sign*restart
     for i in range(reverse_reports):
-        angle+=next_speed*period*math.tau/1.8;stamp+=period
+        elapsed=.024 if delayed and i==1 else period
+        angle+=next_speed*elapsed*math.tau/1.8;stamp+=elapsed
         if final_on_up and i==reverse_reports-1:contact('up')
         else:contact('move')
     if not final_on_up:stamp+=hold if hold else .002;contact('up')
@@ -128,6 +132,12 @@ if __name__=='__main__':
                 for count in (1,2,3):
                     report=gesture(sys.argv[1],sign=sign,speed=1.,reverse_reports=count,quantized=count==2,final_on_up=final_on_up,restart=restart)
                     worst=max(worst,report['pcm_rms']);total+=1
+    for sign in (-1,1):
+        for final_on_up in (False,True):
+            for restart in (.5,1.,-1.):
+                report=gesture(sys.argv[1],sign=sign,speed=1.,period=.008,reverse_reports=2,
+                               final_on_up=final_on_up,restart=restart,delayed=True)
+                worst=max(worst,report['pcm_rms']);total+=1
     for sign in (-1,1):
         for wobble in (0,-.0005,.0005):
             held=stopped_lift(sys.argv[1],sign,wobble,True)

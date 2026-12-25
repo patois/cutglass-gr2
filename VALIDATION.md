@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep a scratch restart independent of the preceding stroke
+
+2026-12-26, ARM64 macOS host. 1,152 tests passed. In 2,592 synthetic restart gestures, 2,016 previously missed the requested release speed by more than 0.000001×. All passed after the change with maximum absolute error below 0.000000002×. Travel, samples, cell bounds and held path velocity matched exactly. Covered both directions, 21–30 ms pauses, 7–10 ms restart intervals followed by 24–30 ms delayed reports, three lift shifts and two clock origins. Checked both the initial and revised positions of a shared grip at the same timestamp.
+
+Eight of twelve added controller cases failed before the change. All passed after it on host and Debian 12 ARM64. The tuned builder passed 136 full-controller releases with exact native momentum handoff and worst synthetic PCM RMS error 0.000008607. Also passed 24 paused and 12 unpowered lifts, 64 motion and grip tests, mapped queue and native controller, slow, observer, short stroke, multi-contact, rate and monitor suites. A separate session run passed 228 focused tests and native recovery, core and pipeline checks. Test-only deck reports now copy the most recent release speed, timestamp, motion age and cadence. Verified collection disables and clears this information. Real touch behavior and listening remain open.
+
 ## Copy stream state directly for display frames
 
 2026-12-26, ARM64 macOS host. 1,151 tests passed. Debian 12 ARM64 passed 228 focused tests and session I/O, core, recovery and two-deck pipeline checks. Reused a deck state through analog, USB, OTHER, USB and analog routes. Confirmed capture readings clear for OTHER and shared output data, stream activity and error counters remain correct. Six interleaved runs of 10,000 two-deck status copies per route pair took median 8.60–9.21 µs with generated names and 5.48–5.84 µs with explicit fields. Native status bytes matched. This excludes audio lock waits and SDL.

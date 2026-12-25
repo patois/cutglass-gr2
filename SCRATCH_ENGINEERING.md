@@ -358,7 +358,10 @@ cell half-widths, its endpoint becomes the new reference for release
 velocity and fast-lift support. Use the cadence measured before the gap.
 For multiple fingers, check the combined endpoint after all contacts at
 that timestamp have contributed. A later deliberate stroke can establish
-fresh momentum in either direction.
+fresh momentum in either direction. When several long intervals share the
+fit window, use the latest one whose final displacement stayed within
+its endpoint cells. A delayed report that moved farther cannot erase an
+earlier pause.
 
 This rule leaves held travel, source timestamps and the playback fit intact.
 Consecutive small steps retain their full source intervals. A very small
