@@ -268,7 +268,11 @@ the groups' screen offsets. Each UI-owned workspace caches up to 512 source bins
 only new/changed retained source intervals are copied under the existing deck
 lock, with reduction after unlock. FILE epochs/mode/source identity, capture
 rewind, zoom/width and partial retained-bin changes invalidate the relevant data.
-Gain and orientation affect drawing without changing cached source amplitudes.
+For a complete rebuild at up to 8,192 frames the UI copies the union of
+visible bins in one ring read, split only at the seam. Wider windows use
+individual bin reads to bound copy cost on the GR-2. Scrolling still
+reuses cached bins at every zoom. Gain and orientation affect drawing
+without changing cached source amplitudes.
 
 Native colored triangles provide exact time-axis pixel coverage at fractional
 boundaries. Their common height is opaque; the taller extension uses its covered
@@ -407,7 +411,9 @@ ARM64 shared-traversal reconstruction against the original separate-bank path
 with exact float equality across signed rates, independent stereo DC/noise/
 impulse inputs, retained boundaries and ring seams. Small custom kernels cover
 partial vector overlap and scalar tails. Kernel coefficients, tap counts and
-phase grids are unchanged; ring seams and unavailable support use the existing
+phase grids are unchanged. The ARM64 loop handles partial overlaps at
+each end separately so the shared interior can use full vectors without
+per-vector edge checks. Ring seams and unavailable support use the existing
 separate-bank path. This optimization allocates no additional filter tables.
 
 Pickup transitions on ARM64 can share a combined phase kernel between the

@@ -14,7 +14,7 @@ static void short_kernels(float *ring,int capacity,uint64_t first,uint64_t last)
  /* Small kernels expose every vector/scalar overlap, including a lower
   * vector ending in the larger bank's scalar tail. */
  for(uint64_t n=first;n<=last;n++)for(int ch=0;ch<2;ch++)ring[(n%capacity)*2+ch]=(float)sin(n*(ch?.071:.13));
- const int sizes[][2]={{2,4},{4,6},{6,8},{6,10},{8,12},{10,14},{4,4}};
+ const int sizes[][2]={{2,4},{4,6},{6,8},{6,10},{8,12},{10,14},{4,4},{8,10},{12,16},{14,20},{16,24},{22,32},{20,32},{24,38},{34,54}};
  const double fractions[]={.125,.333,.8125};
  for(unsigned n=0;n<sizeof(sizes)/sizeof(sizes[0]);n++){
   FilterBank lo={sizes[n][0],3,NULL},hi={sizes[n][1],5,NULL};

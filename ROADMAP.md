@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster shared scratch filtering and bounded zoom copies — 2026-12-25
+
+**Implemented and software validated with physical component measurements.**
+Fast strokes use full vectors inside both overlapping filters and preserve
+the exact edges. Waveform rebuilds use a single snapshot up to 8,192
+frames and per-bin reads above that. [Results](VALIDATION.md#faster-shared-scratch-filtering-and-bounded-zoom-copies).
+The GR-2 remains on 1e40b71 with diagnostics off. Group the integrated
+playback check with later changes. Sustained extreme speeds remain over
+budget.
+
 ## Tuned release playback on 1e40b71 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** EMBER FULL
@@ -59,11 +69,11 @@ Time to first on-screen reading for uncached music remains open.
 ## Shorter audio locks during waveform zoom — 2026-12-25
 
 **Implemented and software validated.** After a zoom, layout or source
-change, the display copies the visible audio once and rebuilds the waveform
-after releasing the audio lock. Scrolling still reuses cached peaks.
+change, the display copies the visible audio once up to 8,192 frames and
+rebuilds the waveform after releasing the audio lock. Wider windows now
+use per-bin copies. Scrolling still reuses cached peaks.
 [Tests and timings](VALIDATION.md#shorter-audio-locks-during-waveform-zoom).
-The 7ccd12c hardware fixture showed mixed total timings at different
-zooms. Measure the lock separately on hardware.
+Separate hardware lock measurements are recorded in the later zoom study.
 
 ## Physical playback and BPM visibility on a005f70 — 2026-12-25
 

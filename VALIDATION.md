@@ -30,6 +30,23 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Faster shared scratch filtering and bounded zoom copies
+
+2026-12-25, ARM64 macOS host. With Cutglass closed on the physical GR-2, compared compute-only probes on CPU 3 compiled with -O2 -mtune=cortex-a72. Each session run covered seven speed pairs, eight warmups and 84 measured blocks per pair. Tested in both orders. All PCM checksums matched the reference.
+
+| Mean CPU ms per 128-frame block | 1e40b71 | Shared interior loop |
+| --- | ---: | ---: |
+| PHONO III, seven pairs | 2.019 / 1.999 | 1.977 / 1.966 |
+| DIGITAL, seven pairs | 1.286 / 1.294 | 1.227 / 1.226 |
+| PHONO III, opposite 63.83× | 4.121 / 4.068 | 3.978 / 3.924 |
+| DIGITAL, opposite 63.83× | 3.294 / 3.350 | 3.110 / 3.129 |
+
+Two- and four-way unrolling worsened the fastest pair and were discarded. Some nominal-speed cases were slightly slower, including PHONO III unity at 0.871–0.872 versus 0.847–0.850 ms. The candidate still exceeded 2.667 ms of CPU on 152 and 154 PHONO III blocks and 84 DIGITAL blocks in each run. These are isolated renders without playback or capture.
+
+Separate physical probes used synthetic ring data, 496 columns, 800 calls per size, alternating adjacent frame counts. Median elapsed time from entry until immediately before unlock, with no competing audio thread, was 8.11 µs per bin-based rebuild versus 2.72–2.76 µs bulk around 2,048 frames. At 8,192 it was 16.13–16.41 versus 9.30–9.33 µs. At 65,536 it was 182.83–195.15 versus 195.83–199.24 µs. Median total cost at that widest setting was 303.83–328.91 versus 338.24–351.48 µs. Parallel peak reductions had mixed results and were excluded. These comparisons used separate implementations. The selected threshold is conservative. Recheck the integrated build on hardware.
+
+Host sanitizers passed the monitor and paired filter tests. Debian ARM64 covered 3,780 exact paired cases, extended overlap tests, 35 matching PCM checksums across five cartridge or transition configurations, 732 passband and 312 alias cases in each bandwidth suite. Worst measured alias level was −89.71 dB. The native monitor tests covered 704 reference cases plus seam and threshold checks. All 1,066 host tests, 60 SDL scrolling checks and native-backed gesture, queue and release suites passed.
+
 ## Tuned release playback on 1e40b71
 
 2026-12-25, ARM64 macOS host. The pinned Debian ARM64 build passed 1,066 tests plus native, pixel and pipeline checks. Reused the verified source-built model components. Only engine and build provenance changed from 7ccd12c. The packaged engine matched the separately compiled Cortex-A72 library byte for byte and provenance recorded -O2 -mtune=cortex-a72. Verified runtime 24c163221e11211ca532f27fc8bbb64bda75b80612d47d95139002b08143de9e, reproducible repacking and all 513 installed files. Protected file hashes (16) and launcher metadata matched at the installer boundary.

@@ -130,20 +130,34 @@ static int filter_banks_pair(const FilterBank *lo,const FilterBank *hi,const flo
  const float *a=lo->coeff+p*lo->taps,*b=a+lo->taps;
  const float *c=hi->coeff+q*hi->taps,*d=c+hi->taps,*samples=ring+(size_t)offset*2;
  float32x4_t al=vdupq_n_f32(0),ar=al,bl=al,br=al,cl=al,cr=al,dl=al,dr=al;
- for(int i=0;i<nhi;i+=4){
+ /* The common middle of both filters has four valid samples in
+  * each bank. Keep the masked edges out of the hot loop. */
+ int begin=(edge+3)/4*4,end=(edge+nlo)/4*4;
+ if(end>nhi)end=nhi;
+ for(int i=0;i<nhi;){
+  if(i==begin && i<end){
+   for(;i<end;i+=4){
+    float32x4x2_t audio=vld2q_f32(samples+i*2);
+    float32x4_t cv=vld1q_f32(c+i),dv=vld1q_f32(d+i);
+    cl=vfmaq_f32(cl,audio.val[0],cv);cr=vfmaq_f32(cr,audio.val[1],cv);
+    dl=vfmaq_f32(dl,audio.val[0],dv);dr=vfmaq_f32(dr,audio.val[1],dv);
+    int index=i-edge;
+    float32x4_t av=vld1q_f32(a+index),bv=vld1q_f32(b+index);
+    al=vfmaq_f32(al,audio.val[0],av);ar=vfmaq_f32(ar,audio.val[1],av);
+    bl=vfmaq_f32(bl,audio.val[0],bv);br=vfmaq_f32(br,audio.val[1],bv);
+   }
+   continue;
+  }
   float32x4x2_t audio=vld2q_f32(samples+i*2);
   float32x4_t cv=vld1q_f32(c+i),dv=vld1q_f32(d+i);
   cl=vfmaq_f32(cl,audio.val[0],cv);cr=vfmaq_f32(cr,audio.val[1],cv);
   dl=vfmaq_f32(dl,audio.val[0],dv);dr=vfmaq_f32(dr,audio.val[1],dv);
   int index=i-edge;
+  i+=4;
   if(index<nlo && index+4>0){
-   float32x4_t av,bv;
-   if(index>=0 && index+4<=nlo){av=vld1q_f32(a+index);bv=vld1q_f32(b+index);}
-   else{
-    float aa[4]={0,0,0,0},bb[4]={0,0,0,0};
-    for(int lane=0;lane<4;lane++)if(index+lane>=0 && index+lane<nlo){aa[lane]=a[index+lane];bb[lane]=b[index+lane];}
-    av=vld1q_f32(aa);bv=vld1q_f32(bb);
-   }
+   float aa[4]={0,0,0,0},bb[4]={0,0,0,0};
+   for(int lane=0;lane<4;lane++)if(index+lane>=0 && index+lane<nlo){aa[lane]=a[index+lane];bb[lane]=b[index+lane];}
+   float32x4_t av=vld1q_f32(aa),bv=vld1q_f32(bb);
    al=vfmaq_f32(al,audio.val[0],av);ar=vfmaq_f32(ar,audio.val[1],av);
    bl=vfmaq_f32(bl,audio.val[0],bv);br=vfmaq_f32(br,audio.val[1],bv);
   }
