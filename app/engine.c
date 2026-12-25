@@ -1489,6 +1489,15 @@ void deck_source(Engine *e,const char *input){
  pthread_mutex_lock(&e->lock);snprintf(e->input,128,"%s",input);memset(&e->live_beats,0,sizeof(e->live_beats));e->error[0]=0;pthread_mutex_unlock(&e->lock);
  __atomic_store_n(&e->capture_stop,0,__ATOMIC_RELAXED);e->ct=pthread_create(&e->capture,NULL,capture,e)==0;
 }
+/* Callers hold the engine lock and validate the retained range.
+ * Each short stereo block crosses the ring boundary at most once. */
+static void copy_live_block(const Engine *e,uint64_t start,float *out,int frames){
+ size_t at=start%(uint64_t)e->capacity;
+ size_t tail=(size_t)e->capacity-at;
+ size_t first=(size_t)frames<tail?(size_t)frames:tail;
+ memcpy(out,e->ring+at*2,first*2*sizeof(float));
+ if(first<(size_t)frames)memcpy(out+first*2,e->ring,((size_t)frames-first)*2*sizeof(float));
+}
 /* Export a bounded recent window in short chunks so capture continues. Check
  * validity at every chunk; an overwritten source fails rather than mixing eras. */
 uint64_t deck_snapshot_end(Engine *e){
@@ -1505,10 +1514,7 @@ int deck_snapshot_at(Engine *e,int16_t *data,int maximum,uint64_t end){
   float samples[BLOCK*2];
   pthread_mutex_lock(&e->lock);
   if(end>e->written || start+offset<oldest(e)){pthread_mutex_unlock(&e->lock);return -2;}
-  int at=(int)((start+offset)%(uint64_t)e->capacity);
-  int part=block<e->capacity-at?block:e->capacity-at;
-  memcpy(samples,e->ring+at*2,(size_t)part*2*sizeof(float));
-  if(part<block)memcpy(samples+part*2,e->ring,(size_t)(block-part)*2*sizeof(float));
+  copy_live_block(e,start+offset,samples,block);
   pthread_mutex_unlock(&e->lock);
   for(int i=0;i<block*2;i++)data[offset*2+i]=(int16_t)lrint(clamp(samples[i]*32768,-32768,32767));
   offset+=block;
@@ -1827,7 +1833,7 @@ int deck_tempo_capture(Engine *e,SpectralTempo *s,uint64_t *cursor){
   pthread_mutex_lock(&e->lock);
   uint64_t current_epoch=e->written-e->live_beats.ticks*BEAT_HOP-e->live_beats.samples;
   if(current_epoch!=epoch || cursor[0]<oldest(e)){pthread_mutex_unlock(&e->lock);spectral_reset(s);return 0;}
-  for(int i=0;i<count;i++)for(int ch=0;ch<2;ch++)pcm[2*i+ch]=e->ring[((cursor[0]+i)%(uint64_t)e->capacity)*2+ch];
+  copy_live_block(e,cursor[0],pcm,count);
   pthread_mutex_unlock(&e->lock);
   spectral_push(s,pcm,count);cursor[0]+=count;
  }

@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Shorter LIVE tempo copy
+
+2026-12-25, ARM64 macOS host. All 1,086 host tests, 397 focused Debian 12 ARM64 tests and the tuned engine capture/export fixture passed. The new regression crosses both 16-second model and 20-second test capture boundaries at irregular offsets, compares complete stereo history and a 119-frame PCM16 export, and checks rejection of a non-finite block without partial writes.
+
+Separate low-priority synthetic probe on the physical GR-2, without opening audio devices or enabling application diagnostics. Matched the former per-sample copy for 16,384 combinations of lengths and offsets near wrap with a large source timestamp. Six alternating batches of 150,000 copies each measured 728–730 ns versus 353–370 ns of thread CPU per 128-frame block with matching sums. This excludes mutex acquisition and scheduling. A separate experimental bulk write to the model ring took 236 versus 231 ms per eight seconds of synthetic input in short blocks, and 229 versus 233 ms in long blocks. Excluded that mixed result. No change to model evidence, FFT, capture or playback processing.
+
 ## Quiet tempo and scratch workers
 
 2026-12-25, ARM64 macOS host. All 1,085 host tests and 391 focused Debian 12 ARM64 tests passed. Repeated the focused run with native tempo fixtures and the benchmark module included after the isolated test directory lacked those files. In the new tests, ordinary and disarmed BPM sampling never called pool_status. The fixture returned the same BPM with and without diagnostics. A child process supplied a third 120 BPM result after disarm without incrementing its prior count of two. One- and two-finger lifts sent identical audio commands with and without release metadata. Disarming cleared the previous release and preserved active input and autosave. The internal counters are separate from the already disabled report writer and capture signals.

@@ -201,6 +201,40 @@ class Tests(unittest.TestCase):
                 self.assertNotEqual(analyzer.epoch,epoch);self.assertIsNone(analyzer.snapshot())
         finally:lib.test_capture_close(engine)
 
+    def test_unaligned_live_and_model_wraps_preserve_stereo_order(self):
+        frames=48000*16;lib=self.lib
+        lib.test_capture_open.restype=C.c_void_p
+        lib.deck_append_float.argtypes=[C.c_void_p,C.c_void_p,C.c_int]
+        lib.test_capture_close.argtypes=[C.c_void_p]
+        lib.deck_snapshot_at.argtypes=[C.c_void_p,C.c_void_p,C.c_int,C.c_uint64]
+        engine=lib.test_capture_open();self.assertTrue(engine)
+        try:
+            with Analyzer(lib) as analyzer:
+                self.assertEqual(lib.deck_tempo_model_enable(analyzer.handle),1)
+                history=array('f')
+                def append(count):
+                    block=array('f',[0.])*(count*2)
+                    for i in range(max(0,count-200),count):
+                        block[2*i]=(i%97)/128
+                        block[2*i+1]=-(i%61)/64
+                    history.extend(block)
+                    lib.deck_append_float(engine,(C.c_float*len(block)).from_buffer(block),count)
+                    self.assertTrue(analyzer.capture(engine))
+                append(frames-37)
+                self.assertIsNone(analyzer.snapshot())
+                append(91)
+                self.assertEqual(analyzer.snapshot(),history[-frames*2:].tobytes())
+                append(48000*20-len(history)//2-23)
+                append(119)
+                expected=history[-frames*2:].tobytes()
+                self.assertEqual(analyzer.snapshot(),expected)
+                out=(C.c_int16*238)()
+                self.assertEqual(lib.deck_snapshot_at(engine,out,119,len(history)//2),119)
+                self.assertEqual(list(out),[int(x*32768) for x in history[-238:]])
+                with self.assertRaises(ValueError):analyzer.push(array('f',[.25,-.25,0.,math.nan]))
+                self.assertEqual(analyzer.snapshot(),expected)
+        finally:lib.test_capture_close(engine)
+
     def test_discarded_capture_history_is_not_replayed_when_the_clock_resumes(self):
         lib=self.lib;lib.test_capture_open.restype=C.c_void_p
         lib.deck_append_float.argtypes=[C.c_void_p,C.c_void_p,C.c_int]

@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shorter LIVE tempo copy — 2026-12-25
+
+**Implemented and component tested on the physical GR-2.** LIVE analysis and recent audio export share a wrap-aware stereo copy. The isolated 128-frame copy took about 363 ns versus 729 ns previously. The audio lock still covers at most 128 frames. [Evidence and limits](VALIDATION.md#shorter-live-tempo-copy).
+
+**Awaiting grouped instrument testing.** Check playback and audio counters after installation. End-to-end LIVE tempo latency and capture reliability remain open. Installed d1d3218 predates the change.
+
 ## Quiet tempo and scratch workers — 2026-12-25
 
 **Implemented and software validated.** Ordinary playback skips inference status polling, tempo lock reports, model statistics and the last-release record. Removing a test request also switches off those paths in the running session. Tempo estimation, release momentum, playback protection and the user-facing About readout stay active. [Checks](VALIDATION.md#quiet-tempo-and-scratch-workers).
