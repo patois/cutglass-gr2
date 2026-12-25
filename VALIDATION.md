@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Lower platter light calculation cost
+
+2026-12-25, ARM64 macOS host. Host address and undefined behavior sanitizers passed the lamp tests, all 1,072 Python tests passed and the 41-page manual rebuilt. Debian 12 ARM64 tuned build passed graphics and lamp tests. The latter includes 912 moving-light cases and 2,112 byte comparisons with distinct synthetic colors for each row and phase, including clipping, minimum footprint thresholds, pixel grids, signed angles, half-bin ties and partial output capacity.
+
+Builder timing for 3,000 moving metal strobe batches per camera after 32 warmups, original then revised then reversed. At horizontal scales 0.8, 1, 1.3 and 1.75 with vertical scale 98% of horizontal, mean CPU microseconds per batch fell from 50.95–51.26 to 33.22–33.44, 48.32–48.63 to 28.37–28.98, 48.31–48.59 to 28.36–28.94 and 40.83–41.06 to 23.93–24.04 respectively. Sampled red-channel checksums matched. These are isolated software timings, excluding SDL and display work. No new physical FPS or audio result.
+
 ## Finite pickup switch timing
 
 2026-12-25, ARM64 macOS host. Address and undefined behavior sanitizers passed both 64-block PHONO III switch modes. Debian 12 ARM64 tuned build matched serial and parallel PCM checksums for seven modes × seven signed speed pairs, rejected invalid deck counts, incomplete cycles and combined midpoint/switch requests.

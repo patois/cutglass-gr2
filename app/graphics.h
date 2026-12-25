@@ -252,7 +252,17 @@ int deck_scratch_marker_position_vertices(DeckVertex *vertices,int maximum,doubl
  }
  return length;
 }
-int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
+/* Screen-space reference for snapped dots and phases close to a color
+ * boundary. Summing the four rounded corners in float is intentional. */
+static const uint8_t *strobe_color(const DeckVertex *vertices,double cx,double cy,double sx,double sy,int pixel,
+                                   const uint8_t colors[6][2048][3]){
+  double x=(vertices[0].x+vertices[1].x+vertices[2].x+vertices[5].x)*.25,y=(vertices[0].y+vertices[1].y+vertices[2].y+vertices[5].y)*.25;
+  double wx=(x-cx)/sx,wy=(y-cy)/sy,r=hypot(wx,wy),a=atan2(wy,wx);if(a<0)a+=6.2831853071795864769;
+  int row=pixel?4+(fabs(r-155)<fabs(r-160)):(int)lround((164-r)/2.7);if(row<0)row=0;if(row>5)row=5;
+  int phase=(int)lround(a*2048/6.2831853071795864769)&2047;
+  return colors[row][phase];
+}
+static int strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,const uint8_t colors[6][2048][3]){
  if(!vertices || maximum<6 || !isfinite(cx) || !isfinite(cy) || !isfinite(sx) || !isfinite(sy) || !isfinite(angle) || sx<=0 || sy<=0)return 0;
  static double directions[4][220][2];static unsigned phases[4][220];
  static uint8_t light[4][2048][3];static int ready;
@@ -271,7 +281,17 @@ int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,do
   }
   ready=1;
  }
- unsigned phase=(unsigned)lrint((fmod(angle,tau)+tau)*2048/tau);
+ /* For visible dots with these scales each corner is below 2048 px in
+  * magnitude. Four float corners and three additions contribute <0.0005
+  * px per axis to their mean, or <0.008 mm radial error at minimum scale.
+  * This cannot cross a row boundary. At r >=155 mm the angular error
+  * is <0.02 bins. Leave extra room for angle reduction. */
+ int direct=colors && sx>=.1 && sy>=.1 && sx<=128 && sy<=128 && top>=0 && bottom<=600 && fabs(angle)<=1e6;
+ // Dot width is at least 1.8 times the smaller scale, height at
+ // least 1.1 times. Only measure axes that could need a pixel floor.
+ int measure_width=!colors || sx<.56 || sy<.56;
+ int measure_height=!colors || sx<.91 || sy<.91;
+ double rotation=(fmod(angle,tau)+tau)*2048/tau;unsigned phase=(unsigned)lrint(rotation);
  double co=cos(angle),si=sin(angle);int count=0;
  for(int row=0;row<4;row++)for(int i=0;i<220;i++){
   double ca=directions[row][i][0]*co-directions[row][i][1]*si;
@@ -279,7 +299,8 @@ int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,do
   double x=cx+radius*ca*sx,y=cy+radius*sa*sy;
   if(x< -4 || x>1028 || y<top-4 || y>bottom+4)continue;
   double tx=-sa*sx*.9,ty=ca*sy*.9,rx=ca*sx*.55,ry=sa*sy*.55;
-  double width=2*hypot(tx,ty),height=2*hypot(rx,ry),alpha=1;
+  double width=measure_width?2*hypot(tx,ty):1;
+  double height=measure_height?2*hypot(rx,ry):1,alpha=1;
   // Preserve subpixel marker area with a one-pixel footprint rather than
   // keeping constant-sized dots as the real-world camera zooms out.
   if(width<1){tx/=width;ty/=width;alpha*=width;}
@@ -287,9 +308,22 @@ int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,do
   double corners[4][2]={{x+tx+rx,y+ty+ry},{x-tx+rx,y-ty+ry},{x-tx-rx,y-ty-ry},{x+tx-rx,y+ty-ry}};
   const int order[6]={0,1,2,0,2,3};const uint8_t *rgb=light[row][(phase+phases[row][i])&2047];
   if(count+6>maximum)return count;
+  int resolved=0;
+  if(direct){
+   double bin=rotation+(i+(row%2)*.5)*(2048./220);
+   int nearest=(int)(bin+.5);
+   if(fabs(bin-nearest)<.46){rgb=colors[row][nearest&2047];resolved=1;}
+  }
   for(int j=0;j<6;j++){int k=order[j];vertices[count++]=(DeckVertex){(float)corners[k][0],(float)corners[k][1],rgb[0],rgb[1],rgb[2],(uint8_t)lrint(alpha*255),0,0};}
+  if(colors && !resolved){
+   rgb=strobe_color(vertices+count-6,cx,cy,sx,sy,0,colors);
+   for(int j=count-6;j<count;j++){vertices[j].r=rgb[0];vertices[j].g=rgb[1];vertices[j].b=rgb[2];}
+  }
  }
  return count;
+}
+int deck_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom){
+ return strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,NULL);
 }
 void deck_metal(uint32_t *pixels,int width,int height){
  for(int y=0;y<height;y++)for(int x=0;x<width;x++){
@@ -986,13 +1020,11 @@ int deck_prepare_assembly_lamp(int slot,double lampx,double lampy){
 }
 int deck_assembly_strobe_vertices(DeckVertex *vertices,int maximum,double cx,double cy,double sx,double sy,double angle,int top,int bottom,int slot,int pixel){
  if(slot<0 || slot>=LAMP_SLOTS || !lamp_ready[slot] || (pixel!=0 && pixel!=1))return 0;
- int count=pixel?deck_pixel_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom):deck_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom);
+ if(!pixel)return strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom,lamp_colors[slot]);
+ int count=deck_pixel_strobe_vertices(vertices,maximum,cx,cy,sx,sy,angle,top,bottom);
  for(int i=0;i<count;i+=6){
-  double x=(vertices[i].x+vertices[i+1].x+vertices[i+2].x+vertices[i+5].x)*.25,y=(vertices[i].y+vertices[i+1].y+vertices[i+2].y+vertices[i+5].y)*.25;
-  double wx=(x-cx)/sx,wy=(y-cy)/sy,r=hypot(wx,wy),a=atan2(wy,wx);if(a<0)a+=6.2831853071795864769;
-  int row=pixel?4+(fabs(r-155)<fabs(r-160)):(int)lround((164-r)/2.7);if(row<0)row=0;if(row>5)row=5;
-  int phase=(int)lround(a*2048/6.2831853071795864769)&2047;
-  for(int j=0;j<6;j++){vertices[i+j].r=lamp_colors[slot][row][phase][0];vertices[i+j].g=lamp_colors[slot][row][phase][1];vertices[i+j].b=lamp_colors[slot][row][phase][2];}
+  const uint8_t *rgb=strobe_color(vertices+i,cx,cy,sx,sy,1,lamp_colors[slot]);
+  for(int j=0;j<6;j++){vertices[i+j].r=rgb[0];vertices[i+j].g=rgb[1];vertices[i+j].b=rgb[2];}
  }
  return count;
 }

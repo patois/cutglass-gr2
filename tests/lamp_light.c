@@ -6,6 +6,38 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../app/graphics.h"
+/* Compare the complete batch with the original screen-space lookup.
+ * Inject distinct colors so a one-bin error cannot hide in a flat region. */
+static void compare_strobes(DeckVertex *actual){
+ DeckVertex expected[5280];
+ const double tau=6.2831853071795864769;
+ const double cameras[][4]={
+  {512,300,1,1},{94.25,297.35,.1,.1},{994,100,.099,1.3},
+  {255,233.8,1.73,1.08},{-720,112.5,6.35,2.1},{512,20100,.35,128},
+  {512,300,.56,.91},{512,300,.91,.91},{512,300,.12,1.96},{-16000,325,101.2,.1},{512,300,.1,.11}
+ };
+ for(int row=0;row<6;row++)for(int k=0;k<2048;k++){
+  uint8_t *color=lamp_colors[0][row][k];color[0]=row;color[1]=k>>8;color[2]=k&255;
+ }
+ for(unsigned j=0;j<sizeof(cameras)/sizeof(*cameras);j++)for(int step=-96;step<96;step++){
+  double cx=cameras[j][0],cy=cameras[j][1],sx=cameras[j][2],sy=cameras[j][3];
+  double angle=step%3==0?(step+.5)*tau/2048:step%3==1?999999+step*.023:step*.713;
+  int bottom=step%2?600:423,limit=step%7?5280:785,pixel=step%5==0;
+  int n=deck_assembly_strobe_vertices(actual,limit,cx,cy,sx,sy,angle,34,bottom,0,pixel);
+  assert(n==(pixel?deck_pixel_strobe_vertices:deck_strobe_vertices)(expected,limit,cx,cy,sx,sy,angle,34,bottom));
+  for(int i=0;i<n;i+=6){
+   DeckVertex *v=expected+i;
+   double x=(v[0].x+v[1].x+v[2].x+v[5].x)*.25,y=(v[0].y+v[1].y+v[2].y+v[5].y)*.25;
+   double wx=(x-cx)/sx,wy=(y-cy)/sy,r=hypot(wx,wy),a=atan2(wy,wx);
+   if(a<0)a+=tau;
+   int row=pixel?4+(fabs(r-155)<fabs(r-160)):(int)lround((164-r)/2.7);
+   row=row<0?0:row>5?5:row;
+   int bin=(int)lround(a*2048/tau)&2047;
+   for(int k=0;k<6;k++){v[k].r=row;v[k].g=bin>>8;v[k].b=bin&255;}
+  }
+  assert(!memcmp(expected,actual,n*sizeof(*actual)));
+ }
+}
 int main(void){
  DeckVertex *v=calloc(11000,sizeof(*v));assert(v);
  assert(!deck_prepare_assembly_lamp(LAMP_SLOTS,-156,134));
@@ -37,6 +69,7 @@ int main(void){
   int count=deck_append_lamp_reflection(v,11000,54,400,300,.8,1.2,slot);assert(count==54+LAMP_RING_VERTICES);
   for(int i=54;i<count;i++){double r=hypot((v[i].x-400)/.8,(v[i].y-300)/1.2);assert(r>153.99 && r<166.01);assert(v[i].u>.999 && v[i].v>.999);assert(v[i].r==255 && v[i].g==(slot>=36?170:34) && v[i].b==(slot>=36?28:8));}
  }
+ compare_strobes(v);
  uint32_t *a=calloc(256*512,4),*b=calloc(256*512,4);assert(a && b);assert(deck_record_atlas(a,256,3.600001));assert(deck_neutral_record_atlas(b,256,3.600001));
  int changed=0;for(int y=0;y<256;y++)for(int x=0;x<256;x++){if(a[y*512+x]!=b[y*512+x])changed++;if(x>128 && y<128)assert(a[y*512+x]==b[y*512+x]);}assert(changed);
  printf("PASS: %d per-assembly moving-strobe cases; fixed source direction, pixel/metal, signed angles, single-batch rim-only reflection, neutral base without baked LED.\n",cases);free(v);free(a);free(b);return 0;

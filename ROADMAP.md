@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Lower platter light calculation cost — 2026-12-25
+
+**Implemented and software validated.** Metal strobe dots reuse their known position for lighting when the screen coordinates cannot round to a different color. Pixel dots and uncertain positions keep the screen-space calculation. The ARM64 builder spent about 35–42% less CPU time producing moving metal dots. [Comparisons](VALIDATION.md#lower-platter-light-calculation-cost).
+
+**Awaiting grouped instrument testing.** Compare early and settled frame tails, audio counters, lamp alignment and actual display pixels. The instrument still runs d006c23.
+
 ## Finite pickup switch timing — 2026-12-25
 
 **Implemented and validated as a compute probe.** The new `--switch 1` and `--switch 2` modes exercise complete pickup changes and track accumulated render delay. All 11,520 physical compute blocks through paired 31.71× stayed within budget. At 63.83× a change on the fast deck alone can exceed the available margin. Six matching-output filter variants failed to resolve the extreme case and were discarded. [Measurements](VALIDATION.md#finite-pickup-switch-timing).
