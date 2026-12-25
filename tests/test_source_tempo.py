@@ -847,7 +847,7 @@ class Tests(unittest.TestCase):
         for track in tracks:track.name=track.path.name
         timeline=FileTimeline(tracks,repeat='ALL',order='REVERSE')
         head=[timeline.origin];file=object.__new__(FileDeck);file.lock=threading.Lock()
-        file.selected=0;file.playlist=timeline
+        file.selected=0;file.playlist=timeline;file.queue_job=None
         file.source=SimpleNamespace(status=lambda:SimpleNamespace(mode=True,position=head[0]),samples_finite=lambda _:True)
         self.s.files[0]=file
         for offset,bpm in ((0,148),(480,120),(960,148)):

@@ -39,6 +39,69 @@ class Tests(unittest.TestCase):
             path=self.root/f'{i+1}.wav';path.write_bytes(b'fixture')
             self.tracks.append(Track(path,48000,frames,2,frames,identity(path)))
     def tearDown(self):self.temp.cleanup()
+    def test_consumed_single_queue_before_tempo_read_or_cancel(self):
+        from types import SimpleNamespace
+        from file_deck import FileDeck,FileStatus
+        for read_first in (True,False):
+            with self.subTest(read_first=read_first):
+                status=FileStatus(mode=1)
+                def cancel(*args):status.queue_consumed=37
+                deck=FileDeck.__new__(FileDeck)
+                deck.lock=threading.Lock();deck.cache_event=threading.Event()
+                deck.source=SimpleNamespace(status=lambda:status,queue_request=cancel)
+                deck.playlist=FileTimeline(self.tracks,repeat='SINGLE')
+                deck.policy=('SINGLE','FORWARD',0,0)
+                target=FileTimeline(self.tracks,repeat='SINGLE',single=2)
+                deck.queue_job=dict(id=37,index=2,timeline=target)
+                if read_first:
+                    status.queue_consumed=37
+                    self.assertEqual(deck.tempo_track(),(True,self.tracks[2],True))
+                else:
+                    with deck.lock:deck._cancel_queue_locked()
+                self.assertIs(deck.playlist,target)
+                self.assertEqual(deck.policy[-1],2)
+                self.assertIsNone(deck.queue_job)
+
+    def test_requeue_uses_new_track_boundary_if_audio_switched_during_cancel(self):
+        from types import SimpleNamespace
+        from file_deck import FileDeck,FileStatus
+        old=FileTimeline(self.tracks,repeat='SINGLE')
+        new=FileTimeline(self.tracks,repeat='SINGLE',single=2)
+        before=FileStatus(mode=1,position=old.origin,epoch=4)
+        after=FileStatus(mode=1,position=new.origin+1,epoch=5,queue_consumed=37)
+        requests=[]
+        def request(boundary,ident):requests.append((boundary,ident))
+        source=SimpleNamespace(status=lambda:after if requests else before,queue_request=request)
+        deck=FileDeck.__new__(FileDeck)
+        deck.__dict__.update(source=source,playlist=old,policy=('SINGLE','FORWARD',0,0),
+            sequence=7,selected=2,queue_serial=37,queue_job=dict(id=37,index=2,timeline=new),
+            lock=threading.Lock(),cache_event=threading.Event(),phase='READY')
+        self.assertTrue(deck.confirm_selected('QUEUE NEXT'))
+        self.assertEqual(requests,[(0,0),(new.origin+4,38)])
+        self.assertIs(deck.queue_job['timeline'],new)
+        self.assertEqual(deck.queue_job['epoch'],5)
+
+    def test_busy_budget_follows_overlapping_jobs_without_diagnostic_snapshots(self):
+        from types import SimpleNamespace
+        from file_deck import FileDeck,FileStatus
+        deck=FileDeck.__new__(FileDeck)
+        deck.__dict__.update(source=SimpleNamespace(status=FileStatus),lock=threading.Lock(),
+            work=dict(load=dict(phase='idle'),cache=dict(phase='idle')),diagnostics_enabled=False,
+            playlist=None,queue_job=None,selected=0,request=None,phase='EMPTY',error='',desired=False,
+            progress=(0,0),policy=('OFF','FORWARD',0,0))
+        for load,phase,busy in ((True,'decode',True),(False,'encode',True),(True,'prepared',True),
+                               (False,'publish',True),(False,'idle',False),(True,'error',False)):
+            deck.loader=threading.current_thread() if load else None
+            deck._work(phase)
+            state=deck.snapshot()
+            self.assertIs(state['worker_busy'],busy)
+            self.assertNotIn('work',state)
+        deck.diagnostics_enabled=True
+        details=deck.snapshot()['work']
+        self.assertEqual(details['load']['phase'],'error')
+        deck._work('publish')
+        self.assertEqual(details['load']['phase'],'error')
+
     def test_monitor_boundaries_match_ordered_timeline_instances(self):
         from monitor_marks import track_marks
         for order in ('FORWARD','REVERSE','RANDOM'):

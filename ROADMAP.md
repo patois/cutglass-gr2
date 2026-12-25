@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## File polling and queued tempo identity — 2026-12-25
+
+**Implemented and software validated.** The tempo reader and queue cancellation
+recognize a SINGLE track already adopted by audio, including a handoff during
+a replacement request. File workers publish one busy flag for the tempo budget.
+Normal frames skip copying job details. [Checks](VALIDATION.md#file-polling-and-queued-tempo-identity).
+The GR-2 still runs 12234c1. Group playback and scratch tests with the autosave
+change and check frame tails before drawing performance conclusions.
+
 ## Faster autosave with shuffled playlists — 2026-12-25
 
 **Implemented and software validated.** Autosave skips rebuilding unchanged

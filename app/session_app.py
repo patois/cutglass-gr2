@@ -720,7 +720,7 @@ def main(display=None):
                 deck_run=0
             if previous_present is not None:
                 interval=present_done-previous_present
-                busy=any(ctrl.file_info['loading'] or any(job['phase'] in ('decode','encode','publish') for job in ctrl.file_info.get('work',{}).values()) for ctrl in session.controllers)
+                busy=any(ctrl.file_info['loading'] or ctrl.file_info.get('worker_busy',False) for ctrl in session.controllers)
                 contact=any(ctrl.contacts for ctrl in session.controllers)
                 stamp=time.monotonic()
                 session.prefetch.frame(stamp,contact,interval>.025)

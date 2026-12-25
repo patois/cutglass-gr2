@@ -227,32 +227,39 @@ class FileDeck:
         self.queue_job=None;self.queue_serial=time.monotonic_ns();self.retired=[];self.restore_track=0
         self.sequence=0;self.request=None;self.playlist=None;self.selected=0;self.seek_request=None;self.desired=False
         self.policy=('OFF','FORWARD',0,0);self.mode_revision=0
+        self.worker_busy=False
         self.work={name:dict(phase='idle',jobs=0,buffered_jobs=0,repeat_jobs=0,decode_ms=0.,encode_ms=0.,publish_ms=0.,started=0.) for name in ('load','cache')}
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None
         self.loader=threading.Thread(target=self._load_loop,daemon=True);self.worker=threading.Thread(target=self._cache_loop,daemon=True)
         self.loader.start();self.worker.start()
     def snapshot(self):
         with self.lock:
-            playlist=self.playlist;selected=self.selected;queued=self.queue_job;phase=self.phase;error=self.error;desired=self.desired;progress=self.progress;request=self.request
+            phase=self.phase;error=self.error;desired=self.desired;progress=self.progress;request=self.request
             # Adoption publishes native source and playlist metadata while
             # holding this lock; keep the boundary snapshot in that epoch.
             s=self.source.status();self._queue_consumed_locked(s)
             playlist=self.playlist;selected=self.selected;queued=self.queue_job
             policy=self.policy
-            jobs=getattr(self,'work',{})
-            if getattr(self,'diagnostics_enabled',True):work={key:dict(value) for key,value in jobs.items()}
-            else:work={key:{'phase':value['phase']} for key,value in jobs.items()}
+            busy=self.worker_busy
+            if getattr(self,'diagnostics_enabled',True):
+                details=dict(work={key:dict(value) for key,value in self.work.items()},
+                             publication_batch_frames=getattr(self.source,'batch_frames',512),
+                             publish_batches=getattr(self.source,'publish_batches',0))
+            else:details=None
         current,track_start,track_end,has_next=playlist.instance(s.position) if playlist else (0,0,0,False)
-        return dict(work=work,publication_batch_frames=getattr(self.source,'batch_frames',512),publish_batches=getattr(self.source,'publish_batches',0),queued_track=queued['index'] if queued else None,queued_ready=bool(queued and getattr(s,'queue_ready',False)),queued_name=queued['timeline'].names[queued['index']] if queued else '',phase=phase,error=error,desired=desired,progress=progress,epoch=s.epoch,boundary_layout=playlist.boundary_layout if playlist else None,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
+        info=dict(worker_busy=busy,queued_track=queued['index'] if queued else None,queued_ready=bool(queued and getattr(s,'queue_ready',False)),queued_name=queued['timeline'].names[queued['index']] if queued else '',phase=phase,error=error,desired=desired,progress=progress,epoch=s.epoch,boundary_layout=playlist.boundary_layout if playlist else None,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
                     names=playlist.names if playlist else (),selected=selected,
                     current=current,track_start=track_start,track_end=track_end,has_next=has_next,frames=playlist.logical_frames if playlist else 0,
                     repeat=playlist.repeat if playlist else policy[0],order=playlist.order if playlist else policy[1],seed=playlist.seed if playlist else policy[2],
                     requested_repeat=policy[0],requested_order=policy[1],requested_seed=policy[2],repeat_identity=playlist.indices[playlist.single] if playlist and playlist.repeat=='SINGLE' else policy[3],
                     logical_position=playlist.logical_position(s.position) if playlist else 0,
                     position=s.position,last_position=s.last_position,mode=bool(s.mode),loading=bool(playlist is not None and s.loading),first=s.first,end=s.end,capacity=s.capacity)
+        if details:info.update(details)
+        return info
     def tempo_track(self):
         with self.lock:
-            status=self.source.status();playlist=self.playlist
+            status=self.source.status();self._queue_consumed_locked(status)
+            playlist=self.playlist
             if not status.mode or playlist is None:return bool(status.mode),None,False
             index=playlist.track_at(status.position)
             looped=playlist.repeat=='SINGLE' or playlist.repeat=='ALL' and len(playlist.tracks)==1
@@ -313,19 +320,29 @@ class FileDeck:
                 self.selected=max(0,min(len(self.playlist.tracks)-1,self.selected+int(delta)))
                 return self.sequence,self.selected
     def _cancel_queue_locked(self):
-        self.queue_job=None
+        latest=None
         request=getattr(self.source,'queue_request',None)
         if request:
             old=request(0,0)
             if old:self.retired.append(old)
+            # If playback crossed the boundary first, the replacement is
+            # already audible. Reconcile only after native cancellation.
+            if self.queue_job is not None:
+                latest=self.source.status();self._queue_consumed_locked(latest)
+        self.queue_job=None
         self.cache_event.set()
+        return latest
     def confirm_selected(self,action='LOAD NOW',expected=None):
         if action!='QUEUE NEXT':return self.seek_selected(expected)
         with self.lock:
             state=self.source.status();self._queue_consumed_locked(state);playlist=self.playlist
             if self.phase!='READY' or playlist is None or expected is not None and expected!=(self.sequence,self.selected):return False
             if not state.mode:return False
-            self._cancel_queue_locked();selected=self.selected
+            latest=self._cancel_queue_locked()
+            if latest is not None:
+                if not latest.mode:return False
+                state=latest;playlist=self.playlist
+            selected=self.selected
             timeline=playlist
             if playlist.repeat=='SINGLE' and selected!=playlist.single:
                 timeline=FileTimeline(playlist.canonical,'SINGLE',playlist.order,playlist.seed,selected,capacity=self.source.capacity)
@@ -425,7 +442,10 @@ class FileDeck:
     def _work(self,phase,**values):
         if not hasattr(self,'work'):return
         name='load' if threading.current_thread() is self.loader else 'cache'
-        with self.lock:self.work[name].update(phase=phase,**values)
+        with self.lock:
+            self.work[name].update(phase=phase,**values)
+            # Both jobs can overlap. Budget updates need only their combined state.
+            self.worker_busy=any(job['phase'] in ('decode','encode','publish') for job in self.work.values())
     def _publish(self,*args,**kwargs):
         profile=getattr(self,'diagnostics_enabled',True)
         self._work('publish');started=time.perf_counter() if profile else None
