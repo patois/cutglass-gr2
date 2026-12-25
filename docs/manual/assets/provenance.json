@@ -143,6 +143,12 @@
       420,
       214
     ],
+    "tempo-lane.png": [
+      8,
+      452,
+      496,
+      42
+    ],
     "tempo-progress.png": [
       350,
       319,
@@ -228,6 +234,7 @@
     "pitch-slider.png": "24a50c6c3f32ad6b215e20c35acc77d1036b2630ab08abb5577f2fec07a0cc7e",
     "scratch.png": "e52e3e11a76ec5da17ccbf0050d82a54b2ca3c308e663ee5c8d967b4d1125e7c",
     "source.png": "64cf27286b25292b6ab3873ad30c0306e011d8d95949772a59a6866d67de3ca8",
+    "tempo-lane.png": "df30d1f915511ceb7b1860e5bf293718d94eaa61e72e079b51d9b424add07259",
     "tempo-progress.png": "b6be758f6093c661aae1c36d7132b65d9f957ab2741d8589f1f8b84bef883c10",
     "tempo-scan.png": "a2e356fda14d45ff4b318f4f1b6f2b526b8d9551c4478e443fbabe59490b8c61",
     "tempo.png": "b3bcb7666b671526071ba306ddecbb9f7117603774d23df8f5b5a556a71f1d72",
@@ -249,7 +256,7 @@
     "app/camera_settings.py": "4f4d98afd63266b154c65b6da35034ff911a77cdbe4e73bc3ed517b9f267a08d",
     "app/cap_art.py": "29592db58bb4da76fdf9da3ef77f9ea0b73e10ddbfbc0c723915b6bffcf13ccc",
     "app/capture_health.py": "f1a6de851a1417088825c552e8fe8fb768cd991ecc87e4b2e34aca7ec2960590",
-    "app/control_guide.py": "6307cdeaad471e749f774853b78fadbf2d7bcdb7d6ffadbcfb2a21a76f15e3cc",
+    "app/control_guide.py": "6eaf6858ba41d3ddfb13ece8b15b56aeb8e2f730541b27064f4db629629c8fc3",
     "app/controls.py": "d3182e959857722e8a30467ae646556b02848dbe7be08e3ea037a3891f47dea0",
     "app/crossfader.h": "c391bae1113ab4363fb066c4edad5db27df4f6fc8a4fdac005caf75e0626b1a2",
     "app/crossfader.py": "363c6a93cfb97962321c39c87ae8888ae93a91b816ff0cdf227dbc3836f69822",
@@ -292,7 +299,7 @@
     "app/menu_transition.py": "1def041b0fe99c68369e4b68bdc74dbb30b348323de3e27b77ef7632dd98696b",
     "app/monitor_grid.h": "da9cf0901bb8709c3ccc449a4adb128cd6be37adb7cb72102e1451739dc2c716",
     "app/monitor_marks.py": "037004ea56cdee70ab5c941408167e98a5224af965bd21750e770d9ca8a424cd",
-    "app/monitors.py": "58870a148ad60e220bab77cc987396aaa080d2de55b422534027c5055ad79a3d",
+    "app/monitors.py": "7bf1b9ba642863ceb0ac518d8f4954bea4c8d93ceb7daaa575f01a50816b8e40",
     "app/motion.py": "6dacf63699815ad06b9e1c0790504022599a96fc6d04e8705d0d251ceb76c431",
     "app/multi_grip.py": "e2fac87a0eb2545d0aa80c6ea745ca16af9d5789ee59bdfe3574931c7be6cb25",
     "app/palette.py": "2d043145ed7af5ad8004ed5d69e6027c83f044ef73a985e5168a70f1a5b41c2f",
@@ -562,7 +569,7 @@
     "app/vinyl_material.h": "37d938d64ca6bf315181fcad7247138e6e9e1f717e229ed1b0c6bd4798e44967",
     "app/visual_review.py": "135a62cb921a54a1eff5f46de9152f0f707e66ee280ddc594b224b4721f43339",
     "tools/lamp_layout_build.py": "0a06b74e89238cbb249dee3ae14e720eb3929b2ecf72692d9c1de4265a6722cb",
-    "tools/manual-screens.py": "a103ce3a26ab677c200fd7f6dd514391ca8843515901c3fb112f561132403c33",
+    "tools/manual-screens.py": "7fca19e809e6f6af65121f2bd3b9f53ff84fbf0338522d18c91e2cf605408eab",
     "tools/marker_art_build.py": "96d7474534e12308f0cfee65cf2b899eb8c6c4d3fa48d921c45abfb8d0ee7548",
     "tools/prepare-saver-art.py": "37fe85bbb8a71f1f7e2b408baa4fc0b65bfc0e903153021452074a15f8975fd1",
     "tools/prepare-theme-art.c": "04228e4f672c0e81e4b07ddb48200e0b02dfe17e4af477c159b72cad4718779d",

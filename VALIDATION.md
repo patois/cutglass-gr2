@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Tempo status on both waveforms
+
+2026-12-25, ARM64 macOS host. 1,105 tests passed. New coverage checks six missing-tempo states across monitor layouts and both focus choices, lane bounds, disabled counters, source mismatch, Guide advice fit and positive reading priority. Rebuilt the illustrated manual with a source-rendered example of SCANNING in Deck 1, checked page 13 visually and kept all 34 illustrations within 41 pages with 52 outline entries and passing bounds checks.
+
+Debian 12 ARM64 builder passed 209 focused tests and offscreen GLES checks for the Guide, 20 paper-label cases and 218 record comparisons. The monitor examples use synthetic data. These checks do not establish device legibility or frame timing.
+
 ## Keep a stopped scratch at rest through lift wobble
 
 2026-12-25, ARM64 macOS host. The synthetic touch regression first reproduced a −0.584× release after a stop and a 0.0005 radian lift shift. Both directions, both signs of shift, one, two and five contacts and both zoom policies now preserve the last displacement and release at zero. Tested successive stops, five accumulating steps, unequal bounds, trimmed spikes and existing uninterrupted reversals. 1,103 host tests passed.

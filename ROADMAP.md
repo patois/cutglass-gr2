@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Tempo status on both waveforms — 2026-12-25
+
+**Implemented and software validated.** When a number is unavailable, each enabled waveform shows its own tempo status. The Guide explains how to respond. Readings keep priority and a waveform from a different file generation suppresses stale tempo. No additional polling, layout, touch or playback changes. See [controls](CONTROLS.md#tap-tempo-and-readable-bpm-field), the illustrated [Settings walkthrough](docs/manual/MANUAL.md#navigate-settings-and-arrange-the-screen) and [checks](VALIDATION.md#tempo-status-on-both-waveforms).
+
+**Open.** Group with the stopped-scratch update for instrument testing. Check readability in use.
+
 ## Keep a stopped scratch at rest through lift wobble — 2026-12-25
 
 **Implemented and software validated.** After a stationary report, a lift within the combined coordinate bounds can no longer restart the old spin. Several small movements can still accumulate into a new stroke. Two-point motion estimates use the measured slope directly. [Checks](VALIDATION.md#keep-a-stopped-scratch-at-rest-through-lift-wobble) and [policy](SCRATCH_ENGINEERING.md#stop-followed-by-a-small-lift-movement--2026-12-25).

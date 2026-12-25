@@ -344,19 +344,16 @@ one deck. Check the header before you edit. Changes save automatically.
 | To do this | Use Operator |
 | --- | --- |
 | Enter a category | Turn to the category and push. |
-| Edit a setting | Turn to its card and push. Turn to change it, then push to finish. You can also tap or drag the card directly. |
-| Go back | Shift+push goes back one level. From categories it closes Settings. A short Menu press also closes Settings. |
-| Revisit the last setting | Hold Menu to see its value. Keep holding and turn Operator to change it without leaving your current screen. |
+| Edit a setting | Select a card, push, turn and push again. Or tap or drag the card. |
+| Go back | Shift+push goes up a level or exits from categories. Menu exits directly. |
+| Revisit the last setting | Hold Menu to see its value. Keep holding and turn Operator to edit. |
 
-Tap **?** on a card for its range and default. Hold Shift for finer continuous
-edits. Many controls pause at a useful starting value such as zero pitch.
-Keep turning through two extra clicks to move past it, or pause briefly and
-turn again.
+Tap **?** for the range and default. Hold Shift for fine adjustments. At a
+stop such as zero pitch, turn two extra clicks or pause briefly, then turn again.
 
-**Change the view.** GLOBAL / CAMERA keeps separate framing for a single
-deck and for both decks. ACTUAL SIZE uses the display calibration. RESET VIEW
-fits the deck. FX links the cameras and copies the focused framing to the
-other deck. Turn FX off to frame the decks separately.
+**GLOBAL / CAMERA** saves single and combined views separately. ACTUAL SIZE
+uses display calibration. RESET VIEW fits the deck. FX copies the focused
+framing to the other deck and links them. Press FX again to unlink.
 
 **With EQ unlit**, the eight right knobs have these jobs.
 
@@ -369,19 +366,16 @@ other deck. Turn FX off to frame the decks separately.
 
 ![GLOBAL / MONITORS. Choose a waveform layout on the left. Turn on the BPM display on the right.](assets/monitors.png)
 
-Waveform height and time can be linked
-separately. These two settings affect only the display. Touch passes
-through waveforms and the fader display to the record underneath.
+![Deck 1 is scanning a file. Each waveform shows its own tempo or status, even when you focus on the other deck.](assets/tempo-lane.png)
 
-**Change the look.** GLOBAL / DISPLAY contains SCHEME, ALWAYS BLACK VINYL,
-markers, feedback, bar visibility and SCREEN SAVER. Hiding a bar leaves its
-physical controls working. PERFORMANCE and FULL use the same record artwork
-and reflections. The first gesture wakes the screen saver. Repeat
-the gesture to perform the action.
+Link waveform height and time separately. Touch goes through waveforms and the fader display.
 
-Use GLOBAL / TOOLS for brightness or physical display calibration. RESET ALL
-SETTINGS also resets routing, calibration and views. Leave it on NO if you
-only want to adjust a single control.
+**GLOBAL / DISPLAY** controls colors, black vinyl, markers, feedback, bars and
+the screen saver. Hidden bars keep their physical controls. PERFORMANCE and
+FULL share artwork and reflections. Repeat your first gesture after waking the screen.
+
+**GLOBAL / TOOLS** sets brightness and calibration. Leave RESET ALL SETTINGS
+on NO to keep your routing, calibration and views.
 
 ## Change how the record feels
 
@@ -481,9 +475,9 @@ you reopen Cutglass. A slow frame alone says nothing about the sound.
 | No independent headphone sound | Use a connected USB output. Check USB PHONES OUTPUT, PHONES SOURCE and Phones level. The built-in jack follows main. |
 | The waveforms vanished | Check MONITORS and OVERLAY OPACITY. In the utility bank, the lower-left knob changes opacity. |
 | BPM card missing | Enable GLOBAL / MONITORS / BEAT COUNTERS. |
-| FILE shows WAITING or SCANNING | Leave the file loaded. Analysis can pause during a scratch. For NO ESTIMATE, tap the beat. |
+| FILE shows WAITING or SCANNING | Leave the file loaded. Scratching can pause the scan. For NO ESTIMATE (NO BPM), tap the beat. |
 | FILE shows TOO SHORT | The track is under four seconds. Tap the beat or loop the track with SINGLE repeat. |
-| LIVE shows LISTENING or CHECK INPUT | Give LISTENING a steady beat. CHECK INPUT means new audio stopped arriving. Check the source and cable. |
+| LIVE shows LISTENING or CHECK INPUT | Play a steady beat. CHECK INPUT (NO FEED) means audio stopped arriving. Check the source and cable. |
 | Sound breaks up | For main output, try a larger AUDIO BUFFER and reopen Cutglass. For USB headphones alone, try ROBUST. |
 
 ![The fader is at 20% and PICKUP shows 50%. Slide right to the center mark to take control without a jump in the mix.](assets/pickup.png)

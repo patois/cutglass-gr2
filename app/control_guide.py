@@ -71,6 +71,16 @@ def panel_help(c):
     )
 
 
+AUTO_TIPS={
+    'TOO SHORT':'This track is under four seconds. Tap the BPM card, tap at least four steady beats and choose USE TAPPED BPM.',
+    'CHECK INPUT':'NO FEED on the waveform means new audio stopped arriving. Check the input source and cable. For a deck fed by its partner, check that deck too.',
+    'NO ESTIMATE':'NO BPM on the waveform means no clear beat was found. Tap the BPM card, tap at least four steady beats and choose USE TAPPED BPM.',
+    'SCANNING':'Cutglass is checking the file. The motor can stay off. Scratching can pause the scan. To set the tempo now, tap the BPM card and tap four steady beats.',
+    'WAITING':'The file is waiting for a scan. Leave it loaded or tap the BPM card to set the tempo yourself.',
+    'LISTENING':'Play a steady beat into the input or tap the BPM card to set the tempo yourself.',
+}
+
+
 def controls(c):
     """Labels reflect current performance context, not a generic panel legend."""
     combined=getattr(c,'scene_view',getattr(c,'deck_index',0))==2
@@ -153,8 +163,8 @@ def controls(c):
     automatic=getattr(c,'tempo_hint','') if manual['mode']=='AUTO' else ''
     text=f'{reading:.1f} BPM' if reading else automatic or '--.- BPM'
     result.append(Control('BPM','touch',(28,213,719,22),'TAP TEMPO','POPUP CONTROLS',manual['mode']+' '+text,
-                          'This track is under four seconds. Tap the BPM card, tap at least four steady beats and choose USE TAPPED BPM.' if automatic=='TOO SHORT' else
-                          'Tap the focused BPM card to set tempo. Two taps show a draft. After four steady taps choose USE TAPPED BPM. Close cancels the draft. USE AUTO restores detection.',
+                          AUTO_TIPS.get(automatic if not reading else '',
+                          'Tap the focused BPM card to set tempo. Two taps show a draft. After four steady taps choose USE TAPPED BPM. Close cancels the draft. USE AUTO restores detection.'),
                           'In the popup, push Operator to tap. Shift+push or Preset closes it. A new source or track restores AUTO.'))
     return tuple(result)
 

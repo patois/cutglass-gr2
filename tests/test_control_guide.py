@@ -125,6 +125,20 @@ class Tests(unittest.TestCase):
         self.assertIn('four seconds',item.detail)
         self.assertIn('USE TAPPED BPM',item.detail)
 
+    def test_missing_tempo_explains_the_waveform_and_yields_to_a_reading(self):
+        from tempo_ui import AUTO_HELP
+        from control_guide import AUTO_TIPS
+        self.open();c=self.r.current
+        self.assertEqual(set(AUTO_TIPS),set(AUTO_HELP))
+        for hint,detail in AUTO_TIPS.items():
+            c.tempo_hint=hint
+            self.assertEqual(self.item('BPM').detail,detail)
+            self.assertLessEqual(len(textwrap.wrap(detail,56)),4)
+        self.assertIn('NO FEED',AUTO_TIPS['CHECK INPUT'])
+        self.assertIn('NO BPM',AUTO_TIPS['NO ESTIMATE'])
+        c.beat_values=((120.,1.),(122.,1.))
+        self.assertIn('USE AUTO',self.item('BPM').detail)
+
     def test_all_physical_controls_have_typed_shapes_and_context_specific_labels(self):
         expected={'WIN','FIL','MIX','ENV','MOD','EFX','PEQ','MAC','SHIFT','REC','PLAY','PRESET','SETTINGS','PHONES','MASTER','FADER','OP','BPM'}
         expected|={'TOP'+str(i) for i in range(1,6)}|{'RIGHT'+str(i) for i in range(1,9)}

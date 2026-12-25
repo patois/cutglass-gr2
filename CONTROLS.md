@@ -249,7 +249,9 @@ trial's hold strength is pending.
 Turn on GLOBAL / MONITORS / BEAT COUNTERS for Tap Tempo. The BPM card
 sits below the top strip on the focused side and names the deck and mode
 (AUTO or TAP). It stays visible with transparent or hidden monitors and
-hidden bars. Monitor numbers match the card but let touches pass through.
+hidden bars. Each waveform shows its own deck’s tempo or status. Touch
+passes through to the record. NO BPM means NO ESTIMATE and NO FEED
+means CHECK INPUT.
 
 When AUTO has no number, check the card or Guide. FILE shows WAITING
 before a scan or retry, SCANNING during analysis (including pauses for

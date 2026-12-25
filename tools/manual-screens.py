@@ -132,6 +132,8 @@ def example_screens(d,c,router,capture):
     c.tempo_hint='SCANNING';c.beat_values=c.automatic_beat_values=((None,0),(124.,1.))
     states[0].playing=0
     draw(d,c,states[0],0);capture('tempo-scan',badge_rect(c))
+    x,y,w,h=monitor_rects(c.monitor_layout,c.fader_bar,c.transport_bar)[0]
+    capture('tempo-lane',(x,y,w,42))
     states[0].playing=1;c.tempo_hint='';c.beat_values=saved
     c.tempo_popup=True;c.automatic_beat_values=((60.,1.),(124.,1.))
     for n in range(6):

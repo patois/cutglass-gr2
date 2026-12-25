@@ -7,6 +7,16 @@ from capture_health import waiting_source
 from monitor_marks import draw_marks
 from performance_batch import labeled_line
 
+# Nine glyphs fit beside the waveform in a 60-pixel vertical lane.
+TEMPO_LABELS={
+    'WAITING':'WAITING','SCANNING':'SCANNING','TOO SHORT':'TOO SHORT',
+    'LISTENING':'LISTENING','NO ESTIMATE':'NO BPM','CHECK INPUT':'NO FEED',
+}
+
+def tempo_label(deck,bpm):
+    if bpm:return f'{bpm:.1f} BPM'
+    return TEMPO_LABELS.get(getattr(deck,'tempo_hint',''),'-- BPM')
+
 def monitor_source(deck):
     if deck.file_info['mode']:return 'FILE'
     if deck.source=='other':return 'DECK'+str(2-getattr(deck,'deck_index',0))
@@ -85,6 +95,11 @@ def draw_monitors(d,c,t):
             d.text(x+4,y+6,'WAIT',color,1) if vertical else d.text(x+(360 if compact else 140),y+5,'WAIT',color,1)
         if cue and cue['pulse']:
             d.rect(x,y,w,3,color)
+        show_tempo=deck.beats
+        if show_tempo:
+            # A replacement may have landed during the waveform read.
+            bpm=c.beat_values[i][0] if matched else None
+            tempo=tempo_label(deck,bpm) if matched else '-- BPM'
         if vertical:
             left,right=x+4,x+w-4;center=(left+right)//2;top=y+64;bottom=y+h-32;head=(top+bottom)//2
             if stable:d.fast_stable_scope(deck.audio,peaks,left,top,right-left,bottom-top,gain,color,True)
@@ -102,9 +117,8 @@ def draw_monitors(d,c,t):
             draw_marks(d,deck,wave,count,left,top,right,bottom,t,True)
             labels=((left+2,head+5,'0',color,1),(left,bottom+3,f'{count/48:.1f}MS',dim,1),
                     (left,bottom+13,f'{gain:.2f}X',dim,1))
-            if deck.beats:
-                bpm=c.beat_values[i][0]
-                labels+=((left,y+h-9,(f'{bpm:.1f}' if bpm else '--')+' BPM',color if bpm else dim,1),)
+            if show_tempo:
+                labels+=((left,y+h-9,tempo,color if bpm else dim,1),)
             labeled_line(d,left,head,right,head,color,labels)
         else:
             left,right=x+8,x+w-8;head=(left+right)/2
@@ -124,8 +138,7 @@ def draw_monitors(d,c,t):
             draw_marks(d,deck,wave,count,left,top,right,bottom,t)
             label=f'+{count/96:.1f} MS'
             labels=((left,y+h-8,f'-{count/96:.1f} MS',dim,1),(right-len(label)*6,y+h-8,label,dim,1))
-            if deck.beats:
-                bpm=c.beat_values[i][0];label=(f'{bpm:.1f}' if bpm else '--')+' BPM'
-                labels+=((right-len(label)*6,y+5,label,color if bpm else dim,1),)
+            if show_tempo:
+                labels+=((right-len(tempo)*6,y+5,tempo,color if bpm else dim,1),)
             labeled_line(d,head,top,head,bottom if compact else bottom+10,color,labels)
     if d.profile is not None:d.profile['scope_draw_ms']=(time.perf_counter()-started)*1000

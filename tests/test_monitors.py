@@ -118,6 +118,40 @@ class Tests(unittest.TestCase):
                         self.assertEqual(sum(r[3] for r in lanes),77)
                         self.assertLess(lanes[-1][1]+lanes[-1][3],lower_bars_top(fader,transport))
 
+    def test_each_lane_explains_missing_tempo_without_changing_focus(self):
+        from geometry import MONITOR_LAYOUTS
+        from tempo_ui import AUTO_HELP
+        from monitors import TEMPO_LABELS
+        self.assertEqual(set(AUTO_HELP),set(TEMPO_LABELS))
+        decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
+        labels=[]
+        d=SimpleNamespace(profile=None,rect=lambda *a:None,line=lambda *a:None,alpha_rect=lambda *a:None,
+            text=lambda x,y,s,*a:labels.append((x,y,s)),fast_simple_scope=lambda *a:None)
+        for i,c in enumerate(decks):
+            c.deck_index=i;c.monitor_decks=decks;c.beats=True
+            c.beat_values=((None,0),(None,0))
+            c.audio.scopes=lambda *a,**kw:(None,[],SimpleNamespace(written=5000,vinyl_head=4000,file_mode=False))
+        pairs=[('LISTENING','TOO SHORT','LISTENING','TOO SHORT'),('CHECK INPUT','NO ESTIMATE','NO FEED','NO BPM'),
+               ('SCANNING','WAITING','SCANNING','WAITING')]
+        for c in decks:
+            for layout in MONITOR_LAYOUTS:
+                c.monitor_layout=layout
+                lanes=monitor_rects(layout,c.fader_bar,c.transport_bar)
+                for first,second,a,b in pairs:
+                    decks[0].tempo_hint=first;decks[1].tempo_hint=second
+                    labels.clear();draw_monitors(d,c,deck_palette(c.theme))
+                    found=[item for item in labels if item[2] in (a,b)]
+                    self.assertEqual([s for x,y,s in found],[a,b] if lanes else [])
+                    for (left,top,w,h),(x,y,s) in zip(lanes,found):
+                        self.assertTrue(left<=x and x+len(s)*6<=left+w and top<=y and y+7<=top+h)
+        c.monitor_layout='HORIZONTAL';c.beat_values=((123.,1),(126.,1))
+        decks[0].file_info.update(mode=True,epoch=5)
+        decks[1].beats=False
+        labels.clear();draw_monitors(d,c,deck_palette(c.theme))
+        words=[s for x,y,s in labels]
+        self.assertEqual(words.count('-- BPM'),1)
+        for text in ('SCANNING','WAITING','123.0 BPM','126.0 BPM'):self.assertNotIn(text,words)
+
     def test_each_lane_uses_its_own_gain_window_and_counter_visibility(self):
         decks=[Controls(Audio(),lambda _:None) for _ in range(2)]
         calls=[];words=[]
