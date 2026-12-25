@@ -93,6 +93,32 @@ class SlowTraceTests(unittest.TestCase):
         self.assertEqual([r['sequence'] for r in latest['events']],[2,3])
         self.assertEqual(packet['events'][0]['sequence'],1)
 
+    def test_deck_peaks_survive_eviction_without_duplicating_recent_rows(self):
+        from frame_profile import SlowFrameTrace
+        trace=SlowFrameTrace(capacity=2)
+        def add(ms,shot=0,**info):
+            trace.record(ms/1000,.01,.01,{'screenshot_ms':shot},lambda:{'panel':0,**info},1)
+        add(35,early=True)
+        add(33,early=True)
+        first=trace.take()
+        self.assertEqual(first['peak_sequences'],{'first_minute':1})
+        self.assertEqual(first['archived_peaks'],[])
+        add(31)
+        add(40,contacts=1,early=True)
+        add(34)
+        add(60,panel=2)
+        add(55,transition=True)
+        add(50,saver=True)
+        add(70,shot=35)
+        packet=trace.take()
+        self.assertEqual(packet['peak_sequences'],{'first_minute':1,'later':5,'contact':4})
+        self.assertEqual({e['group']:e['sequence'] for e in packet['archived_peaks']},packet['peak_sequences'])
+        self.assertEqual([e['sequence'] for e in packet['events']],[8,9])
+        add(55,contacts=1)
+        self.assertEqual(len(trace.take()['archived_peaks']),2)
+        self.assertEqual(packet['peak_sequences']['contact'],4)
+        self.assertEqual(first['peak_sequences'],{'first_minute':1})
+
     def test_pacing_corrects_oversleep_and_rebases_after_stalls(self):
         from frame_profile import FramePacer
         pacer=FramePacer()

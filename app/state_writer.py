@@ -16,7 +16,7 @@ def _diagnostic_blocks(value):
     yield '{'
     for i,(name,section) in enumerate(value.items()):
         prefix=(', ' if i else '')+encode(name)+': '
-        if name in ('events','decks') and isinstance(section,(list,tuple)):
+        if name in ('events','archived_peaks','decks') and isinstance(section,(list,tuple)):
             yield prefix+'['
             for j,row in enumerate(section):
                 yield (', ' if j else '')+encode(row)

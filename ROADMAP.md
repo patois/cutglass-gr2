@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep peak deck frames for diagnosis — 2026-12-25
+
+**Implemented and software validated.** Keep the worst slow deck
+frame during the first minute, later use and contact separately.
+Exclude captures, menus, transitions and the saver. Split setup
+and housekeeping from the other poll stages.
+[Checks](VALIDATION.md#keep-peak-deck-frames-for-diagnosis)
+cover bounded retention and asynchronous output. The GR-2 remains
+on 0221582. Inspect these peaks after the next grouped run.
+
 ## Short track preview and playback on 0221582 — 2026-12-25
 
 **Installed and measured on the GR-2.** Settled playback averaged

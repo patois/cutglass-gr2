@@ -18,7 +18,8 @@ class Tests(unittest.TestCase):
         from state_writer import _diagnostic_blocks
         events=[dict(sequence=i,stages={'draw_ms':i/7},context=dict(theme='a"b',flags=[None,True,False])) for i in range(32)]
         status=dict(decks=({'name':'白\n'},dict(values=[.15,-3])),rendering={'mean':.2})
-        for payload in ({},{'events':[]},{'decks':None},status,dict(total=62,events=events)):
+        self.assertEqual(len(list(_diagnostic_blocks(dict(archived_peaks=events[:3])))),7)
+        for payload in (dict(archived_peaks=events[:3]),{},{'events':[]},{'decks':None},status,dict(total=62,events=events)):
             self.assertEqual(''.join(_diagnostic_blocks(payload)),json.dumps(payload))
         with tempfile.TemporaryDirectory() as name:
             path=Path(name)/'slow-frames.json'

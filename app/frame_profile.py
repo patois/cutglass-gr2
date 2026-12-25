@@ -94,19 +94,33 @@ class SlowFrameTrace:
     """Immutable-after-record events; bounded, detached and free of file names."""
     def __init__(self,threshold_ms=25,capacity=32):
         self.threshold_ms=threshold_ms;self.events=deque(maxlen=capacity)
-        self.total=0;self.published=0
+        self.total=0;self.published=0;self.peaks={}
     def record(self,interval,draw,present,stages,context,now):
         if interval*1000<=self.threshold_ms:return False
         from copy import deepcopy
         self.total+=1
-        self.events.append(dict(sequence=self.total,monotonic=now,interval_ms=interval*1000,
+        event=dict(sequence=self.total,monotonic=now,interval_ms=interval*1000,
             draw_ms=draw*1000,present_ms=present*1000,
-            stages={k:v for k,v in stages.items() if k.endswith('_ms')},context=deepcopy(context())))
+            stages={k:v for k,v in stages.items() if k.endswith('_ms')},context=deepcopy(context()))
+        self.events.append(event)
+        # Keep a reference to at most one deck event per workload. The
+        # rolling history can otherwise lose the first minute during a set.
+        info=event['context']
+        if (info.get('panel')==0 and not info.get('transition') and
+                not info.get('saver') and not stages.get('screenshot_ms')):
+            group='contact' if info.get('contacts') else ('first_minute' if info.get('early') else 'later')
+            previous=self.peaks.get(group)
+            if previous is None or previous['interval_ms']<event['interval_ms']:
+                self.peaks[group]=event
         return True
     def take(self):
         if self.published==self.total:return None
         self.published=self.total
-        return dict(format=1,threshold_ms=self.threshold_ms,total=self.total,events=list(self.events))
+        # Only serialize extra rows once they leave the ring.
+        oldest=self.events[0]['sequence'] if self.events else self.total+1
+        peaks=[dict(row,group=key) for key,row in self.peaks.items() if row['sequence']<oldest]
+        return dict(format=1,threshold_ms=self.threshold_ms,total=self.total,events=list(self.events),
+                    peak_sequences={k:v['sequence'] for k,v in self.peaks.items()},archived_peaks=peaks)
 
 
 class FramePacer:

@@ -30,6 +30,19 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep peak deck frames for diagnosis
+
+2026-12-25, ARM64 macOS host. All 1036 host tests and manual layout checks passed.
+Debian 12 ARM64 passed 18 frame profile and writer checks.
+The trace retains 32 recent events and up to three older rows.
+Peak sequence numbers reference the rolling ring until eviction,
+then archived_peaks. A two-entry test exercises exclusion, turnover,
+replacement and earlier detached snapshots. Serialization encodes
+one archived row at a time. First minute starts at display loop
+entry. Contact takes precedence over elapsed time. File activity
+is sampled independently. No performance gain or instrument result
+claimed for the new fields.
+
 ## Short track preview and playback on 0221582
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1035 tests and native validation.

@@ -592,6 +592,7 @@ def main(display=None):
         switch_interval=sys.getswitchinterval()
         sys.setswitchinterval(min(switch_interval,.001))
         runtime_profile.start()
+        first_minute_end=time.monotonic()+60
         while session.running:
             frame_start=time.perf_counter()
             if not d.events():break
@@ -620,10 +621,13 @@ def main(display=None):
                     sleeping=session.router.saver.update(c.screen_saver,now)
                 finally:session.event_lock.release()
             # Subsets of poll_ms. Wall time includes waits for workers.
-            d.profile.update(poll_sources_ms=(files_start-source_start)*1000,
+            poll_done=time.perf_counter()
+            d.profile.update(poll_setup_ms=(source_start-frame_start)*1000,
+                             poll_sources_ms=(files_start-source_start)*1000,
                              poll_files_ms=(files_done-files_start)*1000,
                              poll_states_ms=(states_done-states_start)*1000,
-                             poll_ms=(time.perf_counter()-frame_start)*1000)
+                             poll_housekeeping_ms=(poll_done-states_done)*1000,
+                             poll_ms=(poll_done-frame_start)*1000)
             if sleeping:visuals.draw(d,c,now,session.router.saver.last_activity)
             else:
                 visuals.reset();draw(d,c,s,(s.rotation*math.tau)%math.tau)
@@ -679,7 +683,7 @@ def main(display=None):
                 if feed:input_profile.sample(d.profile)
                 frames.add(interval,draw_finished-frame_start,present_done-present_start,d.profile)
                 slow_frames.record(interval,draw_finished-frame_start,present_done-present_start,d.profile,
-                    lambda:dict(theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
+                    lambda:dict(early=now<first_minute_end,file_busy=busy,theme=c.theme,quality=c.visual_quality,view=session.router.scene_view,
                         panel=None if sleeping else d.menu_presentation.frame_panel,
                         transition=not sleeping and d.menu_presentation.frame_transition,saver=sleeping,
                         contacts=len(session.router.contacts),xruns=[int(st.xruns) for st in states],
