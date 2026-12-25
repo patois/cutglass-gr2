@@ -57,6 +57,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(self.d.textures),initial)
         self.assertGreater(self.cache.hits,0)
         self.assertEqual(self.d.renderer_info['menu_cache_bytes'],1024*600*4)
+    def test_about_deck_history_and_output_changes_refresh_only_when_needed(self):
+        from geometry import SETTINGS_PAGES
+        self.c.settings_category(SETTINGS_PAGES.index('ABOUT'))
+        self.equal()
+        for name,value in [('last_deck_stats',(59.94,1,240)),('main_stats',(True,288,0)),
+                           ('main_stats',(True,288,1)),('main_stats',(False,0,12)),
+                           ('main_stats',(True,0,2**64-1))]:
+            before=self.cache.misses
+            setattr(self.c,name,value)
+            self.equal()
+            self.assertEqual(self.cache.misses,before+1)
+
     def test_live_values_focus_cameras_deck_and_palette_invalidate(self):
         c=self.c;c.settings_category(2);self.equal();misses=self.cache.misses
         c.set('level',.37);self.equal();self.assertGreater(self.cache.misses,misses)

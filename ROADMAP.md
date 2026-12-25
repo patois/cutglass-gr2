@@ -8,6 +8,19 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Deck timing and main audio in About — 2026-12-25
+
+**Implemented and software validated.** GLOBAL / ABOUT shows the last
+deck FPS and the count of frame intervals over 20 ms, plus actual main
+buffer size and XRUNs since launch. See the [control reference](CONTROLS.md#reading-performance-in-global--about)
+and page 16 of the illustrated manual. [Validation](VALIDATION.md#deck-timing-and-main-audio-in-about)
+covers the sample boundary, menu refresh and installation of be06c91.
+
+**Physical comparison in progress.** The instrument runs be06c91
+with corrected ring placement, pitch cache, direct WAV reads and
+short-loop previews. The new About readout is local. Verify displayed
+values against counters in the next grouped build.
+
 ## Finger placement with Radius Lock — 2026-12-25
 
 **Implemented and software validated.** The visual cue uses the
@@ -16,8 +29,7 @@ the locked radius. The control reference and Guide describe the
 placement. Manual page 7 illustrates cue placement and marker choice.
 The troubleshooting steps distinguish main and USB phones buffers.
 See [checks](VALIDATION.md#finger-placement-with-radius-lock).
-The GR-2 still runs c199d92. Verify ring position with the next
-grouped build. Hand operation and listening remain open.
+Included in be06c91. Hand operation and listening remain open.
 
 ## Earlier BPM readings for repeated clips — 2026-12-25
 
@@ -26,17 +38,16 @@ under 16 seconds can show a clear pulse during a quiet prefetch gap.
 A competing tempo blocks the preview. The full model and cache still
 wait. See [policy](TEMPO_ANALYSIS.md#short-loops-during-file-loading)
 and [evidence](VALIDATION.md#earlier-bpm-readings-for-repeated-clips).
-The physical GR-2 remains on c199d92. Real-world time to a correct
+Included in be06c91. Real-world time to a correct
 reading and concurrent playback on this revision remain open.
 
 ## Pitch fader layout and physical playback on c199d92 — 2026-12-25
 
 **Implemented and software validated.** Reuse up to four pitch
 fader layouts, including the scale and signed percentage. Pixels
-matched the previous renderer. This and direct WAV reads await a
-grouped hardware build.
+matched the previous renderer. Both this and direct WAV reads are in be06c91.
 
-**Physically measured.** The GR-2 runs c199d92. Settled playback and
+**Physically measured.** The GR-2 ran c199d92. Settled playback and
 both motors averaged 59.94 FPS. Four scripted dual scratch runs saw
 111 frames over 20 ms, none over 33⅓ ms. No new output underruns,
 recoveries or clips. Focus changes did not show a clear improvement
@@ -53,7 +64,7 @@ probe, other formats and DSP remain unchanged. [Builder measurements](VALIDATION
 show lower decoding and staging times with exact samples. Physical
 improvement and time to a usable BPM reading remain unverified.
 
-The GR-2 now runs c199d92, before this WAV change. Verified 513
+The GR-2 ran c199d92 before this WAV change. Verified 513
 installed files and unchanged hashes for 16 protected files and the
 launcher entry. See the c199d92 measurements above.
 

@@ -295,18 +295,39 @@ def release_info(root):
 
 RELEASE,BUILD=release_info(Path(__file__).resolve().parent)
 
-def draw_about(d,t):
-    d.rect(224,100,772,410,t['panel'])
-    d.rect(224,100,4,410,t['accent'])
+def about_stats(c):
+    deck=getattr(c,'last_deck_stats',None)
+    output=getattr(c,'main_stats',None)
+    performance='NEED 30 FRAMES IN DECK VIEW'
+    if deck:
+        fps,late,total=deck
+        performance=f'{fps:.1f} FPS / {late} OF {total} OVER 20 MS'
+    audio='WAITING FOR OUTPUT'
+    if output:
+        active,frames,xruns=output
+        buffer=f'{frames/48:.1f} MS' if frames>0 else 'UNKNOWN'
+        if not active:buffer='INACTIVE'
+        unit='XRUN' if xruns==1 else 'XRUNS'
+        audio=f'{buffer} / {xruns} {unit} SINCE OPEN'
+    return performance,audio
+
+
+def draw_about(d,c,t):
+    d.rect(224,100,772,426,t['panel'])
+    d.rect(224,100,4,426,t['accent'])
     d.text(256,134,'CUTGLASS FOR GR-2',t['accent'],4)
     d.rect(256,194,708,2,t['raised'])
     rows=(('RELEASE',RELEASE),('BUILD',BUILD),('AUTHOR','sdkboi'),
           ('LICENSE','Careware Source-Available 1.0'),
           ('PROJECT HOME','https://github.com/patois/cutglass-gr2'))
     for i,(label,detail) in enumerate(rows):
-        y=228+i*56
+        y=218+i*39
         d.text(256,y,label,t['dim'],2)
         d.text(460,y,detail,t['text'],2 if len(detail)<=42 else 1)
+    d.rect(256,416,708,2,t['raised'])
+    for y,label,detail in zip((442,482),('LAST DECK VIEW','MAIN BUFFER'),about_stats(c)):
+        d.text(256,y,label,t['dim'],2)
+        d.text(460,y,detail,t['accent'],2 if len(detail)<=42 else 1)
     d.text(224,548,'OP: CATEGORY / SHIFT+PUSH: CLOSE',t['accent'],1)
 
 def draw_settings(d,c,t):
@@ -323,7 +344,7 @@ def draw_settings(d,c,t):
         d.text(x+14,y+20,SETTINGS_PAGES[page],t['accent'] if page==settings_parent(c.settings_page) else t['dim'],2)
         if page==settings_parent(c.settings_page) and c.settings_level=='CATEGORIES':d.rect(x,y,3,h,t['accent'])
     if title=='ABOUT':
-        draw_about(d,t);return
+        draw_about(d,c,t);return
     if c.settings_page in SETTINGS_PARENTS:
         x,y,w,h=SETTINGS_SUBPAGE_BAR
         d.rect(x,y,w,h,t['panel']);d.text(x+18,y+7,'< '+SETTINGS_PAGES[settings_parent(c.settings_page)]+' / BACK',t['dim'],2)

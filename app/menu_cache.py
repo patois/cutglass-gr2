@@ -31,7 +31,7 @@ def settings_snapshot(c):
 
 
 def settings_key(c,palette):
-    from geometry import settings_rows
+    from geometry import settings_rows,SETTINGS_PAGES
     from settings_ui import value
     # Keep the live crossfader graph on SDL's window drawing path.
     if c.settings_page==8 or c.marker_picker is not None or c.settings_help_key() is not None:return None
@@ -42,6 +42,8 @@ def settings_key(c,palette):
         from live_edge import feedback
         states=getattr(c,'deck_states',());index=getattr(c,'deck_index',0)
         extra=feedback(states[index]) if len(states)>index else None
+    if SETTINGS_PAGES[c.settings_page]=='ABOUT':
+        extra=(getattr(c,'last_deck_stats',None),getattr(c,'main_stats',None))
     if c.settings_page==11:
         extra=(getattr(lights,'saver_supported',False),getattr(lights,'saver_error',None))
     previews=tuple((deck.theme,deck.black_vinyl,deck.vinyl_color) for deck in getattr(c,'theme_decks',(c,))) if c.settings_page==3 else ()

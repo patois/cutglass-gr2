@@ -30,6 +30,29 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Deck timing and main audio in About
+
+2026-12-25, ARM64 macOS host. 1,031 host tests and 87 focused tests on Debian 12
+ARM64 passed. The previous screen boundary is excluded. Checked short
+runs, the last 240 intervals, exactly 20 ms versus longer frames,
+inactive or unknown buffers, normal timing, large counters, actual SDL
+menu pixels and cache invalidation. The readout uses existing presenter
+timings and the normal once-per-second audio snapshot. It adds no
+audio or input polling. Reviewed contact sheets and revised pages
+2, 16, 26 and 27 of the 41-page manual. The 28 illustrations include a
+synthetic timing example. All 52 outline entries, text bounds, links
+and image checks passed.
+
+Separately, be06c91 passed 1,028 tests, native and packaging checks in
+the ARM64 build. Bundle SHA-256
+61d06fc9daa048fda8aad4ca2de44b9f2711ecbbfff77ef33887b296a3cab9b2.
+Verified all 513 files on the physical GR-2 (runtime 0246a0d986ae).
+The 16 protected files and launcher entry matched across installation.
+Reopened in 6.23 seconds with both original motor states. On the prior
+c199d92, a scripted inward movement from 110 to 75 mm with Radius Lock
+placed all 30 ring pixels at 110 mm. Removed the test cue, restoring
+the same position.
+
 ## Finger placement with Radius Lock
 
 2026-12-25, ARM64 macOS host. 1,028 tests passed, including Guide layout and

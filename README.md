@@ -40,7 +40,8 @@ and check [GR-2 Launcher compatibility](BUILDING.md#launcher-compatibility) befo
    and move the physical fader to blend the decks.
 
 Press **Menu** for Settings or **Shift + MIX** for the interactive control guide.
-Settings save automatically. The [starting-point profile](PROFILE.md) suggests
+In Settings, GLOBAL / ABOUT shows the last deck frame rate, actual main
+buffer size and output XRUN count. Settings save automatically. The [starting-point profile](PROFILE.md) suggests
 a setup for your first session.
 
 ## Project details

@@ -194,6 +194,13 @@ def main():
             if name in ('files','monitors','mixer','audio-advanced'):capture(name,(216,82,788,144))
             else:capture(name)
             if name=='audio':capture('buffer',(224,90,376,104))
+        from geometry import SETTINGS_PAGES
+        c.settings_category(SETTINGS_PAGES.index('ABOUT'))
+        c.last_deck_stats=(59.94,2,240)
+        c.main_stats=(True,288,0)
+        draw(d,c,SimpleNamespace(),0)
+        capture('about-stats',(224,416,772,110))
+        del c.last_deck_stats,c.main_stats
         with tempfile.TemporaryDirectory() as folder:
             prepare_graphics(d,Path(folder))
             # Freeze the independent vinyl reflection for reproducible figures.

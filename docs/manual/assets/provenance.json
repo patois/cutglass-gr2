@@ -5,6 +5,12 @@
   ],
   "method": "Source-rendered SDL UI, synthetic examples; not a physical capture",
   "regions": {
+    "about-stats.png": [
+      224,
+      416,
+      772,
+      110
+    ],
     "audio-advanced.png": [
       216,
       82,
@@ -169,6 +175,7 @@
     ]
   },
   "screens": {
+    "about-stats.png": "fe2d555ca296030dc4bcec713b7a8e1f04bb76388687c9b6f3d89ffb5a687b68",
     "audio-advanced.png": "296838448390911ac71c2ebff39dee5ba12455259191ecf184dde18ebb3ec6c5",
     "audio.png": "ca9bd21aa3848afa80fe2e527d7fadb362d723f55c5062c3b94a9b755cc428a3",
     "behind.png": "f6d6bbbd6290cf16b2f86268c0be8eb6f4a5010cde3732df91fedf5386f447c3",
@@ -207,7 +214,7 @@
     "app/camera_settings.py": "4f4d98afd63266b154c65b6da35034ff911a77cdbe4e73bc3ed517b9f267a08d",
     "app/cap_art.py": "29592db58bb4da76fdf9da3ef77f9ea0b73e10ddbfbc0c723915b6bffcf13ccc",
     "app/capture_health.py": "f1a6de851a1417088825c552e8fe8fb768cd991ecc87e4b2e34aca7ec2960590",
-    "app/control_guide.py": "b00ccde51eff47a78c87caa488aa751e801ea58ec2916f2dda5f732cb41ef5bf",
+    "app/control_guide.py": "77086600a523b5b6b0e06c43e6a590889bf541031b60bbe5fbd2f48cbe29c610",
     "app/controls.py": "200a67e5222f5482b2d5ca4a509915e9ec99794d5f8c040dfa24c50574a998d8",
     "app/crossfader.h": "c391bae1113ab4363fb066c4edad5db27df4f6fc8a4fdac005caf75e0626b1a2",
     "app/crossfader.py": "363c6a93cfb97962321c39c87ae8888ae93a91b816ff0cdf227dbc3836f69822",
@@ -246,7 +253,7 @@
     "app/marker_assets.py": "d6d73424a389325918990cae21f8f0e7980135c0b568e54e39a964002db5025a",
     "app/mechanics.h": "798cfebc9017f574fc91dca480510ea4181b2620bb5851bcd091cd135b4e8d55",
     "app/memory.py": "91b2a44e6173b95c97479d6bd5ab743ce0a74b0fa8d02be6b777582e56853967",
-    "app/menu_cache.py": "b3e800f2531ff5a6996b84fab7aacf54e9bc3c1813a25209f68a4a73a748b618",
+    "app/menu_cache.py": "632ccc62e091ab8f0b8ec7730bd0a19285e7804bf2ab2c6c723e4406e28bd93b",
     "app/menu_transition.py": "f47807cef52699cc9daaa389e4e8ffcb508b303b741522c7e409d25a083f7ab7",
     "app/monitor_grid.h": "578dd0de3998005c296103c386276fa866d14631c71bedca786c30398a308ffe",
     "app/monitor_marks.py": "ad5dbd53bba4e9de3f0faf0ea00a76ee3fb29ec4d92cf173a6c799cc2cecefe5",
@@ -277,13 +284,13 @@
     "app/screen_saver.py": "a07311f78c7e0333929cd1cf749355bc309a2b4cb8eafdac9750527a02206ff2",
     "app/screen_saver_visuals.py": "0c8303b437ec8da3c5c539cd22b42576f9cf793033be977554e5ec83ee9a7d2d",
     "app/session.py": "5f48665dcc4765870a249c7998999ccd38e3a7b50c69cdb89ea3f94b57b47784",
-    "app/session_app.py": "d6a8393bec31527c9d334aa1a1f9245b1146c69aaa93cccccb739f3ac6d4cafd",
+    "app/session_app.py": "86ae8d610ffc8cb827c6816bdfa47d4c7bbb62faba0034dcf28ec81e8a409d50",
     "app/session_controls.py": "04abc30c950680154e6041b25879b9472768f66472a6f8f7cd71ce323c0d9d0f",
     "app/session_core.h": "9532d3632a7c2b3d05d3b89ce6337bc240dab89fc38a5a69571a4b9c92815fef",
     "app/session_io.h": "3a851c9043c05f4badb68886b27e02d50a1c61720ceffc56b31789c685bd2685",
     "app/settings_migration.py": "8efd5b790564b6025d452defebbbc7da956bb770a7df281a47f7fc32570fa5c9",
     "app/settings_scope.py": "1fb30353880ac826144bd751f50d959ae452abacfd8e7c69fd6e973ea350dfe0",
-    "app/settings_ui.py": "7126018a2ad69f0d5e75fd18948f3b194aba6f9617ff01e9f5f2b7fa52f9ac3a",
+    "app/settings_ui.py": "be2e972734c69a9d80639fa7d01741f3881d78749a83079ec14c33c5e42a06d2",
     "app/shared_vinyl.py": "160f20911863c1f10671b2b9be272497f171ecb133fc81a57f0b112796f9f822",
     "app/source_tempo.py": "d97f74b75cd5710923b6b94168774ab425a939cdead95ab4fae04cff22ff045a",
     "app/sparse_scratch.h": "84e5afdbf1c3e7b7d65cbd32d0e999770dc72d6ef034daafdecceb971766f992",
@@ -520,7 +527,7 @@
     "app/vinyl_material.h": "37d938d64ca6bf315181fcad7247138e6e9e1f717e229ed1b0c6bd4798e44967",
     "app/visual_review.py": "135a62cb921a54a1eff5f46de9152f0f707e66ee280ddc594b224b4721f43339",
     "tools/lamp_layout_build.py": "0a06b74e89238cbb249dee3ae14e720eb3929b2ecf72692d9c1de4265a6722cb",
-    "tools/manual-screens.py": "18b50957d970d5bf53532548a7970758e8dfb0fefa74c9d3127417845a1a9d9d",
+    "tools/manual-screens.py": "291a0592bf900d3645de3a1118986f10a348b8174c58900998dde63ae9e50bfb",
     "tools/marker_art_build.py": "96d7474534e12308f0cfee65cf2b899eb8c6c4d3fa48d921c45abfb8d0ee7548",
     "tools/prepare-saver-art.py": "37fe85bbb8a71f1f7e2b408baa4fc0b65bfc0e903153021452074a15f8975fd1",
     "tools/prepare-theme-art.c": "04228e4f672c0e81e4b07ddb48200e0b02dfe17e4af477c159b72cad4718779d",

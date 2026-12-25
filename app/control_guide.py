@@ -145,7 +145,7 @@ def controls(c):
              'Jump to the start of the FILE record. The motor and saved cue stay as they were.' if file else 'Jump to the latest LIVE audio. The motor stays as it was.'),
             ('PRESET','CUE','FILES','Cancel a track preview or recall a valid cue. Recall ends the current scratch. Lift before scratching again. A stopped motor stays at the cue. A running motor keeps playing.',
              'Cancel a pending track preview. Otherwise open Files.'),
-            ('SETTINGS','MENU','EXPORT','Tap Menu to open or close Settings. Hold Menu and press WIN or FIL for Deck 1 or 2. Hold Menu and turn Operator to edit the last setting. Hold Menu for 0.4 seconds to see its value.',
+            ('SETTINGS','MENU','EXPORT','Tap Menu for Settings. GLOBAL / ABOUT shows FPS and audio status. Hold Menu with WIN/FIL for Deck 1/2, or hold 0.4 s to see the last setting and turn Operator to edit.',
              'Export up to 30 seconds of live input for the focused deck. This replaces its last WAV. Wait for SAVED before exporting again.'))
     for i,(ident,label,shifted,detail,shift_detail) in enumerate(bottom):
         result.append(Control(ident,'button',(638+i*74,511,69,60),label,shifted,'',detail,shift_detail))

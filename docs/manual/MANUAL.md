@@ -443,6 +443,17 @@ reversals as well as steady strokes. Leave it off for a clean starting point.
 strong high frequencies. Leave it off for a direct comparison. If you see
 LIMIT or CLIP, lower the deck trims or reduce EQ boosts before raising Master.
 
+### Check what happened
+
+Play for a few seconds, then open **GLOBAL / ABOUT**. LAST DECK VIEW
+keeps the most recent deck reading while you inspect it.
+
+![The screen averaged 59.9 FPS. Two of the last 240 frames took over 20 ms. The main buffer is 6 ms. The main output has reported zero XRUNs.](assets/about-stats.png)
+
+If **XRUNS** rises, the main output ran short of audio or was suspended.
+Compare the count before and after the same passage. It resets when
+you reopen Cutglass. A slow frame alone says nothing about the sound.
+
 ## Troubleshooting
 
 | What you notice | What to check first |

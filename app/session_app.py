@@ -29,6 +29,18 @@ from processing_layout import ProcessingLayout
 from source_tempo import SourceBeatCounters as DeckBeatCounters
 from input_trace import write_metadata
 
+def deck_view_stats(frames,run):
+    # The first interval begins on the previous screen. The current
+    # menu frame has not yet been added to the existing timing history.
+    from itertools import islice
+    count=min(len(frames.frames),run-1)
+    if count<30:return None
+    periods=[row[0] for row in islice(reversed(frames.frames),count)]
+    total=sum(periods)
+    if total<=0:return None
+    return count/total,sum(period>.020 for period in periods),count
+
+
 def paths_from(value):
     paths=value.get('playlist_paths',[])
     return paths if isinstance(paths,list) and all(isinstance(p,str) for p in paths) else []
@@ -572,7 +584,7 @@ def main(display=None):
                 meta.update(selected_deck=index+1,geometry=dict(c.geometry.__dict__),view=c.view,source=c.source,values=dict(c.values))
                 write_metadata(directory/'metadata.json',meta,session.router.input_trace);diagnostic_path[0]=str(directory)
             except (OSError,ValueError) as error:diagnostic_path[0]='ERROR: '+str(error)
-        report=0;capture_health=CaptureHealth()
+        report=0;capture_health=CaptureHealth();deck_run=0
         placement.prioritize_display()
         # Limit the wait behind Python analysis/report work and yield quickly
         # to a new input event even during an expensive frame.
@@ -631,7 +643,11 @@ def main(display=None):
                 state=dict(deck_snapshots[index])
                 streams={name:{key:getattr(stream,key) for key,_ in stream._fields_} for name,stream in zip(('output','analog','usb'),shared.stream)}
                 health=capture_health.update(streams,now)
-                for controller in session.controllers:controller.capture_health=health
+                output=shared.stream[0]
+                main_stats=(bool(output.active),output.buffer,output.xruns)
+                for controller in session.controllers:
+                    controller.capture_health=health
+                    controller.main_stats=main_stats
                 state.update(usb_cue=session.cue_control.snapshot if session.cue_control else {},screen_saver_lighting=session.router.saver_lighting.state(),screen_saver_visual=visuals.state(),screen_saver_active=session.router.saver.active,panel_leds=dict(feed.leds or {}) if feed else {},processing_layout=processing_layout,input_health=health,scene_view=session.router.scene_view,selected_deck=index+1,decks=deck_snapshots,contacts=len(session.router.contacts),
                     session_schema=4 if session.router.global_ready else 2,settings_migration=dict(choice=session.router.migration.choice,rows=session.router.migration.rows,page=session.router.migration.page) if session.router.migration else None,buffer_bytes=session.audio.policy['total_history_bytes'],total_ram_bytes=session.audio.policy['total_bytes'],
                     audio_io=streams,audio_timing=session.audio.timing(),xruns=sum(stream.xruns for stream in shared.stream),mix_actual=shared.mix,
@@ -647,6 +663,12 @@ def main(display=None):
                 d.profile['report_ms']=(time.perf_counter()-report_start)*1000
             present_start=time.perf_counter();d.present();present_done=time.perf_counter()
             runtime_profile.sample(d.profile)
+            if not sleeping and d.menu_presentation.frame_panel==0 and not d.menu_presentation.frame_transition:
+                deck_run+=1
+            elif deck_run:
+                last=deck_view_stats(frames,deck_run)
+                for controller in session.controllers:controller.last_deck_stats=last
+                deck_run=0
             if previous_present is not None:
                 interval=present_done-previous_present
                 busy=any(ctrl.file_info['loading'] or any(job['phase'] in ('decode','encode','publish') for job in ctrl.file_info.get('work',{}).values()) for ctrl in session.controllers)

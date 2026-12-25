@@ -13,6 +13,31 @@ from deck_labels import deck_spans
 from display import Display
 
 class SettingsTests(unittest.TestCase):
+    def test_about_stats_exclude_menu_and_boundary_intervals(self):
+        from frame_profile import FrameProfile
+        from session_app import deck_view_stats
+        frames=FrameProfile()
+        for interval in [.5,.8]+[.016]*28+[.020,.024]:frames.add(interval,0,0,{})
+        self.assertIsNone(deck_view_stats(frames,30))
+        fps,late,total=deck_view_stats(frames,31)
+        self.assertAlmostEqual(fps,30/(.016*28+.044))
+        self.assertEqual((late,total),(1,30))
+        for _ in range(260):frames.add(.016,0,0,{})
+        self.assertEqual(deck_view_stats(frames,291)[1:],(0,240))
+
+    def test_about_stats_distinguish_inactive_unknown_and_running_output(self):
+        from settings_ui import about_stats
+        c=self.c
+        self.assertIn('30 FRAMES',about_stats(c)[0])
+        self.assertIn('WAITING',about_stats(c)[1])
+        c.last_deck_stats=(59.943,2,240)
+        c.main_stats=(False,288,0)
+        self.assertIn('INACTIVE',about_stats(c)[1])
+        c.main_stats=(True,0,1)
+        self.assertIn('UNKNOWN',about_stats(c)[1])
+        c.main_stats=(True,288,2)
+        self.assertEqual(about_stats(c),('59.9 FPS / 2 OF 240 OVER 20 MS','6.0 MS / 2 XRUNS SINCE OPEN'))
+
     def test_about_is_read_only_for_touch_and_operator(self):
         from geometry import SETTINGS_PAGES
         from settings_ui import draw_settings,RELEASE
