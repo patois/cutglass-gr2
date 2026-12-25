@@ -8,11 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep shuffle sorting outside the input lock — 2026-12-25
+
+**Implemented and software validated.** Autosave captures order, seeds and three track positions while input is locked. The state writer resolves their saved positions off the UI thread and releases the detached data after publication. [Checks](VALIDATION.md#keep-shuffle-sorting-outside-the-input-lock).
+
+**Pending.** Reduce redundant sorting in the worker and bundle with the startup fixes for a future instrument check. Installed ee57845 predates these changes.
+
 ## Bound playlist serialization in autosave — 2026-12-25
 
 **Implemented and software validated.** The state writer encodes paths in groups of 32 and yields during long saves. Existing atomic replacement, key order and JSON representation remain intact. [Checks](VALIDATION.md#bound-playlist-serialization-in-autosave).
 
-**Pending.** Profile cursor mapping when a new shuffle order is pending. The physical instrument is on ee57845.
+**Follow-up.** Pending shuffle mapping moved to the state worker. Physical ee57845 predates both changes.
 
 ## Show cached BPM on the first deck frame — 2026-12-25
 

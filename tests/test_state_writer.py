@@ -307,6 +307,48 @@ class Tests(unittest.TestCase):
                 self.assertTrue(all(c.preferences_dirty for c in session.controllers))
             finally:release.set();session.state_writer.close()
 
+    def test_idle_writer_releases_saved_snapshot_and_callback(self):
+        import weakref
+        class Snapshot(dict):pass
+        with tempfile.TemporaryDirectory() as name:
+            writer=JsonStateWriter(Path(name))
+            try:
+                value=Snapshot(decks=[]);ref=weakref.ref(value)
+                writer.submit_preferences(value,before=lambda held=value:None)
+                del value
+                writer.flush(timeout=2)
+                self.assertIsNone(ref())
+            finally:writer.close()
+
+    def test_pending_shuffle_maps_saved_cursors_off_input_thread(self):
+        from unittest.mock import patch
+        from file_timeline import ordered_indices
+        with tempfile.TemporaryDirectory() as name:
+            session=test_settings_scope.Tests().make();session.root=Path(name)
+            for c in session.controllers:
+                c.order='RANDOM';c.shuffle_seed=72
+                c.file_info.update(paths=tuple(map(str,range(512))),order='RANDOM',seed=51,
+                                   selected=511,current=3,queued_track=7)
+            expected=json.loads(json.dumps(session.preference_value()))
+            entered=threading.Event();release=threading.Event()
+            def sort(*args):
+                self.assertIs(threading.current_thread(),session.state_writer.thread)
+                entered.set();self.assertTrue(release.wait(3))
+                return ordered_indices(*args)
+            session.state_writer=JsonStateWriter(session.root)
+            try:
+                with patch('file_timeline.ordered_indices',sort):
+                    self.assertTrue(session.save_preferences(background=True))
+                    self.assertTrue(entered.wait(2))
+                    with session.event_lock:
+                        for c in session.controllers:
+                            c.order='REVERSE';c.shuffle_seed=42;c.preferences_dirty=True
+                            c.file_info.update(selected=5,current=8,queued_track=None,paths=())
+                    release.set();session.state_writer.flush(timeout=3)
+                self.assertEqual(json.loads((session.root/'geometry.json').read_text()),expected)
+                self.assertTrue(all(c.preferences_dirty for c in session.controllers))
+            finally:release.set();session.state_writer.close()
+
     def test_autosave_failure_rearms_retry_without_losing_new_changes(self):
         with tempfile.TemporaryDirectory() as name:
             session=test_settings_scope.Tests().make();session.root=Path(name)

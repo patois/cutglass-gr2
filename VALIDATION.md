@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep shuffle sorting outside the input lock
+
+2026-12-25, ARM64 macOS host. All 1,097 host tests and 208 focused Debian ARM64 tests passed along with native session, recovery and decoded application checks. A gated worker test edits both playlists while sorting is paused, checks the saved positions against the original snapshot and verifies the new edits remain dirty. A weak reference checks idle worker retention after flush.
+
+On Debian ARM64, measured thread CPU inside the input lock for 13 snapshots per size while both decks changed shuffle seed from 51 to 72. At 32, 512, 1,024 and 8,192 synthetic paths per deck, median locked work changed from 200, 1,715, 3,420 and 30,057 µs to 96, 97, 99 and 134 µs respectively. Resolved snapshots matched the prior implementation. The largest case still used 29.87 ms of CPU to remap the positions outside the lock. These timings do not establish scheduling or touch latency on the instrument.
+
 ## Bound playlist serialization in autosave
 
 2026-12-25, ARM64 macOS host. All 1,095 host tests passed. Debian ARM64 passed the native session and recovery checks, decoded session tests and 190 focused tests. Two initial test module names were incorrect. The corrected selection used the existing settings, reset, playlist and timeline suites. New cases compare serialized bytes at group boundaries, Unicode, escaped characters, field order and empty lists. An invalid final entry leaves the old file intact and no temporary file behind.

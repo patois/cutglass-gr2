@@ -190,6 +190,9 @@ class JsonStateWriter:
                 self.write(self.root/self.FILES[name],value)
             except Exception as failure:
                 error=str(failure) or type(failure).__name__
+            # Release detached playlists and callbacks before going idle
+            # or taking the submission lock for the next job.
+            value=before=None
             with self.condition:
                 self.finished[name]=generation;self.active=None
                 if error is None:

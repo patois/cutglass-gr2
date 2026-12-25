@@ -96,6 +96,15 @@ def normalize_preferences(value):
     mix=mix if type(mix) in (float,int) and math.isfinite(mix) else 0
     return value,decks,selected,max(0,min(1,mix))
 
+def resolve_cursors(snapshot,remaps):
+    """Finish the detached save without reading mutable deck settings."""
+    from file_timeline import remap_cursors
+    for i,args in remaps:
+        deck=snapshot['decks'][i]
+        deck['selected_track'],deck['current_track'],deck['queued_track']=remap_cursors(*args)
+    return snapshot
+
+
 class PerformanceSession:
     def __init__(self,preferences,root,*,audio=None):
         self.cue_control=None;self.state_writer=None;self.exports=[None,None]
@@ -402,14 +411,18 @@ class PerformanceSession:
                 self.deferred_routes=None
                 for c in self.controllers:c.notice='FILE INPUT NOT READY / SAFE INPUT ROUTES KEPT'
     def preference_value(self):
-        from file_timeline import remap_cursors
-        values=[]
+        return resolve_cursors(*self._preference_snapshot())
+    def _preference_snapshot(self):
+        values=[];remaps=[]
         for i,(c,browser) in enumerate(zip(self.controllers,self.browsers)):
             info=c.file_info
             if getattr(self,'selection_restored',(True,True))[i]:
                 positions=(info['selected'],info.get('current',info['selected']),info.get('queued_track'))
-                selected,current,queued=remap_cursors(len(info['paths']),info.get('order',c.order),
-                    info.get('seed',c.shuffle_seed),c.order,c.shuffle_seed,positions)
+                selected,current,queued=positions
+                # A pending shuffle can require two full playlist sorts.
+                # Capture only the inputs here, while input is locked.
+                remaps.append((i,(len(info['paths']),info.get('order',c.order),
+                    info.get('seed',c.shuffle_seed),c.order,c.shuffle_seed,positions)))
             else:
                 selected,current,queued=self.selected_restore[i],self.current_restore[i],self.queued_restore[i]
             # Global fields are saved once below. Only project deck-owned
@@ -435,7 +448,7 @@ class PerformanceSession:
             values.append(deck)
         return dict(session_schema=4,global_settings=deepcopy(self.router.globals.data),browser_bookmarks=self.bookmarks.value() if hasattr(self,'bookmarks') else [],
             decks=values,selected_deck=self.router.selected,scene_view=self.router.scene_view,
-            session_mix=self.audio.mix,hardware_brightness=dict(self.router.lights.saved))
+            session_mix=self.audio.mix,hardware_brightness=dict(self.router.lights.saved)),remaps
     def backup_scope_preferences(self):
         if not self.original_preferences or self.original_preferences.get('session_schema')==4:return
         data=(json.dumps(self.original_preferences,sort_keys=True,indent=2)+'\n').encode()
@@ -474,15 +487,18 @@ class PerformanceSession:
             # Capture once under the input lock; never hold it across I/O or a
             # synchronous flush. Later input edits retain their own dirty flag.
             with self.event_lock:
-                value=self.preference_value()
+                value,remaps=self._preference_snapshot()
                 for c in self.controllers:c.preferences_dirty=False
+            def prepare():
+                resolve_cursors(value,remaps)
+                self.backup_scope_preferences()
             writer=getattr(self,'state_writer',None)
             if writer is None:
-                self.backup_scope_preferences()
+                prepare()
                 from state_writer import atomic_json
                 atomic_json(self.root/'geometry.json',value)
             else:
-                generation=writer.submit_preferences(value,before=self.backup_scope_preferences)
+                generation=writer.submit_preferences(value,before=prepare)
                 if not background:writer.flush('preferences',generation)
             return True
         except (OSError,ValueError,TypeError,RuntimeError) as error:
