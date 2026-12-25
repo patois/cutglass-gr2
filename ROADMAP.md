@@ -8,6 +8,21 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Pitch fader layout and physical playback on c199d92 — 2026-12-25
+
+**Implemented and software validated.** Reuse up to four pitch
+fader layouts, including the scale and signed percentage. Pixels
+matched the previous renderer. This and direct WAV reads await a
+grouped hardware build.
+
+**Physically measured.** The GR-2 runs c199d92. Settled playback and
+both motors averaged 59.94 FPS. Four scripted dual scratch runs saw
+111 frames over 20 ms, none over 33⅓ ms. No new output underruns,
+recoveries or clips. Focus changes did not show a clear improvement
+over 491a33f. [Details](VALIDATION.md#pitch-fader-layout-and-physical-playback-on-c199d92)
+include Guide timing, grip travel and the remaining limits.
+Continue investigating frame tails and the Guide settle frame.
+
 ## Direct reading of Cutglass WAV exports — 2026-12-25
 
 **Implemented and software validated.** FILE refills and tempo scans
@@ -19,7 +34,7 @@ improvement and time to a usable BPM reading remain unverified.
 
 The GR-2 now runs c199d92, before this WAV change. Verified 513
 installed files and unchanged hashes for 16 protected files and the
-launcher entry. Playback and interaction comparison in progress.
+launcher entry. See the c199d92 measurements above.
 
 ## GR-2 comparison of 6e318cd and 491a33f — 2026-12-25
 

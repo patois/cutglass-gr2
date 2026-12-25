@@ -30,6 +30,51 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Pitch fader layout and physical playback on c199d92
+
+2026-12-25, ARM64 macOS host. 1,025 tests passed. Compared 27,360 pitch command
+sequences with the previous code, including pan, zoom, signed zero,
+range endpoints, both caps and fallback rectangles. On Debian 12
+ARM64 all 228 full frames each on software SDL and GLES2 matched the
+previous renderer on first draw and reuse, all 19 schemes, both sides,
+three sizes, window and texture target. For two stationary decks,
+median layout and mock submission time across seven 1,500-iteration
+runs fell from 11.26 to 2.73 µs for SUGAR, 14.83 to 4.67 for SILVER
+and 15.66 to 3.83 for ARCADE. During pan the same pairs were
+12.01 to 12.45, 15.71 to 15.69 and 16.69 to 16.70 µs.
+
+Separate GR-2 measurements on c199d92, before this and the WAV change.
+Launcher protocol, SUGAR FULL, MIX, VERTICAL LEFT, two FILE decks,
+PHONO III and 72/288 output. No new underruns, recoveries or clips.
+
+| Window | Frames | Seconds | FPS | >20 / >33⅓ ms |
+| --- | ---: | ---: | ---: | ---: |
+| Early | 3,653 | 61.091 | 59.80 | 31 / 0 |
+| Settled | 5,400 | 90.085 | 59.94 | 5 / 0 |
+| Both motors | 2,761 | 46.060 | 59.94 | 7 / 0 |
+| Dual scratch 1 | 1,433 | 24.039 | 59.61 | 27 / 0 |
+| Dual scratch 2 | 1,432 | 24.039 | 59.57 | 27 / 0 |
+| Dual scratch 3 | 1,433 | 24.039 | 59.61 | 32 / 0 |
+| Dual scratch 4 | 1,436 | 24.039 | 59.74 | 25 / 0 |
+
+Mean audio CPU per block was 639, 624 and 976 µs for early, settled and
+both motors. Worst held trace 32.25 ms included 8.72 ms polling.
+Independent releases at 2, 4 and 7 Hz passed. Four 100-chord focus
+runs saw 15, 10, 8 and 10 frames over 20 ms and none over 33⅓.
+First averaged 59.82 FPS, subsequent runs 59.94. Earlier 491a33f
+had five over 20 ms in one run. No demonstrated physical focus gain.
+
+Guide preparation 66.90 ms. No slide frame in the 25 ms trace, first
+settle 29.14 ms. Separate diagnostic captures took 42–49 ms. WIN and
+PLAY checksums matched. 1,200 settled hits in 20.019 seconds, no
+misses or frames over 20 ms. Alternating selections 100 times also
+had none over 20 ms in 1,260 frames. Settings, Files, Guide and
+contact replacement passed. Both grip orders moved 407.224155 frames
+and returned exactly, as did signed delayed holds. Four RPM switches
+matched 93.0 and 125.5 BPM badges. Restored RPM, focus and motors.
+These tests leave uncached detection speed, hand feel, listening and
+touch latency open.
+
 ## Direct reading of Cutglass WAV exports
 
 2026-12-25, ARM64 macOS host. 1,024 tests passed, including rejection of each

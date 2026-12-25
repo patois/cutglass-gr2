@@ -186,7 +186,7 @@
   "sources": {
     "app/accurate.h": "6f238e4dc5c37f36165a14ca502d91fd6504adf391a28d92c25ba213dc77f6ca",
     "app/accurate_coefficients.h": "76c9947d47a4e0c28969dedc37b934733dd3bb3a31092f2109bd17623e10c80f",
-    "app/artwork.py": "ba5ff797c47f55f2b99d3a5392eb564e9670a3c43e9f3fc8d9ba02d717f03eea",
+    "app/artwork.py": "de10acb88c62041288456cd06596ee3d9db4e2834a0a3e887aced3a247c3841d",
     "app/audio.py": "3a26c163481f8157905d760b4930ff89d97398e2478949fd7663a7b1d503d68f",
     "app/beat_features.h": "06b06509f2bffa01e3841c666bf4dfd13ea7a2728f8a3443fc11cad29dda1cd1",
     "app/button_feedback.py": "658efdc51ab3f31e5469ff18363b32b36d74905cf213f899c43a52d9d2b3191b",

@@ -2,9 +2,12 @@
 """Original procedural deck artwork, uploaded once and reused by SDL."""
 import ctypes as C
 import math
+import struct
+from functools import lru_cache
 import time
 from display import glyph_rectangles,Vertex,VERTEX_BYTES
 from deck_scene import BASE
+from geometry import Geometry,overview_transform
 from labels import PRESSINGS,label_key,label_pixels,pressing_colors,paper_radius
 from vinyl_colors import VINYL_COLORS
 from scratch_markers import draw_scratch_markers
@@ -286,34 +289,57 @@ class PhysicalArtwork:
                 x,y=project(-r,-r);right,lower=project(r,r)
                 display.blit(texture,x,y,right-x,lower-y,math.degrees(angle))
         draw_scratch_markers(display,g,angle if marker_angle is None else marker_angle,record_lines,marker_style,overview,pixel=pixel,position=marker_position,label_radius=r*104/108)
-        limit=pitch_range/100;y=278-max(-limit,min(limit,pitch))/limit*26
         thumbs=getattr(display,'fader_thumbs',{});thumb=thumbs.get(label,thumbs.get(theme))
-        if thumb is not None and record:
-            tx,ty,tw,th=record['thumb'];sx,sy,sw,sh=record['slot']
-            target=sy+th/2+(1-max(-limit,min(limit,pitch))/limit)/2*(sh-th)
-            scale=max(tw/128,th/64);w,h=128*scale,64*scale
-            x0,y0=project(tx+tw/2-w/2,target-h/2);x1,y1=project(tx+tw/2+w/2,target+h/2)
-            display.blit(thumb,x0,y0,x1-x0,y1-y0)
+        if overview and type(g) is Geometry:
+            transform=overview_transform(g.width_mm,g.height_mm,g.size,g.overview_zoom,g.pan_x,g.pan_y)
+            # Preserve signed zero in the percentage. Never cache textures.
+            commands=overview_pitch(transform,label,struct.pack('=d',pitch),pitch_range,pixel,thumb is not None)
         else:
-            for dx,dy,w,h,color in ((212,y-175,18,11,(57,65,65)),(213,y-174,16,9,(202,207,203)),(213,y-167,16,2,(139,149,146)),(213,y-174,16,1,(241,244,237)),(220,y-173,2,6,(105,117,112))):
-                x0,y0=project(dx,dy);x1,y1=project(dx+w,dy+h)
-                display.rect(x0,y0,x1-x0,y1-y0,color)
-        ink=ART_STYLES[theme][0] if theme in ART_THEMES else (40,48,47) if theme=='SILVER' else PALETTES.get(theme,PALETTES['SILVER'])['text']
-        if theme in ART_THEMES+PHOTO_THEMES and abs(project(60,0)[0]-project(0,0)[0])<36:return
-        scale=max(1,round(abs(project(0,4.2)[1]-project(0,0)[1])/7))
-        if theme in ART_THEMES+PHOTO_THEMES:scale=max(1.25,min(1.6,abs(project(60,0)[0]-project(0,0)[0])/42))
-        if theme=='8BIT':scale=max(1,round(scale))
-        if record:
-            sx,sy,sw,sh=record['slot'];th=record['thumb'][3];xw=sx-10
-            for text,wy in (('+'+str(pitch_range),sy+th/2),('0',sy+sh/2),('-'+str(pitch_range),sy+sh-th/2)):
-                x,y=project(xw,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
-            if theme not in ('SUGAR','8BIT'):
-                x,y=project(sx-26,sy-(12 if theme=='TECHNO' else 19));display.text(x,y,f'{pitch*100:+.2f}%',ink,scale)
-            if pixel and theme!='8BIT':
-                small=max(1,min(1.25,scale*.8))
-                for text,wy in ((f'RANGE {pitch_range}%',sy+sh+7),(f'TARGET {pitch*100:+.2f}%',sy+sh+18)):
-                    x,y=project(sx+sw/2,wy);display.text(x-len(text)*3*small,y,text,ink,small)
-            return
-        for text,wy in (('+'+str(pitch_range),82),('0',108),('-'+str(pitch_range),134)):
-            x,y=project(201,wy);display.text(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
-        x,y=project(221 if pixel else 193,56 if pixel else 62);display.text(x-(len(f'{pitch*100:+.2f}%')*3*scale if pixel else 0),y,f'{pitch*100:+.2f}%',ink,scale)
+            commands=pitch_commands(project,theme,record,pitch,pitch_range,pixel,thumb is not None)
+        for kind,args in commands:
+            if kind=='text':display.text(*args)
+            elif kind=='thumb':display.blit(thumb,*args)
+            else:display.rect(*args)
+
+
+@lru_cache(maxsize=4)
+def overview_pitch(transform,label,packed_pitch,pitch_range,pixel,has_thumb):
+    cx,cy,sx,sy=transform
+    def project(x,y):return cx+x*sx,cy+y*sy
+    theme=label.split('/')[0]
+    record=theme_layout(theme,0 if label.endswith('/1') else 1)
+    pitch,=struct.unpack('=d',packed_pitch)
+    return tuple(pitch_commands(project,theme,record,pitch,pitch_range,pixel,has_thumb))
+
+
+def pitch_commands(project,theme,record,pitch,pitch_range,pixel,has_thumb):
+    limit=pitch_range/100;y=278-max(-limit,min(limit,pitch))/limit*26
+    if has_thumb and record:
+        tx,ty,tw,th=record['thumb'];sx,sy,sw,sh=record['slot']
+        target=sy+th/2+(1-max(-limit,min(limit,pitch))/limit)/2*(sh-th)
+        scale=max(tw/128,th/64);w,h=128*scale,64*scale
+        x0,y0=project(tx+tw/2-w/2,target-h/2);x1,y1=project(tx+tw/2+w/2,target+h/2)
+        yield 'thumb',(x0,y0,x1-x0,y1-y0)
+    else:
+        for dx,dy,w,h,color in ((212,y-175,18,11,(57,65,65)),(213,y-174,16,9,(202,207,203)),(213,y-167,16,2,(139,149,146)),(213,y-174,16,1,(241,244,237)),(220,y-173,2,6,(105,117,112))):
+            x0,y0=project(dx,dy);x1,y1=project(dx+w,dy+h)
+            yield 'rect',(x0,y0,x1-x0,y1-y0,color)
+    ink=ART_STYLES[theme][0] if theme in ART_THEMES else (40,48,47) if theme=='SILVER' else PALETTES.get(theme,PALETTES['SILVER'])['text']
+    if theme in ART_THEMES+PHOTO_THEMES and abs(project(60,0)[0]-project(0,0)[0])<36:return
+    scale=max(1,round(abs(project(0,4.2)[1]-project(0,0)[1])/7))
+    if theme in ART_THEMES+PHOTO_THEMES:scale=max(1.25,min(1.6,abs(project(60,0)[0]-project(0,0)[0])/42))
+    if theme=='8BIT':scale=max(1,round(scale))
+    if record:
+        sx,sy,sw,sh=record['slot'];th=record['thumb'][3];xw=sx-10
+        for text,wy in (('+'+str(pitch_range),sy+th/2),('0',sy+sh/2),('-'+str(pitch_range),sy+sh-th/2)):
+            x,y=project(xw,wy);yield 'text',(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
+        if theme not in ('SUGAR','8BIT'):
+            x,y=project(sx-26,sy-(12 if theme=='TECHNO' else 19));yield 'text',(x,y,f'{pitch*100:+.2f}%',ink,scale)
+        if pixel and theme!='8BIT':
+            small=max(1,min(1.25,scale*.8))
+            for text,wy in ((f'RANGE {pitch_range}%',sy+sh+7),(f'TARGET {pitch*100:+.2f}%',sy+sh+18)):
+                x,y=project(sx+sw/2,wy);yield 'text',(x-len(text)*3*small,y,text,ink,small)
+        return
+    for text,wy in (('+'+str(pitch_range),82),('0',108),('-'+str(pitch_range),134)):
+        x,y=project(201,wy);yield 'text',(x-len(text)*3*scale,y-3.5*scale,text,ink,scale)
+    x,y=project(221 if pixel else 193,56 if pixel else 62);yield 'text',(x-(len(f'{pitch*100:+.2f}%')*3*scale if pixel else 0),y,f'{pitch*100:+.2f}%',ink,scale)

@@ -27,6 +27,29 @@ class Drawing:
 
 
 class Tests(unittest.TestCase):
+    def test_pitch_layout_matches_uncached_projection_with_signed_zero_and_zoom(self):
+        import struct
+        from artwork import overview_pitch,pitch_commands,theme_layout
+        from geometry import overview_transform
+        from palette import THEMES
+        overview_pitch.cache_clear()
+        for theme in THEMES:
+            pixel=theme in ('ARCADE','8BIT')
+            for index in (0,1):
+                label=f'{theme}/{index+1}'
+                record=theme_layout(theme,index)
+                for size,zoom in ((7,.08),(10,.25),(12,1.3)):
+                    g=Geometry(size=size,overview_zoom=zoom,pan_x=24,pan_y=-16)
+                    transform=overview_transform(g.width_mm,g.height_mm,size,zoom,g.pan_x,g.pan_y)
+                    for pr,pitch in ((8,-.08),(10,.1),(10,-0.),(10,0.)):
+                        for cap in (True,False):
+                            expected=tuple(pitch_commands(g.overview_project,theme,record,pitch,pr,pixel,cap))
+                            args=transform,label,struct.pack('=d',pitch),pr,pixel,cap
+                            actual=overview_pitch(*args)
+                            self.assertEqual(actual,expected)
+                            self.assertIs(actual,overview_pitch(*args))
+        self.assertLessEqual(overview_pitch.cache_info().currsize,4)
+
     def test_silver_wordmark_retains_printed_circle_and_spindle_transparency(self):
         for index in (0,1):
             pixels=label_pixels('SILVER',index);before=[p>>24 for p in pixels]
