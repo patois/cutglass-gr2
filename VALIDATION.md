@@ -30,6 +30,48 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Transport lights and Guide on 553f86e
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1031 tests and native validation.
+Source archive SHA-256
+`e3fa8c14824ea5b3d27067ea88f1fb29448b142d8a1bc8b20d7ab3889e6b4fe6`.
+Runtime archive SHA-256
+`2ce57a18505dbe90180e9cb76040faf28852c6bb567c2495dd3835df053476e4`
+repacked byte identically. Verified runtime 8cd11e8e844b and all 513
+files on the physical GR-2. Same 16 protected files and launcher
+metadata across installation. Reopened in 6.24 seconds with original
+motor states. Same combined SUGAR FULL setup as bc9fc79.
+
+| Workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.073 | 3592 | 59.79 | 26 / 1 | 644 |
+| Settled | 90.102 | 5401 | 59.94 | 2 / 0 | 632 |
+| Both motors | 45.042 | 2700 | 59.94 | 3 / 0 | 981 |
+| Focus changes | 16.015 | 960 | 59.94 | 5 / 0 | — |
+
+Sampled early maximum 33.83 ms and settled maximum 21.29 ms.
+Median rolling settled P95 light work fell from 1.00 to 0.25 ms,
+input CPU from 1.26 to 0.87 ms and dispatch from 2.31 to 1.89 ms.
+Four scripted dual scratch runs of about 24 s yielded
+1428/1433/1442/1435 frames with 36/24/14/24 above 20 ms, none
+above 33⅓ ms. Results vary enough to preclude a general FPS claim.
+Reported PLAY stayed on in 46 samples with both motors on. Stopped
+Deck 2 reported REC off/on/off with its temporary radial cue and
+PLAY off throughout. The 75 mm marker went 0/32/0 pixels with zero
+head displacement. Grip order, delayed travel, independent release,
+reused ID, modal navigation and RPM badge checks passed.
+
+Guide preparation took 92.62 ms. No first-entry Guide trace above
+25 ms except diagnostic captures. Settled 1201 hits in 20.036 s,
+none over 20 ms. Six scripted cycles after Files with Shift held
+through entry gave two intervals over 20 ms in 780 frames. Six
+quick releases gave two in 720 frames with 12 misses vs 18 misses
+and 15 intervals previously. No traced Guide interval above 25 ms
+in those cycles. WIN and PLAY checksums matched, including WIN
+after Files. Staging cleared. No new output xruns, recoveries or
+clips. The LED checks read application reports. Actual lamps,
+listening, input supply and touch latency remain unverified.
+
 ## Read transport lights without waiting on the audio lock
 
 2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.

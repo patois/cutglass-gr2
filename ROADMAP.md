@@ -8,15 +8,26 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Transport lights and Guide on 553f86e — 2026-12-25
+
+**Installed and measured on the GR-2.** Settled playback averaged
+59.94 FPS with two frames above 20 ms in 90 seconds. Four scripted
+dual scratch runs averaged 59.36–59.90 FPS without output incidents.
+Light updates took less time, and six quick Guide cycles after Files
+had two frames over 20 ms compared with 15 previously.
+[Evidence](VALIDATION.md#transport-lights-and-guide-on-553f86e)
+includes the remaining startup spike. Investigate the first minute
+of playback. Listening, physical LED observation and hand feel remain
+open.
+
 ## Read transport lights without waiting on the audio lock — 2026-12-25
 
 **Implemented and software validated.** An atomic word per deck
 publishes Play and cue validity together. Each input drain sees the
 latest published pair without entering the audio mutex or reading
 a display snapshot. [Checks](VALIDATION.md#read-transport-lights-without-waiting-on-the-audio-lock)
-include cue expiry, route changes and staged adoption. The GR-2 runs
-bc9fc79. Compare input timing, scratch frames and Play and REC reports
-in the grouped build with the Guide change.
+include cue expiry, route changes and staged adoption. Included in
+553f86e. See the physical report above.
 
 ## Keep Guide images while opening one menu — 2026-12-25
 
@@ -24,19 +35,19 @@ in the grouped build with the Guide change.
 opens alone, the hidden menu can hold the spare Guide image.
 Overlapping slides retain both visible menu surfaces and can evict
 the spare. [Evidence](VALIDATION.md#keep-guide-images-while-opening-one-menu)
-includes physical baseline cycles on bc9fc79, still installed.
-Recheck both Shift timings after visiting Files on the next build.
+includes physical baseline cycles on bc9fc79. Both Shift timings
+were rechecked on 553f86e.
 
 ## Guide and file refill timing on bc9fc79 — 2026-12-25
 
-**Installed and measured on the physical GR-2.** Four seconds of
+**Previously measured on the physical GR-2.** Four seconds of
 silent WAV cache preparation fell from 73.3 to 60.0 ms with the direct
 reader. Settled playback averaged 59.94 FPS. Four scripted dual
 scratch runs averaged 59.44–59.78 FPS with no new output incidents.
 First Guide entry and settle stayed below the 25 ms trace threshold.
 [Measurements](VALIDATION.md#guide-and-file-refill-timing-on-bc9fc79)
-include extra startup work and later Guide spikes. Investigate
-retaining fast redraws after Files. Listening, scratch feel and
+include extra startup work and later Guide spikes. The Guide
+follow-up is above. Listening, scratch feel and
 universal frame stability remain open.
 
 ## Skip unpublished groove output during FILE preroll — 2026-12-25
