@@ -32,6 +32,15 @@ def ordered_indices(count,order,seed):
     elif order=='RANDOM':indices.sort(key=lambda i:hashlib.sha256(f'{seed}:{i}'.encode('ascii')).digest())
     return tuple(indices)
 
+def remap_cursors(count,old_order,old_seed,new_order,new_seed,positions):
+    """Keep track identities when a pending policy differs from the active one."""
+    if count<2 or (old_order==new_order and (old_order!='RANDOM' or old_seed==new_seed)):
+        return positions
+    old=ordered_indices(count,old_order,old_seed)
+    new=ordered_indices(count,new_order,new_seed)
+    return tuple(new.index(old[i]) if type(i) is int and 0<=i<count else i for i in positions)
+
+
 class FileTimeline:
     def __init__(self,tracks,repeat='OFF',order='FORWARD',seed=0,single=0,*,capacity=RATE*16):
         if repeat not in REPEATS or order not in ORDERS or type(seed) is not int or not 0<=seed<2**32:raise DecodeError('Invalid playlist policy')

@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster autosave with shuffled playlists — 2026-12-25
+
+**Implemented and software validated.** Autosave skips rebuilding unchanged
+track orders while holding the input lock. A pending order or shuffle seed
+change still preserves the selected, playing and queued tracks. The 2,048-track
+per deck host benchmark fell from 6.55 to 0.09 ms per settings snapshot.
+[Evidence](VALIDATION.md#faster-autosave-with-shuffled-playlists). The physical
+GR-2 remains on 12234c1 with diagnostics off. Include the change in the next
+grouped playback test.
+
 ## Physical deployment and report shutdown on 12234c1 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** The instrument
@@ -15,9 +25,8 @@ runs 12234c1 with the diagnostic request removed. Reports stopped updating
 while the same process stayed running. The short instrumented sample averaged
 59.68 FPS with one interval above 33⅓ ms and zero output underruns, recoveries
 or new clips. [Details](VALIDATION.md#physical-deployment-and-report-shutdown-on-12234c1).
-The owner took over for testing. Leave the instrument undisturbed. After the
-owner returns control, clear verified staging files and group any remaining
-playback and scratch checks with the next build.
+The owner returned control after testing. Verified staging files were removed.
+Group remaining playback and scratch checks with the next build.
 
 ## Diagnostics off during normal use — 2026-12-25
 

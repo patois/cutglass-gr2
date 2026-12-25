@@ -116,6 +116,28 @@ class Tests(unittest.TestCase):
             self.assertIsNone(c.op_track_pending)
             self.press(r,'OP_PUSH');self.assertEqual(c.file_deck.seeks,0)
 
+    def test_autosave_skips_unchanged_shuffle_and_preserves_pending_order(self):
+        from unittest.mock import patch
+        from file_timeline import ordered_indices
+        s=test_settings_scope.Tests().make()
+        for c in s.controllers:
+            c.order='RANDOM';c.shuffle_seed=51
+            c.file_info.update(paths=tuple(map(str,range(512))),order='RANDOM',seed=51,
+                               selected=511,current=3,queued_track=7)
+        keys=('selected_track','current_track','queued_track')
+        with patch('file_timeline.ordered_indices',side_effect=AssertionError('redundant shuffle')):
+            saved=s.preference_value()
+        for d in saved['decks']:self.assertEqual(tuple(d[k] for k in keys),(511,3,7))
+        saved['decks'][0]['playlist_paths'].clear()
+        self.assertEqual(len(s.controllers[0].file_info['paths']),512)
+        s.controllers[0].shuffle_seed=52
+        s.controllers[1].order='REVERSE'
+        saved=s.preference_value()
+        old=ordered_indices(512,'RANDOM',51)
+        for c,d in zip(s.controllers,saved['decks']):
+            new=ordered_indices(512,c.order,c.shuffle_seed)
+            self.assertEqual(tuple(new[d[k]] for k in keys),tuple(old[i] for i in (511,3,7)))
+
     def test_early_restart_save_keeps_track_cursor_current_and_queue_during_load(self):
         s=test_settings_scope.Tests().make()
         s.selection_restored=[False,False];s.selected_restore=[2,1];s.current_restore=[1,0];s.queued_restore=[0,None]

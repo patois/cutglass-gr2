@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Faster autosave with shuffled playlists
+
+2026-12-25, ARM64 macOS host. Compared preference_value against d813d9f. All 500 synthetic snapshots matched with varying path counts, shuffle seeds, orders, queues and pending restoration. Alternating seven groups of 30 calls in each version, two unchanged RANDOM decks took median group means of 0.1704 to 0.0741 ms at 32 entries each, 1.6520 to 0.0770 at 512, and 6.5452 to 0.0899 at 2,048. This covers snapshot construction only. It excludes writer submission, disk I/O, native playback and physical frame timing. The 1,052 host tests passed. Debian 12 ARM64 passed 55 focused tests and the native-backed session pipeline. On the physical instrument, verified installer and bundle hashes before removing the temporary staging files and confirmed the diagnostic request was absent. No new build was installed.
+
 ## Physical deployment and report shutdown on 12234c1
 
 2026-12-25, ARM64 macOS host. Checked the source export from 12234c1 and the Debian 12 ARM64 build with 1,051 tests and native gates. Runtime identity b0c62f06a99a922f097199fb7b2d88f30980ab6a865fb49717e8b6ae482afe88. The installer verified all 513 runtime files on the physical instrument, with identical hashes for 16 protected files and unchanged launcher metadata across installation.
