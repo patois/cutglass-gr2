@@ -39,6 +39,32 @@ class Tests(unittest.TestCase):
             path=self.root/f'{i+1}.wav';path.write_bytes(b'fixture')
             self.tracks.append(Track(path,48000,frames,2,frames,identity(path)))
     def tearDown(self):self.temp.cleanup()
+    def test_cached_track_bounds_are_half_open_in_both_directions(self):
+        for repeat in ('OFF','SINGLE','ALL'):
+            for order in ('FORWARD','REVERSE','RANDOM'):
+                p=FileTimeline(self.tracks,repeat,order,97,1)
+                first=p.origin
+                for direction in (1,-1):
+                    for step in range(72):
+                        pos=max(0,first+direction*step*.25)
+                        cycle=0 if repeat=='OFF' else int(pos)//p.logical_frames*p.logical_frames
+                        start=cycle
+                        for index in ([1] if repeat=='SINGLE' else range(len(p.tracks))):
+                            end=start+p.tracks[index].frames
+                            if pos<end or end==p.frames:break
+                            start=end
+                        self.assertEqual(p.instance(pos),(index,start,end,end<p.frames))
+                        if start<=pos<end:self.assertIs(p.instance(start),p.instance(end-.25))
+                        self.assertEqual(p.track_at(pos),index)
+
+    def test_queued_single_does_not_inherit_the_previous_track_interval(self):
+        source=FileTimeline([self.tracks[0],self.tracks[0]],'SINGLE')
+        old=source.instance(source.origin)
+        next_loop=source.for_single(1,capacity=RATE*16)
+        self.assertEqual(next_loop.origin,source.origin)
+        self.assertEqual(next_loop.instance(source.origin),(1,*old[1:]))
+        self.assertIs(source.instance(source.origin),old)
+
     def test_single_queue_reuses_order_and_rebuilds_only_loop_coordinates(self):
         from unittest.mock import patch
         tracks=(*self.tracks,self.tracks[0])

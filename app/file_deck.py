@@ -247,13 +247,25 @@ class FileDeck:
                              publish_batches=getattr(self.source,'publish_batches',0))
             else:details=None
         current,track_start,track_end,has_next=playlist.instance(s.position) if playlist else (0,0,0,False)
-        info=dict(worker_busy=busy,queued_track=queued['index'] if queued else None,queued_ready=bool(queued and getattr(s,'queue_ready',False)),queued_name=queued['timeline'].names[queued['index']] if queued else '',phase=phase,error=error,desired=desired,progress=progress,epoch=s.epoch,boundary_layout=playlist.boundary_layout if playlist else None,requested_paths=request.paths if request else (),paths=playlist.paths if playlist else (),
-                    names=playlist.names if playlist else (),selected=selected,
-                    current=current,track_start=track_start,track_end=track_end,has_next=has_next,frames=playlist.logical_frames if playlist else 0,
-                    repeat=playlist.repeat if playlist else policy[0],order=playlist.order if playlist else policy[1],seed=playlist.seed if playlist else policy[2],
-                    requested_repeat=policy[0],requested_order=policy[1],requested_seed=policy[2],repeat_identity=playlist.indices[playlist.single] if playlist and playlist.repeat=='SINGLE' else policy[3],
-                    logical_position=playlist.logical_position(s.position) if playlist else 0,
-                    position=s.position,last_position=s.last_position,mode=bool(s.mode),loading=bool(playlist is not None and s.loading),first=s.first,end=s.end,capacity=s.capacity)
+        info={
+            'worker_busy':busy, 'queued_track':queued['index'] if queued else None,
+            'queued_ready':bool(queued and getattr(s, 'queue_ready', False)),
+            'queued_name':queued['timeline'].names[queued['index']] if queued else '', 'phase':phase,
+            'error':error, 'desired':desired, 'progress':progress, 'epoch':s.epoch,
+            'boundary_layout':playlist.boundary_layout if playlist else None,
+            'requested_paths':request.paths if request else (), 'paths':playlist.paths if playlist else (),
+            'names':playlist.names if playlist else (), 'selected':selected, 'current':current,
+            'track_start':track_start, 'track_end':track_end, 'has_next':has_next,
+            'frames':playlist.logical_frames if playlist else 0,
+            'repeat':playlist.repeat if playlist else policy[0],
+            'order':playlist.order if playlist else policy[1], 'seed':playlist.seed if playlist else policy[2],
+            'requested_repeat':policy[0], 'requested_order':policy[1], 'requested_seed':policy[2],
+            'repeat_identity':playlist.indices[playlist.single] if playlist and playlist.repeat == 'SINGLE' else policy[3],
+            'logical_position':playlist.logical_position(s.position) if playlist else 0, 'position':s.position,
+            'last_position':s.last_position, 'mode':bool(s.mode),
+            'loading':bool(playlist is not None and s.loading), 'first':s.first, 'end':s.end,
+            'capacity':s.capacity,
+        }
         if details:info.update(details)
         return info
     def tempo_track(self):

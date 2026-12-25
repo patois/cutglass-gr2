@@ -63,6 +63,7 @@ class FileTimeline:
         return result
     def _set_unit(self,single,capacity):
         if type(single) is not int or not 0<=single<len(self.tracks):raise DecodeError('Invalid repeated track')
+        self._span=None
         self.single=single
         repeat=self.repeat
         self.unit=Playlist((self.tracks[single],) if repeat=='SINGLE' else self.tracks)
@@ -82,12 +83,19 @@ class FileTimeline:
     def position_for_identity(self,identity_index):
         return self.positions[identity_index] if 0<=identity_index<len(self.positions) else 0
     def instance(self,position):
+        # The display and tempo worker often share the same track for
+        # thousands of reads. Keep one immutable half-open interval per
+        # timeline. Concurrent misses can only replace this hint.
+        span=self._span
+        if span is not None and span[1]<=position<span[2]:return span
         cycle=0 if self.repeat=='OFF' else int(max(0,position))//self.unit.frames*self.unit.frames
         phase=max(0,position-cycle);local=self.unit.track_at(phase)
         index=self.single if self.repeat=='SINGLE' else local
         first=cycle+self.unit.starts[local]
         end=first+self.unit.tracks[local].frames
-        return index,first,end,end<self.frames
+        span=index,first,end,end<self.frames
+        self._span=span
+        return span
     def track_at(self,position):return self.instance(position)[0]
     def logical_position(self,position):return max(0,position) if self.repeat=='OFF' else max(0,position)%self.unit.frames
     def initial_position(self,index=0,offset=0):

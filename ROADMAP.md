@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse playlist track bounds during playback — 2026-12-25
+
+**Implemented and software validated.** Display and tempo queries reuse
+the last track interval while the head remains inside it. A new SINGLE
+loop has its own bounds. Each display read still samples the native head
+and returns a fresh dictionary. [Checks](VALIDATION.md#reuse-playlist-track-bounds-during-playback).
+The GR-2 remains on 1e40b71 with diagnostics off. Include the playlist
+change in the next grouped playback run.
+
 ## Faster shared scratch filtering and bounded zoom copies — 2026-12-25
 
 **Implemented and software validated with physical component measurements.**

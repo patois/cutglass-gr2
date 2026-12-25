@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse playlist track bounds during playback
+
+2026-12-25, ARM64 macOS host. All 1,068 host tests passed. Compared 1,080 serialized snapshots with 5ffeb2c across nine playback policies, forward and reverse boundary crossings, queued tracks, loading and both diagnostic states. All matched. Added regression checks for half-open intervals in both directions and a queued SINGLE switch between equal-duration duplicate entries.
+
+Debian 12 ARM64 passed 87 targeted tests and native-backed file engine, cache, boundary, routing, publish, pipeline, prefetch, queue and replacement checks. Two paired runs used a synthetic native status object with no socket, rendering or audio lock waits. Median of five groups of 30 × 512 calls per configuration. An advancing playhead inside one track on a shuffled 600-track timeline took 3.82–3.87 µs per snapshot before and 2.34–2.35 µs after. Alternating across a boundary took 3.79–3.88 versus 3.55–3.57 µs. An empty deck took 2.25–2.37 versus 1.82–1.85 µs. Physical frame-time impact remains unmeasured.
+
 ## Faster shared scratch filtering and bounded zoom copies
 
 2026-12-25, ARM64 macOS host. With Cutglass closed on the physical GR-2, compared compute-only probes on CPU 3 compiled with -O2 -mtune=cortex-a72. Each session run covered seven speed pairs, eight warmups and 84 measured blocks per pair. Tested in both orders. All PCM checksums matched the reference.
