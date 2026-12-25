@@ -1,5 +1,16 @@
 # Scratch synthesis: engineering references and current gaps
 
+## Shared grip at lift — 2026-12-25
+
+A radial lift can change the resistance to another finger’s turn in the
+same report. Recompute the weighted turn with the last valid lever arm,
+including zero weight inside the spindle hold. Cancellation and rejected
+lift coordinates retain the previous weight. Keep the report’s weights
+when clearing momentum under a stationary finger. If a departing finger
+turns first, give its partner the existing 2 ms window before deciding
+whether the remaining grip is stationary. This cannot revise an interval
+already delivered to audio after the deadline.
+
 ## Stopping just before lift — 2026-12-24
 
 With zoom compensation off, the release guard can reject one or two

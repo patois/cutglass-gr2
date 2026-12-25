@@ -115,6 +115,48 @@ class Tests(unittest.TestCase):
                 for i in order:t('move',i,(.1,1.9)[i-1],10.008,(35,2)[i-1])
                 self.assertAlmostEqual(self.travel(a),g.scratch_delta(0,.1,0)*86400/math.tau,places=7)
                 self.assertEqual(len([v for k,v in a.calls if k==11]),1)
+    def test_lift_uses_final_radius_and_guard_in_either_report_order(self):
+        for mode in TRAVEL_MODES:
+            for locked in (False,True):
+                for moving in (False,True):
+                    for radius,turn in ((2,0),(35,0),(60,0),(50,.02)):
+                        for order in ((1,2),(2,1)):
+                            c,a,t,g,_=self.setup_grip(mode)
+                            c.radius_lock=locked
+                            t('down',1,0,10,35);t('down',2,2,10,60)
+                            start=.02 if moving else 0
+                            if moving:
+                                t('move',1,start,10.008,35);t('move',2,2,10.008,60)
+                            a.calls.clear()
+                            for i in order:
+                                if i==1:t('move',1,start+.04,10.016,35)
+                                else:t('up',2,2+turn,10.016,radius)
+                            w=0 if radius==2 else (35 if locked else radius)**2
+                            scale=(60+radius)/70 if locked else 1
+                            expected=(35**2*g.scratch_delta(start,start+.04,0)+w*scale*g.scratch_delta(2,2+turn,0))/(35**2+w)
+                            self.assertAlmostEqual(self.travel(a),expected*86400/math.tau,places=7)
+                            self.assertEqual(len([v for k,v in a.calls if k==11]),1)
+                            self.assertEqual(a.source_time,10.016)
+                            self.assertEqual(set(c.contacts),{1})
+    def test_lift_crossing_guard_and_cancel_ignore_unusable_endpoints(self):
+        for phase,angle,radius,share in (('up',2-math.pi,60,1),('cancel',0,2,.5)):
+            for order in ((1,2),(2,1)):
+                c,a,t,g,_=self.setup_grip()
+                t('down',1,0,10,60);t('down',2,2,10,60)
+                for i in order:
+                    if i==1:t('move',1,.04,10.008,60)
+                    else:t(phase,2,angle,10.008,radius)
+                self.assertAlmostEqual(self.travel(a),.04*share*86400/math.tau,places=7)
+    def test_still_partner_stops_final_lift_motion_after_report_timeout(self):
+        c,a,t,_,_=self.setup_grip()
+        t('down',1,0,10);t('down',2,2,10)
+        t('up',2,2.04,10.008)
+        self.assertIsNotNone(c.grip.pending)
+        self.assertAlmostEqual(self.travel(a),.02*86400/math.tau)
+        self.assertEqual(a.calls[-1],(22,1))
+        self.assertEqual(c.grip.motion.release(10.009),0)
+        t('up',1,0,10.01)
+        self.assertEqual(a.calls[-1],(13,0))
     def test_resuming_finger_contributes_only_after_its_new_anchor(self):
         for both in (False,True):
             for order in ((1,2),(2,1)):

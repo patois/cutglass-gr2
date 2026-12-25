@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Consistent turns when fingers lift
+
+2026-12-25, ARM64 macOS host. On a constructed two-finger report with 35 and 60 mm starting radii, a stationary outer finger lifting inside the center hold previously left either 0.025389 or 0.1 rad of a 0.1 rad stroke depending on event order. Both orders now yield 0.1 rad in RECORD ANGLE. Checked all three travel modes, both radius lock states, moving and stationary starts, radial lifts, final turns, guard crossing, cancellation and timeout. A separate five-finger sweep over all 120 permutations, three modes, both lock states and two starts matched travel, path velocity and noise bounds within 1e-8 across 1,440 reports, one audio drag each.
+
+All 1,080 host tests passed. Debian 12 ARM64 passed 120 focused tests, source-grid, waveform and monitor pixel comparisons and the tuned controller, slow, observer, short stroke, multi-touch, queue, rate and release suites. The 32 multi-contact cases had zero PCM difference and maximum position error 2.33e-10 frames. These are software fixtures. They do not measure sensor delivery or subjective realism. Reports separated by more than the coalescing window may reach audio independently.
+
 ## Faster multi-finger record joins
 
 2026-12-25, ARM64 macOS host. All 1,077 host tests and 117 focused Debian ARM64 tests passed. The new full-history regression confirms the first finger and aggregate retain separate deques, capacity and prior samples after a join without new travel. Both platforms matched the preceding implementation for 3,000 randomized reports each at two, three, four and five contacts. Checked weighted changes, noise, completion flags, aggregate samples, cell widths and path velocity.

@@ -1104,10 +1104,16 @@ class Controls:
         if grip is None or grip.pending is None or (not force and time.monotonic()<grip.due):return
         delta,noise=grip.flush()
         self.drag(grip.motion,delta,noise)
+        if grip.check_hold:
+            grip.check_hold=False
+            self.check_grip_hold(self.record_members(),grip.flushed_stamp)
+    def check_grip_hold(self,remaining,now):
+        if remaining and not any(self.grip.weight(c[1])>0 and abs(c[1].last_step)>1e-10 and
+                                 0<=now-c[1].last_motion<2*c[1].cadence for c in remaining):
+            self.grip.reanchor(keep_report=True);self.audio.set(22,1)
     def grip_wait(self):
         return max(0,self.grip.due-time.monotonic()) if self.grip is not None and self.grip.pending is not None else .02
     def grip_drag(self,contact,delta,stamp,members=None):
-        if self.grip.pending is not None and self.grip.pending[2]!=Motion.stamp(stamp):self.flush_grip()
         result=self.grip.move(contact,members if members is not None else self.record_members(),delta,stamp)
         if result is None:
             if not self.grip.motion.suspended:self.grip.pending=None;self.grip.suspend(stamp);self.audio.set(22,1)
@@ -1115,25 +1121,39 @@ class Controls:
             self.grip.queue(*result)
             if self.grip.complete:self.flush_grip()
     def release_grip(self,old,phase,sx,sy,angle,radius,deadzone,limit,geometry,view,timestamp,half_width,quantum,noise):
-        if self.grip.pending is not None and self.grip.pending[2]!=Motion.stamp(timestamp):self.flush_grip()
-        self.grip.frame(self.record_members()+[old],timestamp);self.grip.seen.add(old[1].grip_id)
-        safe=True
-        if geometry.record_angle:
-            safe=not hold_contact(geometry,old,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum) and not old[1].suspended
-        old[1].grip_radius=self.contact_weight_radius(geometry,sx,sy,view);old[1].grip_noise=noise
-        if phase=='up' and safe and radius>deadzone:
-            change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
-            if abs(change)>1e-8:
-                delta=self.contact_delta(old,geometry,angle,radius,limit,view)
-                if geometry.compensates_zoom or old[1].accepts_lift(delta,timestamp):
-                    delta=old[1].move(angle,timestamp,delta,half_width)
-                    self.grip_drag(old,delta,timestamp,self.record_members()+[old])
+        self.grip.check_hold=False
         remaining=self.record_members()
+        members=remaining+[old]
+        motion=old[1]
+        safe=not motion.suspended
+        delta=None
+        if phase=='up' and safe:
+            if geometry.record_angle:
+                safe=not hold_contact(geometry,old,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum)
+            elif radius<=deadzone:
+                motion.suspend(angle,timestamp,half_width);safe=False
+            if safe:
+                change=math.atan2(math.sin(angle-motion.angle),math.cos(angle-motion.angle))
+                if abs(change)<=1e-8:delta=0
+                else:
+                    turn=self.contact_delta(old,geometry,angle,radius,limit,view)
+                    if geometry.compensates_zoom or motion.accepts_lift(turn,timestamp):
+                        delta=motion.move(angle,timestamp,turn,half_width)
+                if delta is not None:
+                    motion.grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else radius/limit*geometry.radius
+                    motion.grip_noise=noise
+        # A radial lift or spindle crossing can change a partner's pending
+        # rotation. A lift alone must not publish a stationary drag.
+        if delta or self.grip.pending is not None:
+            self.grip_drag(old,delta or 0,timestamp,members)
+        else:
+            self.grip.frame(members,timestamp)
+            self.grip.observe(motion)
         if remaining:
-            now=Motion.stamp(timestamp)
-            if not any(self.grip.weight(c[1])>0 and abs(c[1].last_step)>1e-10 and 0<=now-c[1].last_motion<2*c[1].cadence for c in remaining):
-                self.flush_grip();self.grip.reanchor();self.audio.set(22,1)
-            elif self.grip.complete:self.flush_grip()
+            # Give a partner starting a stroke in this report the same
+            # coalescing window as a partner already in motion.
+            if self.grip.pending is not None:self.grip.check_hold=True
+            else:self.check_grip_hold(remaining,Motion.stamp(timestamp))
             return
         self.flush_grip();motion=self.grip.motion
         if phase=='up':
@@ -1237,6 +1257,10 @@ class Controls:
         # A captured record move already establishes an active member.
         # New touches still need to distinguish a stale lock after release.
         moving=self.contacts.get(ident) if phase=='move' else None
+        # Resolve the prior report while its stationary partners are still
+        # present and before this report changes their movement history.
+        if self.grip is not None and self.grip.pending is not None and self.grip.pending[2]!=timestamp:
+            if phase!='down' and self.contacts.get(ident,('',))[0]=='disk':self.flush_grip()
         touch_radius=radius/limit*geometry.radius
         if self._locked_radius_mm is not None and ((moving and moving[0]=='disk') or self.record_members()):
             scale=touch_radius/self._locked_radius_mm

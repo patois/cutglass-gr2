@@ -858,7 +858,9 @@ Angular movement is weighted by squared distance from the spindle, fitting one
 rigid rotation to the measured tangential motion. Moving fingers together gives
 one rotation, not multiplied speed. Opposing movement resists or cancels; a
 stationary finger contributes a hold. Each touch report uses the latest radius
-of each finger. A finger entering the center hold stops contributing. Its first
+of each finger, including its position at lift. With RADIUS LOCK on, all
+fingers use the first finger’s lever arm. A finger entering the center hold
+stops contributing, even if it lifts there. Its first
 point outside the hold sets a new anchor. The other fingers keep control
 throughout. Touch pressure and skin friction are not measured.
 

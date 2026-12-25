@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Consistent turns when fingers lift — 2026-12-25
+
+**Implemented and software validated.** A lifting finger now contributes its last valid radius to its partner’s turn, dropping out inside the spindle hold. A turn at lift can share the existing 2 ms report window with a new stroke. [Tests and limits](VALIDATION.md#consistent-turns-when-fingers-lift).
+
+**Awaiting grouped instrument testing.** Include a shared grip and independent lift alongside frame and audio counters. Physical finger feel remains open. Installed revision remains ba89232.
+
 ## Faster multi-finger record joins — 2026-12-25
 
 **Implemented and software validated.** Adding another finger copies the two bounded motion histories without recursively copying immutable samples. Each report now collects membership, weights and uncertainty in one pass. [Comparison](VALIDATION.md#faster-multi-finger-record-joins).

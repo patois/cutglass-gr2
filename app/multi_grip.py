@@ -33,7 +33,7 @@ class MultiGrip:
         self.motion.halves=seed.halves.copy()
         self.motion.fit_path=True
         self.motion.angle=self.motion.travel;self.frame_stamp=None
-        self.pending=None;self.due=0;self.flushed_stamp=seed.samples[-1][0]
+        self.check_hold=False;self.pending=None;self.due=0;self.flushed_stamp=seed.samples[-1][0]
         self.frame(members,stamp)
     @staticmethod
     def weight(motion):
@@ -52,13 +52,14 @@ class MultiGrip:
             noises[ident]=getattr(motion,'grip_noise',(0,0))
             if motion.samples[-1][0]==t:seen.add(ident)
         self.weights=weights;self.noises=noises;self.seen=seen
+    def observe(self,motion):
+        ident=motion.grip_id;self.seen.add(ident)
+        self.weights[ident]=self.weight(motion) if motion.grip_joined_stamp<self.frame_stamp else 0
+        self.noises[ident]=getattr(motion,'grip_noise',(0,0))
     def move(self,contact,members,delta,stamp):
-        self.frame(members,stamp);ident=contact[1].grip_id;self.seen.add(ident)
-        # Every moving finger updates its own lever arm. A later finger
-        # can change the denominator, even dropping out at the spindle.
-        self.weights[ident]=self.weight(contact[1]) if contact[1].grip_joined_stamp<self.frame_stamp else 0
+        self.frame(members,stamp);self.observe(contact[1])
+        ident=contact[1].grip_id
         self.turns[ident]=self.turns.get(ident,0.)+delta
-        self.noises[ident]=getattr(contact[1],'grip_noise',(0,0))
         # Sum in grip order for consistent rounding across event orders.
         total=weighted=variance=half=0.
         for finger,w in self.weights.items():
@@ -92,8 +93,11 @@ class MultiGrip:
     @property
     def complete(self):return all(ident in self.seen for ident,weight in self.weights.items() if weight>0)
     def suspend(self,stamp):
+        self.check_hold=False
         self.motion.suspend(self.motion.angle,stamp,self.motion.halves[-1])
-    def reanchor(self):
+    def reanchor(self,*,keep_report=False):
         # Camera edits retain the pose but cannot manufacture release momentum.
         old=self.motion;self.motion=GripMotion(old.angle,old.samples[-1][0],old.halves[-1])
-        self.motion.travel=old.travel;self.motion.samples[-1]=(old.samples[-1][0],old.travel);self.frame_stamp=None
+        self.motion.travel=old.travel;self.motion.samples[-1]=(old.samples[-1][0],old.travel)
+        # Another finger may still move at the timestamp of a lift.
+        if not keep_report:self.frame_stamp=None
