@@ -191,6 +191,9 @@ class Decoder:
         filters=mono+f'apad=pad_len=4096,aresample={RATE}:filter_size=64:phase_shift=10:cutoff=0.96,atrim=start_sample={offset}:end_sample={offset+count},asetpts=N/SR/TB'
         args=[str(self.ffmpeg),'-v','error','-nostdin','-threads','1','-filter_threads','1']
         if seek:args+=['-ss',str(seek/RATE) if short_seek else str(seek//RATE)]
+        # Small raw packets can make FFmpeg lose the timestamp when it
+        # seeks across large FLAC blocks. Keep this demuxer option local.
+        if track.flac and seek:args+=['-raw_packet_size','32768']
         args+=['-i',str(track.path),'-map','0:a:0','-vn','-sn','-dn','-af',filters,
                '-ac','2','-ar',str(RATE),'-c:a','pcm_f32le','-f','f32le','pipe:1']
         p=self._start(args,bufsize=0) if self.pipe_reader else self._start(args)

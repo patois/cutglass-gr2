@@ -3,6 +3,7 @@
 from array import array
 from dataclasses import replace
 import math
+import random
 from pathlib import Path
 import shutil
 import struct
@@ -74,6 +75,22 @@ def main(directory,lame):
             for start in (track.frames-137,96017,95999,47990,9600,9599):
                 count=min(911,track.frames-start)
                 assert decoder.read(track,start,count)==decoder.read(reference,start,count), (rate,start)
+        # High-entropy FLAC blocks can exceed 128 KiB. Compare to the
+        # original WAV, including seeks in both directions and the tail.
+        for rate in (48000,384000):
+            wav=root/'large-block.wav'
+            with wave.open(str(wav),'wb') as out:
+                out.setparams((2,2,rate,0,'NONE','not compressed'))
+                out.writeframes(random.Random(70).randbytes(4*(rate*4+17)))
+            path=root/'large-block.flac'
+            run([str(decoder.ffmpeg),'-y','-v','error','-i',str(wav),
+                 '-frame_size','32768',str(path)])
+            track=decoder.probe(path)
+            original=decoder.probe(wav)
+            assert track.frames==original.frames
+            for start in (2*RATE+140,track.frames-137,RATE+17):
+                n=min(RATE,track.frames-start)
+                assert decoder.read(track,start,n)==decoder.read(original,start,n),(rate,start)
         for options,name in (([],'cbr'),(['-V','2'],'vbr'),(['-t'],'no-xing')):
             path=root/(name+'.mp3');run([lame,'--silent',*options,str(source),str(path)])
             track=decoder.probe(path);whole=decoder.read(track,0,track.frames)
