@@ -8,10 +8,11 @@ import time
 from copy import copy
 from display import Rect
 
+SETTINGS=2
 FILES=3
 GUIDE=4
-MENUS=(2,FILES,GUIDE)
-SIZE={2:(1024,0),3:(0,-600),GUIDE:(-1024,0)}
+MENUS=(SETTINGS,FILES,GUIDE)
+SIZE={SETTINGS:(1024,0),FILES:(0,-600),GUIDE:(-1024,0)}
 ENTER_SECONDS=.20
 EXIT_SECONDS=.18
 
@@ -121,17 +122,17 @@ class MenuPresentation:
         self.ready=set();self.saved={};self.guide_key=None
         self.state_lock=getattr(getattr(display,'menu_cache',None),'state_lock',threading.RLock())
         self.capture=guide_window_copy(display)
-        self.spare_key=None;self.spare_capable=False
+        self.spare_key=None;self.spare_slot=FILES;self.rgba=set()
         self.window_guide=False
         self.frame_panel=0;self.frame_transition=False
         if display.renderer_info['flags']&8:
             for key in MENUS:
                 # A GLES window copy writes RGBA bytes (SDL ABGR8888).
                 texture=None
-                if key in (FILES,GUIDE) and self.capture:
+                if self.capture:
                     texture=display.s.SDL_CreateTexture(display.renderer,0x16762004,2,1024,600)
-                    if key==FILES:self.spare_capable=bool(texture)
-                    elif not texture:self.capture=None
+                    if texture:self.rgba.add(key)
+                    elif key==GUIDE:self.capture=None
                 if not texture:texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
                 if not texture:break
                 self.textures[key]=texture;display.textures.append(texture)
@@ -155,20 +156,20 @@ class MenuPresentation:
         if self._paint(GUIDE,lambda:draw(self.d,preview)):
             self.guide_key=key
             # Before presenting the decks, cache the unshifted window separately
-            # from the Shift slide. Files owns its target as soon as it draws.
-            if (unpublished and self.capture and self.spare_capable and
-                    FILES not in self.ready and not self.d.s.SDL_GetRenderTarget(self.d.renderer)):
+            # from the Shift slide. Both menus can reclaim their targets.
+            if (unpublished and self.capture and self.spare_slot in self.rgba and
+                    self.spare_slot not in self.ready and not self.d.s.SDL_GetRenderTarget(self.d.renderer)):
                 preview.shift=False
                 self.spare_key=None
                 draw(self.d,preview)
-                if self.capture(self.textures[FILES]):self.spare_key=guide_signature(preview)
+                if self.capture(self.textures[self.spare_slot]):self.spare_key=guide_signature(preview)
             self.d.renderer_info['guide_prepare_ms']=(time.perf_counter()-start)*1000
 
     def _paint(self,key,paint):
         d=self.d;d.flush();previous=d.s.SDL_GetRenderTarget(d.renderer)
         old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)
         d.s.SDL_RenderGetClipRect(d.renderer,C.byref(old_clip))
-        if key==FILES:self.spare_key=None
+        if key==self.spare_slot:self.spare_key=None
         if d.s.SDL_SetRenderTarget(d.renderer,self.textures[key]):return False
         self.ready.discard(key)
         try:
@@ -195,11 +196,20 @@ class MenuPresentation:
         else:
             paint(c)
             if shade>0:self.d.alpha_rect(0,0,1024,600,(0,0,0),round(shade*255))
+    def _reserve_menu(self,view,positions):
+        # Keep the second Guide image in a fully hidden target. During a
+        # crossfade both menus may need pixels, so let _paint evict it.
+        if self.spare_key is None or view!=self.spare_slot:return
+        other=SETTINGS if view==FILES else FILES
+        if other not in self.rgba or dict(positions)[other]<1:return
+        self.ready.discard(other)
+        self.textures[view],self.textures[other]=self.textures[other],self.textures[view]
+        self.spare_slot=other
     def _swap_guide(self):
-        # Until Files paints, its ABGR target holds the other Guide raster
-        # (window or slide). Always recheck the signature after a swap.
+        # Always recheck the signature after a swap.
         if self.spare_key is None:return
-        self.textures[GUIDE],self.textures[FILES]=self.textures[FILES],self.textures[GUIDE]
+        slot=self.spare_slot
+        self.textures[GUIDE],self.textures[slot]=self.textures[slot],self.textures[GUIDE]
         self.guide_key,self.spare_key=self.spare_key,self.guide_key if GUIDE in self.ready else None
         self.window_guide=not self.window_guide
         self.ready.add(GUIDE)
@@ -229,6 +239,7 @@ class MenuPresentation:
             if target!=view:return False
             if view not in MENUS and not moving:return False
             c=freeze(c) if view in MENUS else copy(c)
+        self._reserve_menu(view,positions)
         # The guide is opaque and its signature includes all visible values.
         # Keep the existing slide target valid through inspection and exit.
         if view==GUIDE and not moving and guide_key and self.capture:

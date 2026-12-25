@@ -45,7 +45,7 @@ def check_guide_pixels(d):
     from types import SimpleNamespace
     from controls import Controls
     from cutglass import draw
-    from menu_transition import MenuMotion,MenuPresentation,FILES,GUIDE,guide_signature
+    from menu_transition import MenuMotion,MenuPresentation,SETTINGS,FILES,GUIDE,guide_signature
     from control_guide import draw as draw_guide
     from palette import RETAINED_THEMES
     from session_controls import SessionControls
@@ -96,6 +96,11 @@ def check_guide_pixels(d):
                 assert slide(c,True)==slide(c,False),(side,selection,'slide')
         from unittest.mock import patch
         from control_guide import knob
+        def check_solid(view,ink):
+            assert presentation._copy(view)
+            d.flush()
+            assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096)==0
+            assert all(px&0xffffff==ink for px in pixels)
         storage=len(d.textures)
         for side,c in enumerate(pair):
             c.theme='SUGAR';c.guide_selected='WIN';c.guide_live=c.shift=False
@@ -118,17 +123,33 @@ def check_guide_pixels(d):
                 assert presentation.draw(c,paint,lambda _:d.clear(),guide_key=guide_signature)
             with patch('control_guide.knob',wraps=knob) as paint:
                 assert frame(c,presentation)==plain and not paint.call_count
-        # A Files slide can reclaim its texture before the first settle.
-        # Neither its content nor the prior Guide pixels may leak through.
+        # Open each menu from the decks. Reuse the hidden target while
+        # retaining both Guide images, including through menu reversals.
+        for view,hidden,rgb,ink in ((FILES,SETTINGS,(10,40,130),0x0a2882),
+                                   (SETTINGS,FILES,(183,14,9),0xb70e09)):
+            c.view=view;c.help=False
+            with patch.object(presentation.motion,'snapshot',
+                              return_value=(view,((view,.5),(hidden,1.),(GUIDE,1.)),True,.5)):
+                assert presentation.draw(c,lambda _:d.rect(0,0,1024,600,rgb),lambda _:d.clear())
+            assert presentation.spare_slot==hidden and presentation.spare_key is not None
+            assert view in presentation.ready and hidden not in presentation.ready
+            check_solid(view,ink)
+            c.view=0;c.help=True;c.shift=True
+            with patch.object(presentation.motion,'snapshot',return_value=(GUIDE,((GUIDE,.25),),True,.75)):
+                assert presentation.draw(c,lambda target:draw_guide(d,target),lambda _:d.clear(),guide_key=guide_signature)
+            c.shift=False
+            with patch('control_guide.knob',wraps=knob) as paint:
+                assert frame(c,presentation)==plain and not paint.call_count
+        # With both menus visible the outgoing target must remain intact.
+        presentation._reserve_menu(FILES,((SETTINGS,.25),(FILES,.5),(GUIDE,1.)))
+        assert presentation.spare_slot==FILES
         presentation.prepare_guide(c,unpublished=True)
         assert presentation.spare_key is not None
         assert presentation._paint(FILES,lambda:d.rect(0,0,1024,600,(10,40,130)))
         assert presentation.spare_key is None
         assert frame(c,presentation)==frame(c,None)
-        assert presentation._copy(FILES)
-        d.flush()
-        assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096)==0
-        assert all(px&0xffffff==0x0a2882 for px in pixels)
+        check_solid(SETTINGS,0xb70e09)
+        check_solid(FILES,0x0a2882)
         assert len(d.textures)==storage
         print('PASS: GLES guide window and reused RGB on both decks across all palettes')
     finally:d.menu_presentation=None

@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Keep Guide images while opening one menu — 2026-12-25
+
+**Implemented and software validated.** When Files or Settings
+opens alone, the hidden menu can hold the spare Guide image.
+Overlapping slides retain both visible menu surfaces and can evict
+the spare. [Evidence](VALIDATION.md#keep-guide-images-while-opening-one-menu)
+includes physical baseline cycles on bc9fc79, still installed.
+Recheck both Shift timings after visiting Files on the next build.
+
 ## Guide and file refill timing on bc9fc79 — 2026-12-25
 
 **Installed and measured on the physical GR-2.** Four seconds of

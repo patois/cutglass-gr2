@@ -30,6 +30,23 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Keep Guide images while opening one menu
+
+2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.
+Debian 12 ARM64 passed 85 focused tests, GLES Guide comparisons and
+218 record cases. Checked complete asymmetric RGB surfaces after
+alternating Files and Settings, repeated Guide comparison to direct
+pixels, Shift release during entry and both menus requiring their
+own surfaces. Three transition textures remain allocated.
+
+Physical baseline on bc9fc79 before this change. After opening and
+closing Files, six scripted Guide cycles with Shift held through
+entry took 720 frames with three over 20 ms. Repeating with Shift
+released about 90 ms after MIX press took 720 frames with 15 over
+20 ms and one 26.99 ms settled Guide frame. No intervals over 33⅓
+ms, no new output xruns, recoveries or clips. This small sample does
+not isolate timing effects from other workload changes.
+
 ## Guide and file refill timing on bc9fc79
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1031 tests and native validation.
