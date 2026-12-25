@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster large-folder scans — 2026-12-25
+
+**Implemented and software validated.** Files opens a canonical folder once per scan, resolves aliases individually and yields during long listings. Record and Operator presses share the highlighted row with their feedback. The existing controls and selection order are unchanged. Autosave reads just the folder path. [Results](VALIDATION.md#faster-large-folder-scans). Physical storage and simultaneous playback checks remain open.
+
 ## Lower autosave cost — 2026-12-25
 
 **Implemented and software validated.** Autosave now builds a detached settings snapshot once. At 12 tracks per deck this reduced median preparation time from about 207 to 95 µs in the ARM64 builder. [Evidence](VALIDATION.md#lower-autosave-cost). Bundle with the next physical test. The cause of the earlier long frame remains open.

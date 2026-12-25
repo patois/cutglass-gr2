@@ -24,7 +24,7 @@ class Tests(unittest.TestCase):
         session.event_lock=threading.RLock()
         session.audio=SimpleNamespace(mix=.37,decks=[Audio(),Audio()])
         session.controllers=[Controls(a,lambda name,i=i:session.action(i,name)) for i,a in enumerate(session.audio.decks)]
-        session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
+        session.browsers=[SimpleNamespace(saved_path=lambda:Path('/tmp'))]*2
         session.deferred_routes=None;session.router=SessionControls(session.controllers)
         session.original_preferences={}
         return session

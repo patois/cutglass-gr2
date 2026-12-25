@@ -39,7 +39,7 @@ class Tests(unittest.TestCase):
         other=Controls(Audio(),lambda _:None);router=SessionControls((self.c,other))
         self.c.marker_position='LABEL';router.sync_shared(0);self.assertEqual(other.marker_position,'LABEL')
         session=PerformanceSession.__new__(PerformanceSession);session.controllers=(self.c,other);session.router=router;session.deferred_routes=None
-        session.audio=SimpleNamespace(mix=.5);session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
+        session.audio=SimpleNamespace(mix=.5);session.browsers=[SimpleNamespace(saved_path=lambda:Path('/tmp'))]*2
         saved=session.preference_value();decks=__import__('session_app').normalize_preferences(saved)[1]
         restored=Controls(Audio(),lambda _:None);restored.restore(decks[0]);self.assertEqual(restored.marker_position,'LABEL')
         restored.restore({'marker_position':'INVALID'});self.assertEqual(restored.marker_position,'OUTER')
@@ -99,7 +99,7 @@ class Tests(unittest.TestCase):
         self.c.values['record_lines']=0;self.c.file_info.update(repeat='OFF',order='FORWARD',seed=42)
         other.file_info.update(repeat='OFF',order='FORWARD',seed=42)
         session=PerformanceSession.__new__(PerformanceSession);session.controllers=(self.c,other);session.router=r;session.deferred_routes=None
-        session.audio=SimpleNamespace(mix=.5);session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
+        session.audio=SimpleNamespace(mix=.5);session.browsers=[SimpleNamespace(saved_path=lambda:Path('/tmp'))]*2
         r.sync_shared(0);saved=session.preference_value();restored=Controls(Audio(),lambda _:None);restored.restore(__import__('session_app').normalize_preferences(saved)[1][0])
         self.assertEqual(restored.marker_style,'DOT');self.assertEqual(restored.values['record_lines'],0)
         restored.restore({'marker_style':'INVALID','values':{'record_lines':4}})

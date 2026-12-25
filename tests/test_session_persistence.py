@@ -38,7 +38,7 @@ class Tests(unittest.TestCase):
         session=PerformanceSession.__new__(PerformanceSession)
         session.controllers=cs;session.router=r;session.deferred_routes=None
         session.audio=SimpleNamespace(mix=.37)
-        session.browsers=[SimpleNamespace(snapshot=lambda:{'path':Path('/tmp')})]*2
+        session.browsers=[SimpleNamespace(saved_path=lambda:Path('/tmp'))]*2
         saved=session.preference_value();_,decks,selected,mix=normalize_preferences(saved)
         self.assertEqual([d['record_angle'] for d in decks],[True,False])
         self.assertTrue(all('record_angle' not in d['geometry'] for d in decks))  # Older geometry readers retain their camera and old mode.

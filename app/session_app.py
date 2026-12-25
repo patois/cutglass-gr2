@@ -410,7 +410,7 @@ class PerformanceSession:
                 fader_mode='MIX',values={k:v for k,v in c.values.items() if k not in LIGHT_RANGES},
                 geometry=geometry,record_angle=c.geometry.record_angle,performance_view=0,
                 view=c.browser_return if c.view==3 else c.view,vinyl_source='FILE' if info['desired'] else 'LIVE',
-                browser_path=str(browser.snapshot()['path']),selected_track=selected,
+                browser_path=str(browser.saved_path()),selected_track=selected,
                 current_track=current,queued_track=queued))
             # The paths are immutable strings. Copy their container once,
             # after projecting the deck settings, while input is locked.

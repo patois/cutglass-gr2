@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Full-screen, asynchronous directory browser with ordered multi-selection."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -54,6 +55,22 @@ class Entry:
     parent:bool=False
     @property
     def name(self):return '..' if self.parent else self.path.name or str(self.path)
+
+@contextmanager
+def scan_folder(path):
+    # The browser stores canonical absolute paths. Pin each component so
+    # replacing a saved folder or ancestor with a link cannot redirect a scan.
+    flags=os.O_DIRECTORY|os.O_NOFOLLOW
+    search=flags|getattr(os,'O_PATH',os.O_RDONLY)
+    fd=None
+    try:
+        for i,part in enumerate(path.parts):
+            child=os.open(part,flags if i==len(path.parts)-1 else search,dir_fd=fd)
+            if fd is not None:os.close(fd)
+            fd=child
+        with os.scandir(fd) as iterator:yield iterator
+    finally:
+        if fd is not None:os.close(fd)
 
 class FileBrowser:
     def __init__(self,path=None,*,root='/media',bookmarks=None):
@@ -115,12 +132,14 @@ class FileBrowser:
             if self.loading:self.event.set()
         return True
     def close(self):self.stop.set();self.event.set();self.thread.join(timeout=1)
+    def saved_path(self):
+        with self.lock:return self.path
     def snapshot(self):
         with self.lock:
             self._refresh_favourites()
             _,paths=self.bookmarks.snapshot()
             if self.favourites and 0<=self.cursor<len(self.entries):self.bookmark_focus=self.entries[self.cursor].path
-            return dict(pressed=frozenset(self.held.values()),root=self.root,path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error,favourites=self.favourites,bookmark=self.bookmark_focus if self.favourites else None,bookmarked=self.path in paths,bookmark_count=len(paths),actions=visible_actions(self.favourites),action=visible_actions(self.favourites)[self.cursor-len(self.entries)][4] if len(self.entries)<=self.cursor<len(self.entries)+len(visible_actions(self.favourites)) else None)
+            return dict(current=self.entries[self.cursor] if 0<=self.cursor<len(self.entries) else None,pressed=frozenset(self.held.values()),root=self.root,path=self.path,entries=self.entries,cursor=self.cursor,offset=self.offset,selected=self.ordered,selection=self.selection,loading=self.loading,error=self.error,favourites=self.favourites,bookmark=self.bookmark_focus if self.favourites else None,bookmarked=self.path in paths,bookmark_count=len(paths),actions=visible_actions(self.favourites),action=visible_actions(self.favourites)[self.cursor-len(self.entries)][4] if len(self.entries)<=self.cursor<len(self.entries)+len(visible_actions(self.favourites)) else None)
     def move(self,delta):
         with self.lock:
             self._refresh_favourites()
@@ -198,23 +217,30 @@ class FileBrowser:
                 sequence=self.sequence;path=self.path
             entries=[];seen=set()
             try:
-                with os.scandir(path) as iterator:
-                    for entry in iterator:
+                with scan_folder(path) as iterator:
+                    for index,entry in enumerate(iterator):
+                        # A warm filesystem may supply hundreds of names
+                        # without releasing the interpreter to the display.
+                        if index and index%128==0:self.stop.wait(.0001)
                         if self.stop.is_set():return
                         if sequence!=self.sequence:break
                         if entry.name.startswith('.'):continue
                         try:
-                            # Reject unrelated regular files before walking
-                            # the path. Resolve links before following them.
                             audio=entry.name.lower().endswith(AUDIO_SUFFIXES)
-                            if not audio and not entry.is_symlink() and not entry.is_dir():continue
-                            target=self.safe_path(entry.path)
-                            if target is None or target in seen:continue
-                            directory=entry.is_dir()
+                            if entry.is_symlink():
+                                target=self.safe_path(path/entry.name)
+                                if target is None:continue
+                                directory=entry.is_dir()
+                            else:
+                                directory=entry.is_dir(follow_symlinks=False)
+                                if not directory and not audio:continue
+                                target=path/entry.name
+                            if target in seen:continue
                             if directory or (audio and entry.is_file()):
                                 seen.add(target);entries.append(Entry(target,directory))
                         except OSError:continue
                 if sequence!=self.sequence:continue
+                if self.safe_path(path)!=path:raise OSError('FOLDER CHANGED / REOPEN FILES')
                 entries.sort(key=lambda e:(not e.directory,e.name.casefold()))
                 error=''
             except OSError as err:entries=[];error=str(err)

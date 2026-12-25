@@ -761,10 +761,20 @@ class Controls:
         self.contacts.clear();self.grip=None;self.pressed.clear();self.browser_op_press=None;self.settings_hold_used=False;self.settings_hold_target=None;self.quick_setting_popup=None;self.settings_popup_after=0;self.shift=False;self.audio.set(29,0);self.audio.set(30,0);self.audio.set(28,0);self.audio.set(10,0)
         self.acceleration.history.clear();self.pickup=True;self.previous=self.applied=None
     def button(self,name,down):
+        browser_state=None
         if self.view==3 and self.browser:
-            action=self.browser.snapshot()['action']
-            target=('PARENT' if self.shift and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN') and not self.browser.snapshot()['favourites'] else action or (self.browser.current().path if self.browser.current() else None)) if name=='OP_PUSH' else 'LOAD' if name=='PRESET' and not self.browser.snapshot()['favourites'] else (self.browser.current().path if self.browser.current() else None) if name=='REC' else None
-            self.browser.press(('panel',name),target if down else None)
+            target=None
+            if down and name in ('OP_PUSH','PRESET','REC'):
+                browser_state=self.browser.snapshot()
+                action=browser_state['action']
+                current=browser_state['current']
+                if name=='PRESET':
+                    if not browser_state['favourites']:target='LOAD'
+                elif name=='OP_PUSH' and self.shift and not browser_state['favourites'] and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK'):
+                    target='PARENT'
+                elif name=='OP_PUSH' and action:target=action
+                elif current:target=current.path
+            self.browser.press(('panel',name),target)
         self.expire_track_preview()
         if down and name not in ('SHIFT','OP_PUSH','PRESET'):self.cancel_track_preview()
         if self.guide_preview(('button',name,down)):return
@@ -782,7 +792,7 @@ class Controls:
             if name=='REC' and self.load_question is None:
                 if self.shift:self.activate('CLEAR CUE')
                 elif self.view==3 and self.browser:
-                    entry=self.browser.current()
+                    entry=browser_state['current']
                     if entry and not entry.directory:self.browser.toggle(entry.path)
                 else:self.activate('CUE')
                 return
@@ -808,8 +818,8 @@ class Controls:
             if name=='OP_PUSH':
                 self.browser_op_press=None
                 if self.view==3 and self.browser:
-                    state=self.browser.snapshot()
-                    self.browser_op_press=(state['favourites'],state['path'],state['action'],self.browser.current())
+                    state=browser_state
+                    self.browser_op_press=(state['favourites'],state['path'],state['action'],state['current'])
                 self.op_source_press=None
                 if self.shift and self.view in (0,1) and not self.operator_input_popup:
                     self.source_steps=0;self.action('input_manual')
@@ -844,11 +854,11 @@ class Controls:
         if name=='OP_PUSH' and self.view==3 and self.browser:
             state=self.browser.snapshot();action=state['action']
             expected=self.browser_op_press;self.browser_op_press=None
-            if expected!=(state['favourites'],state['path'],action,self.browser.current()):return
-            if state['favourites'] and not action:self.browser_activate(shifted=fine)
+            if expected!=(state['favourites'],state['path'],action,state['current']):return
+            if state['favourites'] and not action:self.browser_activate(state['current'],shifted=fine)
             elif fine and action not in ('LOAD','FILES','BOOKMARKS','BOOKMARK','DELETE BOOKMARK','OPEN'):self.browser.action('PARENT')
             elif action:self.browser_action(action,append=fine)
-            else:self.browser_activate()
+            elif state['current']:self.browser_activate(state['current'])
             return
         if name=='PLAY' and fine:
             if self.file_info['mode'] and self.file_deck:self.cancel_record_contacts();self.action('file_start')

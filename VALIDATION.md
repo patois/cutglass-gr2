@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Faster large-folder scans
+
+2026-12-25, ARM64 macOS host. 1,072 host tests passed. 119 focused tests passed here and on Debian 12 ARM64, including cancellation during alias resolution, replacement of a parent with a link outside the root, stable footer targeting and a single cursor read per press. Timed asynchronous open through sorted publication for 4,096 empty WAV placeholders in a nested temporary folder, polling every 0.2 ms, one warmup then five scans per median, f37a963/candidate/candidate/f37a963. Both complete listings matched the expected count and sort order. Host medians fell from 176–177 to 42–43 ms. Builder medians fell from 102–103 to 27–28 ms. These are warm synthetic listings. Removable media latency and physical frame timing remain unverified.
+
 ## Lower autosave cost
 
 2026-12-25, ARM64 macOS host. All 1,069 host tests passed, including a stalled writer test that mutates both playlists and live settings after submission. 68 focused tests passed on Debian 12 ARM64. Serialized preferences matched 4e75be0 for 120 synthetic variants on each platform. The builder timed save_preferences(background=True) up to a queue sink, excluding disk and worker time, five groups of 120 calls per run in baseline/candidate/candidate/baseline order. Baseline and candidate medians in µs for empty lists were 200.84–202.21 and 94.96–95.74. For 12 entries per deck they were 206.07–207.03 and 94.77–95.18, for 512 entries 391.11–394.96 and 98.33–99.12, for 4,096 entries 1668.20–1679.40 and 124.92–126.26. Physical timing remains unverified.

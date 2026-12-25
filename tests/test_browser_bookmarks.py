@@ -119,7 +119,8 @@ class Tests(unittest.TestCase):
             self.browser.open();self.loaded()
         resolved=[Path(call.args[0]).name for call in resolve.call_args_list]
         self.assertNotIn('art.png',resolved)
-        self.assertEqual(resolved.count('02.FLAC'),1)
+        self.assertNotIn('02.FLAC',resolved)
+        self.assertIn('mix.wav',resolved)
         self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..','Folder','01.wav','02.FLAC'])
         self.browser.action('SELECT ALL')
         self.assertEqual(self.browser.snapshot()['selected'],(target,self.a/'02.FLAC'))
@@ -131,7 +132,8 @@ class Tests(unittest.TestCase):
             if Path(path).suffix=='.wav':
                 seen.append(path);entered.set();resume.wait(2)
             return resolve(path)
-        for i in range(40):(self.a/f'{i}.wav').touch()
+        target=self.root/'track.wav';target.touch()
+        for i in range(40):(self.a/f'{i}.wav').symlink_to(target)
         try:
             with patch.object(self.browser,'safe_path',delayed):
                 self.browser.open();self.assertTrue(entered.wait(2))
@@ -140,6 +142,34 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(seen),1)
         self.assertEqual(self.browser.snapshot()['path'],self.b)
         self.assertEqual([e.name for e in self.browser.snapshot()['entries']],['..'])
+
+    def test_changed_ancestor_link_cannot_redirect_reopen(self):
+        child=self.a/'disc';child.mkdir()
+        self.browser.open(child);self.loaded()
+        self.a.rename(self.root/'old')
+        with tempfile.TemporaryDirectory() as external:
+            other=Path(external)/'disc';other.mkdir();(other/'external.wav').touch()
+            self.a.symlink_to(external,target_is_directory=True)
+            self.browser.open();self.loaded()
+            state=self.browser.snapshot()
+            self.assertTrue(state['error'])
+            self.assertEqual([e.name for e in state['entries']],['..'])
+            self.assertEqual(state['current'].path,self.root)
+
+    def test_panel_feedback_and_selection_share_one_cursor_read(self):
+        path=self.a/'one.wav';path.touch()
+        self.browser.open();self.loaded();self.browser.move(1)
+        with patch.object(self.browser,'current',side_effect=AssertionError('second cursor read')):
+            for button in ('OP_PUSH','REC'):
+                self.c.button(button,True)
+                self.assertIn(path,self.browser.snapshot()['pressed'])
+                self.c.button(button,False)
+                self.assertEqual(self.browser.snapshot()['selected'],(path,) if button=='OP_PUSH' else ())
+
+    def test_saved_path_does_not_refresh_the_list(self):
+        self.browser.show_favourites()
+        with patch.object(self.bookmarks,'snapshot',side_effect=AssertionError('redraw')):
+            self.assertEqual(self.browser.saved_path(),self.a)
 
     def test_long_rows_distinguish_mix_suffix_and_fit_after_uppercase(self):
         from file_browser import entry_label
