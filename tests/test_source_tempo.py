@@ -946,6 +946,71 @@ class Tests(unittest.TestCase):
         self.files[0].mode=True;track=self.track();track.frames=RATE*90;self.files[0].track=track
         self.assertEqual(self.counter.sample()[0],(None,0));self.assertEqual(self.reads,[0])
         self.assertFalse(self.counter.cache)
+    def test_broken_file_retries_are_shared_bounded_and_clear_on_success(self):
+        track=self.track();counter=self.counter
+        for f in self.files:f.mode=True;f.track=track
+        calls=[]
+        def broken(**kwargs):
+            calls.append(now)
+            raise MemoryError('optional analyzer unavailable')
+        factory=counter.decoder_factory;counter.decoder_factory=broken;counter.clock=lambda:now
+        for tick in range(60):
+            now=tick*.5
+            self.assertEqual(counter.sample(),((None,0),(None,0)))
+            self.assertEqual(counter.display()[1],('WAITING','WAITING'))
+        self.assertEqual(calls,[0,.5,1.5,3.5,7.5,15.5,23.5])
+        self.assertFalse(counter.cache or counter.jobs or counter.active or counter.decoders)
+        counter.decoder_factory=factory
+        self.files[1].track=self.track('fresh',135)
+        self.assertEqual(counter.sample(),((None,0),(135,.9)))
+        now=31.5
+        self.assertEqual(counter.sample(),((120,.9),(135,.9)))
+        self.assertFalse(counter.retries)
+
+    def test_file_worker_survives_allocation_failure_and_scans_replacement(self):
+        import threading,time
+        c=self.counter;f=self.files[0];f.mode=True;f.track=self.track()
+        worker=threading.Thread(target=c.run_files,args=(0,),daemon=True)
+        c.file_workers.append(worker);worker.start()
+        try:
+            with patch.object(self.audio[0],'tempo_analyzer',side_effect=MemoryError):
+                self.assertEqual(c.sample()[0],(None,0))
+                deadline=time.monotonic()+2
+                while time.monotonic()<deadline:
+                    with c.lock:
+                        if c.retries and not c.jobs:break
+                    time.sleep(.005)
+                else:self.fail('Failed scan did not retire')
+            self.assertTrue(worker.is_alive())
+            f.track=self.track('replacement',127)
+            c.file_changed(0);c.file_update.clear();c.refresh_files()
+            self.assertTrue(c.file_update.wait(2))
+            self.assertEqual(c.sample()[0],(127,.9))
+        finally:c.close()
+        self.assertFalse(worker.is_alive())
+
+    def test_retired_scans_and_cancelled_decoders_leave_no_backoff(self):
+        from playlist import DecodeCancelled
+        c=self.counter;f=self.files[0];f.mode=True;f.track=self.track()
+        with patch.object(self.audio[0],'tempo_analyzer',side_effect=DecodeCancelled()):
+            c.sample()
+        self.assertFalse(c.retries or c.decoders or c.active)
+        with patch.object(self.audio[0],'tempo_analyzer',side_effect=MemoryError):
+            for i in range(5):
+                f.track=self.track(str(i));c.sample()
+                self.assertLessEqual(len(c.retries),2)
+        self.assertFalse(c.decoders or c.active or c.partial)
+        c.retire_scans(set())
+        self.assertFalse(c.retries)
+        self.assertEqual(c.sample()[0],(120,.9))
+
+    def test_live_resource_failure_leaves_peer_and_next_poll_working(self):
+        for error in (MemoryError,OSError,RuntimeError):
+            with patch.object(self.audio[0],'tempo',side_effect=error),patch.object(self.audio[0],'close_tempo',create=True) as close:
+                self.assertEqual(self.counter.sample(),((None,0),(90,.8)))
+                close.assert_called_once_with()
+            self.assertEqual(self.counter.sample(),((90,.8),(90,.8)))
+
     def test_decoder_failure_does_not_cache_unknown(self):
         def fail(*_):raise ValueError('synthetic decode failure')
         self.files[0].mode=True;self.files[0].track=self.track();self.audio[0].estimate_tempo=fail

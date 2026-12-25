@@ -212,6 +212,17 @@ class Tests(unittest.TestCase):
                 self.assertTrue(lib.test_model_buffer(full.handle))
             pool.submit.assert_not_called()
 
+    def test_worker_start_failure_does_not_leak_a_native_analyzer(self):
+        from unittest.mock import Mock,patch
+        lib=Mock()
+        with patch('tempo_analysis.pool_for',side_effect=RuntimeError('worker start')):
+            with self.assertRaises(RuntimeError):Analyzer(lib)
+        lib.deck_tempo_open.assert_not_called()
+        lib.deck_tempo_model_enable.return_value=0
+        with patch('tempo_analysis.pool_for',return_value=Mock()):
+            with self.assertRaises(MemoryError):Analyzer(lib)
+        lib.deck_tempo_close.assert_called_once_with(lib.deck_tempo_open.return_value)
+
     def test_optional_model_snapshot_is_source_ordered_bounded_and_reset_safe(self):
         frames=48000*16;lib=self.lib
         lib.test_capture_open.restype=C.c_void_p

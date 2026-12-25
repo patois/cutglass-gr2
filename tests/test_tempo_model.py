@@ -318,6 +318,28 @@ else:
         native['candidates'][1]=(120,.7,.5)
         native['bass_support']=.2
         self.assertEqual(refine(native,(120,.99),0)['bpm'],120)
+    def test_live_snapshot_failure_keeps_spectral_data_and_spaces_retries(self):
+        pool=ModelPool([],autostart=False)
+        native=dict(bpm=180,confidence=.8,context_seconds=16,candidates=[(180,.8,2.),(90,.6,1.)])
+        try:
+            for error in (MemoryError,OSError):
+                slot=ModelSlot(pool);snapshot=MagicMock(side_effect=error)
+                with patch('tempo_model.time.monotonic',return_value=10) as clock:
+                    for tick in range(10):
+                        clock.return_value=10+tick*.5
+                        result=slot.result(native,FRAMES+tick*24000,'live',snapshot,live=True)
+                        self.assertEqual(result['bpm'],180)
+                        self.assertLess(result['confidence'],.45)
+                        self.assertFalse(slot.future)
+                    snapshot.assert_called_once_with()
+                    clock.return_value=15
+                    slot.result(native,FRAMES+240000,'live',lambda:bytes(FRAMES*8),live=True)
+                    self.assertIsNotNone(slot.future)
+                    slot.close()
+                    with self.assertRaises(error):
+                        ModelSlot(pool).result(native,FRAMES,'file',snapshot)
+        finally:pool.close()
+
     def test_epoch_invalidates_pending_and_completed_model_results(self):
         pool=ModelPool([],autostart=False);slot=ModelSlot(pool)
         native=dict(bpm=180,confidence=.8,context_seconds=16,candidates=[(180,.8,2.),(90,.6,1.)])

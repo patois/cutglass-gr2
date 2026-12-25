@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Recover tempo workers after resource failures — 2026-12-25
+
+**Implemented and software validated.** A failed FILE scan backs off by track identity while another track can start immediately. LIVE snapshot failures keep spectral analysis available. An analyzer startup failure on one deck leaves the other deck's sampler running. No change to PCM, confidence thresholds or the persisted tempo cache format. [Tests](VALIDATION.md#recover-tempo-workers-after-resource-failures).
+
+**Pending.** Include in the next grouped instrument run when available. af6e135 remains installed. Resource failures were injected in software.
+
 ## Isolate release speed from unpowered platter coast — 2026-12-25
 
 **Implemented and validated in software.** The native release suite now checks the same stopped gestures with the platter free and held. Both receive zero release speed. Only the free platter continues moving after handoff. This extends the normal source build checks without changing the installed application. [Evidence](VALIDATION.md#isolate-release-speed-from-unpowered-platter-coast).

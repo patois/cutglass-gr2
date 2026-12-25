@@ -449,7 +449,13 @@ class ModelSlot:
         interval=8 if live and self.latest and not present else 16
         due=self.requested is None or mark-self.requested>=48000*interval
         if not self.future and due and native.get('context_seconds',0)>=16 and time.monotonic()>=self.failed_until:
-            pcm=snapshot()
+            try:pcm=snapshot()
+            except (OSError,MemoryError):
+                if not live:raise
+                # Keep the LIVE spectral history and normal confidence cap.
+                # Retry the optional 16-second mapping after a quiet interval.
+                self.failed_until=time.monotonic()+5
+                pcm=None
             if pcm is not None:
                 self.future=self.pool.submit(self.owner,pcm,live=live)
                 del pcm  # The queue owns the mapping through the pipe transfer.

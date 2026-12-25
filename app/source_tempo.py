@@ -13,7 +13,7 @@ from tempo_lock import TempoLock
 from tap_tempo import speed
 from tempo_model import native_pulse_supported
 from tempo_analysis import ANALYZER_VERSION,TrackEvidence
-from playlist import Decoder,RATE,MAX_READ
+from playlist import Decoder,DecodeCancelled,RATE,MAX_READ
 from state_writer import atomic_json
 
 FILE_WINDOW=RATE*16
@@ -85,6 +85,7 @@ class SourceBeatCounters:
         self._readings=UNSET;self.model_status=[];self.stop=threading.Event();self.lock=threading.Lock();self.decoders={}
         self.file_update=threading.Event();self.cache_writer=threading.Lock()
         self.arrivals=(threading.Event(),threading.Event())
+        self.retries=OrderedDict()
         self.jobs={};self.partial={};self.active={};self.wake=[threading.Event(),threading.Event()];self.file_workers=[]
         root=getattr(session,'root',None)
         self.cache_path=Path(root)/'tempo-cache.json' if root is not None else None
@@ -159,6 +160,7 @@ class SourceBeatCounters:
     def remember(self,key,result):
         with self.lock:
             if self.stop.is_set():return result
+            self.retries.pop(key,None)
             self.cache[key]=result
             while len(self.cache)>32:self.cache.popitem(last=False)
         self.file_update.set()
@@ -189,6 +191,8 @@ class SourceBeatCounters:
                 legacy=(key[0],key[1],True,key[3])
                 if legacy in self.cache:self.cache[key]=self.cache.pop(legacy)
             if key in self.cache:self.cache.move_to_end(key);return self.cache[key]
+            retry=self.retries.get(key)
+            if retry and self.clock()<retry[0]:return None,0
             if self.file_workers:
                 if key not in self.active.values() and not any(job[0]==key for job in self.jobs.values()):
                     # If the peer still needs our slot, leave its scan or
@@ -232,6 +236,20 @@ class SourceBeatCounters:
             if self.stop.wait(retry(preview) if retry else .05) or self.scan_cancelled(index,key):return False
         return not self.scan_cancelled(index,key)
     def analyze_file(self,index,key,track,looped):
+        try:return self._scan_file(index,key,track,looped)
+        except DecodeCancelled:return None,0
+        except (MemoryError,OSError,ValueError,RuntimeError):
+            # A broken file or unavailable model must not trigger a full
+            # rescan every sampler tick. Both decks share the retry time.
+            if not self.scan_cancelled(index,key):
+                with self.lock:
+                    delay=min(8.,2*self.retries.get(key,(0,.25))[1])
+                    self.retries[key]=(self.clock()+delay,delay)
+                    self.retries.move_to_end(key)
+                    while len(self.retries)>2:self.retries.popitem(last=False)
+            return None,0
+
+    def _scan_file(self,index,key,track,looped):
         source=self.session.files[index].source
         decoder=self.decoder_factory(sample_validator=source.samples_finite)
         if self.decoder_factory is Decoder:
@@ -320,9 +338,6 @@ class SourceBeatCounters:
                     if self.file_workers and self.stop.wait(.005):return None,0
             if self.scan_cancelled(index,key):return None,0
             return self.remember(key,evidence.result())
-        except (OSError,ValueError,RuntimeError):
-            # Cancellation/transient decoder errors must not poison the cache.
-            return None,0
         finally:
             decoder.cancel()
             with self.lock:
@@ -386,7 +401,14 @@ class SourceBeatCounters:
             close=getattr(self.session.audio.decks[index],'close_tempo',None)
             if close:close()
             return self.base(1-index,(*visited,index),results)
-        value,confidence=self.live(index)
+        try:value,confidence=self.live(index)
+        except (MemoryError,OSError,RuntimeError):
+            # Failure to open or resume one LIVE analyzer must leave the
+            # sampler running for its peer. Retry on the next regular poll.
+            close=getattr(self.session.audio.decks[index],'close_tempo',None)
+            if close:close()
+            self.trackers[index].reset()
+            value,confidence=None,0
         hint='' if value else 'CHECK INPUT' if self.capture_stalled[index] else 'LISTENING'
         return Reading(value,confidence,index,False,hint)
     def live(self,index):
@@ -450,6 +472,8 @@ class SourceBeatCounters:
         # Slots can serve either deck after a handoff. Interrupt stale pipe
         # reads outside the cache lock and only from the sampler.
         with self.lock:
+            for key in tuple(self.retries):
+                if key not in wanted:self.retries.pop(key)
             for slot,job in tuple(self.jobs.items()):
                 if job[0] not in wanted:self.jobs.pop(slot)
             obsolete=[decoder for slot,decoder in self.decoders.items()

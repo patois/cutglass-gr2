@@ -18,8 +18,6 @@ class Analyzer:
             ('deck_tempo_result',[C.c_void_p,C.c_void_p,C.c_void_p],C.c_int),
             ('deck_tempo_capture',[C.c_void_p,C.c_void_p,C.c_void_p],C.c_int)):
             fn=getattr(lib,name);fn.argtypes=args;fn.restype=result
-        self.handle=lib.deck_tempo_open(int(whiten))
-        if not self.handle:raise MemoryError('Cannot allocate tempo analyzer')
         self.context=getattr(lib,'deck_tempo_context',None)
         if self.context:self.context.argtypes=[C.c_void_p];self.context.restype=C.c_double
         self.generation=getattr(lib,'deck_tempo_generation',None)
@@ -31,16 +29,21 @@ class Analyzer:
         self.bass=getattr(lib,'deck_tempo_bass_support',None)
         if self.bass:self.bass.argtypes=[C.c_void_p];self.bass.restype=C.c_double
         enable=getattr(lib,'deck_tempo_model_enable',None);self.snapshot_fn=getattr(lib,'deck_tempo_model_snapshot',None)
+        pool=None
         if enable and self.snapshot_fn:
             enable.argtypes=[C.c_void_p];enable.restype=C.c_int
             self.snapshot_fn.argtypes=[C.c_void_p,C.c_void_p,C.c_int];self.snapshot_fn.restype=C.c_int
             pool=pool_for(lib,budget)
             if pool:
-                # Keep the normal preview and confidence policy. A single
-                # pass shorter than the inference window never submits PCM.
-                if file_frames is not None and file_frames<FRAMES:self.snapshot_fn=None
-                elif not enable(self.handle):self.close();raise MemoryError('Cannot allocate model source snapshot')
                 self.model=ModelSlot(pool)
+                # A single pass shorter than the inference window never submits PCM.
+                if file_frames is not None and file_frames<FRAMES:self.snapshot_fn=None
+        # Resolve the optional worker before allocating native state. A
+        # failed worker start may be retried repeatedly under memory pressure.
+        self.handle=lib.deck_tempo_open(int(whiten))
+        if not self.handle:raise MemoryError('Cannot allocate tempo analyzer')
+        if pool and self.snapshot_fn and not enable(self.handle):
+            self.close();raise MemoryError('Cannot allocate model source snapshot')
     @property
     def epoch(self):return (self.cursor[1],self.generation(self.handle) if self.generation else 0)
     def push(self,samples):

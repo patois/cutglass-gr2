@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Recover tempo workers after resource failures
+
+2026-12-25, ARM64 macOS host. 1,111 host tests and 437 focused Debian 12 ARM64 tests passed. A synthetic broken track shared by both decks started seven attempts across 60 half-second polls, spaced 0.5, 1, 2, 4 and then 8 seconds apart. A new track ran immediately and a successful retry cleared the delay. Cancellation and source retirement clear or bypass retries. An actual background analysis thread survived an injected allocation failure, analyzed a replacement and joined on shutdown. Covered LIVE startup isolation, five-second model snapshot retry, preserved provisional confidence and native handle ownership on failed initialization.
+
+Debian ARM64 native short-clip sweep with a stub model pool used six rates from 75 to 176 BPM and four synthetic patterns. All 168 cases from 4 to 15 seconds were within 2.5% and all 144 shorter cases returned no estimate. No new hardware run or real-music accuracy claim.
+
 ## Isolate release speed from unpowered platter coast
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 builder at -O2 -mtune=cortex-a72. Twelve synthetic controller-to-engine lifts used ±0.18 radian strokes, a radial stop and 0 or ±0.0005 radians of final movement. Each matched expected hand travel within 0.01 frame and handed off at zero velocity. Matching free and held cases agreed within 0.000001 frame at handoff. The final delivered frame in the 200 ms render after release showed no drift with a fixed rim and 87.91–97.15 frames of signed coast in magnitude with a free platter. This separates two causes of post-release movement. It does not reconstruct the earlier physical test timing. The original 76 controller release cases still passed with worst PCM RMS error 0.000008607. No runtime edits or new instrument run.
