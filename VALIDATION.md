@@ -30,6 +30,21 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse adjacent FLAC window samples
+
+2026-12-25, ARM64 macOS host. 1,042 tests passed, including ownership and
+cancellation checks. Manual rebuilt successfully. Debian 12 ARM64 passed
+the native file engine, cache, scratch boundary, routing, publication,
+pipeline, prefetch, queue and replacement checks. The production pipe reader
+and encoder gave the same raw and groove bytes as independent source WAV
+reads in six 44.1 kHz windows spanning forward, reverse and nonadjacent jobs.
+
+On the same builder, 18 timed adjacent pairs per rate alternated order on
+seeded stereo noise after a priming read. All raw windows matched with and
+without reuse. Median read milliseconds fell from 9.97 to 8.43 at 44.1 kHz,
+6.17 to 5.60 at 48 kHz, 18.73 to 15.75 at 96 kHz and 89.38 to 74.30
+at 384 kHz. Excludes encoding and publication. Hardware timing pending.
+
 ## Seek across large FLAC blocks
 
 2026-12-25, ARM64 macOS host. All 1,041 tests passed. Manual build passed.

@@ -168,9 +168,11 @@ class RefillBuffers:
     """One cache worker owns these until synchronous publication returns."""
     def __init__(self):
         self.program=self.groove=None
+        self.previous=None
         self.repeated=False
 
     def read(self,playlist,decoder,first,end,cache=None):
+        previous,self.previous=self.previous,None
         self.repeated=False
         frames=end-first
         if frames!=RATE+CHUNK+CAPTURE_LAG:return None
@@ -193,7 +195,24 @@ class RefillBuffers:
             playlist.check_retained(decoder,first,end)
             source.repeat_read(status.epoch,unit,origin,self.program,current)
             return self.program
-        return decoder.read(playlist.tracks[index],first-start,frames,into=self.program)
+        track=playlist.tracks[index]
+        offset=first-start
+        if not track.flac:return decoder.read(track,offset,frames,into=self.program)
+        # Consecutive windows share the filter history and lookahead. Move
+        # only those raw samples after publication, then encode from scratch.
+        # Every read still checks file identity. A failed or partial write
+        # leaves no reusable range, even if the worker retries immediately.
+        delta=offset-previous[1] if previous and previous[0] is track else 0
+        overlap=frames-CHUNK
+        if delta==CHUNK:
+            self.program[:2*overlap]=self.program[2*CHUNK:]
+            decoder.read(track,offset+overlap,CHUNK,into=self.program[2*overlap:])
+        elif delta==-CHUNK:
+            self.program[2*CHUNK:]=self.program[:2*overlap]
+            decoder.read(track,offset,CHUNK,into=self.program[:2*CHUNK])
+        else:decoder.read(track,offset,frames,into=self.program)
+        self.previous=(track,offset)
+        return self.program
 
 
 class FileDeck:

@@ -13,7 +13,7 @@ from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
 from file_deck import FileDeck,NativeFileSource,CAPTURE_LAG,CHUNK,RefillBuffers,FileTimeline
 from playlist import Decoder,DecodeCancelled,DecodeError,RATE,MAX_READ
-from playlist_decode import tone
+from playlist_decode import tone,run
 
 def wait(test,timeout=15):
     until=time.monotonic()+timeout
@@ -130,6 +130,15 @@ def main(library,decoder_dir):
                 candidate=deck._window(timeline,reader,start,CHUNK,scratch)
                 assert all(bytes(a)==bytes(b) for a,b in zip(ref,candidate))
                 assert (candidate[0].obj is scratch.program.obj)==(seconds!=15)
+            flac=long_path.with_suffix('.flac')
+            run([str(reader.ffmpeg),'-v','error','-i',str(long_path),str(flac)])
+            reader.pipe_reader=source.read_stereo
+            lossless=FileTimeline((reader.probe(flac),),repeat='ALL')
+            for seconds in (2,6,10,6,2,9):
+                start=lossless.origin+seconds*RATE
+                ref=deck._window(timeline,reader,start,CHUNK)
+                candidate=deck._window(lossless,reader,start,CHUNK,scratch)
+                assert all(bytes(a)==bytes(b) for a,b in zip(ref,candidate)),seconds
             reader.cancel()
             del ref,candidate,scratch
             # Run the production cache loop with native synchronous publication.

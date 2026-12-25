@@ -12,6 +12,26 @@ from playlist import Track,Decoder,DecodeError,DecodeCancelled,RATE,identity
 from file_timeline import FileTimeline
 
 class Tests(unittest.TestCase):
+    def test_flac_overlap_tracks_direction_owner_and_failed_refills(self):
+        from unittest.mock import Mock
+        from dataclasses import replace
+        track=Track(Path('track'),RATE,20*RATE,2,20*RATE,(),flac=True)
+        buffers=RefillBuffers()
+        reader=Mock()
+        def refill(first,owner=track):
+            timeline=FileTimeline((owner,),repeat='OFF')
+            buffers.read(timeline,reader,first,first+CHUNK+RATE+CAPTURE_LAG)
+            return reader.read.call_args.args[1:]
+        overlap=RATE+CAPTURE_LAG
+        self.assertEqual(refill(0),(0,CHUNK+overlap))
+        self.assertEqual(refill(CHUNK),(CHUNK+overlap,CHUNK))
+        self.assertEqual(refill(0),(0,CHUNK))
+        reader.read.side_effect=DecodeCancelled('interrupted')
+        with self.assertRaises(DecodeCancelled):refill(CHUNK)
+        reader.read.side_effect=None
+        self.assertEqual(refill(CHUNK),(CHUNK,CHUNK+overlap))
+        self.assertEqual(refill(0,replace(track)),(0,CHUNK+overlap))
+
     def test_file_status_retries_only_on_contention_and_never_reuses_old_fields(self):
         calls=[]
         def attempt(handle,pointer):

@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse adjacent FLAC window samples — 2026-12-25
+
+**Implemented and software validated.** Forward and reverse four-second
+refills reuse 48,123 raw stereo frames in the existing worker buffer.
+A changed track, nonadjacent window or failed read invalidates reuse.
+The encoder still processes the complete history. [Measurements](VALIDATION.md#reuse-adjacent-flac-window-samples)
+cover isolated reads and synthetic groove equivalence. Compare all three
+decoder changes together against installed 8e46386 on the GR-2.
+
 ## Seek across large FLAC blocks — 2026-12-25
 
 **Implemented and software validated.** Use 32 KiB demuxer packets for
