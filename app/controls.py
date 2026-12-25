@@ -23,7 +23,7 @@ from palette import THEMES
 from labels import label_key,vinyl_color
 from file_timeline import REPEATS,ORDERS,TRACK_MODES,track_mode,track_policy
 from scratch_markers import MARKER_POSITIONS,MARKER_STYLES,MARKER_CARDS,MARKER_BACK
-from geometry import numeric_pair,LOAD_CONFIRM_BUTTONS,Geometry,settings_keys,SCRATCH_RESPONSES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,settings_pages,settings_tabs,settings_parent,SETTINGS_PARENTS,SETTINGS_SUBPAGE_BAR,GLOBAL_PAGES,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
+from geometry import valid_quantum,numeric_pair,LOAD_CONFIRM_BUTTONS,Geometry,settings_keys,SCRATCH_RESPONSES,inside,SIZE_BUTTONS,FOCUS_BUTTONS,ORIENTATION_BUTTON,CALIBRATE_BUTTON,SIDE_TOP,SIDE_STEP,SIDE_HEIGHT,FOCUS_FRACTIONS,ORIENTATIONS,TOP_HEIGHT,OVERVIEW_TOP,VINYL_TOP,SETTINGS_TABS,SETTINGS_KEYS,settings_rows,settings_help_rect,settings_pages,settings_tabs,settings_parent,SETTINGS_PARENTS,SETTINGS_SUBPAGE_BAR,GLOBAL_PAGES,MONITOR_LAYOUTS,monitor_rects,performance_bottom,performance_bounds
 
 path=os.environ.get('GR2_ENCODER_RESPONSE_PATH')
 if path:
@@ -1206,25 +1206,31 @@ class Controls:
         valid=numeric_pair(precise) and 0<=precise[0]<=1023 and 0<=precise[1]<=599
         sx,sy=precise if valid else (x,y)
         if valid:self.precise_touch=True
-        if valid and quantum is not None:
-            contact,noise=geometry.touch_sample(sx,sy,view,quantum)
-        else:contact,noise=geometry.contact(sx,sy,view),(0,0)
+        if valid and valid_quantum(quantum):
+            contact,noise=geometry.quantized_sample(sx,sy,view,quantum)
+        else:
+            quantum=None
+            contact,noise=geometry.contact(sx,sy,view),(0,0)
         half_width=noise[1]*math.tau/(48000*1.8)
         if noise[0]>0:self.touch_quantum=tuple(quantum)
         angle,radius,deadzone,limit=contact
-        if self._locked_radius_mm is not None and self.record_members():
-            scale=radius/limit*geometry.radius/self._locked_radius_mm
+        # A captured record move already establishes an active member.
+        # New touches still need to distinguish a stale lock after release.
+        moving=self.contacts.get(ident) if phase=='move' else None
+        touch_radius=radius/limit*geometry.radius
+        if self._locked_radius_mm is not None and ((moving and moving[0]=='disk') or self.record_members()):
+            scale=touch_radius/self._locked_radius_mm
             noise=(noise[0]*scale,noise[1]*scale);half_width*=scale
         if phase in ('up','cancel'):
             owner=next((k for k,v in self.contacts.items() if v[0]=='disk'),None)
             old=self.contacts.pop(ident,None)
             if old and old[0]=='setting_param' and phase=='up':self.remember_setting(old[1])
             if old and old[0]=='disk' and self.grip is not None:
-                self.release_grip(old,phase,sx,sy,angle,radius,deadzone,limit,geometry,view,timestamp,half_width,quantum if valid else None,noise);return
+                self.release_grip(old,phase,sx,sy,angle,radius,deadzone,limit,geometry,view,timestamp,half_width,quantum,noise);return
             if old and old[0]=='disk':
                 safe=True
                 if geometry.record_angle:
-                    safe=not hold_contact(geometry,old,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None) and not old[1].suspended
+                    safe=not hold_contact(geometry,old,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum) and not old[1].suspended
                 if phase=='up' and safe and owner==ident and radius>deadzone:
                     change=math.atan2(math.sin(angle-old[1].angle),math.cos(angle-old[1].angle))
                     if abs(change)>1e-8:
@@ -1263,7 +1269,7 @@ class Controls:
             return
         if phase=='down':
             if record_only:
-                if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view,noise=noise)
+                if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum,view=view,noise=noise)
                 return
             if self.help:self.help=False;return
             if self.view!=2 and 0<=y<TOP_HEIGHT and 0<=x<1024:
@@ -1293,15 +1299,15 @@ class Controls:
                 if inside(rect,x,y):self.contacts[ident]=('ui',action,rect,True);return
             if self.calibrating or self.view==2:return
             if OVERVIEW_TOP<=y<600 and 0<=x<1024 and radius<limit:
-                self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum if valid else None,view=view,noise=noise);return
+                self.hold_record(ident,sx,sy,angle,radius,deadzone,half_width,timestamp,geometry=geometry,quantum=quantum,view=view,noise=noise);return
             return
-        if phase=='move' and ident in self.contacts:
-            c=self.contacts[ident]
+        if moving is not None:
+            c=moving
             if c[0]=='ui':self.contacts[ident]=(*c[:3],inside(c[2],x,y))
             elif c[0]=='disk':
                 # Cue placement follows the finger even when the lever arm
                 # used for travel and multi-contact weighting stays locked.
-                c[1].touch_radius=radius/limit*geometry.radius
+                c[1].touch_radius=touch_radius
                 c[1].grip_radius=self._locked_radius_mm if self._locked_radius_mm is not None else c[1].touch_radius
                 c[1].grip_noise=noise
                 prior=None
@@ -1309,7 +1315,7 @@ class Controls:
                     # Guard and radius lock need the same previous position in
                     # the current camera. Keep it local to this input report.
                     if self._locked_radius_mm is not None:prior=geometry.contact(c[2],c[3],view)
-                    if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum if valid else None,prior):
+                    if hold_contact(geometry,c,sx,sy,angle,radius,deadzone,view,timestamp,half_width,quantum,prior):
                         self.contacts[ident]=('disk',c[1],sx,sy)
                         if self.grip is not None:self.grip_drag(c,0,timestamp)
                         return

@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse touch geometry on scratch reversals
+
+2026-12-25, ARM64 macOS host. All 1,045 tests passed. Manual layout passed with
+41 pages and 28 figures. Debian 12 ARM64 passed 125 focused geometry,
+motion, grip, routing and travel tests. Regressions cover mutable camera
+and resolution inputs, cache eviction, fresh source timestamps, zero
+round-trip travel and invalid resolution fallback.
+
+On the builder, two runs per version in ABBA order sent 4,100 paired
+reports per run through a local socket with SPINDLE GUARD, RADIUS LOCK
+and zoom compensation. Simulated 800×480 grid, 100 mm radius, 10 ms
+source intervals, 0.48 radian oscillation. The two median dispatch times
+were 53.33 and 53.75 µs before, 44.42 and 44.25 µs after. Median lock
+time fell from 40.63–40.96 to 31.71–31.92 µs. Fake audio command
+hashes, including velocity, noise and timestamp, matched on both decks.
+Separate single-deck changing subpixel coordinates measured 14.50–14.71
+µs before and 14.24–14.51 after, with little benefit when coordinates
+never repeat. Neither benchmark establishes physical latency or feel.
+
 ## Reduce interpreter handoffs during frame status reads
 
 2026-12-25, ARM64 macOS host. All 1,043 unit tests passed and the manual rebuilt

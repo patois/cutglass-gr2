@@ -3,9 +3,14 @@
 import math
 from functools import lru_cache
 
-from geometry import valid_quantum,overview_transform
+from geometry import WIDTH,HEIGHT,overview_transform
 
 ARC_OFFSETS=tuple(i*math.pi/48 for i in range(-8,9))
+
+@lru_cache(maxsize=32)
+def _guard_radius(width,height,zoom,qx,qy):
+    # Encoded-cell support, not a measured physical fingertip-noise model.
+    return max(4,math.hypot(qx/((WIDTH/width)*zoom),qy/((HEIGHT/height)*zoom))/2)
 
 def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_width,quantum=None,prior=None):
     """Reject an ambiguous spindle-crossing chord and reanchor on leaving hold.
@@ -14,12 +19,9 @@ def hold_contact(geometry,contact,x,y,angle,radius,deadzone,view,stamp,half_widt
     remain owned by Motion; no audio buffering or interpolation is added.
     """
     motion=contact[1]
-    if valid_quantum(quantum):
-        zoom=geometry.actual_zoom(view)
-        half_cell=math.hypot(quantum[0]/(geometry.px*zoom),quantum[1]/(geometry.py*zoom))/2
-        # Encoded-cell support, not a measured physical fingertip-noise model.
-        guard_mm=max(4,half_cell)
-    else:guard_mm=4
+    # The input controller validates the quantum once for both calculations.
+    guard_mm=4 if quantum is None else _guard_radius(
+        geometry.width_mm,geometry.height_mm,geometry.actual_zoom(view),quantum[0],quantum[1])
     motion.guard_radius_mm=guard_mm
     deadzone*=guard_mm/4
     boundary=deadzone*(1.25 if motion.suspended else 1)

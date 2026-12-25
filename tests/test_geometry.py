@@ -11,6 +11,29 @@ class Audio:
     def set(self,key,value):self.calls.append((key,value))
     def drag(self,frames,seconds,velocity,*,source_time=None):self.calls.append((11,frames))
 class Tests(unittest.TestCase):
+    def test_retraced_cell_cache_keys_camera_quantum_and_travel(self):
+        from geometry import _overview_sample
+        _overview_sample.cache_clear()
+        g=Geometry(overview_zoom=.3,zoom_compensation=True)
+        quantum=[1.,1.]
+        def sample():return g.touch_sample(670.,373.,0,quantum)
+        first=sample()
+        self.assertIs(sample(),first)
+        for key,value in (('width_mm',150.),('height_mm',80.),('size',10),
+                          ('overview_zoom',.5),('pan_x',11.),('pan_y',-7.),('zoom_compensation',False)):
+            old=getattr(g,key)
+            setattr(g,key,value)
+            self.assertNotEqual(sample(),first,key)
+            setattr(g,key,old)
+            self.assertIs(sample(),first)
+        for index in (0,1):
+            quantum[index]=2.
+            self.assertNotEqual(sample(),first)
+            quantum[index]=1.
+        for i in range(1100):g.touch_sample(i/2,360.,0,quantum)
+        self.assertEqual(_overview_sample.cache_info().currsize,1024)
+        self.assertEqual(sample(),first)
+
     def test_cached_outline_retains_exact_projected_points_and_camera_changes(self):
         for size in (7,10,12):
             for zoom in (.1,.7,2):

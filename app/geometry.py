@@ -59,6 +59,39 @@ def _overview_cell(width_mm,height_mm,size,zoom,pan_x,pan_y):
     def vertical(y):return (300+(y-300)/lens-offset_y-OVERVIEW_CENTER[1])*metric/py
     return horizontal,vertical,metric/(px*lens),metric/(py*lens),4*OVERVIEW_RADIUS/radius
 
+# A reversal often retraces the same sensor cells. Key every camera and
+# resolution input by value. Keep timestamps, motion and ownership separate.
+@lru_cache(maxsize=1024)
+def _overview_sample(width,height,size,zoom,pan_x,pan_y,x,y,qx,qy,factor):
+    horizontal,vertical,sx,sy,deadzone=_overview_cell(width,height,size,zoom,pan_x,pan_y)
+    return _sample_cell(x,y,(qx,qy),qx*sx,qy*sy,horizontal,vertical,deadzone,OVERVIEW_RADIUS,factor)
+
+def _sample_cell(x,y,quantum,qx,qy,horizontal,vertical,deadzone,limit,factor):
+    dx,dy=horizontal(x),vertical(y)
+    angle=math.atan2(dy,dx);radius=math.hypot(dx,dy)
+    contact=(angle,radius,deadzone,limit)
+    if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return contact,(0,0)
+    sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
+    x0,x1=horizontal(x-quantum[0]/2),horizontal(x+quantum[0]/2)
+    y0,y1=vertical(y-quantum[1]/2),vertical(y+quantum[1]/2)
+    # Within a single quadrant, atan2 is monotone in each coordinate.
+    # Only the two tangent corners can set the angular limit. For a
+    # cell crossing an axis keep all four, including the +/-pi seam.
+    if x0*x1>0 and y0*y1>0:
+        # Both tangent corners stay in the same quadrant as the
+        # contact. Wrap only the larger deviation, using the same
+        # signed-angle arithmetic as scratch_delta.
+        if x0*y0>0:y0,y1=y1,y0
+        delta=max(abs(math.atan2(y0,x0)-angle),abs(math.atan2(y1,x1)-angle))
+        bound=abs(math.atan2(math.sin(delta),math.cos(delta))*factor)
+    else:
+        bound=0
+        for corner_x,corner_y in ((x0,y0),(x0,y1),(x1,y0),(x1,y1)):
+            delta=math.atan2(corner_y,corner_x)-angle
+            bound=max(bound,abs(math.atan2(math.sin(delta),math.cos(delta))*factor))
+    scale=48000*1.8/math.tau
+    return contact,(sigma*scale,bound*scale)
+
 @dataclass
 class Geometry:
     width_mm:float=154.0
@@ -180,44 +213,22 @@ class Geometry:
         """
         if not valid_quantum(quantum):
             return self.contact(x,y,view),(0,0)
+        return self.quantized_sample(x,y,view,quantum)
+    def quantized_sample(self,x,y,view,quantum):
+        """Project one cell after valid_quantum has checked the report."""
         qx,qy=quantum
-        if view==0:
-            horizontal,vertical,sx,sy,deadzone=_overview_cell(
-                self.width_mm,self.height_mm,self.size,self.overview_zoom,self.pan_x,self.pan_y)
-            qx*=sx;qy*=sy;limit=OVERVIEW_RADIUS
-        else:
-            px,py=self.px,self.py
-            cx,cy=self.center;zoom=self.zoom
-            pan_x=self.pan_x*px;pan_y=self.pan_y*py
-            def horizontal(x):return (512+(x-512)/zoom-pan_x)/px-cx
-            def vertical(y):return (300+(y-300)/zoom-pan_y)/py-cy
-            qx/=px*zoom;qy/=py*zoom
-            deadzone,limit=4,self.radius
-        dx,dy=horizontal(x),vertical(y)
-        angle=math.atan2(dy,dx);radius=math.hypot(dx,dy)
-        contact=(angle,radius,deadzone,limit)
-        if radius<=0 or (abs(dx)<=qx/2 and abs(dy)<=qy/2):return contact,(0,0)
         factor=self.actual_zoom(view) if self.compensates_zoom else 1
-        sigma=factor*math.hypot(dy*qx,dx*qy)/(math.sqrt(12)*radius*radius)
-        x0,x1=horizontal(x-quantum[0]/2),horizontal(x+quantum[0]/2)
-        y0,y1=vertical(y-quantum[1]/2),vertical(y+quantum[1]/2)
-        # Within a single quadrant, atan2 is monotone in each coordinate.
-        # Only the two tangent corners can set the angular limit. For a
-        # cell crossing an axis keep all four, including the +/-pi seam.
-        if x0*x1>0 and y0*y1>0:
-            # Both tangent corners stay in the same quadrant as the
-            # contact. Wrap only the larger deviation, using the same
-            # signed-angle arithmetic as scratch_delta.
-            if x0*y0>0:y0,y1=y1,y0
-            delta=max(abs(math.atan2(y0,x0)-angle),abs(math.atan2(y1,x1)-angle))
-            bound=abs(math.atan2(math.sin(delta),math.cos(delta))*factor)
-        else:
-            bound=0
-            for corner_x,corner_y in ((x0,y0),(x0,y1),(x1,y0),(x1,y1)):
-                delta=math.atan2(corner_y,corner_x)-angle
-                bound=max(bound,abs(math.atan2(math.sin(delta),math.cos(delta))*factor))
-        scale=48000*1.8/math.tau
-        return contact,(sigma*scale,bound*scale)
+        if view==0:
+            return _overview_sample(self.width_mm,self.height_mm,self.size,self.overview_zoom,
+                                    self.pan_x,self.pan_y,x,y,qx,qy,factor)
+        px,py=self.px,self.py
+        cx,cy=self.center;zoom=self.zoom
+        pan_x=self.pan_x*px;pan_y=self.pan_y*py
+        def horizontal(x):return (512+(x-512)/zoom-pan_x)/px-cx
+        def vertical(y):return (300+(y-300)/zoom-pan_y)/py-cy
+        qx/=px*zoom;qy/=py*zoom
+        deadzone,limit=4,self.radius
+        return _sample_cell(x,y,quantum,qx,qy,horizontal,vertical,deadzone,limit,factor)
 
     def contact(self,x,y,view):
         if view==0:

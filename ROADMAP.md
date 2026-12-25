@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse touch geometry on scratch reversals — 2026-12-25
+
+**Implemented and software validated.** Keep up to 1,024 projected sensor
+cells and 32 guard radii. Camera, resolution and travel changes use
+distinct values. Every report still updates motion using its own timestamp
+and contact owner. [Dispatch checks](VALIDATION.md#reuse-touch-geometry-on-scratch-reversals)
+include identical dual-deck commands under synthetic repeated strokes.
+GR-2 still runs 68a1453. Compare these changes with the frame read
+optimization in the next grouped physical scratch and playback run.
+
 ## Reduce interpreter handoffs during frame status reads — 2026-12-25
 
 **Implemented and software validated.** Read the stream, mixer and decks

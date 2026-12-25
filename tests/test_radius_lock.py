@@ -30,6 +30,27 @@ class Tests(unittest.TestCase):
         c.audio.calls.clear()
         self.touch(c,g,'move',1,radius,8/radius,10.02)
         return sum(v for k,v in c.audio.calls if k==11)
+    def test_retracing_a_cell_uses_current_time_and_guard(self):
+        c,g=self.make()
+        g.record_angle=True
+        a,b=g.overview_project(65,0),g.overview_project(65,5)
+        def send(phase,p,stamp,q):
+            c.touch([phase,1,*p],stamp,precise=p,quantum=q,geometry=g,record_only=True)
+        send('down',a,10,[1,1])
+        motion=c.contacts[1][1]
+        for j,p in enumerate((b,a,b,a)):
+            stamp=10.01+j*.01
+            send('move',p,stamp,[1,1])
+            self.assertEqual(c.audio.source_time,stamp)
+            self.assertEqual(motion.guard_radius_mm,4)
+        self.assertAlmostEqual(motion.travel,0,places=12)
+        send('move',b,10.05,[32,32])
+        self.assertGreater(motion.guard_radius_mm,4)
+        for i,q in enumerate(([False,1],[65,1],[1],{},None)):
+            send('move',b,10.06+i*.01,q)
+            self.assertEqual(motion.guard_radius_mm,4)
+            self.assertEqual(motion.grip_noise,(0,0))
+
     def test_equal_tangential_travel_keeps_first_radius_sensitivity(self):
         for compensation in (False,True):
             self.assertAlmostEqual(self.travel(40,compensation),self.travel(80,compensation),places=7)
