@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## BPM previews at buffered file endings
+
+2026-12-25, ARM64 macOS host. All 1,010 tests and manual layout checks passed. The 73 source tempo and model checks passed here and on Debian 12 ARM64. Coverage includes both decks, the exact 8 s and 12 s reserve boundaries, incomplete, repeated, empty and loading records, contact pressure and separation from full analysis.
+
+In a synthetic 60 Hz frame trace with 10 ms render work, file activity on the first 12 of every 18 frames for three seconds and 50 ms worker polls, a 48 s track with 16 s ready qualified for preview at 0.25 s beside a fully resident 3 s peer. With one frame missing on the peer it qualified at 3.25 s. Full analysis qualified at 3.25 s in both cases. These are admission times only. No BPM accuracy, instrument speed or audio claim follows from this trace.
+
 ## Reusing file cache buffers
 
 2026-12-25, ARM64 macOS host. All 1,009 tests passed and the 40-page manual passed layout checks. Debian 12 ARM64 passed 19 focused checks and playlist decode, publish, prefetch, pipeline, replacement and queue checks. The threaded pipeline compared three buffered refills and the final one-second tail against a nonrepeating reference. The worker retains at most 3,840,984 bytes of reusable sample storage after first use, released on clear or shutdown.

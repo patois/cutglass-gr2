@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## BPM previews at buffered file endings — 2026-12-25
+
+Implemented and software validated. A short FILE deck or a track near the end of a nonrepeating playlist can allow an early reading during quiet gaps once all remaining audio is buffered. The reverse reserve, playback protection and full analysis budget remain in force. [Validation](VALIDATION.md#bpm-previews-at-buffered-file-endings) covers scheduling. Measure playback with Guide preparation and refill reuse together. The installed revision remains a11dfb7.
+
 ## Reusing file cache buffers — 2026-12-25
 
 Implemented and validated in software. Each production FILE cache worker can fill the same private stereo and groove buffers on successive contiguous four-second refills. Short reads, joins and explicit loads retain independent storage. The physical decoder comparison was byte exact. Group the installed playback and frame checks with Guide startup and BPM preview work. See [validation](VALIDATION.md).

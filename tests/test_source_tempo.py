@@ -84,6 +84,45 @@ class Tests(unittest.TestCase):
                 budget.frame(1.,interval,work,False,True,xruns)
                 self.assertFalse(budget.preview_available())
 
+    def test_preview_can_use_quiet_gap_with_fully_buffered_short_peer(self):
+        from tempo_model import AnalysisBudget
+        budget=self.counter.budget=AnalysisBudget(2)
+        track=self.files[0].track=self.track()
+        track.frames=RATE*48
+        self.files[0].mode=True
+        key=self.counter.file_key(track,False)
+        active=dict(mode=True,phase='READY',loading=False,repeat='OFF',
+                    position=0,first=0,end=RATE*16,frames=track.frames)
+        peer=dict(active,end=RATE*3,frames=RATE*3)
+        self.controllers[0].file_info=active
+        self.controllers[1].file_info=peer
+        with patch('tempo_model.time.monotonic',return_value=1.05):
+            budget.frame(1.,.017,.01,False,True,0)
+            budget.frame(1.04,.017,.01,False,False,0)
+            with patch.object(self.counter.stop,'wait',return_value=True) as wait:
+                self.assertTrue(self.counter.wait_for_budget(0,key,preview=True))
+                wait.assert_not_called()
+                self.assertFalse(self.counter.wait_for_budget(0,key))
+                wait.assert_called_once()
+            for change in (dict(repeat='ALL'),dict(repeat='SINGLE'),dict(repeat=None),
+                           dict(end=RATE*3-1),dict(position=RATE*3),dict(position=-1),
+                           dict(loading=True),dict(phase='LOADING'),dict(phase='ERROR'),
+                           dict(frames=0,end=0),dict(first=1,position=RATE*2)):
+                with self.subTest(change=change):
+                    self.controllers[1].file_info=dict(peer,**change)
+                    self.assertFalse(self.counter.preview_ready())
+            self.controllers[1].file_info=dict(active,first=RATE*39,position=RATE*47,end=RATE*48)
+            self.assertTrue(self.counter.preview_ready())
+            self.controllers[1].file_info['position']-=1
+            self.assertFalse(self.counter.preview_ready())
+            self.controllers[1].file_info=peer
+            active['end']=RATE*12-1
+            self.assertFalse(self.counter.preview_ready())
+            active['end']=RATE*12
+            self.assertTrue(self.counter.preview_ready())
+            budget.frame(1.045,.017,.01,True,False,0)
+            self.assertFalse(self.counter.preview_ready())
+
     def test_ambiguous_intro_waits_for_second_region_without_rereading(self):
         from tempo_analysis import Analyzer
         track=self.files[0].track=self.track()

@@ -163,8 +163,14 @@ class SourceBeatCounters:
             info=getattr(controller,"file_info",None)
             if not info:return False
             if info['loading'] or info['phase']=='LOADING':return False
-            if info['mode'] and (info['end']-info['position']<RATE*12 or
-                    info['first']>0 and info['position']-info['first']<RATE*8):
+            if not info['mode']:continue
+            first,head,end=info['first'],info['position'],info['end']
+            if not first<=head<end:return False
+            if first>0 and head-first<RATE*8:return False
+            # A fully buffered ending has no forward refill to protect.
+            # Repeated playlists can still need audio beyond a logical end.
+            if end-head<RATE*12 and not (info['phase']=='READY' and
+                    info.get('repeat')=='OFF' and end==info.get('frames')):
                 return False
         return True
 
