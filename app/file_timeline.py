@@ -147,22 +147,38 @@ class FileTimeline:
         if memo is None or memo[0] is not self:
             memo=(self,self.unit.read(decoder,0,self.unit.frames));decoder._cutglass_repeat_unit=memo
         return memo[1]
-    def fill_repeat(self,decoder,start,program):
+    def fill_repeat(self,decoder,start,program,workspace,current):
         """Fill a worker stereo buffer spanning at least one full period."""
         length=self.logical_frames
         if self.repeat=='OFF' or len(program)<2*length:raise DecodeError('Invalid repeat buffer')
-        if length<=MEMO_FRAMES:unit=self._memo(decoder)
-        else:
-            unit=self.unit.read(decoder,0,length)
-            self._check_repeat(decoder)
-        # Rotate only on the way into the destination. Double from the
-        # completed prefix so even a one-frame loop needs very few copies.
-        source=memoryview(unit)
+        filled=2*length
         phase=2*(start%length)
-        split=len(source)-phase
-        program[:split]=source[phase:]
-        if phase:program[split:len(source)]=source[:phase]
-        filled=len(source)
+        split=filled-phase
+        in_place=filled>len(workspace)
+        if length<=MEMO_FRAMES:source=memoryview(self._memo(decoder))
+        else:
+            # Groove encoding starts only after the raw window is complete.
+            # Decode each track once. Longer periods fit only in the program.
+            source=program[:filled] if in_place else workspace[:filled]
+            for offset,track in zip(self.unit.starts,self.unit.tracks):
+                if current and not current():raise DecodeCancelled('File loading cancelled')
+                decoder.read(track,0,track.frames,into=source[2*offset:2*(offset+track.frames)])
+            self._check_repeat(decoder)
+        if in_place:
+            # Rotate in place. Save the smaller side before the overlapping
+            # move. Half a full refill always fits in the groove workspace.
+            if phase<=split:
+                workspace[:phase]=source[:phase]
+                source[:split]=source[phase:]
+                source[split:]=workspace[:phase]
+            else:
+                workspace[:split]=source[phase:]
+                source[split:]=source[:phase]
+                source[:split]=workspace[:split]
+        else:
+            program[:split]=source[phase:]
+            if phase:program[split:filled]=source[:phase]
+        # Double from the completed prefix, even for one-frame loops.
         while filled<len(program):
             size=min(filled,len(program)-filled)
             program[filled:filled+size]=program[:size]

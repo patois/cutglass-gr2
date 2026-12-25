@@ -200,7 +200,7 @@ def _background_priority():
 class RefillBuffers:
     """One cache worker owns these until synchronous publication returns."""
     def __init__(self):
-        self.program=self.groove=None
+        self.program=self.groove=self.workspace=None
         self.previous=None
         self.repeated=False
 
@@ -220,6 +220,7 @@ class RefillBuffers:
             size=CHUNK*2
             storage=mmap.mmap(-1,frames*8+size*4)
             self.groove=(C.c_float*size).from_buffer(storage,frames*8)
+            self.workspace=memoryview(self.groove).cast('B').cast('f')
             self.program=memoryview(storage)[:frames*8].cast('f')
         if self.repeated:
             playlist.check_retained(decoder,first,end)
@@ -227,7 +228,7 @@ class RefillBuffers:
             return self.program
         if playlist.repeat!='OFF' and frames>=playlist.logical_frames:
             if cache and not current():raise DecodeCancelled('File loading cancelled')
-            playlist.fill_repeat(decoder,first,self.program)
+            playlist.fill_repeat(decoder,first,self.program,self.workspace,current if cache else None)
             return self.program
         index,start,stop,_=playlist.instance(first)
         if end>stop:

@@ -197,9 +197,10 @@ def main(library,decoder_dir):
             for i,rate in enumerate((44100,48000,96000,48000,44100,48000)):
                 path=Path(td)/f'track-{i}.wav';tone(path,rate,rate*2,frequency=613+i*137);paths.append(path)
             reader=Decoder(decoder_dir,sample_validator=source.samples_finite)
-            for loop in (FileTimeline((reader.probe(paths[0]),),'SINGLE'),
+            for loop in (FileTimeline((reader.probe(pair[0]),),'SINGLE'),
+                         FileTimeline((reader.probe(paths[0]),),'SINGLE'),
                          FileTimeline(tuple(map(reader.probe,paths[:2])),'ALL','REVERSE')):
-                for start in (loop.origin-1,loop.origin+RATE+19):
+                for start in (loop.origin-1,loop.origin+RATE+19,loop.origin+RATE-19):
                     ref=deck._window(loop,reader,start,CHUNK)
                     tiled=deck._window(loop,reader,start,CHUNK,scratch)
                     assert tiled[0].obj is scratch.program.obj

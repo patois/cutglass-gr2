@@ -11,9 +11,12 @@ from file_timeline import FileTimeline,MAX_TIMELINE
 
 class Decoder:
     def __init__(self):self.calls=0;self.cancelled=threading.Event()
-    def read(self,track,start,count):
+    def read(self,track,start,count,*,into=None):
         self.calls+=1
-        return array('f',(float(int(track.path.stem)*100+i) for i in range(start*2,(start+count)*2)))
+        data=array('f',(float(int(track.path.stem)*100+i) for i in range(start*2,(start+count)*2)))
+        if into is None:return data
+        into[:]=data
+        return into
 
 class Tests(unittest.TestCase):
     def test_cursor_order_reuse_preserves_every_identity_and_invalid_sentinels(self):
@@ -108,15 +111,15 @@ class Tests(unittest.TestCase):
         from file_timeline import MEMO_FRAMES
         frames=RATE+CHUNK+CAPTURE_LAG
         buffers=RefillBuffers()
-        for length in (1,9,MEMO_FRAMES,MEMO_FRAMES+1,frames):
+        for length in (1,9,MEMO_FRAMES,MEMO_FRAMES+1,CHUNK,CHUNK+1,frames):
             loop=FileTimeline([replace(self.tracks[0],frames=length)],'SINGLE')
             reader=Decoder()
-            for phase in (0,length-1,length//2):
+            for phase in (0,length-1,length//2,length//2+1):
                 start=loop.origin+phase
                 expected=loop.read(Decoder(),start,frames)
                 self.assertIs(buffers.read(loop,reader,start,start+frames),buffers.program)
                 self.assertEqual(bytes(buffers.program),bytes(expected))
-            self.assertEqual(reader.calls,1 if length<=MEMO_FRAMES else 3)
+            self.assertEqual(reader.calls,1 if length<=MEMO_FRAMES else 4)
         loop=FileTimeline(self.tracks,'ALL','REVERSE')
         reader=Decoder()
         start=loop.origin-1
@@ -126,6 +129,31 @@ class Tests(unittest.TestCase):
         reader.cancelled.clear()
         self.tracks[1].path.write_bytes(b'changed source')
         with self.assertRaisesRegex(DecodeError,'changed'):buffers.read(loop,reader,start,start+frames)
+
+    def test_whole_period_borrows_groove_storage_only_until_encoding(self):
+        from dataclasses import replace
+        from file_deck import RefillBuffers,CHUNK,CAPTURE_LAG
+        from types import SimpleNamespace
+        buffers=RefillBuffers()
+        frames=RATE+CHUNK+CAPTURE_LAG
+        class Reader(Decoder):
+            def read(self,track,start,count,*,into):
+                self.borrowed=into.obj
+                return super().read(track,start,count,into=into)
+        tracks=[replace(t,frames=RATE) for t in self.tracks]
+        playlist=FileTimeline(tracks,'ALL','REVERSE')
+        first=playlist.origin-1
+        reader=Reader()
+        status=SimpleNamespace(first=0,end=0)
+        cache=(None,status,lambda:reader.calls<1)
+        with self.assertRaises(DecodeCancelled):
+            buffers.read(playlist,reader,first,first+frames,cache)
+        self.assertEqual(reader.calls,1)
+        program=buffers.read(playlist,reader,first,first+frames)
+        self.assertIs(reader.borrowed,buffers.groove)
+        self.assertEqual(reader.calls,4)
+        buffers.groove[0]=buffers.groove[1]=0
+        self.assertEqual(bytes(program),bytes(playlist.read(Decoder(),first,frames)))
 
     def test_cached_track_bounds_are_half_open_in_both_directions(self):
         for repeat in ('OFF','SINGLE','ALL'):

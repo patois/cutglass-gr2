@@ -8,9 +8,13 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Decode complete repeat periods without allocating another track buffer — 2026-12-25
+
+**Implemented and tested in isolation.** Before encoding, a FILE worker can borrow its own groove buffer for a complete two-to-four-second loop. Larger periods fitting the refill rotate in place using the smaller side as temporary storage. The existing short-loop memo and retained PCM path remain intact. Passed 1,124 host tests and native ARM64 file checks. [Physical process measurements](VALIDATION.md#decode-complete-repeat-periods-without-allocating-another-track-buffer) found lower preparation costs at all five tested lengths. The running app remains 4bdb479. Include this in the next grouped install.
+
 ## Isolated refill and encoder measurements on 4bdb479 — 2026-12-25
 
-**Physically measured in isolated processes.** Synthetic short-loop refills took 30–59% less CPU time than the allocating path with matching raw and groove samples. Changing encoder labels took 14% less preparation CPU with matching vertices. No application diagnostic collection or playback changes. [Conditions](VALIDATION.md#isolated-refill-and-encoder-measurements-on-4bdb479). Next investigate the remaining period allocation for loops longer than two seconds.
+**Physically measured in isolated processes.** Synthetic short-loop refills took 30–59% less CPU time than the allocating path with matching raw and groove samples. Changing encoder labels took 14% less preparation CPU with matching vertices. No application diagnostic collection or playback changes. [Conditions](VALIDATION.md#isolated-refill-and-encoder-measurements-on-4bdb479). The later worker update addresses the remaining period allocation.
 
 ## Physical playback and scratch checks on 4bdb479 — 2026-12-25
 
