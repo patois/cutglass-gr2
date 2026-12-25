@@ -30,6 +30,23 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Bound peak protection work during overload
+
+2026-12-25, ARM64 macOS host. Address and undefined behavior sanitizers passed. Across all delays from 1 through 64, 16,384 stereo frames each, the independent full-window calculation matched every gain and both output samples exactly. Added dense random overload, adjacent values around the release bound, flat ceilings interrupted by stronger attacks, recovery and wrap. All 1,075 host Python tests passed. Debian 12 ARM64 tuned build passed guard, HF limiter, shared HF, stem, session core, USB cue and mixer checks.
+
+Four paired runs per version, order reversed within each pair of runs, 1,048,576 stereo frames per distribution. Median builder CPU costs in nanoseconds per frame for the isolated guard follow. Stereo output sums matched in every pass.
+
+| Input | Prior | Revised |
+| --- | ---: | ---: |
+| Below threshold | 9.25 | 9.25 |
+| Isolated peak every 137 frames | 9.88 | 9.88 |
+| Uniform 0 to 1.05 | 10.84 | 9.86 |
+| Uniform 0 to 1.8 | 68.11 | 12.84 |
+| Constant 1.4 | 92.06 | 12.29 |
+| Uniform 1 to 2 | 119.16 | 16.05 |
+
+This isolates the guard. It does not measure overall hardware render time or delivered audio quality.
+
 ## Reject changed files at decoder handoff
 
 2026-12-25, ARM64 macOS host. Three regression cases failed before the change. Injected file changes during a single read, the first chunk of a two-part tempo scan and the second chunk now raise the reload error and close the child stream. All 1,075 host tests passed. Debian 12 ARM64 passed 88 playlist, timeline and tempo tests plus the pinned decoder, FILE pipeline and replacement checks. Seek PCM RMS error remained zero. No file I/O was added to audio rendering. Files already delivered or cached are outside this check. Physical media replacement was not tested.

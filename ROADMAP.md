@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Bound peak protection work during overload — 2026-12-25
+
+**Implemented and software validated.** The stereo guard skips peaks the fastest release cannot reach and combines consecutive identical limits when the later one already controls recovery. All gain and output values matched the independent reference in [1,048,576 stereo frames](VALIDATION.md#bound-peak-protection-work-during-overload). No change to gain staging, latency or ceiling.
+
+**Awaiting grouped instrument testing.** Compare guard costs, startup work and audio counters with 629e9bf, which remains installed with diagnostics off.
+
 ## Reject changed files at decoder handoff — 2026-12-25
 
 **Implemented and software validated.** An external decoder may keep reading an old file after its path changes. The worker now rechecks identity before returning a playback window or either half of a tempo window. [Regression results](VALIDATION.md#reject-changed-files-at-decoder-handoff).

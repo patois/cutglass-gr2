@@ -8,7 +8,8 @@ static void compare_scan(void){
  for(int delay=1;delay<=PEAK_LOOKAHEAD;delay++){
   PeakGuard guard={.lookahead=delay};
   double history[PEAK_SLOTS][2]={{0}},gain=1;
-  for(int n=0;n<4096;n++){
+  uint32_t seed=delay;
+  for(int n=0;n<16384;n++){
    int write=n%(delay+1),first=(n+1)%(delay+1);
    double *in=history[write],out[2];
    in[0]=n%239==0?2.1:.5;
@@ -19,6 +20,21 @@ static void compare_scan(void){
    if(n>=3400){
     in[0]=n%3==0?PEAK_CEILING:nextafter(PEAK_CEILING,n%3==1?1.:0.);
     in[1]=n%67==0?-1.7:0;
+   }
+   /* Alternate dense overload, straddling the release bound, flat
+    * ceilings, sudden attacks, and long recoveries across every wrap. */
+   if(n>=4096){
+    seed=1664525u*seed+1013904223u;
+    double threshold=gain+(1-gain)/32+1e-12;
+    int part=n%2048;
+    in[1]=0;
+    if(part<512)in[0]=1+seed/4294967296.;
+    else if(part<768)in[0]=PEAK_CEILING/nextafter(threshold,seed&1?1.:0.);
+    else if(part<1024)in[0]=1.7;
+    else if(part<1280)in[0]=seed%53==0?6.:PEAK_CEILING/(gain+(1-gain)*(delay+1)/2400);
+    else if(part<1536)in[0]=1.01;
+    else if(part<1664)in[0]=part%41==0?4.:1.01;
+    else in[0]=0;
    }
    double step=(1-gain)/2400;
    for(int k=0;k<=delay;k++){
