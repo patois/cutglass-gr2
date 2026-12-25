@@ -37,8 +37,8 @@ def main(library):
     class CountedSource(NativeFileSource):
         encodes=0
         advance_cache=False
-        def encode(self,program):
-            self.encodes+=1;result=super().encode(program)
+        def encode(self,program,**kwargs):
+            self.encodes+=1;result=super().encode(program,**kwargs)
             if self.advance_cache and threading.current_thread() is deck.worker:
                 state=self.status();assert self.seek(state.position+RATE/100)
             return result

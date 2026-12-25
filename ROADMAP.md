@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Skip unpublished groove output during FILE preroll — 2026-12-25
+
+**Implemented and software validated.** Keep every sample needed
+to warm the filter. Skip convolution for complete discarded blocks
+and trim the temporary stereo output by 384,000 bytes for a full
+refill. [Checks](VALIDATION.md#skip-unpublished-groove-output-during-file-preroll)
+cover all small offsets, wraparound and invalid data. The instrument
+still runs 8174b6a. Compare physical window timings and Guide startup
+in the next grouped run.
+
 ## Reuse the settled Guide image across slides — 2026-12-25
 
 **Implemented and software validated.** Keep separate Shift slide

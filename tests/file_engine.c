@@ -60,8 +60,22 @@ static void compare_file_encoder(void){
   assert(!memcmp(expected,e->groove,2*(N-PHONO_CAPTURE_LAG)*sizeof(float)));
   destroy(e);
  }
+ // Preroll must seed the filters without occupying the output buffer.
+ for(int i=0;i<PHONO_PHASE_TAPS;i++)assert(fabs(phono_phase_impulse[i])<1.);
+ for(int skip=0;skip<N-PHONO_CAPTURE_LAG;skip++){
+  int count=N-PHONO_CAPTURE_LAG-skip;
+  out[2*count]=42;
+  assert(deck_file_encode_window(raw,N,out,skip)==count);
+  assert(!memcmp(expected+2*skip,out,2*count*sizeof(float)));
+  assert(out[2*count]==42);
+ }
+ assert(!deck_file_encode_window(raw,N,out,-1));
+ assert(!deck_file_encode_window(raw,N,out,N-PHONO_CAPTURE_LAG));
+ assert(!deck_file_encode_window(raw,N,out,INT_MAX));
  raw[0]=NAN;assert(!deck_file_encode(raw,N,out));
+ assert(!deck_file_encode_window(raw,N,out,512));
  raw[0]=3e38f;assert(!deck_file_encode(raw,N,out));
+ assert(!deck_file_encode_window(raw,N,out,512));
 }
 int main(void){
  compare_file_encoder();

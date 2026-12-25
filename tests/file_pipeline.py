@@ -121,7 +121,12 @@ def main(library,decoder_dir):
             scratch=RefillBuffers()
             for seconds in (6,2,15,3):
                 start=timeline.origin+seconds*RATE
+                # Compare against full encoding including the discarded
+                # second, independently of both window preparation paths.
+                full=timeline.read(reader,start-RATE,RATE+CHUNK+CAPTURE_LAG)
+                expected=bytes(source.encode(full))[RATE*8:]
                 ref=deck._window(timeline,reader,start,CHUNK)
+                assert bytes(ref[1])==expected
                 candidate=deck._window(timeline,reader,start,CHUNK,scratch)
                 assert all(bytes(a)==bytes(b) for a,b in zip(ref,candidate))
                 assert (candidate[0].obj is scratch.program.obj)==(seconds!=15)

@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Skip unpublished groove output during FILE preroll
+
+2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.
+Debian 12 ARM64 passed file_engine, file_cache, file_scratch_boundary,
+file_deck_routing, file_publish, file_pipeline, file_prefetch and file_queue.
+The engine test also passed AddressSanitizer and UndefinedBehaviorSanitizer.
+All 902 preroll offsets matched the scalar reference with a sentinel
+after each output. Nonfinite raw input and excessive velocity in discarded
+blocks still failed. Checked that every impulse tap has magnitude below
+one, the bound used to retain overflow validation. Compared four complete
+refills, including a wrap, with the corresponding slice of full encoding.
+
+Twenty alternating pairs after two warmup pairs on the ARM64 builder
+used deterministic stereo floats, five seconds plus 123 lookahead
+frames. Median thread CPU was 10.248 ms for full encoding and 8.772 ms
+with the first second discarded. Every retained byte matched. The
+temporary groove buffer fell from 1,920,000 to 1,536,000 bytes. Decoding,
+filter state, lookahead and the playback cache capacity are unchanged.
+Instrument timing remains open.
+
 ## Reuse the settled Guide image across slides
 
 2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.

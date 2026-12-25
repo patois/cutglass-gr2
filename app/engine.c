@@ -13,6 +13,7 @@
 #include <unistd.h>
 #include <errno.h>
 #include <limits.h>
+#include <float.h>
 #include <time.h>
 #include <sched.h>
 #if defined(__aarch64__)
@@ -1055,23 +1056,32 @@ int deck_file_samples_finite(const float *raw,int samples){
  for(int i=0;i<samples;i++)if(!isfinite(raw[i]))return 0;
  return 1;
 }
-int deck_file_encode(const float *raw,int frames,float *groove){
- if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || !deck_file_samples_finite(raw,frames*2))return 0;
+int deck_file_encode_window(const float *raw,int frames,float *groove,int skip){
+ if(!raw || !groove || frames<=PHONO_CAPTURE_LAG || frames>RATE*10 || skip<0 || skip>=frames-PHONO_CAPTURE_LAG || !deck_file_samples_finite(raw,frames*2))return 0;
  /* Adjacent outputs share 127 of 128 velocity samples. Keep one block
   * and its history contiguous for the same phase calculation as capture. */
  enum { HISTORY=PHONO_PHASE_TAPS-1, BLOCK_SIZE=128 };
  _Static_assert(BLOCK_SIZE%PHASE_GROUP==0,"File history must fit a complete group");
  PhaseSample velocity[HISTORY+BLOCK_SIZE][2]={{0}};
  PhonoFilter encoder={0};
+ int warmup=skip+PHONO_CAPTURE_LAG;
  for(int base=0;base<frames;base+=BLOCK_SIZE){
   int count=frames-base<BLOCK_SIZE?frames-base:BLOCK_SIZE;
   for(int n=0;n<count;n++)for(int ch=0;ch<2;ch++)
    velocity[HISTORY+n][ch]=(float)phono_step(&encoder,ch,raw[2*(base+n)+ch],1);
-  for(int n=0;n<count;n+=PHASE_GROUP){
+  /* Keep the IIR and velocity history running through preroll. Whole
+   * discarded blocks need no FIR output. Each tap has magnitude below
+   * one, so ordinary velocities cannot overflow a discarded float. For
+   * extreme or nonfinite values retain full validation from this block. */
+  if(base+count<=warmup){
+   for(int n=0;n<count;n++)for(int ch=0;ch<2;ch++)
+    if(!(fabs(velocity[HISTORY+n][ch])<=FLT_MAX/(2*PHONO_PHASE_TAPS)))warmup=0;
+  }
+  if(base+count>warmup)for(int n=0;n<count;n+=PHASE_GROUP){
    double sums[PHASE_GROUP][2]={{0}};
    phase_sums(velocity+n,count-n,sums);
    for(int j=0;j<PHASE_GROUP && n+j<count;j++){
-    int dest=base+n+j-PHONO_CAPTURE_LAG;
+    int dest=base+n+j-PHONO_CAPTURE_LAG-skip;
     float l=(float)sums[j][0],r=(float)sums[j][1];
     if(!isfinite(l) || !isfinite(r))return 0;
     if(dest>=0){groove[2*dest]=l;groove[2*dest+1]=r;}
@@ -1079,7 +1089,10 @@ int deck_file_encode(const float *raw,int frames,float *groove){
   }
   if(base+count<frames)memmove(velocity,velocity+count,HISTORY*sizeof(velocity[0]));
  }
- return frames-PHONO_CAPTURE_LAG;
+ return frames-PHONO_CAPTURE_LAG-skip;
+}
+int deck_file_encode(const float *raw,int frames,float *groove){
+ return deck_file_encode_window(raw,frames,groove,0);
 }
 
 void deck_set(Engine *e,int key,double value){

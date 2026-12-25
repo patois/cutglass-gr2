@@ -66,7 +66,7 @@ class NativeFileSource:
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
             ('deck_file_repeat_read',[p,u,u,u,i,p],i),
             ('deck_file_read_stereo',[i,p,i],i),('deck_file_read_pcm16',[i,p,i],i),
-            ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
+            ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode_window',[p,i,p,i],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
         self.batch_frames=8192
@@ -117,14 +117,15 @@ class NativeFileSource:
     def samples_finite(self,program):
         samples=(C.c_float*len(program)).from_buffer(program)
         return bool(self.lib.deck_file_samples_finite(samples,len(program)))
-    def encode(self,program,*,into=None):
+    def encode(self,program,*,skip=0,into=None):
         n=len(program)//2;raw=(C.c_float*len(program)).from_buffer(program)
         # Zero-fill on first native write, outside the interpreter lock.
-        size=(n-CAPTURE_LAG)*2
+        if type(skip) is not int or not 0<=skip<n-CAPTURE_LAG:raise DecodeError('Invalid groove window')
+        size=(n-CAPTURE_LAG-skip)*2
         out=into
-        if out is None:out=(C.c_float*size).from_buffer(mmap.mmap(-1,size*4)) if size>0 else (C.c_float*size)()
+        if out is None:out=(C.c_float*size).from_buffer(mmap.mmap(-1,size*4))
         elif not isinstance(out,C.c_float*size):raise DecodeError('Invalid groove buffer')
-        if self.lib.deck_file_encode(raw,n,out)!=n-CAPTURE_LAG:raise DecodeError('Cannot encode this file window')
+        if self.lib.deck_file_encode_window(raw,n,out,skip)!=n-CAPTURE_LAG-skip:raise DecodeError('Cannot encode this file window')
         return out
     def publish(self,start,raw,groove,*,stage=None,epoch=None,current=lambda:True,batch_frames=512):
         samples=(C.c_float*len(raw)).from_buffer(raw);count=len(raw)//2
@@ -178,7 +179,7 @@ class RefillBuffers:
             index,start,stop,_=playlist.instance(first)
             if end>stop:return None
         if self.program is None:
-            size=(frames-CAPTURE_LAG)*2
+            size=CHUNK*2
             storage=mmap.mmap(-1,frames*8+size*4)
             self.groove=(C.c_float*size).from_buffer(storage,frames*8)
             self.program=memoryview(storage)[:frames*8].cast('f')
@@ -409,12 +410,11 @@ class FileDeck:
             reused=program is not None
             if not reused:program=playlist.read(decoder,first,end-first)
             self._work('encode',decode_ms=(time.perf_counter()-started)*1000);started=time.perf_counter()
-            if reused:groove=self.source.encode(program,into=buffers.groove)
-            else:
+            if not reused:
                 padding=start+count+CAPTURE_LAG-end
                 if padding:program.extend(array('f',[0])*(padding*2))
-                groove=self.source.encode(program)
             offset=start-first
+            groove=self.source.encode(program,skip=offset,into=buffers.groove if reused else None)
             raw=memoryview(program)[offset*2:(offset+count)*2]
             if hasattr(self,'work'):
                 name='load' if threading.current_thread() is self.loader else 'cache'
@@ -425,8 +425,7 @@ class FileDeck:
             self._work('prepared',encode_ms=(time.perf_counter()-started)*1000)
             # Owned views retain their backing buffers through publication. No
             # preroll is published, and neither backing allocation is resized.
-            encoded=(C.c_float*(count*2)).from_buffer(groove,offset*8)
-            return raw,encoded
+            return raw,groove
         except BaseException:
             self._work('error');raise
     def _stage(self,playlist,decoder,position,current):
