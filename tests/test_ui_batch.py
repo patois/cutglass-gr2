@@ -48,6 +48,24 @@ class Tests(unittest.TestCase):
         finally:d.close()
     def same(self,paint,**kwargs):
         self.assertEqual(self.image(paint,False,fail=kwargs.get('fail',False)),self.image(paint,True,**kwargs))
+    def test_guide_label_vertices_and_fallback(self):
+        from display import GLYPHS
+        from performance_batch import guide_text,ink_table,label_vertices
+        for color in ((14,255,90),(-1,511,260)):
+            for scale in (1,1.5,2):
+                args=(-12,103,''.join(GLYPHS)+'☀',scale,color)
+                self.assertEqual(label_vertices(*args),bytes(text_vertices(*args)))
+        for i in range(600):label_vertices(i,25,'?',1,(i,30,90))
+        self.assertLessEqual(label_vertices.cache_info().currsize,512)
+        self.assertLessEqual(ink_table.cache_info().currsize,16)
+        def paint(d):
+            d.deck_colors=((220,45,177),(121,208,92))
+            for i,scale in enumerate((1,1.5,2)):
+                guide_text(d,30.5,40+i*24,'focus deck 2 / deck 1 / BPM',(235,242,242),scale)
+        self.same(paint)
+        self.same(paint,capacity=36)
+        self.same(paint,capacity=36,fail=True)
+
     def test_mix_focus_matches_opaque_pixels_with_clipping_and_fallback(self):
         from cutglass import mix_badge,mix_focus
         from palette import deck_palette

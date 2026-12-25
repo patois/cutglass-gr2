@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: LicenseRef-Cutglass-Careware-Source-Available-1.0
 """Bounded transport readouts and small opaque batches on accelerated SDL."""
 import ctypes as C
+import struct
+from display import GLYPHS,text_spans
 from functools import lru_cache
 
 from ui_batch import UiBatch,CAPACITY,VERTEX_BYTES,rectangle
@@ -85,3 +87,45 @@ def prepare(display):
         display.flush()
         if display.ui_batch is batch:
             display.ui_batch=PerformanceBatch(display,batch.capacity)
+
+
+# Each glyph has four fixed atlas corners. Pack the ink and texture
+# coordinates once per color, leaving only screen positions per label.
+QUAD=struct.Struct('='+'ff12s'*6)
+INK=struct.Struct('=BBBBff')
+
+
+@lru_cache(maxsize=16)
+def ink_table(color):
+    rgb=tuple(c&255 for c in color)
+    entries={}
+    for char in GLYPHS:
+        index=ord(char)-32
+        u,v=index%16*6/96,index//16*8/48
+        entries[char]=(INK.pack(*rgb,255,u,v),INK.pack(*rgb,255,u+5/96,v),
+                       INK.pack(*rgb,255,u+5/96,v+7/48),INK.pack(*rgb,255,u,v+7/48))
+    return entries
+
+
+@lru_cache(maxsize=512)
+def label_vertices(x,y,text,scale,color):
+    table=ink_table(color)
+    fallback=table['?']
+    out=bytearray(len(text)*QUAD.size)
+    y1=y+7*scale
+    for i,char in enumerate(text):
+        a,b,c,d=table.get(char,fallback)
+        left=x+i*6*scale;right=left+5*scale
+        QUAD.pack_into(out,i*QUAD.size,left,y,a,right,y,b,right,y1,c,
+                       left,y,a,right,y1,c,left,y1,d)
+    return bytes(out)
+
+
+def guide_text(display,x,y,text,color,scale):
+    batch=getattr(display,'ui_batch',None)
+    if not isinstance(batch,UiBatch):return display.text(x,y,text,color,scale)
+    for label,ink in text_spans(text.upper(),tuple(color),getattr(display,'deck_colors',None)):
+        if display.ui_batch is None or not batch.add(label_vertices(int(x),int(y),label,scale,ink),
+                                                      ('text_run',(x,y,label,ink,scale))):
+            display.text_run(x,y,label,ink,scale)
+        x+=len(label)*6*scale

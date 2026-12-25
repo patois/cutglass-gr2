@@ -30,6 +30,19 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Preparing the Shift layer and packing Guide labels
+
+2026-12-25, ARM64 macOS host. 1019 tests passed. Debian ARM64 software
+checks passed 84 Guide, menu and batch tests plus GLES comparisons on both
+decks across all palettes and 218 vinyl cases. Verified vertex bytes for
+all font glyphs, unsupported input and wrapped color channels, including
+fractional scale. Forced small batches and submission failure retain
+direct-render pixels. Replayed 207 text runs from the SUGAR Deck 2
+Guide in both Shift states (134 distinct runs, 1590 characters). Across
+150 passes on the ARM64 builder the median cost of generating vertices
+with empty caches fell from 2500 to 737 µs, while warm lookups remained
+around 20 µs. This excludes SDL and the rest of the frame.
+
 ## Recover scratch timing during queued holds
 
 2026-12-25, ARM64 macOS host. 1018 tests passed. Separate Debian 12 ARM64 native tests passed for

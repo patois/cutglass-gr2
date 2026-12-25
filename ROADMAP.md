@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Preparing the Shift layer and packing Guide labels — 2026-12-25
+
+**Implemented and software validated.** The Guide now primes the Shift
+layer shown on the opening Shift+MIX press and rechecks the signature
+on release. A bounded cache reuses the four font corners for each ink.
+[Checks](VALIDATION.md#preparing-the-shift-layer-and-packing-guide-labels)
+cover exact vertices, pixels, fallback and chord handling. Next compare
+physical first entry and settle together with queued-hold recovery.
+The GR-2 still runs 491a33f.
+
 ## Recover scratch timing during queued holds — 2026-12-25
 
 **Implemented and software validated.** After a delivery stall, a series

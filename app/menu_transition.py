@@ -145,7 +145,9 @@ class MenuPresentation:
         from control_guide import draw
         preview=copy(c)
         preview.view=0;preview.help=True;preview.guide_live=False
-        preview.shift=preview.guide_shift=False
+        # Shift+MIX opens on press. Prime the layer shown while the
+        # chord is down. A quick release still invalidates the signature.
+        preview.shift=True;preview.guide_shift=False
         key=guide_signature(preview)
         if self._paint(GUIDE,lambda:draw(self.d,preview)):
             self.guide_key=key

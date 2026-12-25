@@ -234,7 +234,7 @@ class Tests(unittest.TestCase):
     def test_prepared_guide_is_invisible_and_rechecked_on_open(self):
         from menu_transition import MenuMotion,MenuPresentation,GUIDE,guide_signature
         from session_controls import SessionControls
-        SessionControls((self.c,Controls(Audio(),lambda _:None)))
+        router=SessionControls((self.c,Controls(Audio(),lambda _:None)))
         c=self.c;c.view=0;c.help=False
         before=(dict(c.values),list(c.audio.calls),c.guide_live,c.guide_selected)
         d=self.d;d.menu_cache=self.cache;motion=MenuMotion()
@@ -252,7 +252,11 @@ class Tests(unittest.TestCase):
         self.assertEqual((motion.target,c.view,c.help),(0,0,False))
         self.assertEqual((c.values,c.audio.calls,c.guide_live,c.guide_selected),before)
         self.assertEqual(len(d.textures),storage)
-        c.help=True;motion.sync(GUIDE,1)
+        self.assertFalse(c.shift)
+        for name in ('SHIFT','MIX'):
+            router.message(dict(type='panel',event=['button',name,True],timestamp=1))
+        self.assertTrue(c.help and c.shift)
+        motion.sync(GUIDE,1)
         with patch('menu_transition.time.monotonic',return_value=1.1):
             p.draw(c,self.fail,lambda _:d.clear(),guide_key=guide_signature)
         self.assertEqual(d.renderer_info['guide_transition_cache_hits'],1)
@@ -260,6 +264,11 @@ class Tests(unittest.TestCase):
         with patch('menu_transition.time.monotonic',return_value=1.14):
             p.draw(c,lambda _:d.clear(),lambda _:d.clear(),guide_key=guide_signature)
         self.assertEqual(d.renderer_info['guide_transition_cache_misses'],1)
+        router.message(dict(type='panel',event=['button','SHIFT',False],timestamp=1.15))
+        with patch('menu_transition.time.monotonic',return_value=1.16):
+            p.draw(c,self.fail,lambda _:d.clear(),guide_key=guide_signature)
+        self.assertEqual(d.renderer_info['guide_transition_cache_misses'],2)
+        self.assertFalse(p.guide_key.shifted)
 
     def test_guide_signature_tracks_visible_content_and_inspection_state(self):
         from menu_transition import guide_signature

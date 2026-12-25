@@ -11,6 +11,7 @@ import textwrap
 from geometry import inside
 from palette import deck_palette,tint
 from display import Rect,Point
+from performance_batch import guide_text
 
 CLOSE=(944,8,66,32)
 SHIFT_LAYER=(714,8,216,32)
@@ -230,7 +231,7 @@ def knob(d,x,y,selected,p):
 
 
 def centered(d,x,y,width,text,color,scale=1.5):
-    d.text(x+(width-len(text)*6*scale)/2,y,text,color,scale)
+    guide_text(d,x+(width-len(text)*6*scale)/2,y,text,color,scale)
 
 
 def draw(d,c,*,previous_frame=None):
@@ -246,7 +247,7 @@ def draw_panel(d,c,previous_frame=None):
     INK,DIM,ACCENT=p['text'],p['dim'],p['accent']
     if previous_frame is None:
         d.rect(0,0,1024,600,BG)
-        d.text(28,16,'CONTROL GUIDE',INK,2)
+        guide_text(d,28,16,'CONTROL GUIDE',INK,2)
     shifted=bool(c.shift or c.guide_shift)
     if previous_frame is None or shifted!=previous_frame.shifted:
         d.rect(*SHIFT_LAYER,ACCENT if shifted else p['button'])
@@ -287,9 +288,9 @@ def draw_panel(d,c,previous_frame=None):
         elif item.kind=='touch':
             d.rect(x,y,w,h,p['active'] if active else p['button']);outline(d,item.rect,ACCENT if active else EDGE)
             # Paint both labels after the BPM strip so it cannot hide focus.
-            d.text(x+9,y+6,context(c),ACCENT,1.5)
+            guide_text(d,x+9,y+6,context(c),ACCENT,1.5)
             tempo=item.label+' / '+item.value
-            d.text(x+w-9-len(tempo)*9,y+6,tempo,INK,1.5)
+            guide_text(d,x+w-9-len(tempo)*9,y+6,tempo,INK,1.5)
         elif item.kind=='encoder':
             if paint_knob:knob(d,x+w/2,y+23,active,p)
             centered(d,x,y+49,w,item.shifted if shifted and (item.ident=='OP' or c.encoder_bank=='UTILITY' and item.ident in ('RIGHT1','RIGHT3','RIGHT4')) else item.label,INK,1.5 if len(item.label)<=10 else 1)
@@ -297,7 +298,7 @@ def draw_panel(d,c,previous_frame=None):
             if len(value)>14:value=value[:13]+'>'
             centered(d,x,y+67,w,value,ACCENT,1 if len(value)>11 or len(value)*9>w-2 else 1.5)
         else:
-            d.text(x,y+3,'DECK 1',INK,1.5);d.text(x+w-54,y+3,'DECK 2',INK,1.5)
+            guide_text(d,x,y+3,'DECK 1',INK,1.5);guide_text(d,x+w-54,y+3,'DECK 2',INK,1.5)
             d.rect(x+8,y+32,w-16,9,p['track'])
             for i in range(11):
                 xx=x+8+(w-16)*i/10;d.rect(xx,y+26,1,21,EDGE)
@@ -315,17 +316,17 @@ def draw_panel(d,c,previous_frame=None):
     d.deck_colors=tuple(colors(c.theme,i)['detail_accent'] for i in (0,1))
     # The central display is the readable detail pane, like the real panel.
     panel=(28,241,719,222);d.rect(*panel,PANEL);outline(d,panel,p['detail_edge'])
-    d.text(44,253,selected.ident+' / '+(selected.shifted if shifted else selected.label),p['detail_text'],2)
+    guide_text(d,44,253,selected.ident+' / '+(selected.shifted if shifted else selected.label),p['detail_text'],2)
     detail=selected.shift_detail if shifted else selected.detail
     lines=textwrap.wrap(detail,56)
-    for i,line in enumerate(lines[:4]):d.text(44,282+i*21,line,p['detail_text'],2)
+    for i,line in enumerate(lines[:4]):guide_text(d,44,282+i*21,line,p['detail_text'],2)
     if not shifted:
         shift_lines=textwrap.wrap('SHIFT: '+selected.shift_detail,73)
-        for i,line in enumerate(shift_lines[:2]):d.text(44,369+i*16,line,p['detail_accent'],1.5)
+        for i,line in enumerate(shift_lines[:2]):guide_text(d,44,369+i*16,line,p['detail_accent'],1.5)
     if selected.ident in ('WIN','FIL','MIX','MAC','SETTINGS') and not (shifted and selected.shifted=='UNUSED'):
         blocked=shifted and not c.guide_live and (selected.ident=='MAC' or selected.ident in ('WIN','FIL') and getattr(c,'scene_view',0)!=2)
         d.rect(*NAVIGATE,p['detail_accent']);centered(d,NAVIGATE[0],422,NAVIGATE[2],'ENABLE LIVE FIRST' if blocked else 'CLOSE GUIDE' if selected.ident=='MAC' and not (c.shift or c.guide_shift) else 'USE THIS BUTTON',PANEL,1.5)
-    else:d.text(44,431,'LIVE ON: CONTROLS APPLY TO FOCUSED DECK' if c.guide_live else 'LIVE OFF: CONTROLS ONLY EXPLAIN',p['detail_accent'],1.5)
+    else:guide_text(d,44,431,'LIVE ON: CONTROLS APPLY TO FOCUSED DECK' if c.guide_live else 'LIVE OFF: CONTROLS ONLY EXPLAIN',p['detail_accent'],1.5)
     d.deck_colors=tuple(colors(c.theme,i)['accent'] for i in (0,1))
     if previous_frame is None:
-        d.text(28,582,'TAP CONTROLS FOR HELP / SHIFT PREVIEWS MODIFIERS / MAC FILES / SHIFT+MAC POLICY',DIM,1.5)
+        guide_text(d,28,582,'TAP CONTROLS FOR HELP / SHIFT PREVIEWS MODIFIERS / MAC FILES / SHIFT+MAC POLICY',DIM,1.5)
