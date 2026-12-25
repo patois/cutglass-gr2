@@ -81,6 +81,16 @@ class FileTimeline:
         if cancelled is not None and cancelled.is_set():raise DecodeCancelled('File loading cancelled')
         for track in self.unit.tracks:
             if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
+    def check_retained(self,decoder,first,end):
+        """Validate just the files a normal decode of this window would read."""
+        if end-first>=self.logical_frames:
+            self._check_repeat(decoder)
+            return
+        while first<end:
+            if decoder.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+            index,_,first,_=self.instance(first)
+            track=self.tracks[index]
+            if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
     def _memo(self,decoder):
         self._check_repeat(decoder)
         memo=getattr(decoder,'_cutglass_repeat_unit',None)

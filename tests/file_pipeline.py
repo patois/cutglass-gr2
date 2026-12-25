@@ -69,6 +69,33 @@ def main(library,decoder_dir):
                             assert sample[ch]==raw[offset*2+ch]
                             assert sample[ch+2]==groove[offset*2+ch]
             finally:worker.close();lib.pipeline_close(h)
+            # Neither track can supply a whole preroll + refill. After the
+            # first turn, both directions can reuse the retained stereo PCM.
+            pair=[]
+            for i,rate in enumerate((44100,48000)):
+                path=Path(td)/f'repeat-{i}.wav'
+                tone(path,rate,rate*4+rate//2-379*i,frequency=613+i*137)
+                pair.append(path)
+            h=lib.pipeline_open();assert h
+            cache=NativeFileSource(SimpleNamespace(lib=lib,handle=h,policy={}),cache_frames=RATE*32)
+            worker=FileDeck(cache,lambda:Decoder(decoder_dir,sample_validator=cache.samples_finite))
+            try:
+                worker.configure(repeat='ALL',order='REVERSE')
+                worker.load(pair)
+                wait(lambda:cache.status().end-cache.status().first==cache.capacity)
+                status=cache.status()
+                stats=worker.snapshot()['work']['cache']
+                assert stats['repeat_jobs']>=3,stats
+                scratch=RefillBuffers()
+                reader=Decoder(decoder_dir,sample_validator=cache.samples_finite)
+                for start in (status.first-CHUNK,status.end,status.first-CHUNK-471):
+                    ref=worker._window(worker.playlist,reader,start,CHUNK)
+                    copied=worker._window(worker.playlist,reader,start,CHUNK,scratch,(cache,status,lambda:True))
+                    assert scratch.repeated
+                    assert all(bytes(a)==bytes(b) for a,b in zip(ref,copied))
+                reader.cancel()
+                print('PASS: cross-track repeat reads, byte-identical raw and groove',stats['repeat_jobs'],stats['jobs'])
+            finally:worker.close();lib.pipeline_close(h)
             paths=[]
             for i,rate in enumerate((44100,48000,96000,48000,44100,48000)):
                 path=Path(td)/f'track-{i}.wav';tone(path,rate,rate*2,frequency=613+i*137);paths.append(path)

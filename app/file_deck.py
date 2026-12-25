@@ -9,7 +9,7 @@ import time
 from dataclasses import dataclass
 from memory import file_cache_policy
 from playlist import Decoder,DecodeError,DecodeCancelled,RATE,identity
-from file_timeline import FileTimeline,REPEATS,ORDERS
+from file_timeline import FileTimeline,REPEATS,ORDERS,MEMO_FRAMES
 
 CAPTURE_LAG=123
 CHUNK=RATE*4
@@ -64,6 +64,7 @@ class NativeFileSource:
             ('deck_file_stage_layout',[p,p,i,u],i),('deck_file_stage',[i,u],p),('deck_file_discard',[p],None),('deck_file_stage_window',[p,u],i),
             ('deck_file_stage_publish',[p,u,i,p,p],i),('deck_file_adopt',[p,p,i,d,i],u),('deck_file_exchange',[p,p,i,d,i],u),
             ('deck_file_publish',[p,u,u,i,p,p],i),('deck_file_window',[p,u],u),
+            ('deck_file_repeat_read',[p,u,u,u,i,p],i),
             ('deck_file_clear',[p],i),('deck_file_mode',[p,i],i),('deck_file_error',[p,p,i],None),('deck_file_seek',[p,d],i),('deck_file_encode',[p,i,p],i),('deck_file_samples_finite',[p,i],i),('deck_file_queue_request',[p,d,C.c_uint64],p),('deck_file_queue_arm',[p,p,d,C.c_uint64,C.c_uint64,i],i),('deck_file_queue_retired',[p],p))
         for name,args,result in signatures:
             fn=getattr(self.lib,name);fn.argtypes=args;fn.restype=result
@@ -135,6 +136,14 @@ class NativeFileSource:
             if not ok:raise DecodeCancelled('File source changed')
     def publish_window(self,*args,**kwargs):
         return self.publish(*args,**kwargs,batch_frames=self.batch_frames)
+    def repeat_read(self,epoch,unit,start,program,current):
+        samples=(C.c_float*len(program)).from_buffer(program)
+        frames=len(program)//2
+        for offset in range(0,frames,8192):
+            if not current():raise DecodeCancelled('File loading cancelled')
+            if not self.lib.deck_file_repeat_read(self.handle,epoch,unit,start+offset,
+                    min(8192,frames-offset),C.byref(samples,offset*8)):
+                raise DecodeCancelled('File source changed')
 
 def _background_priority():
     from processing_layout import background_file_cpu
@@ -144,19 +153,31 @@ class RefillBuffers:
     """One cache worker owns these until synchronous publication returns."""
     def __init__(self):
         self.program=self.groove=None
+        self.repeated=False
 
-    def read(self,playlist,decoder,first,end):
-        # Only the common full-sized contiguous read. Preserve the timeline's
-        # own short-loop memo, cross-track joins and final zero padding.
+    def read(self,playlist,decoder,first,end,cache=None):
+        self.repeated=False
         frames=end-first
         if frames!=RATE+CHUNK+CAPTURE_LAG:return None
-        index,start,stop,_=playlist.instance(first)
-        if end>stop:return None
+        # Match the entire preroll, program and lookahead at the same
+        # playlist phase. Re-encode normally, never copy filter history.
+        if cache and playlist.repeat!='OFF' and playlist.logical_frames>MEMO_FRAMES:
+            source,status,current=cache
+            unit=playlist.logical_frames
+            origin=status.first+(first-status.first)%unit
+            self.repeated=origin+frames<=status.end
+        if not self.repeated:
+            index,start,stop,_=playlist.instance(first)
+            if end>stop:return None
         if self.program is None:
             size=(frames-CAPTURE_LAG)*2
             storage=mmap.mmap(-1,frames*8+size*4)
             self.groove=(C.c_float*size).from_buffer(storage,frames*8)
             self.program=memoryview(storage)[:frames*8].cast('f')
+        if self.repeated:
+            playlist.check_retained(decoder,first,end)
+            source.repeat_read(status.epoch,unit,origin,self.program,current)
+            return self.program
         return decoder.read(playlist.tracks[index],first-start,frames,into=self.program)
 
 
@@ -171,7 +192,7 @@ class FileDeck:
         self.queue_job=None;self.queue_serial=time.monotonic_ns();self.retired=[];self.restore_track=0
         self.sequence=0;self.request=None;self.playlist=None;self.selected=0;self.seek_request=None;self.desired=False
         self.policy=('OFF','FORWARD',0,0);self.mode_revision=0
-        self.work={name:dict(phase='idle',jobs=0,buffered_jobs=0,decode_ms=0.,encode_ms=0.,publish_ms=0.,started=0.) for name in ('load','cache')}
+        self.work={name:dict(phase='idle',jobs=0,buffered_jobs=0,repeat_jobs=0,decode_ms=0.,encode_ms=0.,publish_ms=0.,started=0.) for name in ('load','cache')}
         self.phase='EMPTY';self.error='';self.progress=(0,0);self.loading_decoder=None;self.cache_decoder=None
         self.loader=threading.Thread(target=self._load_loop,daemon=True);self.worker=threading.Thread(target=self._cache_loop,daemon=True)
         self.loader.start();self.worker.start()
@@ -371,11 +392,11 @@ class FileDeck:
         self._work('publish');started=time.perf_counter()
         try:return getattr(self.source,'publish_window',self.source.publish)(*args,**kwargs)
         finally:self._work('idle',publish_ms=(time.perf_counter()-started)*1000)
-    def _window(self,playlist,decoder,start,count,buffers=None):
+    def _window(self,playlist,decoder,start,count,buffers=None,cache=None):
         try:
             first=max(0,start-RATE);end=min(playlist.frames,start+count+CAPTURE_LAG)
             self._work('decode',started=time.monotonic());started=time.perf_counter()
-            program=buffers.read(playlist,decoder,first,end) if buffers else None
+            program=buffers.read(playlist,decoder,first,end,cache) if buffers else None
             reused=program is not None
             if not reused:program=playlist.read(decoder,first,end-first)
             self._work('encode',decode_ms=(time.perf_counter()-started)*1000);started=time.perf_counter()
@@ -391,6 +412,7 @@ class FileDeck:
                 with self.lock:
                     self.work[name]['jobs']+=1
                     if reused:self.work[name]['buffered_jobs']+=1
+                    if reused and buffers.repeated:self.work[name]['repeat_jobs']+=1
             self._work('prepared',encode_ms=(time.perf_counter()-started)*1000)
             # Owned views retain their backing buffers through publication. No
             # preroll is published, and neither backing allocation is resized.
@@ -547,7 +569,7 @@ class FileDeck:
                         self.cache_event.wait(.04);self.cache_event.clear();continue
                     try:
                         if reusable and buffers is None:buffers=RefillBuffers()
-                        raw,groove=self._window(playlist,decoder,start,count,buffers)
+                        raw,groove=self._window(playlist,decoder,start,count,buffers,(self.source,s,current))
                         with self.operation:
                             if current():self._publish(start,raw,groove,epoch=s.epoch,current=current)
                     finally:

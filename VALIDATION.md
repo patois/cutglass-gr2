@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reusing buffered audio across repeating track joins
+
+2026-12-25, ARM64 macOS host. All 1,011 host tests and manual layout checks passed. Debian 12 ARM64 passed 20 focused tests, format decoding, native publication, prefetch, pipeline, replacement and queue checks. The threaded reversed two-track test reused 4 of 8 refills. Native reads revalidate epoch, unit and retention under locks of at most 512 frames and check cancellation between groups of at most 8,192. Tested ring wrap, stale epochs, wrong units, eviction, cancellation and changes to files inside and outside the requested window. Repeats up to two seconds retain the existing decoder memo.
+
+On Debian 12 ARM64, 18 alternating pairs per format compared four-second windows on both sides of a 32 s cache. Two synthetic stereo files at 44.1 and 48 kHz were played in reverse track order. All 72 raw and groove pairs matched byte for byte. Median preparation time in ms went from 31.38 to 13.82 for WAV, 27.08 to 13.85 for FLAC, 26.28 to 13.85 for AIFF and 26.38 to 13.80 for VBR MP3. These exclude publication and do not establish instrument timing or exact equivalence for every possible recording.
+
 ## Recovering scratch timing at a confirmed stop
 
 2026-12-25, ARM64 macOS host. All 1,010 host tests and manual layout checks passed. Host and Debian 12 ARM64 passed motion delivery, streaming, monotone scratch, release trajectory, sampled trajectory, continuation, flat spans and trajectory limits. The host motion delivery test also passed AddressSanitizer and UndefinedBehaviorSanitizer. These are synthetic inputs.

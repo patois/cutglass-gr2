@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reusing buffered audio across repeating track joins — 2026-12-25
+
+**Implemented and software validated.** Full FILE refills can reuse the same playlist phase from retained stereo samples, including joins, backward fills and ring wrap. No extra sample pool. Recheck source identity and epoch, then encode the groove as before. [Validation](VALIDATION.md#reusing-buffered-audio-across-repeating-track-joins) covers byte comparisons and timing. The GR-2 still runs 9b9ba86. Compare early playback, repeat job counts and audio counters during the next grouped run.
+
 ## Recovering scratch timing at a confirmed stop — 2026-12-25
 
 **Implemented and software validated.** After late input, reclaim added recovery time on an exact stationary report when the movement queue has drained. Preserve the 28 ms reserve and the immediate fader. The [delivery probe](SCRATCH_REFERENCE_BENCHMARK.md#late-reports-and-release) shows why coordination during continuous motion remains unresolved. [Checks](VALIDATION.md#recovering-scratch-timing-at-a-confirmed-stop) cover stops, moving counterexamples, releases and delayed turns. The GR-2 still runs 9b9ba86. Include the stop change in the next grouped instrument run.

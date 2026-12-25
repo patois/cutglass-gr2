@@ -52,7 +52,7 @@ def main(library):
         verify(1365,9557)
         # Optimized publication reduces Python/native crossings while retaining
         # the same native cells, reverse prepend order and bounded cancellation.
-        stage=source.stage(100000,50000)
+        stage=source.stage(100000,50000,((0,1000),2000))
         source.publish_window(50000,*buffers(50000,8192),stage=stage)
         epoch=source.adopt(stage,True,51000,True,stop=True);assert epoch;stage=None
         verify(50000,58192)
@@ -69,6 +69,20 @@ def main(library):
         try:source.publish_window(66383,*buffers(66383,8192),epoch=epoch-1)
         except DecodeCancelled:pass
         else:raise AssertionError('Stale batched epoch accepted')
+        verify(58191,66383)
+        copy=array('f',[0])*16384
+        source.repeat_read(epoch,2000,58191,copy,lambda:True)
+        assert copy==buffers(58191,8192)[0]
+        for token,unit,start in ((epoch-1,2000,58191),(epoch,1000,58191),
+                                 (epoch,2000,58190),(epoch,2000,58192)):
+            try:source.repeat_read(token,unit,start,copy,lambda:True)
+            except DecodeCancelled:pass
+            else:raise AssertionError('Invalid repeat read accepted')
+        calls[0]=0
+        try:source.repeat_read(epoch,2000,58191,array('f',[0])*16386,current)
+        except DecodeCancelled:pass
+        else:raise AssertionError('Cancelled repeat read accepted')
+        assert calls[0]==2
         verify(58191,66383)
         print('PASS: staged append, active prepend/append, partial chunks, bidirectional ring eviction, cancellation and stale-epoch preservation; every retained raw/groove sample')
     finally:

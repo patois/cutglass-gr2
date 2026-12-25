@@ -133,6 +133,22 @@ class Tests(unittest.TestCase):
         self.assertEqual(p.seek_position(1,p.origin+3),p.origin+2)
         previous=FileTimeline(self.tracks);target,new=FileTimeline(self.tracks,order='REVERSE').remap(previous,3.5)
         self.assertEqual((target,new),(1,4.5))
+    def test_retained_repeat_checks_only_the_requested_files_across_wrap(self):
+        d=Decoder()
+        self.tracks[1].path.write_bytes(b'changed source')
+        for order in ('FORWARD','REVERSE','RANDOM'):
+            for repeat in ('ALL','SINGLE'):
+                for single in range(3):
+                    p=FileTimeline(self.tracks,order=order,repeat=repeat,seed=97,single=single)
+                    for start in range(p.origin-5,p.origin+6):
+                        for end in range(start+1,start+11):
+                            if any(p.tracks[p.track_at(i)]==self.tracks[1] for i in range(start,end)):
+                                with self.assertRaises(DecodeError):p.check_retained(d,start,end)
+                            else:p.check_retained(d,start,end)
+        d.cancelled.set()
+        for length in (1,10):
+            with self.assertRaises(DecodeCancelled):p.check_retained(d,p.origin,p.origin+length)
+
     def test_memo_still_detects_mutation_and_cancellation(self):
         p=FileTimeline(self.tracks,repeat='ALL');d=Decoder();p.read(d,p.origin,10)
         d.cancelled.set()
