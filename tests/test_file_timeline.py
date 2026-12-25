@@ -16,6 +16,19 @@ class Decoder:
         return array('f',(float(int(track.path.stem)*100+i) for i in range(start*2,(start+count)*2)))
 
 class Tests(unittest.TestCase):
+    def test_cursor_order_reuse_preserves_every_identity_and_invalid_sentinels(self):
+        from file_timeline import ORDERS,ordered_indices,remap_cursors
+        count=93
+        positions=(*range(count),-1,None,count,False)
+        for old in ORDERS:
+            indices=ordered_indices(count,old,51)
+            for new in ORDERS:
+                for seed in (51,72):
+                    target=ordered_indices(count,new,seed)
+                    expected=tuple(target.index(i) for i in indices)+(-1,None,count,False)
+                    for active in (None,(),indices):
+                        self.assertEqual(remap_cursors(count,old,51,new,seed,positions,active),expected)
+
     def test_prefetch_yields_to_gestures_late_frames_and_other_deck(self):
         from file_deck import PrefetchBudget
         budget=PrefetchBudget()

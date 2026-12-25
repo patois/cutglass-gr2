@@ -144,6 +144,7 @@ def application(library,decoder):
             assert active_source(c)=='USB'
             states=session.frame_states()
             assert active_source(c)=='FILE' and c.file_info['phase']=='READY'
+            assert c.file_info['indices'] is session.files[0].playlist.indices
             assert c.file_info['position']==states[0].position
             assert not session.audio.status().started
             assert all(d.deck_states is states and d.monitor_decks is session.controllers for d in session.controllers)

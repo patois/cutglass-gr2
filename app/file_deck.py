@@ -265,6 +265,7 @@ class FileDeck:
             'error':error, 'desired':desired, 'progress':progress, 'epoch':s.epoch,
             'boundary_layout':playlist.boundary_layout if playlist else None,
             'requested_paths':request.paths if request else (), 'paths':playlist.paths if playlist else (),
+            'indices':playlist.indices if playlist else (),
             'names':playlist.names if playlist else (), 'selected':selected, 'current':current,
             'track_start':track_start, 'track_end':track_end, 'has_next':has_next,
             'frames':playlist.logical_frames if playlist else 0,

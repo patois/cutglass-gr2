@@ -33,12 +33,22 @@ def ordered_indices(count,order,seed):
     elif order=='RANDOM':indices.sort(key=lambda i:hashlib.sha256(f'{seed}:{i}'.encode('ascii')).digest())
     return tuple(indices)
 
-def remap_cursors(count,old_order,old_seed,new_order,new_seed,positions):
+def _cursor_order(count,order,seed,shuffles):
+    if order=='FORWARD':return range(count)
+    if order=='REVERSE':return range(count-1,-1,-1)
+    if shuffles is None:return ordered_indices(count,order,seed)
+    key=count,order,seed
+    if key not in shuffles:shuffles[key]=ordered_indices(count,order,seed)
+    return shuffles[key]
+
+def remap_cursors(count,old_order,old_seed,new_order,new_seed,positions,indices=None,*,shuffles=None):
     """Keep track identities when a pending policy differs from the active one."""
     if count<2 or (old_order==new_order and (old_order!='RANDOM' or old_seed==new_seed)):
         return positions
-    old=ordered_indices(count,old_order,old_seed)
-    new=ordered_indices(count,new_order,new_seed)
+    # The immutable active ordering is already attached to the FILE snapshot.
+    # Migration and early startup may have only the saved order and seed.
+    old=indices if indices is not None and len(indices)==count else _cursor_order(count,old_order,old_seed,shuffles)
+    new=_cursor_order(count,new_order,new_seed,shuffles)
     return tuple(new.index(old[i]) if type(i) is int and 0<=i<count else i for i in positions)
 
 

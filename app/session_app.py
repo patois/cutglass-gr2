@@ -99,9 +99,12 @@ def normalize_preferences(value):
 def resolve_cursors(snapshot,remaps):
     """Finish the detached save without reading mutable deck settings."""
     from file_timeline import remap_cursors
+    # Both decks can request the same shuffle. Retain newly computed
+    # permutations only for this save, never across sessions or edits.
+    shuffles={}
     for i,args in remaps:
         deck=snapshot['decks'][i]
-        deck['selected_track'],deck['current_track'],deck['queued_track']=remap_cursors(*args)
+        deck['selected_track'],deck['current_track'],deck['queued_track']=remap_cursors(*args,shuffles=shuffles)
     return snapshot
 
 
@@ -422,7 +425,7 @@ class PerformanceSession:
                 # A pending shuffle can require two full playlist sorts.
                 # Capture only the inputs here, while input is locked.
                 remaps.append((i,(len(info['paths']),info.get('order',c.order),
-                    info.get('seed',c.shuffle_seed),c.order,c.shuffle_seed,positions)))
+                    info.get('seed',c.shuffle_seed),c.order,c.shuffle_seed,positions,info.get('indices'))))
             else:
                 selected,current,queued=self.selected_restore[i],self.current_restore[i],self.queued_restore[i]
             # Global fields are saved once below. Only project deck-owned

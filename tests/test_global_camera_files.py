@@ -138,6 +138,24 @@ class Tests(unittest.TestCase):
             new=ordered_indices(512,c.order,c.shuffle_seed)
             self.assertEqual(tuple(new[d[k]] for k in keys),tuple(old[i] for i in (511,3,7)))
 
+    def test_save_uses_active_indices_and_shares_only_matching_target_orders(self):
+        from file_timeline import ordered_indices
+        from unittest.mock import patch
+        s=test_settings_scope.Tests().make()
+        for i,c in enumerate(s.controllers):
+            c.order='RANDOM';c.shuffle_seed=72
+            c.file_info.update(paths=tuple(map(str,range(512))),order='RANDOM',seed=51+i,
+                               indices=ordered_indices(512,'RANDOM',51+i),selected=0,current=3,queued_track=7)
+        with patch('file_timeline.ordered_indices',wraps=ordered_indices) as sort:
+            value=s.preference_value()
+            sort.assert_called_once_with(512,'RANDOM',72)
+            self.assertTrue(all('indices' not in deck for deck in value['decks']))
+            s.controllers[1].shuffle_seed=73
+            sort.reset_mock();s.preference_value()
+            self.assertEqual(sort.call_count,2)
+            for c in s.controllers:c.order='REVERSE'
+            sort.reset_mock();s.preference_value();sort.assert_not_called()
+
     def test_early_restart_save_keeps_track_cursor_current_and_queue_during_load(self):
         s=test_settings_scope.Tests().make()
         s.selection_restored=[False,False];s.selected_restore=[2,1];s.current_restore=[1,0];s.queued_restore=[0,None]

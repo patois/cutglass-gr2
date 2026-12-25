@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse active track ordering during saves
+
+2026-12-25, ARM64 macOS host. The host passed 1,099 tests and Debian ARM64 passed 210 focused tests plus native session, recovery and decoded pipeline checks. Compared every track identity in a 93-entry playlist across all nine source and target order pairs, equal and differing seeds, missing indices and invalid cursor sentinels. Verified matching shuffle work is shared for only one save and no ordering array enters preferences.
+
+Median worker CPU for 13 remaps of two 8,192-entry playlists on Debian ARM64 dropped from 30.86 to 7.78 ms for a common target shuffle, 30.55 to 15.40 ms for different target shuffles and 15.44 to 0.03 ms for reverse. Every resolved snapshot matched the prior implementation at 512, 1,024 and 8,192 entries. The benchmark excludes serialization and display timing. Real playlists and touch response remain untested for this revision.
+
 ## Keep shuffle sorting outside the input lock
 
 2026-12-25, ARM64 macOS host. All 1,097 host tests and 208 focused Debian ARM64 tests passed along with native session, recovery and decoded application checks. A gated worker test edits both playlists while sorting is paused, checks the saved positions against the original snapshot and verifies the new edits remain dirty. A weak reference checks idle worker retention after flush.

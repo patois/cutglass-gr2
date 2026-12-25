@@ -8,11 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse active track ordering during saves — 2026-12-25
+
+**Implemented and software validated.** Pending policy changes reuse the active timeline’s immutable order. Forward and reverse mappings need no sort. Matching random targets share one permutation within a save. [Checks](VALIDATION.md#reuse-active-track-ordering-during-saves).
+
+**Pending.** Include this with the startup and writer changes in a physical run. The instrument is on ee57845.
+
 ## Keep shuffle sorting outside the input lock — 2026-12-25
 
 **Implemented and software validated.** Autosave captures order, seeds and three track positions while input is locked. The state writer resolves their saved positions off the UI thread and releases the detached data after publication. [Checks](VALIDATION.md#keep-shuffle-sorting-outside-the-input-lock).
 
-**Pending.** Reduce redundant sorting in the worker and bundle with the startup fixes for a future instrument check. Installed ee57845 predates these changes.
+**Follow-up.** The worker reuses active orderings as described above. Installed ee57845 predates these changes.
 
 ## Bound playlist serialization in autosave — 2026-12-25
 
