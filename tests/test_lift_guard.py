@@ -56,6 +56,21 @@ class Tests(unittest.TestCase):
             m=Motion(0,10);m.move(sign*.3,10.008)
             self.assertEqual(m.release(10.008,guard_lift=True),0)
 
+    def test_release_skips_support_and_fit_when_the_outcome_is_known(self):
+        from unittest.mock import patch
+        for sign in (-1,1):
+            m=self.stroke(sign,2)
+            with patch('motion.median',side_effect=AssertionError):
+                self.assertAlmostEqual(m.release(10.064,guard_lift=True),sign*2)
+            end=m.last_motion
+            with patch.object(m,'fit',side_effect=AssertionError):
+                with patch.object(m,'lift_prefix',side_effect=AssertionError):
+                    self.assertEqual(m.release(end+2.01*m.cadence,guard_lift=True),0)
+            self.assertGreater(sign*m.release(end+1.99*m.cadence,guard_lift=True),0)
+            m.move(m.angle,end+.008)
+            with patch.object(m,'lift_prefix',side_effect=AssertionError):
+                self.assertEqual(m.release(end+.008,guard_lift=True),0)
+
     def test_discarded_moves_cannot_restart_a_stop_or_hide_reordered_lift(self):
         for sign in (-1,1):
             for gap in (.001,.004,.008,.012):

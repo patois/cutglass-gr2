@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Less work at record release
+
+2026-12-25, ARM64 macOS host. All 1,091 host tests passed. Debian 12 ARM64 passed 37 focused touch checks and the tuned native controller, slow motion, observer, short stroke, multitouch, queue delivery, rate and release suites. The 76 full-controller releases matched the native momentum handoff with worst PCM RMS error 0.000008607. Also passed 704 grid cases, waveform checks and 60 pixel cases.
+
+Compared 48,000 deterministic synthetic releases with and without lift filtering against e32cef3 on both hosts. Numerical speeds agreed, treating signed zeros as equal. Debian ARM64 median thread CPU per guarded release over five sets of 10,000 calls went from 6.59 to 5.18 µs for a steady stroke, 2.43 to 0.15 µs stopped and 6.62 to 0.29 µs stale. A coherent fast spin still needs support checks and measured 6.57 to 6.67 µs. These are isolated software measurements. No end-to-end latency improvement inferred.
+
 ## Four seconds of source for automatic tempo
 
 2026-12-25, ARM64 macOS host. All 1,090 host tests and 420 focused Debian 12 ARM64 tests passed. The native regression checks one frame below and exactly at four seconds. The FILE tests cover old cache entries, worker scheduling, a peer deck and switching to repeat. The rebuilt manual passed layout checks with 41 pages and 33 illustrations. Reviewed pages 11 and 17.

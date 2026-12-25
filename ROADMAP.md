@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Less work at record release — 2026-12-25
+
+**Implemented and software validated.** Stopped and stale releases skip unused trajectory fits. The lift guard avoids computing a median for final intervals at or below twice normal speed. Faster strokes retain the support check. [Checks](VALIDATION.md#less-work-at-record-release).
+
+**Pending.** Combine with the short-track changes for instrument testing. Physical release feel and audible results still require hands-on evaluation.
+
 ## Four seconds of source for automatic tempo — 2026-12-25
 
 **Implemented and software validated.** AUTO skips single-pass clips under four seconds and explains TOO SHORT on the BPM card, in the Guide and in the manual. Tap tempo and explicit single-track loops remain available. [Checks](VALIDATION.md#four-seconds-of-source-for-automatic-tempo).

@@ -128,6 +128,8 @@ class Motion:
             # alternate between a reversal and the preceding stroke.
             rounding=2*math.ulp(points[end-1][0])
             speed=abs(delta)/(dt+rounding)/NOMINAL_OMEGA
+            # A supported stroke can only raise the minimum speed limit.
+            if speed<=2:break
             direction=1 if delta>0 else -1
             rates=[]
             for i in range(max(1,end-5),end-1):
@@ -136,7 +138,7 @@ class Motion:
                     interval=elapsed-rounding if elapsed>rounding else elapsed
                     rates.append(max(0,direction*(points[i][1]-points[i-1][1])/interval/NOMINAL_OMEGA))
             support=median(rates) if len(rates)>=2 else 0
-            if speed<=max(2,3*support):break
+            if speed<=3*support:break
             end-=1
         return end
     def accepts_lift(self,delta,stamp):
@@ -160,7 +162,11 @@ class Motion:
                 start=extreme;direction=-direction;extreme=i
         return points[start:],direction
     def release(self,stamp=None,*,guard_lift=False):
+        if self.suspended or len(self.samples)<3 or abs(self.last_step)<=1e-10:return 0
         now=self.stamp(stamp)
+        # Filtering lift spikes can only make the last usable movement
+        # older. Skip the history copy once momentum has fully faded.
+        if now-self.last_motion>=2*self.cadence:return 0
         points=list(self.samples);bounds=list(self.halves)
         if guard_lift:
             # A rejected MOVE still sets the latest observed source time.
@@ -172,7 +178,7 @@ class Motion:
                 if end<3 or abs(points[end-1][1]-points[end-2][1])<=1e-10:return 0
                 points=points[:end];bounds=bounds[:end]
         gap=now-min(self.last_motion,points[-1][0])
-        if self.suspended or len(points)<3 or abs(self.last_step)<=1e-10 or gap<0:return 0
+        if gap<0 or gap>=2*self.cadence:return 0
         # Coordinate-change feeds omit stationary frames. A fresh lift can
         # retain momentum; missing more than one recent report interval makes
         # the old derivative progressively less credible. Two intervals with

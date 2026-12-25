@@ -293,7 +293,7 @@
     "app/monitor_grid.h": "81565a78ded70b41831fedcf91921fd03bc0ebc0edef36a521c4bc06c7f992c2",
     "app/monitor_marks.py": "037004ea56cdee70ab5c941408167e98a5224af965bd21750e770d9ca8a424cd",
     "app/monitors.py": "58d740a1bfe54a23b1639b7809f381c850191ab70e2cbe3a4cbdfd78ec4182b7",
-    "app/motion.py": "1c0217e5f9a555d47f17dc1900d8cda8f63da2e87f5baddc815546126916de0f",
+    "app/motion.py": "b2721dd4135260da3a9dcb35d690e805169d32859e1e24df49cb50f054c04740",
     "app/multi_grip.py": "e2fac87a0eb2545d0aa80c6ea745ca16af9d5789ee59bdfe3574931c7be6cb25",
     "app/palette.py": "2d043145ed7af5ad8004ed5d69e6027c83f044ef73a985e5168a70f1a5b41c2f",
     "app/peak_guard.h": "24bec03608cfaf86051dcba4be0069c2572a8c7b875d6b430cf21ee62f54e8f4",
