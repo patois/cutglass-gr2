@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## File and tempo checks on 89be99d
+
+2026-12-25, ARM64 macOS host. Verified the 89be99d release from Debian 12 ARM64 after 1,113 unit tests, native validation and reproducible repack. Installed on the physical GR-2, runtime aaaed3c71c21519a6966c19baec53908a8aec32f63f0722d832a89b11f43f330. All 513 files verified, 16 protected files and launcher entry unchanged at the installation boundary. The first readiness probe after reconnection returned before the process was detected. Verified the new process path and fresh status separately before measuring.
+
+On the GR-2 with Cutglass closed, a separate native test renderer without device I/O passed synthetic queue, replacement and prefetch checks including stale decode, held seek and allocation failures. Seven focused Python checks passed on installed modules. Isolated median thread CPU over nine preparations of 8,192 synthetic shuffled tracks was 89.18 ms → 26.93 µs for OFF to ALL, 67.39 ms → 37.98 µs for ALL to SINGLE and 88.85 ms → 22.29 ms for SINGLE to OFF. At 32 tracks the corresponding measurements were 285 → 30, 283 → 36 and 275 → 75 µs. File validation, decode, adoption and panel interaction were outside this microbenchmark.
+
+Physical playback used EMBER FULL combined view, vertical left monitors, two FILE sources, PHONO III and 72/288 output. The first sampled window began after the readiness recheck.
+
+| Sample | Frames | FPS | Over 20 ms | Maximum ms |
+| --- | ---: | ---: | ---: | ---: |
+| 61.07 s | 3659 | 59.91 | 8 | 30.58 |
+| Following 90.08 s | 5400 | 59.94 | 1 | 22.78 |
+| Both motors 240.31 s | 14404 | 59.94 | 4 | 28.80 |
+| Dual scratch 1 | 1427 | 59.36 | 38 | 41.41 |
+| Dual scratch 2 | 1440 | 59.90 | 7 | 23.37 |
+| Dual scratch 3 | 1441 | 59.94 | 1 | 21.59 |
+| Dual scratch 4 | 1441 | 59.94 | 2 | 21.74 |
+
+The 41.41 ms frame included 33.56 ms drawing with 11.72 ms display CPU. Input dispatch reported 20.97 ms with 6.64 ms input CPU. These timings overlap. No GC time was recorded there. Another frame without contacts had 22.04 ms in scope drawing. These observations do not identify a single cause. Main audio CPU averaged 990 µs per block with both motors. No output xruns, recoveries or clips in the sampled runs. Six Files cycles reached 59.86 FPS. Focus changes reached 59.94 FPS. Independent releases, pitch return, delayed reports, spindle contact and Guide checks completed. Pixel readback showed NO BPM alongside 87.7 or 118.4 BPM following two RPM cycles. Restored RPM, focus and motor states and cleared fixtures and staging. Verified diagnostics request absent, reports unchanged, screenshot ignored and playback advancing. No manual feel, listening, latency or capture-supply claim.
+
 ## Recover file preparation after allocation errors
 
 2026-12-25, ARM64 macOS host. Passed 1,113 host tests. Debian 12 ARM64 passed 84 focused tests, native file engine, cache, scratch boundary, routing, publication, pipeline, prefetch, replacement and four queue runs. Injected allocation failures at loader decoder construction, encoding a replacement and encoding an active cache refill. The loader remained alive, the previous epoch and motor state survived and the next replacement succeeded. The refill worker kept the retained window, dropped its busy flag and filled the intended range without a lingering error after recovery. A simulated staging API released its handle exactly once on boundary allocation or validation failure and retained it on success. Failure injection does not test the OS under actual memory exhaustion.

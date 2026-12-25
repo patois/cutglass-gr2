@@ -8,29 +8,35 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## File and tempo checks on 89be99d — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** Synthetic file checks passed before reopening. Four minutes of dual playback averaged 59.94 FPS. The first scripted scratch run reached 59.36 FPS with one 41.41 ms frame. The next three reached 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#file-and-tempo-checks-on-89be99d).
+
+**Open.** Investigate the cluster of input and draw delays during the first scratch pass. Keep real touch, listening and end-to-end browsing separate from scripted checks.
+
 ## Recover file preparation after allocation errors — 2026-12-25
 
 **Implemented and software validated.** Failed staging frees the new native window. A loader or queue allocation error reports a readable failure while an active playlist stays in place. Refills discard temporary scratch buffers and retry. A successful retry clears its temporary warning. [Checks](VALIDATION.md#recover-file-preparation-after-allocation-errors).
 
-**Pending.** Bundle with tempo recovery, queue ownership and repeat changes for instrument testing. No claim of surviving system-wide memory exhaustion.
+**Pending.** The instrument ran isolated failure injections. System-wide memory exhaustion remains untested.
 
 ## Keep the latest confirmed track change — 2026-12-25
 
 **Implemented and software validated.** A failed decode can only retire the queue that started it. A newly accepted queue replaces a pending seek, including one blocked by a held record. Cached and staged seeks recheck ownership at the native call. Updated the Operator Guide, [controls](CONTROLS.md), README and [manual](docs/manual/MANUAL.md). [Checks](VALIDATION.md#keep-the-latest-confirmed-track-change).
 
-**Pending.** Exercise queue replacement and held seeks in use. af6e135 remains installed.
+**Pending.** Exercise queue replacement and held seeks with real panel input.
 
 ## Reuse playlist ordering across repeat changes — 2026-12-25
 
 **Implemented and software validated.** A repeat-only change keeps the immutable order and track metadata after checking every file identity. OFF and ALL also share track offsets. SINGLE rebuilds loop coordinates. A replacement, append, new seed or new order takes the full preparation path. [Checks and timings](VALIDATION.md#reuse-playlist-ordering-across-repeat-changes).
 
-**Pending.** Measure end-to-end policy changes separately from metadata preparation. af6e135 remains installed.
+**Pending.** Measure end-to-end policy changes separately from metadata preparation.
 
 ## Recover tempo workers after resource failures — 2026-12-25
 
 **Implemented and software validated.** A failed FILE scan backs off by track identity while another track can start immediately. LIVE snapshot failures keep spectral analysis available. An analyzer startup failure on one deck leaves the other deck's sampler running. No change to PCM, confidence thresholds or the persisted tempo cache format. [Tests](VALIDATION.md#recover-tempo-workers-after-resource-failures).
 
-**Pending.** Include in the next grouped instrument run when available. af6e135 remains installed. Resource failures were injected in software.
+**Pending.** Resource failures were injected in software on the instrument. Real input interruptions need separate verification.
 
 ## Isolate release speed from unpowered platter coast — 2026-12-25
 
@@ -40,7 +46,7 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Scratch lift and tempo display on af6e135 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Two motors averaged 59.94 FPS over four minutes with one frame over 20 ms. Four scripted dual scratches measured 59.86–59.94 FPS. Output reported zero xruns, recoveries and clips. All six rim-held lift checks settled at zero speed. Both vertical tempo labels were read back from display pixels. Diagnostics are off. [Results and limits](VALIDATION.md#scratch-lift-and-tempo-display-on-af6e135).
+**Earlier physical check, superseded by 89be99d.** Two motors averaged 59.94 FPS over four minutes with one frame over 20 ms. Four scripted dual scratches measured 59.86–59.94 FPS. Output reported zero xruns, recoveries and clips. All six rim-held lift checks settled at zero speed. Both vertical tempo labels were read back from display pixels. Diagnostics are off. [Results and limits](VALIDATION.md#scratch-lift-and-tempo-display-on-af6e135).
 
 **Open.** The [unpowered regression](VALIDATION.md#isolate-release-speed-from-unpowered-platter-coast) now separates handoff and coast. Physical finger response, listening and broader material coverage still need assessment.
 
