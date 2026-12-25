@@ -40,6 +40,18 @@ class Tests(unittest.TestCase):
         self.lib.fixture(pcm,frames,bpm,mode)
         count=self.lib.features(pcm,frames,out)
         return list(out[:count])
+    def test_grouped_lags_match_scalar_through_short_windows_and_quiet_tails(self):
+        import random
+        compare=self.lib.test_lags
+        compare.argtypes=[C.POINTER(C.c_double),C.c_int,C.c_int]
+        compare.restype=C.c_int
+        rng=random.Random(67)
+        for n in (400,401,402,403,454,455,456,457,605,606,607,608,609,799,800,1599,1600):
+            samples=[rng.uniform(-1,1) for _ in range(n)]
+            for signal in (samples,[1.]+[x*1e-10 for x in samples[1:]],[0.]*n):
+                data=(C.c_double*n)(*signal)
+                for limit in (454,606):
+                    self.assertEqual(compare(data,n,limit),-1,(n,limit))
     def test_sustained_harmony_and_percussion_native_reference_parity(self):
         for bpm in (40,50,60,70,83.33,90,100,112,123.45,128,140,150,160,174,180,200,210,239):
             with self.subTest(bpm=bpm):

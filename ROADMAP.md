@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Compute four BPM correlation lags together — 2026-12-25
+
+**Implemented and software validated.** The tempo worker reuses the onset buffer for cumulative energy and evaluates four adjacent delays together without reordering the individual sums. No changes to beat selection, confidence thresholds or cached readings. [Checks](VALIDATION.md#compute-four-bpm-correlation-lags-together).
+
+**Pending.** Measure instrument analysis CPU separately from decoding and inference.
+
 ## Bound interpreter handoffs on local input reads — 2026-12-25
 
 **Implemented and software validated.** On Linux a local launcher stream uses one nonblocking receive at a time with a reusable 64 KiB buffer. Waiting for input still releases Python. The standard socket path remains available. No change to source timestamps, grip grouping or LED flushing. [Checks](VALIDATION.md#bound-interpreter-handoffs-on-local-input-reads).

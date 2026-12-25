@@ -12,3 +12,23 @@ void test_capture_close(Engine *e){pthread_mutex_destroy(&e->lock);free(e->ring)
 /* Per-bin log magnitude before positive flux, for direct DFT comparisons. */
 double test_spectral_bin(const SpectralTempo *s,int bin){return s->previous[bin];}
 int test_model_buffer(const SpectralTempo *s){return s->model_pcm!=NULL;}
+
+/* Original scalar lag calculation, including both independent energies. */
+int test_lags(const double *signal,int count,int limit){
+ double energy[TEMPO_HISTORY+1]={0},corr[607]={0};
+ for(int i=0;i<count;i++)energy[i+1]=energy[i]+signal[i]*signal[i];
+ tempo_correlations(signal,energy,count,limit,corr);
+ for(int lag=0;lag<=606;lag++){
+  double expected=0;
+  if(lag>=24 && lag<=limit && lag<count){
+   double a=0,b=0,cross=0;
+   for(int i=lag;i<count;i++){
+    double x=signal[i],y=signal[i-lag];
+    a+=x*x;b+=y*y;cross+=x*y;
+   }
+   if(a*b>1e-24)expected=cross/sqrt(a*b);
+  }
+  if(corr[lag]!=expected)return lag;
+ }
+ return -1;
+}

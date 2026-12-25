@@ -37,6 +37,43 @@ static double tempo_pulse(const double *onset,int count,double period,double *st
 enum { TEMPO_MIN_TICKS=400 };
 typedef struct {double bpm,strength,sequence;} TempoCandidate;
 typedef struct {TempoCandidate candidates[TEMPO_CANDIDATES];int count;double ambiguity;int direct_pulse;double bass_support;} TempoResult;
+/* Four adjacent delays use the same leading samples. Keep each dot
+ * product and each trailing energy in chronological order. Subtracting
+ * two cumulative energies would lose precision on quiet endings. */
+#if defined(__GNUC__) && !defined(__clang__)
+__attribute__((optimize("no-tree-vectorize")))
+#endif
+static void tempo_correlations(const double *signal,const double *energy,int count,int limit,double *corr){
+ int lag=24;
+ for(;lag+3<=limit && lag+3<count;lag+=4){
+  int common=count-lag-3;
+  double a[4]={0},cross[4]={0};
+  for(int j=0;j<common;j++){
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC unroll 4
+#endif
+   for(int k=0;k<4;k++){
+    double x=signal[j+lag+k];
+    a[k]+=x*x;cross[k]+=x*signal[j];
+   }
+  }
+  for(int k=0;k<4;k++){
+   int length=count-lag-k;
+   for(int j=common;j<length;j++){
+    double x=signal[j+lag+k];
+    a[k]+=x*x;cross[k]+=x*signal[j];
+   }
+   double product=a[k]*energy[length];
+   corr[lag+k]=product>1e-24?cross[k]/sqrt(product):0;
+  }
+ }
+ for(;lag<=limit && lag<count;lag++){
+  double a=0,cross=0;
+  for(int i=lag;i<count;i++){double x=signal[i];a+=x*x;cross+=x*signal[i-lag];}
+  double product=a*energy[count-lag];
+  corr[lag]=product>1e-24?cross/sqrt(product):0;
+ }
+}
 #if defined(__GNUC__) && !defined(__clang__)
 __attribute__((optimize("no-tree-vectorize"),noinline))
 #endif
@@ -55,14 +92,11 @@ static double tempo_analyze_mode(const float *input,int count,double *confidence
  }
  double mean=0,energy=0;
  for(int i=0;i<count;i++){smooth[i]=.25*onset[i?i-1:0]+.5*onset[i]+.25*onset[i+1<count?i+1:i];mean+=smooth[i];}
- mean/=count;for(int i=0;i<count;i++){signal[i]=smooth[i]-mean;energy+=signal[i]*signal[i];}
+ /* The onset mean no longer needs prefix. Reuse it for leading energy. */
+ mean/=count;for(int i=0;i<count;i++){signal[i]=smooth[i]-mean;energy+=signal[i]*signal[i];prefix[i+1]=energy;}
  if(energy<.02)return 0;
  double corr[607]={0},scores[152]={0};
- for(int lag=24;lag<=(pulse_mode>=2?606:454) && lag<count;lag++){
-  double a=0,b=0,cross=0;
-  for(int i=lag;i<count;i++){double x=signal[i],y=signal[i-lag];a+=x*x;b+=y*y;cross+=x*y;}
-  corr[lag]=a*b>1e-24?cross/sqrt(a*b):0;
- }
+ tempo_correlations(signal,prefix,count,pulse_mode>=2?606:454,corr);
  for(int p=25;p<=150;p++){
   scores[p]=-1;
   for(int j=-5;j<=5;j++){
