@@ -208,17 +208,19 @@ class RefillBuffers:
         previous,self.previous=self.previous,None
         self.repeated=False
         frames=end-first
-        if frames!=RATE+CHUNK+CAPTURE_LAG:return None
+        if frames!=RATE+CHUNK+CAPTURE_LAG or first<0 or end>playlist.frames:return None
         # Match the entire preroll, program and lookahead at the same
         # playlist phase. Re-encode normally, never copy filter history.
+        if cache:source,status,current=cache
         if cache and playlist.repeat!='OFF' and playlist.logical_frames>MEMO_FRAMES:
-            source,status,current=cache
             unit=playlist.logical_frames
             origin=status.first+(first-status.first)%unit
             self.repeated=origin+frames<=status.end
         if not self.repeated:
             index,start,stop,_=playlist.instance(first)
-            if end>stop:return None
+            # Keep short-loop memoization and whole-period tiling. Neither
+            # should start a fresh decoder for each pass through a loop.
+            if end>stop and playlist.repeat!='OFF' and frames>=playlist.logical_frames:return None
         if self.program is None:
             size=CHUNK*2
             storage=mmap.mmap(-1,frames*8+size*4)
@@ -227,6 +229,21 @@ class RefillBuffers:
         if self.repeated:
             playlist.check_retained(decoder,first,end)
             source.repeat_read(status.epoch,unit,origin,self.program,current)
+            return self.program
+        if end>stop:
+            # Write each side of a track or loop boundary directly into
+            # the unpublished buffer. Keep one continuous filter preroll.
+            cursor=first
+            while True:
+                if cache and not current():raise DecodeCancelled('File loading cancelled')
+                following=min(stop,end)
+                decoder.read(playlist.tracks[index],cursor-start,following-cursor,
+                             into=self.program[2*(cursor-first):2*(following-first)])
+                if following==end:break
+                cursor=following
+                index,start,stop,_=playlist.instance(cursor)
+            # Earlier files can change while a later decoder is running.
+            playlist.check_retained(decoder,first,end)
             return self.program
         track=playlist.tracks[index]
         offset=first-start

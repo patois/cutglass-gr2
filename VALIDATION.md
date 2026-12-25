@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse refill storage at playlist boundaries
+
+2026-12-25, ARM64 macOS host. All 1,119 host tests passed. Seven runs of 100 synthetic in-memory reads using three two-second tracks in reverse order reduced median thread CPU per join from 86.33 to 35.06 µs and per wrap from 120.31 to 36.40 µs. With storage warm, traced temporary Python allocations peaked at 680 bytes in both cases, previously 2,785,500 and 3,961,264 bytes. This isolates assembly and excludes decoding and I/O. Debian 12 ARM64 native file engine, cache, routing, scratch boundary, publication, pipeline, prefetch, queue and replacement checks passed, as did focused timeline and cache tests. Raw and groove PCM matched across tested joins including one frame overlaps, ALL and SINGLE wraps. Covered cancellation and changes to an earlier file while reading a later one. Physical timing and listening remain open.
+
 ## Physical tempo, input and scratch checks on 58defb9
 
 2026-12-25, ARM64 macOS host. Host and pinned Debian 12 ARM64 passed 1,118 tests each plus native release checks and reproducible repacking. Installed 58defb9, identity 336c5ad932c64fa8667503c4ff63b771a4b509c532370aa6a1869e97dff3ddcf. Verified all 513 files. All 16 protected files and launcher metadata matched at the installer boundary.

@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse refill storage at playlist boundaries — 2026-12-25
+
+Implemented and software-validated. Full FILE refills crossing a track boundary or a wrap within a longer program now decode directly into the worker’s existing buffer. Earlier tracks are checked again before encoding. The 1,119 host tests and Debian 12 ARM64 file checks passed. Still installed on the instrument is 58defb9. Include this change in the next grouped playback and scratch run.
+
 ## Physical tempo, input and scratch checks on 58defb9 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Faster synthetic tempo analysis and lower input wait times. Both decks averaged 59.94 FPS over four minutes. Four scripted dual scratch runs peaked at 23.07 ms with no output xruns, recoveries or clips. Diagnostics are off. [Results and frame tails](VALIDATION.md#physical-tempo-input-and-scratch-checks-on-58defb9).

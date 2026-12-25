@@ -64,15 +64,19 @@ class Tests(unittest.TestCase):
         del source.program,source.encoded;gc.collect()
         self.assertEqual(raw[-1],29);self.assertEqual(encoded[-1],529)
 
-    def test_refill_buffers_are_worker_local_and_never_cross_tracks(self):
+    def test_refill_buffers_are_worker_local_and_split_reads_at_exact_track_edges(self):
+        import threading
         class Reader:
+            cancelled=threading.Event()
             def read(self,track,start,count,*,into):
+                self.previous=getattr(self,'last',None)
                 self.last=(track,start,count)
                 into[0]=start
                 return into
         reader=Reader();a,b=RefillBuffers(),RefillBuffers()
         frames=RATE+CHUNK+CAPTURE_LAG
-        tracks=[Track(Path(str(i)),RATE,frames*2,2,frames*2,()) for i in range(3)]
+        paths=[Path(__file__).with_name(name) for name in ('test_cache_views.py','test_file_timeline.py','file_pipeline.py')]
+        tracks=[Track(path,RATE,frames*2,2,frames*2,identity(path)) for path in paths]
         for repeat in ('OFF','SINGLE','ALL'):
             for order in ('FORWARD','REVERSE','RANDOM'):
                 p=FileTimeline(tracks,repeat,order,seed=1,single=1)
@@ -84,10 +88,17 @@ class Tests(unittest.TestCase):
                         self.assertEqual(reader.last,(p.tracks[index],offset,frames))
                         self.assertEqual(window[0],offset)
                         self.assertEqual(len(window),frames*2)
-                    self.assertIsNone(a.read(p,reader,origin+frames+1,origin+frames*2+1))
+                    joined=a.read(p,reader,origin+frames+1,origin+frames*2+1)
+                    if repeat=='OFF' and index==2:self.assertIsNone(joined)
+                    else:
+                        self.assertIs(joined,a.program)
+                        following=index if repeat=='SINGLE' else (index+1)%3
+                        self.assertEqual(reader.previous,(p.tracks[index],frames+1,frames-1))
+                        self.assertEqual(reader.last,(p.tracks[following],0,1))
+                        self.assertEqual((joined[0],joined[-2]),(frames+1,0))
                     self.assertIsNone(a.read(p,reader,origin,origin+frames-1))
         self.assertIsNot(a.program,b.read(p,reader,p.origin,p.origin+frames))
-        self.assertEqual(a.program[0],17)
+        self.assertEqual(a.program[0],frames+1)
         self.assertEqual(C.addressof(a.groove),C.addressof(C.c_float.from_buffer(a.program))+frames*8)
         self.assertEqual(C.sizeof(a.groove),CHUNK*8)
 

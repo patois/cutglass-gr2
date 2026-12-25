@@ -129,7 +129,7 @@ def main(library,decoder_dir):
                 assert bytes(ref[1])==expected
                 candidate=deck._window(timeline,reader,start,CHUNK,scratch)
                 assert all(bytes(a)==bytes(b) for a,b in zip(ref,candidate))
-                assert (candidate[0].obj is scratch.program.obj)==(seconds!=15)
+                assert candidate[0].obj is scratch.program.obj
             flac=long_path.with_suffix('.flac')
             run([str(reader.ffmpeg),'-v','error','-i',str(long_path),str(flac)])
             reader.pipe_reader=source.read_stereo
@@ -184,6 +184,9 @@ def main(library,decoder_dir):
                 reader=Decoder(decoder_dir,sample_validator=cache.samples_finite)
                 for start in (status.first-CHUNK,status.end,status.first-CHUNK-471):
                     ref=worker._window(worker.playlist,reader,start,CHUNK)
+                    joined=worker._window(worker.playlist,reader,start,CHUNK,scratch)
+                    assert joined[0].obj is scratch.program.obj and not scratch.repeated
+                    assert all(bytes(a)==bytes(b) for a,b in zip(ref,joined))
                     copied=worker._window(worker.playlist,reader,start,CHUNK,scratch,(cache,status,lambda:True))
                     assert scratch.repeated
                     assert all(bytes(a)==bytes(b) for a,b in zip(ref,copied))

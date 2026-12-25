@@ -73,6 +73,39 @@ class Tests(unittest.TestCase):
             path=self.root/f'{i+1}.wav';path.write_bytes(b'fixture')
             self.tracks.append(Track(path,48000,frames,2,frames,identity(path)))
     def tearDown(self):self.temp.cleanup()
+    def test_refill_across_tracks_validates_the_whole_unpublished_join(self):
+        from dataclasses import replace
+        from file_deck import RefillBuffers,CHUNK,CAPTURE_LAG
+        frames=RATE+CHUNK+CAPTURE_LAG
+        tracks=[replace(t,frames=2*RATE) for t in self.tracks]
+        playlist=FileTimeline(tracks)
+        buffers=RefillBuffers()
+        class Reader(Decoder):
+            change=False
+            def read(self,track,start,count,*,into):
+                self.calls+=1
+                into[:]=array('f',[float(track.path.stem)])*(count*2)
+                if self.change and track==tracks[-1]:tracks[0].path.write_bytes(b'changed upstream source')
+                return into
+        reader=Reader()
+        # A superseded request stops before the next decode. The prefix
+        # must not be used as consecutive FLAC history on a later refill.
+        with self.assertRaises(DecodeCancelled):
+            buffers.read(playlist,reader,0,frames,(None,None,lambda:reader.calls==0))
+        self.assertEqual(reader.calls,1)
+        self.assertIsNone(buffers.previous)
+        program=buffers.read(playlist,reader,0,frames)
+        self.assertEqual(reader.calls,4)
+        self.assertEqual([program[i] for i in (0,4*RATE-1,4*RATE,8*RATE-1,8*RATE,-1)],[1,1,2,2,3,3])
+        reader.change=True
+        with self.assertRaisesRegex(DecodeError,'changed'):
+            buffers.read(playlist,reader,0,frames)
+        self.assertIsNone(buffers.previous)
+        # Short loops keep their existing decode-once path.
+        for loop in (self.tracks,tracks[:2]):
+            self.assertIsNone(buffers.read(FileTimeline(loop,'ALL'),reader,0,frames))
+        self.assertEqual(reader.calls,7)
+
     def test_cached_track_bounds_are_half_open_in_both_directions(self):
         for repeat in ('OFF','SINGLE','ALL'):
             for order in ('FORWARD','REVERSE','RANDOM'):
