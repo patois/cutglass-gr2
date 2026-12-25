@@ -216,11 +216,6 @@ class RefillBuffers:
             unit=playlist.logical_frames
             origin=status.first+(first-status.first)%unit
             self.repeated=origin+frames<=status.end
-        if not self.repeated:
-            index,start,stop,_=playlist.instance(first)
-            # Keep short-loop memoization and whole-period tiling. Neither
-            # should start a fresh decoder for each pass through a loop.
-            if end>stop and playlist.repeat!='OFF' and frames>=playlist.logical_frames:return None
         if self.program is None:
             size=CHUNK*2
             storage=mmap.mmap(-1,frames*8+size*4)
@@ -230,6 +225,11 @@ class RefillBuffers:
             playlist.check_retained(decoder,first,end)
             source.repeat_read(status.epoch,unit,origin,self.program,current)
             return self.program
+        if playlist.repeat!='OFF' and frames>=playlist.logical_frames:
+            if cache and not current():raise DecodeCancelled('File loading cancelled')
+            playlist.fill_repeat(decoder,first,self.program)
+            return self.program
+        index,start,stop,_=playlist.instance(first)
         if end>stop:
             # Write each side of a track or loop boundary directly into
             # the unpublished buffer. Keep one continuous filter preroll.

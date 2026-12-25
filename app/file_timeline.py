@@ -147,6 +147,27 @@ class FileTimeline:
         if memo is None or memo[0] is not self:
             memo=(self,self.unit.read(decoder,0,self.unit.frames));decoder._cutglass_repeat_unit=memo
         return memo[1]
+    def fill_repeat(self,decoder,start,program):
+        """Fill a worker stereo buffer spanning at least one full period."""
+        length=self.logical_frames
+        if self.repeat=='OFF' or len(program)<2*length:raise DecodeError('Invalid repeat buffer')
+        if length<=MEMO_FRAMES:unit=self._memo(decoder)
+        else:
+            unit=self.unit.read(decoder,0,length)
+            self._check_repeat(decoder)
+        # Rotate only on the way into the destination. Double from the
+        # completed prefix so even a one-frame loop needs very few copies.
+        source=memoryview(unit)
+        phase=2*(start%length)
+        split=len(source)-phase
+        program[:split]=source[phase:]
+        if phase:program[split:len(source)]=source[:phase]
+        filled=len(source)
+        while filled<len(program):
+            size=min(filled,len(program)-filled)
+            program[filled:filled+size]=program[:size]
+            filled+=size
+
     def read(self,decoder,start,count):
         if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>self.frames:raise DecodeError('Invalid repeated file window')
         if not count:return array('f')

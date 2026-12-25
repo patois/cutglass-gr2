@@ -101,10 +101,31 @@ class Tests(unittest.TestCase):
         with self.assertRaisesRegex(DecodeError,'changed'):
             buffers.read(playlist,reader,0,frames)
         self.assertIsNone(buffers.previous)
-        # Short loops keep their existing decode-once path.
-        for loop in (self.tracks,tracks[:2]):
-            self.assertIsNone(buffers.read(FileTimeline(loop,'ALL'),reader,0,frames))
-        self.assertEqual(reader.calls,7)
+
+    def test_repeated_refills_preserve_phase_memo_and_validation(self):
+        from dataclasses import replace
+        from file_deck import RefillBuffers,CHUNK,CAPTURE_LAG
+        from file_timeline import MEMO_FRAMES
+        frames=RATE+CHUNK+CAPTURE_LAG
+        buffers=RefillBuffers()
+        for length in (1,9,MEMO_FRAMES,MEMO_FRAMES+1,frames):
+            loop=FileTimeline([replace(self.tracks[0],frames=length)],'SINGLE')
+            reader=Decoder()
+            for phase in (0,length-1,length//2):
+                start=loop.origin+phase
+                expected=loop.read(Decoder(),start,frames)
+                self.assertIs(buffers.read(loop,reader,start,start+frames),buffers.program)
+                self.assertEqual(bytes(buffers.program),bytes(expected))
+            self.assertEqual(reader.calls,1 if length<=MEMO_FRAMES else 3)
+        loop=FileTimeline(self.tracks,'ALL','REVERSE')
+        reader=Decoder()
+        start=loop.origin-1
+        self.assertEqual(buffers.read(loop,reader,start,start+frames),loop.read(Decoder(),start,frames))
+        reader.cancelled.set()
+        with self.assertRaises(DecodeCancelled):buffers.read(loop,reader,start,start+frames)
+        reader.cancelled.clear()
+        self.tracks[1].path.write_bytes(b'changed source')
+        with self.assertRaisesRegex(DecodeError,'changed'):buffers.read(loop,reader,start,start+frames)
 
     def test_cached_track_bounds_are_half_open_in_both_directions(self):
         for repeat in ('OFF','SINGLE','ALL'):

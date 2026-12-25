@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse stereo and groove buffers for short loops — 2026-12-25
+
+Implemented and software-validated. The FILE worker fills full refills from a single decoded period, reusing the short-loop memo through two seconds. The 1,120 host tests and native Debian 12 ARM64 file checks passed. Include this with f883625 in the next physical playback batch. Hardware still runs 58defb9.
+
 ## Reuse refill storage at playlist boundaries — 2026-12-25
 
 Implemented and software-validated. Full FILE refills crossing a track boundary or a wrap within a longer program now decode directly into the worker’s existing buffer. Earlier tracks are checked again before encoding. The 1,119 host tests and Debian 12 ARM64 file checks passed. Still installed on the instrument is 58defb9. Include this change in the next grouped playback and scratch run.
