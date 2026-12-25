@@ -8,6 +8,18 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Paired EQ and grouped drawing on 8e46386 — 2026-12-25
+
+**Installed and measured on the GR-2.** Settled playback averaged
+59.94 FPS. Four scripted dual scratch runs averaged 59.57–59.74 FPS.
+No output underruns, recoveries or clips. All 16 isolated synthetic
+renders matched across the two builds. The isolated timing gain did
+not carry over to normal playback in this run.
+[Evidence](VALIDATION.md#paired-eq-and-grouped-drawing-on-8e46386)
+includes two early frames over 33⅓ ms during Deck 2 decoding.
+Investigate repeated decoder work and its overlap with reporting.
+Listening and finger feel remain open.
+
 ## Process DJ EQ channels together on ARM64 — 2026-12-25
 
 **Implemented and software validated.** Pair left and right in
@@ -16,8 +28,7 @@ per-sample ramps, filter state through bypass and the scalar fallback.
 [Comparisons](VALIDATION.md#process-dj-eq-channels-together-on-arm64)
 cover rapid changes, quiet tails and full mixer PCM. Both EQs cost
 about 43% less in isolation on the builder. The complete session
-saving is smaller. The GR-2 runs 67b0bb1. Include this with grouped
-SDL drawing and guide arcs in the next physical workload.
+saving is smaller. Installed and measured in 8e46386.
 
 ## Group consecutive SDL deck submissions — 2026-12-25
 
@@ -27,9 +38,7 @@ together for the strobes and monitor waveforms. The interpreter is
 available to other threads throughout each group. Preserve software
 drawing and the fallback for older libraries.
 [Tests and timings](VALIDATION.md#group-consecutive-sdl-deck-submissions)
-show lower submission CPU cost. The GR-2 still runs 67b0bb1.
-Measure these changes with the scratch guide and subsequent updates
-in the next grouped run.
+show lower submission CPU cost. Installed in 8e46386.
 
 ## Faster moving scratch guides and display scheduling measurements — 2026-12-25
 
@@ -37,14 +46,13 @@ in the next grouped run.
 in one bounded native call, retaining eight recent curves per display.
 The original projection remains available for comparison. No change
 to input, audio or thread placement. [Results](VALIDATION.md#faster-moving-scratch-guides-and-display-scheduling-measurements)
-include two scripted scratch trials on the installed 67b0bb1.
+include two scripted scratch trials on the earlier 67b0bb1.
 Display scheduling delays explain only part of the observed gaps.
-Next compare interpreter contention and rendering waits, and include
-guide changes in the next grouped instrument run.
+Included in the grouped 8e46386 run above.
 
 ## Monitor and sticker playback on 67b0bb1 — 2026-12-25
 
-**Installed and measured on the GR-2.** Settled playback averaged
+**Previously measured on the GR-2.** Settled playback averaged
 59.94 FPS. Four scripted dual scratch runs averaged 59.61–59.74 FPS
 with no intervals above 33⅓ ms. No output underruns, recoveries
 or clips. Early playback and dual motors each had one longer

@@ -30,6 +30,58 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Paired EQ and grouped drawing on 8e46386
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1040 tests, native validation
+and both SDL rendering paths. Source archive SHA-256
+`65d49a6c97bf84a1c1e4befbf2fc5167efc53d5adafcf9e5c48d7029481ffd5b`.
+Runtime archive SHA-256
+`c1da7562115721b6a69dde3a9f22b49c5bcf51a60bb0bcec09b67dde45043589`
+repacked byte identically. Verified runtime 801a1b40ca73 and all
+513 files on the physical GR-2. All 16 protected files and launcher
+metadata matched across installation. Reopened in 6.23 seconds with
+original motors. Same combined SUGAR FULL setup as 67b0bb1.
+
+| Workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.104 | 3595 | 59.81 | 23 / 2 | 649 |
+| Settled | 90.085 | 5400 | 59.94 | 2 / 0 | 640 |
+| Both motors | 45.043 | 2698 | 59.90 | 12 / 0 | 1018 |
+| Focus changes | 16.015 | 960 | 59.94 | 11 / 0 | — |
+| Guide | 20.019 | 1200 | 59.94 | 0 / 0 | — |
+
+The first sample covered 418 frames with none above 33⅓ ms.
+Early peaks 42.04 and 34.17 ms, both with Deck 2 decoding. Status
+writer active during the first. All six early trace entries had
+decoding active. No causal attribution. Settled maximum 20.48 ms.
+Median rolling settled P95 record submission dropped from 0.92 to
+0.80 ms and monitor drawing from 1.30 to 1.23 ms. Output CPU rose
+from 621 to 640 µs settled and 974 to 1018 with both motors. These
+are separate runs with advancing playlists.
+
+Four roughly 24 s scripted 100 Hz dual scratch runs yielded
+1436/1432/1435/1434 frames, 21/29/26/27 above 20 ms, none above
+33⅓ ms. Contact maximum 29.80 ms. All twelve sampled releases
+kept the second deck held. Both grip orders and delayed reports
+returned to the original head after 407.224 frames of travel.
+Guide, Settings, Files, reused ID, focus, cue clearing and two RPM
+cycles passed. WIN restored the same reference pixels after PLAY
+inspection. The stopped cue showed 32 samples at 75 mm and zero at
+110 mm. Output counts ended at zero underruns, recoveries and clips.
+These are protocol checks without manual touch or listening.
+
+Separate compute check on the GR-2, using the installed 67b0bb1
+and 8e46386 libraries without opening another audio device. Eight
+runs per revision in alternating pairs, low priority on the analysis
+CPU. Each run fed generated stereo tones through 1200 blocks of 128
+frames with simultaneous signed PHONO III strokes, EQ retargets,
+type changes and crossfader edits. All 614400 output bytes identical
+across runs, also matched on the ARM64 builder. Median of per-run
+mean render thread CPU after 100 warmup blocks was 1134.70 versus
+1107.81 µs. Individual means overlapped from ranges 1107–1165 and
+1100–1160 µs. This comparison excludes hardware output and deadline
+behavior.
+
 ## Process DJ EQ channels together on ARM64
 
 2026-12-25, ARM64 macOS host. All 1040 host tests, manual layout checks and the native
