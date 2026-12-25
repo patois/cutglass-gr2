@@ -8,33 +8,39 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Playback and worker timing on ba89232 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** In component tests the ten-minute MP3 probe fell from about 696 to 295 ms. With a simulated cooldown, first BPM estimates arrived about 350 ms sooner for supported eight- and fifteen-second synthetic clips. The peak guard used less CPU under dense overload with matching output sums. Dual playback averaged 59.94 FPS, scripted scratches 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics off. [Results and limits](VALIDATION.md#playback-and-worker-timing-on-ba89232).
+
+**Open.** Measure end-to-end file and BPM readiness under load. Frame spikes, extreme pickup switches and cross-deck stress remain open. No new listening or manual feel assessment.
+
 ## Bound peak protection work during overload — 2026-12-25
 
 **Implemented and software validated.** The stereo guard skips peaks the fastest release cannot reach and combines consecutive identical limits when the later one already controls recovery. All gain and output values matched the independent reference in [1,048,576 stereo frames](VALIDATION.md#bound-peak-protection-work-during-overload). No change to gain staging, latency or ceiling.
 
-**Awaiting grouped instrument testing.** Compare guard costs, startup work and audio counters with 629e9bf, which remains installed with diagnostics off.
+**Physical component comparison completed on ba89232.** Sustained clipping in delivered audio has not been tested.
 
 ## Reject changed files at decoder handoff — 2026-12-25
 
 **Implemented and software validated.** An external decoder may keep reading an old file after its path changes. The worker now rechecks identity before returning a playback window or either half of a tempo window. [Regression results](VALIDATION.md#reject-changed-files-at-decoder-handoff).
 
-**Limit.** The check uses device, inode, byte count and modification time. Replacing content while keeping all four fields identical is undetectable by this method. The installed 629e9bf predates this fix.
+**Limit.** The check uses device, inode, byte count and modification time. Replacing content while keeping all four fields identical is undetectable by this method. Installed on ba89232. Physical media removal remains untested.
 
 ## Batch MP3 duration reports — 2026-12-25
 
 **Implemented and software validated.** The FILE loader reads groups of MP3 packet reports, letting the decoder fill its pipe between partial reads. Identical runs share duration and gapless trim arithmetic. The [builder check](VALIDATION.md#batch-mp3-duration-reports) reduced median time to identify a synthetic ten-minute file from about 101 ms to 45 ms.
 
-**Awaiting grouped instrument testing.** Measure loading with both decks active, including time to first playable audio and first BPM. 629e9bf remains installed with diagnostics off.
+**Physical component comparison completed on ba89232.** Time to playable audio under simultaneous dual loading remains open.
 
 ## Earlier BPM previews for short single-pass tracks — 2026-12-25
 
 **Implemented and software validated.** The FILE worker now admits four- to sixteen-second non-looped tracks to the same early analysis path as the detector. Quiet-frame, output, buffer, pulse and competing-tempo checks still apply. In the [synthetic worker comparison](VALIDATION.md#earlier-bpm-previews-for-short-single-pass-tracks), eight- and fifteen-second examples showed a reading earlier. The four-second example still waited for stronger evidence.
 
-**Awaiting grouped instrument testing.** Check time to first displayed BPM for uncached short tracks under concurrent loading and playback. The installed 629e9bf predates this change.
+**Physical worker comparison completed on ba89232.** Time to first displayed BPM under concurrent file loading and playback remains open.
 
 ## Platter and WAV performance on 629e9bf — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Strobe generation used 49–56% less CPU time, with matching sampled vertices. Identifying 12 synthetic WAV exports took about 4 ms versus 74 ms. Dual playback and all four scripted scratch runs averaged 59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#platter-and-wav-performance-on-629e9bf).
+**Previously installed and partially validated on the physical GR-2.** Strobe generation used 49–56% less CPU time, with matching sampled vertices. Identifying 12 synthetic WAV exports took about 4 ms versus 74 ms. Dual playback and all four scripted scratch runs averaged 59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Results and limits](VALIDATION.md#platter-and-wav-performance-on-629e9bf).
 
 **Open.** Early frames and scratching still had intervals over 20 ms. Inspect the remaining spikes and extreme pickup switches. Direct visual comparison, real touch response and listening remain unverified.
 
@@ -6602,7 +6608,7 @@ not be re-created simply because their broader acceptance gate stays open.
 | 8 | P1 | Platter/rim/FWD/REV implemented; reference feel pending | Compare record holds, simultaneous rim/record gestures, signed nudges, slip transfer, startup and brake with reference behavior. Tune demonstrated differences; do not restore retired corner pads. Use the same recorded material/settings and reference comparison as items 1 and 7. |
 | 9 | P1 | Four fader curves and smooth stereo DJ EQ implemented; manual performance acceptance pending | Check pickup, headroom/center, endpoints, rapid cuts and cut-in with both decks playing and touch/external target changes. Nominal cut-lag millimetres are not measured calibration. |
 | 17 | P1 | Starting-point profile plus simplified gain/playlist/scratch setup implemented; physical acceptance pending | Choose a dependable recommended setup from measured sound, latency, control and reference comparisons. Document tracking/travel/pickup/mechanics/file-policy choices and a reproducible reset/diagnostic baseline. Reduce redundant choices or unclear terminology while retaining advanced options and saved user preferences; validate learning and ordinary workflows with the owner. |
-| 18 | P1 | Reusable skill/template, manual/quick start and inspected 42-page searchable PDF implemented; physical walkthrough pending | Maintain the source-verified manual, screen provenance and directly included CONTROLS.md appendix. Complete the physical walkthrough and incorporate accepted default-profile choices when items 5/17 close; preserve USB cue/input limitations and explicit evidence scope. See [manual](docs/manual/MANUAL.md) and [maintenance](docs/manual/AUTHORING.md). |
+| 18 | P1 | Reusable skill/template, manual/quick start and inspected 41-page searchable PDF implemented; physical walkthrough pending | Maintain the source-verified manual, screen provenance and directly included CONTROLS.md appendix. Complete the physical walkthrough and incorporate accepted default-profile choices when items 5/17 close; preserve USB cue/input limitations and explicit evidence scope. See [manual](docs/manual/MANUAL.md) and [maintenance](docs/manual/AUTHORING.md). |
 | 11 | P2 | Source/export and verified runtime/reinstallation audits implemented and validated; overall release acceptance pending | Repeat relevant reproducibility/integration/data-preservation/export checks after changes; finish open core gates before claiming full release acceptance. Include the accepted default profile, user manual/quick start (18) and explicit headphone-cue limitation in release readiness. |
 | 12 | P2 | PHONO model implemented; cartridge research pending | Measure a reference cartridge/needle before claiming matching response; preserve DIGITAL comparison. |
 | 14 | Owner-requested | Approved buttons and retained-pressing shared lighting implemented and installed | Owner approved the second study and current controls. Native ARM64 gates, 864 actual-artwork cases and matched physical RISOGRAPH timing are recorded; All-scheme instrument protocol checks are complete; the retained renderer is preserved in the current integration. Appearance acceptance remains open. Prototype the missing angle-dependent unevenness/roughness response before further lighting acceptance. FULL rendering cost remains higher. This explicit request resumes the postponed button work; it does not close core sound/latency/feel gates. |

@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Playback and worker timing on ba89232
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 build passed required validation including 1,075 Python tests. Verified source and reproducible repackaging. Physical installation verified 513 files against runtime fd31f8bbc8bb31450f282455c60ed554dd4ae0a2177cef072405c769d6e2bf87, bundle SHA-256 d6e11a773c4c1f4437169e83b3cfb671719e77165cad621fd320a13a392d4c45. All 16 protected file hashes and launcher entry matched across the installer.
+
+Physical GR-2 application closed. Compared prior and revised standalone guard probes on CPU 3 in both orders, 1,048,576 stereo frames per distribution. Output sums matched. Approximate mean CPU ns/frame by input follows.
+
+| Input | Prior | Revised |
+| --- | ---: | ---: |
+| Below threshold | 13.74 | 13.71 |
+| Isolated peak | 28.05 | 27.96 |
+| Uniform 0 to 1.05 | 47.22 | 26.92 |
+| Uniform 0 to 1.8 | 336.22 | 49.92 |
+| Constant 1.4 | 341.57 | 38.91 |
+| Uniform 1 to 2 | 710.60 | 85.38 |
+
+On CPU 0 in both orders, 629e9bf vs ba89232 installed code, median of five probes per pass. Silent ten-minute 96 kb/s MP3 metadata took 695–696 vs 294–296 ms elapsed, 287 vs 33–34 ms reader CPU. Exact 28,800,000 frames. Fed synthetic 120 BPM fixtures in memory to the native-backed FILE worker under a simulated 350 ms cooldown permitting previews. First publication fell from 526–527 to 175–176 ms at eight seconds, 671–672 to 320–321 ms at fifteen seconds. Estimates and confidence unchanged at 119.994 BPM (0.777) and 119.996 BPM (0.877). These are component timings without concurrent playback or display.
+
+Physical GR-2 running EMBER FULL combined, VERTICAL LEFT, both FILE PHONO III. First sample at frame 296 had eight intervals over 20 ms. The next 60.09 s averaged 59.90 FPS with ten more. Settled 90.08 s averaged 59.94 FPS, one over 20 ms, mean audio CPU about 646 µs per render block. Protocol-driven dual playback for 240.28 s averaged 59.94 FPS with two over 20 ms in 14,403 frames, mean audio CPU 995 µs per block. Six Files cycles averaged 59.86 FPS with two over 20 ms. Four 24 s scripted scratch runs averaged 59.90–59.94 FPS with 1/0/7/2 over 20 ms. Helper rendered 27,445 of 36,085 blocks. Focus changes averaged 59.94 FPS with none over 20 ms. No intervals over 33⅓ ms in these windows. Grip and hold checks passed. RPM badge read 87.7 and 118.4 across two cycles. Zero output xruns, recoveries or clips. Removed fixtures, staging and diagnostic request, restored left motor playing and right stopped, verified reports and screenshot stayed unchanged after screenshot signal while playback advanced. No inference about actual extreme scratches, analog output, listener preference or live capture reliability.
+
 ## Bound peak protection work during overload
 
 2026-12-25, ARM64 macOS host. Address and undefined behavior sanitizers passed. Across all delays from 1 through 64, 16,384 stereo frames each, the independent full-window calculation matched every gain and both output samples exactly. Added dense random overload, adjacent values around the release bound, flat ceilings interrupted by stronger attacks, recovery and wrap. All 1,075 host Python tests passed. Debian 12 ARM64 tuned build passed guard, HF limiter, shared HF, stem, session core, USB cue and mixer checks.
