@@ -8,21 +8,27 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical waveform and playback checks on ee57845 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** FILE position, record pose and waveform now share the sampled head for each retained file. Both motors and all four scripted scratch runs averaged 59.94 FPS with no output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-waveform-and-playback-checks-on-ee57845).
+
+**Open.** Early frames still vary more than settled playback. The previous long cluster did not recur in this run. Check startup work, longer playback, listening and real touch separately.
+
 ## Align FILE waveforms with the sampled record — 2026-12-25
 
 **Implemented and software validated.** The FILE monitor uses the record position sampled for the frame. Native code checks the file generation and retained range before using it. A replacement no longer inherits the previous file’s countdown or end mask. LIVE continues to sample capture at waveform time. [Checks](VALIDATION.md#align-file-waveforms-with-the-sampled-record).
 
-**Pending.** Test together with the paired pose read on the physical instrument, currently on 37b8007. Check scratch motion, monitor drawing time and frame tails.
+**Installed in ee57845.** Scripted playback and paired position checks passed. Hands-on assessment remains open.
 
 ## Sample each deck pose with its file position — 2026-12-25
 
 **Implemented and software validated.** The performance display samples a deck’s FILE position and rotation together under one native deck lock. Mixer and route decoration keep their own shared read. [Checks](VALIDATION.md#sample-each-deck-pose-with-its-file-position).
 
-**Follow-up.** The FILE waveform now shares this position when available. Physical installation remains 37b8007.
+**Follow-up.** The FILE waveform now shares this position when available. Both changes are installed in ee57845.
 
 ## Playback and tempo on 37b8007 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Both motors averaged 59.93 FPS for four minutes. Four scripted scratch runs reached 59.86–59.94 FPS. Output underruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#playback-and-tempo-on-37b8007).
+**Superseded by ee57845.** Both motors averaged 59.93 FPS for four minutes. Four scripted scratch runs reached 59.86–59.94 FPS. Output underruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#playback-and-tempo-on-37b8007).
 
 **Open.** Investigate isolated frame delays, including the 42.2 ms early frame and a cluster in the first minute with both decks running. Real touch, listening, short-track UI and memory under load still need evaluation.
 

@@ -30,6 +30,16 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical waveform and playback checks on ee57845
+
+2026-12-25, ARM64 macOS host. The Debian 12 ARM64 optimized build passed 1,092 tests and native, pipeline and rendering checks. Verified reproducible repacking, the source match and all 513 installed files for runtime fbb1a7d725294ada7885a1b04f6342ba3bbdaf6d25dd33fcd660d729f7c9926d on the GR-2. All 16 protected files and launcher metadata matched across installation.
+
+With the application closed, an isolated session using the installed library without opening PCM checked 1,000 positions per deck. Between pose and waveform reads the test moved synthetic heads by ±128 frames. Both frame-aligned and current-head queries matched the intended source, and replacement discarded stale heads on both decks. Mean thread CPU per 2,048-frame, 480-column query measured 11.9 µs for the independent head and 13.5 µs for the sampled head. This measures raw queries without drawing.
+
+Physical scripted playback used EMBER FULL combined view, vertical left monitors, two FILE sources, PHONO III and 72/288 output. The first 60.07 s sampled averaged 59.91 FPS with 9 of 3,599 intervals above 20 ms, maximum 25.48 ms. The next 90.08 s averaged 59.94 FPS with none of 5,400 above 20 ms, maximum 18.48 ms. Median settled per-report 95th percentiles for poll, waveform extraction and monitor drawing were 1.73, 0.61 and 1.33 ms. With both motors running 240.28 s, 4 of 14,403 frames exceeded 20 ms, maximum 21.37 ms, 59.94 FPS, mean main audio CPU 1,000 µs per block. No extra remote inspection during the timed window. Run-to-run variation prevents attributing the difference from 37b8007 to code alone.
+
+Six Files cycles, focus changes, independent releases, grip and pitch checks, and RPM badge changes passed. Four simultaneous scratch runs of about 24 s each averaged 59.94 FPS with 3, 0, 3 and 1 intervals above 20 ms and a 21.22 ms maximum. Zero output xruns, recoveries and clips observed. Restored left motor running and right stopped, removed staging and the diagnostic request, verified unchanged reports and ignored screenshot signal with playback advancing. Real touch, listening and longer-term stability remain unverified.
+
 ## Align FILE waveforms with the sampled record
 
 2026-12-25, ARM64 macOS host. The 1,092 host tests passed. Debian ARM64 passed 704 grid cases, waveform checks, 60 pixel comparisons, session, routing and recovery tests, 120 focused tests and a further 20 monitor, landmark and reuse tests. New coverage checks retained fractional heads, unchanged revisions, stale epochs, out-of-range and nonfinite positions, forced audio advancement and replacement during a frame.
