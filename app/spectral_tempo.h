@@ -37,8 +37,8 @@ static void spectral_reset(SpectralTempo *s){
  float *pcm=s->model_pcm;uint64_t generation=s->generation+1;int whiten=s->whiten;
  spectral_init(s,whiten);s->model_pcm=pcm;s->generation=generation;
 }
-static void spectral_fft(const SpectralTempo *s,double *re,double *im){
- for(int length=2;length<=TEMPO_FFT;length*=2){
+static void spectral_fft_remaining(const SpectralTempo *s,double *re,double *im){
+ for(int length=4;length<=TEMPO_FFT;length*=2){
   for(int start=0;start<TEMPO_FFT;start+=length){
    for(int j=0;j<length/2;j++){
     int lo=start+j,hi=lo+length/2,at=length/2-1+j;
@@ -51,14 +51,27 @@ static void spectral_fft(const SpectralTempo *s,double *re,double *im){
 }
 static void spectral_hop(SpectralTempo *s){
  double power[TEMPO_FFT/2+1]={0},re[TEMPO_FFT],im[TEMPO_FFT];
- for(int ch=0;ch<2;ch++){
-  for(int i=0;i<TEMPO_FFT;i++){
-   /* Missing startup history is zero; channels never cancel each other. */
-   int slot=(int)((s->frames+i)%TEMPO_FFT);
-   re[s->reversed[i]]=s->pcm[ch][slot]*s->window[i];im[i]=0;
+ /* Compare the complete overlapping window, including the previous
+  * chunk. Equal channels have identical power at every frequency. */
+ int mono=!memcmp(s->pcm[0],s->pcm[1],sizeof(s->pcm[0]));
+ static const float silence[TEMPO_FFT]={0};
+ /* Silence still advances history, adaptive floors and model input. */
+ int transforms=mono?1:2;
+ if(mono && !memcmp(s->pcm[0],silence,sizeof(silence)))transforms=0;
+ for(int ch=0;ch<transforms;ch++){
+  /* The first butterflies pair the two halves of the real input.
+   * Their rotation is one and all imaginary inputs are zero. */
+  for(int i=0;i<TEMPO_FFT/2;i++){
+   int slot=(int)((s->frames+i)%TEMPO_FFT),at=s->reversed[i];
+   double a=s->pcm[ch][slot]*s->window[i];
+   double b=s->pcm[ch][slot^(TEMPO_FFT/2)]*s->window[i+TEMPO_FFT/2];
+   re[at]=a+b;re[at+1]=a-b;
   }
-  spectral_fft(s,re,im);
-  for(int i=1;i<=TEMPO_FFT/2;i++)power[i]+=.5*(re[i]*re[i]+im[i]*im[i]);
+  memset(im,0,sizeof(im));
+  spectral_fft_remaining(s,re,im);
+  if(mono){
+   for(int i=1;i<=TEMPO_FFT/2;i++)power[i]=re[i]*re[i]+im[i]*im[i];
+  }else for(int i=1;i<=TEMPO_FFT/2;i++)power[i]+=.5*(re[i]*re[i]+im[i]*im[i]);
  }
  double flux[3]={0};int bins[3]={0};
  for(int i=1;i<=TEMPO_FFT/2;i++){

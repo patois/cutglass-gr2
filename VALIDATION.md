@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Faster stereo and mono tempo analysis
+
+2026-12-25, ARM64 macOS host. All 1,062 host tests passed. The first Debian 12 ARM64 test staging omitted the benchmark script. With it present all 150 targeted tests passed. An independent direct spectrum calculation checked 24 windows of 480 new frames apiece at four frequencies, including an isolated right-channel impulse, ring overlap, mono, reversed polarity and silence.
+
+Compared with 88239c1 on both hosts. Feature histories, summary values and candidate arrays matched byte for byte for 28 synthetic 16-second inputs and settings including quiet signals, varied transients, percussion, channel differences and whitening on or off. With whitening off, two paired Debian ARM64 runs measured CPU time for the native input step. Independent stereo noise took 100.50–100.53 ms before and 96.12–96.27 ms after. Quiet identical channels took 89.15–90.04 ms before and 57.17–57.24 ms after. Digital silence took 84.74–85.28 ms before and 23.57–23.74 ms after.
+
+This covers the spectral input step only. It excludes decoding, worker scheduling, inference, final evidence and display. Real music accuracy, time to the first reading and playback under load on the physical instrument remain unverified for this change.
+
 ## Shorter audio locks during waveform zoom
 
 2026-12-25, ARM64 macOS host. The native grid test passed under AddressSanitizer and UndefinedBehaviorSanitizer, including cold snapshots across the ring seam and partially or entirely unavailable windows. Compared against a005f70 on 12,000 synthetic configurations with three head positions each. The serialized bar counts, offsets, widths and peak arrays matched byte for byte. All 1,061 host tests passed.

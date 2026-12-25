@@ -113,6 +113,33 @@ class Tests(unittest.TestCase):
             analyzer.push((C.c_float*(48000*8*2))())
             self.assertIsNone(short_preview(analyzer.native_result(),False))
 
+    def test_overlapping_stereo_mono_and_silent_windows_match_direct_spectrum(self):
+        import cmath
+        value=self.lib.test_spectral_bin
+        value.argtypes=[C.c_void_p,C.c_int];value.restype=C.c_double
+        n=2048
+        history=array('f',[0.]*(2*n))
+        weights={k:[(.5-.5*math.cos(math.tau*j/(n-1)))*cmath.exp(-1j*math.tau*k*j/n)
+                    for j in range(n)] for k in (3,17,257,1024)}
+        # One unmatched sample must survive matching hops until it has
+        # actually left the window. Exercise wrap, polarity and silence.
+        with Analyzer(self.lib) as analyzer:
+            for hop in range(24):
+                block=array('f',[0.]*960)
+                if 2<=hop<18:
+                    for j in range(480):
+                        x=math.sin(.043*(480*hop+j))
+                        block[2*j]=x
+                        block[2*j+1]=-x if hop==12 else x
+                if hop==1:block[-1]=.9
+                analyzer.push(block)
+                history=history[960:]+block
+                for k,window in weights.items():
+                    power=sum(abs(sum(x*w for x,w in zip(history[ch::2],window)))**2 for ch in (0,1))*.5
+                    level=math.sqrt(power)*100/n
+                    expected=math.log1p(level**2 if k<8 else level)
+                    self.assertAlmostEqual(value(analyzer.handle,k),expected,places=9,msg=(hop,k))
+
     def test_spectral_invalid_chunk_is_atomic_and_silence_expires(self):
         frames=48000*16;pcm=(C.c_float*(frames*2))();self.lib.fixture(pcm,frames,128,0)
         with Analyzer(self.lib) as analyzer:

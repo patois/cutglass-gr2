@@ -8,6 +8,16 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Faster stereo and mono tempo analysis — 2026-12-25
+
+**Implemented and software validated.** The tempo worker combines the
+first FFT stage with windowing. Each complete overlapping window needs two
+transforms for stereo, one for identical channels and none for digital
+silence. The detector still updates its history on every hop.
+[Timing and accuracy checks](VALIDATION.md#faster-stereo-and-mono-tempo-analysis).
+The GR-2 remains on a005f70 with diagnostics off. Include uncached analysis
+and playback timing in the next grouped instrument check.
+
 ## Shorter audio locks during waveform zoom — 2026-12-25
 
 **Implemented and software validated.** After a zoom, layout or source
