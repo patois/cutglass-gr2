@@ -204,7 +204,9 @@ class SourceBeatCounters:
                 return self.partial.get(key,(None,0))
         return self.analyze_file(index,key,track,looped)
     def preview_ready(self):
-        if not getattr(self.budget,'preview_available',lambda:False)():return False
+        ready=getattr(self.budget,'preview_available',lambda:False)()
+        prefetch=getattr(self.session,'prefetch',None)
+        if not ready and (prefetch is None or getattr(self.budget,'reason',None)!='file'):return False
         for controller in self.session.controllers:
             info=getattr(controller,"file_info",None)
             if not info:return False
@@ -218,7 +220,10 @@ class SourceBeatCounters:
             if end-head<RATE*12 and not (info['phase']=='READY' and
                     info.get('repeat')=='OFF' and end==info.get('frames')):
                 return False
-        return True
+        # Request a break between speculative jobs only. The analysis
+        # budget still decides when work may start after the break.
+        if not ready:prefetch.request_preview(time.monotonic())
+        return ready
 
     def wait_for_budget(self,index,key,preview=False):
         while self.budget is not None and not self.budget.available():

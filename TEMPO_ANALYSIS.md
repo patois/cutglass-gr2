@@ -539,6 +539,14 @@ remaining cooldown and waits 20–50 ms, with a 43 ms minimum for previews
 during file cooldown. It then checks admission and track ownership again.
 A shorter wait never grants permission to decode or run inference.
 
+When all FILE decks have the reserves above and a preview is waiting
+during file work, the next optional refill can leave a 95 ms gap after
+it finishes. The two decks share this pause, at most once per half second.
+A request expires after 80 ms unless renewed. This gives the worker a
+chance to see 25 ms of quiet time and retry. The usual permission checks
+still apply. Initial loads, explicit seeks, queue preparation and refills
+with less than eight seconds left in the refill direction bypass the pause.
+
 In a simulated 60 Hz schedule with one quiet frame in three, the previous
 worker found a gap within one second for 9 of 50 starting offsets. The new
 worker found a gap for all 50. This measures the first opportunity to work.

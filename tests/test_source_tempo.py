@@ -137,6 +137,36 @@ class Tests(unittest.TestCase):
             self.assertFalse(budget.available())
             self.assertEqual(budget.reason,'audio')
 
+    def test_preview_only_requests_space_with_reserves_and_still_needs_quiet_frames(self):
+        from tempo_model import AnalysisBudget
+        from file_deck import PrefetchBudget
+        prefetch=self.s.prefetch=PrefetchBudget()
+        budget=self.counter.budget=AnalysisBudget(2)
+        for controller in self.controllers:
+            controller.file_info=dict(mode=True,phase='READY',loading=False,
+                                      position=RATE*12,first=0,end=RATE*32)
+        peer=self.controllers[1].file_info
+        with patch('time.monotonic',return_value=1.01) as clock:
+            budget.frame(1.,.017,.01,False,True,0)
+            for field,value in (('end',RATE*21),('first',RATE*6),('phase','LOADING'),('loading',True)):
+                with patch.dict(peer,{field:value}):
+                    self.assertFalse(self.counter.preview_ready())
+                    self.assertEqual(prefetch.preview_requested_until,0)
+            self.assertTrue(prefetch.acquire(1.))
+            self.assertFalse(self.counter.preview_ready())
+            prefetch.release(1.02)
+            self.assertFalse(prefetch.acquire(1.03))
+            budget.frame(1.017,.017,.01,False,True,0)
+            clock.return_value=1.034
+            budget.frame(1.034,.017,.01,False,False,0)
+            self.assertFalse(self.counter.preview_ready())
+            clock.return_value=1.051
+            budget.frame(1.051,.017,.01,False,False,0)
+            self.assertTrue(self.counter.preview_ready())
+            self.assertFalse(budget.available())
+            self.assertTrue(prefetch.acquire(1.12))
+            prefetch.release(1.13)
+
     def test_preview_gap_is_not_permission_for_inference(self):
         from tempo_model import AnalysisBudget
         budget=self.counter.budget=AnalysisBudget(2)

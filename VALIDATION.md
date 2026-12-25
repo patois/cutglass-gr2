@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Leave a quiet gap for waiting tempo previews
+
+2026-12-25, ARM64 macOS host. All 1,101 host tests passed. Debian ARM64 passed focused controller, budget, state and tempo tests, native session I/O and recovery, decoded session tests, file caching, queue, replacement and prefetch checks. Covered stale requests, the half-second rate limit, reserve checks and gestures. Urgent work bypasses speculative scheduling. A brief gap never grants full inference permission.
+
+Simulated two alternating refill workers with a shared slot and 60 Hz frame checks for five seconds. Tested 50 starting offsets per pair of job durations in ms (120/192, 150/150, 95/130 and 75/90). A scanner seeking five opportunities 140 ms apart found the first within one second in 163 of 200 runs before and 200 of 200 after. With randomized job duration and retry jitter the figures were 182 and 200. Median jobs completed per five seconds fell by one or two for fixed durations and two or three with jitter. The chosen 95 ms leaves time for 25 ms quiet, a retry of up to 50 ms and a display interval. This models admission only. It does not measure BPM publication time, audio quality or physical performance.
+
 ## Startup and autosave on b83c135
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,099 tests, native and pipeline checks and reproducible repacking. Verified all 513 installed files against runtime 28b68e822798f38b856d63a870a2ebb6b69462425891814a9c3d6ebc92421485 from b83c135. Installation preserved 16 protected files and launcher metadata. No change to the audio library from ee57845.

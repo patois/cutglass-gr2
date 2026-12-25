@@ -21,11 +21,23 @@ class PrefetchBudget:
     def __init__(self):
         self.slot=threading.Lock()
         self.resume_at=0.
+        self.preview_requested_until=self.preview_until=self.next_preview=0.
     def frame(self,now,contacts,late):
         if contacts:self.resume_at=now+.25
         elif late:self.resume_at=max(self.resume_at,now+.05)
     def acquire(self,now):
-        return now>=self.resume_at and self.slot.acquire(blocking=False)
+        return now>=self.resume_at and now>=self.preview_until and self.slot.acquire(blocking=False)
+    def request_preview(self,now):
+        # A waiting worker renews this hint every 43–50 ms. It may stop
+        # waiting or change tracks before the current refill finishes.
+        self.preview_requested_until=now+.080
+    def release(self,now):
+        # Only the slot owner sets the gap. Leave time for the 25 ms
+        # quiet check and a retry, at most once per half second.
+        if self.next_preview<=now<self.preview_requested_until:
+            self.preview_until=now+.095
+            self.next_preview=now+.5
+        self.slot.release()
     @staticmethod
     def urgent(head,first,end,start):
         # Direction matters when scratching backwards through cached history.
@@ -661,7 +673,7 @@ class FileDeck:
                             if current():self._publish(start,raw,groove,epoch=s.epoch,current=current)
                     finally:
                         raw=groove=None
-                        if optional:budget.slot.release()
+                        if optional:budget.release(time.monotonic())
                     if optional:
                         # Give the other deck a turn. A seek wakes this wait.
                         self.cache_event.wait(.12);self.cache_event.clear()

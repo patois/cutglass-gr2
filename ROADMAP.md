@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Leave a quiet gap for waiting tempo previews — 2026-12-25
+
+**Implemented and software validated.** When both decks have adequate reserves, a waiting BPM preview can request a brief gap between speculative file refills. Existing audio, frame and gesture gates still apply. [Checks](VALIDATION.md#leave-a-quiet-gap-for-waiting-tempo-previews).
+
+**Pending.** Compare preview timing and cache fill on the instrument with a waiting scanner. Installed b83c135 predates this adjustment. Frame spikes have multiple possible causes.
+
 ## Startup and autosave on b83c135 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Both motors averaged 59.94 FPS for four minutes. Four scripted dual scratch runs averaged 59.86–59.94 FPS. Output xruns, recoveries and clips stayed at zero. Diagnostics are off. [Results](VALIDATION.md#startup-and-autosave-on-b83c135).

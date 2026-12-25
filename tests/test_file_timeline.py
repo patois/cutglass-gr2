@@ -29,6 +29,27 @@ class Tests(unittest.TestCase):
                     for active in (None,(),indices):
                         self.assertEqual(remap_cursors(count,old,51,new,seed,positions,active),expected)
 
+    def test_optional_refill_gap_is_bounded_and_expires_without_a_waiter(self):
+        from file_deck import PrefetchBudget
+        budget=PrefetchBudget()
+        self.assertTrue(budget.acquire(1.))
+        budget.request_preview(1.01)
+        budget.release(1.2)  # stale request
+        self.assertTrue(budget.acquire(1.2))
+        budget.request_preview(1.25)
+        budget.release(1.3)
+        self.assertFalse(budget.acquire(1.39))
+        self.assertTrue(budget.acquire(1.4))
+        budget.request_preview(1.41)
+        budget.release(1.42)
+        self.assertTrue(budget.acquire(1.43))  # too soon for another gap
+        budget.request_preview(1.84)
+        budget.frame(1.85,True,False)
+        budget.release(1.87)
+        self.assertFalse(budget.acquire(2.))
+        self.assertTrue(budget.acquire(2.12))
+        budget.release(2.15)
+
     def test_prefetch_yields_to_gestures_late_frames_and_other_deck(self):
         from file_deck import PrefetchBudget
         budget=PrefetchBudget()
