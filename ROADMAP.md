@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical deployment and report shutdown on 12234c1 — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** The instrument
+runs 12234c1 with the diagnostic request removed. Reports stopped updating
+while the same process stayed running. The short instrumented sample averaged
+59.68 FPS with one interval above 33⅓ ms and zero output underruns, recoveries
+or new clips. [Details](VALIDATION.md#physical-deployment-and-report-shutdown-on-12234c1).
+The owner took over for testing. Leave the instrument undisturbed. After the
+owner returns control, clear verified staging files and group any remaining
+playback and scratch checks with the next build.
+
 ## Diagnostics off during normal use — 2026-12-25
 
 **Implemented and software validated.** Normal launches skip status files,
@@ -16,8 +27,8 @@ captures. Autosave, display pacing, About, tempo and input warnings stay active.
 A [temporary development request](BUILDING.md#physical-diagnostic-storage)
 must be present at startup. Remove it immediately after testing and verify
 that publication stops. A 15-minute timeout covers interrupted tests.
-[Checks](VALIDATION.md#diagnostics-off-during-normal-use). Physical installation
-and shutdown verification pending. The GR-2 still runs 5e94f45.
+[Checks](VALIDATION.md#diagnostics-off-during-normal-use). Installed on the GR-2. Report publication
+stopped after removal of the temporary request.
 
 ## Shorter status writer work intervals — 2026-12-25
 
@@ -26,11 +37,11 @@ between frame-statistic columns on the writer thread. The local status
 file now requires an explicit development test. Playback and the launcher
 do not read it. Keep input health, About and preference autosave independent
 of diagnostic reporting. [Evidence](VALIDATION.md#shorter-status-writer-work-intervals).
-The GR-2 still runs 5e94f45. Check frame tails in a grouped physical run.
+Check sustained frame tails in the next grouped physical run.
 
 ## Frame selection and scratch input on 5e94f45 — 2026-12-25
 
-**Installed and measured on the physical GR-2.** Settled and both-motor
+**Previously measured on the physical GR-2.** Settled and both-motor
 playback averaged 59.94 FPS. Six scripted dual-deck scratch runs averaged
 59.61–59.86 FPS with independent release. Zero output underruns, recoveries
 or clips. State reads were faster under load. Overall scratch frame timing
