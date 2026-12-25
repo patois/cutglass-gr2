@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Decode synthetic files only; opens no audio, input or display devices."""
 from array import array
+from dataclasses import replace
 import math
 from pathlib import Path
 import shutil
@@ -62,6 +63,17 @@ def main(directory,lame):
             assert track.frames==original[0].frames
             whole=decoder.read(track,0,track.frames);compare(whole,original[1],1e-12)
             fixtures.append((track,whole))
+        # Compare FLAC random access against the original full-second
+        # decoder preroll, including final fragments and reverse seeks.
+        for rate in (8000,44100,48000,96000,192000,384000):
+            path=root/'seek.flac'
+            run([str(decoder.ffmpeg),'-y','-v','error','-i',str(root/f'tone-{rate}.wav'),str(path)])
+            track=decoder.probe(path)
+            assert track.flac
+            reference=replace(track,flac=False)
+            for start in (track.frames-137,96017,95999,47990,9600,9599):
+                count=min(911,track.frames-start)
+                assert decoder.read(track,start,count)==decoder.read(reference,start,count), (rate,start)
         for options,name in (([],'cbr'),(['-V','2'],'vbr'),(['-t'],'no-xing')):
             path=root/(name+'.mp3');run([lame,'--silent',*options,str(source),str(path)])
             track=decoder.probe(path);whole=decoder.read(track,0,track.frames)
@@ -75,7 +87,9 @@ def main(directory,lame):
         long=root/'regions.wav';tone(long,44100,44100*33+107)
         compressed=root/'regions.mp3'
         run([lame,'--silent','-V','2',str(long),str(compressed)])
-        for candidate in (long,compressed):
+        lossless=root/'regions.flac'
+        run([str(decoder.ffmpeg),'-v','error','-i',str(long),str(lossless)])
+        for candidate in (long,lossless,compressed):
             track=decoder.probe(candidate)
             with_stream=Decoder(directory,sample_validator=lambda samples:True)
             starts=[];launch=with_stream._start

@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Shorter FLAC seeks for file and tempo reads — 2026-12-25
+
+**Implemented and software validated.** For eligible FLAC reads, decode
+100–200 ms before the requested samples on a grid aligned to both clocks.
+Keep the full original seek near EOF and for incompatible rates. No change
+to groove history, read limits or other codecs. [Comparisons](VALIDATION.md#shorter-flac-seeks-for-file-and-tempo-reads)
+include a high-rate decoder limitation. The GR-2 still runs 8e46386.
+Measure startup cache timing and frame tails in the next grouped run.
+
 ## Paired EQ and grouped drawing on 8e46386 — 2026-12-25
 
 **Installed and measured on the GR-2.** Settled playback averaged

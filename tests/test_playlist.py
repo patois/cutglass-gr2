@@ -12,6 +12,21 @@ class Decoder:
         return array('f',(float(int(track.name)*100+i) for i in range(start*2,(start+count)*2)))
 class Tests(unittest.TestCase):
     def track(self,n,frames):return Track(Path(str(n)),48000,frames,2,frames,())
+    def test_short_flac_preroll_requires_aligned_clocks_and_tail_clearance(self):
+        from dataclasses import replace
+        from unittest.mock import Mock
+        from playlist import Decoder as Reader
+        reader=Reader()
+        reader._start=Mock(side_effect=DecodeError('stop'))
+        track=replace(self.track(0,20*48000),source_rate=44100,flac=True)
+        for candidate,expected in ((track,'3.8'),(replace(track,flac=False),'2'),
+                (replace(track,source_rate=11025),'2'),(replace(track,frames=5*48000),'2')):
+            with self.assertRaisesRegex(DecodeError,'stop'):
+                next(reader._chunks(candidate,4*48000-1,1))
+            args=reader._start.call_args.args[0]
+            self.assertEqual(args[args.index('-ss')+1],expected)
+            trim=4*48000-1-round(float(expected)*48000)
+            self.assertIn(f'start_sample={trim}:end_sample={trim+1},',args[args.index('-af')+1])
     @unittest.skipUnless(sys.byteorder=='little','Direct export reads require little endian')
     def test_export_requires_matching_probe_header_and_length(self):
         import tempfile,wave

@@ -38,6 +38,7 @@ class Track:
     frames:int
     fingerprint:tuple
     pcm16_wave:bool=False
+    flac:bool=False
     @property
     def name(self):return self.path.name
 
@@ -125,7 +126,9 @@ class Decoder:
             if frames>2**52:raise DecodeError('Audio timeline is too long')
         except (KeyError,IndexError,TypeError,ZeroDivisionError) as err:raise DecodeError('Audio sample duration is unavailable') from err
         if identity(path)!=before:raise DecodeError('Audio file changed while loading')
-        return Track(path,rate,count,channels,frames,before,kind=='wav' and stream.get('codec_name')=='pcm_s16le')
+        return Track(path,rate,count,channels,frames,before,
+                     pcm16_wave=kind=='wav' and stream.get('codec_name')=='pcm_s16le',
+                     flac=kind=='flac' and stream.get('codec_name')=='flac')
     def read(self,track,start,count,*,into=None):
         if type(start) is not int or type(count) is not int or start<0 or count<0 or count>MAX_READ or start+count>track.frames:
             raise DecodeError('Invalid file window')
@@ -172,15 +175,22 @@ class Decoder:
                 del first
                 if count>MAX_READ:yield self.read(track,start+MAX_READ,count-MAX_READ)
                 return
-        # Seeking from an integer second retains the global resampling phase.
-        # A full second of preroll settles decoder/resampler state before trim.
-        seek=max(0,start//RATE-1);offset=start-seek*RATE
+        # FLAC frames decode independently. Leave at least 100 ms for the
+        # resampler and seek only on whole samples of both clocks. Other
+        # codecs retain a full second to settle decoder and resampler state.
+        # Seeking into a short final FLAC block can yield different tail
+        # samples. Keep the original seek for at least one maximum block.
+        short_seek=(track.flac and track.source_rate%10==0 and
+                    (track.frames-start)*track.source_rate>65535*RATE)
+        step=RATE//10 if short_seek else RATE
+        seek=max(0,start//step-1)*step
+        offset=start-seek
         # Explicit zero extension lets the resampler drain even for a record
         # shorter than its kernel. Trim keeps that extension off the timeline.
         mono='pan=stereo|c0=c0|c1=c0,' if track.channels==1 else ''
         filters=mono+f'apad=pad_len=4096,aresample={RATE}:filter_size=64:phase_shift=10:cutoff=0.96,atrim=start_sample={offset}:end_sample={offset+count},asetpts=N/SR/TB'
         args=[str(self.ffmpeg),'-v','error','-nostdin','-threads','1','-filter_threads','1']
-        if seek:args+=['-ss',str(seek)]
+        if seek:args+=['-ss',str(seek/RATE) if short_seek else str(seek//RATE)]
         args+=['-i',str(track.path),'-map','0:a:0','-vn','-sn','-dn','-af',filters,
                '-ac','2','-ar',str(RATE),'-c:a','pcm_f32le','-f','f32le','pipe:1']
         p=self._start(args,bufsize=0) if self.pipe_reader else self._start(args)

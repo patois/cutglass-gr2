@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Shorter FLAC seeks for file and tempo reads
+
+2026-12-25, ARM64 macOS host. 1,041 unit tests passed and the manual rebuilt
+with 41 pages and 28 figures. Debian 12 ARM64 passed the pinned decoder
+suite, seven playlist tests and file engine, cache, scratch boundary,
+routing, publication, pipeline, prefetch, queue and replacement checks.
+
+On that builder, ten paired 240,123-frame reads each at 8, 16, 22.05, 32,
+44.1, 48, 88.2, 96, 192 and 384 kHz matched the old seek sample for sample.
+Fixtures used seeded stereo int16 noise, alternating order and reverse
+spot checks every 18,481 output frames. Median milliseconds at 44.1, 48
+and 96 kHz respectively went from 11.44 to 10.00, 6.92 to 5.85 and
+22.75 to 18.81. These isolated synthetic timings exclude groove encoding.
+The 384 kHz noise fixture used 4,096-sample blocks because default blocks
+gave a timestamp seek error on the original reader before comparison.
+That decoder limitation remains open. The initial unguarded shorter seek
+changed an 8 kHz tail. Retaining the original seek within 65,535 source
+samples of EOF passed that regression. No new physical or listening test.
+
 ## Paired EQ and grouped drawing on 8e46386
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1040 tests, native validation
