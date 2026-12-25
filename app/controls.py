@@ -1423,7 +1423,16 @@ class Feed:
         self.controls=controls;self.buffer=b'';self.leds=None;self.output=b''
         self.decode_object=json.JSONDecoder().raw_decode
         self.socket=socket.socket(fileno=int(os.environ['GR2_LAUNCHER_INPUT_FD']));self.socket.setblocking(False)
+    def send_lights(self):
+        try:
+            count=self.socket.send(self.output);self.output=self.output[count:]
+        except BlockingIOError:pass
     def update_leds(self):
+        # Finish even a partially sent JSON line before sampling again.
+        # Brightness edits coalesce in DeviceLights until the feed drains.
+        if self.output:
+            self.send_lights()
+            if self.output:return
         lights=getattr(self.controls,'lights',None)
         if lights is not None:
             for message in lights.commands():self.output+=json.dumps(message).encode()+b'\n'
@@ -1438,10 +1447,7 @@ class Feed:
         state=self.controls.led_state()
         if state!=self.leds:
             self.output+=json.dumps(dict(type='leds',values=state)).encode()+b'\n';self.leds=state
-        if self.output:
-            try:
-                count=self.socket.send(self.output);self.output=self.output[count:]
-            except BlockingIOError:pass
+        if self.output:self.send_lights()
     def poll(self,limit=None,*,event_lock=None,readable=True):
         # The input thread alone owns the stream. Never keep a frame waiting
         # on recv or JSON decoding. Dispatch each read before polling again.

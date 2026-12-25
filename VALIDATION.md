@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Bounded lighting updates
+
+2026-12-25, ARM64 macOS host. A simulated writer refusing every send during 12,000 alternating brightness updates grew the old buffer to 877,114 bytes and generated 12,000 requests. The new buffer held 290 bytes and one request. A partial write regression splits the initial JSON, blocks 1,000 edits, dispatches Shift while blocked, then drains the stream and checks both the latest brightness and Shift LED. With a real socket pair and a small send buffer, 12,000 edits left 71 bytes waiting on the host and 70 in Debian 12 ARM64. Both recovered with complete JSON and current panel state. All 1,081 host and 149 focused ARM64 tests passed. No launcher stall was induced on the physical instrument.
+
 ## Consistent turns when fingers lift
 
 2026-12-25, ARM64 macOS host. On a constructed two-finger report with 35 and 60 mm starting radii, a stationary outer finger lifting inside the center hold previously left either 0.025389 or 0.1 rad of a 0.1 rad stroke depending on event order. Both orders now yield 0.1 rad in RECORD ANGLE. Checked all three travel modes, both radius lock states, moving and stationary starts, radial lifts, final turns, guard crossing, cancellation and timeout. A separate five-finger sweep over all 120 permutations, three modes, both lock states and two starts matched travel, path velocity and noise bounds within 1e-8 across 1,440 reports, one audio drag each.

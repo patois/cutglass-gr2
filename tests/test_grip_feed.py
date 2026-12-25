@@ -78,6 +78,45 @@ class Tests(unittest.TestCase):
                 self.assertFalse(any(k==11 for k,v in c.audio.calls))
                 r.reset_input()
 
+    def test_blocked_lighting_preserves_partial_line_and_coalesces_new_state(self):
+        c,r,feed,s=self.setup_feed()
+        sent=bytearray()
+        stream=feed.socket
+        class Writer:
+            room=7
+            def recv(self,count):return stream.recv(count)
+            def send(self,data):
+                if not self.room:raise BlockingIOError
+                count=min(self.room,len(data))
+                sent.extend(data[:count]);self.room-=count
+                return count
+        writer=Writer()
+        with patch.object(feed,'socket',writer):
+            r.lights.saver_supported=True
+            feed.update_leds()
+            tail=feed.output
+            self.assertTrue(tail)
+            self.assertEqual(len(sent),7)
+            for i in range(1000):
+                r.lights.change('screen_brightness',.5+i%2*.2)
+                feed.update_leds()
+            self.assertIs(feed.output,tail)
+            self.assertEqual(r.lights.sent,1)
+            s.sendall(b'{"type":"panel","event":["button","SHIFT",true],"timestamp":10}\n')
+            feed.poll()
+            self.assertTrue(c.shift)
+            self.assertIs(feed.output,tail)
+            writer.room=5
+            feed.update_leds()
+            self.assertEqual(feed.output,tail[5:])
+            writer.room=65536
+            feed.update_leds()
+            self.assertFalse(feed.output)
+            self.assertTrue(sent.endswith(b'\n'))
+            messages=list(map(json.loads,sent.splitlines()))
+            self.assertEqual([m['values'] for m in messages if m['type']=='brightness'],[{},dict(screen_brightness=.7)])
+            self.assertEqual([m['values']['SHIFT'] for m in messages if m['type']=='leds'],[False,True])
+
     def test_settings_and_guide_send_distinct_launcher_led_messages(self):
         c,r,feed,s=self.setup_feed();feed.poll();s.recv(65536)
         def tap(name):

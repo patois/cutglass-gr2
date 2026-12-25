@@ -222,7 +222,7 @@
     "app/cap_art.py": "29592db58bb4da76fdf9da3ef77f9ea0b73e10ddbfbc0c723915b6bffcf13ccc",
     "app/capture_health.py": "f1a6de851a1417088825c552e8fe8fb768cd991ecc87e4b2e34aca7ec2960590",
     "app/control_guide.py": "77086600a523b5b6b0e06c43e6a590889bf541031b60bbe5fbd2f48cbe29c610",
-    "app/controls.py": "a74de2a3b5163b700c7d5275518998c3e097890e100b50066df396d0c761fd3c",
+    "app/controls.py": "b9fa810dc9588c2cc2569e7bb2aefe3a9c4caa0934acc2263b703efb072b6700",
     "app/crossfader.h": "c391bae1113ab4363fb066c4edad5db27df4f6fc8a4fdac005caf75e0626b1a2",
     "app/crossfader.py": "363c6a93cfb97962321c39c87ae8888ae93a91b816ff0cdf227dbc3836f69822",
     "app/cue_io.h": "d894ef589c368d4727dcd66f5f05d8fec738cd478d68f50ee125ca306e92a0bb",

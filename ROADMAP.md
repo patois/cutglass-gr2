@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Bounded lighting updates — 2026-12-25
+
+**Implemented and software validated.** When the launcher cannot receive another lighting message, finish the outstanding batch before generating another. Brightness edits retain their latest values and panel input continues. [Backpressure checks](VALIDATION.md#bounded-lighting-updates).
+
+**Awaiting grouped instrument testing.** Exercise normal panel feedback under playback load with the grip changes. The deliberate socket stall is a software stress test only. Installed revision remains ba89232.
+
 ## Consistent turns when fingers lift — 2026-12-25
 
 **Implemented and software validated.** A lifting finger now contributes its last valid radius to its partner’s turn, dropping out inside the spindle hold. A turn at lift can share the existing 2 ms report window with a new stroke. [Tests and limits](VALIDATION.md#consistent-turns-when-fingers-lift).
