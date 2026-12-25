@@ -66,6 +66,26 @@ int deck_record_quads(DeckVertex *out,int capacity,double cx,double cy,double sx
  }
  return 12;
 }
+/* One atlas batch. Python owns the fitted sticker dimensions and UVs.
+ * Preserve the reference projection's separate double rounding at axes. */
+int deck_sticker_quads(DeckVertex *out,int capacity,int count,double cx,double cy,double sx,double sy,
+                       double angle,double half,double top,double bottom,double u0,double u1,double v0,double v1){
+ if(!out || count<1 || count>8 || capacity<count*6)return 0;
+ const int order[]={0,1,2,0,2,3};
+ for(int marker=0;marker<count;marker++){
+  double theta=angle+marker*6.2831853071795864769/count,co=cos(theta),si=sin(theta);
+  DeckVertex corner[4];
+  for(int j=0;j<4;j++){
+   int right=j==1 || j==2;
+   double x=right?half:-half,y=j<2?top:bottom;
+   volatile double xc=x*co,ys=y*si,xs=x*si,yc=y*co;
+   volatile double dx=(xc-ys)*sx,dy=(xs+yc)*sy;
+   corner[j]=(DeckVertex){cx+dx,cy+dy,255,255,255,255,right?u1:u0,j<2?v0:v1};
+  }
+  for(int j=0;j<6;j++)out[marker*6+j]=corner[order[j]];
+ }
+ return count*6;
+}
 unsigned deck_strobe_vertex_size(void){return sizeof(DeckVertex);}
 /* A cached chassis ring avoids sampling metal underneath the opaque platter.
  * Its inscribed hole is slightly smaller than the platter: no camera cracks. */

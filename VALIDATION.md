@@ -30,6 +30,27 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Project marker stickers in one native call
+
+2026-12-25, ARM64 macOS host. All 1036 host tests and manual layout checks passed.
+Debian 12 ARM64 passed 456 shared-vinyl pixel and full assembly
+cases each on software SDL and GLES2. On each path 1800 batches
+matched the scalar sticker vertices byte for byte across three
+sizes, five styles, three positions, counts 1–8 and five angles.
+Separate native checks rejected a short buffer and counts 0 and
+9 without writes.
+
+On the same builder, best of three 20,000-call timings with a
+stub draw sink for ARROW gave 5.04 to 3.72–3.76 µs per deck with
+one sticker, 13.47 to 3.84 with four, 24.72 to 4.06 with eight.
+For two decks with one LINE each and both record layers, paired
+geometry calls took a median 13.17–13.21 versus 10.25 µs idle.
+With a synthetic Python worker requesting 0.5 ms CPU then sleeping
+2.5 ms, two 12,000-pair trials had 5 and 3 pairs above 100 µs
+before and zero in both after. Caller slept 0.4 ms every ten
+pairs with a 1 ms interpreter switch interval. No actual display
+submission, input latency or physical FPS measured in these timings.
+
 ## Keep peak deck frames for diagnosis
 
 2026-12-25, ARM64 macOS host. All 1036 host tests and manual layout checks passed.

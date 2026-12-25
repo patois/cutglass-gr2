@@ -8,6 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Project marker stickers in one native call — 2026-12-25
+
+**Implemented and software validated.** Rotate up to eight atlas
+stickers in a single bounded call. The fixed record and reflection
+vertices also stay on the drawing thread without yielding between
+layers during geometry calculation. Keep scalar preview and fallback
+paths. [Checks](VALIDATION.md#project-marker-stickers-in-one-native-call)
+cover identical vertex bytes, SDL pixels and isolated CPU cost.
+The GR-2 still runs 0221582. Measure the next group with peak
+frame tracing and dual scratch playback.
+
 ## Keep peak deck frames for diagnosis — 2026-12-25
 
 **Implemented and software validated.** Keep the worst slow deck

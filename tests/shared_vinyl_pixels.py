@@ -25,6 +25,32 @@ def main(runtime):
             fn=getattr(a.lib,name);fn.argtypes=args;fn.restype=None
         art=PhysicalArtwork(d,Geometry())
         assert d.pressings.shared and d.shared_support_native and not hasattr(d.pressings,'gpu')
+        from scratch_markers import draw_scratch_markers,MARKER_POSITIONS,MARKER_STYLES
+        assert d.sticker_quads and d.record_quads
+        before=bytes(d.marker_vertices)
+        for capacity,count in ((47,8),(48,0),(48,9)):
+            assert d.sticker_quads(d.marker_vertices,capacity,count,*([1.]*12))==0
+            assert bytes(d.marker_vertices)==before
+        # Compare actual packed atlas vertices before rasterization, including
+        # both triangles' shared corners, alpha, phase, scale and texture UVs.
+        batches=[]
+        def collect(texture,buffer,count):
+            assert texture==d.marker_texture and count<=48
+            batches.append(bytes(buffer)[:count*20])
+            return True
+        with patch.object(d,'textured_vertices',side_effect=collect):
+            for size in (7,10,12):
+                g=Geometry(size=size,overview_zoom=.65,pan_x=12.4,pan_y=-5.7)
+                for style in MARKER_STYLES:
+                    for position in MARKER_POSITIONS:
+                        for count in range(1,9):
+                            for angle in (-1.426,0.,.713,math.pi/2,math.tau):
+                                batches.clear()
+                                draw_scratch_markers(d,g,angle,count,style,position=position)
+                                with patch.object(d,'sticker_quads',None):
+                                    draw_scratch_markers(d,g,angle,count,style,position=position)
+                                assert len(batches)==2 and len(batches[0])==count*120
+                                assert batches[0]==batches[1],(size,style,position,count,angle)
         target=d.s.SDL_CreateTexture(d.renderer,0x16362004,2,1024,600)
         assert target
         cases=0

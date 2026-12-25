@@ -26,7 +26,7 @@ def draw_scratch_markers(display,geometry,angle,count,style='LINE',overview=True
     inner,outer=marker_radii(geometry.radius,min(50,geometry.radius*.5) if label_radius is None else label_radius,position)
     from marker_assets import draw as draw_art
     project=geometry.overview_project if overview else geometry.project
-    if draw_art(display,project,geometry.radius,inner,outer,angle,count,style):return
+    if draw_art(display,project,geometry.radius,inner,outer,angle,count,style,overview=geometry if overview else None):return
     if style=='LINE':
         # Keep a one-pixel line and the original angular phase at every position.
         project=geometry.overview_project if overview else geometry.project
