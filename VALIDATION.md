@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Isolate release speed from unpowered platter coast
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 builder at -O2 -mtune=cortex-a72. Twelve synthetic controller-to-engine lifts used ±0.18 radian strokes, a radial stop and 0 or ±0.0005 radians of final movement. Each matched expected hand travel within 0.01 frame and handed off at zero velocity. Matching free and held cases agreed within 0.000001 frame at handoff. The final delivered frame in the 200 ms render after release showed no drift with a fixed rim and 87.91–97.15 frames of signed coast in magnitude with a free platter. This separates two causes of post-release movement. It does not reconstruct the earlier physical test timing. The original 76 controller release cases still passed with worst PCM RMS error 0.000008607. No runtime edits or new instrument run.
+
 ## Scratch lift and tempo display on af6e135
 
 2026-12-25, ARM64 macOS host. Verified committed source and reproducible packaging after the optimized Debian 12 ARM64 build passed 1,105 unit tests and native validation. Installed af6e135 on the physical GR-2, runtime 24c7b7c355a7671057cab67d54ad264a24ca478bfb3e10deb67e53a4af8a02f1. Verified 513 files plus unchanged hashes of 16 protected files and unchanged launcher entry across installation. Protocol-driven checks used EMBER FULL combined view, vertical left monitors, two FILE sources, PHONO III and 72/288 output.

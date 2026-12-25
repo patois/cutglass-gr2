@@ -20,7 +20,8 @@ static void render_until(Engine *e,int end){
   assert(fwrite(e->rendered,sizeof(DiagnosticFrame),1,stdout)==1);
  }
 }
-int main(void){
+int main(int argc,char **argv){
+ assert(argc==1 || (argc==2 && !strcmp(argv[1],"--unpowered")));
  assert(sizeof(DiagnosticFrame)==32 && filters_prepare());Engine *e=calloc(1,sizeof(*e));assert(e);
  e->capacity=RATE*8;e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);
  pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
@@ -29,6 +30,9 @@ int main(void){
  e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
  e->mechanics.platter_omega=e->mechanics.record_omega=MK2_OMEGA;
  for(int i=0;i<e->capacity;i++)e->ring[2*i]=e->ring[2*i+1]=(float)(.4*sin(2*M_PI*1000*i/RATE));
+ if(argc==2){
+  e->playing=0;e->mechanics.platter_omega=e->mechanics.record_omega=0;
+ }
  char line[512],kind;int arrival,last=0,releases=0;double speed=0;
  while(fgets(line,sizeof(line),stdin)){
   assert(sscanf(line,"%d %c",&arrival,&kind)==2 && arrival>=last && arrival<RATE);

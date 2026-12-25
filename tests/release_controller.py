@@ -66,6 +66,35 @@ def gesture(executable,sign=1,speed=1,period=.01,reverse_reports=1,quantized=Fal
     report.update(sign=sign,speed_truth=speed,period=period,reverse_reports=reverse_reports,quantized=quantized,final_on_up=final_on_up,orientation=orientation,size=size,hold=hold,pcm_rms=rms,error_bound=bound)
     return report
 
+def stopped_lift(executable,sign,wobble,rim):
+    # A stopped motor leaves the platter free to turn under the record.
+    # Holding the rim isolates the record's release from this back-drive.
+    g=Geometry(overview_zoom=.133,zoom_compensation=True)
+    g.scratch_response='SPINDLE GUARD'
+    audio=Audio();c=Controls(audio,lambda _:None,g);c.radius_lock=True;c.apply_record_model()
+    if rim:audio.set(30,1)
+    for k in range(9):
+        angle=sign*(min(k,6)*.03+(wobble if k==8 else 0))
+        radius=75 if k<=6 else 73
+        x,y=g.overview_project(radius*math.cos(angle),radius*math.sin(angle))
+        audio.arrival=480*min(k,6)+192*max(0,k-6)
+        phase='down' if k==0 else 'up' if k==8 else 'move'
+        c.touch([phase,1,round(x),round(y)],10+audio.arrival/RATE,[x,y],[1,1])
+    assert not c.contacts
+    result=subprocess.run([executable,'--unpowered'],input=('\n'.join(audio.commands)+'\n').encode(),capture_output=True,check=True)
+    report=json.loads(result.stderr)
+    assert report['speed']==report['handoff_speed']==0,report
+    expected=sign*(.18+wobble*73/75)*g.actual_zoom(0)*RATE*1.8/math.tau
+    travel=report['handoff_position']-4*RATE
+    assert abs(travel-expected)<.01,(report,travel,expected)
+    position,velocity=FRAME.unpack_from(result.stdout,-FRAME.size)[:2]
+    drift=position-report['handoff_position']
+    if rim:
+        assert velocity==0 and abs(drift)<1e-6,(report,drift,velocity)
+    else:
+        assert velocity*sign>0 and drift*sign>0,(report,drift,velocity)
+    return travel,drift
+
 if __name__=='__main__':
     total=0;worst=0
     for quantized in (False,True):
@@ -79,4 +108,10 @@ if __name__=='__main__':
         for quantized in (False,True):
             report=gesture(sys.argv[1],sign=sign,quantized=quantized,hold=.04)
             total+=1;worst=max(worst,report['pcm_rms']);print(json.dumps(report),flush=True)
+    for sign in (-1,1):
+        for wobble in (0,-.0005,.0005):
+            held=stopped_lift(sys.argv[1],sign,wobble,True)
+            free=stopped_lift(sys.argv[1],sign,wobble,False)
+            assert abs(held[0]-free[0])<1e-6,(held,free)
+    print('PASS: 12 unpowered lifts, zero handoff with independent rim hold and signed free-platter coast')
     print(f'PASS: {total} full-controller releases, exact native momentum handoff, worst PCM RMS {worst:.9f}',flush=True)

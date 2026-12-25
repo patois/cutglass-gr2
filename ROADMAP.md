@@ -8,11 +8,17 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Isolate release speed from unpowered platter coast — 2026-12-25
+
+**Implemented and validated in software.** The native release suite now checks the same stopped gestures with the platter free and held. Both receive zero release speed. Only the free platter continues moving after handoff. This extends the normal source build checks without changing the installed application. [Evidence](VALIDATION.md#isolate-release-speed-from-unpowered-platter-coast).
+
+**Open.** Validate slipmat behavior by touch and listening. These fixtures do not establish real bearing or friction coefficients.
+
 ## Scratch lift and tempo display on af6e135 — 2026-12-25
 
 **Installed and partially validated on the physical GR-2.** Two motors averaged 59.94 FPS over four minutes with one frame over 20 ms. Four scripted dual scratches measured 59.86–59.94 FPS. Output reported zero xruns, recoveries and clips. All six rim-held lift checks settled at zero speed. Both vertical tempo labels were read back from display pixels. Diagnostics are off. [Results and limits](VALIDATION.md#scratch-lift-and-tempo-display-on-af6e135).
 
-**Open.** Distinguish intentional unpowered platter motion from the velocity handed off at release in future regression tests. Physical finger response, listening and broader material coverage still need assessment.
+**Open.** The [unpowered regression](VALIDATION.md#isolate-release-speed-from-unpowered-platter-coast) now separates handoff and coast. Physical finger response, listening and broader material coverage still need assessment.
 
 ## Tempo status on both waveforms — 2026-12-25
 
