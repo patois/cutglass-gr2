@@ -8,6 +8,12 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reject changed files at decoder handoff — 2026-12-25
+
+**Implemented and software validated.** An external decoder may keep reading an old file after its path changes. The worker now rechecks identity before returning a playback window or either half of a tempo window. [Regression results](VALIDATION.md#reject-changed-files-at-decoder-handoff).
+
+**Limit.** The check uses device, inode, byte count and modification time. Replacing content while keeping all four fields identical is undetectable by this method. The installed 629e9bf predates this fix.
+
 ## Batch MP3 duration reports — 2026-12-25
 
 **Implemented and software validated.** The FILE loader reads groups of MP3 packet reports, letting the decoder fill its pipe between partial reads. Identical runs share duration and gapless trim arithmetic. The [builder check](VALIDATION.md#batch-mp3-duration-reports) reduced median time to identify a synthetic ten-minute file from about 101 ms to 45 ms.

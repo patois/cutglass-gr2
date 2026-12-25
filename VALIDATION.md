@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reject changed files at decoder handoff
+
+2026-12-25, ARM64 macOS host. Three regression cases failed before the change. Injected file changes during a single read, the first chunk of a two-part tempo scan and the second chunk now raise the reload error and close the child stream. All 1,075 host tests passed. Debian 12 ARM64 passed 88 playlist, timeline and tempo tests plus the pinned decoder, FILE pipeline and replacement checks. Seek PCM RMS error remained zero. No file I/O was added to audio rendering. Files already delivered or cached are outside this check. Physical media replacement was not tested.
+
 ## Batch MP3 duration reports
 
 2026-12-25, ARM64 macOS host. 1,074 host tests passed. Debian 12 ARM64 tests passed for segmented reads, MP3 duration and gapless trim changes, bounds, cancellation, pinned decoding of CBR/VBR/untagged MP3 and WAV, FLAC and AIFF with zero reported seek error. The FILE pipeline passed staged replacement, held adoption and cache reuse checks.

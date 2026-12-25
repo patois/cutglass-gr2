@@ -243,6 +243,10 @@ class Decoder:
                 if not valid:raise DecodeError('Audio contains non-finite samples')
                 count-=frames
                 if not count:break
+                # A path can change while the child holds the old file open.
+                # Check both before exposing a chunk and on resuming the pipe.
+                if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
+                if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
                 yield result
                 del result
                 if self.cancelled.is_set():raise DecodeCancelled('File loading cancelled')
@@ -253,6 +257,7 @@ class Decoder:
             # waiting for process exit. Only this reader owns the pipe.
             if count:p.stdout.close()
             self._finish(p)
+        if identity(track.path)!=track.fingerprint:raise DecodeError('Audio file changed; reload the playlist')
         yield result
 
 

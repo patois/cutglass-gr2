@@ -135,6 +135,34 @@ class Tests(unittest.TestCase):
         probe.cancel()
         with self.assertRaises(DecodeCancelled):scan(regular)
         self.assertTrue(child.stdout.closed)
+    def test_source_replaced_during_external_decode_never_returns_samples(self):
+        import tempfile
+        from io import BytesIO
+        from unittest.mock import Mock
+        from playlist import Decoder as Reader,identity
+        with tempfile.TemporaryDirectory() as td:
+            path=Path(td)/'source.flac'
+            for total,change_at in ((2,1),(MAX_READ+2,1),(MAX_READ+2,2)):
+                with self.subTest(total=total,change_at=change_at):
+                    path.write_bytes(b'old')
+                    track=Track(path,48000,total,2,total,identity(path),flac=True)
+                    child=Mock()
+                    child.stdout=BytesIO()
+                    child.wait.return_value=0
+                    calls=[]
+                    def receive(stream,samples):
+                        calls.append(len(samples))
+                        if len(calls)==change_at:path.write_bytes(b'replacement')
+                        return True
+                    reader=Reader(pipe_reader=receive,sample_validator=lambda samples:True)
+                    reader._start=Mock(return_value=child)
+                    if total<=MAX_READ:
+                        with self.assertRaisesRegex(DecodeError,'changed'):reader.read(track,0,total)
+                    else:
+                        chunks=reader.tempo_chunks(track)
+                        if change_at==2:self.assertEqual(len(next(chunks)),MAX_READ*2)
+                        with self.assertRaisesRegex(DecodeError,'changed'):next(chunks)
+                    self.assertTrue(child.stdout.closed)
     def test_virtual_record_crosses_multiple_tracks_without_inserted_samples(self):
         p=Playlist((self.track(1,3),self.track(2,2),self.track(3,5)));d=Decoder()
         self.assertEqual(p.starts,(0,3,5));self.assertEqual(p.frames,10)
