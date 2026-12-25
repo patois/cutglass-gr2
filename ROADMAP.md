@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Batch MIX badges and separate deck drawing times — 2026-12-26
+
+**Implemented and validated in software.** MIX reuses each badge’s rectangles and text as one group. Opt-in timing separates chassis, pressing, strobe preparation, strobe submission and visible details. Diagnostics stay off during ordinary use. [Checks](VALIDATION.md#batch-mix-badges-and-separate-deck-drawing-times) cover every palette and both rendering backends. Installed eda9d8e remains unchanged. Include the timing breakdown in the next grouped physical run.
+
 ## Physical checks on eda9d8e and partial file refills — 2026-12-26
 
 **Installed and partially validated on the physical GR-2.** eda9d8e averaged 59.94 FPS with both motors. Eight of 14,401 intervals exceeded 20 ms, up from two on the preceding run. No reported output xruns, recoveries or clips. All 12 paused releases with the rim held stopped at zero speed. Verified the three hold labels on screen, restored playback and confirmed diagnostics off. [Results](VALIDATION.md#physical-checks-on-eda9d8e-and-partial-file-refills).

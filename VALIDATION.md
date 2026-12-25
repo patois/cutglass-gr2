@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Batch MIX badges and separate deck drawing times
+
+2026-12-26, ARM64 macOS host. 1,149 tests passed. A warmed loop preparing both badges in EMBER with Deck 2 selected, clearing the batch between badges and excluding SDL calls, took a median 6.19 µs before and 3.08 µs after (six interleaved runs of 20,000 pairs each). This is command preparation only. A mocked clock verified per-frame addition across two deck draws and no artwork clock reads when disabled on the tested path.
+
+Debian 12 ARM64 passed 132 focused tests each on software SDL and offscreen GLES, plus 60 monitor pixel cases. Badge pixels matched direct text and rectangle drawing across every theme, focus and limiter state at three batch capacities. Existing rendering rejection and fallback checks passed. The new times include any SDL work deferred to the measured call. Pressing time includes existing surface measurements. Attribution of physical frame spikes and overall FPS impact remain open.
+
 ## Physical checks on eda9d8e and partial file refills
 
 2026-12-26, ARM64 macOS host. 1,147 tests passed for the partial refill follow-up. Debian 12 ARM64 passed 174 focused tests plus the native file pipeline, cache, engine, publication, routing, scratch boundary, prefetch, queue and replacement checks. Twelve variable WAV and FLAC refills matched independent reads in every raw and encoded byte, including one remaining frame and incomplete lookahead. All four refills of the 17 s fixture used direct buffers. Before the fix a nine-frame loop in a five-frame staging buffer returned zero samples and rotated its memo. Verified three phases with one decode per track. This reduced capacity is synthetic.

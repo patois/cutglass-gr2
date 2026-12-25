@@ -127,8 +127,8 @@ class PerformanceBatch(UiBatch):
     def __init__(self,display,capacity=CAPACITY):
         super().__init__(display,capacity)
         self.vertices=C.cast(C.byref(self.storage),display.vertex_pointer)
-    def add_panel(self,rectangles,labels):
-        vertices,commands=panel_geometry(rectangles,labels,getattr(self.display,'deck_colors',None))
+    def add_panel(self,rectangles,labels,*,single_ink=False):
+        vertices,commands=panel_geometry(rectangles,labels,None if single_ink else getattr(self.display,'deck_colors',None))
         # Never submit an oversized group directly. A fallback needs every
         # component, in order, even after an intervening capacity flush.
         if len(vertices)>self.capacity*VERTEX_BYTES:return False

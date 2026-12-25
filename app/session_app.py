@@ -697,7 +697,11 @@ def main(display=None):
                 runtime_profile=input_profile=slow_frames=None
                 configure_diagnostics(session,d,False)
                 frames=FrameProfile();deck_run=0
-            if reporting:d.profile.update(report_ms=0,screenshot_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,gpu_upload_ms=0)
+            if reporting:
+                d.profile.update(report_ms=0,screenshot_ms=0,deck1_ms=0,deck2_ms=0,artwork_ms=0,
+                                 waveform_ms=0,scope_draw_ms=0,surface_prepare_ms=0,surface_submit_ms=0,
+                                 gpu_upload_ms=0,chassis_ms=0,pressing_ms=0,strobe_prepare_ms=0,
+                                 strobe_submit_ms=0,deck_detail_ms=0)
             if session.pending_reset:
                 with session.event_lock:session.reset_settings()
             now=time.monotonic();session.router.advance_view_slide(now)

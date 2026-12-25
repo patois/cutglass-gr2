@@ -66,6 +66,31 @@ class Tests(unittest.TestCase):
         self.same(paint,capacity=36)
         self.same(paint,capacity=36,fail=True)
 
+    def test_badges_preserve_single_ink_for_every_palette(self):
+        from cutglass import mix_badge,badge_commands
+        from palette import THEMES,deck_palette
+        def paint(d,reference=False):
+            for row,theme in enumerate(THEMES):
+                for col in range(8):
+                    index,selected,limited=col%2,(col//2)%2,col>=4
+                    active=index==selected
+                    t=deck_palette(theme,selected)
+                    d.deck_colors=(t['live'],t['vinyl'])
+                    x,y=6+col*100,4+row*28
+                    if reference:
+                        ink=d.deck_colors[index]
+                        d.rect(x,y,78,26,ink if active else t['panel'])
+                        if not active:d.rect(x,y+24,78,2,ink)
+                        text=f'D{index+1} LIMIT' if limited else f'DECK {index+1}'
+                        scale=2 if active and not limited else 1
+                        d.text_run(x+(78-len(text)*6*scale+scale)//2,y+(26-7*scale)//2,
+                                   text,t['ink'] if active else ink,scale)
+                    else:mix_badge(d,(x+.7,y+.1,78,26),index,selected,t,limited)
+        expected=self.image(lambda d:paint(d,True),False)
+        for capacity in (CAPACITY,60,30):
+            self.assertEqual(self.image(paint,capacity=capacity),expected)
+        self.assertLessEqual(badge_commands.cache_info().currsize,32)
+
     def test_mix_focus_matches_opaque_pixels_with_clipping_and_fallback(self):
         from cutglass import mix_badge,mix_focus
         from palette import deck_palette

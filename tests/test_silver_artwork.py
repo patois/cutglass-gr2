@@ -56,6 +56,20 @@ class Tests(unittest.TestCase):
             silver_wordmark(pixels)
             self.assertEqual([p>>24 for p in pixels],before)
 
+    def test_deck_stage_timing_is_opt_in_and_accumulates_both_draws(self):
+        from unittest.mock import patch
+        art=PhysicalArtwork.__new__(PhysicalArtwork);art.texture=object()
+        draw=Drawing();g=Geometry()
+        def paint():art.draw(draw,g,0.,0.,overview=True,base=True)
+        with patch('artwork.time.perf_counter',side_effect=AssertionError):
+            draw.profile=None
+            paint()
+        draw.profile={}
+        with patch('artwork.time.perf_counter',side_effect=[0,1,3,6,10,15]*2):
+            paint();paint()
+        self.assertEqual(draw.profile,dict(chassis_ms=2000,pressing_ms=4000,
+            strobe_prepare_ms=6000,strobe_submit_ms=8000,deck_detail_ms=10000))
+
     def test_silver_reuses_metal_and_spindle_through_camera_changes(self):
         art=PhysicalArtwork.__new__(PhysicalArtwork);art.texture=object();art.vinyl_texture=object()
         for zoom in (.08,.16,.5,1.4):

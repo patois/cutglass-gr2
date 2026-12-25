@@ -36,18 +36,24 @@ def circle(d,cx,cy,r,color,start=0,end=2*math.pi):
     n=max(20,int(r*abs(end-start)/4))
     d.line([(cx+r*math.cos(start+(end-start)*i/n),cy+r*math.sin(start+(end-start)*i/n)) for i in range(n+1)],color)
 
-def mix_badge(d,badge,index,selected,t,limited):
-    x,y,w,h=map(int,badge)
-    color=t['live' if index==0 else 'vinyl']
-    active=index==selected
-    d.rect(x,y,w,h,color if active else t['panel'])
-    if not active:d.rect(x,y+h-2,w,2,color)
+@lru_cache(maxsize=32)
+def badge_commands(x,y,w,h,index,active,limited,color,panel,ink):
+    rects=((x,y,w,h,color if active else panel),)
+    if not active:rects+=((x,y+h-2,w,2,color),)
     label=f'D{index+1} LIMIT' if limited else f'DECK {index+1}'
     scale=2 if active and not limited else 1
-    # Draw a single ink color. Automatic deck-name coloring would put
-    # accent glyphs on the same accent background.
-    text=getattr(d,'text_run',d.text)
-    text(x+(w-len(label)*6*scale+scale)//2,y+(h-7*scale)//2,label,t['ink'] if active else color,scale)
+    text=(x+(w-len(label)*6*scale+scale)//2,y+(h-7*scale)//2,label,ink if active else color,scale)
+    return rects,(text,)
+
+
+def mix_badge(d,badge,index,selected,t,limited):
+    rects,labels=badge_commands(*map(int,badge),index,index==selected,limited,
+                                t['live' if index==0 else 'vinyl'],t['panel'],t['ink'])
+    # Never recolor a deck name on its own accent background.
+    batch=getattr(d,'ui_batch',None)
+    if isinstance(batch,PerformanceBatch) and batch.add_panel(rects,labels,single_ink=True):return
+    for rect in rects:d.rect(*rect)
+    getattr(d,'text_run',d.text)(*labels[0])
 
 
 @lru_cache(maxsize=64)

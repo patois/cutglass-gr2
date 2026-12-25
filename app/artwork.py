@@ -159,6 +159,14 @@ def finished_label(theme,index,size=216):
     return pixels
 
 
+def _finish_part(profile,key,start):
+    # Total wall time across visible decks. Pressing includes surface
+    # preparation and submission. SDL may defer work to a later call.
+    now=time.perf_counter()
+    profile[key]=profile.get(key,0)+(now-start)*1000
+    return now
+
+
 class PhysicalArtwork:
     def __init__(self,display,geometry):
         from marker_assets import prepare as prepare_markers
@@ -226,6 +234,8 @@ class PhysicalArtwork:
                 display.drop_texture(self.texture);display.drop_texture(self.vinyl_texture)
             prepare_review(display)
     def draw(self,display,g,angle,platter_angle,bottom=600,overview=False,base=False,label='SILVER/1',record_lines=1,vinyl_color='BLACK',deck_color=None,pitch=0,marker_style='LINE',pitch_range=8,held_controls=0,marker_angle=None,visual_quality='PERFORMANCE',marker_position='OUTER'):
+        profile=getattr(display,'profile',None)
+        if profile is not None:part_start=time.perf_counter()
         project=g.overview_project if overview else g.project
         theme=label.split('/')[0];textures=getattr(display,'chassis_textures',{});chassis=textures.get(label,textures.get(theme,display.metal_texture)) if theme in ART_THEMES else textures.get(theme,display.metal_texture)
         review=None if theme in PHOTO_THEMES else getattr(display,'visual_review',None)
@@ -239,6 +249,7 @@ class PhysicalArtwork:
             if not display.textured_chassis(chassis,vertices,count):display.blit(chassis,x,y,right-x,lower-y)
             if theme not in ART_THEMES+PHOTO_THEMES:display.line([(x,y),(right,y),(right,lower),(x,lower),(x,y)],(70,78,80))
         else:display.blit(chassis,0,0,1024,600)
+        if profile is not None:part_start=_finish_part(profile,'chassis_ms',part_start)
         tint=VINYL_COLORS.get(vinyl_color)
         reference=record and hasattr(display,'theme_materials')
         pixel=theme in ('ARCADE','8BIT') and (hasattr(display,'pixel_material') or reference)
@@ -302,12 +313,15 @@ class PhysicalArtwork:
         if visual_quality=='FULL' and not native_relief and hasattr(display.audio,'vinyl_sheen_native') and hasattr(display,'additive_vertices'):
             vertices,count=display.audio.vinyl_sheen_vertices(g,angle,overview)
             display.additive_vertices(vertices,count)
+        if profile is not None:part_start=_finish_part(profile,'pressing_ms',part_start)
         # Rotate all world-sized platter markers in one native/GPU batch.
         if hasattr(display,'assembly_lamp_ready'):
             from lamp_light import strobes
             vertices,count=strobes(display,g,platter_angle,bottom,label,pixel,overview)
         else:vertices,count=(display.audio.pixel_strobe_vertices if pixel else display.audio.strobe_vertices)(g,platter_angle,bottom,overview)
+        if profile is not None:part_start=_finish_part(profile,'strobe_prepare_ms',part_start)
         display.colored_vertices(vertices,count)
+        if profile is not None:part_start=_finish_part(profile,'strobe_submit_ms',part_start)
         transform=None
         if overview and type(g) is Geometry:
             transform=overview_transform(g.width_mm,g.height_mm,g.size,g.overview_zoom,g.pan_x,g.pan_y)
@@ -332,6 +346,7 @@ class PhysicalArtwork:
             if kind=='text':display.text(*args)
             elif kind=='thumb':display.blit(thumb,*args)
             else:display.rect(*args)
+        if profile is not None:_finish_part(profile,'deck_detail_ms',part_start)
 
 
 @lru_cache(maxsize=4)
