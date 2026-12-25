@@ -30,6 +30,23 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Pickup history and high-speed deadline trial
+
+2026-12-25, ARM64 macOS host. All 1,072 host tests and the address and undefined behavior sanitizer pickup test passed. The new chronological reference covers all 257 output cursor positions at wet values 0, 0.5 and 1. The existing silence and restart checks also passed. Debian 12 ARM64 passed accurate pickup, phono phase, alignment, pickup transition, scratch quality, source transition and shared session tests. Compared to c1d3b0a, all 393,216 synthetic stereo frames matched byte for byte across the three wet values in an isolated builder comparison. The extra history uses 4,112 bytes per pickup, 16,448 bytes across two engines and two transition snapshots. The final source reproduced the tested session benchmark binary byte for byte.
+
+Physical GR-2, normal scheduling on CPU 3, Cutglass closed, synthetic inputs only. No audio devices opened by the probes. In an initial group, scaling each input once and explicitly vectorizing the output dot product improved isolated filter times but increased whole-session PHONO III unity CPU from 0.849–0.882 to 1.227–1.272 ms. Rejected. In a second group, tested both reference builds, separate interpolation or output functions and three mirrored ring variants in both orders. Each session run used eight warmups and 100 measured 128-frame blocks per speed pair. All seven PCM checksums matched across versions for each of PHONO II, III and DIGITAL.
+
+| Both deck rates and pickup | c1d3b0a mean CPU ms | Mirrored history mean CPU ms |
+| --- | ---: | ---: |
+| 1× PHONO III | 0.8571 / 0.8814 | 0.8647 / 0.8834 |
+| ±11.73× PHONO III | 1.7450 / 1.7679 | 1.7085 / 1.7225 |
+| ±31.71× PHONO III | 2.6281 / 2.6490 | 2.5936 / 2.5959 |
+| ±63.83× PHONO III | 3.9348 / 3.8982 | 3.8792 / 3.8482 |
+| 1× PHONO II | 0.6642 / 0.6506 | 0.6918 / 0.6885 |
+| ±31.71× PHONO II | 2.4366 / 2.4467 | 2.3918 / 2.4071 |
+
+PHONO III opposite 31.71× CPU over 2.667 ms on 3/14 blocks per 100 with c1d3b0a, 6/8 with 01a32df, and 0/3 with the candidate. At opposite 63.83× all blocks still missed with all three cartridges. A small sample at the deadline is sensitive to variation. The trial does not identify a unique cause of the earlier slowdown or prove a reduction in actual output xruns. Probes removed, original application reopened with left playback and Deck 2 focus, diagnostic request removed. Reports and screenshot timestamps stayed unchanged after a capture signal with PCM advancing in the same process. No new runtime installed.
+
 ## Physical playback and file browsing on c1d3b0a
 
 2026-12-25, ARM64 macOS host. Built c1d3b0a on pinned Debian 12 ARM64 with verified cached source-built tempo components. All 1,072 unit tests and the native, pixel and pipeline suites passed. Repacking was byte reproducible. Verified runtime 62a09af6376b086f855c325642b7b08bf036de2a56f1336c86bcbd1e7312c6a9 and all 513 installed files. All 16 protected files and launcher metadata matched at the installer boundary.

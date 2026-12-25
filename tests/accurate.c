@@ -101,6 +101,35 @@ static void exact_restart(void){
  }
  puts("PASS: exact stereo pickup tails, silence, cursor wrap and restart at three wet values");
 }
+static void output_history_test(void){
+ /* Rebuild a chronological ring independently. Phase zero emits before
+  * the next seven writes, including when those writes wrap the cursor. */
+ for(int wet=0;wet<=2;wet++){
+  AccuratePickup s={.scratch_wet=wet*.5};
+  double history[ACCURATE_TAPS][2]={{0}};
+  int cursor=0;
+  for(int n=0;n<3*ACCURATE_TAPS;n++){
+   double in[]={.47*sin(n*.37),-.27*cos(n*.131)},out[2];
+   accurate_process(&s,in,out);
+   for(int phase=0;phase<ACCURATE_OVERSAMPLE;phase++){
+    int slot=ACCURATE_TAPS-1-cursor;
+    for(int ch=0;ch<2;ch++){
+     history[cursor][ch]=s.output[slot][ch];
+     assert(s.output[slot+ACCURATE_TAPS][ch]==history[cursor][ch]);
+     if(!phase){
+      double expected=0;
+      for(int k=0;k<ACCURATE_TAPS;k++)
+       expected+=accurate_fir[k]*history[(cursor+ACCURATE_TAPS-k)%ACCURATE_TAPS][ch];
+      assert(out[ch]==expected);
+     }
+    }
+    cursor=(cursor+1)%ACCURATE_TAPS;
+   }
+   assert(s.output_cursor==cursor);
+  }
+ }
+ puts("PASS: chronological stereo decimation at every mirrored history cursor");
+}
 static void interpolation_test(void){
  AccuratePickup s={0};
  for(int i=0;i<PICKUP_HISTORY;i++){
@@ -120,7 +149,7 @@ static void interpolation_test(void){
  }
 }
 int main(void){
- interpolation_test();
+ interpolation_test();output_history_test();
  assert(filters_prepare());exact_restart();scratch_pickup_test();double worst=0,worst_gain=0;
  double frequencies[]={5,20,50,100,1000,4000,8000,12000,15000,18000,20000};
  for(unsigned k=0;k<sizeof(frequencies)/sizeof(*frequencies);k++){
