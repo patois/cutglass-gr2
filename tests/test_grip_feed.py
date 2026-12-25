@@ -125,6 +125,29 @@ class Tests(unittest.TestCase):
             self.assertFalse(feed.poll(limit=32))
             self.assertEqual(received,messages)
 
+    def test_compact_decoder_requires_one_complete_message_and_keeps_source_times(self):
+        _,router,feed,server=self.setup_feed()
+        received=[]
+        rows=[dict(type='touch_contact',event=['move',i%5,100+i,312],precise=[100.5+i,312.25],
+                   quantum=[.25,.25],timestamp=10000.+i*.001) for i in range(110)]
+        rows[10]['label']='白'
+        wire=[];expected=[]
+        for i,row in enumerate(rows):
+            encoded=json.dumps(row,ensure_ascii=False,separators=(',',':')).encode()
+            if i%11==0:
+                for junk in (b'{}',b'false',b'\x00',b'\xc2\xa0',b'\xff'):
+                    wire.append(encoded+junk);expected.append('reset')
+            wire.append((b' ' if i%7==0 else b'')+encoded+(b' \t\r' if i%3==0 else b''))
+            expected.append(row)
+        data=b'\n'.join(wire)+b'\n'
+        split=data.index('白'.encode())+1
+        with patch.object(router,'message',received.append),patch.object(router,'reset_input',lambda:received.append('reset')):
+            for packet in (data[:split],data[split:]):
+                for start in range(0,len(packet),6000):
+                    server.sendall(packet[start:start+6000])
+                    while feed.poll(32):pass
+        self.assertEqual(received,expected)
+
     def test_reads_and_decode_outside_frame_lock_dispatch_and_loss_inside(self):
         import threading
         from unittest.mock import Mock
@@ -140,8 +163,9 @@ class Tests(unittest.TestCase):
         stream=feed.socket
         proxy=Mock(wraps=stream)
         proxy.recv.side_effect=lambda n:outside(stream.recv,n)
-        decode=json.loads
-        with patch.object(feed,'socket',proxy),patch('controls.json.loads',lambda line:outside(decode,line)), \
+        decode=json.loads;compact=feed.decode_object
+        with patch.object(feed,'decode_object',lambda line:outside(compact,line)), \
+                patch.object(feed,'socket',proxy),patch('controls.json.loads',lambda line:outside(decode,line)), \
                 patch.object(router,'message',locked),patch.object(router,'reset_input',lambda:locked('loss')), \
                 patch.object(router,'flush_grips',lambda:locked('flush')),patch.object(feed,'update_leds',lambda:locked('LED')):
             feed.poll(event_lock=lock,readable=False)

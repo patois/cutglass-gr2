@@ -8,6 +8,14 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Compact launcher input decoding — 2026-12-25
+
+**Implemented and software validated.** Cutglass spends less time decoding
+bursts of touch reports. It checks each complete line before applying it
+and preserves the order and timing of individual moves and releases.
+[Measurements](VALIDATION.md#compact-launcher-input-decoding). Include this
+with the motion and BPM changes in the grouped instrument run.
+
 ## Captured record motion cost — 2026-12-25
 
 **Implemented and software validated.** An owned record move routes directly

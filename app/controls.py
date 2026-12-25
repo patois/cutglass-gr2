@@ -1387,6 +1387,7 @@ class Controls:
 class Feed:
     def __init__(self,controls):
         self.controls=controls;self.buffer=b'';self.leds=None;self.output=b''
+        self.decode_object=json.JSONDecoder().raw_decode
         self.socket=socket.socket(fileno=int(os.environ['GR2_LAUNCHER_INPUT_FD']));self.socket.setblocking(False)
     def update_leds(self):
         lights=getattr(self.controls,'lights',None)
@@ -1423,9 +1424,14 @@ class Feed:
                 self.buffer=lines.pop()
                 for i,line in enumerate(lines):
                     try:
-                        # Launcher objects are UTF-8. Skip encoding detection
-                        # for their usual prefix, retaining generic JSON input.
-                        msg=json.loads(line.decode('utf-8','surrogatepass') if line[:2]==b'{"' else line)
+                        # The launcher emits one compact UTF-8 object per line.
+                        # raw_decode stops at the first value. Reject extra
+                        # input except the four whitespace characters JSON permits.
+                        if line[:2]==b'{"':
+                            text=line.decode('utf-8','surrogatepass')
+                            msg,end=self.decode_object(text)
+                            if end!=len(text) and text[end:].strip(' \t\r\n'):msg=None
+                        else:msg=json.loads(line)
                         if isinstance(msg,dict):
                             kind=msg.get('type')
                             if kind=='analog' and not isinstance(msg.get('values',{}),dict):msg=None

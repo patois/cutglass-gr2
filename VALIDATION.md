@@ -30,6 +30,12 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Compact launcher input decoding
+
+2026-12-25, ARM64 macOS host. All 1,061 host tests and 145 targeted Debian 12 ARM64 tests passed. A socket test split a UTF-8 character between writes, interleaved 110 reports across five contact IDs with 50 malformed lines and checked every timestamp and input reset in order. Decoding still happens outside the display lock.
+
+On Debian 12 ARM64 the socket-pair benchmark ran 4c491b5, candidate, candidate and 4c491b5 in separate processes with confirmed module paths. Each result was the median of five groups of 60 × 128 synthetic moves. With a no-op receiver, 32-report packets took 2.76 and 2.60 µs per report before versus 2.18 and 2.24 after. With the two-deck router and an audio stub, these times were 13.01 and 12.65 versus 12.27 and 12.57. Single-report routed timings overlapped. This measures software throughput only. Physical latency and audio quality remain unverified.
+
 ## Captured record motion cost
 
 2026-12-25, ARM64 macOS host. All 1,060 host tests passed. Compared e008224 and the new code on synthetic two- and five-contact traces with varying cadence, mixed precision, camera changes, spindle crossings, guard and radius lock on and off. All 9,554 serialized audio commands matched. The regression test compares cached points against forced fresh projections including release state.
