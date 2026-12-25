@@ -8,14 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Physical playback and native timing on 7ccd12c — 2026-12-25
+
+**Installed and partially validated on the physical GR-2.** EMBER FULL
+averaged 59.94 FPS over 90 settled seconds and 59.78–59.94 FPS across
+four scripted scratch runs. No output underruns, recoveries or new clips.
+Diagnostics are off. Synthetic tempo analysis was faster. Wide zoom took
+longer overall in one comparison. [Evidence](VALIDATION.md#physical-playback-and-native-timing-on-7ccd12c).
+Measure the widest zoom again and compare compiler tuning separately.
+Listening, finger response and sustained capture remain open.
+
 ## Readable PAPER tempo and tap progress — 2026-12-25
 
 **Implemented and software validated.** PAPER keeps its deck colors on a
 light tempo badge and tap panel. All themes count down to the four-tap
 minimum and tell you when the beat needs to be steadier. Touch and panel
 actions are unchanged. [Checks](VALIDATION.md#readable-paper-tempo-and-tap-progress).
-The GR-2 remains on a005f70 with diagnostics off. Physical readability is
-awaiting review.
+Installed in 7ccd12c. Physical PAPER readability is awaiting review.
 
 ## Faster stereo and mono tempo analysis — 2026-12-25
 
@@ -24,8 +33,8 @@ first FFT stage with windowing. Each complete overlapping window needs two
 transforms for stereo, one for identical channels and none for digital
 silence. The detector still updates its history on every hop.
 [Timing and accuracy checks](VALIDATION.md#faster-stereo-and-mono-tempo-analysis).
-The GR-2 remains on a005f70 with diagnostics off. Include uncached analysis
-and playback timing in the next grouped instrument check.
+The 7ccd12c synthetic hardware check covers the native detector.
+Time to first on-screen reading for uncached music remains open.
 
 ## Shorter audio locks during waveform zoom — 2026-12-25
 
@@ -33,12 +42,12 @@ and playback timing in the next grouped instrument check.
 change, the display copies the visible audio once and rebuilds the waveform
 after releasing the audio lock. Scrolling still reuses cached peaks.
 [Tests and timings](VALIDATION.md#shorter-audio-locks-during-waveform-zoom).
-The GR-2 remains on a005f70 with diagnostics off. Include repeated monitor
-zoom and layout changes in a future grouped hardware run.
+The 7ccd12c hardware fixture showed mixed total timings at different
+zooms. Measure the lock separately on hardware.
 
 ## Physical playback and BPM visibility on a005f70 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** EMBER FULL
+**Previous installation, superseded by 7ccd12c.** EMBER FULL
 averaged 59.94 FPS in the settled 90-second sample, with both motors for
 45 seconds and in four scripted scratch runs. The scratches had 17 frames
 over 20 ms across the four runs. All four RPM changes showed the expected

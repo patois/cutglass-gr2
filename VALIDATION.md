@@ -30,6 +30,26 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Physical playback and native timing on 7ccd12c
+
+2026-12-25, ARM64 macOS host. Verified 7ccd12c in the pinned Debian ARM64 build, including 1,064 tests, native and rendering checks. The unchanged source-built model components were reused. Verified reproducible repacking and runtime 93604152e80c403781f1d0813e76f119de366d080e0b521a498997184bc46fb9. All 513 files verified on the physical instrument. The installer preserved 16 protected files and launcher metadata.
+
+With the app closed, separate processes loaded the previous a005f70 and new shared libraries on the physical unit. A 16-second synthetic pulse produced 119.997 BPM on both builds. Median thread CPU over three runs for native analysis including search fell from 505 to 315 ms for mono and 505 to 468 ms for stereo. Silence returned no estimate in 443 and 97 ms respectively. These exclude decoding, model inference, budgeting and UI publication.
+
+A synthetic FILE ring alternated adjacent frame counts and cycled 496, 480 and 408 columns. Across 500 calls after 40 warmups per size, median whole-grid thread CPU changed from 25.30 to 23.75 µs at 2,048 frames, 40.13 to 37.76 µs at 8,192 and 350.13 to 375.00 µs at 65,536. Vertex hashes matched. The widest window regressed in this single comparison. It did not time the lock separately. The runs were separated by a compiler study and installation, without frequency controls.
+
+Playback used the standard generic -O2 engine, EMBER FULL, VERTICAL LEFT, combined view, two FILE PHONO III decks and 72/288 output. Temporary diagnostics recorded the following windows.
+
+| Activity | Seconds | Frames | FPS | Over 20 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Early playback | 60.07 | 3598 | 59.89 | 11 |
+| Settled playback | 90.09 | 5400 | 59.94 | 1 |
+| Both motors | 45.04 | 2700 | 59.94 | 0 |
+| Scripted dual scratch | 24 each | 1441 / 1440 / 1443 / 1436 | 59.90 / 59.94 / 59.94 / 59.78 | 6 / 1 / 6 / 17 |
+| 100 focus changes | 16.02 | 960 | 59.94 | 0 |
+
+No listed window had a frame over 33⅓ ms. No output xruns, recoveries or clips were reported. Signed hold recovery returned to zero displacement. All four RPM switches showed the expected 118.4 or 87.7 BPM. Restored the prior motor, focus and speed state. Removed temporary probes, staging and diagnostic request. Status, trace and screenshot timestamps stayed unchanged after a screenshot signal while the same process advanced PCM playback. No physical listening or touch claims.
+
 ## Readable PAPER tempo and tap progress
 
 2026-12-25, ARM64 macOS host. All 1,064 host tests and 84 targeted Debian 12 ARM64 tests passed. Reviewed a 1024 × 600 software render of PAPER with two taps and the disabled apply button. The badge matched direct SDL pixels in the batched renderer. Contrast checks across both decks of all 19 schemes require 4.5:1 for the main, secondary and deck text at rest and for the tap value and guidance against the pressed surface. Tests cover each prompt, four regular taps and four irregular taps. Physical display appearance and owner acceptance remain open.
