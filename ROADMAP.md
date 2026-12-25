@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Recover scratch timing during queued holds — 2026-12-25
+
+**Implemented and software validated.** After a delivery stall, a series
+of stationary reports can reclaim extra delay even when the movement
+queue stays busy. Preserve the 28 ms reserve. [Synthetic tests](VALIDATION.md#recover-scratch-timing-during-queued-holds)
+show recovery before the next stroke. Continuous turns remain open.
+The GR-2 runs 491a33f without this change. Check physical performance
+in a later batch and assess hold/release by hand separately.
+
 ## Clearer tempo feedback and lighter Guide updates — 2026-12-25
 
 **Implemented and software validated.** The BPM card, Guide and tap panel
@@ -16,12 +25,11 @@ capture. See [Tap Tempo](CONTROLS.md#tap-tempo-and-readable-bpm-field)
 and the illustrated procedure on manual page 10. Restored texture-based
 Guide entry after the measured hitch and skip unchanged labels and
 explanations during partial updates. [Checks](VALIDATION.md#clearer-tempo-feedback-and-lighter-guide-updates)
-cover rendering and manual overrides. Measure entry and settle together in
-the next physical run.
+cover rendering and manual overrides. Installed as 491a33f on the GR-2. Entry and settle measurements in progress.
 
 ## GR-2 decoder and Guide comparison — 2026-12-25
 
-**Installed and measured.** The GR-2 runs e3f5ecf (b4ff872f1009).
+**Previously measured.** The GR-2 ran e3f5ecf (b4ff872f1009).
 Settled playback averaged 59.94 FPS with one frame over 20 ms in 90 s.
 Two scripted dual scratches averaged 59.57 FPS. Output counters stayed
 clean. The first Guide slide worsened to 54.76 ms. See the

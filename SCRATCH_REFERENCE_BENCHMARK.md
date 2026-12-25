@@ -148,6 +148,13 @@ The held and released cases shared the same first-turn ranges. Delay
 persisted into the next reversal without a second stall. The separate
 stationary recovery in `tests/motion_delivery.c` requires a confirmed
 stop, so these continuous turns remain an open coordination problem.
+
+In 60 synthetic stop-and-reverse cases, 4, 8 and 12 ms reports continued
+through a 240 ms hold after a 0–48 ms delivery stall. The longest scheduled
+delay at the next stroke fell from 66 to 28 ms. Every case kept a stationary
+head after settling and reached the opposite endpoint on schedule. The 240
+continuous and release results above stayed byte-identical. These timings
+measure the internal movement queue only.
 Neither report timing nor release speed here came from a performer.
 
 ## Slow-motion and current physical baseline

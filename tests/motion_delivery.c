@@ -44,6 +44,71 @@ static void recovery_hold(void){
    session_core_close(s);
   }
 }
+/* Vary one guard at a time around the queued join. An exact flat
+ * interval is eligible only when its reports agree and arrive on time. */
+static void queued_guards(void){
+ enum {FULL_SLACK,PRIOR_SPEED,PRIOR_FIT,PRIOR_RAW,PRIOR_MOVING,LIMITED_SLACK,
+       MIN_DURATION,SMALL_TRAVEL,NEW_SPEED,LATE_INPUT,OBSERVED};
+ for(int test=FULL_SLACK;test<=OBSERVED;test++){
+  DeckSession *s=session_core_open(RATE*8);assert(s);
+  Engine *e=s->deck[0];e->written=e->capacity;e->head_ready=e->held=1;
+  e->position=e->target=RATE*4;
+  deck_stream_motion_delivery(e,0,.01,0,0,0,0);
+  DragPoint *last=&e->drag_queue[e->drag_first];
+  if(test==PRIOR_SPEED)last->velocity=.01;
+  if(test==PRIOR_FIT)last->target+=.25;
+  if(test==PRIOR_RAW)last->raw_target-=.25;
+  if(test==PRIOR_MOVING)last->stationary=0;
+  e->hand_follow=test==OBSERVED;
+  e->drag_extension=900;
+  e->drag_deadline=DRAG_MIN_TIMELINE_DELAY+(test==LIMITED_SLACK?-420:900);
+  int frames=test==MIN_DURATION?96:480;
+  double prior=e->drag_deadline;
+  deck_stream_motion_delivery(e,test==SMALL_TRAVEL?.001:0,frames/(double)RATE,
+                              test==NEW_SPEED?.01:0,test==OBSERVED?10:0,test==OBSERVED?24:0,
+                              test==LATE_INPUT?.036:0);
+  assert(e->drag_count==2);
+  DragPoint point=e->drag_queue[(e->drag_first+1)%DRAG_QUEUE];
+  int saved=test==FULL_SLACK?384:test==LIMITED_SLACK?60:0;
+  assert(point.frames==frames-saved && point.source_frames==frames);
+  assert(e->drag_extension==900-saved && e->drag_deadline==prior+frames-saved);
+  session_core_close(s);
+ }
+}
+static void queued_hold(void){
+ int cases=0;double worst=0;
+ for(int late=0;late<=48;late+=12)for(int cadence=4;cadence<=12;cadence+=4)
+  for(int tracked=0;tracked<=1;tracked++)for(int sign=-1;sign<=1;sign+=2){
+   DeckSession *s=session_core_open(RATE*8);assert(s);
+   Engine *e=s->deck[0];e->written=e->capacity;e->head_ready=e->held=1;
+   e->position=e->target=RATE*4;e->tracking=tracked;
+   int step=48*cadence;double dt=cadence/1000.;
+   for(int n=0;n<24;n++){
+    render(e,step);deck_stream_motion_delivery(e,sign*step,dt,sign,0,0,0);
+   }
+   render(e,step+late*48);
+   for(int age=late;age>=0;age-=cadence)
+    deck_stream_motion_delivery(e,sign*step,dt,sign,0,0,age/1000.);
+   double anchor=e->target;
+   for(int ms=cadence-late%cadence;ms<=240;ms+=cadence){
+    render(e,(ms<cadence?ms:cadence)*48);
+    if(ms>120)assert(e->position==anchor && e->velocity==0);
+    deck_stream_motion_delivery(e,0,dt,0,tracked?10:0,tracked?24:0,0);
+   }
+   double delay=e->drag_deadline-e->render_clock;
+   worst=fmax(worst,delay);
+   assert(delay==DRAG_MIN_TIMELINE_DELAY && e->drag_extension==0);
+   render(e,step);
+   deck_stream_motion_delivery(e,-sign*step,dt,-sign,0,0,0);
+   assert(e->drag_deadline-e->render_clock==delay);
+   render(e,delay-step);
+   assert(e->position==anchor);
+   render(e,step);
+   assert(fabs(e->position-(anchor-sign*step))<1e-6);
+   session_core_close(s);cases++;
+  }
+ printf("Queued holds: %d cases, max delay %.3f ms\n",cases,worst/48.);
+}
 int main(void){
  unsigned state=12345;double worst=0,stretch=0;
  for(int n=0;n<20000;n++){
@@ -125,7 +190,7 @@ int main(void){
   for(int i=1;i<=2000;i++)assert(isfinite(onset_position(0,distance,frames,v0,v1,i/2000.)));
   turns++;
  }
- assert(filters_prepare());recovery_hold();puts("PASS: 40 signed stationary and moving reports after delivery stalls");Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=RATE*8;
+ assert(filters_prepare());recovery_hold();queued_guards();queued_hold();puts("PASS: 40 signed stationary and moving reports after delivery stalls");Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=RATE*8;
  e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
  e->written=e->capacity;e->head_ready=e->held=1;e->position=e->target=RATE*4;
  e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;

@@ -73,7 +73,7 @@ static int audio_mutex_init(pthread_mutex_t *mutex){
 #define DRAG_TERMINAL_BRAKE (BLOCK*2)
 _Static_assert(PHONO_PHASE_DELAY>0 && PHONO_PHASE_DELAY<PEAK_LOOKAHEAD,"Phase alignment must fit the transport budget");
 _Static_assert(PHONO_CAPTURE_LAG>=0 && PHONO_CAPTURE_LAG<LIVE_DELAY,"Phase capture advance must fit behind the live clock");
-typedef struct {double target,frames,velocity,source_frames,raw_target,half;uint64_t sequence;int delivered_late;} DragPoint;
+typedef struct {double target,frames,velocity,source_frames,raw_target,half;uint64_t sequence;int delivered_late,stationary;} DragPoint;
 typedef struct {double position;float velocity,gain,raw_left,raw_right;int16_t left,right;uint32_t reserved;} DiagnosticFrame;
 typedef struct {DiagnosticFrame tag;double digital[2],live[2],phono_gain,wet;CrossfaderGains fader;} AlignedFrame;
 #define SOURCE_TRANSITION_FRAMES 64
@@ -1279,6 +1279,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
   double scheduled=source_frames+e->drag_source_fraction,scheduled_frames=floor(scheduled+.5);
   e->drag_source_fraction=scheduled-scheduled_frames;
   DragPoint point={.target=e->target,.frames=scheduled_frames,.velocity=clamp(end_velocity,-64,64),.source_frames=source_frames,.raw_target=e->target,.half=isfinite(half) && half>=0 && half<43200?half:0,.sequence=++e->touch_sequence,.delivered_late=delayed};
+  point.stationary=!delayed && !hand_count && displacement==0 && end_velocity==0;
   e->touch_sigma=isfinite(sigma) && sigma>0?sigma:0;
   if(hand_count){
    e->tracked_nodes++;
@@ -1330,6 +1331,18 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
     }
     if(recovery){extend_motion(e,e->render_clock+point.frames,e->drag_deadline);e->recovery_span=1;}
     e->trajectory_resumes++;
+   }else if(e->drag_extension>0 && point.stationary && e->drag_count && point.target==point.raw_target){
+    /* Two stationary reports can bracket a hold even while the queue
+     * is busy. Spend only recovery time above the ordinary reserve.
+     * Preserve source time for the tangent fit and keep the minimum
+     * segment duration. Never squeeze a moving or refined interval. */
+    const DragPoint *last=&e->drag_queue[(e->drag_first+e->drag_count-1)%DRAG_QUEUE];
+    double slack=e->drag_deadline-e->render_clock-DRAG_MIN_TIMELINE_DELAY;
+    if(last->target==point.target && last->raw_target==point.target &&
+       last->stationary && last->velocity==0 && slack>0 && point.frames>96){
+     double saved=fmin(e->drag_extension,fmin(slack,point.frames-96));
+     point.frames-=saved;e->drag_deadline-=saved;e->drag_extension-=saved;
+    }
    }
   }
   double pending=point.frames;

@@ -209,8 +209,14 @@ additional recovery latency, recorded by the native motion-extension counters.
 
 Once the queue drains, an on-time stationary report can absorb extra delay.
 Both measured and estimated endpoints must coincide with the stopped head,
-with zero displacement and zero reported velocity. Only time added during
-recovery can be reclaimed. The normal 28 ms reserve remains. Moving reports,
+with zero displacement and zero reported velocity.
+
+While reports are still queued, two consecutive on-time reports can also
+confirm a hold. Both must have zero travel and velocity at the same raw
+and estimated position. Observer refinements are excluded. Shorten only
+the new stationary interval, keeping at least 96 frames and the original
+source interval for the tangent fit. Only time added during recovery can
+be reclaimed. The normal 28 ms reserve remains. Moving reports,
 late reports and intervals already being rendered keep their scheduled times.
 The extension counters remain cumulative. A new stroke or a backlog reset
 clears the outstanding extension. A continuous gesture can still carry extra

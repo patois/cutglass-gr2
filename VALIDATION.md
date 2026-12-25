@@ -30,6 +30,20 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Recover scratch timing during queued holds
+
+2026-12-25, ARM64 macOS host. 1018 tests passed. Separate Debian 12 ARM64 native tests passed for
+motion delivery, flat spans, scratch streaming, release trajectories,
+continuations, sampled trajectories and coordination. Across 60 signed
+holds after stalls, maximum queued delay before reversal changed from
+66 to 28 ms. Eleven isolated cases cover deadline slack, minimum interval,
+nonzero travel and velocity, raw and fitted positions, late reports and
+observer exclusion. The 240 continuous and lift cases in
+[the delivery probe](SCRATCH_REFERENCE_BENCHMARK.md#late-reports-and-release)
+gave byte-identical result rows with and without this change. The
+instrument may omit stationary reports. No physical latency or listening
+conclusion.
+
 ## Clearer tempo feedback and lighter Guide updates
 
 2026-12-25, ARM64 macOS host. 1018 tests passed. A separate ARM64 software
