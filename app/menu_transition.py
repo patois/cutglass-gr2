@@ -8,8 +8,9 @@ import time
 from copy import copy
 from display import Rect
 
+FILES=3
 GUIDE=4
-MENUS=(2,3,GUIDE)
+MENUS=(2,FILES,GUIDE)
 SIZE={2:(1024,0),3:(0,-600),GUIDE:(-1024,0)}
 ENTER_SECONDS=.20
 EXIT_SECONDS=.18
@@ -120,15 +121,17 @@ class MenuPresentation:
         self.ready=set();self.saved={};self.guide_key=None
         self.state_lock=getattr(getattr(display,'menu_cache',None),'state_lock',threading.RLock())
         self.capture=guide_window_copy(display)
+        self.spare_key=None;self.spare_capable=False
         self.window_guide=False
         self.frame_panel=0;self.frame_transition=False
         if display.renderer_info['flags']&8:
             for key in MENUS:
                 # A GLES window copy writes RGBA bytes (SDL ABGR8888).
                 texture=None
-                if key==GUIDE and self.capture:
+                if key in (FILES,GUIDE) and self.capture:
                     texture=display.s.SDL_CreateTexture(display.renderer,0x16762004,2,1024,600)
-                    if not texture:self.capture=None
+                    if key==FILES:self.spare_capable=bool(texture)
+                    elif not texture:self.capture=None
                 if not texture:texture=display.s.SDL_CreateTexture(display.renderer,0x16362004,2,1024,600)
                 if not texture:break
                 self.textures[key]=texture;display.textures.append(texture)
@@ -138,7 +141,7 @@ class MenuPresentation:
         display.renderer_info.update(guide_transition_cache_hits=0,guide_transition_cache_misses=0)
         if self.available:motion.enabled=True
         else:motion.disable()
-    def prepare_guide(self,c):
+    def prepare_guide(self,c,*,unpublished=False):
         """Prime the existing left slide target before audio and input start."""
         if not self.available:return
         start=time.perf_counter()
@@ -151,12 +154,21 @@ class MenuPresentation:
         key=guide_signature(preview)
         if self._paint(GUIDE,lambda:draw(self.d,preview)):
             self.guide_key=key
+            # Before presenting the decks, cache the unshifted window separately
+            # from the Shift slide. Files owns its target as soon as it draws.
+            if (unpublished and self.capture and self.spare_capable and
+                    FILES not in self.ready and not self.d.s.SDL_GetRenderTarget(self.d.renderer)):
+                preview.shift=False
+                self.spare_key=None
+                draw(self.d,preview)
+                if self.capture(self.textures[FILES]):self.spare_key=guide_signature(preview)
             self.d.renderer_info['guide_prepare_ms']=(time.perf_counter()-start)*1000
 
     def _paint(self,key,paint):
         d=self.d;d.flush();previous=d.s.SDL_GetRenderTarget(d.renderer)
         old_clip=Rect();clipped=d.s.SDL_RenderIsClipEnabled(d.renderer)
         d.s.SDL_RenderGetClipRect(d.renderer,C.byref(old_clip))
+        if key==FILES:self.spare_key=None
         if d.s.SDL_SetRenderTarget(d.renderer,self.textures[key]):return False
         self.ready.discard(key)
         try:
@@ -183,6 +195,14 @@ class MenuPresentation:
         else:
             paint(c)
             if shade>0:self.d.alpha_rect(0,0,1024,600,(0,0,0),round(shade*255))
+    def _swap_guide(self):
+        # Until Files paints, its ABGR target holds the other Guide raster
+        # (window or slide). Always recheck the signature after a swap.
+        if self.spare_key is None:return
+        self.textures[GUIDE],self.textures[FILES]=self.textures[FILES],self.textures[GUIDE]
+        self.guide_key,self.spare_key=self.spare_key,self.guide_key if GUIDE in self.ready else None
+        self.window_guide=not self.window_guide
+        self.ready.add(GUIDE)
     def _guide_update(self,c,key,paint,window):
         previous=self.guide_key
         if (GUIDE not in self.ready or self.window_guide!=window or
@@ -215,6 +235,7 @@ class MenuPresentation:
             # GLES fractional glyphs can round differently on a target.
             # Paint changes directly, then reuse the exact window pixels.
             key=guide_key(c)
+            if not self.window_guide:self._swap_guide()
             if self.window_guide and key is not None and key==self.guide_key:
                 if not self._copy(GUIDE):return self._fail()
                 self.d.renderer_info['guide_transition_cache_hits']+=1
@@ -227,7 +248,7 @@ class MenuPresentation:
             self.d.renderer_info['guide_transition_cache_misses']+=1
             if self.capture(self.textures[GUIDE]):
                 self.ready.add(GUIDE);self.window_guide=True;self.guide_key=key
-            else:self.capture=None
+            else:self.capture=None;self.spare_key=None
             return True
         software_guide=view==GUIDE and guide_key and self.d.renderer_info.get('name')=='software'
         if view in MENUS and not moving and not software_guide:
@@ -236,6 +257,7 @@ class MenuPresentation:
         if view in MENUS:
             if moving:self._backdrop(c,performance,shade)
             key=guide_key(c) if view==GUIDE and guide_key is not None else None
+            if view==GUIDE and self.window_guide and key!=self.guide_key:self._swap_guide()
             if view!=GUIDE or view not in self.ready or key is None or key!=self.guide_key:
                 update=self._guide_update(c,key,paint,False) if view==GUIDE else lambda:paint(c)
                 if not self._paint(view,update):return self._fail()

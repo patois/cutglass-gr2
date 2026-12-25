@@ -547,7 +547,7 @@ def main(display=None):
         for controller in session.controllers:
             controller.monitor_decks=session.controllers;controller.deck_states=states
         index=session.router.selected;d.audio=session.audio.decks[index]
-        d.menu_presentation.prepare_guide(session.controllers[index])
+        d.menu_presentation.prepare_guide(session.controllers[index],unpublished=True)
         draw(d,session.controllers[index],states[index],(states[index].rotation*math.tau)%math.tau)
         d.present()
         placement.start_workers()

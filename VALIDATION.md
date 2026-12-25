@@ -30,6 +30,25 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse the settled Guide image across slides
+
+2026-12-25, ARM64 macOS host. All 1031 host tests and manual layout checks passed.
+Debian 12 ARM64 passed 85 focused tests. The first isolated GLES
+run passed the Guide checks but lacked the record shader library in
+its staging directory. With the verified library and shaders present,
+GLES passed all Guide checks and 218 record cases, zero large pixel
+differences. On both SUGAR decks the prepared Guide and repeat
+opening matched direct window pixels without redrawing the knobs.
+Covered selection and fader changes, Shift release during entry and
+a Files takeover with an asymmetric RGB pattern checked at every
+pixel. The transition targets still occupy 7,372,800 bytes excluding
+driver overhead. GLES prepares an extra window image before the
+first deck present and audio start. No measured instrument timing yet.
+
+A separate host experiment reusing the last projected contact for
+spindle guarding did not reduce dispatch cost (14.79 vs 14.82 µs
+per synthetic move). No contact path change retained.
+
 ## Playback and About on 8174b6a
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1031 tests and native build

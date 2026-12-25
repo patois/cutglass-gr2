@@ -45,7 +45,7 @@ def check_guide_pixels(d):
     from types import SimpleNamespace
     from controls import Controls
     from cutglass import draw
-    from menu_transition import MenuMotion,MenuPresentation,GUIDE,guide_signature
+    from menu_transition import MenuMotion,MenuPresentation,FILES,GUIDE,guide_signature
     from control_guide import draw as draw_guide
     from palette import RETAINED_THEMES
     from session_controls import SessionControls
@@ -94,6 +94,42 @@ def check_guide_pixels(d):
             for selection in ('TOP2','OP','BPM','RIGHT5','WIN'):
                 c.guide_selected=selection;c.shift=not c.shift
                 assert slide(c,True)==slide(c,False),(side,selection,'slide')
+        from unittest.mock import patch
+        from control_guide import knob
+        storage=len(d.textures)
+        for side,c in enumerate(pair):
+            c.theme='SUGAR';c.guide_selected='WIN';c.guide_live=c.shift=False
+            presentation.prepare_guide(c,unpublished=True)
+            assert presentation.spare_key==guide_signature(c)
+            if side:c.guide_selected='PLAY';c.values['mix']=.21
+            plain=frame(c,None)
+            with patch('control_guide.knob',wraps=knob) as paint:
+                assert frame(c,presentation)==plain
+                assert not paint.call_count
+            assert presentation.window_guide and presentation.spare_key.shifted
+            assert frame(c,presentation)==plain
+            # Reopen while holding Shift, then release during the slide.
+            c.shift=True
+            with patch.object(presentation.motion,'snapshot',return_value=(GUIDE,((GUIDE,.25),),True,.75)):
+                def paint(target):draw_guide(d,target)
+                assert presentation.draw(c,paint,lambda _:d.clear(),guide_key=guide_signature)
+                assert not presentation.window_guide and presentation.spare_key is not None
+                c.shift=False
+                assert presentation.draw(c,paint,lambda _:d.clear(),guide_key=guide_signature)
+            with patch('control_guide.knob',wraps=knob) as paint:
+                assert frame(c,presentation)==plain and not paint.call_count
+        # A Files slide can reclaim its texture before the first settle.
+        # Neither its content nor the prior Guide pixels may leak through.
+        presentation.prepare_guide(c,unpublished=True)
+        assert presentation.spare_key is not None
+        assert presentation._paint(FILES,lambda:d.rect(0,0,1024,600,(10,40,130)))
+        assert presentation.spare_key is None
+        assert frame(c,presentation)==frame(c,None)
+        assert presentation._copy(FILES)
+        d.flush()
+        assert d.s.SDL_RenderReadPixels(d.renderer,None,0x16161804,pixels,4096)==0
+        assert all(px&0xffffff==0x0a2882 for px in pixels)
+        assert len(d.textures)==storage
         print('PASS: GLES guide window and reused RGB on both decks across all palettes')
     finally:d.menu_presentation=None
 

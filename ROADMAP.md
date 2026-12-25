@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse the settled Guide image across slides — 2026-12-25
+
+**Implemented and software validated.** Keep separate Shift slide
+and settled Guide pixels until Files needs its target. The three
+transition textures retain their original total size. [Checks](VALIDATION.md#reuse-the-settled-guide-image-across-slides)
+cover repeated openings, Shift release and Files reclaiming the
+target. The GR-2 still runs 8174b6a. Compare preparation, first
+slide and settle in the next group. Check the fallback after Files.
+
 ## Playback and About on 8174b6a — 2026-12-25
 
 **Installed and measured on the GR-2.** Four seconds of silent WAV
