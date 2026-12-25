@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Read ready file snapshots without yielding — 2026-12-25
+
+**Implemented and software validated.** When the deck is free,
+read FILE status in one nonblocking call. Contended reads still
+release the interpreter while waiting for a fresh snapshot. No
+change to adoption epochs. [Checks](VALIDATION.md#read-ready-file-snapshots-without-yielding)
+cover busy and refilled windows. The GR-2 still runs 553f86e.
+Compare poll time and startup frame tails with the next group.
+
 ## Transport lights and Guide on 553f86e — 2026-12-25
 
 **Installed and measured on the GR-2.** Settled playback averaged

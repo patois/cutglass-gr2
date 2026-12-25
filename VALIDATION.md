@@ -30,6 +30,23 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Read ready file snapshots without yielding
+
+2026-12-25, ARM64 macOS host. All 1032 host tests and manual layout checks passed.
+Debian 12 ARM64 passed file_engine, file_cache, file_scratch_boundary,
+file_deck_routing, file_publish, file_pipeline, file_prefetch,
+file_queue and file_replacement. Verified a busy read leaves the
+destination untouched, retry returns a new epoch, and a subsequent
+refill updates loading state and range.
+
+Two ARM64 builder runs each measured 12,000 pairs of native FILE status
+reads with a synthetic Python worker requesting 0.5 ms CPU then
+sleeping 2.5 ms. The caller slept 0.4 ms every ten pairs, with a
+1 ms interpreter switch interval. Old direct ctypes calls had 46 and
+67 pairs over 100 µs, versus zero in both new runs. Single idle reads
+took about 0.52 and 0.47 µs. No real playback or audio owner in that
+comparison. Physical timing remains open.
+
 ## Transport lights and Guide on 553f86e
 
 2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1031 tests and native validation.

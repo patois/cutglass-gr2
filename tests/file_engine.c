@@ -134,9 +134,17 @@ int main(void){
  assert(e->position>300000 && e->position<300200 && e->boundary==3);
  FileStatus status;deck_file_status(e,&status);assert(status.mode && status.loading);
  assert(status.last_position==(double)e->files.total-2);
+ FileStatus quick={.epoch=UINT64_MAX};
+ pthread_mutex_lock(&e->lock);
+ assert(!deck_file_try_status(e,&quick) && quick.epoch==UINT64_MAX);
+ pthread_mutex_unlock(&e->lock);
+ assert(deck_file_try_status(e,&quick));
+ assert(quick.epoch==epoch && quick.loading && quick.position==status.position && quick.mode);
  double head=e->position;uint64_t replacement=deck_file_window(e,290000);assert(replacement>epoch);
  assert(!deck_file_publish(e,epoch,290000,128,raw,encoded));publish(e,replacement,290000,30000,raw,encoded);
  assert(e->position==head);deck_file_status(e,&status);assert(!status.loading);
+ assert(deck_file_try_status(e,&quick));
+ assert(quick.epoch==replacement && !quick.loading && quick.first==290000 && quick.end==320000);
  deck_set(e,1,1);double file_cue=e->cue;assert(deck_file_mode(e,0));assert(e->position==25000 && e->cue==25000 && e->cue_set);
  WaveInfo cue_info;int16_t cue_scope[128*4];
  assert(deck_waveforms(e,256,128,NULL,cue_scope,&cue_info));assert(cue_info.cue_valid && cue_info.cue_position==25000 && !cue_info.file_mode);

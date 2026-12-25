@@ -77,8 +77,14 @@ class NativeFileSource:
             self.lib.deck_file_stage_publish_batch.argtypes=[p,u,i,p,p];self.lib.deck_file_stage_publish_batch.restype=i
         if not self.batch_ready:self.batch_frames=512
         if self.lib.deck_file_status_size()!=C.sizeof(FileStatus):raise RuntimeError('File source ABI mismatch')
+        self._try_status=C.PYFUNCTYPE(i,p,C.POINTER(FileStatus))(('deck_file_try_status',self.lib))
     def status(self):
-        s=FileStatus();self.lib.deck_file_status(self.handle,C.byref(s));return s
+        # Keep the interpreter only for an immediate native snapshot. If
+        # audio owns the deck, release it while waiting for the same fields.
+        s=FileStatus()
+        if not self._try_status(self.handle,C.byref(s)):
+            self.lib.deck_file_status(self.handle,C.byref(s))
+        return s
     def stage(self,total,anchor,layout=None):
         stage=self.lib.deck_file_stage(self.capacity,total)
         if not stage:raise DecodeError('Cannot allocate the file scratch window')

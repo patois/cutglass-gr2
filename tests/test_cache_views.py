@@ -7,11 +7,27 @@ import sys
 import unittest
 from types import SimpleNamespace
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'app'))
-from file_deck import FileDeck,CAPTURE_LAG,CHUNK,RefillBuffers
+from file_deck import NativeFileSource,FileDeck,CAPTURE_LAG,CHUNK,RefillBuffers
 from playlist import Track,Decoder,DecodeError,DecodeCancelled,RATE,identity
 from file_timeline import FileTimeline
 
 class Tests(unittest.TestCase):
+    def test_file_status_retries_only_on_contention_and_never_reuses_old_fields(self):
+        calls=[]
+        def attempt(handle,pointer):
+            calls.append('try')
+            if len(calls)==1:
+                pointer._obj.epoch=7
+                return 1
+            return 0
+        def wait(handle,pointer):
+            calls.append('wait')
+            pointer._obj.epoch=8
+        source=SimpleNamespace(handle=1,_try_status=attempt,lib=SimpleNamespace(deck_file_status=wait))
+        a=NativeFileSource.status(source);b=NativeFileSource.status(source)
+        self.assertEqual((a.epoch,b.epoch),(7,8))
+        self.assertEqual(calls,['try','try','wait'])
+
     def test_window_views_keep_correct_offset_and_both_backing_buffers_alive(self):
         source=SimpleNamespace()
         def encode(program,*,skip,into):
