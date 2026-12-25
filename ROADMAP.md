@@ -8,25 +8,11 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
-## Move playlist path resolution off the input thread — 2026-12-25
+## Physical playback and popup checks on ef7fe33 — 2026-12-25
 
-**Implemented and software-validated.** LOAD and APPEND send the ordered draft to the existing loader. It checks each canonical path against the shared media root before probing, including restored playlists and rechecked cached tracks. A changed link fails through normal asynchronous file error handling. The previous playlist remains available. Passed 1,130 host tests plus native session and file checks. [Timing and boundaries](VALIDATION.md#move-playlist-path-resolution-off-the-input-thread). Hardware remains on 4bdb479 until the next grouped install.
+**Installed and partially validated on the physical GR-2.** Includes [loader checks](VALIDATION.md#move-playlist-path-resolution-off-the-input-thread), [fader titles](VALIDATION.md#separate-file-titles-and-track-numbers-in-the-fader-strip), [bounded popup copies](VALIDATION.md#keep-performance-popups-legible-and-limit-translucent-copies), [scratch guide rendering](VALIDATION.md#group-one-finger-scratch-guide-lines-per-deck) and [repeat buffer reuse](VALIDATION.md#decode-complete-repeat-periods-without-allocating-another-track-buffer). Both motors averaged 59.94 FPS over four minutes. Four scripted dual scratch trials peaked at 24.30 ms. No output xruns, recoveries or clips. Diagnostics are off. [Results](VALIDATION.md#physical-playback-and-popup-checks-on-ef7fe33).
 
-## Separate file titles and track numbers in the fader strip — 2026-12-25
-
-**Implemented and software-validated.** The fader strip now names the playing file or the queued NEXT track on a dedicated line and preserves distinguishing endings in narrow docks. Popup fitting accounts for uppercase expansion. Updated the control reference, manual and two app illustrations. Passed 1,128 host tests. [Checks](VALIDATION.md#separate-file-titles-and-track-numbers-in-the-fader-strip) include 106 tests per SDL backend. Instrument review remains open on the next batch. Installed build remains 4bdb479.
-
-## Keep performance popups legible and limit translucent copies — 2026-12-25
-
-**Implemented and software-validated.** Long track names retain their number and ending. Queued titles and input errors can wrap inside the card. Button and encoder popups now copy their own bounds and batch opaque backing with labels. All 1,127 host tests passed. [Pixel comparisons and copy areas](VALIDATION.md#keep-performance-popups-legible-and-limit-translucent-copies) cover nine popup types. Check feedback during the next physical batch. Installed build remains 4bdb479.
-
-## Group one-finger scratch guide lines per deck — 2026-12-25
-
-**Implemented and software-validated.** A moving finger on either deck can submit its center guard, arc and spoke to SDL in one native call. Suspended and multi-contact grips retain their previous drawing path. No touch mapping or audio changes. All 1,124 host tests and 456 assembly cases per ARM64 graphics backend passed. [Timing variation](VALIDATION.md#group-one-finger-scratch-guide-lines-per-deck) warrants grouped physical testing with bae722c. Installed build remains 4bdb479.
-
-## Decode complete repeat periods without allocating another track buffer — 2026-12-25
-
-**Implemented and tested in isolation.** Before encoding, a FILE worker can borrow its own groove buffer for a complete two-to-four-second loop. Larger periods fitting the refill rotate in place using the smaller side as temporary storage. The existing short-loop memo and retained PCM path remain intact. Passed 1,124 host tests and native ARM64 file checks. [Physical process measurements](VALIDATION.md#decode-complete-repeat-periods-without-allocating-another-track-buffer) found lower preparation costs at all five tested lengths. The running app remains 4bdb479. Include this in the next grouped install.
+**Open.** Investigate contact-free frame delays around startup and panel changes. Test larger libraries under storage contention. Direct listening, touch feel, musical tempo accuracy and manual review remain separate acceptance tasks.
 
 ## Isolated refill and encoder measurements on 4bdb479 — 2026-12-25
 
@@ -34,9 +20,9 @@ describe the signal and motion models. Historical detail also remains in Git.
 
 ## Physical playback and scratch checks on 4bdb479 — 2026-12-25
 
-**Installed and partially validated on the physical GR-2.** Includes reusable buffers at [playlist joins](VALIDATION.md#reuse-refill-storage-at-playlist-boundaries) and [short repeats](VALIDATION.md#reuse-stereo-and-groove-buffers-for-short-loops), [platter label spacing and transport batching](VALIDATION.md#separate-platter-and-source-text-and-batch-the-transport-strip), and [direct encoder updates](VALIDATION.md#avoid-texture-updates-during-continuous-encoder-edits). Dual playback averaged 59.94 FPS over four minutes. Four scripted dual scratch trials averaged 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Measurements](VALIDATION.md#physical-playback-and-scratch-checks-on-4bdb479).
+**Previously measured on the physical GR-2.** Includes reusable buffers at [playlist joins](VALIDATION.md#reuse-refill-storage-at-playlist-boundaries) and [short repeats](VALIDATION.md#reuse-stereo-and-groove-buffers-for-short-loops), [platter label spacing and transport batching](VALIDATION.md#separate-platter-and-source-text-and-batch-the-transport-strip), and [direct encoder updates](VALIDATION.md#avoid-texture-updates-during-continuous-encoder-edits). Dual playback averaged 59.94 FPS over four minutes. Four scripted dual scratch trials averaged 59.90–59.94 FPS. No output xruns, recoveries or clips. Diagnostics are off. [Measurements](VALIDATION.md#physical-playback-and-scratch-checks-on-4bdb479).
 
-**Open.** Investigate occasional long draws during two simultaneous scratches. Check elapsed playback under storage contention and interactive full-opacity edits. Direct touch, listening and musical accuracy still need assessment.
+See the ef7fe33 run above for subsequent measurements.
 
 ## Physical tempo, input and scratch checks on 58defb9 — 2026-12-25
 
