@@ -30,6 +30,10 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Reuse track order for queued loops
+
+2026-12-25, ARM64 macOS host. Compared SINGLE timeline creation with 6f061c0 on synthetic RANDOM playlists. Median group means over seven groups of 30 preparations each fell from 40.69 to 3.46 µs at 32 tracks, 578.09 to 3.55 at 512, and 2,444.08 to 3.50 at 2,048. This excludes decoding, actual button delivery and native handoff. The 1,056 host tests passed. New coverage checks duplicate track entries, independent loop origins, boundaries, starts, invalid choices and unchanged active timelines across all three orders. Debian 12 ARM64 passed 42 focused tests and native-backed engine, routing, cache, scratch boundary, publication, pipeline, prefetch, queue and replacement checks. Physical performance pending.
+
 ## File polling and queued tempo identity
 
 2026-12-25, ARM64 macOS host. Host suite passed 1,055 tests. A synthetic idle cache and loaded repeat-all timeline with eight tracks, fixed status and diagnostics off took 4.74 µs before and 3.86 µs after per snapshot plus busy check (median of seven batches of 20,000). This excludes native locking and physical rendering. Injected SINGLE handoffs before tempo lookup and during cancellation retained the new track, boundary and epoch. Overlapping loader and cache phases kept the budget busy until both finished. Debian 12 ARM64 passed 80 focused tests, the session pipeline, file engine, cache, scratch boundary, deck routing, publication, file pipeline, prefetch, queue and replacement checks. Physical timing and listening remain untested for these changes.

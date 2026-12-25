@@ -6,6 +6,7 @@ the playback head. The positive origin leaves backward scratch room while
 keeping normal positions small enough for precise fractional interpolation.
 """
 from array import array
+from copy import copy
 import hashlib
 from playlist import Playlist,DecodeError,DecodeCancelled,MAX_READ,RATE,identity
 
@@ -48,10 +49,23 @@ class FileTimeline:
         indices=ordered_indices(len(self.canonical),order,seed)
         self.indices=tuple(indices);self.tracks=tuple(self.canonical[i] for i in indices)
         if not self.tracks:raise DecodeError('The playlist is empty')
-        if type(single) is not int or not 0<=single<len(self.tracks):raise DecodeError('Invalid repeated track')
-        self.repeat=repeat;self.order=order;self.seed=seed;self.single=single
-        self.unit=Playlist((self.tracks[single],) if repeat=='SINGLE' else self.tracks)
+        inverse=[0]*len(indices)
+        for position,identity_index in enumerate(indices):inverse[identity_index]=position
+        self.positions=tuple(inverse)
+        self.repeat=repeat;self.order=order;self.seed=seed
         self.paths=tuple(str(t.path) for t in self.canonical);self.names=tuple(t.name for t in self.tracks)
+        self._set_unit(single,capacity)
+    def for_single(self,index,*,capacity):
+        """Share immutable ordering while the previous loop is still playing."""
+        if self.repeat!='SINGLE':raise DecodeError('Expected single-track repeat')
+        result=copy(self)
+        result._set_unit(index,capacity)
+        return result
+    def _set_unit(self,single,capacity):
+        if type(single) is not int or not 0<=single<len(self.tracks):raise DecodeError('Invalid repeated track')
+        self.single=single
+        repeat=self.repeat
+        self.unit=Playlist((self.tracks[single],) if repeat=='SINGLE' else self.tracks)
         self.logical_frames=self.unit.frames;self.origin=0
         if repeat=='OFF':self.frames=self.unit.frames
         else:
@@ -61,8 +75,12 @@ class FileTimeline:
             margin=max(RATE*3600,int(capacity)*2)
             self.origin=((margin+self.unit.frames-1)//self.unit.frames)*self.unit.frames
             if self.origin+self.unit.frames*2>=self.frames:raise DecodeError('Insufficient repeated timeline room')
-        self.starts=tuple(self.initial_position(i) for i in range(len(self.tracks)))
         self.boundary_layout=(tuple(self.unit.starts),self.unit.frames,self.frames,repeat!='OFF',single if repeat=='SINGLE' else None)
+    @property
+    def starts(self):
+        return tuple(self.initial_position(i) for i in range(len(self.tracks)))
+    def position_for_identity(self,identity_index):
+        return self.positions[identity_index] if 0<=identity_index<len(self.positions) else 0
     def instance(self,position):
         cycle=0 if self.repeat=='OFF' else int(max(0,position))//self.unit.frames*self.unit.frames
         phase=max(0,position-cycle);local=self.unit.track_at(phase)
@@ -82,7 +100,7 @@ class FileTimeline:
         return max(0,min(self.frames-2,cycle+first))
     def remap(self,previous,position):
         index,start,_,_=previous.instance(position);identity_index=previous.indices[index]
-        target=self.indices.index(identity_index)
+        target=self.positions[identity_index]
         offset=max(0,min(self.tracks[target].frames-1,position-start))
         return target,self.initial_position(target,offset)
     def _check_repeat(self,decoder):

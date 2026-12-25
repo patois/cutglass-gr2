@@ -8,6 +8,15 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Reuse track order for queued loops — 2026-12-25
+
+**Implemented and software validated.** SINGLE queue changes reuse immutable
+track order and metadata, with independent playback coordinates for the new
+loop. Track identity lookups use the inverse order built by the loader.
+[Benchmark and coverage](VALIDATION.md#reuse-track-order-for-queued-loops).
+The next grouped GR-2 comparison includes autosave, queue and polling changes.
+The installed version is still 12234c1.
+
 ## File polling and queued tempo identity — 2026-12-25
 
 **Implemented and software validated.** The tempo reader and queue cancellation

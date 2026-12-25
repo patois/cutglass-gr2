@@ -39,6 +39,29 @@ class Tests(unittest.TestCase):
             path=self.root/f'{i+1}.wav';path.write_bytes(b'fixture')
             self.tracks.append(Track(path,48000,frames,2,frames,identity(path)))
     def tearDown(self):self.temp.cleanup()
+    def test_single_queue_reuses_order_and_rebuilds_only_loop_coordinates(self):
+        from unittest.mock import patch
+        tracks=(*self.tracks,self.tracks[0])
+        for order in ('FORWARD','REVERSE','RANDOM'):
+            old=FileTimeline(tracks,'SINGLE',order,78,0)
+            original=old.boundary_layout
+            for i,identity_index in enumerate(old.indices):
+                self.assertEqual(old.position_for_identity(identity_index),i)
+                expected=FileTimeline(tracks,'SINGLE',order,78,i,capacity=RATE*3600)
+                with patch('file_timeline.ordered_indices',side_effect=AssertionError('reordered')):
+                    queued=old.for_single(i,capacity=RATE*3600)
+                for key in ('tracks','paths','names','indices','canonical','positions'):
+                    self.assertIs(getattr(queued,key),getattr(old,key))
+                for key in ('boundary_layout','frames','origin','logical_frames','starts','single'):
+                    self.assertEqual(getattr(queued,key),getattr(expected,key))
+                self.assertIsNot(queued.unit,old.unit)
+                self.assertEqual(queued.unit.tracks,expected.unit.tracks)
+                self.assertEqual(old.boundary_layout,original)
+                self.assertEqual(old.single,0)
+            for i in (-1,4,True):
+                with self.assertRaises(DecodeError):old.for_single(i,capacity=RATE)
+            self.assertEqual(old.position_for_identity(99),0)
+
     def test_consumed_single_queue_before_tempo_read_or_cancel(self):
         from types import SimpleNamespace
         from file_deck import FileDeck,FileStatus

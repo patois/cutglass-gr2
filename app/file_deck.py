@@ -345,7 +345,7 @@ class FileDeck:
             selected=self.selected
             timeline=playlist
             if playlist.repeat=='SINGLE' and selected!=playlist.single:
-                timeline=FileTimeline(playlist.canonical,'SINGLE',playlist.order,playlist.seed,selected,capacity=self.source.capacity)
+                timeline=playlist.for_single(selected,capacity=self.source.capacity)
             target=timeline.seek_position(selected,state.position)
             if target is None:target=timeline.initial_position(selected)
             self.queue_serial+=1;ident=self.queue_serial
@@ -516,10 +516,10 @@ class FileDeck:
                     with self.lock:
                         if self.sequence==sequence:self.progress=(len(tracks),len(paths))
                 playlist=FileTimeline(tracks,request.repeat,request.order,request.seed,capacity=self.source.capacity)
-                chosen=playlist.indices.index(request.identity) if request.identity in playlist.indices else 0
+                chosen=playlist.position_for_identity(request.identity)
                 if request.previous is None and not request.cue and not request.restore:chosen=0
                 if request.repeat=='SINGLE' and chosen:
-                    playlist=FileTimeline(tracks,request.repeat,request.order,request.seed,chosen,capacity=self.source.capacity)
+                    playlist=playlist.for_single(chosen,capacity=self.source.capacity)
                 while self._current(sequence):
                     with self.lock:target=self._adoption_target(playlist,request)
                     if stage is None or not self._prepared_at(stage,target,playlist.frames):
@@ -536,7 +536,7 @@ class FileDeck:
                             if epoch:
                                 selected=playlist.single if playlist.repeat=='SINGLE' else 0
                                 if request.cue:selected=chosen
-                                elif request.previous is not None:selected=playlist.indices.index(request.previous.indices[self.selected])
+                                elif request.previous is not None:selected=playlist.positions[request.previous.indices[self.selected]]
                                 self.playlist=playlist;self.selected=selected;self.phase='READY';self.error='';self.seek_request=None
                                 if playlist.repeat=='SINGLE':self.policy=(*self.policy[:3],playlist.indices[playlist.single])
                                 self.cache_event.set();break
@@ -559,7 +559,7 @@ class FileDeck:
         return (stage.first==0 or position>=stage.first+256) and (stage.end==total or position+256<stage.end)
     def _adoption_target(self,playlist,request):
         if request.cue:
-            chosen=playlist.indices.index(request.identity) if request.identity in playlist.indices else 0
+            chosen=playlist.position_for_identity(request.identity)
             return playlist.initial_position(chosen)
         if request.previous is None:return playlist.initial_position(playlist.single if playlist.repeat=='SINGLE' else min(self.restore_track,len(playlist.tracks)-1) if request.restore else 0)
         position=self.source.status().position
