@@ -127,6 +127,29 @@ quantization, late delivery or hand release. Gain at the tag describes
 the mixing envelope only. It cannot establish audible pickup transients
 or physical finger-to-output latency.
 
+## Late reports and release
+
+Run the same executable with `--delivery` for 240 synthetic DIGITAL cases
+on Deck 1. The first movement report at or after the turn waits for the
+specified stall. Later reports retain their original timestamps and arrive
+in order as soon as possible. Fader commands stay on time to isolate motion
+delivery. The 60 ms cut is centered on the source turn. Half the cases lift
+one report after the blocked report, using its measured release velocity.
+The other half continue through the opposite turn 288 ms later.
+
+| Stall | Muted at first turn | First turn delay | Next turn delay while held |
+| --- | ---: | ---: | ---: |
+| 0 or 12 ms | 48 / 48 each | 29.33–29.35 ms | 29.33–29.35 ms |
+| 24 ms | 0 / 48 | 37.33–43.35 ms | 33.33–43.35 ms |
+| 36 ms | 0 / 48 | 49.33–55.35 ms | 45.33–55.35 ms |
+| 48 ms | 0 / 48 | 61.33–67.35 ms | 57.33–67.35 ms |
+
+The held and released cases shared the same first-turn ranges. Delay
+persisted into the next reversal without a second stall. The separate
+stationary recovery in `tests/motion_delivery.c` requires a confirmed
+stop, so these continuous turns remain an open coordination problem.
+Neither report timing nor release speed here came from a performer.
+
 ## Slow-motion and current physical baseline
 
 The existing controller/audio suite passes **40 cases**. The slow-motion suite
@@ -160,8 +183,8 @@ provides a blanket subtraction from total physical latency.
 
 ## Next sound work
 
-1. Investigate coordinated record/fader timing as a P0 issue. Broaden the probe
-   to measured event cadence, releases and late recovery. Preserve an immediate fader path as the latency
+1. Investigate coordinated record/fader timing as a P0 issue. Follow the synthetic release and late-recovery probes
+   with measured event cadence and shared input stalls. Preserve an immediate fader path as the latency
    baseline. Do not silently delay it by 28 ms to make the comparator pass.
 2. Prototype reduced-delay record scheduling behind explicit experimental
    comparisons. Retain all signed endpoints, real reversals and existing

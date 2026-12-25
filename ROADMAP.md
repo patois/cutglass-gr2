@@ -8,6 +8,10 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Recovering scratch timing at a confirmed stop — 2026-12-25
+
+**Implemented and software validated.** After late input, reclaim added recovery time on an exact stationary report when the movement queue has drained. Preserve the 28 ms reserve and the immediate fader. The [delivery probe](SCRATCH_REFERENCE_BENCHMARK.md#late-reports-and-release) shows why coordination during continuous motion remains unresolved. [Checks](VALIDATION.md#recovering-scratch-timing-at-a-confirmed-stop) cover stops, moving counterexamples, releases and delayed turns. The GR-2 still runs 9b9ba86. Include the stop change in the next grouped instrument run.
+
 ## GR-2 playback, refills and Guide startup — 2026-12-25
 
 **Installed and measured.** The GR-2 runs 9b9ba86 (af5c4d15b641).

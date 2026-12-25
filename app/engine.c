@@ -115,7 +115,7 @@ typedef struct {
  int capacity,recording,playing,held,pending_release,head_ready,boundary;
  int source_jump_pending;uint64_t source_jump_epoch;
  double position,target,remaining,velocity,cue; int cue_set;
- double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int terminal_braked;uint64_t terminal_brakes,flat_holds,motion_extensions,motion_added_frames,motion_max_extension;int curved_drag,drag_boundary;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_deadline,drag_source_fraction,delivery_age_base;int recovery_span,active_late,drag_stop;double active_rate_bound;
+ double drag_start,drag_end,drag_v0,drag_v1,drag_length,drag_elapsed;int terminal_braked;uint64_t terminal_brakes,flat_holds,motion_extensions,motion_added_frames,motion_max_extension;int curved_drag,drag_boundary;double prior_delta,prior_frames,prior_target;int prior_valid;uint64_t render_clock,trajectory_replans,trajectory_resumes;double drag_extension,drag_deadline,drag_source_fraction,delivery_age_base;int recovery_span,active_late,drag_stop;double active_rate_bound;
  double node_older_delta,node_older_frames,node_velocity;int node_older_valid,drag_waiting_tangent;TrajectoryShape drag_shape;
  TouchTracker tracker;int tracking,tracking_replan_needed;double active_anchor_position,active_anchor_raw,active_raw_target,active_half;uint64_t touch_sequence,active_sequence,tracked_nodes,tracking_replans,tracking_failures,tracking_first_sequence;double touch_sigma,tracking_last_target;
  DragPoint drag_queue[DRAG_QUEUE];int drag_first,drag_count,drag_wait,streamed,live_blocked;
@@ -178,7 +178,7 @@ static void file_queue_tick(Engine *e);
 
 
 static void reset_scratch_prediction(Engine *e){e->rotation-=e->prediction.offset/(RATE*1.8);scratch_prediction_reset(&e->prediction);}
-static void clear_drag_queue(Engine *e){e->hand=(HandObserver){0};e->sparse=(SparseScratch){0};reset_scratch_prediction(e);e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
+static void clear_drag_queue(Engine *e){e->hand=(HandObserver){0};e->sparse=(SparseScratch){0};reset_scratch_prediction(e);e->drag_first=e->drag_count=e->drag_wait=e->streamed=0;e->prior_valid=0;e->drag_extension=0;e->drag_deadline=0;e->drag_source_fraction=0;e->drag_waiting_tangent=0;e->tracker.count=0;e->touch_sequence=0;e->tracking_replan_needed=0;e->active_raw_target=e->position;e->drag_boundary=0;e->recovery_span=e->active_late=e->drag_stop=0;e->active_rate_bound=e->delivery_age_base=0;}
 /* Maximum absolute polynomial velocity on the whole interval, including
  * its interior extremum. Recovery changes time, never clips played samples. */
 static double recovery_peak(double distance,double frames,double v0,double v1){
@@ -199,7 +199,7 @@ static double recovery_frames(double distance,double frames,double v0,double v1,
 }
 static void extend_motion(Engine *e,double duration,double prior){
  double added=duration-prior;if(added<=0)return;
- e->drag_deadline+=added;e->motion_extensions++;
+ e->drag_extension+=added;e->drag_deadline+=added;e->motion_extensions++;
  uint64_t frames=(uint64_t)ceil(added);e->motion_added_frames+=frames;
  if(frames>e->motion_max_extension)e->motion_max_extension=frames;
 }
@@ -1279,11 +1279,20 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    e->prior_valid=0;point.frames=fmin(point.frames,DRAG_MIN_TIMELINE_DELAY);
    if(sparse_handoff)point.frames=DRAG_MIN_TIMELINE_DELAY;
    e->drag_wait=(int)fmax(0,DRAG_MIN_TIMELINE_DELAY-point.frames);
-   e->drag_deadline=e->render_clock+e->drag_wait+point.frames;
+   e->drag_extension=0;e->drag_deadline=e->render_clock+e->drag_wait+point.frames;
   }else{
    e->drag_deadline+=scheduled_frames;
    if(empty){
     point.frames=recovery?scheduled_frames:clamp(e->drag_deadline-e->render_clock,96,48000);
+    /* A confirmed stationary report after the queue has drained
+     * can absorb extra recovery time without retiming any movement.
+     * Keep the ordinary reserve, even after long input gaps. */
+    if(!delayed && e->drag_extension>0 && point.frames>DRAG_MIN_TIMELINE_DELAY &&
+       displacement==0 && end_velocity==0 && e->velocity==0 &&
+       point.target==e->position && point.raw_target==e->position){
+     double saved=fmin(e->drag_extension,point.frames-DRAG_MIN_TIMELINE_DELAY);
+     point.frames-=saved;e->drag_deadline-=saved;e->drag_extension-=saved;
+    }
     if(recovery){extend_motion(e,e->render_clock+point.frames,e->drag_deadline);e->recovery_span=1;}
     e->trajectory_resumes++;
    }
@@ -1295,7 +1304,7 @@ static void stream_motion(Engine *e,double displacement,double seconds,double en
    // scheduling window. Never queue seconds of stale hand movement.
    e->prior_valid=e->node_older_valid=0;e->drag_source_fraction=0;e->tracker.count=0;
    point.frames=fmin(pending,DRAG_BACKLOG_FRAMES);point.source_frames=point.frames;
-   e->drag_deadline=e->render_clock+e->remaining+e->drag_wait+point.frames;
+   e->drag_extension=0;e->drag_deadline=e->render_clock+e->remaining+e->drag_wait+point.frames;
    e->drag_first=0;e->drag_count=1;e->drag_queue[0]=point;
   }else{e->drag_queue[(e->drag_first+e->drag_count)%DRAG_QUEUE]=point;e->drag_count++;}
   if((e->tracking || hand_count) && point.half>0 && !tracking_order(e,old_active_end,fixed_stop))e->tracker.count=0;

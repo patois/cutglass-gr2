@@ -5,6 +5,45 @@
 static void render(Engine *e,int count){
  int16_t block[BLOCK*2];while(count){int n=count>BLOCK?BLOCK:count;deck_render(e,block,n);count-=n;}
 }
+/* Recovery may spend extra time on delayed travel. A later exact stop
+ * after the queue drains can absorb that excess without moving the head. */
+static void recovery_hold(void){
+ for(int late=0;late<=48;late+=12)for(int idle=0;idle<=1;idle++)
+  for(int tracked=0;tracked<=1;tracked++)for(int sign=-1;sign<=1;sign+=2){
+   DeckSession *s=session_core_open(RATE*8);assert(s);
+   Engine *e=s->deck[0];e->written=e->capacity;e->head_ready=e->held=1;
+   e->position=e->target=RATE*4;e->tracking=tracked;
+   e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;
+   for(int n=1;n<=10;n++){
+    render(e,480);deck_stream_motion_delivery(e,sign*480,.01,sign,0,0,0);
+   }
+   render(e,480+late*48);
+   for(int age=late;age>=0;age-=10)
+    deck_stream_motion_delivery(e,sign*480,.01,sign,0,0,age/1000.);
+   render(e,(120-late%10)*48);
+   double anchor=e->position;
+   assert(anchor==e->target && !e->remaining && !e->velocity && !e->drag_count);
+   uint64_t added=e->motion_added_frames;
+   if(late>=24)assert(added>0);
+   double travel=idle?0:-sign*100;
+   deck_stream_motion_delivery(e,travel,.12,idle?0:-sign*.02,tracked?10:0,tracked?24:0,0);
+   int delay=DRAG_MIN_TIMELINE_DELAY+(idle?0:added);
+   assert(e->drag_deadline==e->render_clock+delay && e->motion_added_frames==added);
+   for(int i=0;i<delay;i++){
+    if(i==480 && idle)
+     deck_stream_motion_delivery(e,-sign*240,.01,-sign*.5,tracked?10:0,tracked?24:0,0);
+    render(e,1);
+    if(idle)assert(e->position==anchor && e->velocity==0);
+   }
+   if(idle){
+    assert(e->drag_deadline==e->render_clock+480);
+    render(e,480);
+    assert(fabs(e->position-(anchor-sign*240))<=(tracked?24:1e-6));
+   }else assert(fabs(e->position-(anchor+travel))<=(tracked?24:1e-6));
+   assert(!e->remaining && !e->drag_count);
+   session_core_close(s);
+  }
+}
 int main(void){
  unsigned state=12345;double worst=0,stretch=0;
  for(int n=0;n<20000;n++){
@@ -86,7 +125,7 @@ int main(void){
   for(int i=1;i<=2000;i++)assert(isfinite(onset_position(0,distance,frames,v0,v1,i/2000.)));
   turns++;
  }
- assert(filters_prepare());Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=RATE*8;
+ assert(filters_prepare());recovery_hold();puts("PASS: 40 signed stationary and moving reports after delivery stalls");Engine *e=calloc(1,sizeof(*e));assert(e);e->capacity=RATE*8;
  e->ring=calloc((size_t)e->capacity*2,sizeof(float));assert(e->ring);pthread_mutex_init(&e->lock,NULL);mechanics_init(&e->mechanics);
  e->written=e->capacity;e->head_ready=e->held=1;e->position=e->target=RATE*4;
  e->rpm=100./3;e->torque=1/.7;e->brake=1/.3;

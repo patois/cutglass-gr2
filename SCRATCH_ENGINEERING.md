@@ -207,6 +207,15 @@ late spans/refinements (including a timely span refined by a delayed packet) ext
 travel/velocity envelope. Full endpoint travel is retained. The tradeoff is
 additional recovery latency, recorded by the native motion-extension counters.
 
+Once the queue drains, an on-time stationary report can absorb extra delay.
+Both measured and estimated endpoints must coincide with the stopped head,
+with zero displacement and zero reported velocity. Only time added during
+recovery can be reclaimed. The normal 28 ms reserve remains. Moving reports,
+late reports and intervals already being rendered keep their scheduled times.
+The extension counters remain cumulative. A new stroke or a backlog reset
+clears the outstanding extension. A continuous gesture can still carry extra
+delay into later reversals. See the [delivery probe](SCRATCH_REFERENCE_BENCHMARK.md#late-reports-and-release).
+
 First-two-span onset profiles and the same-deadline terminal profile remove
 separate cubic startup/stopping humps. A final tracked estimate is projected into the intersection of its encoded measurement cell and the fixed-time finish’s source/current-speed envelope, when that intersection exists; raw travel stays unchanged. Opposing tangents and infeasible cells retain their previous endpoint. Quick releases preserve exact endpoint
 time and inferred momentum, including a zero-momentum short stroke. These are

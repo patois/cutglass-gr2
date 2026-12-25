@@ -12,9 +12,10 @@ static double position_at(int frame,int sign){
 static double velocity_at(int frame){return cos(2*M_PI*frame/(RATE*.576));}
 
 typedef struct {
- int prediction,offset,side,interval,phase,width,pickup,sign;
+ int prediction,offset,side,interval,phase,width,pickup,sign,stall,lift;
 } Stroke;
 
+enum { DEFAULT, SWEEP, DELIVERY };
 static void measure(Stroke test,int sweep){
  const int prediction=test.prediction,offset=test.offset,side=test.side;
  const int period=test.interval,phase=test.phase,width=test.width;
@@ -38,10 +39,19 @@ static void measure(Stroke test,int sweep){
  const int turn=36*576+phase,close=turn-width/2+offset,open=turn+width/2+offset;
  double gain_history[PEAK_SLOTS]={0},previous=0,gain_at_turn=-1;
  int zero_start=-1,zero_end=-1,turn_output=-1,turn_count=0,signal_frames=0;
- for(int t=0;t<RATE*.6;t++){
-  if(t>0 && t%period==0){
-   double displacement=position_at(t-phase,sign)-position_at(t-phase-period,sign);
-   deck_stream_drag(e,displacement,period/(double)RATE,sign*velocity_at(t-phase));
+ /* Delay the first report at or after the turn. Keep source times
+  * intact and drain later reports in order at the first opportunity.
+  * Fader commands stay on time to isolate motion delivery. */
+ const int blocked=(turn+period-1)/period*period, resume=blocked+test.stall;
+ int next=period,released=0,opposite=-1;
+ const int duration=RATE*(sweep==DELIVERY && !test.lift ? .85 : .6);
+ for(int t=0;t<duration;t++){
+  while(!released && next<=t && (next<blocked || t>=resume)){
+   double displacement=position_at(next-phase,sign)-position_at(next-phase-period,sign);
+   double speed=sign*velocity_at(next-phase);
+   deck_stream_motion_delivery(e,displacement,period/(double)RATE,speed,0,0,(t-next)/(double)RATE);
+   if(test.lift && next==blocked+period){deck_set(e,13,speed);released=1;}
+   next+=period;
   }
   if(t==close)session_core_mix(s,side?0:1,1,1);
   if(t==open)session_core_mix(s,unmuted,1,1);
@@ -56,6 +66,7 @@ static void measure(Stroke test,int sweep){
    if(turn_output<0){turn_output=t;gain_at_turn=gain;}
    turn_count++;
   }
+  if(sweep==DELIVERY && !test.lift && t>turn+RATE/5 && previous>=0 && velocity<0 && opposite<0)opposite=t;
   previous=velocity;
   assert(s->clipped==0 && isfinite(e->position) && isfinite(velocity));
  }
@@ -63,7 +74,12 @@ static void measure(Stroke test,int sweep){
  assert(!pickup || e->phono_wet==1);
  assert(pickup<2 || e->accurate_wet==1);
  assert(zero_start>=close && zero_end>zero_start && turn_output>=turn && turn_count==1);
+ if(sweep==DELIVERY && !test.lift)assert(opposite>=turn+RATE*288/1000);
+ if(test.lift)assert(released && !e->held && !e->pending_release);
  printf("{");
+ if(sweep==DELIVERY && !test.lift)printf("\"next_delay_ms\":%.6f,",(opposite-turn-RATE*288/1000)*1000./RATE);
+ if(sweep==DELIVERY)printf("\"stall_ms\":%d,\"lift\":%d,\"positive_onsets\":%d,\"resumes\":%llu,",
+                    test.stall/(RATE/1000),test.lift,turn_count,(unsigned long long)e->trajectory_resumes);
  if(sweep)printf("\"deck\":%d,\"direction\":%d,\"interval_ms\":%d,\"phase_frames\":%d,\"width_ms\":%d,\"pickup\":%d,",
                  side+1,sign,period/(RATE/1000),phase,width/(RATE/1000),pickup);
  printf("\"prediction\":%s,\"fader_test_offset_ms\":%.6f,"
@@ -92,7 +108,22 @@ int main(int argc,char **argv){
                   .pickup=pickup,.sign=sign};
      for(size_t w=0;w<sizeof(cuts)/sizeof(*cuts);w++){
       test.width=cuts[w]*(RATE/1000);
-      measure(test,1);
+      measure(test,SWEEP);
+     }
+    }
+  return 0;
+ }
+ if(argc==2 && !strcmp(argv[1],"--delivery")){
+  const int stalls[]={0,12,24,36,48};
+  for(int prediction=0;prediction<2;prediction++)for(int lift=0;lift<2;lift++)
+   for(int interval=8;interval<=12;interval+=2)for(int half=0;half<2;half++)
+    for(int sign=-1;sign<=1;sign+=2){
+     int period=interval*(RATE/1000);
+     Stroke test={.prediction=prediction,.lift=lift,.interval=period,.width=60*(RATE/1000),
+                  .phase=(period-36*576%period)%period+half*period/2,.sign=sign};
+     for(size_t n=0;n<sizeof(stalls)/sizeof(*stalls);n++){
+      test.stall=stalls[n]*(RATE/1000);
+      measure(test,DELIVERY);
      }
     }
   return 0;
@@ -100,11 +131,11 @@ int main(int argc,char **argv){
  if(argc!=1)return 2;
  for(int prediction=0;prediction<2;prediction++){
   Stroke test={.prediction=prediction,.interval=576,.width=480,.sign=1};
-  measure(test,0);
+  measure(test,DEFAULT);
   /* Diagnostic comparator only: delaying fader commands changes the user's
    * gesture and is not a proposed production latency policy. */
   test.offset=DRAG_MIN_TIMELINE_DELAY;
-  measure(test,0);
+  measure(test,DEFAULT);
  }
  return 0;
 }

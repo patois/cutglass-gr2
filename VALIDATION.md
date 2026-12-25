@@ -30,6 +30,14 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Recovering scratch timing at a confirmed stop
+
+2026-12-25, ARM64 macOS host. All 1,010 host tests and manual layout checks passed. Host and Debian 12 ARM64 passed motion delivery, streaming, monotone scratch, release trajectory, sampled trajectory, continuation, flat spans and trajectory limits. The host motion delivery test also passed AddressSanitizer and UndefinedBehaviorSanitizer. These are synthetic inputs.
+
+Forty signed checks used tracking on/off, 10 ms reports, five stalls from 0 to 48 ms and either a stationary or moving report after a 120 ms gap. In the direct comparison, a 24, 36 or 48 ms stall left 39, 51 or 63 ms respectively to the next stationary deadline. The change restored 28 ms without head movement and kept the next signed restart on schedule. Moving reports retained the original deadlines. Cumulative extension counts remain available.
+
+Both platforms produced identical JSON for 768 coordination cases and 240 late delivery and lift cases, matching the prior host engine. The delayed continuous turns and short-cut misses remain open. No manual feel, physical latency or listening conclusion.
+
 ## GR-2 playback, refills and Guide startup
 
 2026-12-25, ARM64 macOS host. Verified 9b9ba86 from a clean source export. The Debian 12 ARM64 build passed 1,010 tests and the native suite. Package verification, byte-identical repacking and reinstall checks passed. Verified all 513 installed files on the physical GR-2 plus unchanged hashes of 16 protected files and unchanged launcher metadata at the installation boundary. Reopened through the launcher with the original motor states, SUGAR FULL in MIX, Deck 2 focused, VERTICAL LEFT, PHONO III, both decks in FILE with repeat ALL. Output period/buffer was 72/288 frames.
