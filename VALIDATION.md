@@ -30,6 +30,50 @@ The owner confirmed that the physical calibration bars measure the displayed 50 
 
 The next source checkpoint adds vertical/horizontal camera orientation and an averaged torque-limited platter/record model. Mechanical unit checks give a 0.7111-second buildup to 99% of 33⅓ RPM and verify torque bounds, signed release, braking, unpowered back-drive, energy dissipation and angular-momentum accounting. They do not prove reference-deck equivalence. A bounded output/motion diagnostic tap is included to investigate the physical crackle with actual data rather than extrapolate from synthetic tests.
 
+## Frame selection and scratch input on 5e94f45
+
+2026-12-25, ARM64 macOS host. Debian 12 ARM64 passed 1,047 unit tests and the
+native validation suite. Source archive SHA-256
+`9997db772ac90403879d7e257e8eeeb49c16cb7a3c0e97c799d5d676c95b0d3a`.
+Runtime archive SHA-256
+`16622c990b1256c92d858b6726148aae54077b0c2aab2c2c81ebfa5c7249a267`.
+Verified byte-identical repack and all 513 installed files on the GR-2
+(runtime 05e743ec25d9). All 16 protected files and launcher entry matched
+across installation. Reopened in 6.22 s with original motors and focus.
+Same combined SUGAR FULL setup and vertical left monitors as 68a1453.
+
+| Physical workload | Seconds | Frames | FPS | Over 20 / 33⅓ ms | CPU µs/block |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Early | 60.073 | 3594 | 59.83 | 23 / 0 | 615 |
+| Settled | 90.085 | 5400 | 59.94 | 1 / 0 | 608 |
+| Both motors | 45.059 | 2701 | 59.94 | 4 / 0 | 978 |
+| Focus changes | 16.015 | 959 | 59.88 | 12 / 0 | — |
+| Guide | 20.019 | 1200 | 59.94 | 0 / 0 | — |
+
+The first sample covered 118 frames with four over 20 ms and none over
+33⅓ ms. Early peak 27.62 ms versus 31.05 previously, but seven more
+frames above 20 ms in the early window. Settled peak 20.47 ms. Four
+approximately 24 s scripted 100 Hz dual scratch runs produced
+1440/1434/1439/1440 frames, 19/26/25/17 above 20 ms and none above
+33⅓ ms. Settings, Files, Guide, focus, grip, late hold recovery and two
+93.0 to 125.5 BPM badge round trips passed via launcher events.
+Guide WIN, PLAY, WIN selection reproduced the original WIN pixels.
+Screenshot intervals excluded from timed playback windows.
+
+Two additional 24 s runs per build quantized both arcs to a synthetic
+800×480 grid. Each 2/4/7 Hz arc retained Deck 2 on releasing Deck 1,
+also true on all four standard runs. Per-run medians of rolling P95
+state reads during dual holds fell from 1.214/1.104 to 0.265/0.358 ms.
+Input CPU P95 went from 3.949/4.058 to 3.831/3.700 ms, input lock wait
+P95 from 0.040/0.039 to 0.044/0.044 ms. Grid FPS 59.86/59.61 before
+and 59.61/59.69 after. Frames over 20 ms 17/23 before and 22/24 after,
+none above 33⅓ ms. Separate runs and overlapping rolling windows.
+
+Retained traces include a non-screenshot 37.67 ms frame after settled
+sampling and a 30.23 ms two-contact frame, both with status publication
+active. No causal inference. Output counters remained clear, with original
+motors and focus restored. No manual touch or listening assessment.
+
 ## Select the frame and panel together
 
 2026-12-25, ARM64 macOS host. 1,047 unit tests and manual layout passed.

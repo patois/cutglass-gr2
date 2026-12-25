@@ -8,14 +8,23 @@ and [CONTROLS.md](CONTROLS.md) covers every control/page.
 [MODEL.md](MODEL.md) / [SCRATCH_ENGINEERING.md](SCRATCH_ENGINEERING.md)
 describe the signal and motion models. Historical detail also remains in Git.
 
+## Frame selection and scratch input on 5e94f45 — 2026-12-25
+
+**Installed and measured on the physical GR-2.** Settled and both-motor
+playback averaged 59.94 FPS. Six scripted dual-deck scratch runs averaged
+59.61–59.86 FPS with independent release. Zero output underruns, recoveries
+or clips. State reads were faster under load. Overall scratch frame timing
+remained similar and more early frames exceeded 20 ms. [Measurements](VALIDATION.md#frame-selection-and-scratch-input-on-5e94f45).
+Investigate the status writer during long frames, including a 37.67 ms
+outlier outside the timed windows. Listening and finger feel remain open.
+
 ## Select the frame and panel together — 2026-12-25
 
 **Implemented and software validated.** Select the active panel and copy
 its controller under one input lock. Direct painting, slide composition
 and fallback drawing use that same decision after unlock. Settled decks
 skip panel position assembly. [Checks](VALIDATION.md#select-the-frame-and-panel-together)
-include dialog injection and fader pixels. Bundle with scratch geometry
-and status reads for the next physical comparison against 68a1453.
+include dialog injection and fader pixels. Measured in 5e94f45.
 
 ## Reuse touch geometry on scratch reversals — 2026-12-25
 
@@ -24,8 +33,7 @@ cells and 32 guard radii. Camera, resolution and travel changes use
 distinct values. Every report still updates motion using its own timestamp
 and contact owner. [Dispatch checks](VALIDATION.md#reuse-touch-geometry-on-scratch-reversals)
 include identical dual-deck commands under synthetic repeated strokes.
-GR-2 still runs 68a1453. Compare these changes with the frame read
-optimization in the next grouped physical scratch and playback run.
+Measured in 5e94f45.
 
 ## Reduce interpreter handoffs during frame status reads — 2026-12-25
 
@@ -33,20 +41,17 @@ optimization in the next grouped physical scratch and playback run.
 under separate nonblocking locks. If a lock is busy, discard the partial
 snapshot and repeat the complete read with the interpreter released.
 [Contention checks](VALIDATION.md#reduce-interpreter-handoffs-during-frame-status-reads)
-show fewer slow reads under synthetic load. Physical 68a1453 remains
-installed. Bundle this with further input work and compare poll time,
-input dispatch and scratch frame tails on the next instrument pass.
+show fewer slow reads under synthetic load. Measured in 5e94f45.
 
 ## FLAC cache and playback on 68a1453 — 2026-12-25
 
-**Installed and measured on the physical GR-2.** All three FLAC changes
-are active. A paired synthetic refill took 170.26 ms median versus
+**Previously measured on the physical GR-2.** All three FLAC changes
+remain active. A paired synthetic refill took 170.26 ms median versus
 194.86 ms with prior behavior. All raw and encoded bytes matched.
 Settled and dual-motor playback averaged 59.94 FPS. Four scripted dual
 scratch runs averaged 59.69–59.86 FPS. Zero output underruns, recoveries
 or clips. [Run details](VALIDATION.md#flac-cache-and-playback-on-68a1453).
-Investigate the remaining early 31 ms frame during Deck 1 publication and the
-25–26 ms scratch peaks. Listening, finger feel and long runs remain open.
+Frame timing comparisons continue above.
 
 ## Reuse adjacent FLAC window samples — 2026-12-25
 
